@@ -75,10 +75,15 @@ ion-icon {
     opacity: .7;
 }
 
+/* Vendor actually ships two tuned variants here: one for a font-glyph
+   "i" (-21px lift) and a separate one for a raw "svg" (25x25,
+   -25px/-1px) — the svg one is the closer match to <ion-icon>'s shadow-
+   DOM svg (even though that selector itself can't reach through the
+   shadow boundary), so use its numbers rather than the glyph ones. */
 .footer-bar-6 .circle-nav ion-icon {
-    width: 22px;
-    height: 22px;
-    transform: translateY(-21px) translateX(0px);
+    width: 25px;
+    height: 25px;
+    transform: translateY(-25px) translateX(-1px);
     color: #fff !important;
     opacity: 1 !important;
     position: relative;
