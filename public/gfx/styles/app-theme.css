@@ -49,8 +49,16 @@
 
    Rules for AppKit demo components this app doesn't use are intentionally
    skipped. */
+/* vertical-align: middle avoids the standard inline-block "descender gap"
+   (browsers reserve a few px below inline-block content by default, as
+   if it might contain text with descenders like "g"/"y") — without it,
+   icons sit visibly high/off-centre inside anything that vertically wraps
+   or centres around them (the .icon-xs share buttons, the sidebar's
+   auto-sized badges). No effect on icons that are position:absolute
+   (input fields, checkboxes) since vertical-align doesn't apply to those. */
 ion-icon {
     display: inline-block;
+    vertical-align: middle;
     width: 20px;
     height: 20px;
 }
