@@ -5,6 +5,7 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\InfluencerOnboardingController;
+use App\Http\Controllers\ThemePreferenceController;
 
 Route::get('/', function () {
     return view('home');
@@ -13,6 +14,10 @@ Route::get('/', function () {
 Route::get('/menu/main', function () {
     return view('components.menu-main');
 })->name('menu.main');
+
+Route::get('/menu/colors', function () {
+    return view('components.menu-colors');
+})->name('menu.colors');
 
 Route::middleware('auth')->group(function () {
 
@@ -35,6 +40,11 @@ Route::middleware('auth')->group(function () {
         LocationController::class,
         'search',
     ])->name('locations.search');
+
+    Route::post('/preferences/theme', [
+        ThemePreferenceController::class,
+        'update',
+    ])->name('preferences.theme');
 
     Route::middleware('profile.completed')->group(function () {
 

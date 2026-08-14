@@ -1,18 +1,18 @@
 document.addEventListener('DOMContentLoaded', function () {
     const body = document.body;
     const themeControls = document.querySelectorAll('[data-toggle-theme]');
-    const storageKey = 'InfluencerApp-Theme';
+    const modeStorageKey = 'InfluencerApp-Theme';
+    const accentStorageKey = 'InfluencerApp-Accent';
+    const isAuthenticated = body.hasAttribute('data-authenticated');
 
-    function applyTheme(theme) {
-        body.classList.remove('theme-light', 'theme-dark', 'detect-theme');
-        body.classList.add('theme-' + theme);
-
-        themeControls.forEach(function (control) {
-            if (control instanceof HTMLInputElement && control.type === 'checkbox') {
-                control.checked = theme === 'dark';
-            }
-        });
-    }
+    /*
+     * Appearance ("mode") is auto/light/dark and is what gets saved.
+     * The visible body class is always the *resolved* light/dark, since
+     * 'auto' has no CSS of its own — it just means "track the system".
+     */
+    let currentMode = body.getAttribute('data-theme-mode')
+        || localStorage.getItem(modeStorageKey)
+        || 'auto';
 
     function getSystemTheme() {
         return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -20,41 +20,128 @@ document.addEventListener('DOMContentLoaded', function () {
             : 'light';
     }
 
-    const savedTheme = localStorage.getItem(storageKey);
-
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-        applyTheme(savedTheme);
-    } else {
-        applyTheme(getSystemTheme());
+    function resolveTheme(mode) {
+        return mode === 'auto' ? getSystemTheme() : mode;
     }
 
-    document.addEventListener('click', function (event) {
-        const control = event.target.closest('[data-toggle-theme]');
+    function updatePickerActiveStates() {
+        document.querySelectorAll('[data-set-theme-mode]').forEach(function (el) {
+            el.classList.toggle('active', el.dataset.setThemeMode === currentMode);
+        });
 
-        if (!control) {
+        document.querySelectorAll('[data-set-accent]').forEach(function (el) {
+            el.classList.toggle('active', el.dataset.setAccent === body.getAttribute('data-accent'));
+        });
+    }
+
+    function applyResolvedTheme(resolved) {
+        body.classList.remove('theme-light', 'theme-dark', 'detect-theme');
+        body.classList.add('theme-' + resolved);
+
+        themeControls.forEach(function (control) {
+            if (control instanceof HTMLInputElement && control.type === 'checkbox') {
+                control.checked = resolved === 'dark';
+            }
+        });
+    }
+
+    function syncPreferencesToServer() {
+        if (!isAuthenticated) {
+            return;
+        }
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]');
+
+        if (!csrfToken) {
+            return;
+        }
+
+        fetch('/preferences/theme', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken.content,
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+                theme_mode: currentMode,
+                accent_color: body.getAttribute('data-accent'),
+            }),
+        }).catch(function () {
+            /* Best-effort sync — the choice still applies locally either way. */
+        });
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        localStorage.setItem(modeStorageKey, mode);
+        applyResolvedTheme(resolveTheme(mode));
+        updatePickerActiveStates();
+        syncPreferencesToServer();
+    }
+
+    function setAccent(accent) {
+        body.setAttribute('data-accent', accent);
+        localStorage.setItem(accentStorageKey, accent);
+        updatePickerActiveStates();
+        syncPreferencesToServer();
+    }
+
+    /*
+     * Initial paint. Authenticated users already have the correct
+     * data-theme-mode/data-accent rendered server-side from their saved
+     * account preference (layouts/app.blade.php) — for an explicit
+     * light/dark mode the body class is already right too, we just need
+     * to resolve 'auto'. Guests fall back to localStorage, then system
+     * preference.
+     */
+    if (!isAuthenticated) {
+        const storedAccent = localStorage.getItem(accentStorageKey);
+
+        if (storedAccent) {
+            body.setAttribute('data-accent', storedAccent);
+        }
+    }
+
+    applyResolvedTheme(resolveTheme(currentMode));
+    updatePickerActiveStates();
+
+    document.addEventListener('click', function (event) {
+        const modeControl = event.target.closest('[data-set-theme-mode]');
+
+        if (modeControl) {
+            event.preventDefault();
+            setMode(modeControl.dataset.setThemeMode);
+            return;
+        }
+
+        const accentControl = event.target.closest('[data-set-accent]');
+
+        if (accentControl) {
+            event.preventDefault();
+            setAccent(accentControl.dataset.setAccent);
+            return;
+        }
+
+        const toggleControl = event.target.closest('[data-toggle-theme]');
+
+        if (!toggleControl) {
             return;
         }
 
         event.preventDefault();
         event.stopImmediatePropagation();
 
-        const currentTheme = body.classList.contains('theme-dark')
-            ? 'dark'
-            : 'light';
+        const nextMode = resolveTheme(currentMode) === 'dark' ? 'light' : 'dark';
 
-        const nextTheme = currentTheme === 'dark'
-            ? 'light'
-            : 'dark';
-
-        localStorage.setItem(storageKey, nextTheme);
-        applyTheme(nextTheme);
+        setMode(nextMode);
     }, true);
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
     const systemThemeChanged = function (event) {
-        if (!localStorage.getItem(storageKey)) {
-            applyTheme(event.matches ? 'dark' : 'light');
+        if (currentMode === 'auto') {
+            applyResolvedTheme(event.matches ? 'dark' : 'light');
         }
     };
 
