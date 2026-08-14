@@ -35,7 +35,7 @@
 
         <button type="button"
                 class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
-            SEND RECOVERY EMAIL
+            Send Recovery Email
         </button>
 
     </div>
@@ -119,7 +119,7 @@
 
             <button type="submit"
                     class="btn btn-full btn-m shadow-l rounded-s font-600 bg-highlight mt-4 w-100">
-                LOGIN
+                Log In
             </button>
 
         </form>
@@ -153,14 +153,14 @@
            data-menu="menu-signup-influencer"
            class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 mb-3">
             <i class="fa fa-camera me-2"></i>
-            I'M AN INFLUENCER
+            I'm an Influencer
         </a>
 
         <a href="#"
            data-menu="menu-signup-brand"
            class="btn btn-full btn-m shadow-l rounded-s bg-blue-dark font-600">
             <i class="fa fa-building me-2"></i>
-            I'M A BRAND
+            I'm a Brand
         </a>
 
         <p class="text-center pt-3 mb-0">
@@ -269,7 +269,7 @@
 
             <button type="submit"
                     class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
-                CREATE INFLUENCER ACCOUNT
+                Create Influencer Account
             </button>
 
         </form>
@@ -380,7 +380,7 @@
 
             <button type="submit"
                     class="btn btn-full btn-m shadow-l rounded-s bg-blue-dark font-600 w-100">
-                CREATE BRAND ACCOUNT
+                Create Brand Account
             </button>
 
         </form>

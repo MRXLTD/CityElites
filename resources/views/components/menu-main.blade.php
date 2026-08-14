@@ -51,6 +51,21 @@
         <span>Theme</span>
         <i class="fa fa-angle-right"></i>
     </a>
+
+    <a href="#" data-toggle-theme data-trigger-switch="switch-dark-mode">
+        <i class="fa fa-moon gradient-dark color-white"></i>
+        <span>Dark Mode</span>
+
+        <div class="custom-control small-switch ios-switch">
+            <input
+                data-toggle-theme
+                type="checkbox"
+                class="ios-input"
+                id="toggle-dark-menu"
+            >
+            <label class="custom-control-label" for="toggle-dark-menu"></label>
+        </div>
+    </a>
 </div>
 
 @auth
