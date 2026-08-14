@@ -365,6 +365,106 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /*
      * ============================================================
+     * AJAX REGISTRATION -> OTP (no page redirect in between)
+     * ============================================================
+     *
+     * Fortify's RegisteredUserController, for a JSON-accepting request,
+     * returns a bare 201 with an empty body (not a redirect) — see
+     * vendor/laravel/fortify/src/Http/Responses/RegisterResponse.php.
+     * That's what lets this stay on the same page: submit via fetch(),
+     * and on success open #menu-otp directly instead of relying on the
+     * next full page load + the verification_pending session flag
+     * (layouts/app.blade.php still does that too, as the fallback for a
+     * user who closes this sheet and comes back later unverified).
+     */
+    function setupAjaxRegistration() {
+        document.querySelectorAll('form.ajax-register-form').forEach(function (form) {
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                const submitButton = form.querySelector('button[type="submit"]');
+                const emailInput = form.querySelector('input[name="email"]');
+                const token = form.querySelector('input[name="_token"]');
+
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': token ? token.value : '',
+                        'Accept': 'application/json',
+                    },
+                    body: new FormData(form),
+                })
+                    .then(function (response) {
+                        if (response.ok) {
+                            openOtpSheet(emailInput ? emailInput.value : '');
+                            return;
+                        }
+
+                        return response.json()
+                            .catch(function () {
+                                return {};
+                            })
+                            .then(function (data) {
+                                showRegistrationError(data);
+                            });
+                    })
+                    .catch(function () {
+                        if (window.AppToast) {
+                            AppToast.error('Something went wrong. Please try again.');
+                        }
+                    })
+                    .finally(function () {
+                        if (submitButton) {
+                            submitButton.disabled = false;
+                        }
+                    });
+            });
+        });
+    }
+
+    function openOtpSheet(email) {
+        const otpMenu = document.getElementById('menu-otp');
+        const hider = document.querySelector('.menu-hider');
+
+        if (!otpMenu || !hider) {
+            window.location.reload();
+            return;
+        }
+
+        const emailDisplay = document.getElementById('otp-email');
+
+        if (emailDisplay && email) {
+            emailDisplay.textContent = email;
+        }
+
+        document.querySelectorAll('.menu-active').forEach(function (element) {
+            element.classList.remove('menu-active');
+        });
+
+        otpMenu.classList.add('menu-active');
+        hider.classList.add('menu-active');
+    }
+
+    function showRegistrationError(data) {
+        const message = data && data.errors
+            ? Object.values(data.errors)[0][0]
+            : (data && data.message) || 'Something went wrong. Please try again.';
+
+        if (window.AppToast) {
+            AppToast.error(message);
+        }
+    }
+
+    setupAjaxRegistration();
+
+
+    /*
+     * ============================================================
      * CHECKBOX / RADIO ROW CLICK DELEGATION
      * ============================================================
      *
