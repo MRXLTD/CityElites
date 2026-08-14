@@ -32,6 +32,31 @@
           sizes="180x180"
           href="{{ asset('gfx/app/icons/icon-192x192.png') }}">
 
+    @php
+        $headingFont = config('app.font_heading');
+        $bodyFont = config('app.font_body');
+        $googleFonts = collect([$headingFont, $bodyFont])->filter()->unique();
+    @endphp
+
+    @if($googleFonts->isNotEmpty())
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet"
+              href="https://fonts.googleapis.com/css2?{{ $googleFonts
+                  ->map(fn ($font) => 'family=' . str_replace(' ', '+', $font) . ':wght@300;400;500;600;700;800;900')
+                  ->implode('&') }}&display=swap">
+
+        {{-- --font-heading/--font-body only exist when their env var is set —
+             app-theme.css falls back to var(..., inherit), i.e. the default
+             system font stack, whenever a variable is left undefined here. --}}
+        <style>
+            :root {
+                @if($headingFont) --font-heading: "{{ $headingFont }}", -apple-system, sans-serif; @endif
+                @if($bodyFont) --font-body: "{{ $bodyFont }}", -apple-system, sans-serif; @endif
+            }
+        </style>
+    @endif
+
     @stack('styles')
 </head>
 

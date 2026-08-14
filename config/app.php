@@ -6,6 +6,13 @@ return [
 
 	'theme_color' => env('APP_THEME_COLOR', 'gray'),
 
+	/*
+	 * Google Font family names for headings/body text app-wide (see
+	 * layouts/app.blade.php + app-theme.css). Blank = default system font.
+	 */
+	'font_heading' => env('APP_FONT_HEADING', ''),
+	'font_body' => env('APP_FONT_BODY', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name
