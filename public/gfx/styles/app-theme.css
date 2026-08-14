@@ -18,6 +18,32 @@
  * managed by app-theme.js.
  */
 
+/* ===== Configurable Google Fonts (APP_FONT_HEADING / APP_FONT_BODY) =====
+   --font-heading/--font-body are only defined, in layouts/app.blade.php's
+   <head>, when the matching env var is actually set — var(..., inherit)
+   below means an unset one falls through to whatever font is already
+   cascading (the default -apple-system stack), not a hardcoded font. */
+
+h1, h2, h3, h4, h5, h6,
+.header-title span,
+.header .header-title,
+.footer .footer-title,
+.page-title h1 {
+    font-family: var(--font-heading, inherit) !important;
+}
+
+body,
+.btn,
+.menu-list a,
+.menu-list-large a,
+.list-menu,
+.list-custom-large a,
+.list-custom-small a,
+.tab-controls a,
+.interest-check label {
+    font-family: var(--font-body, inherit) !important;
+}
+
 /* ===== Accent colour swatches ===== */
 
 body[data-accent="blue"]   { --accent: #007AFF; --accent-dark: #0A84FF; }
