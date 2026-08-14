@@ -27,7 +27,6 @@ class InfluencerOnboardingController extends Controller
 
     $validated = $request->validate([
         'name' => ['required', 'string', 'max:255'],
-        'surname' => ['required', 'string', 'max:255'],
         'known_as' => ['nullable', 'string', 'max:255'],
         'phone' => [
             'required',
@@ -52,7 +51,6 @@ class InfluencerOnboardingController extends Controller
         $profile = InfluencerProfile::updateOrCreate(
 			['user_id' => $user->id],
 			[
-				'surname' => $validated['surname'],
 				'known_as' => $validated['known_as'] ?? null,
 				'phone' => $validated['phone'],
 			]

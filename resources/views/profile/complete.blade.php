@@ -24,7 +24,7 @@
 
             @csrf
 
-            {{-- Name --}}
+            {{-- Full Name --}}
             <div class="input-style has-borders has-icon validate-field mb-4">
                 <ion-icon name="person"></ion-icon>
 
@@ -33,34 +33,12 @@
                     class="form-control"
                     id="name"
                     name="name"
-                    placeholder="Name"
+                    placeholder="Full Name"
                     value="{{ old('name', auth()->user()->name) }}"
-                    autocomplete="given-name"
+                    autocomplete="name"
                 >
 
-                <label for="name" class="color-highlight">Name</label>
-
-                <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
-                <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
-
-                <em>(required)</em>
-            </div>
-
-            {{-- Surname --}}
-            <div class="input-style has-borders has-icon validate-field mb-4">
-                <ion-icon name="person"></ion-icon>
-
-                <input
-                    type="text"
-                    class="form-control"
-                    id="surname"
-                    name="surname"
-                    placeholder="Surname"
-                    value="{{ old('surname') }}"
-                    autocomplete="family-name"
-                >
-
-                <label for="surname" class="color-highlight">Surname</label>
+                <label for="name" class="color-highlight">Full Name</label>
 
                 <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
                 <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
@@ -340,19 +318,12 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
 
         const name = document.getElementById('name').value.trim();
-        const surname = document.getElementById('surname').value.trim();
         const knownAs = document.getElementById('known_as').value.trim();
         const phone = document.getElementById('phone').value.trim();
 
         if (!name) {
-            AppToast.warning('Please enter your name.');
+            AppToast.warning('Please enter your full name.');
             document.getElementById('name').focus();
-            return;
-        }
-
-        if (!surname) {
-            AppToast.warning('Please enter your surname.');
-            document.getElementById('surname').focus();
             return;
         }
 
@@ -387,7 +358,6 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             body: JSON.stringify({
                 name: name,
-                surname: surname,
                 known_as: knownAs,
                 phone: normalizedPhone,
                 locations: selected.map(function (location) {

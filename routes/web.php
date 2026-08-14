@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\BrandOnboardingController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProfileController;
@@ -72,5 +73,20 @@ Route::middleware('auth')->group(function () {
             InfluencerOnboardingController::class,
             'updateContent',
         ])->name('influencer.onboarding.content.update');
+
+        Route::get('/brand/onboarding/location', [
+            BrandOnboardingController::class,
+            'location',
+        ])->name('brand.onboarding.location');
+
+        Route::get('/brand/onboarding/location/search', [
+            BrandOnboardingController::class,
+            'searchLocation',
+        ])->name('brand.onboarding.location.search');
+
+        Route::post('/brand/onboarding/location', [
+            BrandOnboardingController::class,
+            'updateLocation',
+        ])->name('brand.onboarding.location.update');
     });
 });

@@ -57,9 +57,38 @@ class EnsureProfileCompleted
             }
 
             /*
-             * Brand profile completion will be added here
-             * when we build the Brand onboarding flow.
+             * Brand profile completion.
              */
+            if (
+                $user->account_type === 'brand' &&
+                ! $user->brandProfile?->profile_completed_at
+            ) {
+
+                /*
+                 * Allow every step of the brand onboarding flow itself.
+                 */
+                if ($request->routeIs('brand.onboarding.*')) {
+                    return $next($request);
+                }
+
+                /*
+                 * Allow the main menu to remain accessible.
+                 */
+                if ($request->routeIs('menu.main')) {
+                    return $next($request);
+                }
+
+                /*
+                 * Everything else is redirected to the
+                 * brand onboarding location step.
+                 */
+                return redirect()
+                    ->route('brand.onboarding.location')
+                    ->with(
+                        'app_error',
+                        'Please complete your profile before continuing.'
+                    );
+            }
         }
 
         return $next($request);
