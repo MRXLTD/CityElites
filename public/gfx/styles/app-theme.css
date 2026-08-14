@@ -96,6 +96,34 @@ body[data-accent] .footer-bar-6 .active-nav em {
    by default in AppKit; leave those semantic (success) colours alone —
    only the highlight/brand colour follows the accent swatch. */
 
+/* ===== Smooth colour transition on light/dark switch =====
+   .header and .menu happen to already animate (AppKit gives them their
+   own "transition: all 300ms ease"), but the page background, every card,
+   and body text don't — switching felt like only the toggle icon and a
+   couple of chrome elements animated while the bulk of the page snapped
+   instantly. A low-specificity universal rule picks up everything that
+   doesn't already declare its own transition (anything more specific —
+   .btn, .form-range's thumb, etc. — keeps its own hand-tuned one, since
+   that always wins the cascade over a bare "*" selector).
+
+   Scoped to body.theme-transitions-ready, which app-theme.js only adds
+   after the very first paint — .detect-theme (used while auto/system
+   preference is still being resolved) has no styling of its own, so
+   without this guard the initial theme resolution on every page load
+   would itself visibly fade in from "unstyled" instead of just being
+   there, not just later toggle clicks. */
+@media (prefers-reduced-motion: no-preference) {
+    body.theme-transitions-ready *,
+    body.theme-transitions-ready *::before,
+    body.theme-transitions-ready *::after {
+        transition:
+            background-color 300ms ease,
+            color 300ms ease,
+            border-color 300ms ease,
+            box-shadow 300ms ease;
+    }
+}
+
 /* ===== Glass / chrome layer ===== */
 
 :root {
