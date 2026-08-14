@@ -1,0 +1,262 @@
+<!DOCTYPE HTML>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+
+    <title>@yield('title', config('app.name', 'App'))</title>
+
+    <link rel="stylesheet"
+          type="text/css"
+          href="{{ asset('gfx/styles/bootstrap.css') }}">
+		  
+	<link rel="stylesheet"
+      type="text/css"
+      href="{{ asset('gfx/styles/app-theme.css') }}">
+
+    <link rel="stylesheet"
+          type="text/css"
+          href="{{ asset('gfx/fonts/css/fontawesome-all.min.css') }}">
+
+    <link rel="manifest"
+          href="{{ asset('gfx/_manifest.json') }}">
+
+    <link rel="apple-touch-icon"
+          sizes="180x180"
+          href="{{ asset('gfx/app/icons/icon-192x192.png') }}">
+
+    <link rel="stylesheet"
+          type="text/css"
+          href="{{ asset('gfx/styles/style.css') }}">
+
+    @stack('styles')
+</head>
+
+<body class="detect-theme"
+      data-theme-color="{{ config('app.theme_color') }}">
+
+<div id="preloader">
+    <div class="spinner-border color-highlight" role="status"></div>
+</div>
+
+<div id="page">
+
+    {{-- Header --}}
+	<div class="header header-fixed header-logo-left header-auto-show">
+		<a href="{{ url('/') }}" class="header-title">
+			Influencer
+		</a>
+
+		<a href="#"
+		   data-toggle-theme
+		   class="header-icon header-icon-3 show-on-theme-dark">
+			<i class="fas fa-sun"></i>
+		</a>
+
+		<a href="#"
+		   data-toggle-theme
+		   class="header-icon header-icon-3 show-on-theme-light">
+			<i class="fas fa-moon"></i>
+		</a>
+	</div>
+
+    {{-- Mobile Footer Navigation --}}
+	<div id="footer-bar" class="footer-bar-6">
+
+    @guest
+
+        <a href="#" data-menu="menu-signin">
+            <i class="fa fa-sign-in-alt"></i>
+            <span>Log In</span>
+        </a>
+
+        <a href="#" data-menu="menu-signup">
+            <i class="fa fa-user-plus"></i>
+            <span>Sign Up</span>
+        </a>
+
+        <a href="{{ route('home') }}" class="circle-nav active-nav">
+            <i class="fa fa-home"></i>
+            <span>Home</span>
+        </a>
+
+        <a href="#">
+            <i class="fa fa-info-circle"></i>
+            <span>About</span>
+        </a>
+
+        <a href="#">
+            <i class="fa fa-tag"></i>
+            <span>Pricing</span>
+        </a>
+
+    @else
+
+        @if(auth()->user()->account_type === 'influencer')
+
+            <a href="#">
+                <i class="fa fa-paper-plane"></i>
+                <span>Offers</span>
+            </a>
+
+        @else
+
+            <a href="#">
+                <i class="fa fa-users"></i>
+                <span>Offers</span>
+            </a>
+
+        @endif
+
+        <a href="#">
+            <i class="fa fa-comments"></i>
+            <span>Messages</span>
+        </a>
+
+        <a href="#" class="circle-nav active-nav">
+            <i class="fa fa-briefcase"></i>
+            <span>Campaigns</span>
+        </a>
+
+        <a href="#">
+            <i class="fa fa-user"></i>
+            <span>Profile</span>
+        </a>
+
+        <a href="#" data-menu="menu-main">
+            <i class="fa fa-bars"></i>
+            <span>Menu</span>
+        </a>
+
+    @endguest
+
+	</div>
+	@hasSection('page_title')
+		<div class="page-title page-title-fixed">
+			<h1>@yield('page_title')</h1>
+
+			<a href="#"
+			   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-dark"
+			   data-toggle-theme>
+				<i class="fa fa-lightbulb color-yellow-dark"></i>
+			</a>
+
+			<a href="#"
+			   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-light"
+			   data-toggle-theme>
+				<i class="fa fa-moon"></i>
+			</a>
+		</div>
+
+		<div class="page-title-clear"></div>
+	@endif
+    {{-- Page content --}}
+    <div class="page-content">
+
+        @yield('content')
+
+        {{-- Footer --}}
+        @include('components.menu-footer')
+
+    </div>
+
+    @auth
+    <div id="menu-main"
+         class="menu menu-box-right rounded-0"
+         data-menu-load="{{ route('menu.main') }}"
+         data-menu-width="280">
+    </div>
+	@endauth
+
+</div>
+
+@include('components.action-sheets')
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/bootstrap.min.js') }}"></script>
+
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/custom.js') }}"></script>
+		
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
+		
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
+
+@include('components.otp-verification')
+@include('components.feedback')
+
+@stack('scripts')
+
+@if (isset($errors) && $errors->any())
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const message = @json($errors->first());
+
+            if (window.AppToast) {
+                AppToast.error(message);
+            }
+        });
+    </script>
+@endif
+
+@if (session('app_error'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.AppToast) {
+                AppToast.error(@json(session('app_error')));
+            }
+        });
+    </script>
+@endif
+
+@if (session('app_success'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.AppToast) {
+                AppToast.success(@json(session('app_success')));
+            }
+        });
+    </script>
+@endif
+
+@if (session('app_warning'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.AppToast) {
+                AppToast.warning(@json(session('app_warning')));
+            }
+        });
+    </script>
+@endif
+
+@if (auth()->check() && !auth()->user()->email_verified_at && session('verification_pending'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(function () {
+                const menu = document.getElementById('menu-otp');
+                const hider = document.querySelector('.menu-hider');
+
+                if (!menu || !hider) {
+                    console.error('OTP menu could not be found.');
+                    return;
+                }
+
+                document.querySelectorAll('.menu-active').forEach(function (element) {
+                    element.classList.remove('menu-active');
+                });
+
+                menu.classList.add('menu-active');
+                hider.classList.add('menu-active');
+            }, 500);
+        });
+    </script>
+@endif
+
+</body>
+</html>

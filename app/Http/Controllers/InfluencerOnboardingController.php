@@ -1,0 +1,257 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AudienceSegment;
+use App\Models\ContentNiche;
+use App\Models\InfluencerProfile;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class InfluencerOnboardingController extends Controller
+{
+    public function updateAboutYou(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        $user && $user->account_type === 'influencer',
+        403
+    );
+
+    if ($request->filled('phone')) {
+        $request->merge([
+            'phone' => preg_replace('/\s+/', '', $request->input('phone')),
+        ]);
+    }
+
+    $validated = $request->validate([
+        'name' => ['required', 'string', 'max:255'],
+        'surname' => ['required', 'string', 'max:255'],
+        'known_as' => ['nullable', 'string', 'max:255'],
+        'phone' => [
+            'required',
+            'string',
+            'max:30',
+            'regex:/^\+[1-9][0-9().-]{6,28}$/',
+        ],
+        'locations' => ['required', 'array', 'min:1', 'max:3'],
+        'locations.*.id' => [
+            'required',
+            'integer',
+            'exists:locations,id',
+        ],
+    ]);
+
+    DB::transaction(function () use ($user, $validated) {
+
+        $user->update([
+            'name' => $validated['name'],
+        ]);
+
+        $profile = InfluencerProfile::updateOrCreate(
+			['user_id' => $user->id],
+			[
+				'surname' => $validated['surname'],
+				'known_as' => $validated['known_as'] ?? null,
+				'phone' => $validated['phone'],
+			]
+		);
+
+        $profile->locations()->delete();
+
+        foreach ($validated['locations'] as $index => $location) {
+            $profile->locations()->create([
+                'location_id' => $location['id'],
+                'sort_order' => $index + 1,
+            ]);
+        }
+    });
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Your details have been saved.',
+    ]);
+}
+public function socials(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        $user && $user->account_type === 'influencer',
+        403
+    );
+
+    $profile = $user->influencerProfile;
+
+    abort_unless($profile, 404);
+
+    $socialAccounts = $profile->socials()
+        ->orderBy('platform')
+        ->get();
+
+    return view('profile.socials', [
+        'socialAccounts' => $socialAccounts,
+    ]);
+}
+
+public function updateSocials(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        $user && $user->account_type === 'influencer',
+        403
+    );
+
+    $profile = $user->influencerProfile;
+
+    abort_unless($profile, 404);
+
+    if (is_array($request->input('socials'))) {
+        $request->merge([
+            'socials' => collect($request->input('socials'))
+                ->map(function ($social) {
+                    if (isset($social['username'])) {
+                        $social['username'] = ltrim($social['username'], '@');
+                    }
+
+                    return $social;
+                })
+                ->all(),
+        ]);
+    }
+
+    $validated = $request->validate([
+        'socials' => ['required', 'array', 'min:1'],
+        'socials.*.platform' => [
+            'required',
+            'string',
+            'in:instagram,tiktok,youtube,facebook,x',
+        ],
+        'socials.*.username' => [
+            'required',
+            'string',
+            'max:255',
+        ],
+        'socials.*.following_count' => [
+            'required',
+            'integer',
+            'min:0',
+        ],
+    ]);
+
+    DB::transaction(function () use ($profile, $validated) {
+
+        $profile->socials()->delete();
+
+        foreach ($validated['socials'] as $social) {
+            $profile->socials()->create([
+                'platform' => $social['platform'],
+                'username' => $social['username'],
+                'following_count' => $social['following_count'],
+            ]);
+        }
+    });
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Your social accounts have been saved.',
+    ]);
+}
+
+public function content(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        $user && $user->account_type === 'influencer',
+        403
+    );
+
+    $profile = $user->influencerProfile;
+
+    abort_unless($profile, 404);
+
+    $niches = ContentNiche::orderBy('sort_order')->get();
+    $audienceSegments = AudienceSegment::orderBy('sort_order')->get();
+
+    $selectedNicheIds = $profile->niches()
+        ->pluck('content_niche_id')
+        ->all();
+
+    $selectedAudienceIds = $profile->audiences()
+        ->pluck('audience_segment_id')
+        ->all();
+
+    return view('profile.content', [
+        'niches' => $niches,
+        'audienceSegments' => $audienceSegments,
+        'selectedNicheIds' => $selectedNicheIds,
+        'selectedAudienceIds' => $selectedAudienceIds,
+    ]);
+}
+
+public function updateContent(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        $user && $user->account_type === 'influencer',
+        403
+    );
+
+    $profile = $user->influencerProfile;
+
+    abort_unless($profile, 404);
+
+    $validated = $request->validate([
+        'niches' => ['required', 'array', 'min:1', 'max:6'],
+        'niches.*.id' => [
+            'required',
+            'integer',
+            'exists:content_niches,id',
+        ],
+        'audiences' => ['required', 'array', 'min:1'],
+        'audiences.*.id' => [
+            'required',
+            'integer',
+            'exists:audience_segments,id',
+        ],
+    ]);
+
+    DB::transaction(function () use ($profile, $validated) {
+
+        $profile->niches()->delete();
+
+        foreach ($validated['niches'] as $niche) {
+            $profile->niches()->create([
+                'content_niche_id' => $niche['id'],
+            ]);
+        }
+
+        $profile->audiences()->delete();
+
+        foreach ($validated['audiences'] as $audience) {
+            $profile->audiences()->create([
+                'audience_segment_id' => $audience['id'],
+            ]);
+        }
+
+        $profile->update([
+            'profile_completed_at' => now(),
+        ]);
+    });
+
+    session()->flash(
+        'app_success',
+        'Your profile is complete! Welcome to Influencer.'
+    );
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Your profile is complete!',
+        'redirect' => route('home'),
+    ]);
+}
+}

@@ -1,0 +1,492 @@
+{{-- =========================================================
+     AUTHENTICATION
+     ========================================================= --}}
+
+{{-- Forgot Password --}}
+<div id="menu-forgot"
+     class="menu menu-box-bottom rounded-m"
+     data-menu-height="290"
+     data-menu-effect="menu-over">
+
+    <div class="menu-title">
+        <p class="color-highlight">Let's get you back in</p>
+        <h1 class="font-24">Recover Password</h1>
+
+        <a href="#" class="close-menu">
+            <i class="fa fa-times-circle"></i>
+        </a>
+    </div>
+
+    <div class="content mt-0 mb-0">
+
+        <div class="input-style has-borders has-icon mb-4">
+            <i class="fa fa-at"></i>
+            <input type="email"
+                   class="form-control"
+                   id="forgot-email"
+                   placeholder="Email"
+                   autocomplete="email">
+
+            <label for="forgot-email"
+                   class="color-highlight font-11 font-500">
+                Email
+            </label>
+        </div>
+
+        <button type="button"
+                class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
+            SEND RECOVERY EMAIL
+        </button>
+
+    </div>
+</div>
+
+
+{{-- Sign In --}}
+<div id="menu-signin"
+     class="menu menu-box-bottom rounded-m"
+     data-menu-height="385"
+     data-menu-effect="menu-over">
+
+    <div class="menu-title">
+        <h1 class="font-24">Sign In</h1>
+
+        <a href="#" class="close-menu">
+            <i class="fa fa-times-circle"></i>
+        </a>
+    </div>
+
+    <div class="content mb-0 mt-0">
+
+        <form method="POST" action="{{ route('login') }}">
+            @csrf
+
+            <div class="input-style has-borders has-icon mb-4">
+                <i class="fa fa-at"></i>
+
+                <input type="email"
+                       name="email"
+                       class="form-control"
+                       id="signin-email"
+                       placeholder="Email"
+                       autocomplete="email"
+                       required>
+
+                <label for="signin-email"
+                       class="color-highlight font-11 font-500">
+                    Email
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-4">
+                <i class="fa fa-lock"></i>
+
+                <input type="password"
+                       name="password"
+                       class="form-control"
+                       id="signin-password"
+                       placeholder="Password"
+                       autocomplete="current-password"
+                       required>
+
+                <label for="signin-password"
+                       class="color-highlight font-11 font-500">
+                    Password
+                </label>
+            </div>
+
+            <div class="row mb-0">
+
+                <div class="col-6">
+                    <a href="#"
+                       data-menu="menu-forgot"
+                       class="font-10">
+                        Forgot Password?
+                    </a>
+                </div>
+
+                <div class="col-6">
+                    <a href="#"
+                       data-menu="menu-signup"
+                       class="float-end font-10">
+                        Create Account
+                    </a>
+
+                    <div class="clearfix"></div>
+                </div>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-full btn-m shadow-l rounded-s font-600 bg-green-dark mt-4 w-100">
+                LOGIN
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+
+{{-- Account Type Selection --}}
+<div id="menu-signup"
+     class="menu menu-box-bottom rounded-m"
+     data-menu-height="330"
+     data-menu-effect="menu-over">
+
+    <div class="menu-title">
+        <p class="color-highlight">Join the platform</p>
+        <h1 class="font-24">Create Account</h1>
+
+        <a href="#" class="close-menu">
+            <i class="fa fa-times-circle"></i>
+        </a>
+    </div>
+
+    <div class="content mt-0">
+
+        <p class="font-13 opacity-70 mb-4">
+            Tell us how you'll use Influencer.
+        </p>
+
+        <a href="#"
+           data-menu="menu-signup-influencer"
+           class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 mb-3">
+            <i class="fa fa-camera me-2"></i>
+            I'M AN INFLUENCER
+        </a>
+
+        <a href="#"
+           data-menu="menu-signup-brand"
+           class="btn btn-full btn-m shadow-l rounded-s bg-blue-dark font-600">
+            <i class="fa fa-building me-2"></i>
+            I'M A BRAND
+        </a>
+
+        <p class="text-center pt-3 mb-0">
+            <a href="#"
+               data-menu="menu-signin"
+               class="font-11 color-gray2-dark">
+                Already registered? Sign in.
+            </a>
+        </p>
+
+    </div>
+</div>
+
+
+{{-- Influencer Registration --}}
+<div id="menu-signup-influencer"
+     class="menu menu-box-bottom rounded-m"
+     data-menu-height="520"
+     data-menu-effect="menu-over">
+
+    <div class="menu-title">
+        <p class="color-highlight">Create your influencer account</p>
+        <h1 class="font-24">Influencer Sign Up</h1>
+
+        <a href="#" class="close-menu">
+            <i class="fa fa-times-circle"></i>
+        </a>
+    </div>
+
+    <div class="content mb-0 mt-0">
+
+        <form method="POST" action="{{ route('register') }}">
+            @csrf
+
+            <input type="hidden"
+                   name="account_type"
+                   value="influencer">
+
+            <div class="input-style has-borders has-icon mb-3">
+                <i class="fa fa-user"></i>
+
+                <input type="text"
+                       name="name"
+                       class="form-control"
+                       id="influencer-name"
+                       placeholder="Full name"
+                       autocomplete="name"
+                       required>
+
+                <label for="influencer-name"
+                       class="color-highlight font-11 font-500">
+                    Full Name
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-3">
+                <i class="fa fa-at"></i>
+
+                <input type="email"
+                       name="email"
+                       class="form-control"
+                       id="influencer-email"
+                       placeholder="Email"
+                       autocomplete="email"
+                       required>
+
+                <label for="influencer-email"
+                       class="color-highlight font-11 font-500">
+                    Email
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-3">
+                <i class="fa fa-lock"></i>
+
+                <input type="password"
+                       name="password"
+                       class="form-control"
+                       id="influencer-password"
+                       placeholder="Password"
+                       autocomplete="new-password"
+                       required>
+
+                <label for="influencer-password"
+                       class="color-highlight font-11 font-500">
+                    Password
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-4">
+                <i class="fa fa-lock"></i>
+
+                <input type="password"
+                       name="password_confirmation"
+                       class="form-control"
+                       id="influencer-password-confirmation"
+                       placeholder="Confirm password"
+                       autocomplete="new-password"
+                       required>
+
+                <label for="influencer-password-confirmation"
+                       class="color-highlight font-11 font-500">
+                    Confirm Password
+                </label>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
+                CREATE INFLUENCER ACCOUNT
+            </button>
+
+        </form>
+
+        <p class="text-center pt-3 mb-0">
+            <a href="#"
+               data-menu="menu-signin"
+               class="font-11 color-gray2-dark">
+                Already registered? Sign in.
+            </a>
+        </p>
+
+    </div>
+</div>
+
+
+{{-- Brand Registration --}}
+<div id="menu-signup-brand"
+     class="menu menu-box-bottom rounded-m"
+     data-menu-height="520"
+     data-menu-effect="menu-over">
+
+    <div class="menu-title">
+        <p class="color-highlight">Create your brand account</p>
+        <h1 class="font-24">Brand Sign Up</h1>
+
+        <a href="#" class="close-menu">
+            <i class="fa fa-times-circle"></i>
+        </a>
+    </div>
+
+    <div class="content mb-0 mt-0">
+
+        <form method="POST" action="{{ route('register') }}">
+            @csrf
+
+            <input type="hidden"
+                   name="account_type"
+                   value="brand">
+
+            <div class="input-style has-borders has-icon mb-3">
+                <i class="fa fa-building"></i>
+
+                <input type="text"
+                       name="name"
+                       class="form-control"
+                       id="brand-name"
+                       placeholder="Brand name"
+                       autocomplete="organization"
+                       required>
+
+                <label for="brand-name"
+                       class="color-highlight font-11 font-500">
+                    Brand Name
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-3">
+                <i class="fa fa-at"></i>
+
+                <input type="email"
+                       name="email"
+                       class="form-control"
+                       id="brand-email"
+                       placeholder="Email"
+                       autocomplete="email"
+                       required>
+
+                <label for="brand-email"
+                       class="color-highlight font-11 font-500">
+                    Email
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-3">
+                <i class="fa fa-lock"></i>
+
+                <input type="password"
+                       name="password"
+                       class="form-control"
+                       id="brand-password"
+                       placeholder="Password"
+                       autocomplete="new-password"
+                       required>
+
+                <label for="brand-password"
+                       class="color-highlight font-11 font-500">
+                    Password
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-4">
+                <i class="fa fa-lock"></i>
+
+                <input type="password"
+                       name="password_confirmation"
+                       class="form-control"
+                       id="brand-password-confirmation"
+                       placeholder="Confirm password"
+                       autocomplete="new-password"
+                       required>
+
+                <label for="brand-password-confirmation"
+                       class="color-highlight font-11 font-500">
+                    Confirm Password
+                </label>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-full btn-m shadow-l rounded-s bg-blue-dark font-600 w-100">
+                CREATE BRAND ACCOUNT
+            </button>
+
+        </form>
+
+        <p class="text-center pt-3 mb-0">
+            <a href="#"
+               data-menu="menu-signin"
+               class="font-11 color-gray2-dark">
+                Already registered? Sign in.
+            </a>
+        </p>
+
+    </div>
+</div>
+
+
+{{-- Generic Success --}}
+<div id="menu-success"
+     class="menu menu-box-bottom rounded-m"
+     data-menu-height="335"
+     data-menu-effect="menu-over">
+
+    <h1 class="text-center mt-4">
+        <i class="fa fa-3x fa-check-circle scale-box color-green-dark shadow-xl rounded-circle"></i>
+    </h1>
+
+    <h1 class="text-center mt-3 font-700">
+        Success
+    </h1>
+
+    <p class="boxed-text-l color-theme opacity-70">
+        Your action was completed successfully.
+    </p>
+
+    <a href="#"
+       class="close-menu btn btn-m btn-center-m button-s shadow-l rounded-s text-uppercase font-600 bg-green-dark color-white">
+        Continue
+    </a>
+</div>
+
+
+{{-- Generic Error --}}
+<div id="menu-error"
+     class="menu menu-box-bottom bg-red-dark rounded-m"
+     data-menu-height="335"
+     data-menu-effect="menu-over">
+
+    <h1 class="text-center mt-4">
+        <i class="fa fa-3x fa-times-circle scale-box color-white shadow-xl rounded-circle"></i>
+    </h1>
+
+    <h1 class="text-center mt-3 text-uppercase color-white font-700">
+        Something went wrong
+    </h1>
+
+    <p class="boxed-text-l color-white opacity-70">
+        We couldn't complete that action. Please check the information and try again.
+    </p>
+
+    <a href="#"
+       class="close-menu btn btn-m btn-center-m button-s shadow-l rounded-s text-uppercase font-600 bg-white color-black">
+        Try Again
+    </a>
+</div>
+
+
+{{-- Generic Confirmation --}}
+<div id="menu-confirm"
+     class="menu menu-box-bottom rounded-m"
+     data-menu-height="290"
+     data-menu-effect="menu-over">
+
+    <div class="menu-title">
+        <i class="fa fa-question-circle scale-box float-start me-3 ms-3 fa-3x mt-1 color-blue-dark"></i>
+
+        <p class="color-highlight">Please confirm</p>
+        <h1 class="font-20">Are you sure?</h1>
+
+        <a href="#" class="close-menu">
+            <i class="fa fa-times-circle"></i>
+        </a>
+    </div>
+
+    <div class="content mt-0">
+
+        <p class="pe-3">
+            This action cannot be undone.
+        </p>
+
+        <div class="row mb-0">
+
+            <div class="col-6">
+                <a href="#"
+                   class="btn close-menu btn-full btn-m bg-red-dark font-600 rounded-s">
+                    No, cancel
+                </a>
+            </div>
+
+            <div class="col-6">
+                <a href="#"
+                   class="btn close-menu btn-full btn-m bg-green-dark font-600 rounded-s">
+                    Yes, proceed
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+</div>
