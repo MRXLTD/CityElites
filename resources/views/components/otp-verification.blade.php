@@ -85,7 +85,7 @@
 
             <button type="submit"
                     class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
-                VERIFY EMAIL
+                Verify Email
             </button>
         </form>
 

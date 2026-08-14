@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
     const body = document.body;
-    const themeControls = document.querySelectorAll('[data-toggle-theme]');
     const modeStorageKey = 'InfluencerApp-Theme';
     const accentStorageKey = 'InfluencerApp-Accent';
     const isAuthenticated = body.hasAttribute('data-authenticated');
@@ -38,10 +37,15 @@ document.addEventListener('DOMContentLoaded', function () {
         body.classList.remove('theme-light', 'theme-dark', 'detect-theme');
         body.classList.add('theme-' + resolved);
 
-        themeControls.forEach(function (control) {
-            if (control instanceof HTMLInputElement && control.type === 'checkbox') {
-                control.checked = resolved === 'dark';
-            }
+        /*
+         * Queried fresh every call rather than cached once at DOMContentLoaded:
+         * the sidebar menu's Dark Mode switch lives in menu-main.blade.php,
+         * which is only injected into the DOM later via data-menu-load AJAX
+         * when the user first opens the menu — a NodeList captured up front
+         * would never contain it, and the switch would stay stuck "off".
+         */
+        document.querySelectorAll('input[type="checkbox"][data-toggle-theme]').forEach(function (control) {
+            control.checked = resolved === 'dark';
         });
     }
 
@@ -150,6 +154,32 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
         mediaQuery.addListener(systemThemeChanged);
     }
+
+    /*
+     * Catches the moment menu-main.blade.php's Dark Mode switch is actually
+     * added to the page (AJAX-injected on first menu open) so it shows the
+     * correct state immediately, even if the user opens the menu without
+     * having triggered applyResolvedTheme() again since page load.
+     */
+    const themeSwitchObserver = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+            mutation.addedNodes.forEach(function (node) {
+                if (!(node instanceof HTMLElement)) {
+                    return;
+                }
+
+                const inputs = node.matches('input[type="checkbox"][data-toggle-theme]')
+                    ? [node]
+                    : Array.from(node.querySelectorAll('input[type="checkbox"][data-toggle-theme]'));
+
+                inputs.forEach(function (input) {
+                    input.checked = resolveTheme(currentMode) === 'dark';
+                });
+            });
+        });
+    });
+
+    themeSwitchObserver.observe(document.body, { childList: true, subtree: true });
 
 
     /*
