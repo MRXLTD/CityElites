@@ -83,7 +83,7 @@ ion-icon {
 .footer-bar-6 .circle-nav ion-icon {
     width: 25px;
     height: 25px;
-    transform: translateY(-25px) translateX(-1px);
+    transform: translateY(-25px) translateX(1px);
     color: #fff !important;
     opacity: 1 !important;
     position: relative;
