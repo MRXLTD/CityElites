@@ -449,18 +449,28 @@ testing before treating this as done the way influencer onboarding is:**
   intentionally minimal (name/business name/email/password at signup +
   location).
 
-**Not started at all** — next up per the user's own priority order is
-likely the **influencer profile-edit page** (post-onboarding destination
-to fill in additional details and upload a profile photo — photo upload
-doesn't exist anywhere yet, for either account type) and/or a symmetric
-**brand profile-edit page** for the category/description/website/logo
-fields deferred above. Admin dashboard and full i18n (all UI text as lang
-strings, for a language switcher) are also in the user's pipeline but were
-deliberately deferred — both are bigger investments better justified once
-there's more real content/users to administer and localize; a cheap hedge
-if the user wants one without a big upfront effort is wrapping strings in
-Laravel's `__()` helper on any *new* screen going forward, without
-retrofitting existing ones yet.
+**Not started at all — recommended next: Campaign creation.** Both account
+types can now onboard (minimally), which is the actual unblock for the
+core product loop — campaigns/offers couldn't exist until brands existed
+as entities, and that's now true. This also matches the feature-area
+sequence already anticipated in "Working style the user expects" below:
+influencer onboarding → brand onboarding → **campaign creation** →
+campaign discovery/search. Scope for that chat: brand-side campaign
+creation form (title, description, Advertisement vs. Review collaboration
+type, payment type — comped/cash/both, eligibility criteria drawing on
+the niches/audience/follower-count data influencers already provide), tied
+to the brand's one location. Lighter alternatives if a smaller chat is
+preferred first: the **influencer profile-edit page** (post-onboarding
+destination for additional details + profile photo — upload doesn't exist
+anywhere yet, for either account type) or a symmetric **brand profile-edit
+page** for the category/description/website/logo fields deferred above.
+Admin dashboard and full i18n (all UI text as lang strings, for a language
+switcher) are also in the user's pipeline but were deliberately deferred —
+both are bigger investments better justified once there's more real
+content/users to administer and localize; a cheap hedge if the user wants
+one without a big upfront effort is wrapping strings in Laravel's `__()`
+helper on any *new* screen going forward, without retrofitting existing
+ones yet.
 - Campaigns/offers, applications, in-app chat, QR-code completion flow,
   payment-type/collaboration-type selection — the rest of the core
   marketplace product beyond registration/onboarding. When this gets
