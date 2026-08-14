@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\EmailVerificationOtp;
 use App\Models\InfluencerProfile;
 
-#[Fillable(['name', 'email', 'account_type', 'password'])]
+#[Fillable(['name', 'email', 'account_type', 'password', 'theme_mode', 'accent_color'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

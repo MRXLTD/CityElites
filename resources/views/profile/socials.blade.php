@@ -238,10 +238,24 @@ document.addEventListener('DOMContentLoaded', function () {
         const display = container.querySelector('.social-following-display');
         const overMillion = container.querySelector('.social-over-million');
 
+        function updateSliderFill() {
+            const min = Number(slider.min);
+            const max = Number(slider.max);
+            const percent = max > min
+                ? ((Number(slider.value) - min) / (max - min)) * 100
+                : 0;
+
+            slider.style.setProperty('--range-fill', percent + '%');
+        }
+
+        updateSliderFill();
+
         slider.addEventListener('input', function () {
 
             display.textContent =
                 Number(this.value).toLocaleString();
+
+            updateSliderFill();
 
         });
 
@@ -265,6 +279,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             display.textContent =
                 Number(slider.value).toLocaleString();
+
+            updateSliderFill();
         });
 
         accounts[platform] = {

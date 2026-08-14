@@ -9,6 +9,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <title>@yield('title', config('app.name', 'App'))</title>
 
     <link rel="stylesheet"
@@ -30,15 +32,18 @@
           sizes="180x180"
           href="{{ asset('gfx/app/icons/icon-192x192.png') }}">
 
-    <link rel="stylesheet"
-          type="text/css"
-          href="{{ asset('gfx/styles/style.css') }}">
-
     @stack('styles')
 </head>
 
-<body class="detect-theme"
-      data-theme-color="{{ config('app.theme_color') }}">
+@php
+    $userThemeMode = auth()->check() ? auth()->user()->theme_mode : null;
+    $userAccentColor = auth()->check() ? auth()->user()->accent_color : null;
+@endphp
+
+<body class="{{ $userThemeMode && $userThemeMode !== 'auto' ? 'theme-' . $userThemeMode : 'detect-theme' }}"
+      data-accent="{{ $userAccentColor ?? config('app.theme_color', 'blue') }}"
+      @if($userThemeMode) data-theme-mode="{{ $userThemeMode }}" @endif
+      @auth data-authenticated @endauth>
 
 <div id="preloader">
     <div class="spinner-border color-highlight" role="status"></div>
@@ -170,6 +175,12 @@
          class="menu menu-box-right rounded-0"
          data-menu-load="{{ route('menu.main') }}"
          data-menu-width="280">
+    </div>
+
+    <div id="menu-colors"
+         class="menu menu-box-bottom rounded-m"
+         data-menu-load="{{ route('menu.colors') }}"
+         data-menu-height="520">
     </div>
 	@endauth
 

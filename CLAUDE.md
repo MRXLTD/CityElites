@@ -30,7 +30,10 @@ it's not stored anywhere in this repo.
 - Domain: `influencer.labs.international`; project path on disk:
   `/var/www/vhosts/server.woop.cc/influencer/pwa` (note: this is nested one
   level under `/influencer/`, not directly at the domain's original path)
-- No git repo initialized in this project as of writing.
+- Git repo initialized 2026-08-14 (`git init` + baseline commit "Baseline
+  before Liquid Glass redesign", squashing in everything that existed
+  before that point). Use it normally from here on — real commits, real
+  history — this is no longer an uncommitted-working-tree project.
 - Auth: Laravel Fortify (registration, login, password reset, 2FA scaffolding
   present but unused). Custom 4-digit email OTP verification on top (own
   tables/service, not Fortify's built-in verification).
@@ -92,6 +95,45 @@ deviate without asking)
   sizing/border-radius is designed for very short 1-3 word messages and
   distorts into a rounded blob for full-sentence messages. If you add new
   toast variants, make sure they inherit/match that override.
+- **Visual design system: Apple "Liquid Glass" (iOS 26-era), light + dark.**
+  All of it lives in `public/gfx/styles/app-theme.css` (grown from a small
+  file into the app's whole design-system override layer) and
+  `public/gfx/scripts/app-theme.js`. **Never edit the vendor
+  `bootstrap.css`/`custom.js` directly** — they're huge/minified/vendor-
+  owned; every visual decision is an override in `app-theme.css` targeting
+  AppKit's existing classes, which is also the project's actual revert
+  path (delete the override, vendor look returns). Two-layer model: content
+  (cards/backgrounds, AppKit's existing `theme-light`/`theme-dark` colours,
+  left alone) vs. glass/chrome (header, `#footer-bar`, `.menu` — which
+  covers every action-sheet/side-menu/OTP sheet since they're all `.menu`
+  elements underneath — `.tab-controls`, `.modal-content`, toasts,
+  snackbars, notifications: translucent `backdrop-filter: blur(20px)
+  saturate(180%)`, restoring/adding glass in **both** modes; AppKit's own
+  dark-mode CSS had flattened several of these to an opaque `#21252a` and
+  never dark-themed `.modal-content` at all). Pill buttons/badges, iOS-style
+  `.form-range` sliders (thumb white+shadow, track fill via a `--range-fill`
+  custom property the slider's own JS sets — see the pattern in
+  `profile/socials.blade.php`), accent-aware pagination/progress bars.
+  Respects `prefers-reduced-transparency` and `prefers-contrast: more`.
+- **Accent colour + appearance (light/dark/auto) are user preferences,
+  persisted per-account**, not just `localStorage`: `theme_mode` (auto/
+  light/dark, default `auto`) and `accent_color` (10 iOS system-colour
+  swatches — blue/purple/pink/red/orange/yellow/green/teal/indigo/gray,
+  default `blue`) columns on `users`. Picker UI is
+  `resources/views/components/menu-colors.blade.php` (opened from Menu →
+  Theme; the old dead-end `data-menu="menu-colors"` link in
+  `menu-main.blade.php` now actually works, and the redundant binary
+  dark-mode switch that used to sit next to it was removed — Auto/Light/
+  Dark now lives only in that one picker). Changing either swatch fires a
+  fire-and-forget `POST /preferences/theme`
+  (`ThemePreferenceController@update`) for authenticated users; guests
+  still get `localStorage`-only persistence. `layouts/app.blade.php`
+  renders the authenticated user's saved `data-theme-mode`/`data-accent`
+  server-side on `<body>` so it's correct on first paint on any device —
+  don't reintroduce a client-only flash-of-default-theme for logged-in
+  users. Accent hex values are Apple's real system colours (verified
+  against actual shipped UIKit fallback constants, not guessed) — if you
+  ever need to add/change a swatch, don't hand-pick a hex, look it up.
 
 ## Data model patterns (important gotcha)
 
@@ -193,6 +235,28 @@ show/hide fix (an earlier version of the shape fix used
 never-triggered "Information" one, permanently visible — fixed by scoping
 to `#id.show` in `components/feedback.blade.php`).
 
+**Liquid Glass redesign (this chat) — done, pending the user's live
+browser pass:** Every screen restyled to Apple's "Liquid Glass" material
+language, light + dark (see the new hard UI/UX convention entry above for
+the technical detail — design tokens, which components got glass, the
+accent/appearance persistence architecture). Migration
+`2026_08_14_090000_add_theme_preferences_to_users_table` ran successfully;
+verified via Tinker (throwaway user, cleaned up) that `theme_mode`/
+`accent_color` default, update, and read back correctly, and that
+`home`/`menu-main`/`menu-colors` all render without errors both as guest
+and authenticated, with the right `data-accent`/`data-theme-mode`/
+`data-authenticated` attributes and the `/preferences/theme` sync call
+present. **Not yet done: the user's own live browser pass** (light/dark/
+auto, every accent swatch, persistence across logout-login and a second
+browser, a visual pass over every screen) — per this project's working
+style, a Tinker/render-level check is not a substitute for that, so don't
+report this as fully verified beyond what's listed above.
+`resources/views/welcome.blade.php` was found to be **unused Laravel
+default scaffold** (Tailwind boilerplate, references `route('login')`/
+`/dashboard`) — no route in `routes/web.php` renders it; the actual guest
+landing page is `home.blade.php`. It was excluded from the redesign and
+left as-is; if a future chat wonders why it looks untouched, that's why.
+
 **Not started at all:**
 - Brand onboarding (only the `account_type` distinction exists). Brand
   address/geocoding direction is researched (see "Data model patterns"
@@ -200,12 +264,13 @@ to `#id.show` in `components/feedback.blade.php`).
 - Campaigns/offers, applications, in-app chat, QR-code completion flow,
   payment-type/collaboration-type selection, admin panel — i.e. the entire
   core marketplace product beyond registration/onboarding.
-- No dedicated design system / style guide beyond "reuse AppKit's Modern
-  Fields + icon-check patterns, ask which theme-source file to base a new
-  screen on." The next chat's stated focus is **UI design** — likely
-  establishing more of a deliberate design system/direction beyond
-  ad-hoc reuse of AppKit patterns per-screen; check with the user for
-  specifics at the start of that chat rather than assuming scope here.
+- A visual design system now exists (Liquid Glass — see the hard UI/UX
+  convention entry above); what's still missing is a from-scratch design
+  for screens that don't exist yet (campaigns, chat, brand onboarding),
+  since the redesign only covered screens already built. Those should
+  inherit the same system automatically (it's a global override layer,
+  not per-screen), but check theme-source + this system together when
+  building anything new.
 
 ## Working style the user expects
 

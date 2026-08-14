@@ -1,41 +1,332 @@
 /*
- * Application theme
+ * Application theme — Liquid Glass (iOS 26-style) design system
  *
- * The active scheme is selected by Laravel through
- * data-theme-color on <body>.
+ * Loaded after bootstrap.css (vendor AppKit + Bootstrap, untouched) and
+ * overrides it. Two-layer model per Apple's HIG:
+ *   - Content layer: page background + cards, mostly opaque, AppKit's
+ *     existing theme-light/theme-dark colours (already close to iOS
+ *     system background colours, left as-is).
+ *   - Glass/chrome layer: header, tab bar, menus/action-sheets, toasts —
+ *     translucent, blurred, floats above content. AppKit already ships
+ *     real glass (backdrop-filter blur+saturate) for these in LIGHT mode;
+ *     dark mode forces them to a flat opaque #21252a, which is the main
+ *     thing this file fixes.
  *
- * Current MVP theme: gray
+ * Accent colour is driven by data-accent on <body> (was the old
+ * hardcoded data-theme-color="gray" single scheme). Appearance
+ * (light/dark/auto) stays on the existing theme-light/theme-dark classes
+ * managed by app-theme.js.
  */
 
-body[data-theme-color="gray"] {
-    --app-primary: #aab2bd;
-    --app-primary-light: #e2e5ea;
-    --app-primary-dark: #343a40;
+/* ===== Accent colour swatches ===== */
+
+body[data-accent="blue"]   { --accent: #007AFF; --accent-dark: #0A84FF; }
+body[data-accent="purple"] { --accent: #AF52DE; --accent-dark: #BF5AF2; }
+body[data-accent="pink"]   { --accent: #FF2D55; --accent-dark: #FF375F; }
+body[data-accent="red"]    { --accent: #FF3B30; --accent-dark: #FF453A; }
+body[data-accent="orange"] { --accent: #FF9500; --accent-dark: #FF9F0A; }
+body[data-accent="yellow"] { --accent: #FFCC00; --accent-dark: #FFD60A; }
+body[data-accent="green"]  { --accent: #34C759; --accent-dark: #32D74B; }
+body[data-accent="teal"]   { --accent: #5AC8FA; --accent-dark: #64D2FF; }
+body[data-accent="indigo"] { --accent: #5856D6; --accent-dark: #5E5CE6; }
+body[data-accent="gray"]   { --accent: #8E8E93; --accent-dark: #8E8E93; }
+
+body[data-accent] { --accent-active: var(--accent); }
+body[data-accent].theme-dark { --accent-active: var(--accent-dark); }
+
+body[data-accent] .color-highlight,
+body[data-accent] .color-highlight i {
+    color: var(--accent-active) !important;
 }
 
-/* Semantic application colours */
-
-body[data-theme-color="gray"] .app-color-primary {
-    color: var(--app-primary) !important;
-}
-
-body[data-theme-color="gray"] .app-bg-primary {
-    background-color: var(--app-primary) !important;
+body[data-accent] .bg-highlight {
+    background-color: var(--accent-active) !important;
     color: #fff !important;
 }
 
-body[data-theme-color="gray"] .app-gradient-primary {
-    background-image: linear-gradient(
-        to bottom,
-        var(--app-primary-light),
-        var(--app-primary)
-    ) !important;
+body[data-accent] .border-highlight {
+    border-color: var(--accent-active) !important;
 }
 
-body[data-theme-color="gray"] .app-border-primary {
-    border-color: var(--app-primary) !important;
+/* form-check "checked" icon and validated-field check icon reuse color-green-dark
+   by default in AppKit; leave those semantic (success) colours alone —
+   only the highlight/brand colour follows the accent swatch. */
+
+/* ===== Glass / chrome layer ===== */
+
+:root {
+    --glass-blur: blur(20px) saturate(180%);
 }
 
-body[data-theme-color="gray"] .app-focus-primary:focus {
-    border-color: var(--app-primary) !important;
+body.theme-light {
+    --glass-bg: rgba(255, 255, 255, .72);
+    --glass-border: rgba(0, 0, 0, .06);
+    --glass-shadow: 0 8px 30px rgba(0, 0, 0, .08);
+}
+
+body.theme-dark {
+    --glass-bg: rgba(28, 28, 30, .72);
+    --glass-border: rgba(255, 255, 255, .08);
+    --glass-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+
+.header,
+#footer-bar,
+.menu,
+.tab-controls,
+.modal-content {
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+    background-color: var(--glass-bg) !important;
+}
+
+/* AppKit's dark-mode rule forces header/footer-bar/menu/tab-controls to a
+   flat #21252a background (see bootstrap.css theme-dark block), and never
+   themes .modal-content for dark mode at all — the rule above already
+   wins on specificity+!important, this also restores the light-catching
+   edge those components lose, and gives modals dark-mode text. */
+body.theme-dark .header,
+body.theme-dark #footer-bar,
+body.theme-dark .menu,
+body.theme-dark .tab-controls,
+body.theme-dark .modal-content {
+    border-color: var(--glass-border) !important;
+    color: #f2f2f7;
+}
+
+.modal-content {
+    border-radius: 20px !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: var(--glass-shadow);
+}
+
+.header {
+    border-bottom-color: var(--glass-border) !important;
+}
+
+#footer-bar {
+    margin: 0 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px;
+    border-radius: 26px !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: var(--glass-shadow);
+    left: 0;
+    right: 0;
+}
+
+.menu.menu-box-bottom {
+    box-shadow: var(--glass-shadow);
+}
+
+/* ===== Corner radius / pill controls ===== */
+
+.btn.rounded-s {
+    border-radius: 50px !important;
+}
+
+.btn {
+    transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease;
+}
+
+.btn:active {
+    transform: scale(.97);
+    opacity: .85;
+}
+
+.card-style {
+    border: 1px solid var(--glass-border);
+}
+
+/* ===== iOS-style range slider ===== */
+
+/* --range-fill (0%-100%) is set by the slider's own JS on init/input so
+   the track can show a filled/unfilled split, e.g.
+   resources/views/profile/socials.blade.php's follower-count slider. */
+.form-range {
+    height: 2rem;
+}
+
+.form-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+        to right,
+        var(--accent-active, #007AFF) var(--range-fill, 0%),
+        rgba(120, 120, 128, .24) var(--range-fill, 0%)
+    );
+}
+
+.form-range::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(
+        to right,
+        var(--accent-active, #007AFF) var(--range-fill, 0%),
+        rgba(120, 120, 128, .24) var(--range-fill, 0%)
+    );
+}
+
+.form-range::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -11px;
+    background-color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+
+.form-range::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    background-color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+
+.form-range::-webkit-slider-thumb:active,
+.form-range::-moz-range-thumb:active {
+    background-color: #fff;
+    transform: scale(1.1);
+}
+
+.form-range:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 1px #fff, 0 0 0 .25rem color-mix(in srgb, var(--accent-active, #007AFF) 25%, transparent);
+}
+
+.form-range:focus::-moz-range-thumb {
+    box-shadow: 0 0 0 1px #fff, 0 0 0 .25rem color-mix(in srgb, var(--accent-active, #007AFF) 25%, transparent);
+}
+
+/* ===== Toasts — iOS notification-banner look ===== */
+
+#toast-app-success.show,
+#toast-app-error.show,
+#toast-app-warning.show,
+#toast-app-info.show {
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    background-color: var(--glass-bg) !important;
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    color: #1c1c1e !important;
+}
+
+body.theme-dark #toast-app-success.show,
+body.theme-dark #toast-app-error.show,
+body.theme-dark #toast-app-warning.show,
+body.theme-dark #toast-app-info.show {
+    color: #f2f2f7 !important;
+}
+
+#toast-app-success.show i { color: #34C759 !important; }
+#toast-app-error.show i   { color: #FF3B30 !important; }
+#toast-app-warning.show i { color: #FF9500 !important; }
+#toast-app-info.show i    { color: var(--accent-active, #007AFF) !important; }
+
+/* ===== Floating banners (snackbars, in-app notifications) ===== */
+
+.snackbar-toast.show,
+.notification.show {
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    background-color: var(--glass-bg) !important;
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    color: #1c1c1e;
+}
+
+body.theme-dark .snackbar-toast.show,
+body.theme-dark .notification.show {
+    color: #f2f2f7;
+}
+
+/* ===== Badges, pagination, progress — pill shape + accent colour ===== */
+
+.badge {
+    border-radius: 999px;
+}
+
+.page-link {
+    color: var(--accent-active, #007AFF);
+    border-radius: 10px;
+}
+
+.page-item.active .page-link {
+    background-color: var(--accent-active, #007AFF);
+    border-color: var(--accent-active, #007AFF);
+}
+
+.progress {
+    border-radius: 999px;
+    background-color: rgba(120, 120, 128, .16);
+}
+
+body.theme-dark .progress {
+    background-color: rgba(120, 120, 128, .32);
+}
+
+.progress-bar {
+    background-color: var(--accent-active, #007AFF);
+}
+
+/* ===== Accessibility fallbacks ===== */
+
+@media (prefers-reduced-transparency: reduce) {
+    .header,
+    #footer-bar,
+    .menu,
+    .tab-controls,
+    .modal-content,
+    .snackbar-toast.show,
+    .notification.show,
+    #toast-app-success.show,
+    #toast-app-error.show,
+    #toast-app-warning.show,
+    #toast-app-info.show {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+
+    body.theme-light .header,
+    body.theme-light #footer-bar,
+    body.theme-light .menu,
+    body.theme-light .tab-controls,
+    body.theme-light .modal-content,
+    body.theme-light .snackbar-toast.show,
+    body.theme-light .notification.show {
+        background-color: #f2f2f7 !important;
+    }
+
+    body.theme-dark .header,
+    body.theme-dark #footer-bar,
+    body.theme-dark .menu,
+    body.theme-dark .tab-controls,
+    body.theme-dark .modal-content,
+    body.theme-dark .snackbar-toast.show,
+    body.theme-dark .notification.show {
+        background-color: #1c1c1e !important;
+    }
+}
+
+@media (prefers-contrast: more) {
+    .header,
+    #footer-bar,
+    .menu,
+    .tab-controls,
+    .modal-content {
+        border-width: 1.5px !important;
+    }
+
+    body.theme-light .header,
+    body.theme-light #footer-bar,
+    body.theme-light .menu,
+    body.theme-light .tab-controls,
+    body.theme-light .modal-content {
+        border-color: rgba(0, 0, 0, .35) !important;
+    }
+
+    body.theme-dark .header,
+    body.theme-dark #footer-bar,
+    body.theme-dark .menu,
+    body.theme-dark .tab-controls,
+    body.theme-dark .modal-content {
+        border-color: rgba(255, 255, 255, .35) !important;
+    }
 }
