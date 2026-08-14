@@ -1,0 +1,41 @@
+/*
+ * Application theme
+ *
+ * The active scheme is selected by Laravel through
+ * data-theme-color on <body>.
+ *
+ * Current MVP theme: gray
+ */
+
+body[data-theme-color="gray"] {
+    --app-primary: #aab2bd;
+    --app-primary-light: #e2e5ea;
+    --app-primary-dark: #343a40;
+}
+
+/* Semantic application colours */
+
+body[data-theme-color="gray"] .app-color-primary {
+    color: var(--app-primary) !important;
+}
+
+body[data-theme-color="gray"] .app-bg-primary {
+    background-color: var(--app-primary) !important;
+    color: #fff !important;
+}
+
+body[data-theme-color="gray"] .app-gradient-primary {
+    background-image: linear-gradient(
+        to bottom,
+        var(--app-primary-light),
+        var(--app-primary)
+    ) !important;
+}
+
+body[data-theme-color="gray"] .app-border-primary {
+    border-color: var(--app-primary) !important;
+}
+
+body[data-theme-color="gray"] .app-focus-primary:focus {
+    border-color: var(--app-primary) !important;
+}
