@@ -192,7 +192,7 @@
 
     <div class="content mb-0 mt-0">
 
-        <form method="POST" action="{{ route('register') }}">
+        <form method="POST" action="{{ route('register') }}" class="ajax-register-form">
             @csrf
 
             <input type="hidden"
@@ -303,7 +303,7 @@
 
     <div class="content mb-0 mt-0">
 
-        <form method="POST" action="{{ route('register') }}">
+        <form method="POST" action="{{ route('register') }}" class="ajax-register-form">
             @csrf
 
             <input type="hidden"

@@ -19,7 +19,7 @@
 
         <p class="font-13 opacity-70 mb-4">
             We've sent a 4-digit verification code to
-            <strong>{{ auth()->user()?->email }}</strong>.
+            <strong id="otp-email">{{ auth()->user()?->email }}</strong>.
         </p>
 
         <form method="POST" action="{{ route('verification.verify') }}">
