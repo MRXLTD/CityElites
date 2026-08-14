@@ -13,6 +13,10 @@
     $topCampaignSlots = $topCampaign && $topCampaign->capacity_mode === 'campaign'
         ? $topCampaign->total_slots
         : $topCampaignOffer?->slots;
+    // collaboration_type/payment/eligibility all moved to Campaign itself
+    // this round — an Offer is now just a bookable date-slot, it no
+    // longer carries its own type. $topCampaign->collaboration_type
+    // below (not $topCampaignOffer) reflects that.
 @endphp
 
 @section('content')
@@ -227,7 +231,7 @@
                 <div class="card-bottom mb-3 ms-3">
                     <h1 class="color-white mb-n2">{{ $topCampaign->name }}</h1>
                     <p class="color-white opacity-70">
-                        {{ $topCampaignOffer ? ucfirst($topCampaignOffer->collaboration_type) : '—' }}
+                        {{ $topCampaign->collaboration_type ? ucfirst($topCampaign->collaboration_type) : '—' }}
                         @if($topCampaignSlots)
                             &middot; {{ $topCampaignSlots }} {{ Str::plural('Slot', $topCampaignSlots) }}
                         @endif

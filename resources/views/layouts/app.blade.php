@@ -193,8 +193,13 @@
 
         @yield('content')
 
-        {{-- Footer --}}
-        @include('components.menu-footer')
+        {{-- Footer: "Influencer App" branding card, guest home page only —
+             matches routes/web.php's home closure's own guest-vs-dashboard
+             condition exactly, since home.guest/home.brand/home.influencer
+             all share the single `home` route name. --}}
+        @if(request()->routeIs('home') && ! (auth()->check() && auth()->user()->account_status === 1))
+            @include('components.menu-footer')
+        @endif
 
     </div>
 

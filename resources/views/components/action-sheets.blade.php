@@ -421,7 +421,7 @@
      data-menu-effect="menu-over">
 
     <h1 class="text-center mt-4">
-        <ion-icon name="checkmark-circle" class="scale-box color-green-dark shadow-xl rounded-circle" style="font-size: 3em"></ion-icon>
+        <ion-icon name="checkmark-circle" class="scale-box color-green-dark shadow-xl rounded-circle" style="width: 48px; height: 48px;"></ion-icon>
     </h1>
 
     <h1 class="text-center mt-3 font-700">
@@ -446,7 +446,7 @@
      data-menu-effect="menu-over">
 
     <h1 class="text-center mt-4">
-        <ion-icon name="close-circle" class="scale-box color-white shadow-xl rounded-circle" style="font-size: 3em"></ion-icon>
+        <ion-icon name="close-circle" class="scale-box color-white shadow-xl rounded-circle" style="width: 48px; height: 48px;"></ion-icon>
     </h1>
 
     <h1 class="text-center mt-3 text-uppercase color-white font-700">
@@ -471,7 +471,7 @@
      data-menu-effect="menu-over">
 
     <div class="menu-title">
-        <ion-icon name="help-circle" class="scale-box float-start me-3 ms-3 mt-1 color-blue-dark" style="font-size: 3em"></ion-icon>
+        <ion-icon name="help-circle" class="scale-box float-start me-3 ms-3 mt-1 color-blue-dark" style="width: 48px; height: 48px;"></ion-icon>
 
         <p class="color-highlight">Please confirm</p>
         <h1 class="font-20">Are you sure?</h1>

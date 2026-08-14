@@ -742,9 +742,510 @@ after these changes:**
   themes/accents, and the stepper's actual touch/click feel all need a
   real pass.
 
+**Third follow-up round — a genuine Blade compiler bug this time, plus
+two smaller fixes, found from the user's first real live pass:**
+- **Bug: the wizard rendered as literally-visible raw Blade syntax**
+  (`@for(...)`, `{{ $var }}`, even `{{-- comments --}}` showing up as
+  page text) — root cause confirmed by directly inspecting Blade's
+  compiled output: **mixing the parenthesized inline form of `@php`
+  (`@php($currentStep = 1)`) with the block form (`@php ... @endphp`,
+  used elsewhere in the same file for the niche/platform icon maps)
+  breaks Blade's compiler for the *entire rest of the file* from that
+  point on** — confirmed via a minimal isolated reproduction
+  (`@php($x=1)` alone compiles fine; the same line followed later in the
+  same string by any `@php...@endphp` block does not: the paren-form's
+  own `@php` becomes a broken, unclosed `<?php(...)` with no `?>`, and
+  everything after it stops having its directives compiled at all). Fix
+  was mechanical: converted all five `@php($currentStep = N)` occurrences
+  to the block form (`@php $currentStep = N; @endphp`), verified by
+  re-inspecting the compiled output directly (`app('blade.compiler')
+  ->compileString(...)`) and by a full HTTP-kernel-level request to
+  `/brand/campaigns`, not just `php -l`/`view:cache` compiling silently
+  (which is exactly what missed this the first time — `php -l` and
+  Blade's `compileString()` never *throw* here, they just silently
+  produce broken output, so the only reliable check is inspecting the
+  actual compiled string or rendered HTML). **Rule of thumb going
+  forward: never mix `@php(...)` (paren form) with `@php ... @endphp`
+  (block form) in the same Blade file — pick one style per file. This
+  codebase's other multi-`@php`-block files (e.g. this same
+  `campaign-wizard.blade.php`, `profile/content.blade.php`) now
+  consistently use block form only.**
+- **Bug: reopening the wizard after closing it shows it heavily
+  blurred** — not independently reproduced/confirmed visually (no
+  browser access this session), but root-caused by strong circumstantial
+  evidence: every AppKit `.menu` sheet already combines `backdrop-filter:
+  blur(20px)` with a `transform`-based show/hide transition (vendor
+  CSS), which is a known WebKit/Safari compositing-layer bug class —
+  repeated transform-triggered re-composites of a backdrop-filtered
+  fixed element can fail to re-rasterize the blur correctly. This app's
+  other sheets (login/signup/OTP) apparently don't hit it in practice,
+  but the wizard is a much heavier case (five full-viewport `.menu`
+  elements alternately transformed on/off-screen, each with its own
+  internally-scrolling `.card-top` from the scroll fix above — nested
+  scrolling inside a backdrop-filtered ancestor is part of the same known
+  bug class). Applied the standard mitigation — forcing each step's
+  `.wizard-step-card` onto its own stable GPU compositing layer via
+  `transform: translateZ(0)` + `backface-visibility: hidden` (search
+  "stuck/compounding blur on reopen" in `app-theme.css`) — scoped to
+  `.wizard-step-card` only so it can't touch any other already-working
+  sheet. **This one specifically needs the user's live confirmation** —
+  unlike the other fixes in this round, there was no way to verify it
+  server-side.
+- **Removed the "Influencer App / Connect influencers and brands..."
+  branding card** (`components/menu-footer.blade.php`) from every page
+  except the guest home page, per explicit user request. It used to be
+  `@include`d unconditionally in `layouts/app.blade.php` for every page
+  extending the layout; now gated behind
+  `request()->routeIs('home') && ! (auth()->check() && auth()->user()
+  ->account_status === 1)` — deliberately mirroring `routes/web.php`'s
+  own `home` closure condition verbatim, since `home.guest`/
+  `home.brand`/`home.influencer` all share the single `home` route name
+  and there's no other clean signal in the layout for "which of the
+  three home views rendered." Verified correct for all three states
+  (guest, verified brand, unverified account) via direct condition
+  testing — **note for future Tinker testing in this repo:
+  `User::create(['account_status' => 1, ...])` silently does nothing,
+  `account_status` is deliberately excluded from `User`'s fillable
+  attributes (real code lives in `#[Fillable(...)]` on the class, not a
+  `$fillable` property) since it must only ever be set through
+  `EmailVerificationService::verify()` — set it via `$user->account_status
+  = 1; $user->save();` after creation instead, or the account will
+  silently behave as unverified in any test.**
+- Verified: `php -l` and Blade compile-string checks on both touched
+  files, a full HTTP-kernel request to `/brand/campaigns` confirming no
+  raw Blade syntax leaks through anymore, and the footer-visibility
+  condition tested directly for guest/verified-brand/unverified-account.
+  `php artisan view:clear` was run to drop the stale compiled-view cache
+  from before the `@php` fix (compiled views live in
+  `storage/framework/views/`, owned by whichever OS user last triggered
+  compilation — this project's real site runs php-fpm as a Plesk-managed
+  site user, not root, so compiled cache files created via root-run
+  Tinker sessions and the live site can end up with mismatched
+  ownership; if a future chat sees Blade changes not taking effect on
+  the live site, `view:clear` run as root is the fix, since root can
+  delete any file regardless of owner).
+
+**Fourth follow-up round — Safari-mobile-specific bugs plus more UI-pattern
+work, found from the user's second live pass (this time on an actual iOS
+device, not just desktop browsers):**
+- **Bug: interest-check pill icons rendered huge, overlapping the label
+  text.** Root cause: Ionicons' shadow-DOM forces
+  `box-sizing: content-box !important` on every `<ion-icon>` — completely
+  unoverridable from page CSS — so my `box-sizing: border-box` was a
+  total no-op, and `width:40px` (meant as the *total* box) rendered the
+  glyph itself at 40px, with `padding:11px` adding another 22px on top
+  (content-box adds padding outside the declared size) for a real
+  ~62px footprint. Same mechanical mistake the `.icon-xs`/`.icon-m`/
+  `.icon-xxl` gotchas already documented above warn about — fixed by
+  following that same established formula (`width`/`height` = actual
+  glyph size, not total box) but even more simply here: switched to
+  `top:50%; transform:translateY(-50%)` centering (matching
+  `.input-style.has-icon ion-icon:first-child`'s pattern) instead of a
+  padding-box trick at all, with `width:18px;height:18px`.
+- **Bug: wizard still fully blurred on reopen, previous fix (this same
+  round, above) didn't work.** Root cause, found by tracing the actual
+  DOM: `backdrop-filter`/`--glass-blur` and the show/hide `transform`
+  both live on the parent `.menu` element (`#menu-wizard-step-N`
+  itself), but the earlier fix promoted `.wizard-step-card` — a
+  `bg-transparent`, non-transformed child div — to its own GPU layer.
+  Added a new `.wizard-menu-step` class directly on each step's `.menu`
+  root div (alongside `.menu-box-left`/`.menu-box-right`) — but the
+  *first* attempt at the fix there (`transform: translateZ(0)`) caused
+  a second, worse bug reported on the very next live pass: **the whole
+  wizard broke — opening Campaigns jumped straight to step 5, and
+  Close/Back appeared to do nothing.** Root cause: `transform` isn't
+  additive across separate CSS rules on the same element — vendor's
+  `.menu-box-left`/`.menu-box-right` already use `transform:
+  translate3d(...)` on this exact element for its off/on-screen show-
+  hide positioning, and since `app-theme.css` loads after
+  `bootstrap.css` with equal selector specificity, my later rule was
+  silently *replacing* vendor's off-screen transform with `translateZ(0)`
+  (= no offset at all) rather than combining with it — pinning all 5
+  fixed-position steps permanently on-screen simultaneously regardless
+  of `.menu-active`, with step 5 (last in the DOM) painted on top of the
+  rest, and Close/Back correctly toggling `.menu-active` but having no
+  transform left to actually move anything. **Fixed for real this time**
+  by swapping `.wizard-menu-step` to `will-change: transform` instead —
+  a hint, not a value, so it can't conflict with vendor's own transform
+  while still getting the GPU-layer promotion this was after. Keep this
+  distinction in mind for any future "force a GPU layer" fix: it's only
+  safe to set `transform: translateZ(0)` directly on an element that
+  doesn't already rely on `transform` for something else (`.wizard-
+  step-card` is fine, it's just a static card); anywhere the vendor
+  theme already uses `transform` for positioning/animation, use
+  `will-change: transform` instead. The `.wizard-step-card` rule was
+  left in place too (harmless, no conflict there) but the real fix is
+  on the parent `.menu` now.
+  **Update, next live pass: `will-change: transform` alone turned out
+  too weak a hint — the reopen-blur came back.** Switched
+  `.wizard-menu-step` to `opacity: .999 !important` instead (needs
+  `!important` since vendor's `.menu{opacity:1 !important}` otherwise
+  wins outright) — a real non-1 opacity value unconditionally forces
+  WebKit to allocate the element its own compositing layer (needed for
+  correct alpha blending), a much stronger guarantee than a `will-change`
+  hint, and since opacity isn't a property vendor uses for this
+  element's positioning (only `transform` is), there's no repeat of the
+  "silently overwrites vendor's value" conflict that broke the wizard
+  entirely last round. 0.999 vs 1 is not perceptible. **Still not
+  confirmed live as of this note** — hand back for one more check.
+- **Bug: Next/Back slide direction felt random.** The 5 steps originally
+  alternated `menu-box-left`/`menu-box-right` per the theme-source demo's
+  own aesthetic choice (just to show off both transition variants), with
+  no relationship to "forward" vs "backward" — and since every middle
+  step (2-4) is reachable via both a Next click (from the step before)
+  AND a Back click (from the step after), no static per-step class
+  could ever give direction-aware sliding on its own anyway. Fixed with
+  a small JS layer (search "Consistent slide direction" in
+  `campaign-wizard.blade.php`): all 5 steps now share one base class
+  (`menu-box-right`) in the Blade markup, and a capture-phase click
+  listener on every Next/Back/`+`-open trigger swaps the *target* step's
+  class to `menu-box-right` (Next) or `menu-box-left` (Back) immediately
+  before vendor's own `[data-menu]` handler reads it and starts the
+  transition — with the swap done via a momentary `transition:none` +
+  forced reflow, so the off-screen repositioning itself doesn't visibly
+  animate before the real slide-in does. Capture phase matters here:
+  it's what guarantees this runs before vendor's bubble-phase handler
+  regardless of script-load order.
+- **Per-step required-field validation added**, blocking each step's
+  Next button (same capture-phase mechanism as the slide-direction fix,
+  combined into one listener per trigger — see `forwardTrigger()`) until
+  that step's own required fields are filled, mirroring
+  `CampaignController::store()`'s actual server-side rules so a step
+  can't be "completed" client-side with data the server would reject
+  anyway: step 1 needs a campaign name, step 2 an offer name, step 3
+  needs a cash amount and/or comped description depending on which
+  Payment Type is selected, step 4 needs at least one niche and one
+  platform selected. Step 5 has no required fields of its own (dates are
+  all optional) so it isn't gated. Back buttons are never gated — going
+  back doesn't "complete" anything.
+- Verified: `php -l` on both touched files, a full Tinker render
+  confirming all 9 new trigger IDs (`wizard-open-trigger` through
+  `step5-back`) and all 7 new JS function names are present in the
+  actual rendered HTML, all 5 steps correctly share the
+  `menu-box-right` base class in markup (0 leftover `menu-box-left`),
+  and a brace/paren balance check on the full extracted `<script>`
+  block. No Node.js available in this environment to run a real JS
+  parser/linter — this is a real coverage gap for anything JS-only in
+  this app (nothing here would catch a genuine runtime logic bug, only
+  gross syntax breakage) — worth keeping in mind for any future
+  JS-heavy change in this codebase, and worth an actual live browser
+  pass on this one especially given how much of it depends on exact
+  event-phase/timing behavior.
+- **Bug: huge empty space at the bottom of pages, Safari mobile only**
+  (both installed-as-PWA and regular Safari tab; not present on Chrome/
+  Firefox desktop or mobile). Root cause: `#footer-bar`'s Liquid-Glass
+  "floating pill" restyle (`app-theme.css`) adds
+  `margin-bottom: calc(10px + env(safe-area-inset-bottom))` on top of
+  vendor's own flush-to-edge footer, but vendor's
+  `.page-content{padding-bottom: 80px + env(safe-area-inset-bottom)*1.1}`
+  was computed against the unmodified flush footer and has no idea about
+  that extra pill margin. On Android, `env(safe-area-inset-bottom)` is
+  normally `0`, so the mismatch is invisible — it only shows up where
+  that value is real (notched/Dynamic-Island iPhones, Safari specifically
+  resolves it; other browsers in this testing apparently didn't hit a
+  device where it's non-zero). Fixed by recomputing `.page-content`'s
+  padding-bottom to match the pill's actual rendered top edge:
+  `90px + env(safe-area-inset-bottom)*2.1`.
+- **Bug: headings ("Dashboard", "Welcome Back", "Campaign Basics") show
+  a white glow/halo, Safari mobile only.** No text-shadow, drop-shadow,
+  or blur `filter` rule exists anywhere targeting headings — confirmed by
+  grepping both `app-theme.css` and vendor `bootstrap.css` — so this
+  isn't an authored style. Best-supported explanation: Safari's subpixel-
+  antialiasing/gamma handling for bold light text on very dark
+  backgrounds is a well-known WebKit-specific rendering characteristic,
+  distinct from Chrome/Firefox's rasterizer. Applied the standard fix —
+  `-webkit-font-smoothing: antialiased` on `body` (search "bold light
+  text" in `app-theme.css`). **Both this and the space-at-bottom fix are
+  best-effort/well-reasoned rather than confirmed root-caused** — neither
+  could be directly reproduced or verified without a real Safari
+  environment, unlike the other bugs in this round which were root-caused
+  with certainty (compiled output, DOM tracing). Hand back for a live
+  Safari re-check specifically.
+- **Slot-count fields converted from plain number inputs to the same
+  stepper widget as Guests Allowed**, both now defaulting to a real
+  value of `1` (not empty/placeholder) since a campaign/offer always
+  needs at least one slot — `min="1" max="999"`. The three steppers now
+  share one `setupStepper(inputId, min, max)` JS helper (replacing the
+  bespoke `clampGuestsInput()` from earlier this round) since three
+  near-identical 15-line blocks crossed the line into "worth a shared
+  helper."
+- **Collaboration Type and Payment Type reskinned from round icon-check
+  radios to interest-check pills**, per explicit user instruction: pills
+  are now the default for any selection UI in this app, with checkbox/
+  radio staying only for genuine single yes/no toggles — explicitly
+  named exceptions: the influencer follower-slider's "More than 1
+  million" toggle, "Allow ineligible influencers to apply", and Slot
+  Availability (capacity mode) all stay as-is. Collaboration Type's and
+  Payment Type's longer descriptive sentences (e.g. "Advertisement —
+  brand-scripted, needs your approval before posting") don't fit a
+  short pill label, so they were shortened to just "Advertisement"/
+  "Review" and the fuller explanation moved to a paragraph above the
+  pill row (Payment Type's own three labels — "Cash"/"Comped
+  Experience"/"Both" — were already short enough to use as-is). New
+  icons: `megaphone` (Advertisement), `star` (Review, already had it),
+  `wallet`/`gift` (Cash/Comped, already had both), `layers` (Both).
+- **Live green-checkmark/red-X field validation added**, matching
+  onboarding's `validate-field` pattern (`profile/complete.blade.php`'s
+  Full Name field is the only prior example in this codebase) — applied
+  to Campaign Name and Offer Name specifically (both `type="text"`,
+  same as the onboarding precedent). **Deliberately not applied
+  elsewhere**: vendor's `type="number"` regex is whole-numbers-only
+  (`/^(0|[1-9]\d*)$/`, no decimals), which would incorrectly flag a
+  legitimate decimal cash amount like "150.50" as invalid — same
+  reasoning CLAUDE.md already documents for why the influencer phone
+  field can't use this pattern either; and vendor's validation switch
+  has no case for `type="date"`, so it wouldn't do anything for the
+  date fields. Found and fixed a real (if minor) pre-existing bug in the
+  process: vendor's check/X icon centering (`margin-top:-5px`) assumes a
+  ~10px FontAwesome glyph, but this app's `<ion-icon>` defaults to 20px
+  — true center is `-10px`. This makes the one existing onboarding use
+  of this pattern very slightly better-centered too, not just the two
+  new wizard fields.
+- **Checkbox/radio rows given an explicit transparent background**
+  (`.form-check.icon-check`, e.g. Slot Availability, Allow Ineligible,
+  Feature This Campaign) — reported live as a solid dark pill-shaped box
+  behind each row that should instead blend into the page. The exact
+  source was not found despite grepping every plausible selector in
+  both `bootstrap.css` and `app-theme.css` (`.form-check`, `.icon-check`,
+  `.form-check-label` — none carry a `background`/`background-color`
+  anywhere) — the fix (`background: transparent !important` on the row
+  + label) neutralizes the symptom regardless of where it was actually
+  coming from, but if it turns out NOT to fully resolve it live, the
+  real source is still unidentified and needs fresh investigation (try
+  browser devtools "inspect element" directly on a live affected row,
+  which this session had no access to).
+- Two new Ionicons fetched this round: `megaphone`, `layers`. (`calendar`/
+  `qr-code`/`remove`/`remove-circle` were fetched earlier this same
+  chat — `remove-circle` ended up unused and was deleted, `remove`
+  is the one actually used by the stepper widgets.)
+- Verified: `php -l` on every touched file, a full Tinker-rendered
+  `brand.campaigns.index` (which includes the wizard) confirming the
+  stepper defaults, new pill icons, `validate-field` markup, and all 5
+  `wizard-menu-step` classes are present in the actual rendered HTML,
+  and a CSS brace-balance sanity check on the full `app-theme.css`.
+  **This missed the `.wizard-menu-step` `transform`-conflict regression
+  entirely** — rendering confirms the CSS *class* is present in the
+  markup, not that the CSS *rule* actually does what's intended once a
+  browser applies it against vendor's own rules for the same element/
+  property. No amount of `php -l`/Blade-render checking would have
+  caught that bug; it needed either a real browser or manually tracing
+  which vendor rules already touch the exact same CSS property on the
+  exact same selector before adding a new one — worth doing that trace
+  explicitly any time a fix targets an element AppKit's own vendor CSS
+  already positions/animates via `transform` (`.menu`,
+  `.menu-box-left/right/top/bottom`, `.menu-box-modal`, anything
+  `data-menu`-driven). **Still needs a live pass** — this round leans
+  more on well-reasoned fixes for bugs that couldn't be directly
+  reproduced (the two Safari-specific ones, and the checkbox-background
+  source) than on fully confirmed root causes, unlike earlier rounds in
+  this chat.
+
+**Fifth round — brand-side Offer management (viewing/editing/adding
+offers within a campaign), plus a real timing-mode redesign. This pulls
+forward part of "Offer management" from the plan below, done now at the
+user's explicit direction rather than waiting for its own chat — code-
+level/Tinker + HTTP-kernel verified only, NOT yet a real browser pass.**
+- **Campaign/Offer split clarified by the user mid-build**: campaign
+  list cards show only the campaign name + its own picture — no offer-
+  derived caption (type/dates) on that screen, since a campaign can hold
+  several offers with different types/dates and summarizing them there
+  doesn't make sense. That summary now lives one level down, on each
+  offer's own card.
+- **New timing model — two modes, on both campaign creation and offer
+  editing**: "date range" (any date within a window is bookable — the
+  existing `visit_window_start`/`visit_window_end` columns, unchanged)
+  or "specific dates" (1-5 individual dates, "+ Add Another Date" up to
+  the cap). Key design decision from the user: specific-dates mode does
+  **not** need new schema — each date becomes its own independent Offer
+  row with `visit_window_start === visit_window_end` (a single-day
+  window), created via `Campaign::createOffersFromPayload()`. A campaign
+  wizard submission choosing 3 specific dates now creates 3 separate,
+  individually-editable Offers, not one Offer with 3 dates. Whether an
+  existing Offer is in "specific" or "range" mode is inferred purely
+  from its data when editing (`start === end` → specific) — no new
+  column needed for that either.
+- **New shared component**: `resources/views/components/offer-timing-
+  fields.blade.php` — pills for the two modes; range mode is a custom
+  calendar month-grid adapted from `theme-source/page-events-cal-
+  dates.html` with 2-click start/end range selection added on top
+  (vendor's own version there is a static single-day picker, no range
+  JS exists anywhere in this app or `custom.js`); specific mode is the
+  repeatable date-field group. Exposes `window.readOfferTimingPayload()`/
+  `window.validateOfferTimingFields()` so any page including it (wizard
+  step 5, the add-offer flow, the edit page) can read/validate its state
+  without knowing the calendar's internals. `$maxDates` is 5 for
+  creation contexts, 1 for editing (an existing Offer only ever has its
+  own single date to edit, no batch-creation there).
+- **New `OfferController`** (`index`/`store`/`edit`/`update`, routes
+  under `/brand/campaigns/{campaign}/offers`) — `store()` reuses the
+  exact same `createOffersFromPayload()` as campaign creation (adding an
+  offer can also produce several Offers from one submission), `update()`
+  edits a single existing Offer directly (delete-then-recreate its
+  niche/platform pivot rows, matching the established pattern elsewhere
+  in this codebase). Slots validation reads the campaign's own already-
+  decided `capacity_mode` (not re-asked) — required only when it's
+  `offer`, matching the wizard's own conditional-slots UI.
+- **New pages**: `brand/campaigns/offers/index.blade.php` (grid list of
+  an individual campaign's offers, page-store-listing pattern — freed up
+  from the campaigns list once it moved to large single-column cards —
+  each card shows offer name + collaboration type + date/date-range
+  caption; "+" opens the add-offer wizard); `components/add-offer-
+  wizard.blade.php` (4 steps — Offer Basics/Payment & Capacity/
+  Eligibility/Dates & Review — same content as the campaign wizard's
+  steps 2-5 minus Campaign Basics, since the campaign already exists);
+  `brand/campaigns/offers/edit.blade.php` (single-page form, not a
+  wizard — editing one existing offer doesn't need a guided multi-step
+  flow the way first-time creation does).
+- **A real, systematic icon-sizing audit happened this round** (the user
+  asked whether reverting to FontAwesome would be simpler — verified via
+  research that FA Free's "regular" style is only 169 icons, skewed
+  toward generic/emotion icons, and wouldn't cover this app's thematic
+  icon set anyway; agreed instead to fix Ionicons systematically). Found
+  and fixed a real, previously-undiagnosed bug class: **`font-size` does
+  nothing on `<ion-icon>`** — sizing is controlled by `width`/`height`
+  only (Ionicons' shadow-DOM locks `box-sizing:content-box !important`,
+  but width/height pass through fine) — any icon relying on `font-size`
+  for a *different* size than the global 20px default was silently
+  stuck at 20px. Fixed 9 instances: the 5 wizard close (X) buttons
+  (`font-size:24px` → actually rendering 20px), the cover-image
+  checkmark badge (`font-size:20px`, numerically harmless but same wrong
+  technique), and — the most visibly broken, and **not from this
+  session** — 3 hero icons in `components/action-sheets.blade.php`'s
+  generic success/error/confirm sheets (`font-size: 3em`, meant to be
+  large ~48px prominent icons, silently stuck at tiny 20px since who
+  knows how long ago that file was migrated off FontAwesome). **Rule of
+  thumb going forward: never set `font-size` on `<ion-icon>` expecting
+  it to control size — always `width`/`height` explicitly.** Also added
+  calendar-specific icon CSS (`.cal-title-left/.cal-title-right
+  ion-icon`, `.cal-selected ion-icon`) since vendor's own calendar-icon
+  rule is a bare `i` selector — never matched `<ion-icon>`, same root
+  cause as every other icon in this app's FontAwesome migration.
+- 4 new Ionicons fetched this round: `arrow-forward`, `today`,
+  `chevron-back`, `square`.
+- Verified: `php -l` on every touched/new PHP and Blade file; full
+  Tinker-level tests of `Campaign::createOffersFromPayload()` for both
+  modes (confirmed 3 separate Offers from 3 specific dates, each with
+  correctly-copied niches/platforms; confirmed 1 Offer from range mode);
+  direct `Validator::make()` checks against `OfferController`'s actual
+  rules (missing required slots when `capacity_mode=offer` correctly
+  rejected, >5 specific dates correctly rejected); full HTTP-kernel
+  requests to both the offers-index and offer-edit routes confirming
+  200 responses with real data present in the rendered HTML; and — new
+  this round — an actual **Node.js syntax check** (`node --check`) on
+  every new/touched inline `<script>` block, extracted from the real
+  Blade-rendered HTML (not the raw template, which still has unresolved
+  `{{ }}` and reads as invalid JS) after discovering Plesk's Node.js
+  Toolkit is already installed on this server at `/opt/plesk/node/{22,
+  24}/bin/node`, just not on the default PATH — no install needed, call
+  it by full path. This closes a real verification gap flagged at the
+  end of the previous round (JS logic was previously only checked via
+  brace-counting, which can't catch genuine syntax errors). **Still not
+  live-browser-tested** — the calendar range-picker's actual touch/click
+  feel, the specific-dates repeater, and the icon fixes all need a real
+  pass.
+
+**Sixth round — major rearchitecture: field ownership moved from Offer up
+to Campaign, standalone campaign creation, calendar replaced with native
+date inputs. All three changes were explicit user requests after the
+Fifth round's live pass, not discovered bugs.** The user asked directly
+which fields should live on Campaign vs Offer; the split below was
+proposed and confirmed ("Yes, agreed on both. Let's gooooo") before
+building:
+- **Campaign now owns**: `collaboration_type`, `brand_brief`,
+  `payment_type`/`cash_amount`/`comped_description`, `min_followers`,
+  `allow_ineligible_to_apply`, plus the niche/platform pivots (now
+  `campaign_niches`/`campaign_platforms`, replacing `offer_niches`/
+  `offer_platforms` which were dropped entirely). **Offer is now purely a
+  bookable date-slot**: `campaign_id`, `slots` (conditional on the
+  campaign's `capacity_mode`), `guests_allowed`,
+  `application_deadline`, `visit_window_start`/`visit_window_end` — no
+  more name/description/collaboration_type/payment/eligibility of its
+  own. Rationale: name, description, content niches, and audience/
+  eligibility requirements are properties of *what's being offered*,
+  which doesn't vary per date — only timing and per-date capacity do.
+  Five new migrations implement this (`2026_08_14_150000` through
+  `150400`): add the shared fields + `allow_ineligible_to_apply` to
+  `campaigns`; create `campaign_niches`/`campaign_platforms`; drop the
+  same fields from `offers`; drop `offer_niches`/`offer_platforms`
+  tables outright. `OfferNiche`/`OfferPlatform` models deleted;
+  `CampaignNiche`/`CampaignPlatform` added (same pivot-as-model
+  convention). `Campaign::createOffersFromTiming()` replaces the old
+  `createOffersFromPayload()` — same specific-dates-become-N-offers
+  mechanic as before, just without any niche/platform copying since
+  there's nothing left to copy per-offer.
+- **Campaign creation is no longer bundled with a first Offer.**
+  `campaign-wizard.blade.php` shrank from 5 steps to 4 (Campaign Basics /
+  Collaboration & Payment / Eligibility / Capacity & Review — no more
+  "Offer Basics" or "Dates & Review" steps) and now POSTs a flat payload
+  (no `offer:` nesting) to `CampaignController::store()`, which creates
+  only the Campaign (+ niche/platform pivots) and redirects straight to
+  `brand.campaigns.offers.index` for the new campaign — offers get added
+  from there via the (also rebuilt) `components/add-offer-wizard.blade.php`,
+  now a single-step bottom sheet instead of a 4-step wizard, since all
+  that's left to ask for a new offer is timing/slots/guests/deadline.
+  `brand/campaigns/offers/edit.blade.php` was stripped the same way —
+  down to timing + slots + guests_allowed + application_deadline only,
+  with an explanatory line noting name/description/eligibility live on
+  the campaign now. `brand/campaigns/offers/index.blade.php`'s cards
+  changed from showing the (now-nonexistent) offer name to showing a
+  formatted date/date-range label instead, and read
+  `$campaign->collaboration_type` (not the offer's) for the card icon.
+- **The custom calendar date-range picker was removed entirely**, per
+  explicit user report ("date range selection doesn't work... It should
+  be either or") that couldn't be confidently root-caused from static
+  analysis alone — rather than keep guess-patching a component with a
+  real interaction bug, replaced it with two plain native
+  `<input type="date">` fields for range mode (From/To) alongside the
+  existing specific-dates repeater for the other mode, both in a new
+  shared partial, `components/offer-timing-fields.blade.php`, included
+  by the campaign wizard, add-offer wizard, and offer edit page alike.
+  All the old `.cal-*` CSS in `app-theme.css` was deleted (replaced with
+  a one-line comment noting it was tried and removed, in case a future
+  chat wonders why calendar CSS references vanished). The partial exposes
+  two global JS functions, `window.readOfferTimingPayload()` and
+  `window.validateOfferTimingFields()`, consumed by all three call sites
+  so the read/validate logic isn't duplicated three times.
+- `OfferController` simplified in step with the schema:
+  `timingRules(Campaign $campaign, string $prefix, int $maxDates)` is now
+  the single private validation-rule builder shared by both `store()`
+  (add-offer, prefix `offer.`, max 5 dates) and `update()` (offer edit,
+  no prefix, max 1 date) — `slots` is `required` only when the campaign's
+  `capacity_mode` is `offer`, matching the conditional UI.
+  `CampaignController::index()` now loads `ContentNiche::orderBy(...)
+  ->get()` for the wizard's Eligibility step (previously loaded by the
+  offer controller, now a campaign-level concern).
+- `home/brand.blade.php`'s "Your Top Campaign" card had a stale
+  `$topCampaignOffer->collaboration_type` reference (a field that no
+  longer exists on Offer) — found during this round's verification sweep
+  and fixed to read `$topCampaign->collaboration_type` instead.
+- Verified: `php artisan migrate --force` ran all 5 new migrations
+  clean; `php -l` on every touched/new PHP file; Tinker end-to-end tests
+  covering both timing modes (specific-dates correctly producing 3
+  independent Offer rows, range mode producing 1) plus direct
+  `Validator::make()` checks against the new `timingRules()` output;
+  HTTP-kernel-level requests to the campaigns list, offers index, and
+  offer edit pages confirming 200 responses, correct field
+  presence/absence in the rendered HTML (no more name/description/
+  niches/platforms markup on the offer edit page), and no leaked raw
+  Blade syntax; `node --check` (via Plesk's `/opt/plesk/node/24/bin/node`)
+  against every rendered `<script>` block across all touched views, all
+  passing. A targeted grep sweep (`$offer->collaboration_type`,
+  `->offers->first()`, etc.) across `resources/views/`, `app/`, and
+  `routes/web.php` confirmed no other stale offer-level-field references
+  survived the migration. **None of this round's work has been
+  live-browser-tested yet** — this is a bigger structural change than
+  most prior rounds (schema, controllers, and five view files all moved
+  together), so a full pass (campaign creation → offers list → add offer
+  in both timing modes → edit an existing offer, in both `capacity_mode`
+  settings) matters more than usual here before treating it as done the
+  way influencer onboarding is.
+
 **Not started yet — recommended next, per the user's own stated
 sequence:** Campaign discovery for influencers, then Offer application
-(influencer-side) and Offer management (brand-side). For the discovery
+(influencer-side) and Offer management (brand-side, though a meaningful
+slice of it — viewing/editing/adding offers — is now done, see above;
+what remains is the influencer-facing application flow and reviewing/
+accepting applicants). For the discovery
 chat specifically, the user already specified the UI basis in detail (so
 this doesn't need re-asking): based on `theme-source/page-events-home-1.html`
 — top search box (address/business name/campaign name), a large
@@ -757,8 +1258,10 @@ name-based), and a niche-matched block replacing the template's
 "Attended by your Friends" section (matched against the influencer's own
 selected niches). The user explicitly said to **drop** the template's
 "Recommended By Us" block entirely. This chat's schema already supports
-all of this: `Offer::niches()`/`min_followers`/`platforms` are the
-eligibility-matching inputs, `allow_ineligible_to_apply` is the per-offer
+all of this: `Campaign::niches()`/`min_followers`/`platforms` are the
+eligibility-matching inputs now (moved up from Offer in the sixth round
+above — eligibility is a campaign-level concern, individual Offers are
+just bookable dates), `allow_ineligible_to_apply` is the per-campaign
 override, and the greyscale/no-apply-button/separate-section soft-
 eligibility behavior the user described is real UI work still to be
 built, not yet started.

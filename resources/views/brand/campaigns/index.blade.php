@@ -8,6 +8,7 @@
     <h1>Campaigns</h1>
 
     <a href="#"
+       id="wizard-open-trigger"
        class="page-title-icon shadow-xl bg-theme color-theme"
        data-menu="menu-wizard-step-1">
         <ion-icon name="add"></ion-icon>
@@ -30,43 +31,29 @@
 
 @else
 
-    <div class="content mb-0">
-        <div class="row text-center mb-0">
-            @foreach($campaigns as $campaign)
-                @php
-                    $offer = $campaign->offers->first();
-                    $slots = $campaign->capacity_mode === 'campaign'
-                        ? $campaign->total_slots
-                        : $offer?->slots;
-                @endphp
+    @foreach($campaigns as $campaign)
+        <a href="{{ route('brand.campaigns.offers.index', $campaign) }}"
+           class="card card-style {{ $campaign->feature_image ? '' : 'gradient-highlight' }}"
+           data-card-height="150"
+           @if($campaign->feature_image) style="background-image:url('{{ asset('gfx/images/pictures/' . $campaign->feature_image) }}');" @endif>
 
-                <div class="col-6 mb-4">
-                    @if($campaign->feature_image)
-                        <img src="{{ asset('gfx/images/pictures/' . $campaign->feature_image) }}"
-                             class="rounded-sm shadow-xl img-fluid">
-                    @else
-                        <div class="rounded-sm shadow-xl gradient-highlight"
-                             style="height:120px;"></div>
-                    @endif
+            <div class="card-center ps-3">
+                <h1 class="color-white mb-n1 font-30">{{ $campaign->name }}</h1>
+                @if($campaign->is_featured)
+                    <p class="color-white opacity-70 mb-0">Featured</p>
+                @endif
+            </div>
+            <div class="card-center">
+                <span class="icon icon-s float-end bg-theme color-black me-3 rounded-xl">
+                    <ion-icon name="arrow-forward"></ion-icon>
+                </span>
+            </div>
 
-                    <div class="mt-2">
-                        <h5 class="mt-1 mb-0">{{ $campaign->name }}</h5>
-
-                        @if($campaign->is_featured)
-                            <span class="color-yellow-dark font-10">Featured</span>
-                        @endif
-
-                        <p class="font-11 opacity-60 mb-0">
-                            {{ $offer ? ucfirst($offer->collaboration_type) : '—' }}
-                            @if($slots)
-                                &middot; {{ $slots }} {{ Str::plural('Slot', $slots) }}
-                            @endif
-                        </p>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
+            @if($campaign->feature_image)
+                <div class="card-overlay bg-black opacity-40"></div>
+            @endif
+        </a>
+    @endforeach
 
 @endif
 
