@@ -48,6 +48,23 @@ body[data-accent] .border-highlight {
     border-color: var(--accent-active) !important;
 }
 
+/* .gradient-highlight (Menu > Theme's own icon) and the tab bar's raised
+   circle-nav button hardcode AppKit's original blue gradient as a
+   background-image, entirely independent of --accent-active — .bg-highlight
+   etc. above don't touch background-image, so these two stayed the old
+   AppKit blue regardless of the chosen swatch. Rebuild the same gradient
+   shape from the accent colour instead of flattening it, so the raised
+   button keeps its original sense of depth. */
+body[data-accent] .gradient-highlight,
+body[data-accent] .footer-bar-6 .circle-nav strong,
+body[data-accent] .footer-bar-6 .active-nav em {
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--accent-active) 80%, white),
+        var(--accent-active)
+    ) !important;
+}
+
 /* form-check "checked" icon and validated-field check icon reuse color-green-dark
    by default in AppKit; leave those semantic (success) colours alone —
    only the highlight/brand colour follows the accent swatch. */
@@ -81,15 +98,22 @@ body.theme-dark {
 }
 
 /* AppKit's dark-mode rule forces header/footer-bar/menu/tab-controls to a
-   flat #21252a background (see bootstrap.css theme-dark block), and never
-   themes .modal-content for dark mode at all — the rule above already
-   wins on specificity+!important, this also restores the light-catching
-   edge those components lose, and gives modals dark-mode text. */
+   flat #21252a background via selectors like ".theme-dark .header" and
+   ".theme-dark #footer-bar" — MORE specific than the bare selectors above
+   (the #footer-bar one even carries an ID), so it silently won despite
+   both sides using !important, leaving dark mode blurred but opaque
+   instead of translucent. Restating background-color/backdrop-filter here
+   with "body.theme-dark" in the selector outguns that rule on specificity
+   (not just !important), and also covers .modal-content, which AppKit
+   never dark-themes at all. */
 body.theme-dark .header,
 body.theme-dark #footer-bar,
 body.theme-dark .menu,
 body.theme-dark .tab-controls,
 body.theme-dark .modal-content {
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    backdrop-filter: var(--glass-blur) !important;
+    background-color: var(--glass-bg) !important;
     border-color: var(--glass-border) !important;
     color: #f2f2f7;
 }
