@@ -23,16 +23,41 @@
    type-selectors (footer tab bar, menu rows, checkboxes, every Modern
    Fields input icon, social icon buttons, dark-mode icon colour) — none
    of those match <ion-icon>, so switching the element silently drops all
-   of that sizing/positioning unless restated here. These are the vendor
-   rules that actually apply to elements this app uses (kept as close to
-   the original values as possible, just "i" -> "ion-icon"); rules for
-   AppKit demo components this app doesn't use are intentionally skipped. */
+   of that sizing/positioning unless restated here.
+
+   Two mechanical gotchas those vendor rules don't warn you about, because
+   FontAwesome and Ionicons size themselves completely differently:
+
+   1. FA icons are TEXT (a font glyph) — a "width" in a vendor rule was
+      almost always a positioning trick (e.g. a 10px box + text-align:
+      center to center a narrower glyph), not a real size constraint,
+      since browsers don't shrink text to fit a box. <ion-icon> is a
+      replaced SVG element (like <img>) — width/height directly set its
+      RENDERED size. Copying those "positioning" widths verbatim (as an
+      earlier pass here did) visibly shrinks the icon to that box size.
+      Rule of thumb used below: width/height only where the vendor value
+      was already a real visual size (badges, footer icons); everywhere
+      it was really a centering trick, use explicit sizing here (~18-20px,
+      a standard UI-icon size) plus left/transform-based centering instead.
+
+   2. Ambient body font-size is a tiny 13px (AppKit's own
+      body{font-size:13px!important}), and FA's glyphs are hand-hinted to
+      still read fine that small. Generic outline SVG icons aren't, and
+      look thin/tiny inheriting the same 13px wherever no vendor rule set
+      an explicit size (buttons, close-menu icons, page-title icons,
+      validate-field check/✕). A sane explicit default below covers those.
+
+   Rules for AppKit demo components this app doesn't use are intentionally
+   skipped. */
 ion-icon {
     display: inline-block;
+    width: 20px;
+    height: 20px;
 }
 
 #footer-bar a ion-icon {
-    font-size: 18px;
+    width: 18px;
+    height: 18px;
     position: relative;
     z-index: 2;
 }
@@ -43,33 +68,39 @@ ion-icon {
 }
 
 .footer-bar-6 .circle-nav ion-icon {
+    width: 22px;
+    height: 22px;
     transform: translateY(-21px) translateX(0px);
     color: #fff !important;
     opacity: 1 !important;
-    font-size: 20px !important;
     position: relative;
     z-index: 2;
 }
 
+/* Sidebar/menu row leading icon: real 30x30 visual size in the original
+   (.list-custom-small's 30px width/height won the cascade over
+   .list-menu's 32px for the same properties — they're equal specificity,
+   .list-custom-small is later in bootstrap.css), PLUS .list-menu's
+   border-radius/shadow (no conflict, different properties) is what
+   actually made these read as rounded gradient badges — that half was
+   missed in the first pass, since .list-menu looked unused at a glance
+   but always rides alongside .list-custom-small on the same element. */
 .list-custom-small a ion-icon:first-child {
     margin-left: 0px;
     width: 30px;
     height: 30px;
-    line-height: 30px;
     margin-top: 10px;
-    text-align: center;
     float: left;
     margin-right: 10px;
+    border-radius: 12px;
+    box-shadow: 0 5px 30px 0 rgba(0, 0, 0, .11), 0 5px 15px 0 rgba(0, 0, 0, .02);
 }
 
 .list-custom-small a ion-icon:last-child {
     float: right;
-    font-size: 10px;
+    width: 10px;
+    height: 10px;
     opacity: .5;
-}
-
-.list-custom-small ion-icon {
-    line-height: 50px;
 }
 
 .menu .list-custom-small a ion-icon:first-child {
@@ -78,36 +109,32 @@ ion-icon {
 
 .icon-check ion-icon {
     width: 20px;
-    text-align: center;
+    height: 20px;
     pointer-events: none;
     position: absolute;
     left: 30px;
     top: 1px;
-    height: 24px;
-    line-height: 24px;
 }
 
+/* The vendor rule here was a text-centering trick (width:10px +
+   text-align:center) that doesn't apply to a replaced element — explicit
+   size + left-position + vertical-centering transform instead. */
 .input-style.has-icon ion-icon:first-child {
     position: absolute;
     top: 50%;
-    width: 10px;
-    text-align: center;
-    margin-top: -8px;
+    left: 0;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
 }
 
 .input-style.has-icon.has-borders ion-icon:first-child {
-    position: absolute;
-    top: 50%;
-    width: 10px;
-    padding-left: 15px !important;
-    text-align: center;
-    margin-top: -7px;
+    left: 15px;
 }
 
 .icon-xs ion-icon {
-    width: 38px;
-    line-height: 38px;
-    font-size: 14px;
+    width: 16px;
+    height: 16px;
 }
 
 body.theme-dark #footer-bar a ion-icon {

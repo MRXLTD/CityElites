@@ -52,7 +52,7 @@
      class="toast toast-tiny toast-top bg-yellow-dark"
      data-bs-delay="4000"
      data-bs-autohide="true">
-    <ion-icon name="warning-outline" class="me-3"></ion-icon>
+    <ion-icon name="warning" class="me-3"></ion-icon>
     <span id="toast-app-warning-message">Please check the information.</span>
 </div>
 
@@ -60,6 +60,6 @@
      class="toast toast-tiny toast-top bg-blue-dark"
      data-bs-delay="3500"
      data-bs-autohide="true">
-    <ion-icon name="information-outline" class="me-3"></ion-icon>
+    <ion-icon name="information" class="me-3"></ion-icon>
     <span id="toast-app-info-message">Information</span>
 </div>

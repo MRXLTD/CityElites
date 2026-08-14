@@ -18,17 +18,17 @@
 
         <a href="mailto:support@labs.international"
            class="icon icon-xs rounded-sm shadow-l mr-1 bg-phone">
-            <ion-icon name="mail-outline"></ion-icon>
+            <ion-icon name="mail"></ion-icon>
         </a>
 
         <a href="#" data-menu="menu-share"
            class="icon icon-xs rounded-sm mr-1 shadow-l bg-red-dark">
-            <ion-icon name="share-social-outline"></ion-icon>
+            <ion-icon name="share-social"></ion-icon>
         </a>
 
         <a href="#"
            class="back-to-top icon icon-xs rounded-sm shadow-l bg-highlight color-white">
-            <ion-icon name="arrow-up-outline"></ion-icon>
+            <ion-icon name="arrow-up"></ion-icon>
         </a>
     </div>
 

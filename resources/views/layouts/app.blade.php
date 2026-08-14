@@ -94,27 +94,27 @@
     @guest
 
         <a href="#" data-menu="menu-signin">
-            <ion-icon name="log-in-outline"></ion-icon>
+            <ion-icon name="log-in"></ion-icon>
             <span>Log In</span>
         </a>
 
         <a href="#" data-menu="menu-signup">
-            <ion-icon name="person-add-outline"></ion-icon>
+            <ion-icon name="person-add"></ion-icon>
             <span>Sign Up</span>
         </a>
 
         <a href="{{ route('home') }}" class="circle-nav active-nav">
-            <ion-icon name="home-outline"></ion-icon>
+            <ion-icon name="home"></ion-icon>
             <span>Home</span>
         </a>
 
         <a href="#">
-            <ion-icon name="information-circle-outline"></ion-icon>
+            <ion-icon name="information-circle"></ion-icon>
             <span>About</span>
         </a>
 
         <a href="#">
-            <ion-icon name="pricetag-outline"></ion-icon>
+            <ion-icon name="pricetag"></ion-icon>
             <span>Pricing</span>
         </a>
 
@@ -123,36 +123,36 @@
         @if(auth()->user()->account_type === 'influencer')
 
             <a href="#">
-                <ion-icon name="paper-plane-outline"></ion-icon>
+                <ion-icon name="paper-plane"></ion-icon>
                 <span>Offers</span>
             </a>
 
         @else
 
             <a href="#">
-                <ion-icon name="people-outline"></ion-icon>
+                <ion-icon name="people"></ion-icon>
                 <span>Offers</span>
             </a>
 
         @endif
 
         <a href="#">
-            <ion-icon name="chatbubbles-outline"></ion-icon>
+            <ion-icon name="chatbubbles"></ion-icon>
             <span>Messages</span>
         </a>
 
         <a href="#" class="circle-nav active-nav">
-            <ion-icon name="briefcase-outline"></ion-icon>
+            <ion-icon name="briefcase"></ion-icon>
             <span>Campaigns</span>
         </a>
 
         <a href="#">
-            <ion-icon name="person-outline"></ion-icon>
+            <ion-icon name="person"></ion-icon>
             <span>Profile</span>
         </a>
 
         <a href="#" data-menu="menu-main">
-            <ion-icon name="menu-outline"></ion-icon>
+            <ion-icon name="menu"></ion-icon>
             <span>Menu</span>
         </a>
 
@@ -171,13 +171,13 @@
 					<a href="#"
 					   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-dark"
 					   data-toggle-theme>
-						<ion-icon name="sunny-outline" class="color-yellow-dark"></ion-icon>
+						<ion-icon name="sunny" class="color-yellow-dark"></ion-icon>
 					</a>
 
 					<a href="#"
 					   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-light"
 					   data-toggle-theme>
-						<ion-icon name="moon-outline"></ion-icon>
+						<ion-icon name="moon"></ion-icon>
 					</a>
 				</span>
 			@endguest
