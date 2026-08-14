@@ -204,6 +204,25 @@ body,
     font-family: var(--font-body, inherit) !important;
 }
 
+/* Bottom tab bar labels (10px) and the app's small text links (10-11px
+   via AppKit's font-10/font-11 utility classes) read noticeably smaller
+   than body text and the sidebar menu (both 13px) — bump them to match
+   for a more consistent, easier-to-read size. Scoped to actual links
+   (anchors + the one btn-link "Resend Code" button) rather than the
+   font-10/11 classes generally, since those are also used on non-link
+   text (floating field labels, section headers, help text) that should
+   stay as designed. */
+#footer-bar a span {
+    font-size: 13px !important;
+}
+
+a.font-10,
+a.font-11,
+a.font-12,
+.btn-link.font-11 {
+    font-size: 13px !important;
+}
+
 /* ===== Accent colour swatches ===== */
 
 body[data-accent="blue"]   { --accent: #007AFF; --accent-dark: #0A84FF; }
