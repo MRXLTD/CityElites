@@ -13,14 +13,14 @@
         <h1 class="font-24">Recover Password</h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 
     <div class="content mt-0 mb-0">
 
         <div class="input-style has-borders has-icon mb-4">
-            <i class="fa fa-at"></i>
+            <ion-icon name="at-outline"></ion-icon>
             <input type="email"
                    class="form-control"
                    id="forgot-email"
@@ -52,7 +52,7 @@
         <h1 class="font-24">Sign In</h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 
@@ -62,7 +62,7 @@
             @csrf
 
             <div class="input-style has-borders has-icon mb-4">
-                <i class="fa fa-at"></i>
+                <ion-icon name="at-outline"></ion-icon>
 
                 <input type="email"
                        name="email"
@@ -79,7 +79,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-4">
-                <i class="fa fa-lock"></i>
+                <ion-icon name="lock-closed-outline"></ion-icon>
 
                 <input type="password"
                        name="password"
@@ -139,7 +139,7 @@
         <h1 class="font-24">Create Account</h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 
@@ -152,14 +152,14 @@
         <a href="#"
            data-menu="menu-signup-influencer"
            class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 mb-3">
-            <i class="fa fa-camera me-2"></i>
+            <ion-icon name="camera-outline" class="me-2"></ion-icon>
             I'm an Influencer
         </a>
 
         <a href="#"
            data-menu="menu-signup-brand"
            class="btn btn-full btn-m shadow-l rounded-s bg-blue-dark font-600">
-            <i class="fa fa-building me-2"></i>
+            <ion-icon name="business-outline" class="me-2"></ion-icon>
             I'm a Brand
         </a>
 
@@ -186,7 +186,7 @@
         <h1 class="font-24">Influencer Sign Up</h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 
@@ -200,7 +200,7 @@
                    value="influencer">
 
             <div class="input-style has-borders has-icon mb-3">
-                <i class="fa fa-user"></i>
+                <ion-icon name="person-outline"></ion-icon>
 
                 <input type="text"
                        name="name"
@@ -217,7 +217,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <i class="fa fa-at"></i>
+                <ion-icon name="at-outline"></ion-icon>
 
                 <input type="email"
                        name="email"
@@ -234,7 +234,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <i class="fa fa-lock"></i>
+                <ion-icon name="lock-closed-outline"></ion-icon>
 
                 <input type="password"
                        name="password"
@@ -251,7 +251,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-4">
-                <i class="fa fa-lock"></i>
+                <ion-icon name="lock-closed-outline"></ion-icon>
 
                 <input type="password"
                        name="password_confirmation"
@@ -297,7 +297,7 @@
         <h1 class="font-24">Brand Sign Up</h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 
@@ -311,7 +311,7 @@
                    value="brand">
 
             <div class="input-style has-borders has-icon mb-3">
-                <i class="fa fa-building"></i>
+                <ion-icon name="business-outline"></ion-icon>
 
                 <input type="text"
                        name="name"
@@ -328,7 +328,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <i class="fa fa-at"></i>
+                <ion-icon name="at-outline"></ion-icon>
 
                 <input type="email"
                        name="email"
@@ -345,7 +345,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <i class="fa fa-lock"></i>
+                <ion-icon name="lock-closed-outline"></ion-icon>
 
                 <input type="password"
                        name="password"
@@ -362,7 +362,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-4">
-                <i class="fa fa-lock"></i>
+                <ion-icon name="lock-closed-outline"></ion-icon>
 
                 <input type="password"
                        name="password_confirmation"
@@ -404,7 +404,7 @@
      data-menu-effect="menu-over">
 
     <h1 class="text-center mt-4">
-        <i class="fa fa-3x fa-check-circle scale-box color-green-dark shadow-xl rounded-circle"></i>
+        <ion-icon name="checkmark-circle" class="scale-box color-green-dark shadow-xl rounded-circle" style="font-size: 3em"></ion-icon>
     </h1>
 
     <h1 class="text-center mt-3 font-700">
@@ -429,7 +429,7 @@
      data-menu-effect="menu-over">
 
     <h1 class="text-center mt-4">
-        <i class="fa fa-3x fa-times-circle scale-box color-white shadow-xl rounded-circle"></i>
+        <ion-icon name="close-circle" class="scale-box color-white shadow-xl rounded-circle" style="font-size: 3em"></ion-icon>
     </h1>
 
     <h1 class="text-center mt-3 text-uppercase color-white font-700">
@@ -454,13 +454,13 @@
      data-menu-effect="menu-over">
 
     <div class="menu-title">
-        <i class="fa fa-question-circle scale-box float-start me-3 ms-3 fa-3x mt-1 color-blue-dark"></i>
+        <ion-icon name="help-circle-outline" class="scale-box float-start me-3 ms-3 mt-1 color-blue-dark" style="font-size: 3em"></ion-icon>
 
         <p class="color-highlight">Please confirm</p>
         <h1 class="font-20">Are you sure?</h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 

@@ -24,10 +24,10 @@
         line-height: 1.35;
     }
 
-    #toast-app-success i,
-    #toast-app-error i,
-    #toast-app-warning i,
-    #toast-app-info i {
+    #toast-app-success ion-icon,
+    #toast-app-error ion-icon,
+    #toast-app-warning ion-icon,
+    #toast-app-info ion-icon {
         flex-shrink: 0;
     }
 </style>
@@ -36,7 +36,7 @@
      class="toast toast-tiny toast-top bg-green-dark"
      data-bs-delay="3500"
      data-bs-autohide="true">
-    <i class="fa fa-check me-3"></i>
+    <ion-icon name="checkmark" class="me-3"></ion-icon>
     <span id="toast-app-success-message">Success</span>
 </div>
 
@@ -44,7 +44,7 @@
      class="toast toast-tiny toast-top bg-red-dark"
      data-bs-delay="4000"
      data-bs-autohide="true">
-    <i class="fa fa-times me-3"></i>
+    <ion-icon name="close" class="me-3"></ion-icon>
     <span id="toast-app-error-message">Something went wrong.</span>
 </div>
 
@@ -52,7 +52,7 @@
      class="toast toast-tiny toast-top bg-yellow-dark"
      data-bs-delay="4000"
      data-bs-autohide="true">
-    <i class="fa fa-exclamation me-3"></i>
+    <ion-icon name="warning-outline" class="me-3"></ion-icon>
     <span id="toast-app-warning-message">Please check the information.</span>
 </div>
 
@@ -60,6 +60,6 @@
      class="toast toast-tiny toast-top bg-blue-dark"
      data-bs-delay="3500"
      data-bs-autohide="true">
-    <i class="fa fa-info me-3"></i>
+    <ion-icon name="information-outline" class="me-3"></ion-icon>
     <span id="toast-app-info-message">Information</span>
 </div>

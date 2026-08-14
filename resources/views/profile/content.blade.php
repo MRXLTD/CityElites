@@ -47,8 +47,8 @@
                                 <label class="form-check-label" for="niche-{{ $niche->id }}">
                                     {{ $niche->name }}
                                 </label>
-                                <i class="icon-check-1 far fa-circle color-gray-dark font-16"></i>
-                                <i class="icon-check-2 far fa-check-circle font-16 color-highlight"></i>
+                                <ion-icon name="ellipse-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                                <ion-icon name="checkmark-circle" class="icon-check-2 font-16 color-highlight"></ion-icon>
                             </div>
                         @endforeach
                     </div>
@@ -86,8 +86,8 @@
                 <label class="form-check-label" for="audience-{{ $audience->id }}">
                     {{ $audience->name }} ({{ $audience->min_age }}{{ $audience->max_age >= 99 ? '+' : '-' . $audience->max_age }})
                 </label>
-                <i class="icon-check-1 far fa-square color-gray-dark font-16"></i>
-                <i class="icon-check-2 far fa-check-square font-16 color-highlight"></i>
+                <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
             </div>
         @endforeach
 

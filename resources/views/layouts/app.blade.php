@@ -21,9 +21,10 @@
       type="text/css"
       href="{{ asset('gfx/styles/app-theme.css') }}">
 
-    <link rel="stylesheet"
-          type="text/css"
-          href="{{ asset('gfx/fonts/css/fontawesome-all.min.css') }}">
+    <script type="module"
+            src="{{ asset('gfx/scripts/ionicons/ionicons.esm.js') }}"></script>
+    <script nomodule
+            src="{{ asset('gfx/scripts/ionicons/ionicons.js') }}"></script>
 
     <link rel="manifest"
           href="{{ asset('gfx/_manifest.json') }}">
@@ -93,27 +94,27 @@
     @guest
 
         <a href="#" data-menu="menu-signin">
-            <i class="fa fa-sign-in-alt"></i>
+            <ion-icon name="log-in-outline"></ion-icon>
             <span>Log In</span>
         </a>
 
         <a href="#" data-menu="menu-signup">
-            <i class="fa fa-user-plus"></i>
+            <ion-icon name="person-add-outline"></ion-icon>
             <span>Sign Up</span>
         </a>
 
         <a href="{{ route('home') }}" class="circle-nav active-nav">
-            <i class="fa fa-home"></i>
+            <ion-icon name="home-outline"></ion-icon>
             <span>Home</span>
         </a>
 
         <a href="#">
-            <i class="fa fa-info-circle"></i>
+            <ion-icon name="information-circle-outline"></ion-icon>
             <span>About</span>
         </a>
 
         <a href="#">
-            <i class="fa fa-tag"></i>
+            <ion-icon name="pricetag-outline"></ion-icon>
             <span>Pricing</span>
         </a>
 
@@ -122,36 +123,36 @@
         @if(auth()->user()->account_type === 'influencer')
 
             <a href="#">
-                <i class="fa fa-paper-plane"></i>
+                <ion-icon name="paper-plane-outline"></ion-icon>
                 <span>Offers</span>
             </a>
 
         @else
 
             <a href="#">
-                <i class="fa fa-users"></i>
+                <ion-icon name="people-outline"></ion-icon>
                 <span>Offers</span>
             </a>
 
         @endif
 
         <a href="#">
-            <i class="fa fa-comments"></i>
+            <ion-icon name="chatbubbles-outline"></ion-icon>
             <span>Messages</span>
         </a>
 
         <a href="#" class="circle-nav active-nav">
-            <i class="fa fa-briefcase"></i>
+            <ion-icon name="briefcase-outline"></ion-icon>
             <span>Campaigns</span>
         </a>
 
         <a href="#">
-            <i class="fa fa-user"></i>
+            <ion-icon name="person-outline"></ion-icon>
             <span>Profile</span>
         </a>
 
         <a href="#" data-menu="menu-main">
-            <i class="fa fa-bars"></i>
+            <ion-icon name="menu-outline"></ion-icon>
             <span>Menu</span>
         </a>
 
@@ -170,13 +171,13 @@
 					<a href="#"
 					   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-dark"
 					   data-toggle-theme>
-						<i class="fa fa-sun color-yellow-dark"></i>
+						<ion-icon name="sunny-outline" class="color-yellow-dark"></ion-icon>
 					</a>
 
 					<a href="#"
 					   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-light"
 					   data-toggle-theme>
-						<i class="fa fa-moon"></i>
+						<ion-icon name="moon-outline"></ion-icon>
 					</a>
 				</span>
 			@endguest

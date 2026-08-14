@@ -26,7 +26,7 @@
 
             {{-- Name --}}
             <div class="input-style has-borders has-icon validate-field mb-4">
-                <i class="fa fa-user"></i>
+                <ion-icon name="person-outline"></ion-icon>
 
                 <input
                     type="text"
@@ -40,15 +40,15 @@
 
                 <label for="name" class="color-highlight">Name</label>
 
-                <i class="fa fa-times disabled invalid color-red-dark"></i>
-                <i class="fa fa-check disabled valid color-green-dark"></i>
+                <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
+                <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
 
                 <em>(required)</em>
             </div>
 
             {{-- Surname --}}
             <div class="input-style has-borders has-icon validate-field mb-4">
-                <i class="fa fa-user"></i>
+                <ion-icon name="person-outline"></ion-icon>
 
                 <input
                     type="text"
@@ -62,15 +62,15 @@
 
                 <label for="surname" class="color-highlight">Surname</label>
 
-                <i class="fa fa-times disabled invalid color-red-dark"></i>
-                <i class="fa fa-check disabled valid color-green-dark"></i>
+                <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
+                <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
 
                 <em>(required)</em>
             </div>
 
             {{-- Known As --}}
             <div class="input-style has-borders has-icon mb-4">
-                <i class="fa fa-star"></i>
+                <ion-icon name="star-outline"></ion-icon>
 
                 <input
                     type="text"
@@ -89,7 +89,7 @@
 
             {{-- Phone --}}
             <div class="input-style has-borders has-icon mb-4">
-                <i class="fa fa-phone"></i>
+                <ion-icon name="call-outline"></ion-icon>
 
                 <input
                     type="tel"
@@ -108,7 +108,7 @@
 
             {{-- Locations --}}
             <div class="input-style has-borders has-icon mb-1">
-                <i class="fa fa-map-marker-alt"></i>
+                <ion-icon name="location-outline"></ion-icon>
 
                 <input
                     type="text"
@@ -208,7 +208,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     class="btn btn-xxs rounded-s bg-red-dark color-white remove-location"
                     data-index="${index}"
                 >
-                    <i class="fa fa-times"></i>
+                    <ion-icon name="close"></ion-icon>
                 </button>
             `;
 
@@ -268,7 +268,7 @@ document.addEventListener('DOMContentLoaded', function () {
             result.style.textDecoration = 'none';
 
             result.innerHTML = `
-                <i class="fa fa-map-marker-alt color-highlight me-2"></i>
+                <ion-icon name="location-outline" class="color-highlight me-2"></ion-icon>
                 <span class="color-theme">${location.name}, ${location.country}</span>
             `;
 

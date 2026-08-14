@@ -24,7 +24,7 @@
         opacity: .6;
     }
 
-    .appearance-segmented a i {
+    .appearance-segmented a ion-icon {
         display: block;
         font-size: 16px;
         margin-bottom: 3px;
@@ -59,7 +59,7 @@
         box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
     }
 
-    .accent-swatch-grid a i {
+    .accent-swatch-grid a ion-icon {
         opacity: 0;
         transform: scale(.5);
         transition: all 150ms ease;
@@ -69,7 +69,7 @@
         box-shadow: 0 0 0 3px rgba(120, 120, 128, .25), 0 2px 6px rgba(0, 0, 0, .15);
     }
 
-    .accent-swatch-grid a.active i {
+    .accent-swatch-grid a.active ion-icon {
         opacity: 1;
         transform: scale(1);
     }
@@ -80,7 +80,7 @@
         <h1 class="font-24">Theme</h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 
@@ -90,29 +90,29 @@
 
         <div class="appearance-segmented mb-4">
             <a href="#" data-set-theme-mode="auto">
-                <i class="fa fa-adjust"></i> Auto
+                <ion-icon name="contrast-outline"></ion-icon> Auto
             </a>
             <a href="#" data-set-theme-mode="light">
-                <i class="fa fa-sun"></i> Light
+                <ion-icon name="sunny-outline"></ion-icon> Light
             </a>
             <a href="#" data-set-theme-mode="dark">
-                <i class="fa fa-moon"></i> Dark
+                <ion-icon name="moon-outline"></ion-icon> Dark
             </a>
         </div>
 
         <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Accent Color</p>
 
         <div class="accent-swatch-grid mb-3">
-            <a href="#" data-set-accent="blue"   style="background-color:#007AFF"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="purple" style="background-color:#AF52DE"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="pink"   style="background-color:#FF2D55"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="red"    style="background-color:#FF3B30"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="orange" style="background-color:#FF9500"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="yellow" style="background-color:#FFCC00"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="green"  style="background-color:#34C759"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="teal"   style="background-color:#5AC8FA"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="indigo" style="background-color:#5856D6"><i class="fa fa-check"></i></a>
-            <a href="#" data-set-accent="gray"   style="background-color:#8E8E93"><i class="fa fa-check"></i></a>
+            <a href="#" data-set-accent="blue"   style="background-color:#007AFF"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="purple" style="background-color:#AF52DE"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="pink"   style="background-color:#FF2D55"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="red"    style="background-color:#FF3B30"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="orange" style="background-color:#FF9500"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="yellow" style="background-color:#FFCC00"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="green"  style="background-color:#34C759"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="teal"   style="background-color:#5AC8FA"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="indigo" style="background-color:#5856D6"><ion-icon name="checkmark"></ion-icon></a>
+            <a href="#" data-set-accent="gray"   style="background-color:#8E8E93"><ion-icon name="checkmark"></ion-icon></a>
         </div>
 
     </div>

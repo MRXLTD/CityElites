@@ -11,7 +11,7 @@
         </h1>
 
         <a href="#" class="close-menu">
-            <i class="fa fa-times-circle"></i>
+            <ion-icon name="close-circle"></ion-icon>
         </a>
     </div>
 
