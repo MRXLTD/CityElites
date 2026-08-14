@@ -110,6 +110,21 @@ document.addEventListener('DOMContentLoaded', function () {
     applyResolvedTheme(resolveTheme(currentMode));
     updatePickerActiveStates();
 
+    /*
+     * app-theme.css only animates colour changes on body.theme-transitions-
+     * ready — .detect-theme has no styling of its own, so the very first
+     * resolution above (e.g. system-preference/auto users going from
+     * "unstyled" to their real theme) would otherwise visibly fade in
+     * instead of just appearing, on every single page load. Arm
+     * transitions only after that first paint has already happened, so
+     * they still animate every *later* change (toggle clicks, etc.).
+     */
+    requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+            body.classList.add('theme-transitions-ready');
+        });
+    });
+
     document.addEventListener('click', function (event) {
         const modeControl = event.target.closest('[data-set-theme-mode]');
 
