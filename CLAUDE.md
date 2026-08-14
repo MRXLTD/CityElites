@@ -134,6 +134,17 @@ deviate without asking)
   users. Accent hex values are Apple's real system colours (verified
   against actual shipped UIKit fallback constants, not guessed) — if you
   ever need to add/change a swatch, don't hand-pick a hex, look it up.
+- **Headings/body font is configurable via `.env`**: `APP_FONT_HEADING`/
+  `APP_FONT_BODY` (`config/app.php`) — set either to a Google Font family
+  name and `layouts/app.blade.php`'s `<head>` loads it and exposes
+  `--font-heading`/`--font-body` CSS vars; `app-theme.css` applies them via
+  `var(--font-x, inherit)` (headings, and separately AppKit's other
+  hardcoded `"Inter"` usages — buttons, menu rows, tab controls — as the
+  "body" group), so leaving both blank falls back to the default
+  `-apple-system`/San Francisco look with zero Google Fonts request.
+  **Live default: headings = `Sora`, body = `Inter`.** Don't hardcode a
+  font-family anywhere else — route any future "use font X here" request
+  through these two variables.
 
 ## Data model patterns (important gotcha)
 
