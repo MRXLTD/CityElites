@@ -10,7 +10,6 @@ class InfluencerProfile extends Model
 {
     protected $fillable = [
         'user_id',
-        'surname',
         'known_as',
         'phone',
         'profile_completed_at',

@@ -2,8 +2,10 @@
 
 namespace App\Actions\Fortify;
 
+use App\Models\BrandProfile;
 use App\Models\User;
 use App\Services\EmailVerificationService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -23,15 +25,28 @@ class CreateNewUser implements CreatesNewUsers
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'account_type' => ['required', 'in:influencer,brand'],
+            'business_name' => ['required_if:account_type,brand', 'string', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ])->validate();
 
-        $user = User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'account_type' => $input['account_type'],
-            'password' => $input['password'],
-        ]);
+        $user = DB::transaction(function () use ($input) {
+
+            $user = User::create([
+                'name' => $input['name'],
+                'email' => $input['email'],
+                'account_type' => $input['account_type'],
+                'password' => $input['password'],
+            ]);
+
+            if ($input['account_type'] === 'brand') {
+                BrandProfile::create([
+                    'user_id' => $user->id,
+                    'business_name' => $input['business_name'],
+                ]);
+            }
+
+            return $user;
+        });
 
         $this->emailVerificationService->send($user);
 

@@ -289,7 +289,7 @@
 {{-- Brand Registration --}}
 <div id="menu-signup-brand"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="520"
+     data-menu-height="590"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -311,19 +311,36 @@
                    value="brand">
 
             <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="business"></ion-icon>
+                <ion-icon name="person"></ion-icon>
 
                 <input type="text"
                        name="name"
                        class="form-control"
-                       id="brand-name"
-                       placeholder="Brand name"
+                       id="brand-contact-name"
+                       placeholder="Full name"
+                       autocomplete="name"
+                       required>
+
+                <label for="brand-contact-name"
+                       class="color-highlight font-11 font-500">
+                    Full Name
+                </label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-3">
+                <ion-icon name="business"></ion-icon>
+
+                <input type="text"
+                       name="business_name"
+                       class="form-control"
+                       id="brand-business-name"
+                       placeholder="Business name"
                        autocomplete="organization"
                        required>
 
-                <label for="brand-name"
+                <label for="brand-business-name"
                        class="color-highlight font-11 font-500">
-                    Brand Name
+                    Business Name
                 </label>
             </div>
 

@@ -21,8 +21,8 @@ The full original product spec (roles, verification flow, qualification
 engine, application/chat/QR workflow, payment types) came from ChatGPT
 planning conversations, not from code — **none of the campaign/offer/chat/QR
 system exists in code yet**. Everything built so far is registration and
-influencer onboarding. If you need the full original spec, ask the user —
-it's not stored anywhere in this repo.
+onboarding for both account types (influencer and brand). If you need the
+full original spec, ask the user — it's not stored anywhere in this repo.
 
 ## Stack & environment
 
@@ -258,19 +258,36 @@ external_id — unique on `provider`+`external_id`). Populated via
 (`app/Console/Commands/ImportLocations.php`), fed from GeoNames'
 `cities15000.txt` + `countryInfo.txt` (population ≥ 15,000, ~34k rows,
 idempotent re-import via upsert). Influencers attach up to 3 **cities** via
-this table. **Brands will need full street addresses**, not just city rows —
-GeoNames has no street-level data. **Recommended (not yet implemented):
-LocationIQ** for brand address geocoding — built on OpenStreetMap data, one
-API/key covers city search, full-address geocoding, AND map tiles (pairs
-with Leaflet.js, free/open-source, for the actual interactive Campaigns map
-later) — genuinely free tier, no credit card. This unifies onboarding search,
-brand geocoding, and the future campaign map under a single vendor, avoiding
-stitching together multiple tools. Alternative if LocationIQ's free tier is
-ever outgrown: self-host Nominatim/Photon on OSM data (unlimited, but real
-infra/ops burden). Precisely-geocoded brand address rows should get
-`provider='locationiq'` in the same `locations` table (or a dedicated
-`brand_locations` table with its own lat/long) — exact schema not decided,
-ask the user when building brand onboarding.
+this table — this stays GeoNames-only, deliberately: city search fires on
+every keystroke across every influencer, and the local imported table serves
+that for free/unlimited/zero-latency, which a live third-party API shouldn't
+be asked to do.
+
+**Brand addresses use LocationIQ**, decided and implemented (not just
+researched) — `LOCATIONIQ_KEY` is live in `.env`/`.env.example`, exposed via
+`config('services.locationiq.key')`. `app/Services/LocationIqService.php`
+wraps LocationIQ's `/v1/autocomplete` endpoint server-side only (the key
+never reaches the client) and is called from
+`BrandOnboardingController@searchLocation`. This is a deliberately separate
+path from the influencer city search above: LocationIQ is used only for the
+much lower-volume brand case (one geocode per brand location, not per
+keystroke per user), where its actual value-add — house number/road/postcode,
+which GeoNames doesn't have — matters. Brand addresses live in their own
+**`brand_locations`** table (`brand_profile_id`, `formatted_address`,
+`address_line1`, `city`, `admin_area`, `country`, `country_code`,
+`postal_code`, `latitude`/`longitude` as `decimal:7`, `provider` default
+`'locationiq'`, `external_id` = LocationIQ's `place_id`) rather than reusing
+the shared `locations` table — kept separate because it holds precise
+addresses, not city rows.
+
+**Cross-provider geo-matching (for future campaign/offer search):**
+influencer locations (GeoNames city centroids) and brand locations (LocationIQ
+precise points) come from different providers, but both are real WGS84
+lat/long, which is the actual interchange format — this was discussed
+explicitly with the user and is a non-issue as long as future matching is
+**distance/radius-based (haversine on lat/long)**, not string/name-equality
+based across the two providers' place names. Keep this constraint in mind
+when campaign/offer matching gets designed.
 
 `InfluencerProfile` relations use dedicated pivot-like models
 (`InfluencerLocation`, `InfluencerSocial`, `InfluencerNiche`,
@@ -288,8 +305,11 @@ this never got set — check it still works if you touch that service),
   OTP verification, login/logout — all via action-sheets.
 - Influencer onboarding, 3 steps, each with its own route, saves
   progressively, Back preserves data:
-  1. **About You** (`/profile/complete`) — name/surname/known-as/phone,
-     live city search+pills (up to 3, via `/locations/search`).
+  1. **About You** (`/profile/complete`) — a single **Full Name** field
+     (pre-filled from registration, editable; the separate Surname field
+     was removed this chat — see "Brand onboarding" below for why) +
+     known-as/phone, live city search+pills (up to 3, via
+     `/locations/search`).
   2. **Your Presence** (`/influencer/onboarding/socials`) — Instagram/TikTok/
      Facebook/X/YouTube checkboxes, follower range slider (2K–1M step 1K,
      "More than 1M" toggle switches to 1M–50M step 50K, value shown live
@@ -300,8 +320,8 @@ this never got set — check it still works if you touch that service),
      redirects home with a flashed success toast.
 - `EnsureProfileCompleted` middleware gates influencer routes until
   `profile_completed_at` is set; allowlists `profile.complete` and
-  `influencer.onboarding.*` (wildcard — remember to extend this pattern,
-  not hardcode each route, when brand onboarding routes are added).
+  `influencer.onboarding.*`. Now also gates brand routes symmetrically —
+  see "Brand onboarding" below.
 - Home (`/`) is accessible to guests (shows the AppKit welcome/login/signup
   CTA) and to authenticated users.
 
@@ -385,34 +405,81 @@ tags (+ the one `.btn-link` button), not the underlying `font-10`/
 Input field text (16px) was deliberately left alone — already bigger than
 the 13px reference, so "increase to match" didn't apply there.
 
-**Not started at all — and the plan for what's next**, per an explicit
-strategic discussion with the user at the end of this chat: build **brand
-onboarding next** (the clearest unblock — campaigns/offers can't exist
-until brands are onboarded as entities, so this is the most direct path
-toward the actual core product loop, not just a parallel feature), then
-the **influencer profile-edit page** the user flagged as still missing —
-a post-registration-and-onboarding destination to fill in additional
-details and upload a profile photo (photo upload doesn't exist anywhere
-yet; none of the 3 onboarding steps collect one). Admin dashboard and
-full i18n (all UI text as lang strings, for a language switcher) are also
-in the user's pipeline but were deliberately deferred — both are bigger
-investments better justified once there's more real content/users to
-administer and localize; a cheap hedge if the user wants one without a
-big upfront effort is wrapping strings in Laravel's `__()` helper on any
-*new* screen going forward, without retrofitting existing ones yet.
-- Brand onboarding: only the `account_type` distinction exists so far.
-  Brand address/geocoding direction is researched (see "Data model
-  patterns" above — LocationIQ recommended) but not implemented.
+**Brand registration + onboarding (built this chat) — code-level/Tinker
+verified only, NOT yet a real browser pass by the user; hand back for live
+testing before treating this as done the way influencer onboarding is:**
+- Brand signup (`menu-signup-brand` in `action-sheets.blade.php`) now
+  collects **Full Name** (contact person, maps to `users.name` — mirrors
+  the influencer form exactly, so `users.name` means "the person's name"
+  consistently across both account types) + **Business Name** (maps to the
+  new `brand_profiles.business_name`, not `users.name`) + email + password.
+  This was a deliberate schema correction: previously the brand form's only
+  name field was the business name itself, stored directly on `users.name`
+  — now `CreateNewUser` (`app/Actions/Fortify/CreateNewUser.php`) creates
+  the `User` + `BrandProfile` together in one DB transaction.
+- New tables/models: `brand_profiles` (`user_id`, `business_name`,
+  `profile_completed_at`) and `brand_locations` (see "Data model patterns"
+  above) — `BrandProfile`/`BrandLocation` models, `User::brandProfile()`
+  hasOne, mirroring the `InfluencerProfile`/`InfluencerLocation` pattern.
+- Brand onboarding is a **single step**: Location
+  (`/brand/onboarding/location`, `BrandOnboardingController`) — address
+  search-as-you-type via LocationIQ (server-side proxied through
+  `@searchLocation` so the key stays server-only), select-a-result UX
+  mirroring the influencer city-search pattern in `profile/complete.blade.php`
+  (no interactive map/pin-drag — out of scope for this pass), confirm card,
+  **Complete Setup** saves to `brand_locations` and sets
+  `brand_profiles.profile_completed_at`, redirects home with a flashed
+  success toast.
+- **Single location only, by explicit user decision** — multiple
+  locations (chains/multi-branch) are planned as a future **paid pricing
+  tier**, not part of this build. `brand_locations` can already hold more
+  than one row per `brand_profile_id` (no DB uniqueness constraint); the
+  single-location cap today is purely app-level (`updateLocation` deletes
+  any existing row before creating the new one) — so unlocking multiple
+  locations later should be a controller/UI change, not a schema migration.
+- `EnsureProfileCompleted` middleware extended with a brand branch
+  symmetric to the influencer one, allowlisting `brand.onboarding.*` +
+  `menu.main`, redirecting everything else to
+  `brand.onboarding.location` until `brand_profiles.profile_completed_at`
+  is set.
+- **Deliberately deferred** (explicit user decision, mirrors how influencer
+  profile-photo upload was also deferred): business category/industry,
+  description/bio, website/social links, logo upload. These become the
+  future brand profile-edit page's job, not onboarding's — onboarding is
+  intentionally minimal (name/business name/email/password at signup +
+  location).
+
+**Not started at all** — next up per the user's own priority order is
+likely the **influencer profile-edit page** (post-onboarding destination
+to fill in additional details and upload a profile photo — photo upload
+doesn't exist anywhere yet, for either account type) and/or a symmetric
+**brand profile-edit page** for the category/description/website/logo
+fields deferred above. Admin dashboard and full i18n (all UI text as lang
+strings, for a language switcher) are also in the user's pipeline but were
+deliberately deferred — both are bigger investments better justified once
+there's more real content/users to administer and localize; a cheap hedge
+if the user wants one without a big upfront effort is wrapping strings in
+Laravel's `__()` helper on any *new* screen going forward, without
+retrofitting existing ones yet.
 - Campaigns/offers, applications, in-app chat, QR-code completion flow,
   payment-type/collaboration-type selection — the rest of the core
-  marketplace product beyond registration/onboarding.
+  marketplace product beyond registration/onboarding. When this gets
+  built, remember the cross-provider geo-matching constraint noted in
+  "Data model patterns" above (distance-based, not name-based).
+- Multi-location brand support behind a future pricing tier (see "Brand
+  onboarding" above) — not designed yet beyond the schema already allowing
+  it.
 - A visual design system now exists (Liquid Glass — see the hard UI/UX
   convention entry above); what's still missing is a from-scratch design
-  for screens that don't exist yet (campaigns, chat, brand onboarding,
-  profile edit, admin), since the redesign only covered screens already
-  built. Those should inherit the same system automatically (it's a
-  global override layer, not per-screen), but check theme-source + this
-  system together when building anything new.
+  for screens that don't exist yet (campaigns, chat, profile edit, admin),
+  since the redesign only covered screens already built at the time. Those
+  should inherit the same system automatically (it's a global override
+  layer, not per-screen), but check theme-source + this system together
+  when building anything new. The new brand location screen inherited the
+  system automatically and reused the influencer city-search UI pattern
+  directly rather than pulling a new theme-source basis — nothing in
+  `theme-source` matched this specific search-and-confirm interaction
+  better than the app's own already-established pattern.
 
 ## Working style the user expects
 

@@ -11,6 +11,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+use App\Models\BrandProfile;
 use App\Models\EmailVerificationOtp;
 use App\Models\InfluencerProfile;
 
@@ -48,5 +49,13 @@ class User extends Authenticatable
     public function influencerProfile(): HasOne
     {
         return $this->hasOne(InfluencerProfile::class);
+    }
+
+    /**
+     * Brand profile belonging to this user.
+     */
+    public function brandProfile(): HasOne
+    {
+        return $this->hasOne(BrandProfile::class);
     }
 }
