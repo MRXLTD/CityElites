@@ -63,13 +63,14 @@ deviate without asking)
 - **Text field style**: AppKit "Modern Fields" (`input-style has-borders
   has-icon`) is the standard for ALL text inputs app-wide, including the
   action-sheet auth forms. Every text field should have a leading icon
-  (e.g. `person-outline`, `at-outline`, `call-outline`, `star-outline`,
-  `location-outline`). Only apply the `validate-field` class + check/✕
-  icons when AppKit's built-in regex for that input `type` attribute is
-  actually appropriate (it validates by HTML `type=`, not by our intent —
-  e.g. its `type="tel"` regex is a rigid US 10-digit format and will
-  always show ✕ for international `+`-prefixed numbers, so the phone
-  field must NOT use `validate-field`).
+  (e.g. `person`, `at`, `call`, `star`, `location` — filled Ionicons, see
+  the Ionicons convention entry below for why these aren't `-outline`).
+  Only apply the `validate-field` class + check/✕ icons when AppKit's
+  built-in regex for that input `type` attribute is actually appropriate
+  (it validates by HTML `type=`, not by our intent — e.g. its `type="tel"`
+  regex is a rigid US 10-digit format and will always show ✕ for
+  international `+`-prefixed numbers, so the phone field must NOT use
+  `validate-field`).
 - Checkboxes/radios use AppKit's `form-check icon-check` pattern with two
   `<ion-icon>` layers (unchecked/checked icon pair). "Round style 4" =
   `ellipse-outline` / `checkmark-circle`. Square outline style =
@@ -147,19 +148,66 @@ deviate without asking)
   yourself** (e.g. `curl https://unpkg.com/ionicons@7.4.0/dist/ionicons/svg/{name}.svg
   -o public/gfx/scripts/ionicons/svg/{name}.svg`) — `<ion-icon>` fetches
   its SVG lazily at runtime relative to the script, so a missing file
-  means a silently blank icon, not an error. **Gotcha that bit this
-  migration**: vendor `bootstrap.css` sizes/positions icons all over the
-  app via bare `i` type-selectors (`#footer-bar a i`, `.list-custom-small
-  a i:first-child`/`:last-child`, `.icon-check i`, `.input-style.has-icon
-  i:first-child`, `.icon-xs i`, dark-mode icon colors, etc.) — none of
-  those match `<ion-icon>`, so switching the tag silently drops all of
-  that sizing/positioning unless restated. Every such rule that applies
-  to a component this app actually uses was re-declared for `ion-icon` in
-  `public/gfx/styles/app-theme.css` (search "Ionicons replacing
-  FontAwesome") — if you add a new component from `theme-source` that
-  uses an icon in a pattern not already covered there, check
-  `bootstrap.css` for a matching `i`-selector rule and replicate it the
-  same way, don't assume it'll just work.
+  means a silently blank icon, not an error.
+  **Icon style: filled/solid by default**, not `-outline` — matches the
+  weight of the original FontAwesome icons here (which were almost all
+  solid, not FA's "regular" weight). The one exception is the checkbox
+  pair (`square-outline`/`ellipse-outline` unchecked, `checkbox`/
+  `checkmark-circle` checked), which genuinely was FA's outline "regular"
+  weight originally. Don't default to `-outline` names for anything new
+  without a specific reason — it reads as visibly thinner/smaller than
+  this app's established icon weight.
+  **Sizing gotchas that cost several rounds of live-screenshot fixes,
+  read this before touching any icon CSS:**
+  1. Vendor `bootstrap.css` sizes/positions icons all over the app via
+     bare `i` type-selectors (`#footer-bar a i`, `.list-custom-small a
+     i:first-child`/`:last-child`, `.icon-check i`, `.input-style.has-icon
+     i:first-child`, `.icon-xs i`, dark-mode icon colors, etc.) — none
+     match `<ion-icon>`, so switching the tag silently drops all of that
+     sizing/positioning unless restated. Every such rule for a component
+     this app actually uses is re-declared for `ion-icon` in
+     `public/gfx/styles/app-theme.css` (search "Ionicons replacing
+     FontAwesome") — if you add a component from `theme-source` using an
+     icon in a pattern not already covered there, find the matching
+     `i`-selector rule in `bootstrap.css` and replicate it, don't assume
+     it'll just work.
+  2. **Don't copy a vendor `i`-rule's `width`/`height` value onto
+     `ion-icon` assuming it's the icon's visual size.** FontAwesome icons
+     are text glyphs — a vendor `width` was very often just a
+     text-centering trick (a box wider than the glyph + `text-align:
+     center`), with the actual rendered glyph size coming from an
+     unrelated `font-size`/inherited value. `<ion-icon>` is a replaced SVG
+     element — `width`/`height` directly set what you see, full stop.
+     Copying a centering-trick width to `ion-icon` visibly shrinks it
+     (this is exactly what happened to the Modern Fields input icons the
+     first time). For anything that isn't a real visual size, use
+     explicit sizing (~16-22px is the range used throughout this app) +
+     `left`/`transform`-based positioning instead of a vendor width.
+  3. **`.icon`/`.icon-xs` (menu-footer's social/share buttons) has no
+     size of its own** — `display:inline-block`, no width/height — it
+     wraps tightly around whatever size its child icon renders at. FA's
+     `width:38px` on the *child* glyph was therefore the real size of the
+     visible colored circle too (with the actual character rendering
+     smaller inside via `font-size`, leaving visible padding). Giving
+     `ion-icon` a plain small width/height with no padding collapses the
+     whole container down with it. Fix used everywhere this pattern shows
+     up (`.icon-xs`, `.list-custom-small`'s sidebar badges): small
+     width/height (the actual glyph size) + `padding` so
+     `width + padding*2` reproduces the original total visual size
+     (Ionicons uses `box-sizing: content-box`, so this adds up exactly).
+  4. `ion-icon` needs `vertical-align: middle` (set globally) — without
+     it, the standard inline-block "descender gap" browsers reserve below
+     inline content pushes icons visibly high/off-center inside anything
+     that wraps or centers around them. No effect on `position: absolute`
+     icons (input fields, checkboxes).
+  5. The raised tab-bar center button (`.circle-nav`, e.g. "Campaigns"):
+     vendor CSS actually ships two tuned variants for its icon — one for
+     a font-glyph `i` (`-21px` lift) and a separate one for a raw `svg`
+     (`25px` size, `-25px`/`-1px` translate). The `svg` numbers are the
+     closer match to `<ion-icon>`'s shadow-DOM svg reality (even though
+     that vendor selector itself can't reach through the shadow
+     boundary) — use those as the starting point for anything similar,
+     not the glyph ones.
 - **Headings/body font is configurable via `.env`**: `APP_FONT_HEADING`/
   `APP_FONT_BODY` (`config/app.php`) — set either to a Google Font family
   name and `layouts/app.blade.php`'s `<head>` loads it and exposes
@@ -246,11 +294,11 @@ completed the whole flow, data verified in the DB) and every field/icon/
 validation-behavior request from that test round has been applied:
 - Every text field across onboarding + the action-sheet auth forms uses
   AppKit Modern Fields (`has-borders has-icon`) with an appropriate leading
-  icon (Name/Surname `person-outline`, Known As `star-outline`, Phone
-  `call-outline`, social username `at-outline`, location search
-  `location-outline`, auth email `at-outline`, password
-  `lock-closed-outline`) — icon names are Ionicons as of this session's
-  FontAwesome migration, see the hard UI/UX convention entry above.
+  icon (Name/Surname `person`, Known As `star`, Phone `call`, social
+  username `at`, location search `location`, auth email `at`, password
+  `lock-closed`) — icon names are filled Ionicons as of this session's
+  FontAwesome migration, see the hard UI/UX convention entry above for the
+  filled-vs-outline reasoning and the sizing gotchas.
 - Phone field has no check/✕ validation icons (AppKit's built-in `type="tel"`
   regex doesn't understand `+`-prefixed international numbers — don't
   re-add `validate-field` to it).
@@ -274,22 +322,37 @@ show/hide fix (an earlier version of the shape fix used
 never-triggered "Information" one, permanently visible — fixed by scoping
 to `#id.show` in `components/feedback.blade.php`).
 
-**Liquid Glass redesign (this chat) — done, pending the user's live
-browser pass:** Every screen restyled to Apple's "Liquid Glass" material
-language, light + dark (see the new hard UI/UX convention entry above for
-the technical detail — design tokens, which components got glass, the
-accent/appearance persistence architecture). Migration
-`2026_08_14_090000_add_theme_preferences_to_users_table` ran successfully;
-verified via Tinker (throwaway user, cleaned up) that `theme_mode`/
-`accent_color` default, update, and read back correctly, and that
-`home`/`menu-main`/`menu-colors` all render without errors both as guest
-and authenticated, with the right `data-accent`/`data-theme-mode`/
-`data-authenticated` attributes and the `/preferences/theme` sync call
-present. **Not yet done: the user's own live browser pass** (light/dark/
-auto, every accent swatch, persistence across logout-login and a second
-browser, a visual pass over every screen) — per this project's working
-style, a Tinker/render-level check is not a substitute for that, so don't
-report this as fully verified beyond what's listed above.
+**Liquid Glass redesign + Ionicons migration (this chat) — done, live-
+tested extensively by the user via multiple rounds of real browser/
+screenshot feedback, not just a code-level check.** Every screen restyled
+to Apple's "Liquid Glass" material language, light + dark (see the hard
+UI/UX convention entries above for design tokens, which components got
+glass, the accent/appearance persistence architecture, and the full
+Ionicons icon-system detail). Migration
+`2026_08_14_090000_add_theme_preferences_to_users_table` ran successfully
+and is confirmed working live (accent/appearance persist correctly across
+logout/login). Bugs the user actually found live and that got fixed in
+this same chat, in case any regress: dark-mode chrome losing translucency
+(specificity bug, AppKit's own dark-mode rule outranked the glass
+override), the Sign In button being hardcoded green instead of the
+accent color, several button labels typed in literal caps in the markup
+(not fixable via a CSS `text-transform` rule, needed the actual text
+changed), the sidebar's Dark Mode switch reading "off" regardless of
+actual theme (stale `NodeList` captured before the sidebar's
+`data-menu-load` AJAX content existed — `app-theme.js` now queries fresh
++ uses a `MutationObserver`), and — the biggest source of back-and-forth —
+Ionicons rendering too small/filling their colored tiles/sitting
+off-center, root-caused to real mechanical differences between
+FontAwesome glyphs and `<ion-icon>`'s replaced-SVG box model (see the
+Ionicons convention entry above; don't re-discover these the hard way).
+Current button-color state: primary CTAs use `bg-highlight` (follows the
+accent swatch); the Brand-flow's "I'm a Brand" choice button is
+`border-highlight`/`color-highlight` (outline style, matching Home's
+Get Started/Log In filled/outline pairing) while "Create Brand Account"
+(the actual submit button) stays `bg-blue-dark`, CSS-overridden in
+`app-theme.css` to also follow the accent swatch exactly rather than a
+hardcoded blue; semantic success/error/confirm buttons (green/red) were
+deliberately left alone as correct as-is.
 `resources/views/welcome.blade.php` was found to be **unused Laravel
 default scaffold** (Tailwind boilerplate, references `route('login')`/
 `/dashboard`) — no route in `routes/web.php` renders it; the actual guest
