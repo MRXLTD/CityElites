@@ -63,22 +63,22 @@ deviate without asking)
 - **Text field style**: AppKit "Modern Fields" (`input-style has-borders
   has-icon`) is the standard for ALL text inputs app-wide, including the
   action-sheet auth forms. Every text field should have a leading icon
-  (e.g. `fa-user`, `fa-at`, `fa-phone`, `fa-star`, `fa-map-marker-alt`).
-  Only apply the `validate-field` class + check/✕ icons when AppKit's
-  built-in regex for that input `type` attribute is actually appropriate
-  (it validates by HTML `type=`, not by our intent — e.g. its `type="tel"`
-  regex is a rigid US 10-digit format and will always show ✕ for
-  international `+`-prefixed numbers, so the phone field must NOT use
-  `validate-field`).
+  (e.g. `person-outline`, `at-outline`, `call-outline`, `star-outline`,
+  `location-outline`). Only apply the `validate-field` class + check/✕
+  icons when AppKit's built-in regex for that input `type` attribute is
+  actually appropriate (it validates by HTML `type=`, not by our intent —
+  e.g. its `type="tel"` regex is a rigid US 10-digit format and will
+  always show ✕ for international `+`-prefixed numbers, so the phone
+  field must NOT use `validate-field`).
 - Checkboxes/radios use AppKit's `form-check icon-check` pattern with two
-  `<i>` layers (unchecked/checked icon pair). "Round style 4" =
-  `far fa-circle` / `far fa-check-circle`. Square outline style =
-  `far fa-square` / `far fa-check-square`.
+  `<ion-icon>` layers (unchecked/checked icon pair). "Round style 4" =
+  `ellipse-outline` / `checkmark-circle`. Square outline style =
+  `square-outline` / `checkbox`.
 - Selection UI (niches, audience segments) stays checkbox-only — no icons
   added there, that's reserved for actual text inputs.
-- Social usernames: field shows an `fa-at` icon representing `@`; users type
-  the handle WITHOUT `@`; strip any leading `@` client-side if they type one
-  anyway. Don't require or validate a leading `@`.
+- Social usernames: field shows an `at-outline` icon representing `@`;
+  users type the handle WITHOUT `@`; strip any leading `@` client-side if
+  they type one anyway. Don't require or validate a leading `@`.
 - Phone numbers: must start with `+` — this is enforced live as the user
   types (see below), not just validated on submit; strip whitespace (spaces
   only, not dashes/parens) before saving, both client-side (JS) and
@@ -134,6 +134,32 @@ deviate without asking)
   users. Accent hex values are Apple's real system colours (verified
   against actual shipped UIKit fallback constants, not guessed) — if you
   ever need to add/change a swatch, don't hand-pick a hex, look it up.
+- **Icons are Ionicons, not FontAwesome** (switched this session — every
+  `<i class="fa...">` in the app was migrated to `<ion-icon name="...">`;
+  zero FontAwesome references remain, `public/gfx/fonts/` was deleted).
+  Self-hosted (not CDN — this is a PWA) under
+  `public/gfx/scripts/ionicons/`: `ionicons.esm.js`/`ionicons.js` loaded
+  from `layouts/app.blade.php`'s `<head>` as `<script type="module">` +
+  `<script nomodule>` (both required, that's Ionicons' own no-bundler
+  pattern), plus one `.svg` per icon actually used, under
+  `public/gfx/scripts/ionicons/svg/`. **When you use a new icon that
+  isn't already in that `svg/` folder, you must fetch its SVG file
+  yourself** (e.g. `curl https://unpkg.com/ionicons@7.4.0/dist/ionicons/svg/{name}.svg
+  -o public/gfx/scripts/ionicons/svg/{name}.svg`) — `<ion-icon>` fetches
+  its SVG lazily at runtime relative to the script, so a missing file
+  means a silently blank icon, not an error. **Gotcha that bit this
+  migration**: vendor `bootstrap.css` sizes/positions icons all over the
+  app via bare `i` type-selectors (`#footer-bar a i`, `.list-custom-small
+  a i:first-child`/`:last-child`, `.icon-check i`, `.input-style.has-icon
+  i:first-child`, `.icon-xs i`, dark-mode icon colors, etc.) — none of
+  those match `<ion-icon>`, so switching the tag silently drops all of
+  that sizing/positioning unless restated. Every such rule that applies
+  to a component this app actually uses was re-declared for `ion-icon` in
+  `public/gfx/styles/app-theme.css` (search "Ionicons replacing
+  FontAwesome") — if you add a new component from `theme-source` that
+  uses an icon in a pattern not already covered there, check
+  `bootstrap.css` for a matching `i`-selector rule and replicate it the
+  same way, don't assume it'll just work.
 - **Headings/body font is configurable via `.env`**: `APP_FONT_HEADING`/
   `APP_FONT_BODY` (`config/app.php`) — set either to a Google Font family
   name and `layouts/app.blade.php`'s `<head>` loads it and exposes
@@ -220,9 +246,11 @@ completed the whole flow, data verified in the DB) and every field/icon/
 validation-behavior request from that test round has been applied:
 - Every text field across onboarding + the action-sheet auth forms uses
   AppKit Modern Fields (`has-borders has-icon`) with an appropriate leading
-  icon (Name/Surname `fa-user`, Known As `fa-star`, Phone `fa-phone`, social
-  username `fa-at`, location search `fa-map-marker-alt`, auth email `fa-at`,
-  password `fa-lock`).
+  icon (Name/Surname `person-outline`, Known As `star-outline`, Phone
+  `call-outline`, social username `at-outline`, location search
+  `location-outline`, auth email `at-outline`, password
+  `lock-closed-outline`) — icon names are Ionicons as of this session's
+  FontAwesome migration, see the hard UI/UX convention entry above.
 - Phone field has no check/✕ validation icons (AppKit's built-in `type="tel"`
   regex doesn't understand `+`-prefixed international numbers — don't
   re-add `validate-field` to it).

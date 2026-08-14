@@ -35,8 +35,8 @@
                 <label class="form-check-label" for="social-instagram">
                     Instagram
                 </label>
-                <i class="icon-check-1 far fa-square color-gray-dark font-16"></i>
-                <i class="icon-check-2 far fa-check-square font-16 color-highlight"></i>
+                <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
             </div>
 
             <div class="social-platform-fields mb-4" data-platform="instagram" style="display:none;"></div>
@@ -52,8 +52,8 @@
                 <label class="form-check-label" for="social-tiktok">
                     TikTok
                 </label>
-                <i class="icon-check-1 far fa-square color-gray-dark font-16"></i>
-                <i class="icon-check-2 far fa-check-square font-16 color-highlight"></i>
+                <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
             </div>
 
             <div class="social-platform-fields mb-4" data-platform="tiktok" style="display:none;"></div>
@@ -69,8 +69,8 @@
                 <label class="form-check-label" for="social-facebook">
                     Facebook
                 </label>
-                <i class="icon-check-1 far fa-square color-gray-dark font-16"></i>
-                <i class="icon-check-2 far fa-check-square font-16 color-highlight"></i>
+                <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
             </div>
 
             <div class="social-platform-fields mb-4" data-platform="facebook" style="display:none;"></div>
@@ -86,8 +86,8 @@
                 <label class="form-check-label" for="social-x">
                     X
                 </label>
-                <i class="icon-check-1 far fa-square color-gray-dark font-16"></i>
-                <i class="icon-check-2 far fa-check-square font-16 color-highlight"></i>
+                <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
             </div>
 
             <div class="social-platform-fields mb-4" data-platform="x" style="display:none;"></div>
@@ -103,8 +103,8 @@
                 <label class="form-check-label" for="social-youtube">
                     YouTube
                 </label>
-                <i class="icon-check-1 far fa-square color-gray-dark font-16"></i>
-                <i class="icon-check-2 far fa-check-square font-16 color-highlight"></i>
+                <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
             </div>
 
             <div class="social-platform-fields mb-4" data-platform="youtube" style="display:none;"></div>
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         container.innerHTML = `
             <div class="input-style has-borders has-icon mb-4">
-                <i class="fa fa-at"></i>
+                <ion-icon name="at-outline"></ion-icon>
 
                 <input
                     type="text"
@@ -226,8 +226,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         More than 1 million
                     </label>
 
-                    <i class="icon-check-1 far fa-square color-gray-dark font-16"></i>
-                    <i class="icon-check-2 far fa-check-square font-16 color-highlight"></i>
+                    <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
+                    <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
                 </div>
 
             </div>

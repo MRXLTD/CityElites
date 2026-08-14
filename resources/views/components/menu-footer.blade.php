@@ -9,26 +9,26 @@
 
     <div class="text-center mb-4">
         <a href="#" class="icon icon-xs rounded-sm shadow-l mr-1 bg-facebook">
-            <i class="fab fa-facebook-f"></i>
+            <ion-icon name="logo-facebook"></ion-icon>
         </a>
 
         <a href="#" class="icon icon-xs rounded-sm shadow-l mr-1 bg-twitter">
-            <i class="fab fa-twitter"></i>
+            <ion-icon name="logo-twitter"></ion-icon>
         </a>
 
         <a href="mailto:support@labs.international"
            class="icon icon-xs rounded-sm shadow-l mr-1 bg-phone">
-            <i class="fa fa-envelope"></i>
+            <ion-icon name="mail-outline"></ion-icon>
         </a>
 
         <a href="#" data-menu="menu-share"
            class="icon icon-xs rounded-sm mr-1 shadow-l bg-red-dark">
-            <i class="fa fa-share-alt"></i>
+            <ion-icon name="share-social-outline"></ion-icon>
         </a>
 
         <a href="#"
            class="back-to-top icon icon-xs rounded-sm shadow-l bg-highlight color-white">
-            <i class="fa fa-arrow-up"></i>
+            <ion-icon name="arrow-up-outline"></ion-icon>
         </a>
     </div>
 
