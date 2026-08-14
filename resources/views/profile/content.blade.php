@@ -31,26 +31,41 @@
 
             @csrf
 
-            <div class="row mb-0">
-                @foreach($niches->chunk((int) ceil($niches->count() / 2)) as $column)
-                    <div class="col-6">
-                        @foreach($column as $niche)
-                            <div class="form-check icon-check niche-option mb-3"
-                                 data-niche-id="{{ $niche->id }}">
-                                <input
-                                    class="form-check-input niche-check"
-                                    type="checkbox"
-                                    value="{{ $niche->id }}"
-                                    id="niche-{{ $niche->id }}"
-                                    @checked(in_array($niche->id, $selectedNicheIds))
-                                >
-                                <label class="form-check-label" for="niche-{{ $niche->id }}">
-                                    {{ $niche->name }}
-                                </label>
-                                <ion-icon name="ellipse-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
-                                <ion-icon name="checkmark-circle" class="icon-check-2 font-16 color-highlight"></ion-icon>
-                            </div>
-                        @endforeach
+            @php
+                $nicheIcons = [
+                    'fashion' => 'shirt',
+                    'music' => 'musical-notes',
+                    'health-wellness' => 'heart',
+                    'fitness' => 'barbell',
+                    'beauty' => 'sparkles',
+                    'lifestyle' => 'cafe',
+                    'travel' => 'airplane',
+                    'food-drink' => 'restaurant',
+                    'adventure' => 'compass',
+                    'culture' => 'globe',
+                    'entertainment' => 'film',
+                    'technology' => 'hardware-chip',
+                    'mindfulness' => 'leaf',
+                    'humour' => 'happy',
+                    'arts' => 'color-palette',
+                ];
+            @endphp
+
+            <div class="mb-0">
+                @foreach($niches as $niche)
+                    <div class="form-check interest-check niche-option" data-niche-id="{{ $niche->id }}">
+                        <input
+                            class="form-check-input niche-check"
+                            type="checkbox"
+                            value="{{ $niche->id }}"
+                            id="niche-{{ $niche->id }}"
+                            @checked(in_array($niche->id, $selectedNicheIds))
+                        >
+                        <label class="form-check-label shadow-xl rounded-xl" for="niche-{{ $niche->id }}">
+                            {{ $niche->name }}
+                        </label>
+                        <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                        <ion-icon name="{{ $nicheIcons[$niche->slug] ?? 'star' }}" class="interest-check-default"></ion-icon>
                     </div>
                 @endforeach
             </div>
@@ -74,7 +89,7 @@
         </p>
 
         @foreach($audienceSegments as $audience)
-            <div class="form-check icon-check mb-3">
+            <div class="form-check interest-check">
                 <input
                     class="form-check-input audience-check"
                     type="checkbox"
@@ -83,11 +98,11 @@
                     form="influencer-content-form"
                     @checked(in_array($audience->id, $selectedAudienceIds))
                 >
-                <label class="form-check-label" for="audience-{{ $audience->id }}">
+                <label class="form-check-label shadow-xl rounded-xl" for="audience-{{ $audience->id }}">
                     {{ $audience->name }} ({{ $audience->min_age }}{{ $audience->max_age >= 99 ? '+' : '-' . $audience->max_age }})
                 </label>
-                <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
-                <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
+                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                <ion-icon name="people" class="interest-check-default"></ion-icon>
             </div>
         @endforeach
 

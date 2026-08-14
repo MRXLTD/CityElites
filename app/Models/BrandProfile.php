@@ -30,4 +30,9 @@ class BrandProfile extends Model
     {
         return $this->hasMany(BrandLocation::class);
     }
+
+    public function campaigns(): HasMany
+    {
+        return $this->hasMany(Campaign::class);
+    }
 }

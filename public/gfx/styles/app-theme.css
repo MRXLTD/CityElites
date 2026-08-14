@@ -18,6 +18,17 @@
  * managed by app-theme.js.
  */
 
+/* ===== Disable pinch-to-zoom app-wide =====
+   The viewport meta's user-scalable=no/maximum-scale=1 (layouts/app.blade.php)
+   is enough on Android/Chromium, but recent iOS Safari ignores it for
+   accessibility reasons — touch-action:pan-x pan-y (blocks pinch/double-tap
+   zoom gestures while still allowing normal scrolling) is what actually
+   stops it there. Belt-and-suspenders with the meta tag rather than relying
+   on either alone. */
+html, body {
+    touch-action: pan-x pan-y;
+}
+
 /* ===== Ionicons replacing FontAwesome =====
    Vendor bootstrap.css sizes/positions icons throughout via bare "i"
    type-selectors (footer tab bar, menu rows, checkboxes, every Modern
@@ -70,22 +81,35 @@ ion-icon {
     z-index: 2;
 }
 
-.footer-bar-6 ion-icon {
-    transform: translateY(-2px);
-    opacity: .7;
+/* footer-bar-4: icon-only tab bar (vendor hides the <span> label via
+   ".footer-bar-4 span{display:none!important}"). The active tab gets a
+   solid accent-coloured circle behind the icon (vendor's own
+   ".active-nav strong", positioned/sized by bootstrap.css) rather than
+   footer-bar-6's raised center FAB, so no circle-nav markup is used here
+   — every item is a plain flex-centered icon, "active-nav" just toggles
+   the circle + full-opacity icon.
+
+   padding-top needs !important: vendor's own "#footer-bar a" (an ID
+   selector) sets padding-top:12px and otherwise outranks this class
+   selector regardless of source order — without it the 12px survives,
+   eating into the flex-centered box from the top only and pushing every
+   icon visibly below true-center. */
+.footer-bar-4 a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 0 !important;
 }
 
-/* Vendor actually ships two tuned variants here: one for a font-glyph
-   "i" (-21px lift) and a separate one for a raw "svg" (25x25,
-   -25px/-1px) — the svg one is the closer match to <ion-icon>'s shadow-
-   DOM svg (even though that selector itself can't reach through the
-   shadow boundary), so use its numbers rather than the glyph ones. */
-.footer-bar-6 .circle-nav ion-icon {
-    width: 25px;
-    height: 25px;
-    transform: translateY(-25px) translateX(1px);
+.footer-bar-4 ion-icon {
+    width: 22px;
+    height: 22px;
+    opacity: .6;
+}
+
+.footer-bar-4 .active-nav ion-icon {
+    opacity: 1;
     color: #fff !important;
-    opacity: 1 !important;
     position: relative;
     z-index: 2;
 }
@@ -118,10 +142,19 @@ ion-icon {
     box-shadow: 0 5px 30px 0 rgba(0, 0, 0, .11), 0 5px 15px 0 rgba(0, 0, 0, .02);
 }
 
+/* Vendor's own rule for this (".list-custom-small a i:last-child") never
+   set a vertical position either — harmless for a floated text glyph
+   whose line-height/baseline happened to land close enough, but
+   <ion-icon> is a replaced element with no such baseline trick, so it
+   rendered flush against the row's top edge instead of centered. The
+   leading badge above centers itself via margin-top:10px on a 30px-tall
+   box (vertical center at 10 + 30/2 = 25px from the row's top); match
+   that same center for this 10px-tall chevron: 25 - 10/2 = 20px. */
 .list-custom-small a ion-icon:last-child {
     float: right;
     width: 10px;
     height: 10px;
+    margin-top: 20px;
     opacity: .5;
 }
 
@@ -167,6 +200,28 @@ ion-icon {
     width: 18px;
     height: 18px;
     padding: 10px;
+}
+
+/* Same "no size of its own" gotcha as .icon-xs above, for the two other
+   .icon-* sizes this app actually uses (Recent Activity row badges,
+   dashboard circular stat icons, the "Your Location" pin badge). Vendor's
+   own sizing is ".icon-m i{width:45px}" / ".icon-xxl i{width:60px}" —
+   text-glyph rules keyed off "i", so they never matched <ion-icon> at
+   all and these badges rendered as an unpadded 20x20 (the bare ion-icon
+   default) instead of the intended 45px/60px tile, with the icon sitting
+   at the box's top edge rather than centered. Same fix: small glyph +
+   symmetric padding to reach the original total size (padding being
+   equal on all sides is what centers it, no flex/line-height needed). */
+.icon-m ion-icon {
+    width: 21px;
+    height: 21px;
+    padding: 12px;
+}
+
+.icon-xxl ion-icon {
+    width: 28px;
+    height: 28px;
+    padding: 16px;
 }
 
 body.theme-dark #footer-bar a ion-icon {
@@ -253,21 +308,25 @@ body[data-accent] .border-highlight {
     border-color: var(--accent-active) !important;
 }
 
-/* .gradient-highlight (Menu > Theme's own icon) and the tab bar's raised
-   circle-nav button hardcode AppKit's original blue gradient as a
-   background-image, entirely independent of --accent-active — .bg-highlight
-   etc. above don't touch background-image, so these two stayed the old
-   AppKit blue regardless of the chosen swatch. Rebuild the same gradient
-   shape from the accent colour instead of flattening it, so the raised
-   button keeps its original sense of depth. */
-body[data-accent] .gradient-highlight,
-body[data-accent] .footer-bar-6 .circle-nav strong,
-body[data-accent] .footer-bar-6 .active-nav em {
+/* .gradient-highlight (Menu > Theme's own icon) hardcodes AppKit's
+   original blue gradient as a background-image, entirely independent of
+   --accent-active — .bg-highlight etc. above don't touch background-image,
+   so it stayed the old AppKit blue regardless of the chosen swatch.
+   Rebuild the same gradient shape from the accent colour instead of
+   flattening it, so the icon keeps its original sense of depth. */
+body[data-accent] .gradient-highlight {
     background-image: linear-gradient(
         to bottom,
         color-mix(in srgb, var(--accent-active) 80%, white),
         var(--accent-active)
     ) !important;
+}
+
+/* footer-bar-4's active-tab indicator (".active-nav strong", a plain
+   flat circle per bootstrap.css, not a gradient) hardcodes the same old
+   AppKit blue — follow the accent swatch here too. */
+body[data-accent] .footer-bar-4 .active-nav strong {
+    background-color: var(--accent-active) !important;
 }
 
 /* form-check "checked" icon and validated-field check icon reuse color-green-dark
@@ -667,4 +726,73 @@ body.theme-dark .progress {
     opacity: 1;
     transform: scale(1) rotate(0deg);
     pointer-events: auto;
+}
+
+/* ===== Campaign wizard: scrollable step content =====
+   AppKit's own page-form-wizard-1.html demo never needed this — its
+   .card-top/.card-bottom are position:absolute (pinned to the top/bottom
+   of a .card-style box that clips overflow via `.card-style{overflow:
+   hidden}`), which only works because their demo steps are short enough
+   to fit one screen. Our wizard steps have far more content (many fields,
+   niche/platform grids), so without this override that overflow is simply
+   clipped and unreachable — nothing scrolls. Fix: bound .card-top above
+   the fixed-height .card-bottom button row and let IT scroll internally,
+   leaving .card-bottom's own absolute pinning untouched. */
+.wizard-step-card .card-top {
+    bottom: 130px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ===== Stepper (theme-source/component-inputs.html) with Ionicons =====
+   Vendor CSS sizes/centers the +/- glyphs via font-size + line-height,
+   which only works for FontAwesome's text-glyph icons — <ion-icon> is a
+   replaced SVG element, so it needs real flex-centering + explicit size
+   (same gotcha as every other icon migrated this project, see CLAUDE.md). */
+.stepper a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stepper a ion-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* ===== Interest-check pills (theme-source/page-interests.html) with Ionicons =====
+   Vendor CSS drives the checked/unchecked icon swap off FontAwesome's
+   `.fa`/`.fab`/`.fas`/`.far` classes (`.interest-check input:checked~.fa
+   {display:block!important}` etc.), which <ion-icon> never matches, so
+   none of that show/hide logic applies to it. Reimplemented here against
+   two explicitly-classed ion-icon siblings instead. Also swaps the
+   vendor's hardcoded checked-state color (#4a89dc) for the app's actual
+   accent swatch, matching the "buttons follow the accent color" pattern
+   established elsewhere (see CLAUDE.md's button-color notes). */
+.interest-check ion-icon {
+    position: absolute;
+    left: 30px;
+    top: 0;
+    width: 40px;
+    height: 40px;
+    padding: 11px;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.interest-check .interest-check-checked {
+    display: none;
+}
+
+.interest-check input:checked ~ .interest-check-checked {
+    display: block;
+}
+
+.interest-check input:checked ~ .interest-check-default {
+    display: none;
+}
+
+.interest-check input:checked ~ label {
+    color: #fff !important;
+    background-color: var(--accent-active, #007AFF) !important;
 }

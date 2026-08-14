@@ -30,7 +30,7 @@
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
-    <a href="#">
+    <a href="{{ auth()->check() && auth()->user()->account_type === 'brand' ? route('brand.campaigns.index') : '#' }}">
         <ion-icon name="briefcase" class="gradient-magenta color-white"></ion-icon>
         <span>Campaigns</span>
         <ion-icon name="chevron-forward"></ion-icon>

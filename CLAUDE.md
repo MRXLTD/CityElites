@@ -217,14 +217,52 @@ deviate without asking)
      inline content pushes icons visibly high/off-center inside anything
      that wraps or centers around them. No effect on `position: absolute`
      icons (input fields, checkboxes).
-  5. The raised tab-bar center button (`.circle-nav`, e.g. "Campaigns"):
-     vendor CSS actually ships two tuned variants for its icon — one for
-     a font-glyph `i` (`-21px` lift) and a separate one for a raw `svg`
-     (`25px` size, `-25px`/`-1px` translate). The `svg` numbers are the
-     closer match to `<ion-icon>`'s shadow-DOM svg reality (even though
-     that vendor selector itself can't reach through the shadow
-     boundary) — use those as the starting point for anything similar,
-     not the glyph ones.
+  5. **The bottom tab bar is `footer-bar-4`, not `footer-bar-6`** (switched
+     in a later chat) — icon-only (vendor hides the `<span>` label via
+     `.footer-bar-4 span{display:none!important}`), active tab marked by
+     a flat accent-coloured circle behind the icon (`.active-nav` + an
+     empty `<strong></strong>` child), not a raised center FAB — the old
+     `.circle-nav` class/CSS is dead, unused anywhere in the app now,
+     don't reintroduce it. Re-centering a now-label-less icon meant
+     overriding vendor's `#footer-bar a { padding-top: 12px }`, which
+     needs `!important` on the class-based override — `#footer-bar a` is
+     an ID selector and always outranks a class selector regardless of
+     source order, so a plain `.footer-bar-4 a { padding-top: 0 }`
+     silently loses and the icon renders visibly below true-center. Same
+     trap as the dark-mode `#footer-bar` specificity issue documented
+     further down in `app-theme.css` itself (search "MORE specific than
+     the bare selectors") — watch for it whenever overriding anything
+     selected by `#footer-bar` (an ID) from a class-based rule.
+  6. **`.icon-m`/`.icon-xxl`** (dashboard stat-circle icons, activity-row
+     badges, the brand "Your Location" pin badge) have the exact same
+     "no size of its own" issue as `.icon-xs` in #3 — vendor's
+     `.icon-m i{width:45px}` / `.icon-xxl i{width:60px}` only match `i`,
+     never `<ion-icon>`, so these silently fell back to the bare 20x20
+     default with no padding: small, and pinned to the container's top
+     edge instead of centered in the tile. Same fix, same proportions:
+     `.icon-m ion-icon` is 21px + 12px padding (=45), `.icon-xxl ion-icon`
+     is 28px + 16px padding (=60). `.icon-s`/`.icon-l`/`.icon-xl` aren't
+     covered yet — give them the same treatment if a future screen uses
+     them.
+  7. **`.list-custom-small a ion-icon:last-child`** (the trailing chevron
+     in `menu-main.blade.php`'s Navigation/Settings rows) has no vertical
+     position set anywhere — harmless for FA's floated text glyph, whose
+     own line-height happened to land close enough, but a bare
+     `<ion-icon>` with no such baseline rendered flush against the row's
+     top edge instead of centered. Fixed with `margin-top: 20px` to match
+     the leading badge icon's own `margin-top: 10px` (on its 30px-tall
+     box) — both land on the same y=25px vertical center. If the leading
+     badge's size/margin ever changes, recompute this to match it.
+- **Pinch-to-zoom is disabled app-wide** (explicit user decision). Three
+  layers, meant to stay together — don't remove one assuming the others
+  cover it, they each catch different browsers/versions: the `viewport`
+  meta carries `user-scalable=no` alongside the existing `maximum-scale=1`/
+  `minimum-scale=1` (`layouts/app.blade.php`); `html, body { touch-action:
+  pan-x pan-y; }` in `app-theme.css` backs it up, since recent iOS Safari
+  ignores the meta-tag approach for accessibility reasons; and
+  `app-theme.js` adds a JS fallback (blocks `gesturestart`/`gesturechange`/
+  `gestureend` plus any multi-touch `touchmove`) for whatever neither of
+  those catches.
 - **Headings/body font is configurable via `.env`**: `APP_FONT_HEADING`/
   `APP_FONT_BODY` (`config/app.php`) — set either to a Google Font family
   name and `layouts/app.blade.php`'s `<head>` loads it and exposes
@@ -449,33 +487,283 @@ testing before treating this as done the way influencer onboarding is:**
   intentionally minimal (name/business name/email/password at signup +
   location).
 
-**Not started at all — recommended next: Campaign creation.** Both account
-types can now onboard (minimally), which is the actual unblock for the
-core product loop — campaigns/offers couldn't exist until brands existed
-as entities, and that's now true. This also matches the feature-area
-sequence already anticipated in "Working style the user expects" below:
-influencer onboarding → brand onboarding → **campaign creation** →
-campaign discovery/search. Scope for that chat: brand-side campaign
-creation form (title, description, Advertisement vs. Review collaboration
-type, payment type — comped/cash/both, eligibility criteria drawing on
-the niches/audience/follower-count data influencers already provide), tied
-to the brand's one location. Lighter alternatives if a smaller chat is
-preferred first: the **influencer profile-edit page** (post-onboarding
-destination for additional details + profile photo — upload doesn't exist
-anywhere yet, for either account type) or a symmetric **brand profile-edit
-page** for the category/description/website/logo fields deferred above.
-Admin dashboard and full i18n (all UI text as lang strings, for a language
-switcher) are also in the user's pipeline but were deliberately deferred —
-both are bigger investments better justified once there's more real
-content/users to administer and localize; a cheap hedge if the user wants
-one without a big upfront effort is wrapping strings in Laravel's `__()`
-helper on any *new* screen going forward, without retrofitting existing
-ones yet.
-- Campaigns/offers, applications, in-app chat, QR-code completion flow,
-  payment-type/collaboration-type selection — the rest of the core
-  marketplace product beyond registration/onboarding. When this gets
-  built, remember the cross-provider geo-matching constraint noted in
-  "Data model patterns" above (distance-based, not name-based).
+**Three home pages (built this chat) — live-tested once by the user (real
+screenshots, not just Tinker), who found several icon-alignment bugs; those
+are now fixed at the code level but the FIXES themselves have NOT been
+re-confirmed live yet — hand back for one more live pass before treating
+this as fully done the way influencer onboarding is:**
+- `/` (route `home`, still a single route/name) now renders one of three
+  views depending on auth state, decided in the route closure in
+  `routes/web.php`: `home.guest` (guests, and anyone authenticated but not
+  yet OTP-verified — `account_status !== 1`), `home.influencer`, or
+  `home.brand` (both require `account_status === 1`; by the time that's
+  true `EnsureProfileCompleted` has already forced onboarding to finish,
+  so these two views can assume a fully completed profile). Views live in
+  `resources/views/home/` (`guest.blade.php`, `influencer.blade.php`,
+  `brand.blade.php`) — the old single `resources/views/home.blade.php` was
+  deleted, its guest content moved into `home/guest.blade.php`, including
+  the untouched `verification_pending`-OTP-sheet-reopen script block (see
+  the AJAX-registration convention entry above — don't drop this again).
+- `home/guest.blade.php` is based on `theme-source/index.html`'s pattern
+  of stacked full-bleed image cards (hero tagline, "For Influencers", "For
+  Brands"), reusing the existing Get Started/Log In CTA card, plus a "How
+  It Works" 4-step list (Apply → Chat → Visit → Scan to Complete) and a
+  short "premium, not a coupon app" positioning card. Background images
+  are `public/gfx/images/travel/*.jpg` (shipped AppKit stock photography,
+  picked for hospitality/lifestyle fit) via inline
+  `style="background-image:url(...)"` on `.card[data-card-height]` — same
+  cover/position mechanics as the vendor `bg-N` classes, just not one of
+  the predefined ones.
+- `home/influencer.blade.php` and `home/brand.blade.php` are both based on
+  `theme-source/page-dashboard.html`'s card layout (hero stats banner, 2x2
+  quick-stat grid, progress-bar + circular-stat card pair, notifications
+  list, recent-activity list, a recommended/top-applicants list, a
+  featured-offer/campaign card). Per this chat's explicit instruction the
+  numbers throughout are **placeholder demo content** (applications,
+  earnings, reach, approval rate, etc. — none of this is backed by real
+  aggregates, since the campaign/offer system doesn't exist yet). The one
+  exception is the closing card on each — "Your Profile" (influencer:
+  real cities/platforms/niches from `influencerProfile`) and "Your
+  Location" (brand: real `brandProfile->locations()->first()`) — which
+  render actual DB data, not demo content. No chart library is loaded
+  anywhere in this app (`page-dashboard.html`'s `dashboard-chart` canvas
+  needs Chart.js, which was never added), so the dashboard chart card from
+  the reference template was deliberately left out rather than adding a
+  new frontend dependency for it.
+- **Bottom tab bar switched from `footer-bar-6` to `footer-bar-4`**
+  (explicit user instruction), in `layouts/app.blade.php` + new rules in
+  `app-theme.css` (search "footer-bar-4"). This is a real design change,
+  not just a class rename: `footer-bar-4` is vendor's icon-only tab bar
+  (`.footer-bar-4 span{display:none!important}` hides labels) with the
+  active tab marked by a plain flat accent-coloured circle behind the icon
+  (`.active-nav` + an empty `<strong></strong>`), not `footer-bar-6`'s
+  raised center FAB button — so the old `circle-nav` class/CSS is gone
+  entirely (no page uses it anymore; grep clean). Active-tab detection is
+  now dynamic (`request()->routeIs('home')`), not a hardcoded class,
+  since which tab is "current" now depends on the page. Auth bar order is
+  exactly what the user specified: **Dashboard, Offers, Campaigns,
+  Messages, Menu** (was Offers/Messages/Campaigns/Profile/Menu — note
+  "Profile" was dropped and "Dashboard" added, since the bottom bar's
+  first slot is now literally the new dashboard route). Guest bar
+  unchanged in content (Log In/Sign Up/Home/About/Pricing), just
+  restyled. Two new Ionicons SVGs were fetched for this chat's cards/nav:
+  `calendar`, `qr-code` (both filled, matching the app's icon-weight
+  convention).
+- **Live-test round found four icon-alignment bugs, all fixed in
+  `app-theme.css`** (see the Ionicons sizing-gotchas entry above, items
+  5-7, for the full technical explanation of each — worth reading before
+  touching any of this CSS again): footer-bar-4 icons sitting too low
+  (an `!important`-specificity trap, not just a wrong value), the
+  Recent-Activity/stat-circle/location-pin icons (`.icon-m`/`.icon-xxl`
+  badges) rendering small and top-pinned instead of centered in their
+  tile, and the sidebar Navigation/Settings chevrons
+  (`.list-custom-small a ion-icon:last-child`) sitting flush against the
+  row's top edge instead of centered.
+
+**Pinch-to-zoom disabled app-wide (this chat)** — explicit user request,
+unrelated to the home pages work above. Three layers together (see the
+Hard UI/UX conventions entry above for the full breakdown): viewport meta
+`user-scalable=no`, CSS `touch-action: pan-x pan-y`, and a JS fallback in
+`app-theme.js` for iOS Safari's `gesture*` events. Code-level verified
+(served correctly, no syntax errors) but not yet live-tested on an actual
+touchscreen device — worth a real pinch-gesture check on the next live
+pass too.
+
+**Campaign creation (brand-side) — built this chat, code-level/Tinker
+verified only, NOT yet a real browser pass by the user; hand back for
+live testing before treating this as done the way influencer onboarding
+is.** The Campaign/Offer relationship was decided explicitly with the
+user at the start of this chat (not assumed): **a Campaign contains
+multiple Offers** — Campaign is a lightweight umbrella (name,
+description, cover image, featured flag, capacity mode); each Offer
+under it carries its own collaboration type, payment terms, eligibility,
+and slot count (so one campaign can bundle e.g. an "IG Story" offer and a
+"TikTok Video" offer with different terms). This chat's wizard creates a
+Campaign together with its **first** Offer in one flow (a campaign with
+zero offers isn't useful yet) — adding further offers to an existing
+campaign is explicitly deferred to a future chat.
+- New tables/models: `campaigns` (`brand_profile_id`, `name`,
+  `description`, `feature_image`, `is_featured`, `starts_at`/`ends_at`,
+  `capacity_mode` enum `campaign`/`offer`, `total_slots`, `status`) and
+  `offers` (`campaign_id`, `name`, `description`, `collaboration_type`
+  enum `advertisement`/`review`, `brand_brief`, `payment_type` enum
+  `cash`/`comped`/`both`, `cash_amount`, `comped_description`, `slots`,
+  `min_followers`, `allow_ineligible_to_apply`, `application_deadline`,
+  `visit_window_start`/`visit_window_end`) — plus `offer_niches` and
+  `offer_platforms`, both real pivot-as-model tables (not
+  `belongsToMany`) following the `InfluencerNiche`/`InfluencerSocial`
+  pattern; `offer_niches` reuses the existing `content_niches` lookup
+  table, `offer_platforms.platform` is a plain string validated against
+  `in:instagram,tiktok,youtube,facebook,x` (same convention as
+  `InfluencerSocial`, no DB enum/lookup table). `BrandProfile` gained a
+  `campaigns()` hasMany.
+- **Capacity is a brand choice made at campaign creation**: either one
+  shared slot pool at the Campaign level (`total_slots`) or independent
+  slots per Offer (`offers.slots`) — for now, since only one Offer exists
+  per Campaign, this mostly matters once multi-offer campaigns are built.
+- **Eligibility enforcement is soft, by explicit user decision**: this
+  chat only stores the eligibility data (niches, min followers,
+  platforms, `allow_ineligible_to_apply`) — the influencer-facing
+  greyscale/no-apply/separate-section behavior described by the user is
+  entirely deferred to the discovery chat below, not built yet.
+- `CampaignController` (`app/Http/Controllers/CampaignController.php`):
+  `index()` (brand's own campaigns, grid list) and `store()` (creates
+  Campaign + Offer + niche/platform pivot rows in one `DB::transaction`,
+  JSON `{success,message,redirect}` response, same convention as
+  `BrandOnboardingController`). Routes `brand.campaigns.index` /
+  `brand.campaigns.store`, brand-only (guarded via `abort_unless` in the
+  controller, not middleware — any authenticated+onboarded user can hit
+  the route, but only brands pass the guard).
+- `resources/views/brand/campaigns/index.blade.php` — grid list
+  (`theme-source/page-store-listing.html`'s grid variant), a "+"
+  page-title icon button opens the wizard, empty state uses an `undraw`
+  SVG illustration.
+- `resources/views/components/campaign-wizard.blade.php` — a 5-step
+  full-screen cover-menu wizard, the **first use of AppKit's
+  `menu-wizard-step-N` / `data-menu-height="cover"` pattern anywhere in
+  this app** (built from scratch off `theme-source/page-form-wizard-1.html`
+  — confirmed via research that step-to-step navigation is pure vendor
+  `data-menu` click behavior, no custom JS needed for that part). Steps:
+  Campaign Basics (name/description/cover image/featured), Offer Basics
+  (name/description/collaboration type/brief), Payment & Capacity
+  (payment type + conditional cash/comped fields, capacity mode +
+  conditional slot count), Eligibility (niches — reusing
+  `profile/content.blade.php`'s round-checkbox pattern, min-followers
+  slider — reusing `profile/socials.blade.php`'s `--range-fill` pattern,
+  platform checkboxes, allow-ineligible checkbox), Dates & Review
+  (deadline/visit window + a live summary + Publish). Submits once at the
+  end via a manually-built JSON `fetch()` POST (same pattern as
+  `brand/onboarding/location.blade.php`), not a native multi-part form —
+  there's no file upload involved.
+- **No file-upload pipeline exists in this app** (confirmed still true
+  this chat — zero `multipart`/`Storage::`/`$request->file()` usage
+  anywhere), so campaign cover images are **chosen from a curated set of
+  10 bundled stock photos** in `public/gfx/images/pictures/`
+  (`CampaignController::STOCK_IMAGES`), not uploaded — same deferred-
+  upload precedent as profile photo/brand logo. Swapping this for real
+  upload later is a future enhancement, not a blocker.
+- Footer tab bar's and the sidebar's "Campaigns" links (both previously
+  dead `href="#"` placeholders) now point to `brand.campaigns.index` for
+  brand users only (influencers still get `href="#"` — their Campaigns
+  destination is the discovery chat below). `home/brand.blade.php`'s
+  hardcoded `"2 Campaigns"` stat and static "Your Top Campaign" card now
+  show real data (mirroring the existing "Your Location" real-data
+  pattern), with an empty state when a brand has no campaigns yet.
+- Four new Ionicons fetched this chat: `add` (the "+" wizard-launch
+  button), `document-text`, `wallet`, `gift`.
+- Verified: `php artisan migrate` ran clean, `php -l` on every new PHP
+  file, and a Tinker smoke test created a disposable brand user/profile
+  (rolled back after, no data persisted) exercising both `capacity_mode`
+  branches end-to-end plus direct `Validator::make()` checks against the
+  controller's actual validation ruleset (required_if branching, invalid
+  platform, invalid feature_image all correctly rejected). **Not yet
+  live-browser-tested** — the 5-step wizard's navigation, conditional
+  field show/hide JS, and the grid list page need a real pass across
+  light/dark theme and at least one accent color before this is "done"
+  the way influencer onboarding is.
+
+**Follow-up fixes/additions to Campaign creation, same feature area,
+after the first live pass surfaced issues — still not live-re-tested
+after these changes:**
+- **Bottom tab bar icons changed** (explicit user instruction, applies
+  app-wide not just to Campaigns): Offers → `gift`, Campaigns → `grid`,
+  Messages → `chatbox-ellipses`; Home/Menu unchanged. The influencer/brand
+  icon branching on the Offers tab was removed since both now use the
+  same `gift` icon (no functional difference left to branch on).
+- **Bug: wizard steps didn't scroll** — root cause was AppKit's own
+  `.card-style{overflow:hidden}` + `.card-top`/`.card-bottom` being
+  `position:absolute`-pinned to the card's top/bottom edges: fine for the
+  vendor demo's 2-field steps, but silently clips anything taller (all 5
+  of our steps). Fixed with a scoped override (`.wizard-step-card
+  .card-top{bottom:130px;overflow-y:auto}`, search "scrollable step
+  content" in `app-theme.css`) rather than touching `.card-top`/
+  `.card-bottom` globally, since those are also used elsewhere
+  (`home/brand.blade.php` cards, `menu-main.blade.php`'s close icon) in
+  ways that depend on the default absolute-pinned behavior.
+- **Bug: the "+" button on the campaigns list page did nothing** — a
+  plain naming mismatch, `data-menu="menu-campaign-wizard-step-1"` on the
+  trigger vs. the wizard's actual `id="menu-wizard-step-1"`. Fixed by
+  correcting the trigger's `data-menu` value. Worth double-checking
+  trigger/target `data-menu`/`id` pairs by hand anywhere new AppKit
+  `menu`-overlay markup gets added — nothing catches this mismatch at
+  build time, it just silently does nothing on click.
+- **New `offers.guests_allowed` column** (unsignedInteger, default 0,
+  `0` explicitly means "influencer only, no plus-ones" — not a sentinel
+  for "unset") — added via a new migration
+  (`2026_08_14_140000_add_guests_allowed_to_offers_table.php`) rather
+  than editing the already-migrated `create_offers_table` one. UI is
+  `theme-source/component-inputs.html`'s stepper widget (step 3, next to
+  Slot Availability) rebuilt with Ionicons (`remove`/`add`) instead of
+  FontAwesome. **Gotcha if this pattern gets reused elsewhere:** vendor
+  `custom.js` wires `.stepper-add`/`.stepper-sub` clicks with a blind
+  `value = +value + 1` / `-1` — zero min/max clamping despite the
+  `<input>` carrying real `min`/`max` attributes — so every stepper needs
+  its own supplementary click listener (see the `clampGuestsInput()`
+  pattern in `campaign-wizard.blade.php`) or values can go negative /
+  unbounded.
+- **Niches/audience/platforms reskinned to `theme-source/page-interests.html`'s
+  pill-tag pattern**, explicit user instruction, in all four places that
+  use them: influencer onboarding's `profile/content.blade.php` (both
+  Content Niches — 6-max cap logic unchanged, still works, only the visual
+  changed — and Audience segments) and the campaign wizard's step 4
+  (Content Niches, Platforms Required). Vendor's `.interest-check` CSS
+  drives its checked/unchecked icon swap off FontAwesome's `.fa`/`.fab`/
+  `.fas`/`.far` classes, which `<ion-icon>` never matches, so none of that
+  logic applied — reimplemented from scratch against two explicitly-
+  classed sibling `ion-icon`s (`interest-check-default`/
+  `interest-check-checked`, search "Interest-check pills" in
+  `app-theme.css`) instead of relying on vendor's selectors. Also swapped
+  vendor's hardcoded checked-state color (`#4a89dc`) for `var(--accent-
+  active)`, consistent with every other "follows the accent swatch"
+  button/control in this app. Each niche got a specific representative
+  icon (`$nicheIcons`/`$wizardNicheIcons` maps in the two Blade files —
+  keep these two maps in sync if a niche's icon ever changes, they're
+  currently duplicated rather than shared since one lives in an
+  onboarding view and the other in a wizard component); platforms use
+  each platform's real logo icon (`logo-instagram`/`logo-tiktok`/
+  `logo-facebook`/`logo-x`/`logo-youtube` — Ionicons does have a real
+  `logo-x`, no `logo-twitter` fallback needed); audience segments (plain
+  age brackets, no natural per-item icon) all share one `people` icon,
+  differentiated only by label text.
+- 21 more Ionicons fetched this round: `grid`, `chatbox-ellipses`,
+  `remove`, `shirt`, `musical-notes`, `barbell`, `sparkles`, `cafe`,
+  `airplane`, `restaurant`, `compass`, `globe`, `film`, `hardware-chip`,
+  `leaf`, `happy`, `color-palette`, `logo-instagram`, `logo-tiktok`,
+  `logo-youtube`, `logo-x`.
+- Verified: every touched/new PHP file passed `php -l`; both heavily-
+  edited Blade views were compiled AND fully **rendered** (not just
+  syntax-checked) with real DB data in a rolled-back Tinker transaction
+  to catch runtime errors — confirmed exactly 15 niche pills, 5 platform
+  pills, and 5 audience pills render in each location, the corrected
+  plus-button `data-menu` target is present in the rendered HTML, and
+  `guests_allowed` round-trips through `Validator::make()` correctly
+  (`0` passes, negative values correctly rejected). **Still not
+  live-browser-tested** — scrolling behavior, the pill visuals in both
+  themes/accents, and the stepper's actual touch/click feel all need a
+  real pass.
+
+**Not started yet — recommended next, per the user's own stated
+sequence:** Campaign discovery for influencers, then Offer application
+(influencer-side) and Offer management (brand-side). For the discovery
+chat specifically, the user already specified the UI basis in detail (so
+this doesn't need re-asking): based on `theme-source/page-events-home-1.html`
+— top search box (address/business name/campaign name), a large
+Featured-campaigns block (staff-set or brand-self-serve via `is_featured`,
+already in the schema), an "Events Near You"-style block sorted by
+proximity (device location permission, falling back to the influencer's
+profile cities if denied — remember the cross-provider geo-matching
+constraint in "Data model patterns" above, distance/radius-based not
+name-based), and a niche-matched block replacing the template's
+"Attended by your Friends" section (matched against the influencer's own
+selected niches). The user explicitly said to **drop** the template's
+"Recommended By Us" block entirely. This chat's schema already supports
+all of this: `Offer::niches()`/`min_followers`/`platforms` are the
+eligibility-matching inputs, `allow_ineligible_to_apply` is the per-offer
+override, and the greyscale/no-apply-button/separate-section soft-
+eligibility behavior the user described is real UI work still to be
+built, not yet started.
+- In-app chat, QR-code completion flow — the remaining core marketplace
+  product beyond campaign creation/discovery/application.
 - Multi-location brand support behind a future pricing tier (see "Brand
   onboarding" above) — not designed yet beyond the schema already allowing
   it.
