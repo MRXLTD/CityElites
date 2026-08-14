@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BrandOnboardingController;
+use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProfileController;
@@ -9,7 +10,34 @@ use App\Http\Controllers\InfluencerOnboardingController;
 use App\Http\Controllers\ThemePreferenceController;
 
 Route::get('/', function () {
-    return view('home');
+    $user = auth()->user();
+
+    /*
+     * By the time an authenticated + verified user reaches here,
+     * EnsureProfileCompleted has already redirected anyone with an
+     * incomplete profile to onboarding — so account_status === 1 always
+     * means a fully onboarded influencer or brand.
+     */
+    if ($user && $user->account_status === 1) {
+        if ($user->account_type === 'brand') {
+            $user->loadMissing([
+                'brandProfile.locations',
+                'brandProfile.campaigns.offers',
+            ]);
+
+            return view('home.brand');
+        }
+
+        $user->loadMissing([
+            'influencerProfile.locations.location',
+            'influencerProfile.socials',
+            'influencerProfile.niches.contentNiche',
+        ]);
+
+        return view('home.influencer');
+    }
+
+    return view('home.guest');
 })->middleware('profile.completed')->name('home');
 
 Route::get('/menu/main', function () {
@@ -88,5 +116,15 @@ Route::middleware('auth')->group(function () {
             BrandOnboardingController::class,
             'updateLocation',
         ])->name('brand.onboarding.location.update');
+
+        Route::get('/brand/campaigns', [
+            CampaignController::class,
+            'index',
+        ])->name('brand.campaigns.index');
+
+        Route::post('/brand/campaigns', [
+            CampaignController::class,
+            'store',
+        ])->name('brand.campaigns.store');
     });
 });

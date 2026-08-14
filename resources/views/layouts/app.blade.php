@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+          content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -89,7 +89,7 @@
 	</div>
 
     {{-- Mobile Footer Navigation --}}
-	<div id="footer-bar" class="footer-bar-6">
+	<div id="footer-bar" class="footer-bar-4">
 
     @guest
 
@@ -103,9 +103,10 @@
             <span>Sign Up</span>
         </a>
 
-        <a href="{{ route('home') }}" class="circle-nav active-nav">
+        <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active-nav' : '' }}">
             <ion-icon name="home"></ion-icon>
             <span>Home</span>
+            @if(request()->routeIs('home'))<strong></strong>@endif
         </a>
 
         <a href="#">
@@ -120,35 +121,37 @@
 
     @else
 
-        @if(auth()->user()->account_type === 'influencer')
+        <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active-nav' : '' }}">
+            <ion-icon name="home"></ion-icon>
+            <span>Dashboard</span>
+            @if(request()->routeIs('home'))<strong></strong>@endif
+        </a>
 
-            <a href="#">
-                <ion-icon name="paper-plane"></ion-icon>
-                <span>Offers</span>
+        <a href="#">
+            <ion-icon name="gift"></ion-icon>
+            <span>Offers</span>
+        </a>
+
+        @if(auth()->user()->account_type === 'brand')
+
+            <a href="{{ route('brand.campaigns.index') }}" class="{{ request()->routeIs('brand.campaigns.*') ? 'active-nav' : '' }}">
+                <ion-icon name="grid"></ion-icon>
+                <span>Campaigns</span>
+                @if(request()->routeIs('brand.campaigns.*'))<strong></strong>@endif
             </a>
 
         @else
 
             <a href="#">
-                <ion-icon name="people"></ion-icon>
-                <span>Offers</span>
+                <ion-icon name="grid"></ion-icon>
+                <span>Campaigns</span>
             </a>
 
         @endif
 
         <a href="#">
-            <ion-icon name="chatbubbles"></ion-icon>
+            <ion-icon name="chatbox-ellipses"></ion-icon>
             <span>Messages</span>
-        </a>
-
-        <a href="#" class="circle-nav active-nav">
-            <ion-icon name="briefcase"></ion-icon>
-            <span>Campaigns</span>
-        </a>
-
-        <a href="#">
-            <ion-icon name="person"></ion-icon>
-            <span>Profile</span>
         </a>
 
         <a href="#" data-menu="menu-main">

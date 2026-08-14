@@ -508,3 +508,26 @@ document.addEventListener('DOMContentLoaded', function () {
         input.dispatchEvent(new Event('change', { bubbles: true }));
     });
 });
+
+/*
+ * PINCH-TO-ZOOM DISABLE (app-wide)
+ *
+ * touch-action:pan-x pan-y (app-theme.css) already blocks it on
+ * Android/Chromium. iOS Safari also fires non-standard "gesture*" events
+ * for pinch independent of touch-action, and can still zoom via a
+ * two-finger touchmove in some versions — both are blocked here as a
+ * safety net. Registered outside DOMContentLoaded since touch/gesture
+ * listeners don't need the DOM ready, and { passive: false } is required
+ * on touchmove for preventDefault() to actually take effect.
+ */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+        event.preventDefault();
+    });
+});
+
+document.addEventListener('touchmove', function (event) {
+    if (event.touches.length > 1) {
+        event.preventDefault();
+    }
+}, { passive: false });
