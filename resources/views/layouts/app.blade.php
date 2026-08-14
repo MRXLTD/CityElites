@@ -166,17 +166,19 @@
 			     their only appearance control. Logged-in users get it from
 			     the sidebar's Dark Mode switch + Theme picker instead. --}}
 			@guest
-				<a href="#"
-				   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-dark"
-				   data-toggle-theme>
-					<i class="fa fa-lightbulb color-yellow-dark"></i>
-				</a>
+				<span class="theme-toggle-icon-wrap">
+					<a href="#"
+					   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-dark"
+					   data-toggle-theme>
+						<i class="fa fa-sun color-yellow-dark"></i>
+					</a>
 
-				<a href="#"
-				   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-light"
-				   data-toggle-theme>
-					<i class="fa fa-moon"></i>
-				</a>
+					<a href="#"
+					   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-light"
+					   data-toggle-theme>
+						<i class="fa fa-moon"></i>
+					</a>
+				</span>
 			@endguest
 		</div>
 

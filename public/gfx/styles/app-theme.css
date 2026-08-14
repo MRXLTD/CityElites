@@ -426,3 +426,41 @@ body.theme-dark .progress {
         border-color: rgba(255, 255, 255, .35) !important;
     }
 }
+
+/* ===== Guest page-title sun/moon toggle: animated crossfade =====
+   AppKit's show-on-theme-dark/light classes are a hard display:none/block
+   swap with no transition — the sidebar's ios-switch has a 250ms sliding
+   animation, so the header toggle felt abrupt by comparison. Both icons
+   are stacked with position:absolute inside a same-sized wrapper (instead
+   of AppKit's float, which only ever showed one at a time) so they can
+   overlap and cross-fade/scale between each other. */
+.theme-toggle-icon-wrap {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    margin-right: 13.3333333333px;
+}
+
+.theme-toggle-icon-wrap .page-title-icon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin-right: 0;
+    transition: opacity 250ms ease, transform 250ms ease;
+}
+
+.theme-light .theme-toggle-icon-wrap .show-on-theme-dark,
+.theme-dark .theme-toggle-icon-wrap .show-on-theme-light {
+    display: block !important;
+    opacity: 0;
+    transform: scale(.6) rotate(-45deg);
+    pointer-events: none;
+}
+
+.theme-dark .theme-toggle-icon-wrap .show-on-theme-dark,
+.theme-light .theme-toggle-icon-wrap .show-on-theme-light {
+    display: block !important;
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    pointer-events: auto;
+}
