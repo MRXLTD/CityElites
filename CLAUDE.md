@@ -375,21 +375,44 @@ default scaffold** (Tailwind boilerplate, references `route('login')`/
 `/dashboard`) — no route in `routes/web.php` renders it; the actual guest
 landing page is `home.blade.php`. It was excluded from the redesign and
 left as-is; if a future chat wonders why it looks untouched, that's why.
+Also, per later feedback in this same chat: bottom tab-bar labels and the
+app's small text links (Forgot Password, Create Account, Sign In links,
+footer Privacy/Terms/Contact, Resend Code) were bumped from 10-11px to
+13px to match body text and the sidebar menu — scoped to actual `<a>`
+tags (+ the one `.btn-link` button), not the underlying `font-10`/
+`font-11` utility classes generally, since those also style non-link text
+(floating field labels, section headers) that should stay as designed.
+Input field text (16px) was deliberately left alone — already bigger than
+the 13px reference, so "increase to match" didn't apply there.
 
-**Not started at all:**
-- Brand onboarding (only the `account_type` distinction exists). Brand
-  address/geocoding direction is researched (see "Data model patterns"
-  above — LocationIQ recommended) but not implemented.
+**Not started at all — and the plan for what's next**, per an explicit
+strategic discussion with the user at the end of this chat: build **brand
+onboarding next** (the clearest unblock — campaigns/offers can't exist
+until brands are onboarded as entities, so this is the most direct path
+toward the actual core product loop, not just a parallel feature), then
+the **influencer profile-edit page** the user flagged as still missing —
+a post-registration-and-onboarding destination to fill in additional
+details and upload a profile photo (photo upload doesn't exist anywhere
+yet; none of the 3 onboarding steps collect one). Admin dashboard and
+full i18n (all UI text as lang strings, for a language switcher) are also
+in the user's pipeline but were deliberately deferred — both are bigger
+investments better justified once there's more real content/users to
+administer and localize; a cheap hedge if the user wants one without a
+big upfront effort is wrapping strings in Laravel's `__()` helper on any
+*new* screen going forward, without retrofitting existing ones yet.
+- Brand onboarding: only the `account_type` distinction exists so far.
+  Brand address/geocoding direction is researched (see "Data model
+  patterns" above — LocationIQ recommended) but not implemented.
 - Campaigns/offers, applications, in-app chat, QR-code completion flow,
-  payment-type/collaboration-type selection, admin panel — i.e. the entire
-  core marketplace product beyond registration/onboarding.
+  payment-type/collaboration-type selection — the rest of the core
+  marketplace product beyond registration/onboarding.
 - A visual design system now exists (Liquid Glass — see the hard UI/UX
   convention entry above); what's still missing is a from-scratch design
-  for screens that don't exist yet (campaigns, chat, brand onboarding),
-  since the redesign only covered screens already built. Those should
-  inherit the same system automatically (it's a global override layer,
-  not per-screen), but check theme-source + this system together when
-  building anything new.
+  for screens that don't exist yet (campaigns, chat, brand onboarding,
+  profile edit, admin), since the redesign only covered screens already
+  built. Those should inherit the same system automatically (it's a
+  global override layer, not per-screen), but check theme-source + this
+  system together when building anything new.
 
 ## Working style the user expects
 
