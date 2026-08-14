@@ -60,6 +60,23 @@ deviate without asking)
   `registerView` closures just `redirect('/')`, and guests are redirected to
   `/` (not `/login`) app-wide via `redirectGuestsTo('/')` in
   `bootstrap/app.php`. Don't reintroduce dedicated auth pages.
+- **Registration is AJAX, not a normal form POST** (login still is a normal
+  POST, unchanged) — both registration forms carry a shared
+  `ajax-register-form` class, intercepted in `app-theme.js`
+  (`setupAjaxRegistration()`) so completing signup opens the OTP sheet
+  (`#menu-otp`) directly, client-side, with no page redirect in between.
+  This works because Fortify's `RegisteredUserController`, for a
+  JSON-accepting request, returns a bare `201` with an **empty body** —
+  not a redirect (see
+  `vendor/laravel/fortify/src/Http/Responses/RegisterResponse.php`) —
+  so don't try to `response.json()`-parse the success path, only the
+  error path (standard 422 `{message, errors}`). The OTP sheet's email
+  display (`#otp-email`) gets its text from the just-typed email client-
+  side, since the sheet was already server-rendered for a guest (blank)
+  before the user became authenticated. `layouts/app.blade.php`'s older
+  `verification_pending`-session-flag + full-page-load mechanism is still
+  there untouched, as the fallback for a user who closes the sheet and
+  comes back later still unverified — don't remove it.
 - **Text field style**: AppKit "Modern Fields" (`input-style has-borders
   has-icon`) is the standard for ALL text inputs app-wide, including the
   action-sheet auth forms. Every text field should have a leading icon
