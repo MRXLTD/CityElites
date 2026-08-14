@@ -118,7 +118,7 @@
             </div>
 
             <button type="submit"
-                    class="btn btn-full btn-m shadow-l rounded-s font-600 bg-green-dark mt-4 w-100">
+                    class="btn btn-full btn-m shadow-l rounded-s font-600 bg-highlight mt-4 w-100">
                 LOGIN
             </button>
 

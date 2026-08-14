@@ -82,17 +82,9 @@
 			Influencer
 		</a>
 
-		<a href="#"
-		   data-toggle-theme
-		   class="header-icon header-icon-3 show-on-theme-dark">
-			<i class="fas fa-sun"></i>
-		</a>
-
-		<a href="#"
-		   data-toggle-theme
-		   class="header-icon header-icon-3 show-on-theme-light">
-			<i class="fas fa-moon"></i>
-		</a>
+		{{-- Right-side header-icon slot intentionally left empty —
+		     reserved for a future feature. Appearance is still fully
+		     controllable from Menu > Theme (components/menu-colors.blade.php). --}}
 	</div>
 
     {{-- Mobile Footer Navigation --}}

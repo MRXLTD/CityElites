@@ -40,7 +40,8 @@ body,
 .list-custom-large a,
 .list-custom-small a,
 .tab-controls a,
-.interest-check label {
+.interest-check label,
+#footer-bar a span {
     font-family: var(--font-body, inherit) !important;
 }
 
@@ -150,6 +151,14 @@ body.theme-dark .modal-content {
     box-shadow: var(--glass-shadow);
 }
 
+/* Drawer/menu backdrop: blur the page behind it, not just dim it — skip
+   .menu-active-clear, the variant AppKit uses when a sheet deliberately
+   wants no dimming either. */
+.menu-hider.menu-active:not(.menu-active-clear) {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
 .header {
     border-bottom-color: var(--glass-border) !important;
 }
@@ -175,11 +184,39 @@ body.theme-dark .modal-content {
 
 .btn {
     transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease;
+    text-transform: none !important;
 }
 
 .btn:active {
     transform: scale(.97);
     opacity: .85;
+}
+
+/* Buttons get the same two-tone gradient depth as the sidebar menu's
+   gradient-* icons, reusing those exact colour pairs for the semantic
+   (green/red/yellow/blue) fills so a button and its equivalent icon match. */
+body[data-accent] .btn.bg-highlight {
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--accent-active) 80%, white),
+        var(--accent-active)
+    ) !important;
+}
+
+.btn.bg-green-dark {
+    background-image: linear-gradient(to bottom, #A0D468, #8CC152) !important;
+}
+
+.btn.bg-red-dark {
+    background-image: linear-gradient(to bottom, #ED5565, #DA4453) !important;
+}
+
+.btn.bg-yellow-dark {
+    background-image: linear-gradient(to bottom, #FFCE54, #F6BB42) !important;
+}
+
+.btn.bg-blue-dark {
+    background-image: linear-gradient(to bottom, #5D9CEC, #4A89DC) !important;
 }
 
 .card-style {
