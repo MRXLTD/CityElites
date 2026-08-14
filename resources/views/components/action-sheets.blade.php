@@ -20,7 +20,7 @@
     <div class="content mt-0 mb-0">
 
         <div class="input-style has-borders has-icon mb-4">
-            <ion-icon name="at-outline"></ion-icon>
+            <ion-icon name="at"></ion-icon>
             <input type="email"
                    class="form-control"
                    id="forgot-email"
@@ -62,7 +62,7 @@
             @csrf
 
             <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="at-outline"></ion-icon>
+                <ion-icon name="at"></ion-icon>
 
                 <input type="email"
                        name="email"
@@ -79,7 +79,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="lock-closed-outline"></ion-icon>
+                <ion-icon name="lock-closed"></ion-icon>
 
                 <input type="password"
                        name="password"
@@ -152,14 +152,14 @@
         <a href="#"
            data-menu="menu-signup-influencer"
            class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 mb-3">
-            <ion-icon name="camera-outline" class="me-2"></ion-icon>
+            <ion-icon name="camera" class="me-2"></ion-icon>
             I'm an Influencer
         </a>
 
         <a href="#"
            data-menu="menu-signup-brand"
-           class="btn btn-full btn-m shadow-l rounded-s bg-blue-dark font-600">
-            <ion-icon name="business-outline" class="me-2"></ion-icon>
+           class="btn btn-full btn-m shadow-l rounded-s border-highlight color-highlight font-600">
+            <ion-icon name="business" class="me-2"></ion-icon>
             I'm a Brand
         </a>
 
@@ -200,7 +200,7 @@
                    value="influencer">
 
             <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="person-outline"></ion-icon>
+                <ion-icon name="person"></ion-icon>
 
                 <input type="text"
                        name="name"
@@ -217,7 +217,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="at-outline"></ion-icon>
+                <ion-icon name="at"></ion-icon>
 
                 <input type="email"
                        name="email"
@@ -234,7 +234,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="lock-closed-outline"></ion-icon>
+                <ion-icon name="lock-closed"></ion-icon>
 
                 <input type="password"
                        name="password"
@@ -251,7 +251,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="lock-closed-outline"></ion-icon>
+                <ion-icon name="lock-closed"></ion-icon>
 
                 <input type="password"
                        name="password_confirmation"
@@ -311,7 +311,7 @@
                    value="brand">
 
             <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="business-outline"></ion-icon>
+                <ion-icon name="business"></ion-icon>
 
                 <input type="text"
                        name="name"
@@ -328,7 +328,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="at-outline"></ion-icon>
+                <ion-icon name="at"></ion-icon>
 
                 <input type="email"
                        name="email"
@@ -345,7 +345,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="lock-closed-outline"></ion-icon>
+                <ion-icon name="lock-closed"></ion-icon>
 
                 <input type="password"
                        name="password"
@@ -362,7 +362,7 @@
             </div>
 
             <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="lock-closed-outline"></ion-icon>
+                <ion-icon name="lock-closed"></ion-icon>
 
                 <input type="password"
                        name="password_confirmation"
@@ -454,7 +454,7 @@
      data-menu-effect="menu-over">
 
     <div class="menu-title">
-        <ion-icon name="help-circle-outline" class="scale-box float-start me-3 ms-3 mt-1 color-blue-dark" style="font-size: 3em"></ion-icon>
+        <ion-icon name="help-circle" class="scale-box float-start me-3 ms-3 mt-1 color-blue-dark" style="font-size: 3em"></ion-icon>
 
         <p class="color-highlight">Please confirm</p>
         <h1 class="font-20">Are you sure?</h1>

@@ -90,13 +90,13 @@
 
         <div class="appearance-segmented mb-4">
             <a href="#" data-set-theme-mode="auto">
-                <ion-icon name="contrast-outline"></ion-icon> Auto
+                <ion-icon name="contrast"></ion-icon> Auto
             </a>
             <a href="#" data-set-theme-mode="light">
-                <ion-icon name="sunny-outline"></ion-icon> Light
+                <ion-icon name="sunny"></ion-icon> Light
             </a>
             <a href="#" data-set-theme-mode="dark">
-                <ion-icon name="moon-outline"></ion-icon> Dark
+                <ion-icon name="moon"></ion-icon> Dark
             </a>
         </div>
 

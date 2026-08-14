@@ -19,27 +19,27 @@
 
 <div class="list-group list-custom-small list-menu">
     <a href="{{ url('/') }}">
-        <ion-icon name="home-outline" class="gradient-green color-white"></ion-icon>
+        <ion-icon name="home" class="gradient-green color-white"></ion-icon>
         <span>Home</span>
-        <ion-icon name="chevron-forward-outline"></ion-icon>
+        <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
     <a href="#">
-        <ion-icon name="person-outline" class="gradient-blue color-white"></ion-icon>
+        <ion-icon name="person" class="gradient-blue color-white"></ion-icon>
         <span>My Profile</span>
-        <ion-icon name="chevron-forward-outline"></ion-icon>
+        <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
     <a href="#">
-        <ion-icon name="briefcase-outline" class="gradient-magenta color-white"></ion-icon>
+        <ion-icon name="briefcase" class="gradient-magenta color-white"></ion-icon>
         <span>Campaigns</span>
-        <ion-icon name="chevron-forward-outline"></ion-icon>
+        <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
     <a href="#">
-        <ion-icon name="chatbubbles-outline" class="gradient-teal color-white"></ion-icon>
+        <ion-icon name="chatbubbles" class="gradient-teal color-white"></ion-icon>
         <span>Messages</span>
-        <ion-icon name="chevron-forward-outline"></ion-icon>
+        <ion-icon name="chevron-forward"></ion-icon>
     </a>
 </div>
 
@@ -47,13 +47,13 @@
 
 <div class="list-group list-custom-small list-menu">
     <a href="#" data-menu="menu-colors">
-        <ion-icon name="brush-outline" class="gradient-highlight color-white"></ion-icon>
+        <ion-icon name="brush" class="gradient-highlight color-white"></ion-icon>
         <span>Theme</span>
-        <ion-icon name="chevron-forward-outline"></ion-icon>
+        <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
     <a href="#" data-toggle-theme data-trigger-switch="switch-dark-mode">
-        <ion-icon name="moon-outline" class="gradient-dark color-white"></ion-icon>
+        <ion-icon name="moon" class="gradient-dark color-white"></ion-icon>
         <span>Dark Mode</span>
 
         <div class="custom-control small-switch ios-switch">
@@ -77,14 +77,14 @@
 
             <a href="#"
                onclick="event.preventDefault(); this.closest('form').submit();">
-                <ion-icon name="log-out-outline" class="gradient-red color-white"></ion-icon>
+                <ion-icon name="log-out" class="gradient-red color-white"></ion-icon>
                 <span>Log Out</span>
-                <ion-icon name="chevron-forward-outline"></ion-icon>
+                <ion-icon name="chevron-forward"></ion-icon>
             </a>
         </form>
     </div>
 @endauth
 
 <h6 class="menu-divider font-10 mt-4">
-    Made with <ion-icon name="heart-outline" class="color-red-dark pl-1 pr-1"></ion-icon>
+    Made with <ion-icon name="heart" class="color-red-dark pl-1 pr-1"></ion-icon>
 </h6>

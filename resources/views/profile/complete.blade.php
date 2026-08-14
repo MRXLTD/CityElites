@@ -26,7 +26,7 @@
 
             {{-- Name --}}
             <div class="input-style has-borders has-icon validate-field mb-4">
-                <ion-icon name="person-outline"></ion-icon>
+                <ion-icon name="person"></ion-icon>
 
                 <input
                     type="text"
@@ -48,7 +48,7 @@
 
             {{-- Surname --}}
             <div class="input-style has-borders has-icon validate-field mb-4">
-                <ion-icon name="person-outline"></ion-icon>
+                <ion-icon name="person"></ion-icon>
 
                 <input
                     type="text"
@@ -70,7 +70,7 @@
 
             {{-- Known As --}}
             <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="star-outline"></ion-icon>
+                <ion-icon name="star"></ion-icon>
 
                 <input
                     type="text"
@@ -89,7 +89,7 @@
 
             {{-- Phone --}}
             <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="call-outline"></ion-icon>
+                <ion-icon name="call"></ion-icon>
 
                 <input
                     type="tel"
@@ -108,7 +108,7 @@
 
             {{-- Locations --}}
             <div class="input-style has-borders has-icon mb-1">
-                <ion-icon name="location-outline"></ion-icon>
+                <ion-icon name="location"></ion-icon>
 
                 <input
                     type="text"
@@ -268,7 +268,7 @@ document.addEventListener('DOMContentLoaded', function () {
             result.style.textDecoration = 'none';
 
             result.innerHTML = `
-                <ion-icon name="location-outline" class="color-highlight me-2"></ion-icon>
+                <ion-icon name="location" class="color-highlight me-2"></ion-icon>
                 <span class="color-theme">${location.name}, ${location.country}</span>
             `;
 
