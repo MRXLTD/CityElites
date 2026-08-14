@@ -217,14 +217,12 @@ body[data-accent] .btn.bg-highlight {
 
 /* .bg-blue-dark is only ever used on the Brand-flow CTAs ("I'm a Brand",
    "Create Brand Account") — rather than a hardcoded blue independent of
-   the chosen accent, follow the swatch like every other button, just a
-   shade darker, so Brand reads as a distinct-but-related variant of
-   whatever accent the user picked instead of always being blue. */
+   the chosen accent, follow the swatch exactly, same as .bg-highlight. */
 body[data-accent] .btn.bg-blue-dark {
     background-image: linear-gradient(
         to bottom,
-        color-mix(in srgb, var(--accent-active) 85%, black),
-        color-mix(in srgb, var(--accent-active) 50%, black)
+        color-mix(in srgb, var(--accent-active) 80%, white),
+        var(--accent-active)
     ) !important;
 }
 
