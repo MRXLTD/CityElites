@@ -162,17 +162,22 @@
 		<div class="page-title page-title-fixed">
 			<h1>@yield('page_title')</h1>
 
-			<a href="#"
-			   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-dark"
-			   data-toggle-theme>
-				<i class="fa fa-lightbulb color-yellow-dark"></i>
-			</a>
+			{{-- Guests have no sidebar menu (it's @auth-only), so this is
+			     their only appearance control. Logged-in users get it from
+			     the sidebar's Dark Mode switch + Theme picker instead. --}}
+			@guest
+				<a href="#"
+				   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-dark"
+				   data-toggle-theme>
+					<i class="fa fa-lightbulb color-yellow-dark"></i>
+				</a>
 
-			<a href="#"
-			   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-light"
-			   data-toggle-theme>
-				<i class="fa fa-moon"></i>
-			</a>
+				<a href="#"
+				   class="page-title-icon shadow-xl bg-theme color-theme show-on-theme-light"
+				   data-toggle-theme>
+					<i class="fa fa-moon"></i>
+				</a>
+			@endguest
 		</div>
 
 		<div class="page-title-clear"></div>
