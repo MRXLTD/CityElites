@@ -171,6 +171,19 @@ ion-icon {
     top: 1px;
 }
 
+/* Checkbox/radio rows (Payment Type, Slot Availability, Feature this
+   campaign, etc.) should blend into the page background, not sit inside
+   their own box — reported live as a solid dark pill-shaped background
+   behind each row. No rule in bootstrap.css or this file was found
+   actually setting one on .form-check/.icon-check/.form-check-label
+   directly, so the exact source wasn't pinned down, but this makes the
+   intended transparent result explicit regardless of where it was
+   coming from. */
+.form-check.icon-check,
+.form-check.icon-check .form-check-label {
+    background: transparent !important;
+}
+
 /* The vendor rule here was a text-centering trick (width:10px +
    text-align:center) that doesn't apply to a replaced element — explicit
    size + left-position + vertical-centering transform instead. */
@@ -230,6 +243,21 @@ body.theme-dark #footer-bar a ion-icon {
 
 body.theme-dark .list-group ion-icon:last-child {
     color: #fff !important;
+}
+
+/* ===== Safari: fix bold light text "blooming" on dark backgrounds =====
+   Reported live as a white glow/halo around headings (e.g. "Dashboard",
+   "Welcome Back", "Campaign Basics") — Safari mobile only, not Chrome/
+   Firefox. No text-shadow/drop-shadow/filter rule exists anywhere in
+   this app that would explain a real glow, so this isn't an authored
+   style bleeding through — it's WebKit's subpixel-antialiasing/gamma
+   handling for bold light-colored text over very dark backgrounds,
+   a well-known Safari-specific rendering characteristic distinct from
+   Chrome/Firefox's font rasterization. Standard fix: request the
+   thinner antialiasing pass explicitly instead of Safari's default. */
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 /* ===== Configurable Google Fonts (APP_FONT_HEADING / APP_FONT_BODY) =====
@@ -333,6 +361,16 @@ body[data-accent] .footer-bar-4 .active-nav strong {
    by default in AppKit; leave those semantic (success) colours alone —
    only the highlight/brand colour follows the accent swatch. */
 
+/* ===== validate-field check/✕ icons, recentred for Ionicons =====
+   Vendor CSS (`.input-style .valid,.input-style .invalid{margin-top:-5px}`)
+   assumes a ~10px FontAwesome glyph; this app's <ion-icon> defaults to
+   20px, so the un-overridden -5px only centers half the icon, leaving it
+   sitting visibly high. True center for a 20px icon is -10px. */
+.input-style .valid,
+.input-style .invalid {
+    margin-top: -10px;
+}
+
 /* ===== Smooth colour transition on light/dark switch =====
    .header and .menu happen to already animate (AppKit gives them their
    own "transition: all 300ms ease"), but the page background, every card,
@@ -435,6 +473,23 @@ body.theme-dark .modal-content {
     box-shadow: var(--glass-shadow);
     left: 0;
     right: 0;
+}
+
+/* ===== Safari: reserve enough room for the floating footer pill =====
+   The margin-bottom added above (to turn the footer into a floating
+   pill) pushes it up an extra `10px + safe-area-inset-bottom` beyond
+   where vendor's own `.page-content{padding-bottom: 80px + safe-area*
+   1.1}` assumes it sits — vendor's padding was computed against the
+   *unmodified* flush-to-edge footer. On Android (Chrome/Firefox)
+   `env(safe-area-inset-bottom)` is normally 0, so this mismatch is
+   invisible; on Safari/iOS it resolves to a real value (~34px on
+   notched/Dynamic-Island phones), and the two paddings no longer add up
+   — reported live as page content misaligned against the footer only on
+   Safari mobile. Fix: match .page-content's reserved space to the
+   pill's *actual* rendered top edge (footer's own margin + height, both
+   safe-area-scaled) instead of vendor's flush-footer assumption. */
+.page-content {
+    padding-bottom: calc(90px + (env(safe-area-inset-bottom, 0px)) * 2.1) !important;
 }
 
 .menu.menu-box-bottom {
@@ -744,6 +799,77 @@ body.theme-dark .progress {
     -webkit-overflow-scrolling: touch;
 }
 
+/* ===== Campaign wizard: fix stuck/compounding blur on reopen =====
+   Every AppKit .menu sheet already mixes backdrop-filter(blur) with a
+   transform-based show/hide transition (see .menu / .menu-box-left/right
+   in bootstrap.css) — that combination is a known WebKit/Safari
+   compositing-layer bug: after a fixed, backdrop-filtered element is
+   transformed off/on-screen repeatedly, the browser can fail to
+   re-rasterize the blur and effectively "bakes in" a stale/compounding
+   blurred layer on the next show. This app's other sheets (login/signup/
+   OTP, one at a time, no internal scroll) apparently haven't hit this in
+   practice, but the wizard is a much heavier case — five full-viewport
+   .menu elements alternately transformed on/off screen, each with its
+   own internally-scrolling .card-top (see the fix above) — so it
+   surfaces here.
+
+   First attempt at this fix promoted `.wizard-step-card` (the inner
+   card div) to its own GPU layer — that did nothing, because it's the
+   WRONG element: `.wizard-step-card` has no backdrop-filter or
+   transform of its own (`bg-transparent`, static). The actual
+   `backdrop-filter: var(--glass-blur)` AND the show/hide
+   `transform: translate3d(...)` both live on the *parent* `.menu`
+   element itself (`#menu-wizard-step-N`, via bootstrap.css's
+   `.menu-box-left`/`.menu-box-right` + the glass-layer rule below) —
+   that's the element that needs GPU-layer stabilization, marked here
+   via `.wizard-menu-step` (added alongside `.menu` on each step's root
+   div in campaign-wizard.blade.php). Kept the `.wizard-step-card` rule
+   too since it's harmless and doesn't hurt. Scoped to the wizard only
+   so it can't touch any other already-working sheet in the app. */
+.wizard-step-card {
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+
+/* .wizard-menu-step can't use `transform: translateZ(0)` like the rule
+   above — vendor's .menu-box-left/.menu-box-right use `transform:
+   translate3d(...)` on this SAME element for its off/on-screen show-hide
+   positioning, and `transform` isn't additive across separate rules:
+   whichever one wins the cascade replaces the other outright. Since
+   app-theme.css loads after bootstrap.css, this rule was silently
+   overwriting vendor's off-screen transform with translateZ(0) (= no
+   offset), pinning every step permanently on-screen regardless of
+   .menu-active — reported live as "Campaigns jumps straight to step 5"
+   (all 5 fixed-position steps stacked on top of each other, last one in
+   the DOM painted on top) and Close/Back appearing to do nothing (they
+   were correctly toggling .menu-active, there was just no transform left
+   for that class to move). `will-change` doesn't set `transform` at all
+   — it's a hint, not a value — so it can't conflict with vendor's own
+   transform and still gets the GPU-layer promotion this was after. */
+.wizard-menu-step {
+    will-change: transform;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    /* `will-change` alone turned out to be too weak a hint to stop
+       Safari's stale backdrop-filter rasterization on reopen (confirmed
+       live — the blur came back). A real, non-1 opacity value forces
+       WebKit to allocate this element its own compositing layer
+       unconditionally (needed for correct alpha blending), which is a
+       much stronger/more reliable guarantee than a hint — and unlike
+       `transform: translateZ(0)` (this element's previous, broken fix,
+       see the comment above), opacity isn't a property vendor CSS uses
+       for this element's positioning, so there's no risk of the same
+       "silently overwrites vendor's own value" conflict happening
+       again. 0.999 is visually identical to 1 (a 0.1% difference is
+       far below what's perceptible) but is a real, non-default value.
+       Needs `!important` — vendor's own `.menu{opacity:1 !important}`
+       (bootstrap.css) otherwise wins outright regardless of source
+       order, since `!important` always beats non-important. */
+    opacity: .999 !important;
+}
+
 /* ===== Stepper (theme-source/component-inputs.html) with Ionicons =====
    Vendor CSS sizes/centers the +/- glyphs via font-size + line-height,
    which only works for FontAwesome's text-glyph icons — <ion-icon> is a
@@ -772,11 +898,10 @@ body.theme-dark .progress {
 .interest-check ion-icon {
     position: absolute;
     left: 30px;
-    top: 0;
-    width: 40px;
-    height: 40px;
-    padding: 11px;
-    box-sizing: border-box;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
     pointer-events: none;
 }
 
@@ -796,3 +921,9 @@ body.theme-dark .progress {
     color: #fff !important;
     background-color: var(--accent-active, #007AFF) !important;
 }
+
+/* Custom calendar range-picker (.cal-* rules) was tried here and removed
+   again in the same chat — reported live as not working reliably, and
+   replaced with two plain native date inputs instead (see
+   components/offer-timing-fields.blade.php). No .cal-* markup remains
+   anywhere in the app, so no .cal-* CSS lives here anymore either. */

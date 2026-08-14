@@ -5,6 +5,7 @@ use App\Http\Controllers\BrandOnboardingController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\OfferController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\InfluencerOnboardingController;
 use App\Http\Controllers\ThemePreferenceController;
@@ -126,5 +127,25 @@ Route::middleware('auth')->group(function () {
             CampaignController::class,
             'store',
         ])->name('brand.campaigns.store');
+
+        Route::get('/brand/campaigns/{campaign}/offers', [
+            OfferController::class,
+            'index',
+        ])->name('brand.campaigns.offers.index');
+
+        Route::post('/brand/campaigns/{campaign}/offers', [
+            OfferController::class,
+            'store',
+        ])->name('brand.campaigns.offers.store');
+
+        Route::get('/brand/campaigns/{campaign}/offers/{offer}/edit', [
+            OfferController::class,
+            'edit',
+        ])->name('brand.campaigns.offers.edit');
+
+        Route::put('/brand/campaigns/{campaign}/offers/{offer}', [
+            OfferController::class,
+            'update',
+        ])->name('brand.campaigns.offers.update');
     });
 });
