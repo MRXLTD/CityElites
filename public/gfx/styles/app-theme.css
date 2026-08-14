@@ -85,10 +85,19 @@ ion-icon {
    actually made these read as rounded gradient badges — that half was
    missed in the first pass, since .list-menu looked unused at a glance
    but always rides alongside .list-custom-small on the same element. */
+/* Vendor's 30x30 was the size of the whole coloured tile — for FA that
+   was a centering box around a smaller inherited-size glyph, not the
+   glyph's own rendered size, so copying "30x30" onto <ion-icon> (whose
+   width/height IS its actual rendered size, no separate glyph-vs-box
+   distinction) made the icon fill the entire tile edge-to-edge instead
+   of sitting padded inside it. Ionicons uses box-sizing:content-box, so
+   width + padding*2 reproduces the same 30px total tile size with a
+   properly proportioned 16px glyph. */
 .list-custom-small a ion-icon:first-child {
     margin-left: 0px;
-    width: 30px;
-    height: 30px;
+    width: 16px;
+    height: 16px;
+    padding: 7px;
     margin-top: 10px;
     float: left;
     margin-right: 10px;
@@ -132,9 +141,19 @@ ion-icon {
     left: 15px;
 }
 
+/* .icon/.icon-xs (the social/share buttons in menu-footer.blade.php) has
+   NO size of its own (display:inline-block, no width/height) — it just
+   wraps tightly around whatever size its child icon renders at. FA's
+   38px was that child glyph's own box (with the actual character smaller
+   inside it via font-size+line-height), so the *container* — and with it
+   the coloured circular button — rendered at 38px regardless. Shrinking
+   the icon to a plain 16px (no padding) shrank the auto-sizing container
+   down with it, collapsing the whole row. Same fix as the sidebar badges:
+   small glyph + padding to reach the original 38px total. */
 .icon-xs ion-icon {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
+    padding: 10px;
 }
 
 body.theme-dark #footer-bar a ion-icon {
