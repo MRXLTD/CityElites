@@ -38,7 +38,7 @@
 
     <a href="#">
         <ion-icon name="chatbubbles" class="gradient-teal color-white"></ion-icon>
-        <span>Messages</span>
+        <span>Chats</span>
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 </div>
@@ -76,6 +76,7 @@
             @csrf
 
             <a href="#"
+               id="logout-link"
                onclick="event.preventDefault(); this.closest('form').submit();">
                 <ion-icon name="log-out" class="gradient-red color-white"></ion-icon>
                 <span>Log Out</span>

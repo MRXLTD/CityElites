@@ -414,7 +414,14 @@
 </div>
 
 
-{{-- Generic Success --}}
+{{-- Generic Success — theme-source's "Success Box" (component-action-sheets.html,
+     menu-success-2), adapted to this app's light/dark theme instead of its
+     solid bg-green-dark variant. Title/body carry #menu-success-title /
+     #menu-success-body ids so any flow that wants this instead of a plain
+     app_success toast can set custom text before opening it (see
+     brand/campaigns/offers/index.blade.php's campaign_created_offer_prompt
+     handling for the first real usage) — otherwise it shows this default
+     copy. Not wired to any trigger by default. --}}
 <div id="menu-success"
      class="menu menu-box-bottom rounded-m"
      data-menu-height="335"
@@ -424,11 +431,11 @@
         <ion-icon name="checkmark-circle" class="scale-box color-green-dark shadow-xl rounded-circle" style="width: 48px; height: 48px;"></ion-icon>
     </h1>
 
-    <h1 class="text-center mt-3 font-700">
+    <h1 class="text-center mt-3 font-700" id="menu-success-title">
         Success
     </h1>
 
-    <p class="boxed-text-l color-theme opacity-70">
+    <p class="boxed-text-l color-theme opacity-70" id="menu-success-body">
         Your action was completed successfully.
     </p>
 
@@ -474,7 +481,7 @@
         <ion-icon name="help-circle" class="scale-box float-start me-3 ms-3 mt-1 color-blue-dark" style="width: 48px; height: 48px;"></ion-icon>
 
         <p class="color-highlight">Please confirm</p>
-        <h1 class="font-20">Are you sure?</h1>
+        <h1 class="font-20" id="menu-confirm-title">Are you sure?</h1>
 
         <a href="#" class="close-menu">
             <ion-icon name="close-circle"></ion-icon>
@@ -483,7 +490,7 @@
 
     <div class="content mt-0">
 
-        <p class="pe-3">
+        <p class="pe-3" id="menu-confirm-body">
             This action cannot be undone.
         </p>
 
@@ -498,6 +505,7 @@
 
             <div class="col-6">
                 <a href="#"
+                   id="menu-confirm-proceed-btn"
                    class="btn close-menu btn-full btn-m bg-green-dark font-600 rounded-s">
                     Yes, proceed
                 </a>

@@ -1240,6 +1240,288 @@ building:
   settings) matters more than usual here before treating it as done the
   way influencer onboarding is.
 
+**Seventh round — cover image upload/crop pipeline (first real file
+upload in this app), wizard redesign to a bottom action-sheet, and deep
+validation/UX polish across steps 1-2, done through many rounds of real
+live testing (the user was actively uploading real photos, taking real
+screenshots, and reporting exact observed behavior throughout — most of
+this round is genuinely live-verified, unlike several earlier rounds
+that shipped Tinker-verified-only).**
+
+- **Wizard redesigned from full-screen cover sheets to bottom
+  action-sheets**, matching theme-source/page-form-wizard-2.html's
+  "Action Sheet Wizard" pattern (`menu-box-bottom menu-box-detached
+  rounded-m`, a floating rounded card inset from the screen edges)
+  instead of page-form-wizard-1.html's full-screen `menu-box-right`
+  cover pattern used since the wizard's original build. This eliminated
+  two previously-load-bearing hacks outright rather than needing new
+  ones: the `.card-top`/`.card-bottom` scroll-fix (a bottom sheet just
+  flows and scrolls via `.menu`'s own `overflow`, no absolute-positioned
+  split needed) and the `menu-box-left`/`menu-box-right` slide-direction
+  JS (bottom sheets only move on the Y axis — no "which side is this
+  coming from" question left to answer). What carried over unchanged:
+  the `opacity:.999` GPU-layer stabilization fix for Safari's
+  stale-blur-on-reopen bug (`.wizard-menu-step`, same backdrop-filter +
+  transform risk applies to `menu-box-bottom` too) — and a **new**
+  `max-height: calc(100vh - 40px)` cap on that same class, since bottom
+  sheets get no `data-menu-height` here (vendor's JS only sets an
+  explicit height when that attribute is present) and `.menu-box-bottom`
+  has no `top` offset, so unbounded content would grow the sheet up off
+  the top of the screen instead of scrolling internally.
+- **Cover image upload + crop — genuinely new capability, not a
+  refinement of something existing.** Confirmed still true going into
+  this round: zero `multipart`/`Storage::`/`$request->file()` usage
+  anywhere in the app before this. The 10-stock-photo picker
+  (`CampaignController::STOCK_IMAGES`) is gone entirely, replaced by:
+  brand picks a photo from their device (styled `<input type="file">`,
+  component-file-upload.html's hide-native-text-and-overlay-a-label
+  technique, under app-specific classes rather than vendor's own
+  `.upload-file` — that class has a **global** change listener
+  hardcoded to a specific demo DOM structure that doesn't exist here,
+  and would have misfired) → a new crop action-sheet
+  (`#menu-cover-crop`) opens automatically: a 16:9 frame, drag-to-pan
+  (Pointer Events, single-pointer only — doesn't conflict with the
+  app-wide multi-touch pinch-zoom blocker, which only targets
+  multi-touch) and a zoom slider (reusing the `--range-fill` pattern),
+  with the Crop button gated by `.btn-disabled` until the framed photo
+  actually fully covers the 16:9 frame (recomputed live on every
+  drag/zoom, not just once) → pressing Crop uploads immediately (button
+  shows "Uploading" + a spinning `sync` icon via a new `@keyframes
+  spin-icon-rotate` — Bootstrap's `.spinner-border` is a div-spinner,
+  not an icon rotation, so needed its own) to a new endpoint,
+  `CampaignController::uploadCoverImage()`
+  (`POST /brand/campaigns/cover-image`), **before the campaign itself
+  exists yet** — deliberately a separate request from `store()`, since
+  the wizard uploads as soon as Crop is pressed in step 1. Server-side:
+  `imagecreatefromstring()` (auto-detects jpeg/png/webp/gif, one call
+  instead of per-type functions) → GD crop + `imagecopyresampled()` to a
+  fixed 1200×675 (exactly 16:9) → `imagewebp()` (quality 82) →
+  `storage/app/public/campaigns/{uuid}.webp`. Crop rectangle is
+  client-computed from natural image dimensions but re-clamped
+  server-side against actual decoded image bounds — never trusts
+  client-supplied geometry outright. Verified correct with real
+  pixel-sampling (not just "didn't error"): uploaded a two-tone test
+  image, cropped a known rectangle, decoded the resulting `.webp` and
+  sampled pixels to confirm the crop boundary landed exactly where
+  requested.
+  - **A real, previously-undiagnosed nginx bug was found and fixed as
+    part of this**, not a code bug: Plesk's nginx config for this domain
+    carries `disable_symlinks if_not_owner
+    "from=/var/www/vhosts/server.woop.cc"` — nginx refuses to follow a
+    symlink whose *owner* differs from its target's owner. `php artisan
+    storage:link` had been run as root this session, so `public/storage`
+    was root-owned while `storage/app/public` (and everything under it)
+    belongs to the site's actual php-fpm user — nginx silently 403'd
+    every request through the symlink. This is why an uploaded image
+    could be confirmed present and byte-correct via Tinker/`ls` yet still
+    render as a broken image in an actual browser — the bug was only ever
+    reachable from a real HTTP request, never from a Tinker-level check.
+    Fixed with `chown -h` on the symlink itself (not `-h`-less, which
+    would `chown` the *target* instead of the link) to match the site
+    user. **Worth remembering for any future chat that touches file
+    uploads or runs any `artisan` command as root that creates new
+    files/symlinks under `storage/` or `public/`** — re-`chown -h`
+    afterward, or the same class of bug reappears silently.
+  - `feature_image` now stores either the new upload's path
+    (`storage/campaigns/{uuid}.webp`, validated server-side by regex
+    against exactly that shape — never trusts an arbitrary client string)
+    or, for backward compatibility with campaigns created before this
+    round, a legacy stock filename. `Campaign::featureImageUrl()`
+    resolves either convention to a full URL; both display call sites
+    (`brand/campaigns/index.blade.php`, `home/brand.blade.php`) were
+    updated to call it instead of hardcoding the `gfx/images/pictures/`
+    path. No data migration needed or done.
+  - Cover image is **required** (client- and server-side) — added after
+    initially being optional. First successful upload auto-advances
+    step 1 → step 2 (only if name/description are *also* already valid,
+    checked silently — this fires automatically, not from a Next click,
+    so it shouldn't toast about fields the brand hasn't reached yet);
+    re-uploading an already-set photo (the "Change Cover Image" button)
+    does **not** re-trigger the auto-advance, only the first upload does.
+  - **Known gap, not fixed this round**: neither GD nor this server's
+    Imagick build (confirmed via `Imagick::queryFormats('HEI*')`,
+    returned empty) can decode HEIC — an iPhone user picking a photo in
+    its native format gets a clean validation error ("please choose a
+    JPEG/PNG/WEBP"), not a crash, but true HEIC support would need a
+    conversion step that wasn't built.
+- **A cluster of real navigation bugs, all variations on one root cause
+  and all found via the user's own live testing**: `openMenu()` (this
+  file's own helper, and vendor's identical built-in `[data-menu]`
+  click handling) always clears `.menu-active` from *every* open menu
+  before activating its target — so opening the crop sheet on top of
+  step 1 leaves step 1 with no `.menu-active` of its own. Any code path
+  that "closes" the crop sheet without explicitly reopening step 1 —
+  vendor's plain `.close-menu` class on the X icon, and separately
+  tapping the backdrop (`.menu-hider`, which custom.js binds to the
+  *identical* handler as `.close-menu` — `document.querySelectorAll(
+  '.close-menu, .menu-hider')`) — closed the entire wizard instead of
+  revealing step 1 underneath. Both are now wired to explicitly call
+  `openMenu('menu-wizard-step-1')`. The backdrop-tap case needed an
+  extra layer: `.menu-hider` is a single shared element every sheet in
+  the app uses, so a plain `document.querySelector('.menu-hider')
+  .addEventListener(...)` can't just check "was the crop sheet active"
+  from inside vendor's own handler (registered first, already cleared
+  the state by the time any listener here would check it) — the script
+  now tracks a simple `cropSheetOpen` flag itself instead of depending
+  on DOM state or listener-registration ordering.
+- **Two real crashes, both caught by actually simulating the wizard's
+  `DOMContentLoaded` execution in Node with a minimal hand-built DOM
+  stub (`getElementById`/`classList`/`addEventListener` etc.), not just
+  reading the code** — this is a real gap in this project's existing
+  verification toolkit (`php -l`, Blade `compileString()`, `node --check`
+  all passed on both bugs) worth reusing for any future JS-heavy change
+  in this file: a bare syntax/compile check proves the script *parses*,
+  not that it *runs without throwing*. Both bugs took down the entire
+  step 1-2 script at once (cover image upload, all field validation, the
+  character counters, Next-button gating — everything registered after
+  the crash point in the same `DOMContentLoaded` callback), which is why
+  a single root cause could look like several unrelated features
+  breaking simultaneously:
+  1. A JS `//` comment inside the `<script>` block literally contained
+     the text "`@for` loop" — Blade compiles `@directive`-shaped text
+     *anywhere* in the raw template, including inside what looks like a
+     JS comment, with no HTML/JS context awareness. It doesn't throw at
+     compile time either (`compileString()` succeeds) — only the
+     resulting *executed* PHP breaks, so the only reliable check is
+     writing the compiled output to a file and running `php -l` on
+     *that*, not on the source template. Never write a literal `@word`
+     inside any comment in this file again (JS or Blade) unless it's
+     deliberately escaped as `@@word`.
+  2. A genuine JS Temporal Dead Zone error: `updatePaymentFields()`'s
+     *initial* call (right after being defined) ran before
+     `briefField`'s `const` declaration had executed further down the
+     same script, once `step2Filled()` grew a dependency on it — `const`
+     TDZ violations throw `ReferenceError: Cannot access 'x' before
+     initialization`. Fixed by deferring that one initial call to after
+     all its transitive dependencies are declared, leaving the function
+     definition and its `change`-event registration where they were
+     (those don't execute the body immediately). **Rule of thumb**:
+     whenever a "refresh"-style function gains a new field dependency in
+     this file, double-check every place that calls it *outside* an
+     event handler (i.e. any bare initial `functionName();` call) still
+     runs after that field's own `const` declaration — the function
+     definition being hoisted doesn't save you here, only actual
+     execution order matters for `const`/`let`.
+- **Floating labels removed app-wide** (the `<label class="color-highlight">`
+  that rises above a field's border on focus/fill — confirmed by the user
+  to be what they meant by "tooltips"; there's no separate tooltip widget
+  anywhere in this app). One global rule, `.input-style label {
+  display: none !important; }`, rather than stripping the `<label>`
+  markup from all ~9 files that use the Modern Fields pattern — those
+  elements are left in place, just invisible. Placeholders became the
+  field's own description instead of an example value (e.g. "Summer Menu
+  Launch" → "Campaign Name") for every field in the campaign wizard
+  that had been using the example-value style; fields elsewhere in the
+  app (auth forms, onboarding) were already descriptive without needing
+  the label, so those were left untouched except the phone field's
+  "+371 20000000", which is a known leftover if a future chat wants it
+  swept up too.
+  - **A real dark-theme contrast bug was found in the process**: vendor's
+    own `.theme-dark input::placeholder, .theme-dark textarea::placeholder
+    { color: #fff !important; }` forced every placeholder to solid white
+    — with typed text *also* ending up white in most cases, placeholder
+    and real content were visually indistinguishable. Separately, vendor's
+    own dark-theme text-colour fix for inputs (a long combined selector
+    list in bootstrap.css that happens to include bare `input`) was never
+    extended to `textarea` — so every textarea's typed text was falling
+    back to Bootstrap's base `.form-control{color:#212529}`, near-black
+    text on this app's dark, transparent-background fields. Both fixed in
+    app-theme.css: placeholders now `rgba(255,255,255,.4)` in dark theme,
+    `.theme-dark textarea{color:#fff}` added to match what `<input>`
+    already had.
+- **Step indicator (the numbered circle row) went through several
+  revisions this round, ending on**: current + completed steps show the
+  accent-colour `gradient-highlight` treatment (an existing
+  `body[data-accent] .gradient-highlight` rule already made this follow
+  the user's chosen accent swatch, confirmed still correct), steps not
+  yet reached stay grey. Circles for strictly-completed steps
+  (`$i < $currentStep`) are statically clickable via server-rendered
+  `data-menu` (vendor's own `[data-menu]` click handling covers them).
+  The *current* step's own circle is different: it starts grey/unclickable
+  in the markup and only picks up the same accent colour — and becomes
+  genuinely clickable — once that step's own fields actually validate,
+  driven live by the same `refreshStepNGate()` functions that already
+  grey out the Next buttons (a circle can't carry a `data-menu` attribute
+  added after page load and expect vendor's click handling to pick it
+  up — that's wired once, at load, against whatever had the attribute
+  *then* — so this circle gets its own permanent click listener that
+  checks validity at click time instead).
+- **Step 2 field work**: Collaboration Type's description moved from a
+  static combined paragraph above the pills to a single line below them
+  that swaps per selection. Cash Amount got a real euro icon
+  (`logo-euro` — verified by inspecting the actual SVG path, not just
+  the name) and whole-numbers-only enforcement (`type="number"
+  inputmode="numeric" step="1"`, `integer` server-side, plus a JS digit
+  filter as defense-in-depth since `type="number"` alone doesn't reliably
+  block `e`/`+`/`-` on every browser). A new **Cash Payment Details**
+  field was added (new `cash_description` column,
+  `2026_08_15_001519_add_cash_description_to_campaigns_table` migration)
+  — min 30/max 200, matching the Comped Experience pattern. Selecting
+  "Both" payment types no longer shows two separate 30-200 character
+  description fields: Comped Experience's own field is now only shown
+  for strictly "Comped" (`required_if:payment_type,comped`, was
+  `,comped,both`), and the Cash field doubles as **one combined
+  description** when "Both" is selected — its placeholder/label swap
+  live between "Cash Payment Details" and "Payment Details" the same way
+  Script/Suggested Talking Points already swap based on Collaboration
+  Type. The Payment Type pill itself was relabeled "Comped Experience" →
+  "Experience" (the field's own label stays "Comped Experience"). All
+  four of the wizard's 3-line textareas (Campaign Description, Script,
+  Cash Payment Details, Comped Experience) now behave identically: fixed
+  106px height (3 × the 32px line-height vendor forces, plus 10px
+  padding-top), scrolls instead of growing, `resize:none`, a live "X /
+  max" character counter, and min 30 / their own max (200/500/200/200
+  respectively) — this app *does* still have genuinely auto-growing
+  textareas elsewhere (`offer-timing-fields.blade.php`), so this was a
+  deliberate per-field choice, not a blanket rule.
+- **App-wide fixes, not scoped to the campaign wizard specifically**:
+  - The top header bar (`.header`, `header-auto-show` — only ever
+    carried an unused "Influencer" branding link, no hamburger/back
+    icons) was removed from `layouts/app.blade.php` entirely, per
+    explicit request — since it's the one shared layout, this took it
+    off every screen in one change. Vendor's own JS already null-checks
+    for a missing `.header` before touching it (confirmed by reading
+    custom.js directly), so no JS breakage from removing the element.
+  - The page behind an open action-sheet no longer scrolls when the
+    sheet itself has nothing to scroll internally — previously, scroll
+    gestures over a sheet with no internal overflow "leaked through" to
+    the page behind it. Fixed with a body-scroll-lock
+    (`position:fixed` + captured/restored `scrollY`, needed for iOS
+    Safari specifically since it doesn't reliably respect
+    `overflow:hidden` on `body` alone for touch-drag scrolling) driven
+    by a `MutationObserver` on `.menu-hider`'s own `class` attribute in
+    `app-theme.js`, matching this file's existing observer pattern
+    (search "themeSwitchObserver"). Watching the shared hider rather than
+    wiring into every individual place that toggles `.menu-active`
+    catches every sheet in the app from one place, not just this wizard.
+  - Icon-to-text gap on every Modern Fields input widened — vendor's own
+    `padding-left:35px` left only ~2px past the leading icon's right
+    edge (`left:15px + 18px wide = 33px`), reported live as looking
+    cramped. Now `46px`, global (`.input-style.has-icon.has-borders
+    input/select/textarea`), so this applies to every such field app-wide,
+    not just the campaign wizard.
+  - Two-button action-sheet rows (`Cancel/Back` + `Next/Publish/Complete`,
+    the `.d-flex.gap-2` + two `.btn.btn-full` pattern already used
+    identically in influencer onboarding's own Back/Next rows) now
+    actually split the row evenly — `.btn-full` only ever meant
+    `display:block` (full width of its own box), and Bootstrap's real
+    equal-width flex behavior (`.btn-group>.btn{flex:1 1 auto}`) is
+    scoped to `.btn-group`, which none of these rows use, so two buttons
+    with different label lengths ("Cancel" vs "Publish Campaign")
+    rendered at different widths. Fixed with `.d-flex.gap-2 > .btn{
+    flex:1 1 0%; min-width:0}`, general enough to apply everywhere this
+    pattern exists.
+  - Step 1 gained a `Cancel` button (closes the whole wizard — there's no
+    previous step to go "back" to) using this app's established outlined-
+    button convention, `border-highlight color-highlight` (transparent
+    background, accent-coloured border/text — already used in
+    `home/guest.blade.php` and the brand signup sheet). Theme-source's
+    own `btn-border` class, which the reference demo uses for its outline
+    buttons, turned out to have **no actual CSS backing it at all** in
+    this app's vendor stylesheet — confirmed by grep, zero matches — so
+    it was skipped in favour of the pattern that's actually proven to
+    work here.
+
 **Not started yet — recommended next, per the user's own stated
 sequence:** Campaign discovery for influencers, then Offer application
 (influencer-side) and Offer management (brand-side, though a meaningful

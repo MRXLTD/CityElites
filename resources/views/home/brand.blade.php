@@ -227,7 +227,7 @@
 
         @if($topCampaign)
             <div class="card card-style mx-0" data-card-height="200"
-                 style="background-image:url('{{ $topCampaign->feature_image ? asset('gfx/images/pictures/' . $topCampaign->feature_image) : asset('gfx/images/food/regular/1.jpg') }}');">
+                 style="background-image:url('{{ $topCampaign->featureImageUrl() ?? asset('gfx/images/food/regular/1.jpg') }}');">
                 <div class="card-bottom mb-3 ms-3">
                     <h1 class="color-white mb-n2">{{ $topCampaign->name }}</h1>
                     <p class="color-white opacity-70">

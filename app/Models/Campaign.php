@@ -21,6 +21,7 @@ class Campaign extends Model
         'brand_brief',
         'payment_type',
         'cash_amount',
+        'cash_description',
         'comped_description',
         'capacity_mode',
         'total_slots',
@@ -60,6 +61,30 @@ class Campaign extends Model
     public function platforms(): HasMany
     {
         return $this->hasMany(CampaignPlatform::class);
+    }
+
+    /**
+     * feature_image stores either a legacy curated-stock filename (from
+     * before the upload-and-crop flow existed, resolved against the
+     * bundled gfx/images/pictures set) or a path this app generated
+     * itself when the brand uploaded and cropped their own cover image
+     * (CampaignController::uploadCoverImage(), already relative to
+     * public/ — e.g. "storage/campaigns/{uuid}.webp"). Centralized here
+     * so every display call site resolves both the same way instead of
+     * hardcoding the gfx/images/pictures path and silently breaking on
+     * newly-uploaded campaigns.
+     */
+    public function featureImageUrl(): ?string
+    {
+        if (! $this->feature_image) {
+            return null;
+        }
+
+        if (str_starts_with($this->feature_image, 'storage/campaigns/')) {
+            return asset($this->feature_image);
+        }
+
+        return asset('gfx/images/pictures/'.$this->feature_image);
     }
 
     /**
