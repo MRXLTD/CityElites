@@ -200,6 +200,114 @@ ion-icon {
     left: 15px;
 }
 
+/* ===== Modern Fields: drop the floating label, plain descriptive
+   placeholders instead =====
+   Explicit user decision, app-wide: the "tooltip" being removed here is
+   the floating <label> that rises above a field's border once it's
+   focused/filled (color-highlight class) — replaced by a placeholder
+   that just names the field itself (e.g. "Campaign Name" rather than an
+   example value like "Summer Menu Launch" paired with a floating
+   "Campaign Name" label). The <label> elements are left in the markup
+   everywhere (removing them from every field across ~9 files would be
+   far more invasive than hiding them once here) — this is the actual
+   "remove tooltips" mechanism. */
+.input-style label {
+    display: none !important;
+}
+
+/* Vendor's own dark-theme rule forces every placeholder to solid white
+   (.theme-dark input::placeholder, .theme-dark textarea::placeholder in
+   bootstrap.css) — with typed text ALSO ending up white (see below),
+   that left placeholder and real content indistinguishable. Grey reads
+   as a hint again, matching light theme's own placeholder colour
+   (Bootstrap's base ::placeholder{color:#6c757d}, never overridden for
+   light theme so it already applies correctly there). */
+.theme-dark input::placeholder,
+.theme-dark textarea::placeholder {
+    color: rgba(255, 255, 255, .4) !important;
+}
+
+/* Vendor's own dark-theme text-colour fix already covers plain <input>
+   (search ".theme-dark input" in bootstrap.css — a long selector list
+   that happens to include bare "input"), but never extends it to
+   <textarea>, which was instead falling back to Bootstrap's base
+   .form-control{color:#212529} — near-black text on this app's dark,
+   transparent-background fields. */
+.theme-dark textarea {
+    color: #fff !important;
+}
+
+/* ===== Icon-to-text gap on has-icon fields =====
+   Vendor's own padding-left (35px) leaves only ~2px between the leading
+   icon's right edge (left:15px + 18px wide = 33px) and where typed text
+   starts — reported live as looking cramped/touching. Needs !important
+   to beat vendor's own !important rule of the same specificity (loading
+   later in the cascade is what wins the tie, once both sides carry it). */
+.input-style.has-icon.has-borders input,
+.input-style.has-icon.has-borders select,
+.input-style.has-icon.has-borders textarea {
+    padding-left: 46px !important;
+}
+
+/* ===== Textarea-based .input-style fields: pin icon + required/check
+   icons to a fixed position, not vertically centered =====
+   Vendor centers the leading icon (top:50% + translateY(-50%)) and the
+   trailing em/valid/invalid (top:50% + margin-top:-Xpx) relative to
+   whatever height the field currently has — correct for a single-line
+   input, since that height never changes, but every textarea in this
+   wizard is taller than that: campaign-brief/comped-description
+   auto-grow from a single line (see the auto-grow-textarea script in
+   campaign-wizard.blade.php), and campaign-description itself is a
+   fixed 5-line, scrollable box (see #campaign-description below).
+   Centering would put these partway down the field instead of staying
+   beside the first line — this pins both to the fixed offset they'd
+   sit at in a single-line 53px-tall field (.input-style.has-borders
+   input/textarea{height:53px} in bootstrap.css), independent of the
+   field's actual height. Values below are that same top:50% math worked
+   out for a 53px-tall box: icon (53-18)/2 = 17.5px; em, matching
+   vendor's own -5px margin at 50% of 53px = 21.5px; valid/invalid,
+   matching this file's own -10px recentring (see ".input-style .valid,
+   .input-style .invalid" further down) at 50% of 53px = 16.5px. */
+.input-style.has-icon:has(textarea) ion-icon:first-child {
+    top: 17.5px;
+    transform: none;
+}
+
+.input-style.has-icon:has(textarea) em {
+    top: 21.5px;
+    margin-top: 0;
+}
+
+.input-style.has-icon:has(textarea) .valid,
+.input-style.has-icon:has(textarea) .invalid {
+    top: 16.5px;
+    margin-top: 0;
+}
+
+/* ===== Campaign Description / Script / Cash Payment Details / Comped
+   Experience: fixed 3-line height, scrolls instead of growing =====
+   Explicit user decision — Script and Comped Experience originally kept
+   auto-growing (auto-grow-textarea class, see the script block) while
+   only Campaign Description got this treatment; both were later moved
+   to match it, and Cash Payment Details was built with it from the
+   start, so all four campaign wizard textareas now behave the same way.
+   Vendor's own height:53px (has-borders input/textarea) would otherwise
+   win since nothing here sets height:auto for these fields anymore.
+   3 × the 32px line-height vendor forces with !important, plus vendor's
+   own 10px padding-top. overflow-y is already the browser's textarea
+   default once content exceeds the box, but stated explicitly since
+   this app also has genuinely auto-growing textareas elsewhere (e.g.
+   offer-timing-fields.blade.php) and it's worth being unambiguous about
+   which fields do which. */
+#campaign-description,
+#campaign-brief,
+#campaign-cash-description,
+#campaign-comped-description {
+    height: 106px !important;
+    overflow-y: auto;
+    resize: none;
+}
+
 /* .icon/.icon-xs (the social/share buttons in menu-footer.blade.php) has
    NO size of its own (display:inline-block, no width/height) — it just
    wraps tightly around whatever size its child icon renders at. FA's
@@ -235,6 +343,36 @@ ion-icon {
     width: 28px;
     height: 28px;
     padding: 16px;
+}
+
+/* Same fix, .icon-s (the campaign card's card-top corner buttons) — vendor's
+   ".icon-s i{width:40px}" is the same centering-trick total-size-not-glyph-
+   size pattern as .icon-xs/.icon-m/.icon-xxl above. */
+.icon-s ion-icon {
+    width: 18px;
+    height: 18px;
+    padding: 11px;
+}
+
+/* Inactive campaign cards (components/campaign-card.blade.php) — grayscale
+   applies to the card as a whole (text/icons included, still legible with
+   no color), while the blur is scoped to .campaign-card-bg only, via a
+   separate absolutely-positioned layer carrying its own filter. CSS
+   filters compose across nesting, so the end result is a blurred photo
+   that's ALSO grayscaled by the parent's own filter, without blurring the
+   name/buttons sitting on top of it. transform:scale(1.1) hides the soft
+   edge blur() would otherwise leave visible at the layer's own boundary. */
+.campaign-card-inactive {
+    filter: grayscale(1);
+}
+
+.campaign-card-inactive .campaign-card-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(6px);
+    transform: scale(1.1);
 }
 
 body.theme-dark #footer-bar a ion-icon {
@@ -357,6 +495,19 @@ body[data-accent] .footer-bar-4 .active-nav strong {
     background-color: var(--accent-active) !important;
 }
 
+/* Lets gfx/scripts/app-turbo.js's FLIP-style animation (see that file)
+   slide this circle from the previous active tab's position to the new
+   one on every Turbo navigation, instead of just teleporting there — the
+   footer bar itself isn't a persistent DOM node across navigations (see
+   the big <head> comment in layouts/app.blade.php for why), so this is
+   done by measuring before/after positions and transform-animating the
+   delta, not by animating one continuously-existing element. */
+@media (prefers-reduced-motion: no-preference) {
+    .footer-bar-4 .active-nav strong {
+        transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
 /* form-check "checked" icon and validated-field check icon reuse color-green-dark
    by default in AppKit; leave those semantic (success) colours alone —
    only the highlight/brand colour follows the accent swatch. */
@@ -397,6 +548,55 @@ body[data-accent] .footer-bar-4 .active-nav strong {
             border-color 300ms ease,
             box-shadow 300ms ease;
     }
+}
+
+/* Turbo Drive screen-transition fade (gfx/scripts/app-turbo.js) — scoped to
+   .page-content only (never the whole <body>): every page has exactly one,
+   unambiguous .page-content div, and any page-specific .page-title a page
+   renders lives INSIDE it (only the three home/*.blade.php views use the
+   layout's own separate, sibling .page-title via @section('page_title'),
+   and even that sits visually right above .page-content, close enough
+   that fading .page-content alone still reads as the whole screen
+   transitioning). #footer-bar and the sidebar sheets are outside this
+   selector entirely, so they're never faded — reported live as the bottom
+   nav visibly "disappearing and reappearing" on every screen change when
+   this was applied body-wide.
+   !important on both rules: bootstrap.css already declares
+   ".page-content{transition:all 300ms ease}" at equal specificity — load
+   order alone (this file loads after bootstrap.css) should already win
+   the cascade, but the fade silently stopped working once this got
+   narrowed from body to .page-content, and this removes any doubt about
+   why rather than leaving it to cascade-order trust.
+   The permanent `transition: opacity` here (not just on .turbo-fade-out)
+   is what makes the FADE-IN animate too: .turbo-fade-in only sets
+   opacity:0 with no transition of its own, so removing that class needs
+   an already-active transition on the element to animate smoothly rather
+   than snapping straight to opacity:1. app-turbo.js only ever adds these
+   classes when `prefers-reduced-motion: reduce` is NOT set, so no media
+   query guard is needed here — the JS already skips the whole transition
+   for those users instead of just skipping the CSS.
+
+   TRIED AND REVERTED: giving .page-content a permanent opacity:.999
+   (matching .wizard-menu-step's own established fix further down this
+   file) on the theory that toggling its opacity 0/1 on every navigation
+   was destabilizing the wizard's nested compositing layer. Reported live
+   as NOT fixing the wizard's blur-on-first-open, AND newly making the
+   whole screen blur when opening the sidebar menu — despite #menu-main
+   being a DOM sibling of .page-content, not a descendant (confirmed by
+   re-reading layouts/app.blade.php), ruling out an ancestor/descendant
+   compositing explanation for that one. backdrop-filter samples whatever
+   is visually BEHIND an element at the paint level, regardless of DOM
+   ancestry, so a permanently-layered .page-content sitting behind the
+   sidebar plausibly still interfered even without being its ancestor —
+   but this is unconfirmed, not root-caused. Left here as a documented
+   dead end so it isn't tried again the same way. */
+.page-content {
+    transition: opacity 150ms ease !important;
+}
+
+.turbo-fade-out,
+.turbo-fade-in {
+    opacity: 0 !important;
 }
 
 /* ===== Glass / chrome layer ===== */
@@ -512,6 +712,38 @@ body.theme-dark .modal-content {
     opacity: .85;
 }
 
+/* ===== Two-button action-sheet rows: split evenly =====
+   The "Cancel/Back + Next/Publish/Complete" row is the same .d-flex
+   gap-2 + two .btn.btn-full pattern everywhere it appears (campaign
+   wizard's 4 steps, influencer onboarding's content/socials steps) —
+   but .btn-full only ever meant "display:block" (full width of ITS OWN
+   box), and Bootstrap's own flex-equal-width behavior
+   (.btn-group>.btn{flex:1 1 auto}) is scoped to .btn-group specifically,
+   which none of these rows use. Left as plain flex items, each button
+   just sized to its own text — "Cancel" and "Next Step" ended up
+   visibly different widths instead of splitting the row evenly.
+   min-width:0 overrides the flex default (min-width:auto), which would
+   otherwise stop a button from shrinking below its text's natural
+   width and break the 50/50 split for longer labels ("Publish
+   Campaign"). Scoped to .d-flex.gap-2 rather than .btn generally so
+   this can't affect a button anywhere else in the app. */
+.d-flex.gap-2 > .btn {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+/* The crop sheet's Crop button is a plain <button>, not wrapped in a
+   .d-flex row like every other full-width action in this app — .btn-full
+   (display:block) alone wasn't actually stretching it to fill .content's
+   width in practice, unlike this app's other full-width buttons/inputs,
+   which all set an explicit width themselves rather than relying on
+   display:block alone (e.g. .cover-upload-input{width:100%}). Explicit
+   width here rather than continuing to chase why display:block wasn't
+   enough for this specific element. */
+#crop-confirm-btn {
+    width: 100%;
+}
+
 /* Buttons get the same two-tone gradient depth as the sidebar menu's
    gradient-* icons, reusing those exact colour pairs for the semantic
    (green/red/yellow/blue) fills so a button and its equivalent icon match. */
@@ -620,6 +852,18 @@ body[data-accent] .btn.bg-blue-dark {
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
     color: #1c1c1e !important;
+    /*
+     * Vendor's .toast-tiny is z-index:90, but every AppKit sheet (.menu —
+     * action-sheets, the OTP sheet, the sidebar, the campaign/offer
+     * wizards) is z-index:101, with its dark backdrop (.menu-hider) at
+     * z-index:100 — so a toast fired while any sheet is open rendered
+     * invisibly behind it (reported live: an error toast hidden under the
+     * open campaign wizard). Matches the tier vendor itself uses for its
+     * own "always on top" system messages (#menu-update,
+     * .offline-message, .online-message), comfortably above every sheet/
+     * modal/popover/tooltip in bootstrap.css.
+     */
+    z-index: 9999 !important;
 }
 
 body.theme-dark #toast-app-success.show,
@@ -783,91 +1027,168 @@ body.theme-dark .progress {
     pointer-events: auto;
 }
 
-/* ===== Campaign wizard: scrollable step content =====
-   AppKit's own page-form-wizard-1.html demo never needed this — its
-   .card-top/.card-bottom are position:absolute (pinned to the top/bottom
-   of a .card-style box that clips overflow via `.card-style{overflow:
-   hidden}`), which only works because their demo steps are short enough
-   to fit one screen. Our wizard steps have far more content (many fields,
-   niche/platform grids), so without this override that overflow is simply
-   clipped and unreachable — nothing scrolls. Fix: bound .card-top above
-   the fixed-height .card-bottom button row and let IT scroll internally,
-   leaving .card-bottom's own absolute pinning untouched. */
-.wizard-step-card .card-top {
-    bottom: 130px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+/* The campaign wizard used to be built on page-form-wizard-1.html's
+   full-screen "cover" pattern (.card-style with an absolute-positioned
+   .card-top/.card-bottom split, which needed its own scroll-fix override
+   here). It's since been rebuilt on page-form-wizard-2.html's bottom
+   action-sheet pattern instead (menu-box-bottom + menu-box-detached, see
+   campaign-wizard.blade.php) — .wizard-step-card and its scroll fix no
+   longer exist in the markup, so both were removed. The height/scroll
+   concern that fix used to solve is now handled by .wizard-menu-step's
+   max-height below instead. */
+
+/* ===== Disabled-look trigger buttons =====
+   AppKit's Next-Step buttons are <a> tags, not <button>, so there's no
+   native `disabled` attribute to lean on — this greys them out and blocks
+   all pointer interaction until the step's required fields are filled
+   (see the wizard's step*Filled()/refreshStep*Gate() functions, which
+   toggle this class live as the user types/selects, rather than only
+   catching missing fields reactively on click). pointer-events:none
+   handles mouse/touch; the click-time validateStepN() checks in the
+   wizard's own JS remain as a fallback for keyboard-triggered clicks,
+   which pointer-events doesn't block on anchors. */
+.btn-disabled {
+    opacity: .4;
+    pointer-events: none;
 }
 
-/* ===== Campaign wizard: fix stuck/compounding blur on reopen =====
+/* ===== Every .menu sheet: fix stuck/compounding blur =====
    Every AppKit .menu sheet already mixes backdrop-filter(blur) with a
-   transform-based show/hide transition (see .menu / .menu-box-left/right
-   in bootstrap.css) — that combination is a known WebKit/Safari
+   transform-based show/hide transition (see .menu / .menu-box-bottom in
+   bootstrap.css) — that combination is a known WebKit/Safari
    compositing-layer bug: after a fixed, backdrop-filtered element is
    transformed off/on-screen repeatedly, the browser can fail to
    re-rasterize the blur and effectively "bakes in" a stale/compounding
-   blurred layer on the next show. This app's other sheets (login/signup/
-   OTP, one at a time, no internal scroll) apparently haven't hit this in
-   practice, but the wizard is a much heavier case — five full-viewport
-   .menu elements alternately transformed on/off screen, each with its
-   own internally-scrolling .card-top (see the fix above) — so it
-   surfaces here.
+   blurred layer on the next show.
 
-   First attempt at this fix promoted `.wizard-step-card` (the inner
-   card div) to its own GPU layer — that did nothing, because it's the
-   WRONG element: `.wizard-step-card` has no backdrop-filter or
-   transform of its own (`bg-transparent`, static). The actual
-   `backdrop-filter: var(--glass-blur)` AND the show/hide
-   `transform: translate3d(...)` both live on the *parent* `.menu`
-   element itself (`#menu-wizard-step-N`, via bootstrap.css's
-   `.menu-box-left`/`.menu-box-right` + the glass-layer rule below) —
-   that's the element that needs GPU-layer stabilization, marked here
-   via `.wizard-menu-step` (added alongside `.menu` on each step's root
-   div in campaign-wizard.blade.php). Kept the `.wizard-step-card` rule
-   too since it's harmless and doesn't hurt. Scoped to the wizard only
-   so it can't touch any other already-working sheet in the app. */
-.wizard-step-card {
-    -webkit-transform: translateZ(0);
-    transform: translateZ(0);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
-}
+   Originally scoped to just .wizard-menu-step (the campaign wizard's own
+   steps) — this app's other sheets (login/signup/OTP, add-offer, the
+   sidebar #menu-main) apparently hadn't hit it in practice, and the
+   wizard was a much heavier case (four sheets shown/hidden repeatedly in
+   quick succession) so it surfaced there first. That stopped being true
+   once Turbo Drive shipped (see layouts/app.blade.php's big <head>
+   comment): every .menu sheet is now a genuinely fresh DOM node on every
+   navigation (no data-turbo-permanent shell), and — reported live — the
+   wizard's blur got WORSE (persists for the sheet's entire time open, not
+   just a stale reopen) while the sidebar menu started showing the exact
+   same symptom despite never having carried this fix. Whatever about
+   Turbo-driven navigation destabilizes this is broader than one specific
+   sheet, so the fix is now applied to .menu itself — every sheet in the
+   app — rather than the wizard specifically. A .page-content-level fix
+   (giving the wizard's ANCESTOR a stable layer instead of the sheets
+   themselves) was tried and reverted first — see that rule's own comment
+   for why it didn't work and, worse, broke the sidebar's backdrop too.
 
-/* .wizard-menu-step can't use `transform: translateZ(0)` like the rule
-   above — vendor's .menu-box-left/.menu-box-right use `transform:
-   translate3d(...)` on this SAME element for its off/on-screen show-hide
-   positioning, and `transform` isn't additive across separate rules:
-   whichever one wins the cascade replaces the other outright. Since
-   app-theme.css loads after bootstrap.css, this rule was silently
-   overwriting vendor's off-screen transform with translateZ(0) (= no
-   offset), pinning every step permanently on-screen regardless of
-   .menu-active — reported live as "Campaigns jumps straight to step 5"
-   (all 5 fixed-position steps stacked on top of each other, last one in
-   the DOM painted on top) and Close/Back appearing to do nothing (they
-   were correctly toggling .menu-active, there was just no transform left
-   for that class to move). `will-change` doesn't set `transform` at all
-   — it's a hint, not a value — so it can't conflict with vendor's own
-   transform and still gets the GPU-layer promotion this was after. */
-.wizard-menu-step {
+   `will-change: transform` alone turned out too weak a hint to stop
+   Safari's stale rasterization. A real, non-1 opacity value forces WebKit
+   to allocate this element its own compositing layer unconditionally
+   (needed for correct alpha blending) — much stronger than a hint, and
+   since opacity isn't a property vendor CSS uses for this element's
+   positioning, there's no risk of silently overwriting a vendor value the
+   way `transform: translateZ(0)` did the first time this was attempted
+   (see git history). 0.999 is visually identical to 1 but is a real,
+   non-default value. Needs `!important` — vendor's own
+   `.menu{opacity:1 !important}` (bootstrap.css) otherwise wins outright
+   regardless of source order, since `!important` always beats
+   non-important. */
+.menu {
     will-change: transform;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-    /* `will-change` alone turned out to be too weak a hint to stop
-       Safari's stale backdrop-filter rasterization on reopen (confirmed
-       live — the blur came back). A real, non-1 opacity value forces
-       WebKit to allocate this element its own compositing layer
-       unconditionally (needed for correct alpha blending), which is a
-       much stronger/more reliable guarantee than a hint — and unlike
-       `transform: translateZ(0)` (this element's previous, broken fix,
-       see the comment above), opacity isn't a property vendor CSS uses
-       for this element's positioning, so there's no risk of the same
-       "silently overwrites vendor's own value" conflict happening
-       again. 0.999 is visually identical to 1 (a 0.1% difference is
-       far below what's perceptible) but is a real, non-default value.
-       Needs `!important` — vendor's own `.menu{opacity:1 !important}`
-       (bootstrap.css) otherwise wins outright regardless of source
-       order, since `!important` always beats non-important. */
     opacity: .999 !important;
+}
+
+/* Bottom action-sheets have no data-menu-height (unlike
+   components/add-offer-wizard.blade.php's fixed 560px) — vendor's own JS
+   only ever sets an explicit height when that attribute is present
+   (custom.js reads data-menu-height, and `undefined + 'px'` is simply
+   never applied), so with it absent the sheet's height is purely
+   content-driven. .menu-box-bottom has no `top` offset, only `bottom`, so
+   unbounded content would just grow the box upward off the top of the
+   screen instead of scrolling internally — this caps it and lets
+   vendor's own `.menu{overflow:scroll}` do its job within that cap.
+   calc(100vh - 40px) leaves a ~20px gap at both the top and bottom of the
+   screen at max height, matching the 20px/10px insets menu-box-detached
+   already uses. Wizard-specific sizing only, unlike the opacity/layer fix
+   above — the sidebar and other sheets have their own data-menu-height
+   and shouldn't be capped by this. */
+.wizard-menu-step {
+    max-height: calc(100vh - 40px);
+}
+
+/* ===== Campaign cover image: upload button =====
+   theme-source/component-file-upload.html's own .upload-file/
+   .upload-file-text classes do this exact trick — a real, fully
+   clickable <input type="file"> with its native text hidden
+   (text-indent + transparent color) and a styled label overlaid on top
+   via pointer-events:none so clicks pass through to the input beneath —
+   but custom.js also auto-wires a GLOBAL change listener to the *first*
+   .upload-file element on the page, hardcoded to that demo's own DOM
+   (#image-data, .upload-file-data, etc.), which doesn't exist here and
+   would misfire alongside campaign-wizard.blade.php's own listener. Same
+   visual mechanic, app-specific class names instead, scoped so nothing
+   else on the page is affected.
+
+   Sizing/shape/font/colour is deliberately NOT reinvented here — the
+   <input> itself carries the exact same btn btn-full btn-m rounded-m
+   bg-highlight font-700 text-uppercase classes as every other button in
+   this wizard (Next Step, Publish Campaign, etc.), so it matches them
+   exactly rather than a hand-tuned lookalike (an earlier version of this
+   used its own fixed height/border-radius/font-size, which drifted from
+   the real buttons — rounded-s instead of rounded-m, no shadow parity,
+   slightly different padding). Only what's specific to being a file
+   input — hiding its native "no file chosen" text — lives here. */
+.cover-upload-wrapper {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+}
+
+.cover-upload-input {
+    text-indent: -999px;
+    outline: none;
+    width: 100%;
+    color: rgba(0, 0, 0, 0) !important;
+    cursor: pointer;
+}
+
+.cover-upload-label {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ===== Campaign cover image: crop tool =====
+   The draggable/zoomable photo inside #crop-frame is a plain <img>
+   positioned with a JS-driven `transform: translate()` + explicit
+   width/height (see the "Cover image: upload + crop" script) rather
+   than a canvas — simpler, crisper, and needs no browser-compat check
+   for canvas-to-webp export (notably inconsistent on Safari), since the
+   actual crop + .webp encode happens server-side in
+   CampaignController::uploadCoverImage() via GD. This is just the
+   interactive preview. */
+#crop-image {
+    will-change: transform;
+    touch-action: none;
+}
+
+/* A real spinning icon (not Bootstrap's .spinner-border div-spinner) for
+   the Crop button's "Uploading" state — toggled via inline style in the
+   wizard's script rather than a class, since it's the only place this
+   is used so far. */
+@keyframes spin-icon-rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.spin-icon {
+    animation: spin-icon-rotate 1s linear infinite;
 }
 
 /* ===== Stepper (theme-source/component-inputs.html) with Ionicons =====

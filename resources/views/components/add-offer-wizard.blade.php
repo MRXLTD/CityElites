@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     AppToast.success(result.body.message || 'Offer added!');
 
                     setTimeout(function () {
-                        window.location.href = result.body.redirect || '{{ route('brand.campaigns.offers.index', $campaign) }}';
+                        Turbo.visit(result.body.redirect || '{{ route('brand.campaigns.offers.index', $campaign) }}');
                     }, 600);
 
                     return;

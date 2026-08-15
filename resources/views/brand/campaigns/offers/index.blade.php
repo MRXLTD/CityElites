@@ -21,11 +21,15 @@
 
     <div class="card card-style">
         <div class="content text-center">
-            <img src="{{ asset('gfx/images/undraw/2.svg') }}" class="img-fluid mb-3" style="max-height:160px;">
             <h4>No offers yet</h4>
-            <p class="color-theme opacity-60">
-                Tap the + button above to add an offer to this campaign.
+            <p class="color-theme opacity-60 mb-3">
+                Add an offer to make this campaign bookable.
             </p>
+            <a href="#"
+               data-menu="menu-add-offer-step-1"
+               class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700">
+                Create an Offer
+            </a>
         </div>
     </div>
 
@@ -75,5 +79,34 @@
 @endif
 
 @include('components.add-offer-wizard', ['campaign' => $campaign])
+
+@if(session('campaign_created_offer_prompt'))
+    {{-- Per explicit request, campaign creation's success message shows as
+         the "Success Box" action-sheet (#menu-success, see
+         components/action-sheets.blade.php) instead of the usual
+         app_success toast — same open mechanism as the OTP-sheet-reopen
+         script in layouts/app.blade.php (toggle .menu-active on both the
+         sheet and .menu-hider). --}}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const menu = document.getElementById('menu-success');
+            const hider = document.querySelector('.menu-hider');
+
+            if (!menu || !hider) {
+                return;
+            }
+
+            document.getElementById('menu-success-title').textContent = 'Campaign Created!';
+            document.getElementById('menu-success-body').textContent = 'Your campaign has been created! Now add an offer to make it bookable.';
+
+            document.querySelectorAll('.menu-active').forEach(function (element) {
+                element.classList.remove('menu-active');
+            });
+
+            menu.classList.add('menu-active');
+            hider.classList.add('menu-active');
+        });
+    </script>
+@endif
 
 @endsection

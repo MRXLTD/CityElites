@@ -17,46 +17,149 @@
 
 <div class="page-title-clear"></div>
 
-@if($campaigns->isEmpty())
+@if($activeCampaigns->isEmpty() && $inactiveCampaigns->isEmpty())
 
     <div class="card card-style">
         <div class="content text-center">
-            <img src="{{ asset('gfx/images/undraw/1.svg') }}" class="img-fluid mb-3" style="max-height:160px;">
             <h4>No campaigns yet</h4>
-            <p class="color-theme opacity-60">
-                Tap the + button above to create your first campaign and start attracting influencers.
+            <p class="color-theme opacity-60 mb-3">
+                Create your first campaign to start attracting influencers.
             </p>
+            <a href="#"
+               data-menu="menu-wizard-step-1"
+               class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700">
+                Create a Campaign
+            </a>
         </div>
     </div>
 
 @else
 
-    @foreach($campaigns as $campaign)
-        <a href="{{ route('brand.campaigns.offers.index', $campaign) }}"
-           class="card card-style {{ $campaign->feature_image ? '' : 'gradient-highlight' }}"
-           data-card-height="150"
-           @if($campaign->feature_image) style="background-image:url('{{ asset('gfx/images/pictures/' . $campaign->feature_image) }}');" @endif>
+    @if($activeCampaigns->isNotEmpty())
+        <div class="content mb-n3">
+            <h3>Active Campaigns</h3>
+        </div>
 
-            <div class="card-center ps-3">
-                <h1 class="color-white mb-n1 font-30">{{ $campaign->name }}</h1>
-                @if($campaign->is_featured)
-                    <p class="color-white opacity-70 mb-0">Featured</p>
-                @endif
-            </div>
-            <div class="card-center">
-                <span class="icon icon-s float-end bg-theme color-black me-3 rounded-xl">
-                    <ion-icon name="arrow-forward"></ion-icon>
-                </span>
-            </div>
+        @foreach($activeCampaigns as $campaign)
+            @include('components.campaign-card', ['campaign' => $campaign])
+        @endforeach
+    @endif
 
-            @if($campaign->feature_image)
-                <div class="card-overlay bg-black opacity-40"></div>
-            @endif
-        </a>
-    @endforeach
+    @if($inactiveCampaigns->isNotEmpty())
+        <div class="content mb-n3">
+            <h3>Inactive Campaigns</h3>
+        </div>
+
+        @foreach($inactiveCampaigns as $campaign)
+            @include('components.campaign-card', ['campaign' => $campaign])
+        @endforeach
+    @endif
 
 @endif
 
 @include('components.campaign-wizard')
+@include('components.campaign-edit-sheet')
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const editSheetName = document.getElementById('campaign-edit-sheet-name');
+    const editLink = document.getElementById('campaign-edit-link');
+    const toggleStatusLink = document.getElementById('campaign-edit-toggle-status');
+    const toggleStatusLabel = document.getElementById('campaign-edit-toggle-label');
+    const deleteLink = document.getElementById('campaign-edit-delete');
+
+    let activeCampaignId = null;
+    let activeCampaignStatus = null;
+
+    document.addEventListener('click', function (event) {
+        const trigger = event.target.closest('.campaign-edit-trigger');
+
+        if (!trigger) {
+            return;
+        }
+
+        activeCampaignId = trigger.dataset.campaignId;
+        activeCampaignStatus = trigger.dataset.campaignStatus;
+
+        editSheetName.textContent = trigger.dataset.campaignName || 'Campaign';
+        editLink.href = '/brand/campaigns/' + activeCampaignId + '/edit';
+        toggleStatusLabel.textContent = activeCampaignStatus === 'active' ? 'Deactivate' : 'Activate';
+    });
+
+    toggleStatusLink.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (!activeCampaignId) {
+            return;
+        }
+
+        fetch('/brand/campaigns/' + activeCampaignId + '/toggle-status', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            },
+        })
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    return { status: response.status, body: data };
+                });
+            })
+            .then(function (result) {
+                if (result.status >= 200 && result.status < 300) {
+                    Turbo.visit(window.location.href, { action: 'replace' });
+                    return;
+                }
+
+                AppToast.error(result.body.message || 'Something went wrong.');
+            })
+            .catch(function () {
+                AppToast.error('Something went wrong. Please try again.');
+            });
+    });
+
+    deleteLink.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (!activeCampaignId) {
+            return;
+        }
+
+        const campaignIdToDelete = activeCampaignId;
+
+        window.confirmAction({
+            title: 'Delete this campaign?',
+            body: 'This permanently deletes the campaign and all of its offers. This cannot be undone.',
+            onConfirm: function () {
+                fetch('/brand/campaigns/' + campaignIdToDelete, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().then(function (data) {
+                            return { status: response.status, body: data };
+                        });
+                    })
+                    .then(function (result) {
+                        if (result.status >= 200 && result.status < 300) {
+                            Turbo.visit(window.location.href, { action: 'replace' });
+                            return;
+                        }
+
+                        AppToast.error(result.body.message || 'Something went wrong.');
+                    })
+                    .catch(function () {
+                        AppToast.error('Something went wrong. Please try again.');
+                    });
+            },
+        });
+    });
+
+});
+</script>
 
 @endsection

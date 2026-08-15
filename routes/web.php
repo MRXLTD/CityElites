@@ -128,6 +128,31 @@ Route::middleware('auth')->group(function () {
             'store',
         ])->name('brand.campaigns.store');
 
+        Route::post('/brand/campaigns/cover-image', [
+            CampaignController::class,
+            'uploadCoverImage',
+        ])->name('brand.campaigns.cover-image.upload');
+
+        Route::get('/brand/campaigns/{campaign}/edit', [
+            CampaignController::class,
+            'edit',
+        ])->name('brand.campaigns.edit');
+
+        Route::put('/brand/campaigns/{campaign}', [
+            CampaignController::class,
+            'update',
+        ])->name('brand.campaigns.update');
+
+        Route::post('/brand/campaigns/{campaign}/toggle-status', [
+            CampaignController::class,
+            'toggleStatus',
+        ])->name('brand.campaigns.toggle-status');
+
+        Route::delete('/brand/campaigns/{campaign}', [
+            CampaignController::class,
+            'destroy',
+        ])->name('brand.campaigns.destroy');
+
         Route::get('/brand/campaigns/{campaign}/offers', [
             OfferController::class,
             'index',
