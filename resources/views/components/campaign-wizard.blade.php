@@ -539,7 +539,7 @@ document.addEventListener('DOMContentLoaded', function () {
         openMenu('menu-wizard-step-1');
     });
 
-    // Tapping the backdrop is the other way to dismiss a sheet, and hits
+    // Tapping the backdrop was the other way to dismiss a sheet, and hit
     // the exact same underlying issue as the close (X) button above —
     // vendor's own handler (custom.js) binds '.close-menu, .menu-hider'
     // to the identical "clear every active menu" logic, so dismissing
@@ -549,6 +549,15 @@ document.addEventListener('DOMContentLoaded', function () {
     // .menu-active from everything — reopening step 1 here is what
     // actually needs to be the last word, not a race against whichever
     // handler happens to run first.
+    //
+    // Currently unreachable: app-theme.css now sets .menu-hider{pointer-
+    // events:none !important} app-wide (search "menu-hider disabled" there
+    // for why), so .menu-hider can never be event.target anymore — tapping
+    // the backdrop area does nothing at all now, not even close the whole
+    // wizard. Left in place rather than deleted since that CSS fix is
+    // itself marked provisional ("pending a real live-debugging session")
+    // — if pointer-events on .menu-hider ever comes back, this should too,
+    // with no rework needed.
     //
     // Delegated on document rather than looking up .menu-hider directly
     // and attaching to it — that element is created by vendor's own

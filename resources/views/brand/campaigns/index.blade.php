@@ -57,8 +57,10 @@
 
 @endif
 
-@include('components.campaign-wizard')
-@include('components.campaign-edit-sheet')
+@push('sheets')
+    @include('components.campaign-wizard')
+    @include('components.campaign-edit-sheet')
+@endpush
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
