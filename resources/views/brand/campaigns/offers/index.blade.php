@@ -78,7 +78,9 @@
 
 @endif
 
-@include('components.add-offer-wizard', ['campaign' => $campaign])
+@push('sheets')
+    @include('components.add-offer-wizard', ['campaign' => $campaign])
+@endpush
 
 @if(session('campaign_created_offer_prompt'))
     {{-- Per explicit request, campaign creation's success message shows as

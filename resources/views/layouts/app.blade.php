@@ -22,6 +22,24 @@
 
     <title>@yield('title', config('app.name', 'App'))</title>
 
+    @php
+        /*
+         * Cache-busting for this app's own gfx/ CSS/JS — none of it is
+         * served with an explicit Cache-Control header (confirmed via
+         * curl against the live server: only Last-Modified/ETag), so
+         * without something forcing the URL itself to change, a browser
+         * can keep serving an old cached copy indefinitely after an edit
+         * here, with no reliable way to tell from this end whether
+         * what's being tested live is actually current — confirmed
+         * during this project's Turbo Drive work, where a live devtools
+         * inspection showed CSS properties from several edits ago still
+         * active. Appending the file's own mtime as a query string makes
+         * every edit change the URL, which forces a real fetch on next
+         * load — no vendor build step needed for this, just filemtime().
+         */
+        $assetVersion = fn (string $path) => asset($path) . '?v=' . filemtime(public_path($path));
+    @endphp
+
     {{-- Must be the very first script in <head>, before Turbo and before
          every other script — see the file itself for the full reasoning.
          In short: it makes every page-specific inline <script>'s
@@ -29,7 +47,7 @@
          visit, so app-turbo.js's redispatch mechanism (below) doesn't
          re-fire an ever-growing pile of stale listeners from every page
          visited earlier in the session. --}}
-    <script defer src="{{ asset('gfx/scripts/app-turbo-once-patch.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/app-turbo-once-patch.js') }}"></script>
 
     {{-- Unregisters any Service Worker + clears any Cache Storage for this
          origin, every page load — see the file itself for why this exists
@@ -40,20 +58,31 @@
          invisible to and independent of any file edit made here. Loaded
          right after the once-patch, before anything that could itself be
          served stale. --}}
-    <script defer src="{{ asset('gfx/scripts/app-sw-cleanup.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/app-sw-cleanup.js') }}"></script>
+
+    {{-- Must load before custom.js — see the file itself. Root-caused a
+         real bug this session: custom.js references an Swup page-transition
+         library that was never actually loaded anywhere in this app,
+         throwing every time its own DOMContentLoaded callback runs and
+         silently aborting the rest of that callback, including the
+         statement right after it that recreates .menu-hider — which is
+         why sheets (most visibly brand/campaigns/edit.blade.php's
+         auto-opening wizard) could randomly fail to open depending on
+         timing. --}}
+    <script defer src="{{ $assetVersion('gfx/scripts/app-swup-stub.js') }}"></script>
 
     <link rel="stylesheet"
           type="text/css"
-          href="{{ asset('gfx/styles/bootstrap.css') }}">
+          href="{{ $assetVersion('gfx/styles/bootstrap.css') }}">
 
 	<link rel="stylesheet"
       type="text/css"
-      href="{{ asset('gfx/styles/app-theme.css') }}">
+      href="{{ $assetVersion('gfx/styles/app-theme.css') }}">
 
     <script type="module"
-            src="{{ asset('gfx/scripts/ionicons/ionicons.esm.js') }}"></script>
+            src="{{ $assetVersion('gfx/scripts/ionicons/ionicons.esm.js') }}"></script>
     <script nomodule
-            src="{{ asset('gfx/scripts/ionicons/ionicons.js') }}"></script>
+            src="{{ $assetVersion('gfx/scripts/ionicons/ionicons.js') }}"></script>
 
     {{-- ============================================================
          TURBO DRIVE — persistent app shell, fade-transition navigation
@@ -65,7 +94,7 @@
          they all moved here together). `defer` keeps this from blocking
          first paint while still guaranteeing it's active before
          DOMContentLoaded/any possible user click. --}}
-    <script defer src="{{ asset('gfx/scripts/turbo/turbo.umd.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/turbo/turbo.umd.js') }}"></script>
 
     {{-- ============================================================
          Global, run-ONCE app scripts — moved here from the bottom of
@@ -110,11 +139,11 @@
          the EVENT simply re-invokes that one already-registered callback
          again — never registers a second one — so this is safe by
          construction, not just by care. --}}
-    <script defer src="{{ asset('gfx/scripts/bootstrap.min.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/custom.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-turbo.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/bootstrap.min.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/custom.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/app-theme.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/app-feedback.js') }}"></script>
+    <script defer src="{{ $assetVersion('gfx/scripts/app-turbo.js') }}"></script>
 
     <link rel="manifest"
           href="{{ asset('gfx/_manifest.json') }}">
@@ -304,6 +333,22 @@
         @endif
 
     </div>
+
+    {{-- Page-specific action sheets (campaign wizard, add-offer wizard,
+         campaign-edit sheet, etc.) push their markup here via
+         @push('sheets')/@endpush instead of being @include'd directly
+         inside @section('content') — keeps them OUT of .page-content's
+         DOM subtree entirely (siblings of it, same as the footer bar,
+         sidebar, and global action-sheets below), rather than nested
+         inside it. They're all position:fixed already so this never
+         affected their on-screen position, but it matters for stacking:
+         .page-content is what Turbo's fade transition toggles opacity on
+         (see that rule's own comment further up), and a sheet nested
+         inside an opacity-animating ancestor is exactly the kind of setup
+         that's caused compositing/z-index grief earlier in this file's
+         history — keeping every sheet as a plain sibling of it removes
+         that risk structurally instead of patching around it. --}}
+    @stack('sheets')
 
     @auth
     <div id="menu-main"
