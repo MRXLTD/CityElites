@@ -1669,6 +1669,38 @@ split `brand/campaigns/edit.blade.php` (now deleted) already established.
   all still need real eyes on them before this is "done" the way
   earlier rounds' features were.
 
+**End-of-chat handover summary.** This chat covered three things,
+oldest first — read the full "Eighth round"/"Ninth round" entries above
+for the details, this is just the orientation for whoever picks this up
+next:
+1. **Turbo Drive was added, then fully reverted, in this same chat.**
+   It was bundled into the same commit as campaign management, so the
+   revert was two `git revert`s (cleanly undid the Turbo-caused sheet-
+   dismissal debugging) plus a manual removal of Turbo's actual core
+   (scripts, `<head>` relocation, fade transition) since campaign
+   management in that commit had to stay. **If a future chat is ever
+   tempted to reintroduce Turbo Drive or any similar persistent-shell
+   navigation, read the "Eighth round" entry first** — it's the direct
+   cause of the click-interception/backdrop-painting bug described next.
+2. **The actual root cause of that bug was found and fixed, and the fix
+   is live-confirmed working by the user**: `.menu-hider` (vendor's
+   `custom.js` creates it outside `<body>` entirely) is now relocated
+   into `#page` by `app-theme.js`, as a sibling of every `.menu` sheet.
+   If `.menu-hider` ever misbehaves again, check this relocation is
+   still intact before writing another CSS-only fix.
+3. **Edit Campaign was converted from a full page to an action-sheet
+   wizard**, cloned from the campaign creator wizard, same locked/
+   editable field split as before. This one is code/jsdom-verified only
+   — **not yet live-tested**, unlike the other two items above.
+
+**Before starting a new feature area, get a real live pass on the Edit
+Campaign wizard specifically** (crop-sheet drag/zoom, step-to-step
+transitions, the locked-field visual presentation in step 2/4) — it's
+the one piece of this chat's work that hasn't had that yet. Once that's
+done, this project has no known-broken or known-unverified UI left
+outstanding from this chat, and the next feature area is genuinely open
+to start.
+
 **Not started yet — recommended next, per the user's own stated
 sequence:** Campaign discovery for influencers, then Offer application
 (influencer-side) and Offer management (brand-side, though a meaningful
