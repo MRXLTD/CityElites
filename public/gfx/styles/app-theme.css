@@ -1022,18 +1022,18 @@ body.theme-dark .progress {
    zero visible effect) — .menu-hider ended up intercepting clicks meant
    for the sheet on top of it.
 
-   Re-widened to .menu app-wide again here, now that the ACTUAL root
-   cause of that specific regression has been found and fixed
-   separately (see .menu-hider's own comment further up, and
-   app-theme.js's "TAP OUTSIDE TO DISMISS" section): .menu-hider is now
-   relocated into #page at load time, into the exact same DOM/stacking-
-   context neighborhood as every .menu sheet, instead of sitting outside
-   <body> entirely. That was a structural fix, independent of opacity/
-   GPU-layer scoping — the previous widening's failure mode shouldn't
-   reproduce here, since what broke it wasn't "every sheet has its own
-   compositing layer" per se, it was "every sheet's layer vs.
-   .menu-hider's layer, two elements from opposite sides of a <body>
-   boundary that's since been removed."
+   Re-widened to .menu app-wide (still true below, see the specificity
+   note), now that the ACTUAL root cause of that specific regression has
+   been found and fixed separately (see .menu-hider's own comment
+   further up, and app-theme.js's "TAP OUTSIDE TO DISMISS" section):
+   .menu-hider is now relocated into #page at load time, into the exact
+   same DOM/stacking-context neighborhood as every .menu sheet, instead
+   of sitting outside <body> entirely. That was a structural fix,
+   independent of opacity/GPU-layer scoping — the previous widening's
+   failure mode shouldn't reproduce here, since what broke it wasn't
+   "every sheet has its own compositing layer" per se, it was "every
+   sheet's layer vs. .menu-hider's layer, two elements from opposite
+   sides of a <body> boundary that's since been removed."
 
    .menu-hider deliberately does NOT get the same opacity:.999 treatment
    here, unlike .menu — its own opacity IS the show/hide mechanism
@@ -1052,18 +1052,45 @@ body.theme-dark .progress {
    positioning, there's no risk of silently overwriting a vendor value the
    way `transform: translateZ(0)` did the first time this was attempted
    (see git history). 0.999 is visually identical to 1 but is a real,
-   non-default value. Needs `!important` — vendor's own
-   `.menu{opacity:1 !important}` (bootstrap.css) otherwise wins outright
-   regardless of source order, since `!important` always beats
-   non-important.
+   non-default value.
 
-   UNVERIFIED — this specific combination (broad .menu widening +
-   .menu-hider relocation, together) has not been tested live. If sheets
-   go back to intercepting clicks after this change, that's the signal
-   this reasoning was wrong and the two fixes don't actually compose
-   safely; revert this rule back to .wizard-menu-step-only rather than
-   trying a third variant blind. */
-.menu {
+   SCOPED TO .menu.menu-active, not bare .menu — a real, live data point
+   after widening to bare .menu (first attempt): login/signup/OTP and
+   the sidebar started reopening cleanly, but campaign-related sheets
+   (the wizard, the edit wizard, the Manage Campaign sheet) still didn't
+   — reported live, not assumed. The auth sheets and the campaign sheets
+   are IDENTICAL at the class level (both plain `.menu.menu-box-bottom
+   .rounded-m`), which rules out sheet TYPE as the differentiator. What's
+   actually different: the campaigns page alone renders roughly 26 total
+   `.menu` elements at once (13 global auth sheets + 2 sidebar + 5
+   creator-wizard steps/crop + 5 edit-wizard steps/crop + 1 Manage
+   Campaign), versus ~15 on any other page — and forcing bare `.menu`
+   promotes literally every one of them to its own persistent GPU
+   compositing layer unconditionally, all the time, whether that sheet
+   is ever opened or not. That's a real, well-documented WebKit resource
+   constraint (backdrop-filter layers are especially GPU-memory-heavy),
+   and it plausibly hits hardest on exactly the sheets with the most
+   content to rasterize once memory is under pressure — consistent with
+   the campaign sheets (long, many fields/icons/images) failing while
+   short auth forms on the very same page succeed. Scoping to
+   .menu.menu-active only forces a layer for whichever ONE sheet is
+   actually open at a time — the other ~25 inactive elements go back to
+   being plain, non-layered, off-screen content, which is enough lead
+   time for the promotion to take effect before the very first frame of
+   that sheet's own show transition (both the .menu-active class and the
+   transform-triggering vendor class land in the same synchronous style
+   recalc, well before any paint). (0,2,0) beats vendor's unconditional
+   `.menu{opacity:1 !important}` (0,1,0) on specificity, `!important`
+   vs `!important` — no need to fight vendor's inactive-state opacity at
+   all, this only ever intervenes once a sheet is actually shown.
+
+   STILL PARTIALLY UNVERIFIED — the auth/sidebar fix and the campaign-
+   sheet failure are both live-confirmed; this specific .menu-active
+   scoping in response to that data is not yet re-tested. If campaign
+   sheets are still broken after this, the "too many simultaneous
+   layers" theory is wrong and needs rethinking from scratch rather than
+   another scoping tweak. */
+.menu.menu-active {
     will-change: transform;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
