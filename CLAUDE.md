@@ -1522,6 +1522,67 @@ that shipped Tinker-verified-only).**
     it was skipped in favour of the pattern that's actually proven to
     work here.
 
+**Eighth round — campaign management (edit/activate/deactivate/delete),
+Turbo Drive added then fully reverted. This round's own narrative was
+never written up in CLAUDE.md at the time (a real gap — the work landed
+in commits but this file wasn't updated to match, which is exactly the
+kind of drift this file exists to prevent); this entry was added
+retroactively by the chat that reverted Turbo Drive, so treat the
+campaign-management bullet below as a summary from reading the code
+rather than a full round-by-round account.**
+- **Campaign management (brand-side) exists**: `brand/campaigns/edit.blade.php`
+  (a dedicated page, not a sheet — an edit wizard with locked deal-
+  defining fields — payment, collaboration type, capacity mode — vs.
+  freely editable ones — name, cover image, eligibility), activate/
+  deactivate and delete from the campaigns list's "Manage Campaign"
+  sheet (`components/campaign-edit-sheet.blade.php`), and redesigned
+  campaign cards (page-store-home.html style, greyscale+blurred for
+  inactive campaigns). `CampaignController` gained `edit`/`update`/
+  `toggleStatus`/`destroy`. This is real, working, committed code — just
+  never had its own CLAUDE.md writeup; if you're picking this area up,
+  read the actual files rather than trusting this file for the details.
+- **Turbo Drive (self-hosted, persistent-shell SPA-style navigation) was
+  added, then fully reverted in the same general era** — worth knowing
+  if you're ever tempted to reintroduce it. What happened: moving to
+  Turbo required relocating global scripts (bootstrap.min.js/custom.js/
+  app-theme.js/app-feedback.js) into `<head>` so they'd only execute
+  once per session instead of duplicating on every navigation, plus a
+  DOMContentLoaded-redispatch shim (`app-turbo.js`) so page-specific
+  inline scripts kept behaving like a fresh load per visit. This
+  triggered a real, extended debugging saga: sheets (`.menu` — action-
+  sheets, the campaign wizard, the sidebar) started intermittently
+  failing to open, and separately `.menu-hider` (the dim/blurred
+  backdrop behind an open sheet) started intercepting clicks meant for
+  the sheet's own content, confirmed live via the element inspector.
+  Multiple rounds of narrower CSS/JS fixes were tried (removing the
+  backdrop blur, an oversized z-index gap, various GPU-layer-promotion
+  scoping) — some had real, if partial, success, but the backdrop click-
+  interception was never conclusively root-caused, and the user
+  ultimately asked to revert Turbo Drive entirely rather than keep
+  debugging around it, on the reasonable read that Turbo's repeated
+  fresh-DOM-node-per-navigation dynamic was what surfaced/amplified the
+  bug in the first place. Reverted: `turbo.umd.js`, `app-turbo.js`,
+  `app-turbo-once-patch.js` deleted outright; the four global scripts
+  moved back to the bottom of `<body>` (their pre-Turbo position, plain
+  `<script src>`, no `defer`); every `Turbo.visit(...)` call site (10 of
+  them, across onboarding/campaign/offer save-and-redirect flows)
+  swapped back to plain `window.location.href = ...` (or `.reload()` for
+  same-page refreshes); the Turbo-specific fade-transition CSS
+  (`.turbo-fade-out`/`.turbo-fade-in`, `.page-content`'s opacity
+  transition) and the sliding footer-tab-indicator animation (tied to
+  `app-turbo.js`'s FLIP logic) removed; the `.wizard-menu-step` GPU-
+  layer-promotion blur fix — which had been temporarily widened to
+  `.menu` app-wide while chasing the Turbo-era version of the blur bug,
+  and which itself likely contributed to the backdrop click-interception
+  (forcing every sheet onto its own compositing layer, separate from
+  `.menu-hider`) — was narrowed back to just `.wizard-menu-step`,
+  restoring the original, proven-safe scope. **Net effect: this app is
+  back to plain full-page-navigation Blade+Turbo-free, matching how it
+  worked before this round.** If sheet/backdrop click issues resurface
+  even without Turbo in the picture, the cause is elsewhere — this
+  revert removes the one variable that was known to make it worse, not
+  necessarily every possible cause.
+
 **Not started yet — recommended next, per the user's own stated
 sequence:** Campaign discovery for influencers, then Offer application
 (influencer-side) and Offer management (brand-side, though a meaningful

@@ -389,7 +389,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     AppToast.success(result.body.message || 'Saved.');
 
                     setTimeout(function () {
-                        Turbo.visit('{{ route('influencer.onboarding.content') }}');
+                        window.location.href = '{{ route('influencer.onboarding.content') }}';
                     }, 600);
 
                     return;

@@ -1552,7 +1552,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (result) {
 
                 if (result.status >= 200 && result.status < 300) {
-                    Turbo.visit(result.body.redirect || '{{ route('brand.campaigns.index') }}');
+                    window.location.href = result.body.redirect || '{{ route('brand.campaigns.index') }}';
                     return;
                 }
 

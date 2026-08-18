@@ -265,7 +265,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     AppToast.success(result.body.message || 'Saved.');
 
                     setTimeout(function () {
-                        Turbo.visit(result.body.redirect || '{{ route('home') }}');
+                        window.location.href = result.body.redirect || '{{ route('home') }}';
                     }, 600);
 
                     return;
