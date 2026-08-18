@@ -605,15 +605,6 @@ body[data-accent] .footer-bar-4 .active-nav strong {
     --glass-blur: blur(20px) saturate(180%);
 }
 
-/* .72 opacity, back to its original value — briefly raised to .94 while
-   chasing sheets looking blurry, on the theory that .menu-hider's own
-   backdrop-filter:blur(8px) was bleeding through a sheet's translucent
-   background. That didn't fix it (see .menu-hider's own comment further
-   down — the blur itself has been removed instead, which DID fix it,
-   confirmed live). With the blur gone, there's nothing for this opacity
-   to defend against anymore, so it's back to the original, actually-
-   tested value rather than leaving an unnecessary, untested change in
-   place. */
 body.theme-light {
     --glass-bg: rgba(255, 255, 255, .72);
     --glass-border: rgba(0, 0, 0, .06);
@@ -663,37 +654,12 @@ body.theme-dark .modal-content {
     box-shadow: var(--glass-shadow);
 }
 
-/* ===== .menu-hider disabled — deliberately, pending a real live-debugging
-   session =====
-   Sheets (action-sheets, the campaign wizard, the sidebar) were
-   intercepting clicks meant for their own content — .menu-hider (the
-   dim/blur backdrop behind an open sheet) was receiving them instead,
-   confirmed live via the element inspector, and this persisted across
-   several different, each individually plausible fixes this session:
-   removing the backdrop blur, raising the sheet's own background
-   opacity, forcing an explicit oversized z-index gap, and finally
-   un-generalizing a GPU-layer-promotion fix that had spread from the
-   wizard to every sheet app-wide. None of them resolved it. Rather than
-   keep guessing at a mechanism that hasn't actually been found, .menu-
-   hider is disabled outright here — no dim, no blur, no pointer-events —
-   regardless of .menu-active, so it can no longer sit between a click
-   and whatever sheet is open no matter what's actually causing that.
-   This trades away the dimmed/blurred backdrop behind sheets (and the
-   "tap outside to dismiss" convenience, since there's now nothing there
-   to receive that tap) for sheets being reliably interactive, which
-   matters more. Revisit with real devtools access open during the
-   session, not more blind CSS changes — this bug has now survived enough
-   distinct, reasonable-looking fixes that the actual cause is probably
-   not in this file at all. */
-.menu-hider {
-    opacity: 0 !important;
-    pointer-events: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-}
-
-.menu {
-    z-index: 1000 !important;
+/* Drawer/menu backdrop: blur the page behind it, not just dim it — skip
+   .menu-active-clear, the variant AppKit uses when a sheet deliberately
+   wants no dimming either. */
+.menu-hider.menu-active:not(.menu-active-clear) {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
 }
 
 .header {
@@ -1086,40 +1052,32 @@ body.theme-dark .progress {
     pointer-events: none;
 }
 
-/* ===== Campaign wizard: fix stuck/compounding blur on reopen =====
+/* ===== Every .menu sheet: fix stuck/compounding blur =====
    Every AppKit .menu sheet already mixes backdrop-filter(blur) with a
    transform-based show/hide transition (see .menu / .menu-box-bottom in
    bootstrap.css) — that combination is a known WebKit/Safari
    compositing-layer bug: after a fixed, backdrop-filtered element is
    transformed off/on-screen repeatedly, the browser can fail to
    re-rasterize the blur and effectively "bakes in" a stale/compounding
-   blurred layer on the next show. This app's other single-sheet bottom
-   sheets (login/signup/OTP, add-offer, the sidebar) apparently haven't
-   hit this in practice, but the wizard is a much heavier case (four
-   sheets shown/hidden repeatedly in quick succession) so it surfaces
-   here specifically.
+   blurred layer on the next show.
 
-   BRIEFLY GENERALIZED TO EVERY .menu SHEET, THEN REVERTED — worth
-   reading if this area gets touched again. When the sidebar started
-   showing the same blur symptom as the wizard, the fix here got widened
-   from .wizard-menu-step to .menu app-wide, on the theory that Turbo
-   Drive's fresh-DOM-node-per-navigation behavior had made the underlying
-   WebKit bug broader. That diagnosis was wrong — the sidebar's blur
-   turned out to be a completely different, unrelated bug (.menu-hider's
-   own backdrop-filter bleeding into every sheet's translucent
-   background; see that rule's own comment) that got fixed there instead.
-   The generalization was never actually validated as fixing anything,
-   and turned out actively harmful: forcing opacity/will-change/
-   backface-visibility (all GPU-layer-promotion triggers) onto EVERY
-   sheet caused open sheets to render on a separate compositing layer
-   from .menu-hider such that the browser's compositor stopped
-   respecting the z-index cascade between them at all — confirmed live:
-   forcing z-index directly via devtools inline style (maximum possible
-   specificity, always wins in the CASCADE) had zero visible effect,
-   which only makes sense if the actual paint order is being decided
-   below the cascade, by the compositor. Scoped back down to
-   .wizard-menu-step only — its original, actually-proven-safe target —
-   since generalizing it is what caused a regression, not what fixed one.
+   Originally scoped to just .wizard-menu-step (the campaign wizard's own
+   steps) — this app's other sheets (login/signup/OTP, add-offer, the
+   sidebar #menu-main) apparently hadn't hit it in practice, and the
+   wizard was a much heavier case (four sheets shown/hidden repeatedly in
+   quick succession) so it surfaced there first. That stopped being true
+   once Turbo Drive shipped (see layouts/app.blade.php's big <head>
+   comment): every .menu sheet is now a genuinely fresh DOM node on every
+   navigation (no data-turbo-permanent shell), and — reported live — the
+   wizard's blur got WORSE (persists for the sheet's entire time open, not
+   just a stale reopen) while the sidebar menu started showing the exact
+   same symptom despite never having carried this fix. Whatever about
+   Turbo-driven navigation destabilizes this is broader than one specific
+   sheet, so the fix is now applied to .menu itself — every sheet in the
+   app — rather than the wizard specifically. A .page-content-level fix
+   (giving the wizard's ANCESTOR a stable layer instead of the sheets
+   themselves) was tried and reverted first — see that rule's own comment
+   for why it didn't work and, worse, broke the sidebar's backdrop too.
 
    `will-change: transform` alone turned out too weak a hint to stop
    Safari's stale rasterization. A real, non-1 opacity value forces WebKit
@@ -1133,7 +1091,7 @@ body.theme-dark .progress {
    `.menu{opacity:1 !important}` (bootstrap.css) otherwise wins outright
    regardless of source order, since `!important` always beats
    non-important. */
-.wizard-menu-step {
+.menu {
     will-change: transform;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;

@@ -79,14 +79,6 @@
     </div>
 </div>
 
-{{-- Every step below (plus the crop sheet) is pushed to the 'sheets'
-     stack — see layouts/app.blade.php's @stack('sheets') for why: keeps
-     these .menu elements as siblings of .page-content instead of nested
-     inside it, same treatment as the campaign/add-offer wizards. Only the
-     loading-spinner card above stays as this page's actual @section
-     content. --}}
-@push('sheets')
-
 {{-- Step 1: Campaign Basics (editable) --}}
 <div id="menu-edit-step-1" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
@@ -390,8 +382,6 @@
     </div>
 </div>
 
-@endpush
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -449,14 +439,6 @@ document.addEventListener('DOMContentLoaded', function () {
         openMenu('menu-edit-step-1');
     });
 
-    // Currently unreachable: app-theme.css now sets .menu-hider{pointer-
-    // events:none !important} app-wide (search "menu-hider disabled" there
-    // for why — a click-interception bug that CSS fix trades away backdrop-
-    // tap-to-dismiss to solve), so .menu-hider can never be event.target
-    // anymore. Left in place rather than deleted since that CSS fix is
-    // itself marked provisional ("pending a real live-debugging session")
-    // — if pointer-events on .menu-hider ever comes back, this should too,
-    // with no rework needed.
     document.addEventListener('click', function (event) {
         if (event.target.classList && event.target.classList.contains('menu-hider')
             && document.getElementById('menu-cover-crop').classList.contains('menu-active')) {
