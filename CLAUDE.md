@@ -1578,10 +1578,27 @@ rather than a full round-by-round account.**
   `.menu-hider`) — was narrowed back to just `.wizard-menu-step`,
   restoring the original, proven-safe scope. **Net effect: this app is
   back to plain full-page-navigation Blade+Turbo-free, matching how it
-  worked before this round.** If sheet/backdrop click issues resurface
-  even without Turbo in the picture, the cause is elsewhere — this
-  revert removes the one variable that was known to make it worse, not
-  necessarily every possible cause.
+  worked before this round.**
+- **The actual root cause of the .menu-hider saga was found and fixed,
+  live-confirmed working by the user** — turned out to be structural,
+  not a CSS value. Vendor's `custom.js` (off-limits to edit) creates
+  `.menu-hider` via `document.body.insertAdjacentElement('beforebegin',
+  div)`, which makes it a SIBLING of `<body>` (a child of `<html>`,
+  positioned before it) — not a descendant of `<body>` at all — while
+  every `.menu` sheet lives deep inside `<body> > #page`. Every earlier
+  fix attempt across this whole saga (opacity, blur, z-index gaps,
+  GPU-layer promotion, the Turbo revert above) was CSS-only or
+  navigation-only; none of them touched this. Fixed in `app-theme.js`
+  (top of the main `DOMContentLoaded` handler): once custom.js creates
+  `.menu-hider` (guaranteed by then — this script's `<script>` tag loads
+  after custom.js's, and same-event listener registration order
+  determines firing order), it's moved into `#page` as the first child —
+  the same immediate parent every `.menu` sheet already shares. Only
+  runs once; `.menu-hider` is only ever created once per real page load
+  now that Turbo Drive is gone. **If any future chat sees `.menu-hider`
+  behaving strangely again, check this relocation is still intact before
+  reaching for another CSS-only fix** — the DOM-position mismatch is the
+  confirmed cause, not a symptom worth patching around again.
 
 **Not started yet — recommended next, per the user's own stated
 sequence:** Campaign discovery for influencers, then Offer application
