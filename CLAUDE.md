@@ -1600,6 +1600,75 @@ rather than a full round-by-round account.**
   reaching for another CSS-only fix** — the DOM-position mismatch is the
   confirmed cause, not a symptom worth patching around again.
 
+**Ninth round — Edit Campaign converted from a dedicated full page to an
+action-sheet wizard, cloned from the campaign creator wizard. Code-level/
+Tinker + jsdom verified only, not yet a live browser pass.** Explicit
+user request: clicking "Edit Campaign" used to navigate to
+`brand/campaigns/{campaign}/edit`; it now opens in place, matching how
+campaign creation already works, with the same locked-vs-editable field
+split `brand/campaigns/edit.blade.php` (now deleted) already established.
+- **New component**: `components/campaign-edit-wizard.blade.php` — a
+  structural clone of `components/campaign-wizard.blade.php` (same
+  4-step bottom-action-sheet shape, same CSS classes, same step-circle/
+  gating/character-counter/crop-sheet patterns). Step 1 (Campaign
+  Basics) and step 3 (Eligibility) stay fully editable, same as
+  creation. Step 2 (Collaboration & Payment) and capacity_mode within
+  step 4 are locked, read-only displays — same "these define the deal
+  influencers already applied under" rationale the old edit page used,
+  just rendered via JS now instead of server-side Blade conditionals.
+- **Single shared sheet, not per-campaign** — same pattern
+  `components/campaign-edit-sheet.blade.php` (the "Manage Campaign"
+  mini-menu) already uses. Every field starts blank in the markup;
+  `window.openEditWizardForCampaign(campaignId)` (defined in the new
+  component, called from `campaigns/index.blade.php`'s own script where
+  the clicked card's id is already tracked) fetches the campaign's data
+  and populates the sheet before opening step 1. Every element id is
+  prefixed `edit-`/`menu-edit-wizard-step-N` — this sheet coexists on
+  the same page as the creator wizard now, so plain id collisions would
+  make `document.getElementById` silently grab the wrong wizard's
+  element; verified zero duplicate ids across a real rendered page.
+- **`CampaignController::edit()` changed from returning a View to
+  returning JSON** (same route, same name, `GET /brand/campaigns/
+  {campaign}/edit` — only the response shape changed) — full campaign
+  field set plus `niche_ids`/`platforms` arrays. Content niches
+  themselves aren't in this payload — the sheet's niche checkboxes are
+  already rendered once, server-side, from the same `$niches` variable
+  `CampaignController::index()` already passes to the page; populate
+  just checks/unchecks them by id.
+- **Save reuses the existing `CampaignController::update()` unchanged**
+  — same PUT endpoint, same payload shape as before; the locked fields
+  (collaboration_type, brand_brief, payment_type, cash_amount,
+  cash_description, comped_description, capacity_mode) are carried
+  through from the fetched data rather than re-collected from any form
+  control, since there's no control for them to be collected from. On
+  success, closes with `window.location.reload()` (same convention
+  already used for activate/deactivate/delete on this page) rather than
+  any Turbo-era navigation.
+- `brand/campaigns/edit.blade.php` deleted outright — grepped clean,
+  nothing else referenced it by route name or literal URL.
+- Verified: `php -l` across every touched/new PHP and Blade file, Blade
+  compile-string checks, a full HTTP-kernel render of the campaigns
+  index page with a real (disposable) campaign populated across every
+  field combination that matters (both/cash/comped payment types,
+  campaign/offer capacity modes, with and without a cover image),
+  confirming zero leaked Blade syntax and zero duplicate DOM ids between
+  the two wizards. A jsdom behavioral test actually called
+  `window.openEditWizardForCampaign()` against the real component script
+  and asserted every populated field (name, description, cover image,
+  locked collaboration/payment display incl. label/icon swaps, checked
+  niches/platforms, min-followers slider, capacity-mode-conditional
+  slots field) matches the fetched data exactly, confirmed the creator
+  wizard's own fields stayed untouched (no cross-contamination), then
+  edited a field and clicked Save, capturing the real PUT payload and
+  confirming both the edit and every locked field survived intact — that
+  exact payload shape was then run through `Validator::make()` with
+  `CampaignController::update()`'s actual rules for both payment-type/
+  capacity-mode combinations and passed. **None of this is a substitute
+  for a live browser pass** — the crop-sheet drag/zoom interaction, the
+  step-to-step slide animation, and the visual locked-field presentation
+  all still need real eyes on them before this is "done" the way
+  earlier rounds' features were.
+
 **Not started yet — recommended next, per the user's own stated
 sequence:** Campaign discovery for influencers, then Offer application
 (influencer-side) and Offer management (brand-side, though a meaningful
