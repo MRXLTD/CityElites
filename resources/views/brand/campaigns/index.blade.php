@@ -59,6 +59,7 @@
 
 @include('components.campaign-wizard')
 @include('components.campaign-edit-sheet')
+@include('components.campaign-edit-wizard')
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -83,8 +84,22 @@ document.addEventListener('DOMContentLoaded', function () {
         activeCampaignStatus = trigger.dataset.campaignStatus;
 
         editSheetName.textContent = trigger.dataset.campaignName || 'Campaign';
-        editLink.href = '/brand/campaigns/' + activeCampaignId + '/edit';
         toggleStatusLabel.textContent = activeCampaignStatus === 'active' ? 'Deactivate' : 'Activate';
+    });
+
+    // Edit Campaign now opens the edit action-sheet (components/
+    // campaign-edit-wizard.blade.php) in place, instead of navigating to
+    // a dedicated page — window.openEditWizardForCampaign (defined in
+    // that component) fetches the campaign's current data and populates
+    // the shared sheet with it before opening step 1.
+    editLink.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (!activeCampaignId) {
+            return;
+        }
+
+        window.openEditWizardForCampaign(activeCampaignId);
     });
 
     toggleStatusLink.addEventListener('click', function (event) {

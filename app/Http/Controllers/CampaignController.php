@@ -44,15 +44,43 @@ class CampaignController extends Controller
         ]);
     }
 
-    public function edit(Request $request, Campaign $campaign): View
+    /**
+     * Campaign data for the edit action-sheet (components/campaign-edit-
+     * wizard.blade.php) to populate itself with — that sheet is a single
+     * shared instance reused for whichever campaign's "Edit Campaign"
+     * link was clicked (same pattern components/campaign-edit-sheet.blade.php
+     * already uses for its own smaller manage-menu), not a per-campaign
+     * server-rendered page, so this returns JSON rather than a view.
+     * Content niches aren't included here — the sheet's niche checkboxes
+     * are already rendered once, server-side, on the campaigns index page
+     * itself (same $niches CampaignController::index() already passes
+     * that view), populateEditWizard() just checks/unchecks them by id.
+     */
+    public function edit(Request $request, Campaign $campaign): JsonResponse
     {
         $this->authorizeCampaign($request, $campaign);
 
         $campaign->load(['niches', 'platforms']);
 
-        return view('brand.campaigns.edit', [
-            'campaign' => $campaign,
-            'niches' => ContentNiche::orderBy('sort_order')->get(),
+        return response()->json([
+            'id' => $campaign->id,
+            'name' => $campaign->name,
+            'description' => $campaign->description,
+            'feature_image' => $campaign->feature_image,
+            'feature_image_url' => $campaign->feature_image ? $campaign->featureImageUrl() : null,
+            'is_featured' => $campaign->is_featured,
+            'collaboration_type' => $campaign->collaboration_type,
+            'brand_brief' => $campaign->brand_brief,
+            'payment_type' => $campaign->payment_type,
+            'cash_amount' => $campaign->cash_amount !== null ? (int) $campaign->cash_amount : null,
+            'cash_description' => $campaign->cash_description,
+            'comped_description' => $campaign->comped_description,
+            'capacity_mode' => $campaign->capacity_mode,
+            'total_slots' => $campaign->total_slots,
+            'min_followers' => $campaign->min_followers,
+            'allow_ineligible_to_apply' => $campaign->allow_ineligible_to_apply,
+            'niche_ids' => $campaign->niches->pluck('content_niche_id')->values(),
+            'platforms' => $campaign->platforms->pluck('platform')->values(),
         ]);
     }
 
