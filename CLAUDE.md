@@ -1667,36 +1667,163 @@ split `brand/campaigns/edit.blade.php` (now deleted) already established.
   for a live browser pass** — the crop-sheet drag/zoom interaction, the
   step-to-step slide animation, and the visual locked-field presentation
   all still need real eyes on them before this is "done" the way
-  earlier rounds' features were.
+  earlier rounds' features were. **Update, later the same chat: the
+  "Edit Campaign appears to do nothing" bug the user then reported was
+  traced to the Tenth round's `.page-content` transform bug below, not
+  anything specific to this wizard — see that entry.** Once that fix is
+  live-confirmed, this wizard should be re-tested too, since it was
+  very likely the same root cause blocking it the whole time.
 
-**End-of-chat handover summary.** This chat covered three things,
-oldest first — read the full "Eighth round"/"Ninth round" entries above
-for the details, this is just the orientation for whoever picks this up
-next:
+**Tenth round — the ACTUAL root cause of the reopen/blur/scrollable-page
+bug found and fixed, distinct from the Eighth round's click-
+interception fix.** Same general symptom family ("sheets misbehave
+after being closed and reopened") as Eighth round's `.menu-hider` work,
+but a genuinely different bug underneath it — worth reading in full
+before touching sheet CSS again, since two more guesses were tried and
+failed here before the real cause turned up.
+- **First attempt (failed)**: widened the "stuck/compounding blur on
+  reopen" GPU-layer-promotion fix from `.wizard-menu-step` to `.menu`
+  app-wide, on the theory this was a WebKit compositing bug, same
+  family as the Eighth round's fix. Reported live: no change, PLUS a
+  new symptom — clicking "Edit Campaign" appeared to do nothing except
+  dismiss the Manage Campaign sheet.
+- **Second attempt (failed)**: scoped that same fix down to
+  `.menu.menu-active` only, reasoning that the campaigns page renders
+  ~26 total `.menu` elements at once (vs ~15 elsewhere) and forcing
+  every single one onto its own GPU layer regardless of active state
+  could be genuine resource exhaustion. Reported live: "still the
+  same."
+- A jsdom test simulating the actual click chain (3-dot icon → Manage
+  Campaign → Edit Campaign → wizard opens → close → reopen) proved the
+  underlying JS state transitions were all correct, ruling out a JS
+  logic bug for that specific symptom on its own.
+- **Critical diagnostic question, asked directly rather than guessing a
+  third CSS variant**: which browsers had this been seen on? Answer:
+  Firefox, Firefox Mobile, Chrome, AND Safari iOS — all identical. This
+  ruled out every WebKit-compositing-based theory outright, including,
+  in retrospect, quite possibly the entire "stuck/compounding blur"
+  theory this bug family has been chased under since long before this
+  chat (see the Seventh/Eighth round entries above) — it may have been
+  misdiagnosed as a compositing quirk this whole time.
+- **The user found the actual cause themselves, live, via devtools**:
+  `.page-content` had `transform: translateX(0px)` applied, and
+  disabling it fixed the issue. Confirmed by reading `custom.js`
+  directly: vendor's `.close-menu`/`.menu-hider` click handler
+  unconditionally resets `.header`/`#footer-bar`/`.page-content`'s
+  inline `transform` to `translateX(-0px)` on EVERY sheet close,
+  regardless of what (if any) `data-menu-effect` opened it — leftover
+  cleanup for the `menu-push`/`menu-parallax` open effects, which
+  nothing in this app actually uses (every sheet here uses `menu-over`
+  or no effect at all — see action-sheets.blade.php/otp-verification.
+  blade.php). `translateX(-0px)` is a real, non-`none` transform value
+  — NOT the same as `transform:none` — and per the CSS spec, any
+  element with a non-`none` transform becomes the containing block for
+  its `position:fixed` descendants. The first time ANY sheet is closed
+  via the X icon or a backdrop tap, `.page-content` permanently
+  acquires that transform for the rest of the page's lifetime, after
+  which every `.menu` sheet nested inside it (the campaign wizard, edit
+  wizard, Manage Campaign sheet — everything rendered inside
+  `@section('content')`) stops positioning against the viewport and
+  starts positioning against `.page-content`'s own box instead. Explains
+  every reported symptom exactly: works on first open (no transform
+  yet), breaks after any close+reopen, page becomes scrollable with
+  sheets visible "stacked" at the bottom, identical across every
+  browser (a pure CSS containing-block mechanic, not a rendering-engine
+  quirk). Auth sheets and the sidebar are unaffected because they're
+  siblings of `.page-content` in `layouts/app.blade.php`, not
+  descendants of it — which is exactly why THOSE sheets were reported
+  as fixed by the (wrong-theory) first CSS attempt above while campaign
+  sheets weren't: that attempt's widening was harmless noise, not
+  actually what fixed the auth/sidebar sheets — they were never broken
+  by this bug in the first place, only the campaign sheets were.
+- **Fix** (`app-theme.css`): `.page-content, .header, #footer-bar {
+  transform: none !important; }` — forces it back unconditionally,
+  since nothing in this app has a real push effect to preserve. Simpler
+  and more reliable than intercepting/patching the vendor click handler
+  that sets it.
+- **A second, independently real bug found and fixed along the way**:
+  `lockBodyScroll()`/`unlockBodyScroll()` (the `MutationObserver`-driven
+  body-scroll-lock keyed off `.menu-hider`'s class, in `app-theme.js`)
+  weren't idempotent. Every sheet-to-sheet transition (`openMenu()`'s
+  own pattern, and vendor's `[data-menu]` handler, both do "clear
+  `.menu-active` from everything including `.menu-hider`, then re-add
+  it") produces a remove-then-add mutation PAIR on `.menu-hider` even
+  when it was never really closed in between — `MutationObserver`
+  delivers both records, and since its callback runs in a microtask
+  after both synchronous mutations already happened, both records read
+  the SAME final "still active" state, so `lockBodyScroll()` fired 2-3
+  times per transition instead of once, each time re-reading
+  `window.scrollY` while the page was already pinned by the previous
+  call (reporting a bogus value) and corrupting the scroll position
+  `unlockBodyScroll()` later restores to. Fixed by tracking the logical
+  lock state and making both functions no-ops unless it's actually
+  changing — confirmed via a synthetic `MutationObserver` test
+  reproducing the exact remove-then-add sequence (3 redundant lock
+  calls before the fix, correct single-lock behavior after).
+- **Live-confirmation status: NOT YET DONE as of this handover note** —
+  the `.page-content` fix was applied in direct response to the user's
+  own live devtools finding, in the same turn as this update, and
+  hasn't been re-tested yet. **This is the single most important thing
+  for whoever picks this up next to check first.** If confirmed
+  working, the Ninth round's Edit Campaign wizard almost certainly also
+  now works correctly (its "does nothing" symptom traced to this exact
+  same root cause, since the edit wizard sheets are also nested inside
+  `.page-content`) — recheck that too rather than assuming it's still
+  broken.
+- Verified (code-level only, same caveat as above): `php -l`,
+  `node --check`, a full HTTP-kernel render sweep with real disposable
+  data, and a jsdom test replaying the exact reported click chain
+  end to end with no thrown errors. None of this can verify the actual
+  CSS containing-block/layout fix itself — jsdom doesn't implement real
+  layout, so this genuinely needed the user's own live devtools
+  investigation to root-cause, and needs their live re-test to confirm.
+
+**Small, independent change this chat**: the sidebar's hardcoded
+"Influencer App" heading (`components/menu-main.blade.php`) is now
+dynamic — the influencer's own name (`users.name`) or the brand's
+`business_name`, computed in the `menu.main` route closure (the only
+place this view is ever rendered from) and passed to the view. Verified
+with real disposable brand/influencer accounts; not yet seen live.
+
+**End-of-chat handover summary.** Read the full "Eighth"/"Ninth"/"Tenth"
+round entries above for details — this is just the orientation for
+whoever picks this up next, in the order things actually happened:
 1. **Turbo Drive was added, then fully reverted, in this same chat.**
    It was bundled into the same commit as campaign management, so the
-   revert was two `git revert`s (cleanly undid the Turbo-caused sheet-
-   dismissal debugging) plus a manual removal of Turbo's actual core
-   (scripts, `<head>` relocation, fade transition) since campaign
-   management in that commit had to stay. **If a future chat is ever
-   tempted to reintroduce Turbo Drive or any similar persistent-shell
-   navigation, read the "Eighth round" entry first** — it's the direct
-   cause of the click-interception/backdrop-painting bug described next.
-2. **The actual root cause of that bug was found and fixed, and the fix
-   is live-confirmed working by the user**: `.menu-hider` (vendor's
-   `custom.js` creates it outside `<body>` entirely) is now relocated
-   into `#page` by `app-theme.js`, as a sibling of every `.menu` sheet.
-   If `.menu-hider` ever misbehaves again, check this relocation is
-   still intact before writing another CSS-only fix.
-3. **Edit Campaign was converted from a full page to an action-sheet
-   wizard**, cloned from the campaign creator wizard, same locked/
-   editable field split as before. This one is code/jsdom-verified only
-   — **not yet live-tested**, unlike the other two items above.
+   revert was two `git revert`s plus a manual removal of Turbo's actual
+   core (scripts, `<head>` relocation, fade transition) since campaign
+   management in that commit had to stay. **If ever tempted to
+   reintroduce Turbo Drive or similar persistent-shell navigation, read
+   the "Eighth round" entry first.**
+2. **`.menu-hider` was intercepting clicks meant for the sheet on top of
+   it** (a DOM-position bug — vendor's `custom.js` creates it outside
+   `<body>` entirely) — fixed by relocating it into `#page` in
+   `app-theme.js`, **live-confirmed working by the user.**
+3. **A SEPARATE bug** — sheets going blurry/the page becoming scrollable/
+   sheets appearing "stacked" after being closed and reopened — turned
+   out to have nothing to do with `.menu-hider`, compositing, or GPU
+   layers at all (two CSS attempts assuming otherwise both failed).
+   Real cause: vendor's own close-menu handler poisons `.page-content`'s
+   `transform`, which changes the containing block for every
+   `position:fixed` sheet nested inside it (the campaign wizard, edit
+   wizard, Manage Campaign sheet — not the auth sheets or sidebar, which
+   live outside `.page-content`). Fixed by forcing that transform back
+   to `none`. **NOT YET LIVE-CONFIRMED — check this first**, before
+   anything else in this list.
+4. **Edit Campaign was converted from a full page to an action-sheet
+   wizard**, cloned from the campaign creator wizard. Its "appears to do
+   nothing" symptom was almost certainly caused by item 3 — recheck it
+   once item 3 is confirmed fixed, don't assume it needs its own
+   separate debugging.
+5. **The sidebar title is now dynamic** (small, independent, low-risk
+   change) — not yet seen live either, but nothing about it depends on
+   items 1-4.
 
-**Before starting a new feature area, get a real live pass on the Edit
-Campaign wizard specifically** (crop-sheet drag/zoom, step-to-step
-transitions, the locked-field visual presentation in step 2/4) — it's
-the one piece of this chat's work that hasn't had that yet. Once that's
+**Before starting a new feature area: (a) confirm the `.page-content`
+transform fix live (item 3) — open a campaign sheet, close it, reopen
+it without refreshing, on whichever browser is easiest; (b) once that's
+confirmed, re-check the Edit Campaign wizard (item 4) works end to end;
+(c) a quick glance at the sidebar title (item 5).** Once those are
 done, this project has no known-broken or known-unverified UI left
 outstanding from this chat, and the next feature area is genuinely open
 to start.
