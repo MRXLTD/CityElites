@@ -363,13 +363,8 @@
      Duplicated rather than extracted into a shared component: this page's
      steps close back to a fixed known target (step 1) rather than
      whichever step opened the crop sheet, so the reopen plumbing is
-     simpler here, not worth generalizing across the two call sites.
-
-     data-menu-return points app-theme.js's app-wide "tap outside to
-     dismiss" handler (search "TAP OUTSIDE TO DISMISS" there) back to
-     step 1 instead of just closing this sheet outright — see the wizard's
-     own copy of this attribute for the fuller reasoning. --}}
-<div id="menu-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m" data-menu-return="menu-edit-step-1">
+     simpler here, not worth generalizing across the two call sites. --}}
+<div id="menu-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" id="crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -449,16 +444,24 @@ document.addEventListener('DOMContentLoaded', function () {
     let cropDragOffsetStartX = 0;
     let cropDragOffsetStartY = 0;
 
-    // Tapping outside the crop sheet to dismiss it (returning to step 1
-    // underneath) is now handled by app-theme.js's app-wide "TAP OUTSIDE
-    // TO DISMISS" handler, driven by this sheet's own data-menu-return
-    // attribute — no bespoke listener needed here for that anymore. See
-    // that handler's comment, and .menu-hider's own comment in
-    // app-theme.css, for the full story of why a plain click listener on
-    // .menu-hider itself stopped being reliable.
     document.getElementById('crop-close-btn').addEventListener('click', function (event) {
         event.preventDefault();
         openMenu('menu-edit-step-1');
+    });
+
+    // Currently unreachable: app-theme.css now sets .menu-hider{pointer-
+    // events:none !important} app-wide (search "menu-hider disabled" there
+    // for why — a click-interception bug that CSS fix trades away backdrop-
+    // tap-to-dismiss to solve), so .menu-hider can never be event.target
+    // anymore. Left in place rather than deleted since that CSS fix is
+    // itself marked provisional ("pending a real live-debugging session")
+    // — if pointer-events on .menu-hider ever comes back, this should too,
+    // with no rework needed.
+    document.addEventListener('click', function (event) {
+        if (event.target.classList && event.target.classList.contains('menu-hider')
+            && document.getElementById('menu-cover-crop').classList.contains('menu-active')) {
+            setTimeout(function () { openMenu('menu-edit-step-1'); }, 0);
+        }
     });
 
     function applyCropTransform() {

@@ -434,15 +434,8 @@
      numbered steps — it's the same .menu + backdrop-filter + transform
      combo, so the same Safari compositing risk applies here too. Not
      part of the numbered step progression itself, so no Step X / N
-     kicker or numbered-circle row.
-
-     data-menu-return points app-theme.js's app-wide "tap outside to
-     dismiss" handler (search "TAP OUTSIDE TO DISMISS" there) back to
-     step 1 instead of just closing this sheet outright — this is a
-     sub-sheet of the wizard, not a standalone dismissable modal, so
-     tapping outside it needs to reveal the step underneath, the same
-     place the explicit X button (below) already goes. --}}
-<div id="menu-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m" data-menu-return="menu-wizard-step-1">
+     kicker or numbered-circle row. --}}
+<div id="menu-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
         {{-- Not vendor's plain close-menu class — that just deactivates
@@ -517,6 +510,15 @@ document.addEventListener('DOMContentLoaded', function () {
     let cropDragStartY = 0;
     let cropDragOffsetStartX = 0;
     let cropDragOffsetStartY = 0;
+    // Tracked independently of #menu-cover-crop's own .menu-active class
+    // — see the .menu-hider listener below for why: vendor's own click
+    // handler on the shared backdrop clears .menu-active from every open
+    // menu (custom.js binds '.close-menu, .menu-hider' to the identical
+    // handler), and it's registered before this script runs, so by the
+    // time any listener attached here could check the DOM it's already
+    // too late. A flag this script alone sets/clears doesn't have that
+    // ordering problem.
+    let cropSheetOpen = false;
 
     function openMenu(id) {
         const menu = document.getElementById(id);
@@ -531,16 +533,52 @@ document.addEventListener('DOMContentLoaded', function () {
         hider.classList.add('menu-active');
     }
 
-    // Tapping outside the crop sheet to dismiss it (returning to step 1
-    // underneath) is now handled by app-theme.js's app-wide "TAP OUTSIDE
-    // TO DISMISS" handler, driven by this sheet's own data-menu-return
-    // attribute — no bespoke listener needed here for that anymore. See
-    // that handler's comment, and .menu-hider's own comment in
-    // app-theme.css, for the full story of why a plain click listener on
-    // .menu-hider itself stopped being reliable.
     document.getElementById('crop-close-btn').addEventListener('click', function (event) {
         event.preventDefault();
+        cropSheetOpen = false;
         openMenu('menu-wizard-step-1');
+    });
+
+    // Tapping the backdrop was the other way to dismiss a sheet, and hit
+    // the exact same underlying issue as the close (X) button above —
+    // vendor's own handler (custom.js) binds '.close-menu, .menu-hider'
+    // to the identical "clear every active menu" logic, so dismissing
+    // the crop sheet this way also closed the whole wizard rather than
+    // revealing step 1. Deferred via setTimeout so this runs after
+    // vendor's own bubble-phase handler has already cleared
+    // .menu-active from everything — reopening step 1 here is what
+    // actually needs to be the last word, not a race against whichever
+    // handler happens to run first.
+    //
+    // Currently unreachable: app-theme.css now sets .menu-hider{pointer-
+    // events:none !important} app-wide (search "menu-hider disabled" there
+    // for why), so .menu-hider can never be event.target anymore — tapping
+    // the backdrop area does nothing at all now, not even close the whole
+    // wizard. Left in place rather than deleted since that CSS fix is
+    // itself marked provisional ("pending a real live-debugging session")
+    // — if pointer-events on .menu-hider ever comes back, this should too,
+    // with no rework needed.
+    //
+    // Delegated on document rather than looking up .menu-hider directly
+    // and attaching to it — that element is created by vendor's own
+    // custom.js at ITS OWN DOMContentLoaded time (only if it isn't
+    // already in the markup), which isn't guaranteed to have already run
+    // by the time this script's DOMContentLoaded callback executes (both
+    // are separate listeners on the same event — ordering between them
+    // depends on <script> tag order, not something worth relying on).
+    // A direct `document.querySelector('.menu-hider').addEventListener`
+    // throws outright if that lookup is null, which — since this sits
+    // near the top of the callback — silently aborted everything
+    // registered after it: cover image upload, field validation, the
+    // character counter, Next-button gating, all of it. document itself
+    // always exists, and by the time anyone actually clicks anything the
+    // hider certainly exists too, so checking the click target's class
+    // here instead sidesteps the ordering question entirely.
+    document.addEventListener('click', function (event) {
+        if (event.target.classList && event.target.classList.contains('menu-hider') && cropSheetOpen) {
+            cropSheetOpen = false;
+            setTimeout(function () { openMenu('menu-wizard-step-1'); }, 0);
+        }
     });
 
     function applyCropTransform() {
@@ -610,6 +648,7 @@ document.addEventListener('DOMContentLoaded', function () {
             applyCropTransform();
             updateCropZoomFill();
             openMenu('menu-cover-crop');
+            cropSheetOpen = true;
         };
     });
 
@@ -723,6 +762,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     // upload but not for someone who just wanted to
                     // update the photo in place.
                     const isFirstUpload = !featureImageField.value;
+                    cropSheetOpen = false;
 
                     featureImageField.value = result.body.path;
                     coverPreviewImage.src = result.body.url + '?v=' + Date.now();
