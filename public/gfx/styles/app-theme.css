@@ -159,7 +159,7 @@ ion-icon {
 }
 
 .menu .list-custom-small a ion-icon:first-child {
-    margin-left: 6px;
+    margin-left: 0px;
 }
 
 .icon-check ion-icon {
@@ -990,33 +990,59 @@ body.theme-dark .progress {
     pointer-events: none;
 }
 
-/* ===== Campaign wizard: fix stuck/compounding blur on reopen =====
+/* ===== Every .menu sheet: fix stuck/compounding blur + broken layout
+   on reopen =====
    Every AppKit .menu sheet already mixes backdrop-filter(blur) with a
    transform-based show/hide transition (see .menu / .menu-box-bottom in
    bootstrap.css) — that combination is a known WebKit/Safari
    compositing-layer bug: after a fixed, backdrop-filtered element is
    transformed off/on-screen repeatedly, the browser can fail to
-   re-rasterize the blur and effectively "bakes in" a stale/compounding
-   blurred layer on the next show. This app's other sheets (login/signup/
-   OTP, add-offer, the sidebar #menu-main) apparently haven't hit this in
-   practice, but the wizard is a much heavier case (four sheets shown/
-   hidden repeatedly in quick succession) so it surfaces here specifically
-   — scoped to .wizard-menu-step (added alongside .menu on each step's
-   root div in campaign-wizard.blade.php) rather than .menu app-wide.
+   re-rasterize correctly on the next show. Confirmed live (reported
+   directly, not assumed) to be worse than just stale blur: closing and
+   reopening ANY sheet — not just the wizard, and confirmed present
+   before this app ever used Turbo Drive, so not a Turbo-era regression
+   either — can make the backdrop blur/darken the whole screen and the
+   page itself become scrollable with every sheet visible stacked at the
+   bottom, consistent with position:fixed's positioning being computed
+   against the wrong containing block on the reopen's botched
+   recomposite rather than just a stale paint.
 
-   This app briefly used Turbo Drive for navigation (since removed —
-   that's what re-created every .menu sheet as a genuinely fresh DOM node
-   on every visit instead of just this wizard doing so repeatedly within
-   one page); while it was in place this fix got widened from
-   .wizard-menu-step to .menu itself app-wide to chase a version of this
-   bug that got worse and spread to the sidebar under Turbo specifically.
-   That widening turned out actively harmful on its own terms — forcing
-   opacity/will-change/backface-visibility onto EVERY sheet made open
-   sheets composite on a separate layer from .menu-hider, breaking the
-   z-index cascade between them (confirmed live: forcing z-index via
-   devtools inline style, maximum possible specificity, had zero visible
-   effect). Scoped back down to .wizard-menu-step now that Turbo — and
-   the navigation pattern that motivated the widening — is gone.
+   This fix previously existed but was scoped to just .wizard-menu-step
+   (added alongside .menu on each step's root div in campaign-
+   wizard.blade.php and components/campaign-edit-wizard.blade.php) —
+   it was widened to .menu app-wide once already, while this app briefly
+   used Turbo Drive (since removed), to chase a version of this bug that
+   got worse and spread to the sidebar specifically under Turbo's
+   repeated fresh-DOM-node-per-navigation behavior. That widening was
+   reverted at the time because it turned out actively harmful on its
+   own: forcing opacity/will-change/backface-visibility onto EVERY sheet
+   made open sheets composite on a layer separate from .menu-hider,
+   breaking the z-index cascade between them (confirmed live: forcing
+   z-index via devtools inline style, maximum possible specificity, had
+   zero visible effect) — .menu-hider ended up intercepting clicks meant
+   for the sheet on top of it.
+
+   Re-widened to .menu app-wide again here, now that the ACTUAL root
+   cause of that specific regression has been found and fixed
+   separately (see .menu-hider's own comment further up, and
+   app-theme.js's "TAP OUTSIDE TO DISMISS" section): .menu-hider is now
+   relocated into #page at load time, into the exact same DOM/stacking-
+   context neighborhood as every .menu sheet, instead of sitting outside
+   <body> entirely. That was a structural fix, independent of opacity/
+   GPU-layer scoping — the previous widening's failure mode shouldn't
+   reproduce here, since what broke it wasn't "every sheet has its own
+   compositing layer" per se, it was "every sheet's layer vs.
+   .menu-hider's layer, two elements from opposite sides of a <body>
+   boundary that's since been removed."
+
+   .menu-hider deliberately does NOT get the same opacity:.999 treatment
+   here, unlike .menu — its own opacity IS the show/hide mechanism
+   (vendor: opacity:0 by default, opacity:1 only under .menu-active,
+   neither !important), unlike .menu's, which vendor already forces to a
+   constant opacity:1 !important regardless of active state (show/hide
+   there is transform-only). Forcing .menu-hider's opacity to a constant
+   .999 the same way would defeat its actual show/hide switch, leaving
+   the dim/blurred backdrop permanently visible even with nothing open.
 
    `will-change: transform` alone turned out too weak a hint to stop
    Safari's stale rasterization. A real, non-1 opacity value forces WebKit
@@ -1029,8 +1055,15 @@ body.theme-dark .progress {
    non-default value. Needs `!important` — vendor's own
    `.menu{opacity:1 !important}` (bootstrap.css) otherwise wins outright
    regardless of source order, since `!important` always beats
-   non-important. */
-.wizard-menu-step {
+   non-important.
+
+   UNVERIFIED — this specific combination (broad .menu widening +
+   .menu-hider relocation, together) has not been tested live. If sheets
+   go back to intercepting clicks after this change, that's the signal
+   this reasoning was wrong and the two fixes don't actually compose
+   safely; revert this rule back to .wizard-menu-step-only rather than
+   trying a third variant blind. */
+.menu {
     will-change: transform;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
