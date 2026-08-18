@@ -326,10 +326,55 @@ document.addEventListener('DOMContentLoaded', function () {
          * call rather than a cached reference — harmless carryover from
          * this app's since-removed Turbo Drive days (where body itself
          * got replaced on every navigation), doesn't hurt anything now.
+         *
+         * lockBodyScroll()/unlockBodyScroll() are BOTH guarded to be
+         * no-ops unless the logical locked/unlocked state is actually
+         * changing — this is load-bearing, not defensive extra caution.
+         * Root cause of a real, reported, cross-browser bug (blur/scroll/
+         * stacked-sheets on reopening ANY sheet, and separately "Edit
+         * Campaign does nothing" — both traced to this): every
+         * openMenu()-style transition (this app's own JS, AND vendor's
+         * own [data-menu] handler in custom.js) does
+         * `document.querySelectorAll('.menu-active').forEach(remove)`
+         * THEN re-adds `.menu-active` to the new target AND to
+         * .menu-hider — meaning .menu-hider's class attribute gets a
+         * REMOVE mutation immediately followed by an ADD mutation, even
+         * when transitioning directly from one open sheet to another
+         * (.menu-hider was never really "closed" in between). Confirmed
+         * live with a synthetic MutationObserver test tracing exactly
+         * this sequence: the observer callback fires once per mutation
+         * record, and — since MutationObserver callbacks run in a
+         * microtask AFTER both synchronous mutations have already
+         * happened — EVERY record it receives sees the SAME final,
+         * already-settled classList, not the state at the time of that
+         * specific mutation. So both the remove record AND the add
+         * record see ".menu-active present" and both called
+         * lockBodyScroll() — twice (sometimes three times, depending on
+         * how many mutation records the browser batches) for a single
+         * logical "still open, just switched sheets" transition. Each
+         * extra call re-reads window.scrollY while the page is ALREADY
+         * pinned by the previous call's own position:fixed, which
+         * reports a bogus value (typically 0, since a position:fixed
+         * body has nothing left to scroll) and overwrites the real
+         * lockedScrollY with it — corrupting the value unlockBodyScroll()
+         * later restores the page to, and, depending on exactly how the
+         * browser resolves the intermediate position:fixed re-applications
+         * mid-transition, can leave the page unlocked/scrollable while a
+         * sheet is still supposed to be shown. This is a pure JS/DOM-
+         * state bug, not a rendering or compositing one — consistent
+         * with it reproducing identically on Firefox, Chrome, and Safari
+         * alike, which ruled out every earlier compositing-layer theory
+         * this bug was previously chased under.
          */
         let lockedScrollY = 0;
+        let isBodyScrollLocked = false;
 
         function lockBodyScroll() {
+            if (isBodyScrollLocked) {
+                return;
+            }
+
+            isBodyScrollLocked = true;
             lockedScrollY = window.scrollY;
             document.body.style.position = 'fixed';
             document.body.style.top = '-' + lockedScrollY + 'px';
@@ -338,6 +383,11 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function unlockBodyScroll() {
+            if (!isBodyScrollLocked) {
+                return;
+            }
+
+            isBodyScrollLocked = false;
             document.body.style.position = '';
             document.body.style.top = '';
             document.body.style.left = '';

@@ -159,7 +159,7 @@ ion-icon {
 }
 
 .menu .list-custom-small a ion-icon:first-child {
-    margin-left: 0px;
+    margin-left: 15px;
 }
 
 .icon-check ion-icon {
@@ -628,6 +628,60 @@ body.theme-dark .modal-content {
    safe-area-scaled) instead of vendor's flush-footer assumption. */
 .page-content {
     padding-bottom: calc(90px + (env(safe-area-inset-bottom, 0px)) * 2.1) !important;
+}
+
+/* ===== The ACTUAL root cause of the reopen/blur/scrollable-page/
+   sheets-stuck saga, found live by the user via devtools, confirmed by
+   reading custom.js directly =====
+   Vendor's .close-menu/.menu-hider click handler (custom.js,
+   off-limits to edit) unconditionally resets .header/#footer-bar/
+   .page-content's inline transform to `translateX(-0px)` on EVERY
+   sheet close, regardless of what data-menu-effect (if any) opened
+   it — leftover cleanup for the "menu-push"/"menu-parallax" open
+   effects, which push .page-content sideways while a push-style menu
+   is open. Nothing in this app actually uses those effects (every
+   sheet here uses menu-over or no effect at all — see action-sheets.
+   blade.php/otp-verification.blade.php), so this reset never has a
+   real push to undo, but it still runs, unconditionally, on the close
+   icon and on tapping the backdrop.
+
+   `translateX(-0px)` is NOT the same as `transform: none` — it's a
+   real, non-none transform VALUE (a zero-offset identity transform,
+   but a transform nonetheless), and per the CSS spec, any element
+   with a transform value other than none becomes the containing block
+   for its position:fixed DESCENDANTS. The very first time any sheet
+   is closed this way, .page-content permanently acquires that
+   transform for the rest of the page's lifetime — after which every
+   .menu sheet nested inside .page-content (the campaign wizard, the
+   edit wizard, the Manage Campaign sheet — all included inside
+   @section('content'), which renders inside .page-content) stops
+   being positioned against the viewport and starts being positioned
+   against .page-content's own box instead. That's exactly consistent
+   with everything reported: works on first open (no transform yet),
+   breaks after close+reopen (transform now poisoned), page becomes
+   scrollable with sheets visible "stacked" at the bottom (they're
+   trapped inside .page-content's own flow instead of floating fixed
+   over the viewport), and it's identical across Firefox/Chrome/Safari
+   (a pure CSS containing-block mechanic, not a rendering-engine
+   compositing quirk — which is also why the previous compositing-
+   layer-promotion theory never actually fixed it). Auth sheets and
+   the sidebar are unaffected because they're NOT descendants of
+   .page-content (action-sheets.blade.php's sheets and #menu-main/
+   #menu-colors are all siblings of it in layouts/app.blade.php, not
+   children).
+
+   Fix: force it back to none, unconditionally, every time — cheaper
+   and more reliable than trying to intercept/patch the vendor click
+   handler that sets it, and there's no real push effect anywhere in
+   this app to preserve. !important is required specifically because
+   this is overriding an INLINE style vendor's JS sets directly on the
+   element — normal specificity rules don't let an external stylesheet
+   rule beat an inline style at all regardless of selector weight,
+   only `!important` can. */
+.page-content,
+.header,
+#footer-bar {
+    transform: none !important;
 }
 
 .menu.menu-box-bottom {
