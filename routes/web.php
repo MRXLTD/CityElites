@@ -42,7 +42,26 @@ Route::get('/', function () {
 })->middleware('profile.completed')->name('home');
 
 Route::get('/menu/main', function () {
-    return view('components.menu-main');
+    $user = auth()->user();
+
+    // Influencer: users.name is the person's own name (consistent across
+    // both account types, see CLAUDE.md's "Brand onboarding" entry).
+    // Brand: the contact person's name isn't what identifies the account
+    // day-to-day, the business is — brand_profiles.business_name.
+    // Guests only reach this route directly (the sidebar trigger itself
+    // is @auth-only in layouts/app.blade.php), so this is a defensive
+    // fallback, not an expected path.
+    $sidebarTitle = 'Influencer App';
+
+    if ($user) {
+        $sidebarTitle = $user->account_type === 'brand'
+            ? ($user->brandProfile?->business_name ?? $user->name)
+            : $user->name;
+    }
+
+    return view('components.menu-main', [
+        'sidebarTitle' => $sidebarTitle,
+    ]);
 })->name('menu.main');
 
 Route::get('/menu/colors', function () {

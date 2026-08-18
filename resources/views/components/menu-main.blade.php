@@ -6,7 +6,7 @@
     </div>
 
     <div class="card-bottom">
-        <h1 class="color-white ps-3 mb-n1 font-28">Influencer App</h1>
+        <h1 class="color-white ps-3 mb-n1 font-28">{{ $sidebarTitle }}</h1>
         <p class="mb-2 ps-3 font-12 color-white opacity-50">Welcome</p>
     </div>
 
