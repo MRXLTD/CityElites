@@ -5,6 +5,48 @@ document.addEventListener('DOMContentLoaded', function () {
     const isAuthenticated = body.hasAttribute('data-authenticated');
 
     /*
+     * Root cause of the long-running ".menu-hider intercepts/paints over
+     * a sheet's own content" saga (blur/dim that should stay confined to
+     * the backdrop behind an open sheet instead swallowing clicks meant
+     * for the sheet, or — reported live — visually covering the sheet
+     * itself): vendor's custom.js (off-limits to edit) creates .menu-hider
+     * via `document.body.insertAdjacentElement('beforebegin', div)`,
+     * which makes it a SIBLING of <body> (a child of <html>, positioned
+     * before it) — not a descendant of <body> at all. Every .menu sheet,
+     * by contrast, lives deep inside <body> > #page. Per the CSS stacking
+     * spec this shouldn't matter (neither <body> nor #page establishes
+     * its own stacking context, so both elements' z-index should still
+     * compare directly in the root context) — but every previous attempt
+     * at fixing this was CSS-only (opacity, blur, z-index gaps, GPU-layer
+     * promotion) and none reliably worked, including forcing z-index via
+     * devtools inline style having zero visible effect, which only makes
+     * sense if the browser's actual paint/hit-test order isn't being
+     * decided by the CSS cascade at all. An element sitting outside
+     * <body> entirely is a genuinely unusual DOM shape that real-world
+     * browser engines are unlikely to have battle-tested for compositing
+     * correctness — this is the one thing about this bug that's
+     * structural rather than a style value, and hasn't been tried yet.
+     *
+     * Fix: move it into #page, as the first child — the same immediate
+     * parent every .menu sheet already shares — the moment it's safe to
+     * (this callback runs right after custom.js's own DOMContentLoaded
+     * listener, since same-event listener registration order determines
+     * firing order, and this script's <script> tag comes after custom.js's
+     * in layouts/app.blade.php, so .menu-hider is guaranteed to already
+     * exist here). Only runs once — .menu-hider is only ever created
+     * once per real page load now that this app no longer uses Turbo
+     * Drive (see CLAUDE.md's "Eighth round" for why that was removed);
+     * the parentElement check keeps this a no-op on any later run rather
+     * than assuming that.
+     */
+    const menuHider = document.querySelector('.menu-hider');
+    const pageEl = document.getElementById('page');
+
+    if (menuHider && pageEl && menuHider.parentElement !== pageEl) {
+        pageEl.insertBefore(menuHider, pageEl.firstChild);
+    }
+
+    /*
      * Root cause of "appearance preference not respected, always ends up
      * dark": vendor's own custom.js (off-limits to edit — see CLAUDE.md)
      * ships a second, entirely independent dark/light mechanism keyed off
