@@ -759,3 +759,94 @@ document.addEventListener('touchmove', function (event) {
         event.preventDefault();
     }
 }, { passive: false });
+
+/*
+ * ============================================================
+ * TAP OUTSIDE TO DISMISS (app-wide)
+ * ============================================================
+ *
+ * .menu-hider (app-theme.css) is now permanently pointer-events:none —
+ * see that rule's own comment for the full story, in short: a WebKit
+ * hit-testing bug was letting it intercept clicks meant for the sheet on
+ * top of it, and pointer-events:none is the one fix for that which isn't
+ * itself at the mercy of z-index/compositing-layer behavior. The
+ * necessary side effect: .menu-hider can never be a click's
+ * event.target again, so vendor's own dismiss-on-backdrop-tap (custom.js
+ * binds '.close-menu, .menu-hider' to the same "clear every .menu-active"
+ * handler) silently stopped doing anything for the backdrop half of that
+ * pair.
+ *
+ * This replaces it with an equivalent that doesn't depend on any
+ * specific element receiving the click: on any click, if a sheet is
+ * open and the click landed outside it, close it. Coordinate/DOM-
+ * ancestry based (Node.contains), not hit-testing based — .menu-hider's
+ * own layer-order bug can't affect this because this never asks the
+ * browser "what's at this point," only "was the real click target inside
+ * the open sheet."
+ *
+ * Registered outside DOMContentLoaded, same reasoning as the pinch-zoom
+ * block just above: this is a plain delegated listener that doesn't need
+ * the DOM ready, and this file only ever executes once per session (see
+ * layouts/app.blade.php), so registering it here — rather than inside
+ * the DOMContentLoaded block above, which app-turbo.js's redispatch
+ * mechanism deliberately re-runs on every Turbo navigation — is what
+ * keeps this a single, permanent listener instead of one more copy
+ * stacking on `document` per navigation.
+ *
+ * Capture phase, not bubble: dismissing needs to happen BEFORE the click
+ * reaches whatever element it actually landed on, so a tap that lands on
+ * a page element peeking out from behind a detached sheet (these sheets
+ * don't cover the full screen) closes the sheet WITHOUT ALSO activating
+ * that element underneath — the same "click through" risk .menu-hider
+ * itself used to block by sitting in front of the page and swallowing
+ * the click entirely. A bubble-phase listener would run too late to stop
+ * that; by the time it fired, the element actually clicked would already
+ * have handled the event.
+ *
+ * [data-menu]/.close-menu/.menu-hider are excluded so this only ever
+ * steps in for clicks that don't already mean something else — vendor's
+ * own click handling (custom.js) already does the right thing for those
+ * (clears every .menu-active, activates whatever the trigger points at),
+ * and pre-empting it here would turn "switch to a different sheet while
+ * one is already open" into "close the current sheet and do nothing,"
+ * requiring a second click.
+ *
+ * A sheet can carry data-menu-return="some-other-menu-id" (e.g. the
+ * campaign wizard/edit page's #menu-cover-crop, which points back at the
+ * step it was opened from) for sheets that are a SUB-step of another
+ * sheet rather than a standalone dismissable one — tapping outside those
+ * needs to reveal the sheet underneath, not close everything and leave
+ * nothing open. Sheets without it (the common case: action-sheets, the
+ * sidebar, a wizard's own numbered steps) just close normally.
+ */
+document.addEventListener('click', function (event) {
+    const activeMenu = document.querySelector('.menu.menu-active');
+
+    if (!activeMenu || activeMenu.contains(event.target)) {
+        return;
+    }
+
+    if (event.target.closest && event.target.closest('[data-menu], .close-menu, .menu-hider')) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const returnId = activeMenu.getAttribute('data-menu-return');
+    const returnMenu = returnId ? document.getElementById(returnId) : null;
+
+    document.querySelectorAll('.menu-active').forEach(function (el) { el.classList.remove('menu-active'); });
+
+    const hider = document.querySelector('.menu-hider');
+
+    if (returnMenu) {
+        returnMenu.classList.add('menu-active');
+
+        if (hider) {
+            hider.classList.add('menu-active');
+        }
+    } else if (hider) {
+        hider.classList.remove('menu-active');
+    }
+}, true);

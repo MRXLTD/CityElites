@@ -663,33 +663,52 @@ body.theme-dark .modal-content {
     box-shadow: var(--glass-shadow);
 }
 
-/* ===== .menu-hider disabled — deliberately, pending a real live-debugging
-   session =====
-   Sheets (action-sheets, the campaign wizard, the sidebar) were
-   intercepting clicks meant for their own content — .menu-hider (the
-   dim/blur backdrop behind an open sheet) was receiving them instead,
-   confirmed live via the element inspector, and this persisted across
-   several different, each individually plausible fixes this session:
-   removing the backdrop blur, raising the sheet's own background
-   opacity, forcing an explicit oversized z-index gap, and finally
-   un-generalizing a GPU-layer-promotion fix that had spread from the
-   wizard to every sheet app-wide. None of them resolved it. Rather than
-   keep guessing at a mechanism that hasn't actually been found, .menu-
-   hider is disabled outright here — no dim, no blur, no pointer-events —
-   regardless of .menu-active, so it can no longer sit between a click
-   and whatever sheet is open no matter what's actually causing that.
-   This trades away the dimmed/blurred backdrop behind sheets (and the
-   "tap outside to dismiss" convenience, since there's now nothing there
-   to receive that tap) for sheets being reliably interactive, which
-   matters more. Revisit with real devtools access open during the
-   session, not more blind CSS changes — this bug has now survived enough
-   distinct, reasonable-looking fixes that the actual cause is probably
-   not in this file at all. */
+/* ===== .menu-hider: dim/blur restored, click-interception fixed properly
+   =====
+   Previously: sheets were intercepting clicks meant for their own content
+   — .menu-hider (the dim/blur backdrop behind an open sheet) was receiving
+   them instead, confirmed live via the element inspector, and survived
+   several z-index/compositing-layer fixes (removing the backdrop blur,
+   raising the sheet's own background opacity, an oversized z-index gap,
+   a GPU-layer-promotion fix) without resolving. Forcing z-index directly
+   via devtools inline style — maximum possible specificity — had zero
+   effect, which only makes sense if hit-testing wasn't actually being
+   decided by the cascade at all. That pointed at a real, structural
+   oddity rather than another value to tweak: custom.js creates
+   .menu-hider via `document.body.insertAdjacentElement('beforebegin',
+   ...)`, which makes it a SIBLING of <body> (a child of <html>), not a
+   descendant of it — every .menu sheet, by contrast, lives deep inside
+   <body>. Two elements competing for stacking order from opposite sides
+   of that split is exactly the kind of layout WebKit's compositor has
+   known, longstanding hit-testing bugs with (paints correctly, but
+   resolves elementFromPoint/click targets against a different, sometimes
+   stale layer order) — plausible given every other symptom, though not
+   independently confirmed without live devtools access.
+   The previous fix traded away the whole backdrop (opacity/blur/pointer-
+   events all disabled) to route around that uncertainty entirely. That
+   was more than necessary: pointer-events:none alone is enough, and
+   unlike z-index it isn't a compositing/paint-order question at all —
+   it's resolved during hit-testing itself, which excludes the element
+   from ever being an event target, full stop, regardless of any
+   WebKit-specific layer weirdness above it. So only pointer-events is
+   forced off here (unconditionally, overriding vendor's own
+   `.menu-hider.menu-active{pointer-events:all}`); the dim + blur are
+   restored, since painting was never the part that was broken.
+   The one real behavior this still can't provide on its own is "tap the
+   backdrop to dismiss the sheet" — vendor's custom.js binds that
+   directly to .menu-hider's own click event, which pointer-events:none
+   now permanently prevents. Replaced with an equivalent, hit-testing-
+   independent mechanism instead: a coordinate-based "was this click
+   outside the open sheet" check in app-theme.js (search "TAP OUTSIDE TO
+   DISMISS" there), which doesn't depend on any specific element
+   receiving the click. */
 .menu-hider {
-    opacity: 0 !important;
     pointer-events: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+}
+
+.menu-hider.menu-active:not(.menu-active-clear) {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
 }
 
 .menu {
