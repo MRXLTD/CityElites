@@ -495,19 +495,6 @@ body[data-accent] .footer-bar-4 .active-nav strong {
     background-color: var(--accent-active) !important;
 }
 
-/* Lets gfx/scripts/app-turbo.js's FLIP-style animation (see that file)
-   slide this circle from the previous active tab's position to the new
-   one on every Turbo navigation, instead of just teleporting there — the
-   footer bar itself isn't a persistent DOM node across navigations (see
-   the big <head> comment in layouts/app.blade.php for why), so this is
-   done by measuring before/after positions and transform-animating the
-   delta, not by animating one continuously-existing element. */
-@media (prefers-reduced-motion: no-preference) {
-    .footer-bar-4 .active-nav strong {
-        transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
-    }
-}
-
 /* form-check "checked" icon and validated-field check icon reuse color-green-dark
    by default in AppKit; leave those semantic (success) colours alone —
    only the highlight/brand colour follows the accent swatch. */
@@ -548,55 +535,6 @@ body[data-accent] .footer-bar-4 .active-nav strong {
             border-color 300ms ease,
             box-shadow 300ms ease;
     }
-}
-
-/* Turbo Drive screen-transition fade (gfx/scripts/app-turbo.js) — scoped to
-   .page-content only (never the whole <body>): every page has exactly one,
-   unambiguous .page-content div, and any page-specific .page-title a page
-   renders lives INSIDE it (only the three home/*.blade.php views use the
-   layout's own separate, sibling .page-title via @section('page_title'),
-   and even that sits visually right above .page-content, close enough
-   that fading .page-content alone still reads as the whole screen
-   transitioning). #footer-bar and the sidebar sheets are outside this
-   selector entirely, so they're never faded — reported live as the bottom
-   nav visibly "disappearing and reappearing" on every screen change when
-   this was applied body-wide.
-   !important on both rules: bootstrap.css already declares
-   ".page-content{transition:all 300ms ease}" at equal specificity — load
-   order alone (this file loads after bootstrap.css) should already win
-   the cascade, but the fade silently stopped working once this got
-   narrowed from body to .page-content, and this removes any doubt about
-   why rather than leaving it to cascade-order trust.
-   The permanent `transition: opacity` here (not just on .turbo-fade-out)
-   is what makes the FADE-IN animate too: .turbo-fade-in only sets
-   opacity:0 with no transition of its own, so removing that class needs
-   an already-active transition on the element to animate smoothly rather
-   than snapping straight to opacity:1. app-turbo.js only ever adds these
-   classes when `prefers-reduced-motion: reduce` is NOT set, so no media
-   query guard is needed here — the JS already skips the whole transition
-   for those users instead of just skipping the CSS.
-
-   TRIED AND REVERTED: giving .page-content a permanent opacity:.999
-   (matching .wizard-menu-step's own established fix further down this
-   file) on the theory that toggling its opacity 0/1 on every navigation
-   was destabilizing the wizard's nested compositing layer. Reported live
-   as NOT fixing the wizard's blur-on-first-open, AND newly making the
-   whole screen blur when opening the sidebar menu — despite #menu-main
-   being a DOM sibling of .page-content, not a descendant (confirmed by
-   re-reading layouts/app.blade.php), ruling out an ancestor/descendant
-   compositing explanation for that one. backdrop-filter samples whatever
-   is visually BEHIND an element at the paint level, regardless of DOM
-   ancestry, so a permanently-layered .page-content sitting behind the
-   sidebar plausibly still interfered even without being its ancestor —
-   but this is unconfirmed, not root-caused. Left here as a documented
-   dead end so it isn't tried again the same way. */
-.page-content {
-    transition: opacity 150ms ease !important;
-}
-
-.turbo-fade-out,
-.turbo-fade-in {
-    opacity: 0 !important;
 }
 
 /* ===== Glass / chrome layer ===== */
@@ -1052,32 +990,33 @@ body.theme-dark .progress {
     pointer-events: none;
 }
 
-/* ===== Every .menu sheet: fix stuck/compounding blur =====
+/* ===== Campaign wizard: fix stuck/compounding blur on reopen =====
    Every AppKit .menu sheet already mixes backdrop-filter(blur) with a
    transform-based show/hide transition (see .menu / .menu-box-bottom in
    bootstrap.css) — that combination is a known WebKit/Safari
    compositing-layer bug: after a fixed, backdrop-filtered element is
    transformed off/on-screen repeatedly, the browser can fail to
    re-rasterize the blur and effectively "bakes in" a stale/compounding
-   blurred layer on the next show.
+   blurred layer on the next show. This app's other sheets (login/signup/
+   OTP, add-offer, the sidebar #menu-main) apparently haven't hit this in
+   practice, but the wizard is a much heavier case (four sheets shown/
+   hidden repeatedly in quick succession) so it surfaces here specifically
+   — scoped to .wizard-menu-step (added alongside .menu on each step's
+   root div in campaign-wizard.blade.php) rather than .menu app-wide.
 
-   Originally scoped to just .wizard-menu-step (the campaign wizard's own
-   steps) — this app's other sheets (login/signup/OTP, add-offer, the
-   sidebar #menu-main) apparently hadn't hit it in practice, and the
-   wizard was a much heavier case (four sheets shown/hidden repeatedly in
-   quick succession) so it surfaced there first. That stopped being true
-   once Turbo Drive shipped (see layouts/app.blade.php's big <head>
-   comment): every .menu sheet is now a genuinely fresh DOM node on every
-   navigation (no data-turbo-permanent shell), and — reported live — the
-   wizard's blur got WORSE (persists for the sheet's entire time open, not
-   just a stale reopen) while the sidebar menu started showing the exact
-   same symptom despite never having carried this fix. Whatever about
-   Turbo-driven navigation destabilizes this is broader than one specific
-   sheet, so the fix is now applied to .menu itself — every sheet in the
-   app — rather than the wizard specifically. A .page-content-level fix
-   (giving the wizard's ANCESTOR a stable layer instead of the sheets
-   themselves) was tried and reverted first — see that rule's own comment
-   for why it didn't work and, worse, broke the sidebar's backdrop too.
+   This app briefly used Turbo Drive for navigation (since removed —
+   that's what re-created every .menu sheet as a genuinely fresh DOM node
+   on every visit instead of just this wizard doing so repeatedly within
+   one page); while it was in place this fix got widened from
+   .wizard-menu-step to .menu itself app-wide to chase a version of this
+   bug that got worse and spread to the sidebar under Turbo specifically.
+   That widening turned out actively harmful on its own terms — forcing
+   opacity/will-change/backface-visibility onto EVERY sheet made open
+   sheets composite on a separate layer from .menu-hider, breaking the
+   z-index cascade between them (confirmed live: forcing z-index via
+   devtools inline style, maximum possible specificity, had zero visible
+   effect). Scoped back down to .wizard-menu-step now that Turbo — and
+   the navigation pattern that motivated the widening — is gone.
 
    `will-change: transform` alone turned out too weak a hint to stop
    Safari's stale rasterization. A real, non-1 opacity value forces WebKit
@@ -1091,7 +1030,7 @@ body.theme-dark .progress {
    `.menu{opacity:1 !important}` (bootstrap.css) otherwise wins outright
    regardless of source order, since `!important` always beats
    non-important. */
-.menu {
+.wizard-menu-step {
     will-change: transform;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;

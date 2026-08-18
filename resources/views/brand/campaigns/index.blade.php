@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .then(function (result) {
                 if (result.status >= 200 && result.status < 300) {
-                    Turbo.visit(window.location.href, { action: 'replace' });
+                    window.location.reload();
                     return;
                 }
 
@@ -146,7 +146,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     })
                     .then(function (result) {
                         if (result.status >= 200 && result.status < 300) {
-                            Turbo.visit(window.location.href, { action: 'replace' });
+                            window.location.reload();
                             return;
                         }
 

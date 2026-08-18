@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     AppToast.success(result.body.message || 'Offer updated!');
 
                     setTimeout(function () {
-                        Turbo.visit(result.body.redirect || '{{ route('brand.campaigns.offers.index', $campaign) }}');
+                        window.location.href = result.body.redirect || '{{ route('brand.campaigns.offers.index', $campaign) }}';
                     }, 600);
 
                     return;

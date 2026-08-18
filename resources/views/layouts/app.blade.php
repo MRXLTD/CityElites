@@ -11,25 +11,7 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    {{-- This app has real auth-gated, per-request-fresh server rendering on
-         almost every screen (EnsureProfileCompleted, account_status checks,
-         brand ownership guards, etc.) — Turbo's default instant-preview-
-         from-cache behavior could flash a stale/previously-authenticated
-         snapshot on back-navigation (e.g. right after logout). Disabling
-         its page cache trades a little perceived snappiness on back/forward
-         for correctness here, app-wide. --}}
-    <meta name="turbo-cache-control" content="no-cache">
-
     <title>@yield('title', config('app.name', 'App'))</title>
-
-    {{-- Must be the very first script in <head>, before Turbo and before
-         every other script — see the file itself for the full reasoning.
-         In short: it makes every page-specific inline <script>'s
-         DOMContentLoaded registration self-remove after firing once per
-         visit, so app-turbo.js's redispatch mechanism (below) doesn't
-         re-fire an ever-growing pile of stale listeners from every page
-         visited earlier in the session. --}}
-    <script defer src="{{ asset('gfx/scripts/app-turbo-once-patch.js') }}"></script>
 
     {{-- Unregisters any Service Worker + clears any Cache Storage for this
          origin, every page load — see the file itself for why this exists
@@ -38,8 +20,7 @@
          successfully register at any earlier point, it would silently
          keep serving stale cached CSS/JS forever after, completely
          invisible to and independent of any file edit made here. Loaded
-         right after the once-patch, before anything that could itself be
-         served stale. --}}
+         early, before anything that could itself be served stale. --}}
     <script defer src="{{ asset('gfx/scripts/app-sw-cleanup.js') }}"></script>
 
     <link rel="stylesheet"
@@ -54,67 +35,6 @@
             src="{{ asset('gfx/scripts/ionicons/ionicons.esm.js') }}"></script>
     <script nomodule
             src="{{ asset('gfx/scripts/ionicons/ionicons.js') }}"></script>
-
-    {{-- ============================================================
-         TURBO DRIVE — persistent app shell, fade-transition navigation
-         ============================================================
-         Self-hosted (public/gfx/scripts/turbo/turbo.umd.js, this is a PWA —
-         no CDN scripts), loaded here in <head> deliberately, alongside every
-         other script this app already treats as "global, run once" (see the
-         big comment block below, next to the other script tags, for why
-         they all moved here together). `defer` keeps this from blocking
-         first paint while still guaranteeing it's active before
-         DOMContentLoaded/any possible user click. --}}
-    <script defer src="{{ asset('gfx/scripts/turbo/turbo.umd.js') }}"></script>
-
-    {{-- ============================================================
-         Global, run-ONCE app scripts — moved here from the bottom of
-         <body> specifically for Turbo Drive compatibility. This is not a
-         cosmetic reshuffle: Turbo's PageRenderer swaps <body> wholesale on
-         every navigation (document.body.replaceWith(...)) and unconditionally
-         re-executes (recreates + re-runs) every <script> found in that new
-         body, every single time — by design, so each page's OWN inline
-         <script> block (wizard/edit-form logic etc.) keeps behaving exactly
-         like a fresh full page load, which is what those already assume.
-         <head> scripts behave oppositely: Turbo diffs the new page's <head>
-         against the current one by exact outerHTML and only executes
-         elements NOT already present — so an identical <script src="...">
-         tag, unchanged across every page, runs exactly ONCE for the whole
-         browsing session, no matter how many Turbo navigations happen
-         after it. That's the behavior these four actually need: vendor
-         custom.js and this app's own bootstrap.min.js/app-theme.js/
-         app-feedback.js all register their real interactivity via
-         `document.addEventListener('DOMContentLoaded', ...)` — if any of
-         them re-ran on every navigation (i.e. stayed in <body>), each
-         re-run would call `.addEventListener(...)` again on every element
-         it touches, STACKING a duplicate listener on top of the previous
-         one forever, compounding with every screen change (double-firing
-         clicks, double POSTs, etc.) — confirmed by reading Turbo's actual
-         renderer source (HeadSnapshot.getScriptElementsNotInSnapshot /
-         PageRenderer.activateNewBodyScriptElements) rather than assumed.
-         Moving them to <head> makes that duplication structurally
-         impossible: the listener-registration code inside them now only
-         ever executes once, period.
-
-         That still leaves those four scripts' setup logic needing to
-         re-run against each new page's fresh body content (OTP inputs,
-         ajax-registration forms, MutationObservers watching document.body
-         itself, and — the one entirely off-limits-to-edit vendor file,
-         custom.js — its per-element (not delegated) [data-menu]/
-         [data-toggle-theme]/etc. click binding, which has to rebind to
-         whatever fresh triggers exist on each new page). gfx/scripts/
-         app-turbo.js (loaded right after these, same reasoning) handles
-         exactly that: it re-dispatches a synthetic DOMContentLoaded event
-         on `document` after every Turbo navigation. Since the listener
-         REGISTRATION above only ever happens once (head-dedup), redispatching
-         the EVENT simply re-invokes that one already-registered callback
-         again — never registers a second one — so this is safe by
-         construction, not just by care. --}}
-    <script defer src="{{ asset('gfx/scripts/bootstrap.min.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/custom.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-turbo.js') }}"></script>
 
     <link rel="manifest"
           href="{{ asset('gfx/_manifest.json') }}">
@@ -322,9 +242,17 @@
 </div>
 
 @include('components.action-sheets')
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/bootstrap.min.js') }}"></script>
 
-{{-- bootstrap.min.js / custom.js / app-theme.js / app-feedback.js / app-turbo.js
-     all moved to <head> — see the big comment up there for why. --}}
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/custom.js') }}"></script>
+
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
+
+<script type="text/javascript"
+        src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
 
 @include('components.otp-verification')
 @include('components.feedback')

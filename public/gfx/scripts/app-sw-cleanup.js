@@ -18,8 +18,7 @@
  * however correct. That's a uniquely hard class of bug to diagnose from
  * the server side: every fix can look like it "didn't work" when the
  * real issue is the browser never even asked the server for the new
- * file. This runs early (loaded right after the DOMContentLoaded-once
- * patch, before Turbo) and unconditionally, every page load, to make
+ * file. This runs early and unconditionally, every page load, to make
  * sure no stale registration can ever linger again — cheap and
  * idempotent when there's nothing to clean up.
  */

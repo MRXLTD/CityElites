@@ -33,25 +33,14 @@ document.addEventListener('DOMContentLoaded', function () {
      * The visible body class is always the *resolved* light/dark, since
      * 'auto' has no CSS of its own — it just means "track the system".
      *
-     * currentMode and every function below are redeclared on EVERY run of
-     * this callback (once for the real page load, then again on every
-     * Turbo navigation — see layouts/app.blade.php's big <head> comment
-     * and gfx/scripts/app-turbo-once-patch.js for why this callback
-     * itself needs to keep firing repeatedly rather than just once). That
-     * re-declaration is deliberate and correct FOR CODE THAT RUNS
-     * SYNCHRONOUSLY WITHIN THE SAME INVOCATION — closing over "this run's"
-     * body/currentMode is exactly right there. It becomes a real bug for
-     * anything registered as a LISTENER that's meant to only ever be
-     * registered ONCE (see the window.__appThemeGlobalsInitialized guard
-     * further down): such a listener, if it closed directly over THIS
-     * run's local functions, would keep calling the FIRST run's stale
-     * applyResolvedTheme/setMode/etc forever, operating on the original
-     * (by-then long-discarded) body reference instead of whichever one is
-     * actually live. window.__appTheme (assigned at the bottom of this
-     * function, unconditionally, every run) is the fix — it's always
-     * repointed at the CURRENT run's fresh implementations, and every
-     * once-only listener below calls through it instead of closing over
-     * these locals directly.
+     * window.__appTheme/window.__appThemeGlobalsInitialized below exist to
+     * make this DOMContentLoaded callback safe to re-run multiple times
+     * per session — a leftover from when this app used Turbo Drive
+     * (removed) and this callback was redispatched on every navigation.
+     * Plain full-page loads only ever fire DOMContentLoaded once, so the
+     * guard below is vestigial now (harmless, just never re-triggers) —
+     * left in place rather than unwound, since the indirection isn't
+     * actually causing any problem and touching it isn't worth the risk.
      */
     let currentMode = body.getAttribute('data-theme-mode')
         || localStorage.getItem(modeStorageKey)
@@ -190,18 +179,12 @@ document.addEventListener('DOMContentLoaded', function () {
      * Everything in this block registers a listener meant to exist
      * exactly once for the whole session — on `document`, on the
      * prefers-color-scheme MediaQueryList, or (for the MutationObservers)
-     * on document.documentElement specifically (the <html> element, which
-     * Turbo's PageRenderer never replaces — only document.body itself is
-     * swapped — so observing documentElement with subtree:true keeps
-     * working correctly across every future navigation with no need to
-     * ever re-observe). Re-running any of this on every navigation, the
-     * same way the rest of this callback correctly does, would register
-     * an additional duplicate listener each time — for the click
-     * delegations specifically, that means each click firing once per
-     * navigation-so-far, compounding for the whole session (e.g. toggling
-     * a checkbox after 3 navigations would flip it 3 times — visually
-     * often indistinguishable from doing nothing at all, which is exactly
-     * the kind of bug that's confusing to track down live).
+     * on document.documentElement. The __appThemeGlobalsInitialized guard
+     * is a leftover from this app's since-removed Turbo Drive days, where
+     * this whole callback re-ran on every navigation and needed protecting
+     * from registering a duplicate listener each time — see the comment
+     * above currentMode's declaration. Harmless to leave: a plain full
+     * page load only ever runs this once regardless.
      */
     if (!window.__appThemeGlobalsInitialized) {
         window.__appThemeGlobalsInitialized = true;
@@ -298,9 +281,9 @@ document.addEventListener('DOMContentLoaded', function () {
          * .menu-active added/removed by all of those uniformly, so this
          * catches every one of them from a single, sheet-agnostic place.
          * document.body.style.* below reads document.body FRESH every
-         * call (not a cached reference), so this stays correct even
-         * though document.body itself gets replaced by Turbo on every
-         * navigation.
+         * call rather than a cached reference — harmless carryover from
+         * this app's since-removed Turbo Drive days (where body itself
+         * got replaced on every navigation), doesn't hurt anything now.
          */
         let lockedScrollY = 0;
 
