@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Campaign;
+use App\Models\InfluencerProfile;
+use App\Models\Offer;
+
+/**
+ * Shared between CampaignDiscoveryController (the "Show: Eligible/
+ * Ineligible/All" filter and the eligible-offer-count badge on each
+ * campaign card) and ApplicationController (the actual apply-time gate)
+ * — both need the exact same eligibility definition, and having it
+ * drift between two independent copies would be a real bug risk (e.g.
+ * discovery says "eligible" but applying then rejects it).
+ *
+ * Eligibility is computed per-OFFER, not per-campaign, since the
+ * Twenty-second-round rearchitecture (see CLAUDE.md) moved minimum
+ * followers and required platforms down to Offer — different offers
+ * within one campaign can have different reach/platform requirements.
+ * Content niches stayed on Campaign (the shared theme across a
+ * campaign's offers), so a niche match is still checked against the
+ * campaign, not the offer.
+ */
+class CampaignEligibilityService
+{
+    /**
+     * The influencer's own eligibility-relevant profile data, gathered
+     * once per request rather than per-offer. following_count is
+     * stored per social-platform row (each platform the influencer added
+     * carries the same value, copied in from the onboarding wizard's
+     * single shared follower-count slider — see InfluencerOnboarding
+     * Controller::updateSocials()) — max() is a defensive aggregate
+     * rather than assuming they're all identical.
+     */
+    public function inputsFor(?InfluencerProfile $profile): array
+    {
+        if (!$profile) {
+            return ['niche_ids' => [], 'platforms' => [], 'followers' => 0];
+        }
+
+        return [
+            'niche_ids' => $profile->niches()->pluck('content_niche_id')->all(),
+            'platforms' => $profile->socials()->pluck('platform')->all(),
+            'followers' => (int) ($profile->socials()->max('following_count') ?? 0),
+        ];
+    }
+
+    /**
+     * A specific offer is "eligible" for this influencer when all three
+     * of its criteria pass: their follower count meets the OFFER's
+     * minimum (if any), they have at least one niche in common with the
+     * CAMPAIGN (niches are campaign-level), and at least one platform in
+     * common with what the OFFER asks for — "any overlap" on niches/
+     * platforms, not "influencer must cover every one listed".
+     * `allow_ineligible_to_apply` doesn't affect this classification
+     * itself — it's a separate concern about whether an ineligible
+     * influencer is allowed to apply anyway (see ApplicationController::
+     * store()), not about whether they're labeled eligible here.
+     *
+     * Requires $campaign->niches and $offer->platforms to already be
+     * loaded (eager-load them before calling this in a loop).
+     */
+    public function isEligible(Campaign $campaign, Offer $offer, array $inputs): bool
+    {
+        $meetsFollowers = $offer->min_followers === null
+            || $inputs['followers'] >= $offer->min_followers;
+
+        $hasNicheMatch = $campaign->niches
+            ->pluck('content_niche_id')
+            ->intersect($inputs['niche_ids'])
+            ->isNotEmpty();
+
+        $hasPlatformMatch = $offer->platforms
+            ->pluck('platform')
+            ->intersect($inputs['platforms'])
+            ->isNotEmpty();
+
+        return $meetsFollowers && $hasNicheMatch && $hasPlatformMatch;
+    }
+}

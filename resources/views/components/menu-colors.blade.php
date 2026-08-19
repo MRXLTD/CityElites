@@ -25,9 +25,19 @@
     }
 
     .appearance-segmented a ion-icon {
+        /* font-size does nothing on <ion-icon> — sizing is width/height
+           only (Ionicons' shadow-DOM locks box-sizing:content-box,
+           unaffected by font-size). The 16px here was a no-op, leaving
+           the icon at its 20px default. Separately, display:block alone
+           doesn't center a block-level child under text-align:center —
+           that only aligns inline content — so the icon sat flush left
+           instead of stacked above the centered label text. margin:0
+           auto centers it now that it has the explicit width auto-margin
+           centering actually needs. */
         display: block;
-        font-size: 16px;
-        margin-bottom: 3px;
+        width: 16px;
+        height: 16px;
+        margin: 0 auto 3px;
     }
 
     .appearance-segmented a.active {

@@ -6,6 +6,7 @@ use App\Models\Campaign;
 use App\Models\Offer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class OfferController extends Controller
@@ -14,7 +15,7 @@ class OfferController extends Controller
     {
         $this->authorizeCampaign($request, $campaign);
 
-        $campaign->load('offers');
+        $campaign->load('offers.platforms');
 
         return view('brand.campaigns.offers.index', [
             'campaign' => $campaign,
@@ -22,13 +23,20 @@ class OfferController extends Controller
         ]);
     }
 
+    /**
+     * A single submission can become several independent Offers (up to
+     * 5 dates in "specific dates" timing mode — see
+     * Campaign::createOffersFromData()), all sharing the same
+     * collaboration type/payment/eligibility/cover image/platforms since
+     * they came from one form.
+     */
     public function store(Request $request, Campaign $campaign): JsonResponse
     {
         $this->authorizeCampaign($request, $campaign);
 
-        $validated = $request->validate($this->timingRules($campaign, 'offer.', 5));
+        $validated = $request->validate($this->offerRules($campaign, 'offer.', 5));
 
-        $campaign->createOffersFromTiming($validated['offer']);
+        $campaign->createOffersFromData($validated['offer']);
 
         session()->flash('app_success', 'Offer added!');
 
@@ -44,6 +52,8 @@ class OfferController extends Controller
         $this->authorizeCampaign($request, $campaign);
 
         abort_unless($offer->campaign_id === $campaign->id, 404);
+
+        $offer->load('platforms');
 
         // A single-day window (start === end) means this offer was
         // created in "specific dates" mode; anything else (including
@@ -66,6 +76,7 @@ class OfferController extends Controller
         return view('brand.campaigns.offers.edit', [
             'campaign' => $campaign,
             'offer' => $offer,
+            'offerPlatforms' => $offer->platforms->pluck('platform')->values(),
             'timingMode' => $timingMode,
             'prefillStart' => $prefillStart,
             'prefillEnd' => $prefillEnd,
@@ -79,19 +90,36 @@ class OfferController extends Controller
 
         abort_unless($offer->campaign_id === $campaign->id, 404);
 
-        $validated = $request->validate($this->timingRules($campaign, '', 1));
+        $validated = $request->validate($this->offerRules($campaign, '', 1));
 
         $specificDate = $validated['timing_mode'] === 'specific'
             ? ($validated['dates'][0] ?? null)
             : null;
 
-        $offer->update([
-            'slots' => $validated['slots'] ?? null,
-            'guests_allowed' => $validated['guests_allowed'] ?? 0,
-            'application_deadline' => $validated['application_deadline'] ?? null,
-            'visit_window_start' => $specificDate ?? $validated['visit_window_start'] ?? null,
-            'visit_window_end' => $specificDate ?? $validated['visit_window_end'] ?? null,
-        ]);
+        DB::transaction(function () use ($offer, $validated, $specificDate) {
+
+            $offer->update([
+                'collaboration_type' => $validated['collaboration_type'],
+                'brand_brief' => $validated['brand_brief'],
+                'payment_type' => $validated['payment_type'],
+                'cash_amount' => $validated['cash_amount'] ?? null,
+                'cash_description' => $validated['cash_description'] ?? null,
+                'comped_description' => $validated['comped_description'] ?? null,
+                'min_followers' => $validated['min_followers'] ?? null,
+                'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
+                'feature_image' => $validated['feature_image'],
+                'slots' => $validated['slots'] ?? null,
+                'guests_allowed' => $validated['guests_allowed'] ?? 0,
+                'visit_window_start' => $specificDate ?? $validated['visit_window_start'] ?? null,
+                'visit_window_end' => $specificDate ?? $validated['visit_window_end'] ?? null,
+            ]);
+
+            $offer->platforms()->delete();
+
+            foreach ($validated['platforms'] as $platform) {
+                $offer->platforms()->create(['platform' => $platform]);
+            }
+        });
 
         session()->flash('app_success', 'Offer updated!');
 
@@ -111,31 +139,63 @@ class OfferController extends Controller
     }
 
     /**
-     * Offers now only carry timing/capacity fields — name, description,
-     * collaboration type, payment, and eligibility all live on the
-     * Campaign (set once at campaign creation, not re-decided per
-     * offer). $maxDates is 5 for store() — a single "specific dates"
+     * Everything an Offer needs — collaboration type, brand brief,
+     * payment, eligibility (min_followers/platforms/
+     * allow_ineligible_to_apply), a cover image, plus the timing/
+     * capacity fields this already validated before the Twenty-second-
+     * round rearchitecture moved the rest down from Campaign (see
+     * CLAUDE.md). $maxDates is 5 for store() — a single "specific dates"
      * submission can become up to 5 independent Offers, see
-     * Campaign::createOffersFromTiming() — and 1 for update(), since
+     * Campaign::createOffersFromData() — and 1 for update(), since
      * editing only ever touches the one existing Offer's own date.
      * Offer-level slots are only required when the campaign's own
      * capacity_mode is "offer" (chosen once, at campaign creation — not
-     * re-decided here).
+     * re-decided here). No separate application deadline — an offer's
+     * own visit window is the implicit cutoff, per explicit user
+     * decision (a distinct deadline field only confused the model).
      */
-    private function timingRules(Campaign $campaign, string $prefix, int $maxDates): array
+    private function offerRules(Campaign $campaign, string $prefix, int $maxDates): array
     {
         $slotsRule = $campaign->capacity_mode === 'offer'
             ? ['required', 'integer', 'min:1']
             : ['nullable', 'integer', 'min:1'];
 
         return [
+            $prefix.'collaboration_type' => ['required', 'in:advertisement,review'],
+            $prefix.'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
+            $prefix.'payment_type' => ['required', 'in:cash,comped,both'],
+            $prefix.'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:'.$prefix.'payment_type,cash,both'],
+            $prefix.'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,cash,both'],
+            $prefix.'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,comped'],
+            $prefix.'min_followers' => ['nullable', 'integer', 'min:0'],
+            $prefix.'allow_ineligible_to_apply' => ['boolean'],
+            // Must be exactly the path shape CampaignController::
+            // uploadCoverImage() itself generates — that endpoint is
+            // shared between campaign and offer cover uploads (it takes
+            // no Campaign/Offer parameter, it's a stateless crop/upload
+            // utility), so the same regex applies here too.
+            $prefix.'feature_image' => ['required', 'string', 'regex:/^storage\/campaigns\/[0-9a-f-]{36}\.webp$/'],
+            $prefix.'platforms' => ['required', 'array', 'min:1'],
+            $prefix.'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
             $prefix.'slots' => $slotsRule,
             $prefix.'guests_allowed' => ['nullable', 'integer', 'min:0'],
-            $prefix.'application_deadline' => ['nullable', 'date'],
             $prefix.'timing_mode' => ['required', 'in:range,specific'],
             $prefix.'visit_window_start' => ['nullable', 'date', 'required_if:'.$prefix.'timing_mode,range'],
             $prefix.'visit_window_end' => ['nullable', 'date', 'after_or_equal:'.$prefix.'visit_window_start', 'required_if:'.$prefix.'timing_mode,range'],
-            $prefix.'dates' => ['nullable', 'array', 'min:1', 'max:'.$maxDates, 'required_if:'.$prefix.'timing_mode,specific'],
+            // exclude_if is what actually makes this either/or: 'range'
+            // mode's own payload sends dates as [] (an empty array, not
+            // null — see offer-timing-fields.blade.php's
+            // readOfferTimingPayload()), and `nullable` only bypasses
+            // validation for an actual null, not an empty array. Without
+            // exclude_if, the unconditional min:1 below still ran against
+            // that empty array in range mode and failed every time,
+            // regardless of required_if never having required it.
+            // MUST be the first rule in this array — Laravel evaluates a
+            // field's rules in order, and exclude_if only takes effect
+            // for rules still to come; listed after min:1 it's already
+            // too late; that rule has already failed by the time
+            // exclude_if would have excluded the field.
+            $prefix.'dates' => ['exclude_if:'.$prefix.'timing_mode,range', 'nullable', 'array', 'min:1', 'max:'.$maxDates, 'required_if:'.$prefix.'timing_mode,specific'],
             $prefix.'dates.*' => ['date'],
         ];
     }

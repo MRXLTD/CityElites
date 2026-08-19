@@ -17,7 +17,7 @@
 
 <div class="page-title-clear"></div>
 
-@if($activeCampaigns->isEmpty() && $inactiveCampaigns->isEmpty())
+@if($activeCampaigns->isEmpty() && $inactiveCampaigns->isEmpty() && $endedCampaigns->isEmpty())
 
     <div class="card card-style">
         <div class="content text-center">
@@ -45,16 +45,66 @@
         @endforeach
     @endif
 
+    {{-- Inactive and Ended render as horizontal Splide sliders rather
+         than the Active section's vertical stack — per explicit request,
+         to save screen space on sections that are typically lower-
+         priority than what's currently live. Structurally mirrors
+         theme-source/page-grocery-home-2.html's own "single-slider"
+         pattern exactly (same splide/splide__track/splide__list/
+         splide__slide nesting, same single-slider slider-no-arrows
+         visible-slider slider-no-dots class combo) — vendor's own
+         custom.js auto-initializes any .single-slider element on
+         DOMContentLoaded purely by that class name, so no bespoke JS is
+         needed here beyond loading the Splide library itself (pushed
+         below, since it isn't otherwise part of this app — see CLAUDE.md
+         for why: custom.js already calls `new Splide(...)`, but nothing
+         previously loaded the actual library). --}}
     @if($inactiveCampaigns->isNotEmpty())
         <div class="content mb-n3">
             <h3>Inactive Campaigns</h3>
         </div>
 
-        @foreach($inactiveCampaigns as $campaign)
-            @include('components.campaign-card', ['campaign' => $campaign])
-        @endforeach
+        <div class="splide single-slider slider-no-arrows visible-slider slider-no-dots" id="inactive-campaigns-slider">
+            <div class="splide__track">
+                <div class="splide__list">
+                    @foreach($inactiveCampaigns as $campaign)
+                        <div class="splide__slide">
+                            @include('components.campaign-card', ['campaign' => $campaign, 'inSlider' => true])
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
     @endif
 
+    {{-- Ended: every offer's own visit window has passed — takes
+         priority over the Active/Inactive toggle above (see
+         CampaignController::index()), since a campaign with no bookable
+         dates left can't meaningfully sit in either of those. --}}
+    @if($endedCampaigns->isNotEmpty())
+        <div class="content mb-n3">
+            <h3>Ended Campaigns</h3>
+        </div>
+
+        <div class="splide single-slider slider-no-arrows visible-slider slider-no-dots" id="ended-campaigns-slider">
+            <div class="splide__track">
+                <div class="splide__list">
+                    @foreach($endedCampaigns as $campaign)
+                        <div class="splide__slide">
+                            @include('components.campaign-card', ['campaign' => $campaign, 'isEnded' => true, 'inSlider' => true])
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @endif
+
+@endif
+
+@if($inactiveCampaigns->isNotEmpty() || $endedCampaigns->isNotEmpty())
+    @push('scripts')
+        <script type="text/javascript" src="{{ asset('gfx/scripts/splide/splide.min.js') }}"></script>
+    @endpush
 @endif
 
 @include('components.campaign-wizard')

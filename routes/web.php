@@ -1,8 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\BrandOnboardingController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\CampaignDiscoveryController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\OfferController;
@@ -136,6 +138,31 @@ Route::middleware('auth')->group(function () {
             BrandOnboardingController::class,
             'updateLocation',
         ])->name('brand.onboarding.location.update');
+
+        Route::get('/campaigns/discover', [
+            CampaignDiscoveryController::class,
+            'index',
+        ])->name('campaigns.discover');
+
+        Route::get('/campaigns/search', [
+            CampaignDiscoveryController::class,
+            'search',
+        ])->name('campaigns.search');
+
+        Route::get('/campaigns/{campaign}/details', [
+            ApplicationController::class,
+            'show',
+        ])->name('campaigns.details');
+
+        Route::post('/applications', [
+            ApplicationController::class,
+            'store',
+        ])->name('applications.store');
+
+        Route::get('/offers', [
+            ApplicationController::class,
+            'index',
+        ])->name('offers.index');
 
         Route::get('/brand/campaigns', [
             CampaignController::class,

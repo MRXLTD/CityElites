@@ -1,30 +1,24 @@
 @php
-    $totalWizardSteps = 4;
+    $totalWizardSteps = 3;
 @endphp
 
 {{-- ============================================================
      Campaign creation wizard — bottom action-sheet steps, structurally
      cloned from theme-source/page-form-wizard-2.html's "Action Sheet
      Wizard" pattern (menu-box-bottom + menu-box-detached, a floating
-     rounded card inset from the screen edges) rather than the older
-     page-form-wizard-1.html full-screen cover pattern this used before.
-     Step-to-step navigation is pure vendor data-menu click behavior (see
-     custom.js) — no custom JS needed for that part. Every field/id/class
-     below is unchanged from the full-screen version; only the container
-     chrome changed — no more .card-style/.card-top/.card-bottom split
-     (that was only ever needed because "cover" full-screen steps used
-     absolute-positioned top/bottom regions; a bottom sheet just flows
-     naturally and scrolls via .menu's own overflow, same as
-     components/add-offer-wizard.blade.php already does), and no more
-     menu-box-left/right slide-direction juggling (bottom sheets only
-     ever move on the Y axis, so there's no "which side did this come
-     from" question left to answer).
+     rounded card inset from the screen edges).
 
-     Creates the Campaign only — collaboration type, payment, and
-     eligibility all live here now, not on a bundled first Offer (see
-     Campaign::createOffersFromTiming()'s docblock for why). Offers
-     (bookable date-slots) are added afterward from the campaign's own
-     Offers page, so Publish redirects there.
+     Shrunk from 4 steps to 3 in the Twenty-second-round rearchitecture
+     (see CLAUDE.md) — collaboration type, payment, and reach/platform
+     eligibility all moved DOWN to Offer, since different offers within
+     one campaign can now genuinely differ (e.g. a "three-course dinner
+     + IG Story" offer vs. a "wine tasting + TikTok Reel" offer under the
+     same restaurant campaign). Campaign now only asks for Basics,
+     Content Niches (the shared theme across a campaign's offers — this
+     stays campaign-level, unlike the reach/platform requirements that
+     moved to Offer), and Capacity. Offers (with their own collaboration/
+     payment/eligibility/cover image) are added afterward from the
+     campaign's own Offers page, so Publish redirects there.
      ============================================================ --}}
 
 {{-- Step 1: Campaign Basics --}}
@@ -136,7 +130,9 @@
     </div>
 </div>
 
-{{-- Step 2: Collaboration & Payment --}}
+{{-- Step 2: Content Niches — the campaign's shared theme, stays
+     campaign-level (unlike reach/platform requirements, which moved to
+     Offer). --}}
 <div id="menu-wizard-step-2" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
@@ -146,7 +142,7 @@
 
         @php $currentStep = 2; @endphp
         <span class="font-600 color-highlight d-block mb-n2">Step {{ $currentStep }} / {{ $totalWizardSteps }}</span>
-        <h1 class="pb-3">Collaboration &amp; Payment</h1>
+        <h1 class="pb-3">Content Niches</h1>
         <div class="d-flex pb-3 mb-n4">
             @for($i = 1; $i <= $totalWizardSteps; $i++)
                 <a href="#" style="width:35px; line-height:35px;"
@@ -157,128 +153,7 @@
         </div>
         <div class="divider position-absolute start-0 end-0 mt-n2" style="z-index:-1;"></div>
 
-        <div class="pt-4"></div>
-
-        <h5>Collaboration Type</h5>
-        <div class="mb-2">
-            <div class="form-check interest-check">
-                <input class="form-check-input collaboration-type-radio" type="radio" name="collaboration_type" value="advertisement" id="collab-advertisement" checked>
-                <label class="form-check-label shadow-xl rounded-xl" for="collab-advertisement">Advertisement</label>
-                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-                <ion-icon name="megaphone" class="interest-check-default"></ion-icon>
-            </div>
-            <div class="form-check interest-check">
-                <input class="form-check-input collaboration-type-radio" type="radio" name="collaboration_type" value="review" id="collab-review">
-                <label class="form-check-label shadow-xl rounded-xl" for="collab-review">Review</label>
-                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-                <ion-icon name="star" class="interest-check-default"></ion-icon>
-            </div>
-        </div>
-        <p class="font-11 color-theme opacity-60 mb-3" id="collab-type-description">
-            Brand-scripted and needs your approval before posting.
-        </p>
-
-        <div class="input-style has-borders has-icon mb-1">
-            <ion-icon name="chatbubbles"></ion-icon>
-            <textarea class="form-control" id="campaign-brief" rows="3" placeholder="Script or suggested talking points"></textarea>
-            <label for="campaign-brief" id="campaign-brief-label" class="color-highlight">Script</label>
-            <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
-            <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
-            <em>(required)</em>
-        </div>
-        <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-            <span>Minimum 30 characters</span>
-            <span id="campaign-brief-counter">0 / 500</span>
-        </div>
-
-        <h5>Payment Type</h5>
-        <div class="mb-3">
-            <div class="form-check interest-check">
-                <input class="form-check-input payment-type-radio" type="radio" name="payment_type" value="cash" id="payment-cash" checked>
-                <label class="form-check-label shadow-xl rounded-xl" for="payment-cash">Cash</label>
-                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-                <ion-icon name="wallet" class="interest-check-default"></ion-icon>
-            </div>
-            <div class="form-check interest-check">
-                <input class="form-check-input payment-type-radio" type="radio" name="payment_type" value="comped" id="payment-comped">
-                <label class="form-check-label shadow-xl rounded-xl" for="payment-comped">Experience</label>
-                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-                <ion-icon name="gift" class="interest-check-default"></ion-icon>
-            </div>
-            <div class="form-check interest-check">
-                <input class="form-check-input payment-type-radio" type="radio" name="payment_type" value="both" id="payment-both">
-                <label class="form-check-label shadow-xl rounded-xl" for="payment-both">Both</label>
-                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-                <ion-icon name="layers" class="interest-check-default"></ion-icon>
-            </div>
-        </div>
-
-        <div id="cash-amount-wrapper">
-            <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="logo-euro"></ion-icon>
-                <input type="number" inputmode="numeric" min="0" step="1" class="form-control" id="campaign-cash-amount" placeholder="Cash Amount">
-                <label for="campaign-cash-amount" class="color-highlight">Cash Amount</label>
-            </div>
-
-            <div class="input-style has-borders has-icon mb-1">
-                <ion-icon name="document-text"></ion-icon>
-                <textarea class="form-control" id="campaign-cash-description" rows="3" placeholder="Cash Payment Details"></textarea>
-                <label for="campaign-cash-description" id="campaign-cash-description-label" class="color-highlight">Cash Payment Details</label>
-                <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
-                <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
-                <em>(required)</em>
-            </div>
-            <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-                <span>Minimum 30 characters</span>
-                <span id="campaign-cash-description-counter">0 / 200</span>
-            </div>
-        </div>
-
-        <div id="comped-description-wrapper" style="display:none;">
-            <div class="input-style has-borders has-icon mb-1">
-                <ion-icon name="gift"></ion-icon>
-                <textarea class="form-control" id="campaign-comped-description" rows="3" placeholder="Comped Experience"></textarea>
-                <label for="campaign-comped-description" class="color-highlight">Comped Experience</label>
-                <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
-                <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
-                <em>(required)</em>
-            </div>
-            <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-                <span>Minimum 30 characters</span>
-                <span id="campaign-comped-description-counter">0 / 200</span>
-            </div>
-        </div>
-
-        <div class="d-flex gap-2 mt-4 mb-4">
-            <a href="#" data-menu="menu-wizard-step-1" id="step2-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
-            <a href="#" data-menu="menu-wizard-step-3" id="step2-next" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
-        </div>
-
-    </div>
-</div>
-
-{{-- Step 3: Eligibility --}}
-<div id="menu-wizard-step-3" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
-    <div class="content">
-
-        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
-            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
-        </a>
-
-        @php $currentStep = 3; @endphp
-        <span class="font-600 color-highlight d-block mb-n2">Step {{ $currentStep }} / {{ $totalWizardSteps }}</span>
-        <h1 class="pb-3">Eligibility</h1>
-        <div class="d-flex pb-3 mb-n4">
-            @for($i = 1; $i <= $totalWizardSteps; $i++)
-                <a href="#" style="width:35px; line-height:35px;"
-                   @if($i < $currentStep) data-menu="menu-wizard-step-{{ $i }}" @endif
-                   @if($i === $currentStep) id="wizard-circle-current-{{ $currentStep }}" @endif
-                   class="{{ $i === 1 ? 'me-auto' : ($i === $totalWizardSteps ? 'ms-auto' : 'm-auto') }} font-700 rounded-sm text-center {{ $i < $currentStep ? 'color-white gradient-highlight' : 'color-black bg-gray-light' }}">{{ $i }}</a>
-            @endfor
-        </div>
-        <div class="divider position-absolute start-0 end-0 mt-n2" style="z-index:-1;"></div>
-
-        <p class="pt-4">Influencers outside these criteria will still see this campaign, greyed out, unless you allow them to apply anyway.</p>
+        <p class="pt-4">What's this campaign broadly about? Each offer you add afterward will have its own collaboration type, payment, and reach/platform requirements.</p>
 
         @php
             $wizardNicheIcons = [
@@ -312,66 +187,23 @@
             @endforeach
         </div>
 
-        <h5>Minimum Reach</h5>
-        <div class="text-center mb-2">
-            <span class="font-700 font-18" id="campaign-min-followers-display">2,000</span>
-            <span class="opacity-60">followers</span>
-        </div>
-        <input type="range" class="form-range mb-4" id="campaign-min-followers-slider" min="2000" max="1000000" step="1000" value="2000">
-
-        @php
-            $platformIcons = [
-                'instagram' => 'logo-instagram',
-                'tiktok' => 'logo-tiktok',
-                'facebook' => 'logo-facebook',
-                'x' => 'logo-x',
-                'youtube' => 'logo-youtube',
-            ];
-            $platformNames = [
-                'instagram' => 'Instagram',
-                'tiktok' => 'TikTok',
-                'facebook' => 'Facebook',
-                'x' => 'X',
-                'youtube' => 'YouTube',
-            ];
-        @endphp
-
-        <h5>Platforms Required</h5>
-        <div class="mb-0">
-            @foreach($platformIcons as $platform => $icon)
-                <div class="form-check interest-check">
-                    <input class="form-check-input wizard-platform-check" type="checkbox" value="{{ $platform }}" id="wizard-platform-{{ $platform }}">
-                    <label class="form-check-label shadow-xl rounded-xl" for="wizard-platform-{{ $platform }}">{{ $platformNames[$platform] }}</label>
-                    <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-                    <ion-icon name="{{ $icon }}" class="interest-check-default"></ion-icon>
-                </div>
-            @endforeach
-        </div>
-
-        <div class="form-check icon-check mb-3 mt-3">
-            <input class="form-check-input" type="checkbox" id="campaign-allow-ineligible">
-            <label class="form-check-label" for="campaign-allow-ineligible">Allow ineligible influencers to apply anyway</label>
-            <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
-            <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
-        </div>
-
         <div class="d-flex gap-2 mt-4 mb-4">
-            <a href="#" data-menu="menu-wizard-step-2" id="step3-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
-            <a href="#" data-menu="menu-wizard-step-4" id="wizard-to-review" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
+            <a href="#" data-menu="menu-wizard-step-1" id="step2-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
+            <a href="#" data-menu="menu-wizard-step-3" id="wizard-to-review" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
         </div>
 
     </div>
 </div>
 
-{{-- Step 4: Capacity & Review --}}
-<div id="menu-wizard-step-4" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+{{-- Step 3: Capacity & Review --}}
+<div id="menu-wizard-step-3" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
-        @php $currentStep = 4; @endphp
+        @php $currentStep = 3; @endphp
         <span class="font-600 color-highlight d-block mb-n2">Step {{ $currentStep }} / {{ $totalWizardSteps }}</span>
         <h1 class="pb-3">Capacity &amp; Review</h1>
         <div class="d-flex pb-3 mb-n4">
@@ -421,7 +253,7 @@
         <div id="wizard-review-summary" class="font-13 color-theme opacity-70 mb-4"></div>
 
         <div class="d-flex gap-2 mt-4 mb-4">
-            <a href="#" data-menu="menu-wizard-step-3" id="step4-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
+            <a href="#" data-menu="menu-wizard-step-2" id="step3-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
             <button type="button" id="wizard-publish-btn" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Publish Campaign</button>
         </div>
 
@@ -430,11 +262,11 @@
 
 {{-- Crop Cover Image — opens automatically once a photo is picked in
      step 1 (see the "Cover image: upload + crop" script block below).
-     Same wizard-menu-step GPU-layer blur-fix treatment as the four
-     numbered steps — it's the same .menu + backdrop-filter + transform
-     combo, so the same Safari compositing risk applies here too. Not
-     part of the numbered step progression itself, so no Step X / N
-     kicker or numbered-circle row. --}}
+     Same wizard-menu-step GPU-layer blur-fix treatment as the numbered
+     steps — it's the same .menu + backdrop-filter + transform combo, so
+     the same Safari compositing risk applies here too. Not part of the
+     numbered step progression itself, so no Step X / N kicker or
+     numbered-circle row. --}}
 <div id="menu-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
@@ -816,303 +648,6 @@ document.addEventListener('DOMContentLoaded', function () {
             });
     });
 
-    // ---- Collaboration type toggles the brief field's label ----
-    const collabRadios = Array.from(document.querySelectorAll('.collaboration-type-radio'));
-    const briefLabel = document.getElementById('campaign-brief-label');
-
-    function updateBriefLabel() {
-        const checked = collabRadios.find(function (r) { return r.checked; });
-        briefLabel.textContent = checked && checked.value === 'review' ? 'Suggested Talking Points' : 'Script';
-    }
-
-    collabRadios.forEach(function (r) { r.addEventListener('change', updateBriefLabel); });
-    updateBriefLabel();
-
-    // ---- Collaboration type description, below the pills, swaps per selection ----
-    const collabDescription = document.getElementById('collab-type-description');
-    const COLLAB_DESCRIPTIONS = {
-        advertisement: 'Brand-scripted and needs your approval before posting.',
-        review: 'Gives the influencer creative control, though you may suggest talking points.',
-    };
-
-    function updateCollabDescription() {
-        const checked = collabRadios.find(function (r) { return r.checked; });
-        const value = checked ? checked.value : 'advertisement';
-        collabDescription.textContent = COLLAB_DESCRIPTIONS[value] || '';
-    }
-
-    collabRadios.forEach(function (r) { r.addEventListener('change', updateCollabDescription); });
-    updateCollabDescription();
-
-    // ---- Payment type shows/hides cash amount & comped description ----
-    const paymentRadios = Array.from(document.querySelectorAll('.payment-type-radio'));
-    const cashWrapper = document.getElementById('cash-amount-wrapper');
-    const compedWrapper = document.getElementById('comped-description-wrapper');
-
-    function updatePaymentFields() {
-        const checked = paymentRadios.find(function (r) { return r.checked; });
-        const value = checked ? checked.value : 'cash';
-        cashWrapper.style.display = (value === 'cash' || value === 'both') ? '' : 'none';
-        // Comped Experience's own field is only shown for strictly "comped"
-        // — for "both", the cash description field below (see
-        // updateCashDescriptionLabel()) doubles as one combined
-        // description covering both, rather than showing two separate
-        // 30-200 character fields for what's really one payment setup.
-        compedWrapper.style.display = (value === 'comped') ? '' : 'none';
-        updateCashDescriptionLabel(value);
-        refreshStep2Gate();
-    }
-
-    // The cash description field's own text reframes depending on
-    // whether it's cash-only or standing in as the single combined
-    // description for "both" — same idea as updateBriefLabel() relabeling
-    // Script/Suggested Talking Points based on Collaboration Type.
-    function updateCashDescriptionLabel(paymentValue) {
-        const isCombined = paymentValue === 'both';
-        const text = isCombined ? 'Payment Details' : 'Cash Payment Details';
-        cashDescField.placeholder = text;
-        cashDescLabel.textContent = text;
-    }
-
-    // type="number" already keeps the *value* numeric, but doesn't
-    // reliably stop a user from typing "e"/"+"/"-" on every browser (the
-    // exponent notation is technically a valid number input) — strips
-    // anything that isn't a digit as a belt-and-suspenders measure, same
-    // spirit as the phone field's own live "+" enforcement elsewhere in
-    // this app. Whole numbers only per step="1" above, so no decimal
-    // point is preserved either.
-    const cashAmountField = document.getElementById('campaign-cash-amount');
-    cashAmountField.addEventListener('input', function () {
-        const digitsOnly = cashAmountField.value.replace(/[^0-9]/g, '');
-        if (digitsOnly !== cashAmountField.value) {
-            cashAmountField.value = digitsOnly;
-        }
-    });
-
-    paymentRadios.forEach(function (r) { r.addEventListener('change', updatePaymentFields); });
-
-    // ---- Script: custom length-range validation (always required,
-    // regardless of Collaboration Type — same field either way, just a
-    // different label/placeholder framing) ----
-    const briefField = document.getElementById('campaign-brief');
-    const briefValidIcon = briefField.parentElement.querySelector('.valid');
-    const briefInvalidIcon = briefField.parentElement.querySelector('.invalid');
-    const briefRequiredTag = briefField.parentElement.querySelector('em');
-    const briefCounter = document.getElementById('campaign-brief-counter');
-    const BRIEF_MIN = 30;
-    const BRIEF_MAX = 500;
-
-    function briefLength() {
-        return briefField.value.length;
-    }
-
-    function briefInRange() {
-        const length = briefLength();
-        return length >= BRIEF_MIN && length <= BRIEF_MAX;
-    }
-
-    function updateBriefIcons() {
-        const length = briefLength();
-
-        briefCounter.textContent = length + ' / ' + BRIEF_MAX;
-        briefCounter.classList.remove('color-red-dark', 'color-green-dark');
-
-        if (length === 0) {
-            briefValidIcon.classList.add('disabled');
-            briefInvalidIcon.classList.add('disabled');
-            briefRequiredTag.classList.remove('disabled');
-            return;
-        }
-
-        const inRange = briefInRange();
-        briefValidIcon.classList.toggle('disabled', !inRange);
-        briefInvalidIcon.classList.toggle('disabled', inRange);
-        briefRequiredTag.classList.add('disabled');
-        briefCounter.classList.add(inRange ? 'color-green-dark' : 'color-red-dark');
-    }
-
-    briefField.addEventListener('input', updateBriefIcons);
-    updateBriefIcons();
-
-    // ---- Comped Experience: custom length-range validation, only
-    // required (and only checked) when the field is actually visible —
-    // same condition updatePaymentFields() already shows/hides it on ----
-    const compedField = document.getElementById('campaign-comped-description');
-    const compedValidIcon = compedField.parentElement.querySelector('.valid');
-    const compedInvalidIcon = compedField.parentElement.querySelector('.invalid');
-    const compedRequiredTag = compedField.parentElement.querySelector('em');
-    const compedCounter = document.getElementById('campaign-comped-description-counter');
-    const COMPED_MIN = 30;
-    const COMPED_MAX = 200;
-
-    function compedLength() {
-        return compedField.value.length;
-    }
-
-    function compedInRange() {
-        const length = compedLength();
-        return length >= COMPED_MIN && length <= COMPED_MAX;
-    }
-
-    function updateCompedIcons() {
-        const length = compedLength();
-
-        compedCounter.textContent = length + ' / ' + COMPED_MAX;
-        compedCounter.classList.remove('color-red-dark', 'color-green-dark');
-
-        if (length === 0) {
-            compedValidIcon.classList.add('disabled');
-            compedInvalidIcon.classList.add('disabled');
-            compedRequiredTag.classList.remove('disabled');
-            return;
-        }
-
-        const inRange = compedInRange();
-        compedValidIcon.classList.toggle('disabled', !inRange);
-        compedInvalidIcon.classList.toggle('disabled', inRange);
-        compedRequiredTag.classList.add('disabled');
-        compedCounter.classList.add(inRange ? 'color-green-dark' : 'color-red-dark');
-    }
-
-    compedField.addEventListener('input', updateCompedIcons);
-    updateCompedIcons();
-
-    // ---- Cash Payment Details: custom length-range validation, only
-    // required (and only checked) when the field is actually visible —
-    // shares cashWrapper's own show/hide with Cash Amount, both fields
-    // now live inside the same #cash-amount-wrapper div (see markup) ----
-    const cashDescField = document.getElementById('campaign-cash-description');
-    const cashDescLabel = document.getElementById('campaign-cash-description-label');
-    const cashDescValidIcon = cashDescField.parentElement.querySelector('.valid');
-    const cashDescInvalidIcon = cashDescField.parentElement.querySelector('.invalid');
-    const cashDescRequiredTag = cashDescField.parentElement.querySelector('em');
-    const cashDescCounter = document.getElementById('campaign-cash-description-counter');
-    const CASH_DESC_MIN = 30;
-    const CASH_DESC_MAX = 200;
-
-    function cashDescLength() {
-        return cashDescField.value.length;
-    }
-
-    function cashDescInRange() {
-        const length = cashDescLength();
-        return length >= CASH_DESC_MIN && length <= CASH_DESC_MAX;
-    }
-
-    function updateCashDescIcons() {
-        const length = cashDescLength();
-
-        cashDescCounter.textContent = length + ' / ' + CASH_DESC_MAX;
-        cashDescCounter.classList.remove('color-red-dark', 'color-green-dark');
-
-        if (length === 0) {
-            cashDescValidIcon.classList.add('disabled');
-            cashDescInvalidIcon.classList.add('disabled');
-            cashDescRequiredTag.classList.remove('disabled');
-            return;
-        }
-
-        const inRange = cashDescInRange();
-        cashDescValidIcon.classList.toggle('disabled', !inRange);
-        cashDescInvalidIcon.classList.toggle('disabled', inRange);
-        cashDescRequiredTag.classList.add('disabled');
-        cashDescCounter.classList.add(inRange ? 'color-green-dark' : 'color-red-dark');
-    }
-
-    cashDescField.addEventListener('input', updateCashDescIcons);
-    updateCashDescIcons();
-
-    // Deferred until here (was originally called right after being
-    // defined, up near paymentRadios) — it calls refreshStep2Gate(),
-    // which now runs step2Filled(), which needs briefField/compedField/
-    // cashDescField to already exist. Calling it any earlier throws a
-    // "Cannot access 'briefField' before initialization" TDZ error,
-    // since those are `const` declarations that hadn't executed yet at
-    // that point in the script — which aborted everything registered
-    // after it (character counters, field validation, all of it), same
-    // failure shape as the earlier .menu-hider incident just with a
-    // different root cause.
-    updatePaymentFields();
-
-    // ---- Minimum followers slider ----
-    const followersSlider = document.getElementById('campaign-min-followers-slider');
-    const followersDisplay = document.getElementById('campaign-min-followers-display');
-
-    function updateFollowersFill() {
-        const min = Number(followersSlider.min);
-        const max = Number(followersSlider.max);
-        const percent = max > min ? ((Number(followersSlider.value) - min) / (max - min)) * 100 : 0;
-        followersSlider.style.setProperty('--range-fill', percent + '%');
-    }
-
-    followersSlider.addEventListener('input', function () {
-        followersDisplay.textContent = Number(this.value).toLocaleString();
-        updateFollowersFill();
-    });
-
-    followersDisplay.textContent = Number(followersSlider.value).toLocaleString();
-    updateFollowersFill();
-
-    // ---- Capacity mode shows/hides the shared-pool slots stepper ----
-    const capacityRadios = Array.from(document.querySelectorAll('.capacity-mode-radio'));
-    const campaignSlotsWrapper = document.getElementById('campaign-slots-wrapper');
-    const offerSlotsNote = document.getElementById('offer-slots-note');
-
-    function updateCapacityFields() {
-        const checked = capacityRadios.find(function (r) { return r.checked; });
-        const value = checked ? checked.value : 'campaign';
-        campaignSlotsWrapper.style.display = value === 'campaign' ? '' : 'none';
-        offerSlotsNote.style.display = value === 'offer' ? '' : 'none';
-    }
-
-    capacityRadios.forEach(function (r) { r.addEventListener('change', updateCapacityFields); });
-    updateCapacityFields();
-
-    // ---- Stepper ----
-    function setupStepper(inputId, min, max) {
-        const input = document.getElementById(inputId);
-        const stepper = input.closest('.stepper');
-
-        function clamp() {
-            let value = parseInt(input.value, 10);
-            if (isNaN(value)) { value = min; }
-            input.value = Math.max(min, Math.min(max, value));
-        }
-
-        stepper.querySelectorAll('.stepper-add, .stepper-sub').forEach(function (btn) {
-            btn.addEventListener('click', clamp);
-        });
-
-        input.addEventListener('change', clamp);
-    }
-
-    setupStepper('campaign-total-slots', 1, 999);
-
-    // ---- Auto-growing textareas ----
-    // Campaign Description / Script / Comped Experience all start at the
-    // same height as a single-line input (.input-style.has-borders
-    // input/textarea{height:53px} in bootstrap.css — set explicitly
-    // here rather than trusting the browser's own rows="1" computation,
-    // which can land a few px off due to border/padding rounding) and
-    // grow only once wrapped content actually needs more room, rather
-    // than reserving multiple lines of empty space upfront.
-    function autoGrowTextarea(textarea) {
-        const minHeight = 53;
-
-        function resize() {
-            textarea.style.height = minHeight + 'px';
-
-            if (textarea.scrollHeight > minHeight) {
-                textarea.style.height = textarea.scrollHeight + 'px';
-            }
-        }
-
-        textarea.addEventListener('input', resize);
-        resize();
-    }
-
-    document.querySelectorAll('.auto-grow-textarea').forEach(autoGrowTextarea);
-
     // ---- Field reader ----
     function fieldValue(id) {
         const el = document.getElementById(id);
@@ -1228,20 +763,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function step2Filled() {
-        const checked = paymentRadios.find(function (r) { return r.checked; });
-        const value = checked ? checked.value : 'cash';
-        const cashOk = (value !== 'cash' && value !== 'both') || (!!fieldValue('campaign-cash-amount').trim() && cashDescInRange());
-        // Comped Experience's own field only applies to strictly "comped"
-        // now — "both" covers its description via the cash field instead
-        // (see updateCashDescriptionLabel()), already accounted for by
-        // cashOk above.
-        const compedOk = (value !== 'comped') || compedInRange();
-        return briefInRange() && cashOk && compedOk;
-    }
-
-    function step3Filled() {
-        return document.querySelectorAll('.wizard-niche-check:checked').length > 0
-            && document.querySelectorAll('.wizard-platform-check:checked').length > 0;
+        return document.querySelectorAll('.wizard-niche-check:checked').length > 0;
     }
 
     // ---- Per-step required-field validation (click-time fallback + toast) ----
@@ -1280,59 +802,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function validateStep2() {
-        const checked = paymentRadios.find(function (r) { return r.checked; });
-        const value = checked ? checked.value : 'cash';
-
-        if (briefLength() < BRIEF_MIN) {
-            AppToast.warning('Script must be at least ' + BRIEF_MIN + ' characters.');
-            return false;
-        }
-
-        if (briefLength() > BRIEF_MAX) {
-            AppToast.warning('Script must be at most ' + BRIEF_MAX + ' characters.');
-            return false;
-        }
-
-        if (value === 'cash' || value === 'both') {
-            if (!fieldValue('campaign-cash-amount').trim()) {
-                AppToast.warning('Please enter a cash amount.');
-                return false;
-            }
-
-            if (cashDescLength() < CASH_DESC_MIN) {
-                AppToast.warning('Cash payment details must be at least ' + CASH_DESC_MIN + ' characters.');
-                return false;
-            }
-
-            if (cashDescLength() > CASH_DESC_MAX) {
-                AppToast.warning('Cash payment details must be at most ' + CASH_DESC_MAX + ' characters.');
-                return false;
-            }
-        }
-
-        if (value === 'comped') {
-            if (compedLength() < COMPED_MIN) {
-                AppToast.warning('Comped experience must be at least ' + COMPED_MIN + ' characters.');
-                return false;
-            }
-
-            if (compedLength() > COMPED_MAX) {
-                AppToast.warning('Comped experience must be at most ' + COMPED_MAX + ' characters.');
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    function validateStep3() {
         if (document.querySelectorAll('.wizard-niche-check:checked').length === 0) {
             AppToast.warning('Please select at least one content niche.');
-            return false;
-        }
-
-        if (document.querySelectorAll('.wizard-platform-check:checked').length === 0) {
-            AppToast.warning('Please select at least one required platform.');
             return false;
         }
 
@@ -1376,14 +847,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function refreshStep2Gate() {
         const filled = step2Filled();
-        setTriggerEnabled('step2-next', filled);
-        setCurrentCircleComplete('wizard-circle-current-2', filled);
-    }
-
-    function refreshStep3Gate() {
-        const filled = step3Filled();
         setTriggerEnabled('wizard-to-review', filled);
-        setCurrentCircleComplete('wizard-circle-current-3', filled);
+        setCurrentCircleComplete('wizard-circle-current-2', filled);
     }
 
     // The circle itself doesn't carry data-menu in markup (vendor's own
@@ -1404,22 +869,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     wireCurrentCircle('wizard-circle-current-1', 'menu-wizard-step-1', step1Filled);
     wireCurrentCircle('wizard-circle-current-2', 'menu-wizard-step-2', step2Filled);
-    wireCurrentCircle('wizard-circle-current-3', 'menu-wizard-step-3', step3Filled);
 
     nameField.addEventListener('input', refreshStep1Gate);
     descriptionField.addEventListener('input', refreshStep1Gate);
-    briefField.addEventListener('input', refreshStep2Gate);
-    cashAmountField.addEventListener('input', refreshStep2Gate);
-    cashDescField.addEventListener('input', refreshStep2Gate);
-    compedField.addEventListener('input', refreshStep2Gate);
 
-    document.querySelectorAll('.wizard-niche-check, .wizard-platform-check').forEach(function (c) {
-        c.addEventListener('change', refreshStep3Gate);
+    document.querySelectorAll('.wizard-niche-check').forEach(function (c) {
+        c.addEventListener('change', refreshStep2Gate);
     });
 
     refreshStep1Gate();
     refreshStep2Gate();
-    refreshStep3Gate();
 
     // Re-check every gate on ANY navigation into a wizard step — not just
     // when a tracked field's own input/change fires. The Next-button
@@ -1427,13 +886,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // landing on a step some other way (Back, the step-circle links,
     // the cover-image upload's auto-advance) never re-ran them, so a
     // stale .btn-disabled state from before you left could persist.
-    // Cheap enough to just re-run all three unconditionally rather than
+    // Cheap enough to just re-run both gates unconditionally rather than
     // work out which one specifically needs it for a given trigger.
     document.querySelectorAll('[data-menu^="menu-wizard-step-"]').forEach(function (trigger) {
         trigger.addEventListener('click', function () {
             refreshStep1Gate();
             refreshStep2Gate();
-            refreshStep3Gate();
         });
     });
 
@@ -1464,20 +922,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     forwardTrigger('step1-next', validateStep1);
-    forwardTrigger('step2-next', validateStep2);
-    forwardTrigger('wizard-to-review', validateStep3);
+    forwardTrigger('wizard-to-review', validateStep2);
 
-    // ---- Review summary, populated right before step 4 opens ----
+    // ---- Review summary, populated right before step 3 opens ----
     document.getElementById('wizard-to-review').addEventListener('click', function () {
 
-        const collab = collabRadios.find(function (r) { return r.checked; });
-        const payment = paymentRadios.find(function (r) { return r.checked; });
-
         const nicheNames = Array.from(document.querySelectorAll('.wizard-niche-check'))
-            .filter(function (c) { return c.checked; })
-            .map(function (c) { return c.closest('.form-check').querySelector('label').textContent.trim(); });
-
-        const platformNames = Array.from(document.querySelectorAll('.wizard-platform-check'))
             .filter(function (c) { return c.checked; })
             .map(function (c) { return c.closest('.form-check').querySelector('label').textContent.trim(); });
 
@@ -1485,13 +935,44 @@ document.addEventListener('DOMContentLoaded', function () {
 
         summary.innerHTML = `
             <p class="mb-1"><strong>${fieldValue('campaign-name') || '—'}</strong></p>
-            <p class="mb-1">Type: ${collab ? collab.value : '—'}</p>
-            <p class="mb-1">Payment: ${payment ? payment.value : '—'}</p>
-            <p class="mb-1">Min. followers: ${Number(followersSlider.value).toLocaleString()}</p>
-            <p class="mb-1">Niches: ${nicheNames.length ? nicheNames.join(', ') : '—'}</p>
-            <p class="mb-0">Platforms: ${platformNames.length ? platformNames.join(', ') : '—'}</p>
+            <p class="mb-0">Niches: ${nicheNames.length ? nicheNames.join(', ') : '—'}</p>
         `;
     });
+
+    // ---- Capacity mode shows/hides the shared-pool slots stepper ----
+    const capacityRadios = Array.from(document.querySelectorAll('.capacity-mode-radio'));
+    const campaignSlotsWrapper = document.getElementById('campaign-slots-wrapper');
+    const offerSlotsNote = document.getElementById('offer-slots-note');
+
+    function updateCapacityFields() {
+        const checked = capacityRadios.find(function (r) { return r.checked; });
+        const value = checked ? checked.value : 'campaign';
+        campaignSlotsWrapper.style.display = value === 'campaign' ? '' : 'none';
+        offerSlotsNote.style.display = value === 'offer' ? '' : 'none';
+    }
+
+    capacityRadios.forEach(function (r) { r.addEventListener('change', updateCapacityFields); });
+    updateCapacityFields();
+
+    // ---- Stepper ----
+    function setupStepper(inputId, min, max) {
+        const input = document.getElementById(inputId);
+        const stepper = input.closest('.stepper');
+
+        function clamp() {
+            let value = parseInt(input.value, 10);
+            if (isNaN(value)) { value = min; }
+            input.value = Math.max(min, Math.min(max, value));
+        }
+
+        stepper.querySelectorAll('.stepper-add, .stepper-sub').forEach(function (btn) {
+            btn.addEventListener('click', clamp);
+        });
+
+        input.addEventListener('change', clamp);
+    }
+
+    setupStepper('campaign-total-slots', 1, 999);
 
     // ---- Publish ----
     const publishButton = document.getElementById('wizard-publish-btn');
@@ -1502,16 +983,10 @@ document.addEventListener('DOMContentLoaded', function () {
             .filter(function (c) { return c.checked; })
             .map(function (c) { return parseInt(c.value, 10); });
 
-        const platforms = Array.from(document.querySelectorAll('.wizard-platform-check'))
-            .filter(function (c) { return c.checked; })
-            .map(function (c) { return c.value; });
-
-        if (!validateStep1() || !validateStep3()) {
+        if (!validateStep1() || !validateStep2()) {
             return;
         }
 
-        const collab = collabRadios.find(function (r) { return r.checked; });
-        const payment = paymentRadios.find(function (r) { return r.checked; });
         const capacity = capacityRadios.find(function (r) { return r.checked; });
 
         const payload = {
@@ -1519,18 +994,9 @@ document.addEventListener('DOMContentLoaded', function () {
             description: fieldValue('campaign-description') || null,
             feature_image: fieldValue('campaign-feature-image') || null,
             is_featured: document.getElementById('campaign-featured').checked,
-            collaboration_type: collab ? collab.value : 'advertisement',
-            brand_brief: fieldValue('campaign-brief') || null,
-            payment_type: payment ? payment.value : 'cash',
-            cash_amount: fieldValue('campaign-cash-amount') ? parseInt(fieldValue('campaign-cash-amount'), 10) : null,
-            cash_description: fieldValue('campaign-cash-description') || null,
-            comped_description: fieldValue('campaign-comped-description') || null,
             capacity_mode: capacity ? capacity.value : 'campaign',
             total_slots: fieldValue('campaign-total-slots') ? parseInt(fieldValue('campaign-total-slots'), 10) : null,
-            min_followers: parseInt(followersSlider.value, 10),
-            allow_ineligible_to_apply: document.getElementById('campaign-allow-ineligible').checked,
             niches: nicheIds,
-            platforms: platforms,
         };
 
         publishButton.disabled = true;
