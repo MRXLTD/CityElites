@@ -591,6 +591,130 @@ working pixel-perfect, even though the underlying logic is tested.
   exception — it's registered exactly once per session (inside
   `app-theme.js`'s one-time-setup guard), not per-page, so it's correct
   for it to keep running across every navigation.
+- **Visit scheduling + QR/PIN on-site completion + mutual rating** — the
+  QR-scan completion step from the original spec, finally built. New
+  `App\Models\Visit`, 1:1 with `Application` (`visits` table,
+  `application_id` unique FK cascade). Lifecycle: `proposed` (a date is
+  pending a response — either side can propose, via `VisitController::
+  propose()`, `Visit::updateOrCreate()` under the hood so a fresh proposal
+  from either party always supersedes whatever was pending) ->
+  `scheduled` (the OTHER party accepted via `VisitController::accept()` —
+  proposing your own date and then "accepting" it yourself is blocked) ->
+  `completed` (the brand matched the influencer's QR/PIN on-site) —
+  or `cancelled` at any point before `completed`
+  (`VisitController::cancel()`, either party — a real withdrawal, not
+  just "pick a different date": it ALSO rejects the underlying
+  Application, so `propose()` can't be called again afterward). **No
+  negotiation step at all** when the Offer already pins one exact date
+  (not a range) — `Visit::autoScheduleIfSpecificDate()`, called right
+  after acceptance from both `BrandApplicationController::updateStatus()`
+  and `ApplicationController::updateStatus()`, auto-creates the Visit
+  straight into `scheduled` using the offer's own date, since there's
+  nothing to negotiate (the influencer already agreed to that exact day
+  by applying to/accepting that specific-dated offer). A real date RANGE
+  still needs the normal propose/accept flow.
+  **"Completed" is now a real stored fact, not a guess** —
+  `Application::scopeCompleted()`/`isCompleted()` now check
+  `visit.completed_at` instead of the old "accepted + offer's
+  visit_window_end has passed" date inference; every existing consumer
+  (`InfluencerProfile::completedApplicationsCount()`,
+  `BrandProfile::completedCollaborationsCount()`, both `displayStatus()`
+  copies) inherited the fix for free since they all already routed
+  through that one shared scope. `applications.recommended`/
+  `recommended_at` were dropped entirely — recommend is now bidirectional
+  and Visit-gated (below), not brand-only.
+  **QR/PIN**: `VisitController::generateCode()` (influencer only, only
+  once `Visit::isVisitDateReached()` — date-string comparison, so the
+  scheduled day itself counts from midnight on, same reasoning as
+  `Application::isCompleted()`'s own comparison) generates a random
+  `qr_token` + 4-digit `pin_code`, both sharing one `code_expires_at`
+  (10 minutes, regenerated wholesale on every call). QR is generated AND
+  scanned entirely client-side, no server round-trip for either — two
+  vendored JS libraries (`public/gfx/scripts/qrcode/qrcode.js`,
+  kazuhikoarase/qrcode-generator; `public/gfx/scripts/jsqr/jsQR.js`,
+  cozmo/jsQR), same "fetch once via curl, commit, no CDN at runtime"
+  convention as Ionicons/Tabler — **loaded once from `layouts/app.blade.
+  php`'s own `<head>`, not from `visit-complete-sheet.blade.php` itself**
+  (a real bug this round: originally loaded via a body `<script src>`
+  inside that component, which is `@include`d on three different pages —
+  Turbo recreates and reloads a body `<script src>` on every navigation
+  to any page containing it, and a freshly-(re)inserted external script
+  loads asynchronously, so the component's own setup script could run
+  its `typeof qrcode === 'undefined'` guard before that reload had
+  actually finished, silently leaving `window.openVisitCompleteSheet`
+  undefined for the rest of that page visit — reported live as the sheet
+  "not working"/"off screen" specifically on Offers/Applications/chat-
+  thread, the only three pages that include it. Moved to `<head>`,
+  matching every other vendor script in this app, so Turbo's head-
+  deduplication loads it exactly once per session and the race can't
+  happen). `VisitController::complete()` (brand
+  only) accepts either `token` or `pin` in the body, `hash_equals()`
+  against the visit's current values, rejects if `code_expires_at` has
+  passed.
+  **Mutual rating**: `visits.brand_rated_influencer`/
+  `influencer_rated_brand` (+ their own `_at` timestamps) — simple yes/no
+  ("Do you recommend working with this influencer/brand?"), only
+  reachable once `status === 'completed'`, one submission per side ever.
+  **Blind until both have rated** — explicit anti-retaliation decision:
+  neither side's rating is shown to the other, or counted toward either
+  collaboration score, until BOTH `_at` timestamps are set
+  (`Visit::isMutuallyRated()`, the single shared gate used by both
+  `VisitController::show()`'s reveal logic and
+  `InfluencerProfile`/`BrandProfile::collaborationScorePercent()`'s
+  scoring query — a rating that never gets reciprocated never counts for
+  either party). `BrandProfile::collaborationScorePercent()` is new,
+  mirrors the influencer's existing method exactly, roles reversed.
+  **Chat integration** — four new `event_type` values (`visit_proposed`,
+  `visit_scheduled`, `visit_cancelled`, `visit_completed`) through the
+  existing `Conversation::logEvent()` (now takes an optional trailing
+  `$visitId`, stored on a new `messages.visit_id` nullable FK — a
+  conversation can span more than one collaboration over time, so an
+  event card needs to know exactly which Visit it's about). **These are
+  the first tappable/interactive messages in this app's chat** — every
+  other event type stays a static divider; these four render with a
+  chevron and a click handler (`Message::isClickableEventCard()`) that
+  opens the same sheet the Applications-page cards open, via a shared
+  `window.openVisitSheetForId()` router (defined once, in
+  `visit-schedule-sheet.blade.php`, fetches `GET /visits/{id}` and
+  dispatches to whichever of the three sheets below applies). Deliberately
+  scoped narrowly (tap opens a sheet, nothing renders inline in the
+  message stream itself) rather than building real interactive bubbles.
+  **Three new shared sheets** (same "single sheet, populated via fetch,
+  opened from multiple places" convention as every other detail sheet):
+  `visit-schedule-sheet.blade.php` (propose/counter-propose/accept/cancel,
+  role-conditional), `visit-complete-sheet.blade.php` (QR+PIN display for
+  the influencer / camera scan+PIN-entry for the brand),
+  `visit-rate-sheet.blade.php` (the rating prompt + blind/revealed
+  result). `application-detail-sheet.blade.php`/`offer-detail-sheet.
+  blade.php` each gained a visit-status-aware block replacing their old
+  always-shown Accept/Decline (now hidden once `status !== 'pending'`) —
+  the brand's own former Recommend block is gone, superseded by the new
+  Rate sheet.
+  **Influencer's `/offers` page** gained an "Upcoming Visits" block, first
+  thing below the Status/Sort controls, independent of whatever filter is
+  selected — every `status === 'scheduled'` visit, soonest first, with a
+  "Complete Offer" affordance once its date is reached. No equivalent
+  block was added to the brand's `/applications` page (not requested) —
+  the brand reaches Complete through the existing accepted-application
+  row/sheet instead.
+  **Demo data**: `php artisan demo:seed-visits` (one-off, not a
+  re-runnable seeder, same convention as the admin-bootstrap command) —
+  assigns every accepted `Application` with no `Visit` yet a randomized
+  realistic state (none/proposed/scheduled/completed, varied one-sided/
+  mutual/no-rating combinations on completed ones), run once by hand for
+  UI variety on demo data.
+  **Admin**: `Admin\ApplicationController::updateVisit()` — a straight
+  override, never routed through the real QR/PIN matching — admin can set
+  `status` to any value directly, force any date, and set/clear either
+  side's rating regardless of the mutual-reveal gate.
+  Code-verified via a full Tinker-driven lifecycle pass in a rolled-back
+  transaction (propose/counter-propose/accept, wrong-code rejection,
+  correct-code completion, one-sided-then-mutual rating revealing/scoring
+  correctly, cancel rejecting the application, admin override, the
+  specific-date auto-schedule path vs. a real range still requiring
+  propose/accept) — not yet given a live browser pass, and the camera/QR
+  scanning specifically can only ever be verified on a real device, never
+  from code review alone.
 - **Public profile pages** — bare `/{username}` (see "Username system"
   above), viewable by anyone including guests. Both hero cards use the
   account's own uploaded profile picture as the background once one
@@ -635,6 +759,35 @@ working pixel-perfect, even though the underlying logic is tested.
 
 - **Ionicons sizing** — see the dedicated numbered list under "Hard UI/UX
   conventions" above.
+- **A `.menu.menu-box-bottom.menu-box-detached` sheet needs to be at least
+  ~200px tall to actually hide itself when inactive.** The "off-screen
+  until opened" trick is a pure CSS transform: vendor's base
+  `.menu-box-bottom` sets `transform: translate3d(0, 110%, 0)` — 110% of
+  the ELEMENT'S OWN height, pushing an already bottom-anchored box down by
+  that much. `.menu-box-detached` (every sheet in this app carries both
+  classes) overrides that base rule's `bottom: 0` to `bottom: 20px` — a
+  20px inset — without adjusting the 110% to compensate. Work the geometry
+  through and the inactive sheet's top edge only actually clears the
+  viewport once `0.10 * height >= 20px`, i.e. height >= 200px; anything
+  shorter visibly peeks into view — even fully "inactive" — by up to
+  `20px - 0.10 * height`. Every sheet in this app happened to be
+  content-rich enough to clear that by accident until the visit-scheduling
+  round's `visit-rate-sheet.blade.php`/`visit-schedule-sheet.blade.php`/
+  `visit-complete-sheet.blade.php` — genuinely short in their DEFAULT,
+  server-rendered, not-yet-populated state (just a close icon + one
+  context line + one title line, every real content block starting
+  `display:none` until a fetch resolves) — exposed it: reported live as a
+  previous sheet's top edge visibly overlapping/blocking whichever sheet
+  was actually meant to be open, on every page load, not just after some
+  interaction (the short/inactive state IS the sheet's initial server-
+  rendered state, sitting there from first paint until actually opened).
+  Fixed with `min-height: 220px` (200px minimum + a small margin) on the
+  shared `.wizard-menu-step` class every sheet in this app already
+  carries (`app-theme.css`, right next to that class's existing
+  `max-height` rule) — any NEW short sheet added later is automatically
+  protected by the same rule; don't remove it, and don't assume a sheet
+  is "hidden" just because it isn't `.menu-active` without checking its
+  actual rendered height against this math first.
 - **Turbo Drive**:
   - `.menu-hider` (vendor's sheet backdrop) is created as a SIBLING of
     `<body>` by `custom.js` (`insertAdjacentElement('beforebegin', ...)`),
@@ -670,6 +823,73 @@ working pixel-perfect, even though the underlying logic is tested.
     rather than combining with it. Use `opacity: .999 !important` instead
     for the "force a GPU compositing layer" trick on such elements (needs
     `!important` since vendor sets `opacity: 1 !important` on `.menu`).
+  - **Never explicitly close one `.menu` sheet and immediately open a
+    different one in the same tick** (e.g. `document.querySelector(
+    '#menu-x .close-menu').click()` followed straight by a different
+    sheet's own open call). Every working multi-sheet transition in this
+    app either navigates away entirely via `Turbo.visit(...)` (tearing
+    the whole page down, always safe) or just calls the NEXT sheet's own
+    open function directly with no explicit close first — every sheet's
+    open function already deactivates whatever else is currently
+    `.menu-active` as part of activating itself, so an explicit close
+    first is redundant, and racing it against vendor's own close-
+    transition handling produced a real, reported bug (the newly-opened
+    sheet rendering mispositioned/"off screen"). Fixed across the visit-
+    scheduling sheets by removing the explicit close call in every
+    close-then-open-a-different-sheet call site.
+  - **A `.menu` sheet left `.menu-active` at the exact moment Turbo
+    snapshots the page (`turbo:before-cache`, fired right before
+    navigating away) gets that open state baked into the cached
+    snapshot** — Turbo flashes a cached snapshot instantly on revisiting
+    a page, before the fresh fetch finishes, so a sheet left open on a
+    previous visit can reappear (and render wrong, since it's a stale
+    snapshot's leftover state, not a fresh one) on a LATER visit to that
+    same page. `app-turbo.js` now has a global `turbo:before-cache`
+    listener that strips `.menu-active` from every `.menu` and
+    `.menu-hider` before every navigation, specifically so a cached page
+    can never represent anything other than "nothing open" — don't
+    remove it.
+  - **A vendor `<script src>` belongs in `layouts/app.blade.php`'s
+    `<head>`, never inside a component `@include`d into a page body** —
+    every page-body script (inline or external) gets recreated and
+    re-executed by Turbo's own script-reactivation on every visit to any
+    page containing it (see the setInterval/DOMContentLoaded points
+    above), and a freshly-(re)inserted EXTERNAL `<script src>` loads
+    asynchronously, unlike a parser-blocking one on a genuine first page
+    load — code elsewhere in the same reactivation batch that assumes
+    the library already finished loading (e.g. a `typeof X === 'undefined'`
+    guard) can run before it actually has, especially on repeat visits.
+    Real bug this cost: `qrcode.js`/`jsQR.js` originally lived inside
+    `visit-complete-sheet.blade.php` (`@include`d on three different
+    pages) and intermittently failed to be ready in time, silently
+    leaving that sheet's own `window.openVisitCompleteSheet` never
+    defined. Moved to `<head>`, deferred, alongside every other vendor
+    script (Ionicons/Leaflet/Splide/Tabler-equivalent) — Turbo's
+    head-deduplication then loads it exactly once per session, before
+    any page body ever runs, and the race can't happen. Leaflet/Splide
+    are the one legitimate exception to "always head-load" — they're
+    genuinely single-page libraries (Discover, Campaigns respectively),
+    so page-local loading avoids the weight everywhere else; a library
+    needed on more than one page type doesn't get that exemption.
+  - **Every page-specific inline `<script>`'s top-level
+    `document.addEventListener('DOMContentLoaded', ...)` callback MUST
+    null-guard every element it looks up and bail out before using any
+    of them** — not just the ones inside nested click handlers. Two real
+    pages (`brand/applications/index.blade.php`,
+    `brand/campaigns/index.blade.php`) had gone this whole project
+    without the guard every OTHER page-specific script already has (see
+    `chat/show.blade.php`'s own for the pattern), and the missing guard
+    only surfaced as a live, reported bug once enough page-specific
+    scripts existed for `app-turbo-once-patch.js`'s `{once:true}`
+    self-removal (call-stack-based, can misfire — see its own file
+    comment) to actually misfire and re-invoke one of them on an
+    unrelated page: `Uncaught TypeError: can't access property
+    "addEventListener", typeControl is null`, thrown from
+    `/applications`'s OWN script while the CURRENT page was something
+    else entirely. Both are fixed (`influencer/offers.blade.php` already
+    had the guard). If a NEW page-specific script goes in without one and
+    something on a completely different page starts throwing a null
+    reference, check for this exact pattern first.
 - **Blade**: never mix the paren form `@php(...)` with the block form
   `@php ... @endphp` in the same file — Blade's compiler silently breaks
   for the rest of the file from that point on (no error at compile time,
@@ -925,8 +1145,6 @@ all there is.
 
 ## Not started yet
 
-- QR-code visit-completion flow — the remaining core marketplace piece
-  beyond campaign creation/discovery/application.
 - Location picker for a brand-initiated proactive offer invite
   (`offer-invite-sheet.blade.php`/`InfluencerProfileController::
   invite()`) — when the offer has more than one eligible location, the
@@ -945,3 +1163,43 @@ all there is.
   automatically (global override layer) but still need their own
   `theme-source`-informed layout design — check there before building
   anything new from scratch.
+- **Visit scheduling/QR-PIN completion — live verification still
+  pending.** Every part of this feature (propose/counter-propose/accept/
+  cancel, QR+PIN generate/complete, mutual rating, chat integration,
+  admin override) is code-verified only via a Tinker lifecycle pass, per
+  this file's own standing convention that a Tinker check never
+  substitutes for a live pass. Specifically still needed: a real browser
+  pass on `/offers`, `/applications`, and a chat thread (the three pages
+  `visit-schedule/complete/rate-sheet.blade.php` live on), and the QR/
+  camera scan flow can ONLY be verified on a real device — it cannot be
+  checked from code review at all. A `min-height: 220px` CSS fix (see
+  "A `.menu.menu-box-bottom.menu-box-detached` sheet needs to be at
+  least ~200px tall..." under Standing gotchas) was just applied for a
+  live-reported "sheets peeking/overlapping" bug on these same three
+  sheets — not yet confirmed fixed by the user as of this note.
+- **`php artisan demo:seed-visits` has not actually been run yet.** Only
+  3 real `Visit` rows exist in the live DB right now, all from the
+  user's own manual testing during this round (ids 7/8/9 — a cancelled,
+  a proposed, and a scheduled one) — the broader "randomized variety
+  across every other accepted application" backfill this command exists
+  for hasn't happened. Safe to run any time (it only touches accepted
+  applications with no Visit yet, so it won't disturb those 3 real rows)
+  — just hasn't been invoked.
+- **Chat restructured to per-application conversations, created only on
+  acceptance** — decided but deliberately deferred to its own planned
+  round, not started. Full decision + known ripple points are written up
+  in this session's own memory file (`project_chat_per_application_
+  restructure.md` in the cross-session memory system, not in this repo)
+  — read that before touching `Conversation`/`ChatController`. Short
+  version: a conversation should only be created once an offer/
+  application is actually accepted (no more pre-acceptance "ask
+  questions first" chat), scoped per application/offer rather than one
+  persistent thread per brand-influencer pair, with existing chat history
+  preserved rather than deleted, and the brand public-profile "Message"
+  button (today's one contextless entry point into chat) removed
+  entirely.
+- No "Upcoming Visits"-equivalent block was added to the brand's
+  `/applications` page (only the influencer's `/offers` page got one) —
+  deliberate scope call, not requested at the time, not a bug. Worth
+  revisiting for symmetry if the brand side wants the same "date's here,
+  go complete it" surface without opening a card first.

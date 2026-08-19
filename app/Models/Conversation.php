@@ -96,13 +96,14 @@ class Conversation extends Model
      * predates this change: ApplicationController::cancel() hard-deletes
      * the Application row, so the card has to stay readable after that).
      */
-    public function logEvent(string $eventType, ?string $subtitle, int $actorUserId, ?string $note = null): Message
+    public function logEvent(string $eventType, ?string $subtitle, int $actorUserId, ?string $note = null, ?int $visitId = null): Message
     {
         $message = $this->messages()->create([
             'sender_user_id' => $actorUserId,
             'event_type' => $eventType,
             'event_subtitle' => $subtitle,
             'event_note' => $note,
+            'visit_id' => $visitId,
         ]);
 
         $this->touch();

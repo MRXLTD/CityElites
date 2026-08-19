@@ -526,6 +526,8 @@ class ChatController extends Controller
             'event_note' => $message->event_note,
             'event_icon' => $message->eventIcon(),
             'event_gradient_class' => $message->eventGradientClass(),
+            'is_clickable_event_card' => $message->isClickableEventCard(),
+            'visit_id' => $message->visit_id,
             'edited' => $message->edited_at !== null,
             'read' => $message->read_at !== null,
         ];

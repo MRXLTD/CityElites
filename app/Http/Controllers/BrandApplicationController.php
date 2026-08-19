@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Application;
 use App\Models\Conversation;
 use App\Models\Offer;
+use App\Models\Visit;
 use App\Services\CampaignEligibilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,7 +59,7 @@ class BrandApplicationController extends Controller
 
         abort_unless($brandProfile, 404);
 
-        $validStatuses = ['all', 'pending', 'confirmed', 'completed', 'rejected'];
+        $validStatuses = ['all', 'pending', 'accepted', 'proposed', 'scheduled', 'completed', 'rejected'];
         $validSorts = ['newest', 'oldest', 'visit'];
         // "Applications" (influencer-initiated, the default/primary view)
         // vs. "My Offers" (this brand's own proactive invites) — split
@@ -79,7 +80,7 @@ class BrandApplicationController extends Controller
 
         $applications = Application::query()
             ->whereHas('campaign', fn ($query) => $query->where('brand_profile_id', $brandProfile->id))
-            ->with(['influencerProfile.user', 'campaign', 'offer', 'offerLocation'])
+            ->with(['influencerProfile.user', 'campaign', 'offer', 'offerLocation', 'visit'])
             ->get()
             ->map(function (Application $application) {
                 $application->display_status = $this->displayStatus($application);
@@ -99,7 +100,7 @@ class BrandApplicationController extends Controller
 
         $applications = match ($sort) {
             'oldest' => $applications->sortBy('created_at'),
-            'visit' => $applications->sortBy(fn (Application $application) => $application->offer?->visit_window_start),
+            'visit' => $applications->sortBy(fn (Application $application) => $application->visit?->scheduled_date ?? $application->offer?->visit_window_start),
             default => $applications->sortByDesc('created_at'),
         };
 
@@ -137,7 +138,7 @@ class BrandApplicationController extends Controller
     {
         $this->authorizeApplication($request, $application);
 
-        $application->load(['influencerProfile.user', 'influencerProfile.locations.location', 'campaign', 'offer', 'offerLocation']);
+        $application->load(['influencerProfile.user', 'influencerProfile.locations.location', 'campaign', 'offer', 'offerLocation', 'visit']);
 
         $profile = $application->influencerProfile;
         $inputs = $this->eligibilityService->inputsFor($profile);
@@ -170,10 +171,14 @@ class BrandApplicationController extends Controller
             'location_label' => $application->offerLocation?->displayLabel(),
             'location_address' => $application->offerLocation?->formatted_address,
             'date_label' => $this->dateLabel($application->offer),
-            // Only true once, ever — see recommend() below for why this
-            // isn't just "recommended === null".
-            'can_recommend' => $this->displayStatus($application) === 'completed' && $application->recommended === null,
-            'recommended' => $application->recommended,
+            // The sheet uses these two to decide which visit-status block
+            // to render (Propose / Awaiting response / Scheduled+Complete /
+            // Completed+Rate) — deeper visit detail (dates, QR/PIN, ratings)
+            // comes from VisitController::show() once it knows the id,
+            // same "summary here, full detail via its own fetch" split as
+            // every other nested concept in this app's sheets.
+            'visit_id' => $application->visit?->id,
+            'visit_status' => $application->visit?->status,
         ]);
     }
 
@@ -212,6 +217,18 @@ class BrandApplicationController extends Controller
             'Only the invited influencer can accept this offer.'
         );
 
+        // Once a Visit has been proposed/scheduled/completed, this blunt
+        // status flip is retired in favor of VisitController::cancel() —
+        // that path keeps the Application and Visit statuses in sync
+        // (rejecting the application AND marking the visit cancelled
+        // together) instead of silently leaving a scheduled/completed
+        // Visit pointing at a now-rejected Application.
+        abort_if(
+            $application->loadMissing('visit')->visit !== null,
+            422,
+            'This application already has a visit in progress — cancel the visit instead.'
+        );
+
         $application->update(['status' => $validated['status']]);
 
         $application->loadMissing('influencerProfile.user', 'campaign.brandProfile', 'offer');
@@ -226,6 +243,8 @@ class BrandApplicationController extends Controller
             );
 
             $conversation->logEvent('offer_accepted', $subtitle, $request->user()->id);
+
+            Visit::autoScheduleIfSpecificDate($application, $request->user()->id);
 
             $conversationUrl = route('chats.show', $application->influencerProfile->user->username);
         } else {
@@ -260,38 +279,6 @@ class BrandApplicationController extends Controller
         ]);
     }
 
-    /**
-     * A brand's one-time "recommend this influencer?" call, only ever
-     * offered once an application's own display_status derives as
-     * "completed" (see displayStatus() below) — locked once set (never
-     * "already decided, allow re-deciding") so the resulting
-     * collaboration score can't be gamed by re-voting; recommended
-     * starts null specifically so "never decided" and "decided not to
-     * recommend" (false) stay distinguishable in
-     * InfluencerProfile::collaborationScorePercent().
-     */
-    public function recommend(Request $request, Application $application): JsonResponse
-    {
-        $this->authorizeApplication($request, $application);
-
-        abort_unless($this->displayStatus($application) === 'completed', 422);
-        abort_unless($application->recommended === null, 422);
-
-        $validated = $request->validate([
-            'recommended' => ['required', 'boolean'],
-        ]);
-
-        $application->update([
-            'recommended' => $validated['recommended'],
-            'recommended_at' => now(),
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => $validated['recommended'] ? 'Thanks for recommending this influencer!' : 'Feedback recorded.',
-        ]);
-    }
-
     private function authorizeApplication(Request $request, Application $application): void
     {
         $user = $request->user();
@@ -310,7 +297,10 @@ class BrandApplicationController extends Controller
         }
 
         if ($application->status === 'accepted') {
-            return $application->isCompleted() ? 'completed' : 'confirmed';
+            // 'proposed'/'scheduled'/'completed' — matches Visit::$status
+            // directly; 'accepted' itself (no visit yet, nobody's
+            // proposed a date) when there's no Visit row at all.
+            return $application->visit?->status ?? 'accepted';
         }
 
         return 'pending';

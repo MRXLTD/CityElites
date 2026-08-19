@@ -126,7 +126,7 @@ class User extends Authenticatable
      */
     private const RESERVED_USERNAMES = [
         'dashboard', 'discover', 'campaigns', 'applications', 'offers',
-        'chats', 'menu', 'profile', 'brand', 'influencer', 'influencers',
+        'chats', 'visits', 'menu', 'profile', 'brand', 'influencer', 'influencers',
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'account', 'onboarding', 'admin',

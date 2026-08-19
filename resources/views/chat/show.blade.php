@@ -159,6 +159,15 @@
     </div>
 </div>
 
+{{-- A visit_proposed/visit_scheduled/visit_cancelled/visit_completed
+     event card in this thread is tappable (see messages-list.blade.php)
+     — these three sheets are what it opens, via the shared
+     window.openVisitSheetForId() router (defined in visit-schedule-
+     sheet.blade.php), same instances the Applications pages already use. --}}
+@include('components.visit-schedule-sheet')
+@include('components.visit-complete-sheet')
+@include('components.visit-rate-sheet')
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -381,15 +390,21 @@ document.addEventListener('DOMContentLoaded', function () {
         clearBefore.className = 'clearfix';
 
         const card = document.createElement('div');
-        card.className = 'card card-style chat-event-card';
+        card.className = 'card card-style chat-event-card' + (message.is_clickable_event_card ? ' chat-event-card-clickable' : '');
         card.dataset.messageId = message.id;
+        if (message.is_clickable_event_card) {
+            card.dataset.visitId = message.visit_id;
+            card.setAttribute('role', 'button');
+        }
         card.innerHTML = '<div class="content d-flex align-items-center">'
             + '<span class="icon icon-m rounded-m ' + (message.event_gradient_class || 'gradient-blue') + ' scale-box me-3">'
             + '<ion-icon name="' + (message.event_icon || 'megaphone') + '"></ion-icon></span>'
             + '<div><h4 class="mb-0">' + escapeHtml(message.event_title) + '</h4>'
             + (message.event_subtitle ? '<p class="mb-0 opacity-60 font-11">' + escapeHtml(message.event_subtitle) + '</p>' : '')
             + (message.event_note ? '<p class="mb-0 opacity-70 font-11 mt-1 fst-italic">&ldquo;' + escapeHtml(message.event_note) + '&rdquo;</p>' : '')
-            + '</div></div>';
+            + '</div>'
+            + (message.is_clickable_event_card ? '<ion-icon name="chevron-forward" class="ms-auto opacity-40" style="width:18px; height:18px;"></ion-icon>' : '')
+            + '</div>';
 
         const time = document.createElement('p');
         time.className = 'font-10 opacity-50 mb-0 text-center';
@@ -754,6 +769,18 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     messagesEl.addEventListener('click', function (event) {
+        const visitCard = event.target.closest('.chat-event-card-clickable');
+
+        if (visitCard && visitCard.dataset.visitId) {
+            event.preventDefault();
+
+            if (typeof window.openVisitSheetForId === 'function') {
+                window.openVisitSheetForId(visitCard.dataset.visitId);
+            }
+
+            return;
+        }
+
         const locationLink = event.target.closest('.chat-attachment-location');
 
         if (locationLink) {

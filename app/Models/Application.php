@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Application extends Model
 {
@@ -16,17 +17,7 @@ class Application extends Model
         'message',
         'status',
         'initiated_by',
-        'recommended',
-        'recommended_at',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'recommended' => 'boolean',
-            'recommended_at' => 'datetime',
-        ];
-    }
 
     public function influencerProfile(): BelongsTo
     {
@@ -48,38 +39,33 @@ class Application extends Model
         return $this->belongsTo(BrandLocation::class, 'offer_location_id');
     }
 
+    public function visit(): HasOne
+    {
+        return $this->hasOne(Visit::class);
+    }
+
     /**
-     * "Completed" — accepted, and the offer's own visit date has
-     * already passed. The single shared definition of this predicate,
-     * used both as a query scope (InfluencerProfile's stat methods) and
-     * via isCompleted() (BrandApplicationController's display_status
-     * derivation) — same "one definition, not two copies that can
-     * drift" reasoning already established for CampaignEligibilityService
-     * elsewhere in this app. There's no real QR-scan completion event
-     * to hook this to yet (see CLAUDE.md's "Not started yet"), so this
-     * stays a date-based inference rather than a stored flag.
+     * "Completed" — the single shared definition of this predicate, used
+     * both as a query scope (InfluencerProfile/BrandProfile's stat
+     * methods) and via isCompleted() (BrandApplicationController/Admin\
+     * ApplicationController's display_status derivation) — same "one
+     * definition, not two copies that can drift" reasoning already
+     * established for CampaignEligibilityService elsewhere in this app.
+     * Previously a date-based guess (accepted + offer's visit_window_end
+     * passed); now a real stored fact — the Visit's own completed_at, set
+     * only by an actual QR scan or PIN match (VisitController::complete()),
+     * or an explicit admin override. No accepted-but-no-Visit application
+     * is ever "completed" under this definition, by design.
      */
     public function scopeCompleted(Builder $query): Builder
     {
         return $query->where('status', 'accepted')
-            ->whereHas('offer', fn (Builder $offerQuery) => $offerQuery->whereDate('visit_window_end', '<', now()->toDateString()));
+            ->whereHas('visit', fn (Builder $visitQuery) => $visitQuery->whereNotNull('completed_at'));
     }
 
-    /**
-     * PHP-side equivalent of scopeCompleted()'s own date predicate —
-     * deliberately NOT Carbon's ->isPast() (a real bug this used to have):
-     * visit_window_end is cast as a date-only column, so Carbon parses it
-     * as midnight of that day, and ->isPast() compares against the exact
-     * current moment — meaning an offer ending TODAY reads as "already
-     * past" from 12:00am onward, hours before the day it's actually
-     * still valid for is over. Comparing date strings instead (matching
-     * scopeCompleted()'s own `< today` SQL) keeps the whole day valid,
-     * only expiring starting the day after.
-     */
     public function isCompleted(): bool
     {
         return $this->status === 'accepted'
-            && $this->offer?->visit_window_end
-            && $this->offer->visit_window_end->toDateString() < now()->toDateString();
+            && $this->visit?->completed_at !== null;
     }
 }

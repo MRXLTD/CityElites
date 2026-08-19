@@ -72,8 +72,8 @@ class BrandProfile extends Model
     /**
      * brand/profile/show.blade.php's "Completed Collabs" stat — accepted
      * applications, across every one of this brand's campaigns, whose
-     * offer's visit date has passed (Application::scopeCompleted(), the
-     * same shared predicate InfluencerProfile::completedApplicationsCount()
+     * visit has actually been QR/PIN-completed (Application::scopeCompleted(),
+     * the same shared predicate InfluencerProfile::completedApplicationsCount()
      * already uses from the influencer side).
      */
     public function completedCollaborationsCount(): int
@@ -81,5 +81,26 @@ class BrandProfile extends Model
         return Application::whereIn('campaign_id', $this->campaigns()->pluck('id'))
             ->completed()
             ->count();
+    }
+
+    /**
+     * Mirrors InfluencerProfile::collaborationScorePercent() exactly, roles
+     * reversed — the percentage of this brand's completed visits where the
+     * INFLUENCER recommended working with them. Same mutual-rating gate
+     * (Visit::isMutuallyRated()), same null-not-zero "nobody's rated yet"
+     * behavior.
+     */
+    public function collaborationScorePercent(): ?int
+    {
+        $decisions = Visit::whereHas('application', fn ($query) => $query->whereIn('campaign_id', $this->campaigns()->pluck('id')))
+            ->whereNotNull('brand_rated_influencer_at')
+            ->whereNotNull('influencer_rated_brand_at')
+            ->pluck('influencer_rated_brand');
+
+        if ($decisions->isEmpty()) {
+            return null;
+        }
+
+        return (int) round($decisions->filter()->count() / $decisions->count() * 100);
     }
 }

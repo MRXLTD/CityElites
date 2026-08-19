@@ -53,6 +53,7 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
     Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
     Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
+    Route::post('/applications/{application}/visit', [ApplicationController::class, 'updateVisit'])->name('applications.visit');
     Route::delete('/applications/{application}', [ApplicationController::class, 'destroy'])->name('applications.destroy');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

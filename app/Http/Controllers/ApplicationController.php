@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Campaign;
 use App\Models\Conversation;
 use App\Models\Offer;
+use App\Models\Visit;
 use App\Services\CampaignEligibilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -133,7 +134,7 @@ class ApplicationController extends Controller
 
         abort_unless($profile, 404);
 
-        $validStatuses = ['all', 'pending', 'accepted', 'rejected', 'expired'];
+        $validStatuses = ['all', 'pending', 'accepted', 'proposed', 'scheduled', 'completed', 'rejected', 'expired'];
         $validSorts = ['newest', 'oldest', 'visit'];
 
         // Never hard-error on a mistyped/stale query string — a filter
@@ -145,7 +146,7 @@ class ApplicationController extends Controller
         $sort = in_array($sort, $validSorts, true) ? $sort : 'newest';
 
         $applications = $profile->applications()
-            ->with(['campaign.brandProfile', 'offer'])
+            ->with(['campaign.brandProfile', 'offer', 'visit'])
             ->get()
             ->map(fn (Application $application) => $this->decorateApplication($application));
 
@@ -155,7 +156,7 @@ class ApplicationController extends Controller
 
         $applications = match ($sort) {
             'oldest' => $applications->sortBy('created_at'),
-            'visit' => $applications->sortBy(fn (Application $application) => $application->offer?->visit_window_start),
+            'visit' => $applications->sortBy(fn (Application $application) => $application->visit?->scheduled_date ?? $application->offer?->visit_window_start),
             default => $applications->sortByDesc('created_at'),
         };
 
@@ -177,10 +178,25 @@ class ApplicationController extends Controller
             ]);
         }
 
+        // "Upcoming Visits" — the first block on the full page, below the
+        // filter/sort controls, independent of whatever Status/Sort is
+        // currently selected for the list below it (so it doesn't
+        // disappear/reorder as the influencer plays with those filters).
+        // Only status === 'scheduled' visits — a still-'proposed' one
+        // isn't a real commitment yet, so it stays out of this block,
+        // reachable only via the normal filtered list/detail sheet.
+        $upcomingVisits = Visit::query()
+            ->whereHas('application', fn ($query) => $query->where('influencer_profile_id', $profile->id))
+            ->where('status', 'scheduled')
+            ->with('application.campaign.brandProfile')
+            ->orderBy('scheduled_date')
+            ->get();
+
         return view('influencer.offers', [
             'applications' => $applications,
             'status' => $status,
             'sort' => $sort,
+            'upcomingVisits' => $upcomingVisits,
         ]);
     }
 
@@ -308,7 +324,7 @@ class ApplicationController extends Controller
         abort_unless($profile, 404);
         abort_unless($application->influencer_profile_id === $profile->id, 403);
 
-        $application->load(['campaign.brandProfile.user', 'offer', 'offerLocation']);
+        $application->load(['campaign.brandProfile.user', 'offer', 'offerLocation', 'visit']);
 
         $this->decorateApplication($application);
 
@@ -342,8 +358,16 @@ class ApplicationController extends Controller
             // nothing for the influencer to "accept" on their own
             // application, that's the brand's decision to make.
             'can_accept_or_decline' => $application->initiated_by === 'brand' && $application->status === 'pending',
-            'can_cancel' => in_array($application->status, ['pending', 'accepted'], true),
+            // Once a Visit exists (proposed/scheduled/completed), this
+            // blunt hard-delete cancel is retired in favor of
+            // VisitController::cancel() — that path preserves the Visit
+            // row (and any completion/rating history) rather than
+            // destroying it via cascade, and correctly rejects the
+            // application instead of just removing it outright.
+            'can_cancel' => $application->status === 'pending' || ($application->status === 'accepted' && ! $application->visit),
             'can_chat' => $application->status === 'accepted',
+            'visit_id' => $application->visit?->id,
+            'visit_status' => $application->visit?->status,
         ]);
     }
 
@@ -390,6 +414,10 @@ class ApplicationController extends Controller
             $user->id
         );
 
+        if ($validated['status'] === 'accepted') {
+            Visit::autoScheduleIfSpecificDate($application, $user->id);
+        }
+
         $chatUrl = $validated['status'] === 'accepted'
             ? route('chats.show', $application->campaign->brandProfile->user->username)
             : null;
@@ -404,12 +432,15 @@ class ApplicationController extends Controller
     /**
      * Withdraw an application — available while it's still pending
      * (including one that's gone "Expired") or after it's been accepted
-     * (cancelling a confirmed collaboration), never once rejected. A
-     * plain delete rather than a "cancelled" status: removing the row
-     * also frees the influencer to apply to the same campaign again
-     * later, which is the behavior a "cancel" action implies here (this
-     * app's one-application-per-campaign unique constraint would
-     * otherwise block a second attempt forever).
+     * but ONLY before any Visit has been proposed (once one exists, use
+     * VisitController::cancel() instead — see applicationDetail()'s own
+     * can_cancel comment for why: that path preserves the Visit's history
+     * instead of destroying it via cascade). A plain delete rather than a
+     * "cancelled" status: removing the row also frees the influencer to
+     * apply to the same campaign again later, which is the behavior a
+     * "cancel" action implies here (this app's one-application-per-
+     * campaign unique constraint would otherwise block a second attempt
+     * forever).
      */
     public function cancel(Request $request, Application $application): JsonResponse
     {
@@ -421,7 +452,13 @@ class ApplicationController extends Controller
 
         abort_unless($profile, 404);
         abort_unless($application->influencer_profile_id === $profile->id, 403);
-        abort_unless(in_array($application->status, ['pending', 'accepted'], true), 422);
+
+        $application->loadMissing('visit');
+
+        $canCancel = $application->status === 'pending'
+            || ($application->status === 'accepted' && ! $application->visit);
+
+        abort_unless($canCancel, 422);
 
         $application->loadMissing('campaign.brandProfile', 'offer');
 
@@ -468,6 +505,15 @@ class ApplicationController extends Controller
             $displayStatus = 'expired';
         }
 
+        // 'proposed'/'scheduled'/'completed' once accepted and a Visit
+        // exists — matches Visit::$status directly, and
+        // BrandApplicationController::displayStatus()'s identical
+        // derivation on the other side, so both parties see the same
+        // vocabulary for the same collaboration.
+        if ($application->status === 'accepted' && $application->visit) {
+            $displayStatus = $application->visit->status;
+        }
+
         $application->display_status = $displayStatus;
         $application->status_label = ucfirst($displayStatus);
         $application->badge_class = match ($displayStatus) {
@@ -475,9 +521,13 @@ class ApplicationController extends Controller
             'pending' => 'bg-yellow-dark',
             'rejected' => 'bg-red-dark',
             'expired' => 'bg-gray-dark',
+            'proposed' => 'bg-blue-dark',
+            'scheduled' => 'bg-teal-dark',
+            'completed' => 'bg-green-dark',
             default => 'bg-theme color-theme',
         };
-        $application->date_label = $application->offer ? $this->dateLabel($application->offer) : '—';
+        $application->date_label = $application->visit?->scheduled_date?->format('M j, Y')
+            ?? ($application->offer ? $this->dateLabel($application->offer) : '—');
 
         return $application;
     }

@@ -18,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\InfluencerOnboardingController;
 use App\Http\Controllers\ThemePreferenceController;
+use App\Http\Controllers\VisitController;
 
 Route::get('/', function () {
     $user = auth()->user();
@@ -328,11 +329,6 @@ Route::middleware('auth')->group(function () {
                 'updateStatus',
             ])->name('brand.applications.update-status');
 
-            Route::patch('/applications/{application}/recommend', [
-                BrandApplicationController::class,
-                'recommend',
-            ])->name('brand.applications.recommend');
-
             Route::get('/influencers/{influencerProfile}/campaigns', [
                 InfluencerProfileController::class,
                 'campaigns',
@@ -397,6 +393,41 @@ Route::middleware('auth')->group(function () {
                 ChatController::class,
                 'olderMessages',
             ])->name('chats.messages.older');
+
+            Route::post('/applications/{application}/visit/propose', [
+                VisitController::class,
+                'propose',
+            ])->name('visits.propose');
+
+            Route::post('/visits/{visit}/accept', [
+                VisitController::class,
+                'accept',
+            ])->name('visits.accept');
+
+            Route::post('/visits/{visit}/cancel', [
+                VisitController::class,
+                'cancel',
+            ])->name('visits.cancel');
+
+            Route::post('/visits/{visit}/generate-code', [
+                VisitController::class,
+                'generateCode',
+            ])->name('visits.generate-code');
+
+            Route::post('/visits/{visit}/complete', [
+                VisitController::class,
+                'complete',
+            ])->name('visits.complete');
+
+            Route::post('/visits/{visit}/rate', [
+                VisitController::class,
+                'rate',
+            ])->name('visits.rate');
+
+            Route::get('/visits/{visit}', [
+                VisitController::class,
+                'show',
+            ])->name('visits.show');
         });
     });
 });

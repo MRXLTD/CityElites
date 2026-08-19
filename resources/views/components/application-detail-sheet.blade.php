@@ -76,31 +76,31 @@
             No personal message was included with this application.
         </p>
 
-        {{-- Only ever shown for a completed application still awaiting
-             this brand's recommend/don't-recommend call — see
-             BrandApplicationController::recommend(), locked to one
-             decision per application. --}}
-        <div id="application-detail-recommend-wrap" class="mb-3 text-center" style="display:none;">
-            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Recommend this Influencer?</p>
-            <div class="d-flex justify-content-center" style="gap:10px;">
-                <a href="#" id="application-detail-recommend-yes" class="btn btn-s rounded-s bg-green-dark font-600">
-                    <ion-icon name="thumbs-up-outline" class="icon-inline-sm"></ion-icon> Yes
-                </a>
-                <a href="#" id="application-detail-recommend-no" class="btn btn-s rounded-s bg-red-dark font-600">
-                    <ion-icon name="thumbs-down-outline" class="icon-inline-sm"></ion-icon> No
-                </a>
-            </div>
-        </div>
-
-        <p class="font-11 text-center mb-3" id="application-detail-recommend-decided" style="display:none;"></p>
-
-        <div class="row mb-0">
+        {{-- Once accepted, the visit lifecycle takes over (see
+             visit-schedule/visit-complete/visit-rate-sheet.blade.php) —
+             this row only shows for a still-pending decision. --}}
+        <div class="row mb-0" id="application-detail-decision-row">
             <div class="col-6" id="application-detail-accept-col">
                 <a href="#" id="application-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s">Accept</a>
             </div>
             <div class="col-6" id="application-detail-decline-col">
                 <a href="#" id="application-detail-decline-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Decline</a>
             </div>
+        </div>
+
+        {{-- Accepted, no visit proposed yet. --}}
+        <div id="application-detail-propose-wrap" class="text-center" style="display:none;">
+            <p class="font-11 opacity-70 mb-3">This application is accepted — propose a visit date to get started.</p>
+            <a href="#" id="application-detail-propose-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">Propose Visit Date</a>
+        </div>
+
+        {{-- Accepted, visit in progress (proposed/scheduled) or completed
+             — one shared "open the right sheet" entry point, since
+             visit-schedule-sheet.blade.php's own router already knows
+             how to present whichever sub-state applies. --}}
+        <div id="application-detail-visit-wrap" class="text-center" style="display:none;">
+            <p class="font-11 opacity-70 mb-3" id="application-detail-visit-status-text"></p>
+            <a href="#" id="application-detail-visit-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">View Visit</a>
         </div>
 
     </div>
@@ -124,14 +124,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const messageWrap = document.getElementById('application-detail-message-wrap');
     const messageEl = document.getElementById('application-detail-message');
     const noMessageEl = document.getElementById('application-detail-no-message');
-    const recommendWrap = document.getElementById('application-detail-recommend-wrap');
-    const recommendYesBtn = document.getElementById('application-detail-recommend-yes');
-    const recommendNoBtn = document.getElementById('application-detail-recommend-no');
-    const recommendDecidedEl = document.getElementById('application-detail-recommend-decided');
+    const decisionRow = document.getElementById('application-detail-decision-row');
     const acceptBtn = document.getElementById('application-detail-accept-btn');
     const declineBtn = document.getElementById('application-detail-decline-btn');
     const acceptCol = document.getElementById('application-detail-accept-col');
     const declineCol = document.getElementById('application-detail-decline-col');
+    const proposeWrap = document.getElementById('application-detail-propose-wrap');
+    const proposeBtn = document.getElementById('application-detail-propose-btn');
+    const visitWrap = document.getElementById('application-detail-visit-wrap');
+    const visitStatusText = document.getElementById('application-detail-visit-status-text');
+    const visitBtn = document.getElementById('application-detail-visit-btn');
 
     // This component only exists on brand/applications/index.blade.php,
     // but its DOMContentLoaded listener lives on the shared `document`
@@ -144,12 +146,14 @@ document.addEventListener('DOMContentLoaded', function () {
     // whichever element happened to come first — bail out entirely
     // rather than assume presence, matching every other sheet component
     // in this app (openOtpSheet, confirmAction, etc.).
-    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !acceptCol || !declineCol || !recommendYesBtn || !recommendNoBtn) {
+    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !acceptCol || !declineCol || !proposeBtn || !visitBtn) {
         return;
     }
 
     let activeApplicationId = null;
     let activeInfluencerProfileId = null;
+    let activeCampaignName = '';
+    let activeInfluencerName = '';
     let updating = false;
 
     // Submits a real POST (Turbo intercepts it like any other form) to
@@ -208,6 +212,8 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (data) {
 
                 activeInfluencerProfileId = data.influencer_profile_id;
+                activeCampaignName = data.campaign_name;
+                activeInfluencerName = data.influencer_name;
                 profileLink.href = '/' + data.influencer_username;
 
                 contextEl.textContent = data.campaign_name + ' · ' + data.date_label;
@@ -249,36 +255,47 @@ document.addEventListener('DOMContentLoaded', function () {
                     noMessageEl.style.display = '';
                 }
 
-                // A brand can withdraw its own proactive offer (Decline,
-                // which the backend logs as "cancelled" — see
-                // BrandApplicationController::updateStatus()) but can
-                // never accept one themselves; that decision belongs to
-                // the invited influencer alone. Accept is only ever
-                // meaningful for an influencer's own self-submitted
-                // application.
-                if (data.initiated_by === 'brand') {
-                    acceptCol.style.display = 'none';
-                    declineCol.className = 'col-12';
-                } else {
-                    acceptCol.style.display = '';
-                    declineCol.className = 'col-6';
-                }
+                if (data.status === 'pending') {
+                    decisionRow.style.display = '';
+                    proposeWrap.style.display = 'none';
+                    visitWrap.style.display = 'none';
 
-                if (data.can_recommend) {
-                    recommendWrap.style.display = '';
-                    recommendDecidedEl.style.display = 'none';
-                } else {
-                    recommendWrap.style.display = 'none';
-
-                    if (data.display_status === 'completed' && data.recommended !== null) {
-                        recommendDecidedEl.textContent = data.recommended
-                            ? 'You recommended this influencer.'
-                            : 'You chose not to recommend this influencer.';
-                        recommendDecidedEl.className = 'font-11 text-center mb-3 ' + (data.recommended ? 'color-green-dark' : 'color-red-dark');
-                        recommendDecidedEl.style.display = '';
+                    // A brand can withdraw its own proactive offer
+                    // (Decline, which the backend logs as "cancelled" —
+                    // see BrandApplicationController::updateStatus()) but
+                    // can never accept one themselves; that decision
+                    // belongs to the invited influencer alone. Accept is
+                    // only ever meaningful for an influencer's own
+                    // self-submitted application.
+                    if (data.initiated_by === 'brand') {
+                        acceptCol.style.display = 'none';
+                        declineCol.className = 'col-12';
                     } else {
-                        recommendDecidedEl.style.display = 'none';
+                        acceptCol.style.display = '';
+                        declineCol.className = 'col-6';
                     }
+                } else if (data.status === 'accepted' && !data.visit_id) {
+                    decisionRow.style.display = 'none';
+                    proposeWrap.style.display = '';
+                    visitWrap.style.display = 'none';
+                } else if (data.status === 'accepted' && data.visit_id) {
+                    decisionRow.style.display = 'none';
+                    proposeWrap.style.display = 'none';
+                    visitWrap.style.display = '';
+
+                    visitStatusText.textContent = {
+                        proposed: 'A visit date has been proposed — waiting on a response.',
+                        scheduled: 'This visit is scheduled.',
+                        completed: 'This visit is completed.',
+                        cancelled: 'This visit was cancelled.',
+                    }[data.visit_status] || '';
+
+                    visitBtn.textContent = data.visit_status === 'completed' ? 'View Rating' : 'View Visit';
+                    visitBtn.dataset.visitId = data.visit_id;
+                } else {
+                    decisionRow.style.display = 'none';
+                    proposeWrap.style.display = 'none';
+                    visitWrap.style.display = 'none';
                 }
             })
             .catch(function () {
@@ -313,60 +330,34 @@ document.addEventListener('DOMContentLoaded', function () {
         goToConversationWith(activeInfluencerProfileId);
     });
 
-    function submitRecommend(recommended, button) {
+    // Deliberately no explicit close of THIS sheet before opening the
+    // next one — each target sheet's own openMenu() already deactivates
+    // whatever else is currently .menu-active as part of activating
+    // itself (same pattern every other sheet transition in this app
+    // relies on already). Explicitly closing first and then opening a
+    // different sheet in the same tick raced against vendor's own
+    // close-transition handling and left the next sheet mispositioned —
+    // confirmed live.
+    proposeBtn.addEventListener('click', function (event) {
+        event.preventDefault();
 
-        if (updating || !activeApplicationId) {
+        if (!activeApplicationId || typeof window.openVisitScheduleSheetForApplication !== 'function') {
             return;
         }
 
-        updating = true;
-        const originalText = button.textContent;
-        button.textContent = '...';
-
-        fetch('/applications/' + activeApplicationId + '/recommend', {
-            method: 'PATCH',
-            headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            },
-            body: JSON.stringify({ recommended: recommended }),
-        })
-            .then(function (response) {
-                return response.json().then(function (data) {
-                    return { status: response.status, body: data };
-                });
-            })
-            .then(function (result) {
-                updating = false;
-                button.textContent = originalText;
-
-                if (result.status >= 200 && result.status < 300) {
-                    AppToast.success(result.body.message || 'Thanks!');
-                    recommendWrap.style.display = 'none';
-                    recommendDecidedEl.textContent = recommended ? 'You recommended this influencer.' : 'You chose not to recommend this influencer.';
-                    recommendDecidedEl.className = 'font-11 text-center mb-3 ' + (recommended ? 'color-green-dark' : 'color-red-dark');
-                    recommendDecidedEl.style.display = '';
-                    return;
-                }
-
-                AppToast.error(result.body.message || 'Something went wrong. Please try again.');
-            })
-            .catch(function () {
-                updating = false;
-                button.textContent = originalText;
-                AppToast.error('Something went wrong. Please try again.');
-            });
-    }
-
-    recommendYesBtn.addEventListener('click', function (event) {
-        event.preventDefault();
-        submitRecommend(true, recommendYesBtn);
+        window.openVisitScheduleSheetForApplication(activeApplicationId, activeCampaignName, activeInfluencerName);
     });
 
-    recommendNoBtn.addEventListener('click', function (event) {
+    visitBtn.addEventListener('click', function (event) {
         event.preventDefault();
-        submitRecommend(false, recommendNoBtn);
+
+        const visitId = visitBtn.dataset.visitId;
+
+        if (!visitId || typeof window.openVisitSheetForId !== 'function') {
+            return;
+        }
+
+        window.openVisitSheetForId(visitId);
     });
 
     function updateStatus(status, button) {

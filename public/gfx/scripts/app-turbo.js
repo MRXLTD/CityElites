@@ -301,4 +301,32 @@ document.addEventListener('turbo:load', function () {
             });
         };
     });
+
+    /*
+     * ============================================================
+     * NEVER CACHE A PAGE WITH AN ACTION SHEET LEFT OPEN
+     * ============================================================
+     * Turbo snapshots the current page right before navigating away
+     * (turbo:before-cache) so it can flash that snapshot instantly if the
+     * user revisits this exact page later, before the fresh fetch has
+     * finished. If a `.menu` sheet was left `.menu-active` at that exact
+     * moment (e.g. the user tapped a footer-bar tab or followed a link
+     * inside a sheet without it ever getting a chance to close), that
+     * open state gets baked into the cached snapshot and replays on the
+     * NEXT visit to that page — reported live as a sheet's content
+     * showing up mispositioned/"off screen" on pages that never even
+     * triggered it, because it's a stale cached snapshot's leftover
+     * state, not a fresh render. Closing every open sheet immediately
+     * before Turbo takes that snapshot means a cached page can never
+     * represent anything other than "nothing open."
+     */
+    document.addEventListener('turbo:before-cache', function () {
+        document.querySelectorAll('.menu.menu-active').forEach(function (menu) {
+            menu.classList.remove('menu-active');
+        });
+
+        document.querySelectorAll('.menu-hider.menu-active').forEach(function (hider) {
+            hider.classList.remove('menu-active');
+        });
+    });
 })();

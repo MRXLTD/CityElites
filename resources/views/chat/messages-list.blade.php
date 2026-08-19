@@ -14,7 +14,9 @@
              party "said". Full-width, not floated like a speech
              bubble — see Conversation::logEvent(). --}}
         <div class="clearfix"></div>
-        <div class="card card-style chat-event-card" data-message-id="{{ $message->id }}">
+        <div class="card card-style chat-event-card {{ $message->isClickableEventCard() ? 'chat-event-card-clickable' : '' }}"
+             data-message-id="{{ $message->id }}"
+             @if($message->isClickableEventCard()) data-visit-id="{{ $message->visit_id }}" role="button" @endif>
             <div class="content d-flex align-items-center">
                 <span class="icon icon-m rounded-m {{ $message->eventGradientClass() }} scale-box me-3">
                     <ion-icon name="{{ $message->eventIcon() }}"></ion-icon>
@@ -28,6 +30,9 @@
                         <p class="mb-0 opacity-70 font-11 mt-1 fst-italic">&ldquo;{{ $message->event_note }}&rdquo;</p>
                     @endif
                 </div>
+                @if($message->isClickableEventCard())
+                    <ion-icon name="chevron-forward" class="ms-auto opacity-40" style="width:18px; height:18px;"></ion-icon>
+                @endif
             </div>
         </div>
         <p class="font-10 opacity-50 mb-0 text-center">{{ $message->created_at->format('M j, g:i A') }}</p>

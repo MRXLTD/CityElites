@@ -25,6 +25,7 @@ class Message extends Model
         'event_title',
         'event_subtitle',
         'event_note',
+        'visit_id',
         'edited_at',
     ];
 
@@ -47,6 +48,11 @@ class Message extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_user_id');
+    }
+
+    public function visit(): BelongsTo
+    {
+        return $this->belongsTo(Visit::class);
     }
 
     /**
@@ -79,6 +85,10 @@ class Message extends Model
             'offer_accepted' => 'checkmark-circle',
             'offer_declined' => 'close-circle',
             'offer_cancelled' => 'close-circle',
+            'visit_proposed' => 'calendar',
+            'visit_scheduled' => 'checkmark-circle',
+            'visit_cancelled' => 'close-circle',
+            'visit_completed' => 'qr-code',
             default => null,
         };
     }
@@ -91,8 +101,32 @@ class Message extends Model
             'offer_accepted' => 'gradient-green',
             'offer_declined' => 'gradient-red',
             'offer_cancelled' => 'gradient-gray',
+            'visit_proposed' => 'gradient-blue',
+            'visit_scheduled' => 'gradient-teal',
+            'visit_cancelled' => 'gradient-gray',
+            'visit_completed' => 'gradient-magenta',
             default => null,
         };
+    }
+
+    /**
+     * Every existing event type (offer/application sent/accepted/declined/
+     * cancelled) stays a static, non-tappable divider — the only exception
+     * in this app's chat is these four visit events, which open the same
+     * shared sheet (visit-schedule/visit-complete/visit-rate) reachable
+     * from the Applications pages, via $this->visit_id. Kept as its own
+     * check rather than just "visit_id is set" so a future event type that
+     * happens to reference a visit for informational purposes only doesn't
+     * silently become clickable too.
+     */
+    public function isClickableEventCard(): bool
+    {
+        return in_array($this->event_type, [
+            'visit_proposed',
+            'visit_scheduled',
+            'visit_cancelled',
+            'visit_completed',
+        ], true) && $this->visit_id !== null;
     }
 
     /**
@@ -135,6 +169,10 @@ class Message extends Model
             'offer_accepted' => $viewerIsActor ? 'You accepted the offer' : "{$actorName} accepted the offer",
             'offer_declined' => $viewerIsActor ? 'You declined the offer' : "{$actorName} declined the offer",
             'offer_cancelled' => $viewerIsActor ? 'You cancelled the offer' : "{$actorName} cancelled the offer",
+            'visit_proposed' => $viewerIsActor ? 'You proposed a visit date' : "{$actorName} proposed a visit date",
+            'visit_scheduled' => $viewerIsActor ? 'You confirmed the visit' : "{$actorName} confirmed the visit",
+            'visit_cancelled' => $viewerIsActor ? 'You cancelled the visit' : "{$actorName} cancelled the visit",
+            'visit_completed' => 'Visit completed',
             default => $this->event_title ?? '',
         };
     }

@@ -26,7 +26,7 @@
 
         <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Status</p>
         <div class="segmented-control mb-3" id="offers-status-control">
-            @foreach(['all' => 'All', 'pending' => 'Pending', 'accepted' => 'Accepted', 'rejected' => 'Rejected', 'expired' => 'Expired'] as $value => $label)
+            @foreach(['all' => 'All', 'pending' => 'Pending', 'accepted' => 'Accepted', 'proposed' => 'Proposed', 'scheduled' => 'Scheduled', 'completed' => 'Completed', 'rejected' => 'Rejected', 'expired' => 'Expired'] as $value => $label)
                 <a href="{{ route('offers.index', ['status' => $value, 'sort' => $sort]) }}"
                    data-status="{{ $value }}"
                    class="{{ $status === $value ? 'active' : '' }}">{{ $label }}</a>
@@ -45,11 +45,53 @@
     </div>
 </div>
 
+@if($upcomingVisits->isNotEmpty())
+    <div class="card card-style" id="upcoming-visits-card">
+        <div class="content mb-3">
+            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Upcoming Visits</p>
+            @foreach($upcomingVisits as $visit)
+                <a href="#" class="d-flex mb-3 upcoming-visit-row" data-visit-id="{{ $visit->id }}" style="text-decoration:none;">
+                    <div>
+                        @if($visit->application->campaign->featureImageUrl())
+                            <img src="{{ $visit->application->campaign->featureImageUrl() }}" class="rounded-sm" width="70" style="height:70px; object-fit:cover;">
+                        @else
+                            <span class="icon icon-m rounded-sm gradient-highlight">
+                                <ion-icon name="calendar"></ion-icon>
+                            </span>
+                        @endif
+                    </div>
+                    <div class="w-100 ms-3 pt-1">
+                        <h6 class="font-500 font-14 mb-0 text-truncate color-theme">{{ $visit->application->campaign->name }}</h6>
+                        <p class="font-11 opacity-60 mb-1">{{ $visit->application->campaign->brandProfile?->business_name }}</p>
+                        <p class="font-11 opacity-60 mb-0">
+                            <ion-icon name="calendar" class="icon-inline-sm"></ion-icon> {{ $visit->scheduled_date->format('M j, Y') }}
+                        </p>
+                    </div>
+                    <div class="align-self-center ms-2 text-end">
+                        @if($visit->isVisitDateReached())
+                            <span class="badge rounded-s color-white font-10 bg-highlight">Complete Offer</span>
+                        @else
+                            <span class="badge rounded-s color-white font-10 bg-teal-dark">Scheduled</span>
+                        @endif
+                    </div>
+                </a>
+
+                @if(!$loop->last)
+                    <div class="divider mb-3"></div>
+                @endif
+            @endforeach
+        </div>
+    </div>
+@endif
+
 <div id="offers-results">
     @include('influencer.offers-list', ['applications' => $applications, 'status' => $status])
 </div>
 
 @include('components.offer-detail-sheet')
+@include('components.visit-schedule-sheet')
+@include('components.visit-complete-sheet')
+@include('components.visit-rate-sheet')
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -57,6 +99,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const statusControl = document.getElementById('offers-status-control');
     const sortControl = document.getElementById('offers-sort-control');
     const resultsEl = document.getElementById('offers-results');
+
+    // See CLAUDE.md's Turbo Drive gotchas — this page-specific script's
+    // own DOMContentLoaded registration can be re-invoked by app-turbo.js's
+    // redispatch after navigating to a DIFFERENT page ({once:true}'s
+    // call-stack-based self-removal can misfire); bail out entirely
+    // rather than assume these elements exist, same convention as every
+    // other page-specific script here.
+    if (!statusControl || !sortControl || !resultsEl) {
+        return;
+    }
 
     let currentStatus = '{{ $status }}';
     let currentSort = '{{ $sort }}';
@@ -75,6 +127,16 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     wireOfferRows();
+
+    document.querySelectorAll('.upcoming-visit-row').forEach(function (row) {
+        row.addEventListener('click', function (event) {
+            event.preventDefault();
+
+            if (typeof window.openVisitSheetForId === 'function') {
+                window.openVisitSheetForId(row.dataset.visitId);
+            }
+        });
+    });
 
     function setActive(control, dataAttr, value) {
         control.querySelectorAll('a').forEach(function (link) {
