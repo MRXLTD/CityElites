@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\BrandApplicationController;
 use App\Http\Controllers\BrandOnboardingController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignDiscoveryController;
@@ -218,5 +219,20 @@ Route::middleware('auth')->group(function () {
             OfferController::class,
             'update',
         ])->name('brand.campaigns.offers.update');
+
+        Route::get('/brand/applications', [
+            BrandApplicationController::class,
+            'index',
+        ])->name('brand.applications.index');
+
+        Route::get('/brand/applications/{application}', [
+            BrandApplicationController::class,
+            'show',
+        ])->name('brand.applications.show');
+
+        Route::patch('/brand/applications/{application}/status', [
+            BrandApplicationController::class,
+            'updateStatus',
+        ])->name('brand.applications.update-status');
     });
 });

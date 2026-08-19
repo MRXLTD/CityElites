@@ -791,8 +791,25 @@ body.theme-dark .modal-content {
     padding-top: env(safe-area-inset-top, 0px) !important;
 }
 
+/* ===== Trim the title bar's own bottom margin to save screen space =====
+   Vendor's own `.page-title{margin-bottom:30px}` (bootstrap.css) is cut
+   to 12px here — explicit request, purely to reclaim vertical space,
+   margin-top (23px, spacing the title down from the very top of the
+   screen/safe area) is left untouched. `.page-title-clear`'s own
+   reserved height below MUST shrink by the same 18px this saves, or the
+   spacer would keep reserving room for the taller, pre-trim title bar —
+   silently cancelling out the space this was meant to save, or worse,
+   under-reserving/over-reserving space if this and that number ever
+   drift apart. Same "two numbers that must stay in sync by hand, since
+   nothing computes one from the other" trap already documented above
+   for the safe-area-inset-top adjustment — keep both edits together if
+   this value changes again. */
+.page-title {
+    margin-bottom: 12px !important;
+}
+
 .page-title-clear {
-    height: calc(90px + env(safe-area-inset-top, 0px)) !important;
+    height: calc(72px + env(safe-area-inset-top, 0px)) !important;
 }
 
 /* ===== Page-title scroll fade =====

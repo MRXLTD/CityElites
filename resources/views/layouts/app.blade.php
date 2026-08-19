@@ -180,14 +180,11 @@
 
         @if(auth()->user()->account_type === 'brand')
 
-            {{-- Brands review applicants, they don't browse offers — see
-                 Offer application (influencer-side) / Offer management
-                 (brand-side) in CLAUDE.md's "not started yet" list; this
-                 tab is a placeholder until that's built, same as Offers
-                 below is for influencers. --}}
-            <a href="#">
+            {{-- Brands review applicants, they don't browse offers. --}}
+            <a href="{{ route('brand.applications.index') }}" class="{{ request()->routeIs('brand.applications.*') ? 'active-nav' : '' }}">
                 <ion-icon name="hand-left-outline"></ion-icon>
                 <span>Applications</span>
+                @if(request()->routeIs('brand.applications.*'))<strong></strong>@endif
             </a>
 
             <a href="{{ route('brand.campaigns.index') }}" class="{{ request()->routeIs('brand.campaigns.*') ? 'active-nav' : '' }}">
