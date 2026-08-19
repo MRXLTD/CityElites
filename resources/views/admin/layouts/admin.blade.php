@@ -1,11 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+{{-- data-bs-theme="light" pins Tabler's own light CSS variables
+     explicitly (this layout never opts into its dark variant on
+     purpose — only the top navbar below is deliberately dark) and the
+     color-scheme meta tag stops the BROWSER's own auto-dark-mode
+     feature from algorithmically re-coloring the page: without either,
+     a browser with that feature enabled was recoloring the whole
+     unstyled page dark, not just the header this app actually styled
+     that way. --}}
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Admin') · Influencer Admin</title>
+    <title>@yield('title', 'Admin') · {{ config('app.name') }} Admin</title>
 
     {{-- Entirely self-hosted, fetched once from Tabler's own CDN build
          and committed (public/vendor/tabler/) — same "no CDN at runtime"
@@ -21,15 +30,21 @@
 
         {{-- Tabler's horizontal (top menu bar) layout — two stacked bars:
              the brand/toggle/user-menu row, then the actual nav links
-             row below it, collapsing together into the mobile menu. --}}
-        <header class="navbar navbar-expand-md navbar-dark d-print-none">
+             row below it, collapsing together into the mobile menu.
+             `navbar-dark` sets the text/link colors to white for use
+             against a dark background, but Tabler's own `.navbar` has no
+             background color of its own (it defaults to a light
+             `--tblr-bg-surface`) — without an explicit dark background
+             class here too, this was white text on a near-white
+             background, unreadable. `bg-dark` supplies that background. --}}
+        <header class="navbar navbar-expand-md navbar-dark bg-dark d-print-none">
             <div class="container-xl">
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#admin-navbar-menu">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
                 <h1 class="navbar-brand pe-0 pe-md-3">
-                    <a href="{{ route('admin.dashboard') }}">Influencer Admin</a>
+                    <a href="{{ route('admin.dashboard') }}">{{ config('app.name') }} Admin</a>
                 </h1>
 
                 <div class="navbar-nav flex-row d-none d-md-flex">
@@ -53,10 +68,34 @@
                 <div class="navbar navbar-light">
                     <div class="container-xl">
                         <ul class="navbar-nav">
+                            <li class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.dashboard') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-dashboard"></i></span>
+                                    <span class="nav-link-title">Dashboard</span>
+                                </a>
+                            </li>
                             <li class="nav-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                                 <a class="nav-link" href="{{ route('admin.users.index') }}">
                                     <span class="nav-link-icon"><i class="ti ti-users"></i></span>
                                     <span class="nav-link-title">Users</span>
+                                </a>
+                            </li>
+                            <li class="nav-item {{ request()->routeIs('admin.campaigns.*') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.campaigns.index') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-speakerphone"></i></span>
+                                    <span class="nav-link-title">Campaigns</span>
+                                </a>
+                            </li>
+                            <li class="nav-item {{ request()->routeIs('admin.applications.*') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.applications.index') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-clipboard-list"></i></span>
+                                    <span class="nav-link-title">Applications</span>
+                                </a>
+                            </li>
+                            <li class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.settings.index') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-settings"></i></span>
+                                    <span class="nav-link-title">Settings</span>
                                 </a>
                             </li>
                         </ul>

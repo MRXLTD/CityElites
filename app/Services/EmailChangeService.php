@@ -43,7 +43,7 @@ class EmailChangeService
         ]);
 
         Mail::raw(
-            "Your Influencer email change confirmation code is {$code}. It expires in 10 minutes.",
+            'Your '.config('app.name')." email change confirmation code is {$code}. It expires in 10 minutes.",
             function ($message) use ($newEmail) {
                 $message
                     ->to($newEmail)

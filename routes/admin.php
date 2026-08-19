@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\ApplicationController;
+use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OfferController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,5 +26,37 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::post('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
+
+    Route::post('/users/{user}/avatar', [UserController::class, 'uploadAvatar'])->name('users.avatar');
+
+    Route::get('/locations/search', [UserController::class, 'locationSearch'])->name('locations.search');
+
+    Route::post('/users/{user}/brand-locations', [UserController::class, 'storeBrandLocation'])->name('users.brand-locations.store');
+    Route::delete('/users/{user}/brand-locations/{brandLocation}', [UserController::class, 'destroyBrandLocation'])->name('users.brand-locations.destroy');
+
+    Route::post('/users/{user}/influencer-locations', [UserController::class, 'storeInfluencerLocation'])->name('users.influencer-locations.store');
+    Route::delete('/users/{user}/influencer-locations/{influencerLocation}', [UserController::class, 'destroyInfluencerLocation'])->name('users.influencer-locations.destroy');
+
+    Route::post('/users/{user}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
+    Route::post('/users/{user}/content', [UserController::class, 'updateContent'])->name('users.content.update');
+
+    Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
+    Route::get('/campaigns/{campaign}/edit', [CampaignController::class, 'edit'])->name('campaigns.edit');
+    Route::patch('/campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');
+    Route::post('/campaigns/{campaign}/toggle-status', [CampaignController::class, 'toggleStatus'])->name('campaigns.toggle-status');
+    Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
+
+    Route::get('/campaigns/{campaign}/offers/{offer}/edit', [OfferController::class, 'edit'])->name('campaigns.offers.edit');
+    Route::patch('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'update'])->name('campaigns.offers.update');
+    Route::delete('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'destroy'])->name('campaigns.offers.destroy');
+
+    Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
+    Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+    Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
+    Route::delete('/applications/{application}', [ApplicationController::class, 'destroy'])->name('applications.destroy');
+
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::post('/settings/restore', [SettingsController::class, 'restore'])->name('settings.restore');
 
 });

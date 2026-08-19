@@ -33,7 +33,7 @@ class EmailVerificationService
         ]);
 
         Mail::raw(
-            "Your Influencer verification code is {$code}. It expires in 10 minutes.",
+            'Your '.config('app.name')." verification code is {$code}. It expires in 10 minutes.",
             function ($message) use ($user) {
                 $message
                     ->to($user->email, $user->name)

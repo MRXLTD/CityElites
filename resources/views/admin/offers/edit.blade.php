@@ -1,0 +1,198 @@
+@extends('admin.layouts.admin')
+
+@section('title', 'Edit Offer')
+@section('page_title', 'Edit Offer — '.$campaign->name)
+
+@section('content')
+
+    <div class="mb-3">
+        <a href="{{ route('admin.campaigns.edit', $campaign) }}" class="btn btn-link ps-0">
+            <i class="ti ti-arrow-left me-1"></i> Back to {{ $campaign->name }}
+        </a>
+    </div>
+
+    <div class="card">
+        <form method="POST" action="{{ route('admin.campaigns.offers.update', [$campaign, $offer]) }}" enctype="multipart/form-data">
+            @csrf
+            @method('PATCH')
+
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Collaboration Type</label>
+                        <select name="collaboration_type" class="form-select">
+                            <option value="advertisement" {{ old('collaboration_type', $offer->collaboration_type) === 'advertisement' ? 'selected' : '' }}>Advertisement</option>
+                            <option value="review" {{ old('collaboration_type', $offer->collaboration_type) === 'review' ? 'selected' : '' }}>Review</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Min. Followers</label>
+                        <input type="number" name="min_followers" min="0" class="form-control" value="{{ old('min_followers', $offer->min_followers) }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Brand Brief</label>
+                    <textarea name="brand_brief" class="form-control" rows="3" required>{{ old('brand_brief', $offer->brand_brief) }}</textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Cover Image</label>
+                    @if ($offer->feature_image)
+                        <div class="mb-2">
+                            <img src="{{ $offer->featureImageUrl() }}" alt="" style="max-width: 320px; border-radius: 8px;">
+                        </div>
+                    @endif
+                    <input type="file" name="feature_image" class="form-control" accept="image/*">
+                    <small class="form-hint">Leave blank to keep the current image. Auto-cropped to 1200×675.</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Payment Type</label>
+                    <select name="payment_type" id="payment_type" class="form-select">
+                        <option value="cash" {{ old('payment_type', $offer->payment_type) === 'cash' ? 'selected' : '' }}>Cash</option>
+                        <option value="comped" {{ old('payment_type', $offer->payment_type) === 'comped' ? 'selected' : '' }}>Comped</option>
+                        <option value="both" {{ old('payment_type', $offer->payment_type) === 'both' ? 'selected' : '' }}>Both</option>
+                    </select>
+                </div>
+
+                <div class="row" id="cash_fields">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Cash Amount</label>
+                        <input type="number" name="cash_amount" min="0" class="form-control" value="{{ old('cash_amount', $offer->cash_amount !== null ? (int) $offer->cash_amount : null) }}">
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label">Cash Description</label>
+                        <textarea name="cash_description" class="form-control" rows="2">{{ old('cash_description', $offer->cash_description) }}</textarea>
+                    </div>
+                </div>
+
+                <div class="mb-3" id="comped_field">
+                    <label class="form-label">Comped Description</label>
+                    <textarea name="comped_description" class="form-control" rows="2">{{ old('comped_description', $offer->comped_description) }}</textarea>
+                </div>
+
+                <div class="mb-3 form-check form-switch">
+                    <input type="checkbox" name="allow_ineligible_to_apply" value="1" class="form-check-input" id="allow_ineligible" {{ old('allow_ineligible_to_apply', $offer->allow_ineligible_to_apply) ? 'checked' : '' }}>
+                    <label class="form-check-label" for="allow_ineligible">Allow ineligible influencers to apply</label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Platforms</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (['instagram', 'tiktok', 'youtube', 'facebook', 'x'] as $platform)
+                            <label class="form-check form-check-inline">
+                                <input type="checkbox" name="platforms[]" value="{{ $platform }}" class="form-check-input"
+                                       {{ in_array($platform, old('platforms', $selectedPlatforms)) ? 'checked' : '' }}>
+                                <span class="form-check-label text-capitalize">{{ $platform }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Location Mode</label>
+                    <select name="location_mode" id="location_mode" class="form-select">
+                        <option value="all" {{ old('location_mode', $offer->location_mode) === 'all' ? 'selected' : '' }}>All brand locations</option>
+                        <option value="specific" {{ old('location_mode', $offer->location_mode) === 'specific' ? 'selected' : '' }}>Specific locations</option>
+                    </select>
+                </div>
+
+                <div class="mb-3" id="location_ids_wrap">
+                    <label class="form-label">Locations</label>
+                    <div class="d-flex flex-column gap-1">
+                        @forelse ($brandLocations as $location)
+                            <label class="form-check">
+                                <input type="checkbox" name="location_ids[]" value="{{ $location->id }}" class="form-check-input"
+                                       {{ in_array($location->id, old('location_ids', $selectedLocationIds)) ? 'checked' : '' }}>
+                                <span class="form-check-label">{{ $location->displayLabel() }}</span>
+                            </label>
+                        @empty
+                            <span class="text-secondary">This brand has no locations.</span>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Slots</label>
+                        <input type="number" name="slots" min="1" class="form-control" value="{{ old('slots', $offer->slots) }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Guests Allowed</label>
+                        <input type="number" name="guests_allowed" min="0" class="form-control" value="{{ old('guests_allowed', $offer->guests_allowed) }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Timing Mode</label>
+                    <select name="timing_mode" id="timing_mode" class="form-select">
+                        <option value="range" {{ old('timing_mode', $timingMode) === 'range' ? 'selected' : '' }}>Date range</option>
+                        <option value="specific" {{ old('timing_mode', $timingMode) === 'specific' ? 'selected' : '' }}>Specific date</option>
+                    </select>
+                </div>
+
+                <div class="row" id="range_fields">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Visit Window Start</label>
+                        <input type="date" name="visit_window_start" class="form-control" value="{{ old('visit_window_start', $offer->visit_window_start?->format('Y-m-d')) }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Visit Window End</label>
+                        <input type="date" name="visit_window_end" class="form-control" value="{{ old('visit_window_end', $offer->visit_window_end?->format('Y-m-d')) }}">
+                    </div>
+                </div>
+
+                <div class="mb-3" id="specific_date_field">
+                    <label class="form-label">Visit Date</label>
+                    <input type="date" name="dates[]" class="form-control" value="{{ old('dates.0', $prefillDate) }}">
+                </div>
+            </div>
+
+            <div class="card-footer text-end">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+
+@endsection
+
+@push('scripts')
+<script>
+    (function () {
+        var paymentType = document.getElementById('payment_type');
+        var cashFields = document.getElementById('cash_fields');
+        var compedField = document.getElementById('comped_field');
+
+        function togglePayment() {
+            if (!paymentType) return;
+            var v = paymentType.value;
+            cashFields.style.display = (v === 'cash' || v === 'both') ? '' : 'none';
+            compedField.style.display = (v === 'comped' || v === 'both') ? '' : 'none';
+        }
+
+        var locationMode = document.getElementById('location_mode');
+        var locationIdsWrap = document.getElementById('location_ids_wrap');
+
+        function toggleLocations() {
+            if (!locationMode) return;
+            locationIdsWrap.style.display = locationMode.value === 'specific' ? '' : 'none';
+        }
+
+        var timingMode = document.getElementById('timing_mode');
+        var rangeFields = document.getElementById('range_fields');
+        var specificField = document.getElementById('specific_date_field');
+
+        function toggleTiming() {
+            if (!timingMode) return;
+            var isSpecific = timingMode.value === 'specific';
+            rangeFields.style.display = isSpecific ? 'none' : '';
+            specificField.style.display = isSpecific ? '' : 'none';
+        }
+
+        if (paymentType) { paymentType.addEventListener('change', togglePayment); togglePayment(); }
+        if (locationMode) { locationMode.addEventListener('change', toggleLocations); toggleLocations(); }
+        if (timingMode) { timingMode.addEventListener('change', toggleTiming); toggleTiming(); }
+    })();
+</script>
+@endpush

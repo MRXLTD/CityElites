@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Campaign;
+use App\Models\Offer;
+use App\Services\ImageCropService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+/**
+ * Admin-side offer editing — mirrors brand-side OfferController's
+ * offerRules() field set for a single-offer edit (no store()/multi-date
+ * creation here; admin only edits offers that already exist), with no
+ * ownership check. Offers have no independent status of their own (only
+ * Campaign does), so there's no toggle action here.
+ */
+class OfferController extends Controller
+{
+    private const COVER_IMAGE_WIDTH = 1200;
+
+    private const COVER_IMAGE_HEIGHT = 675;
+
+    public function __construct(
+        private readonly ImageCropService $imageCropService
+    ) {
+    }
+
+    public function edit(Campaign $campaign, Offer $offer): View
+    {
+        abort_unless($offer->campaign_id === $campaign->id, 404);
+
+        $offer->load('platforms', 'locations');
+        $campaign->load('brandProfile.locations');
+
+        $timingMode = 'range';
+        $prefillDate = null;
+
+        if ($offer->visit_window_start && $offer->visit_window_end && $offer->visit_window_start->equalTo($offer->visit_window_end)) {
+            $timingMode = 'specific';
+            $prefillDate = $offer->visit_window_start->format('Y-m-d');
+        }
+
+        return view('admin.offers.edit', [
+            'campaign' => $campaign,
+            'offer' => $offer,
+            'brandLocations' => $campaign->brandProfile->locations,
+            'selectedLocationIds' => $offer->locations->pluck('brand_location_id')->all(),
+            'selectedPlatforms' => $offer->platforms->pluck('platform')->all(),
+            'timingMode' => $timingMode,
+            'prefillDate' => $prefillDate,
+        ]);
+    }
+
+    public function update(Request $request, Campaign $campaign, Offer $offer): RedirectResponse
+    {
+        abort_unless($offer->campaign_id === $campaign->id, 404);
+
+        $validated = $request->validate($this->offerRules($campaign));
+
+        $this->authorizeLocationIds($campaign, $validated);
+
+        $featureImagePath = $offer->feature_image;
+
+        if ($request->hasFile('feature_image')) {
+            $featureImagePath = $this->imageCropService->saveCentered(
+                $request->file('feature_image'),
+                'campaigns',
+                self::COVER_IMAGE_WIDTH,
+                self::COVER_IMAGE_HEIGHT
+            )['path'];
+        }
+
+        $specificDate = $validated['timing_mode'] === 'specific'
+            ? ($validated['dates'][0] ?? null)
+            : null;
+
+        DB::transaction(function () use ($offer, $validated, $specificDate, $featureImagePath) {
+            $offer->update([
+                'location_mode' => $validated['location_mode'],
+                'collaboration_type' => $validated['collaboration_type'],
+                'brand_brief' => $validated['brand_brief'],
+                'payment_type' => $validated['payment_type'],
+                'cash_amount' => $validated['cash_amount'] ?? null,
+                'cash_description' => $validated['cash_description'] ?? null,
+                'comped_description' => $validated['comped_description'] ?? null,
+                'min_followers' => $validated['min_followers'] ?? null,
+                'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
+                'feature_image' => $featureImagePath,
+                'slots' => $validated['slots'] ?? null,
+                'guests_allowed' => $validated['guests_allowed'] ?? 0,
+                'visit_window_start' => $specificDate ?? $validated['visit_window_start'] ?? null,
+                'visit_window_end' => $specificDate ?? $validated['visit_window_end'] ?? null,
+            ]);
+
+            $offer->platforms()->delete();
+
+            foreach ($validated['platforms'] as $platform) {
+                $offer->platforms()->create(['platform' => $platform]);
+            }
+
+            $offer->locations()->delete();
+
+            if ($validated['location_mode'] === 'specific') {
+                foreach ($validated['location_ids'] as $locationId) {
+                    $offer->locations()->create(['brand_location_id' => $locationId]);
+                }
+            }
+        });
+
+        return redirect()->route('admin.campaigns.offers.edit', [$campaign, $offer])->with('admin_success', 'Offer updated.');
+    }
+
+    /**
+     * applications reference this offer with cascadeOnDelete() at the DB
+     * level — deleting the offer deletes its applications too, hence the
+     * confirm-dialog warning in the view before this is ever reached.
+     */
+    public function destroy(Campaign $campaign, Offer $offer): RedirectResponse
+    {
+        abort_unless($offer->campaign_id === $campaign->id, 404);
+
+        $offer->delete();
+
+        return redirect()->route('admin.campaigns.edit', $campaign)->with('admin_success', 'Offer deleted.');
+    }
+
+    private function authorizeLocationIds(Campaign $campaign, array $offerData): void
+    {
+        if (($offerData['location_mode'] ?? 'all') !== 'specific') {
+            return;
+        }
+
+        $ownLocationIds = $campaign->brandProfile->locations()->pluck('id');
+
+        foreach ($offerData['location_ids'] ?? [] as $locationId) {
+            abort_unless($ownLocationIds->contains($locationId), 422, 'Invalid location selected.');
+        }
+    }
+
+    private function offerRules(Campaign $campaign): array
+    {
+        $slotsRule = $campaign->capacity_mode === 'offer'
+            ? ['required', 'integer', 'min:1']
+            : ['nullable', 'integer', 'min:1'];
+
+        return [
+            'collaboration_type' => ['required', 'in:advertisement,review'],
+            'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
+            'payment_type' => ['required', 'in:cash,comped,both'],
+            'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:payment_type,cash,both'],
+            'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,cash,both'],
+            'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,comped'],
+            'min_followers' => ['nullable', 'integer', 'min:0'],
+            'location_mode' => ['required', 'in:all,specific'],
+            'location_ids' => ['exclude_if:location_mode,all', 'required_if:location_mode,specific', 'array', 'min:1'],
+            'location_ids.*' => ['integer', 'exists:brand_locations,id'],
+            'allow_ineligible_to_apply' => ['boolean'],
+            'feature_image' => ['nullable', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
+            'platforms' => ['required', 'array', 'min:1'],
+            'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
+            'slots' => $slotsRule,
+            'guests_allowed' => ['nullable', 'integer', 'min:0'],
+            'timing_mode' => ['required', 'in:range,specific'],
+            'visit_window_start' => ['nullable', 'date', 'required_if:timing_mode,range'],
+            'visit_window_end' => ['nullable', 'date', 'after_or_equal:visit_window_start', 'required_if:timing_mode,range'],
+            'dates' => ['exclude_if:timing_mode,range', 'nullable', 'array', 'min:1', 'max:1', 'required_if:timing_mode,specific'],
+            'dates.*' => ['date'],
+        ];
+    }
+}

@@ -324,7 +324,7 @@ public function updateContent(Request $request)
 
     session()->flash(
         'app_success',
-        'Your profile is complete! Welcome to Influencer.'
+        'Your profile is complete! Welcome to '.config('app.name').'.'
     );
 
     return response()->json([

@@ -112,7 +112,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" required>
+                        <input type="text" name="password" class="form-control" autocomplete="off" required>
                     </div>
                 </div>
                 <div class="modal-footer">
