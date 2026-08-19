@@ -211,6 +211,7 @@ document.addEventListener('DOMContentLoaded', function () {
         setAccent: setAccent,
         resolveTheme: resolveTheme,
         getCurrentMode: function () { return currentMode; },
+        updatePickerActiveStates: updatePickerActiveStates,
     };
 
     /*
@@ -278,11 +279,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         /*
-         * Catches the moment menu-main.blade.php's Dark Mode switch is
-         * actually added to the page (AJAX-injected on first menu open)
-         * so it shows the correct state immediately, even if the user
-         * opens the menu without having triggered applyResolvedTheme()
-         * again since page load.
+         * Catches the moment menu-main.blade.php's Dark Mode switch, or
+         * menu-colors.blade.php's Auto/Light/Dark + accent swatch picker,
+         * is actually added to the page (both are AJAX-injected on first
+         * menu open, via data-menu-load) so they show the correct current
+         * state immediately — even if the user opens the menu without
+         * having triggered applyResolvedTheme() again since page load.
+         * Without this, updatePickerActiveStates()'s own querySelectorAll
+         * finds nothing on the initial call (these elements don't exist
+         * in the DOM yet at that point), and nothing ever re-runs it once
+         * they do exist — reported live as the Theme sheet never showing
+         * the actual saved mode/accent as selected on reopen.
          */
         const themeSwitchObserver = new MutationObserver(function (mutations) {
             mutations.forEach(function (mutation) {
@@ -298,6 +305,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     inputs.forEach(function (input) {
                         input.checked = window.__appTheme.resolveTheme(window.__appTheme.getCurrentMode()) === 'dark';
                     });
+
+                    const hasPicker = node.matches('[data-set-theme-mode], [data-set-accent]')
+                        || node.querySelector('[data-set-theme-mode], [data-set-accent]');
+
+                    if (hasPicker) {
+                        window.__appTheme.updatePickerActiveStates();
+                    }
                 });
             });
         });

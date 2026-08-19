@@ -46,4 +46,9 @@ class InfluencerProfile extends Model
     {
         return $this->hasMany(InfluencerAudience::class);
     }
+
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class);
+    }
 }

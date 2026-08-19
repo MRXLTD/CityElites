@@ -17,16 +17,8 @@ class Campaign extends Model
         'is_featured',
         'starts_at',
         'ends_at',
-        'collaboration_type',
-        'brand_brief',
-        'payment_type',
-        'cash_amount',
-        'cash_description',
-        'comped_description',
         'capacity_mode',
         'total_slots',
-        'min_followers',
-        'allow_ineligible_to_apply',
         'status',
     ];
 
@@ -36,10 +28,7 @@ class Campaign extends Model
             'is_featured' => 'boolean',
             'starts_at' => 'date',
             'ends_at' => 'date',
-            'cash_amount' => 'decimal:2',
             'total_slots' => 'integer',
-            'min_followers' => 'integer',
-            'allow_ineligible_to_apply' => 'boolean',
         ];
     }
 
@@ -53,14 +42,21 @@ class Campaign extends Model
         return $this->hasMany(Offer::class);
     }
 
+    /**
+     * The campaign's shared content-niche theme — stays campaign-level
+     * (not per-offer) even though collaboration type/payment/reach
+     * requirements moved down to Offer: niches describe *what the
+     * campaign is about*, which doesn't vary by which specific offer an
+     * influencer picks, only timing/deliverable/reward does.
+     */
     public function niches(): HasMany
     {
         return $this->hasMany(CampaignNiche::class);
     }
 
-    public function platforms(): HasMany
+    public function applications(): HasMany
     {
-        return $this->hasMany(CampaignPlatform::class);
+        return $this->hasMany(Application::class);
     }
 
     /**
@@ -72,7 +68,12 @@ class Campaign extends Model
      * public/ — e.g. "storage/campaigns/{uuid}.webp"). Centralized here
      * so every display call site resolves both the same way instead of
      * hardcoding the gfx/images/pictures path and silently breaking on
-     * newly-uploaded campaigns.
+     * newly-uploaded campaigns. Offer has its own identical accessor —
+     * kept as two small copies rather than a shared trait/helper, since
+     * this exact "legacy stock vs. uploaded path" duality is itself a
+     * historical artifact of Campaign's own upload flow that Offer never
+     * had a "legacy stock" era for — not worth abstracting over for two
+     * near-identical five-line methods.
      */
     public function featureImageUrl(): ?string
     {
@@ -88,32 +89,54 @@ class Campaign extends Model
     }
 
     /**
-     * Create one or more Offers (bookable date-slots) under this campaign
-     * from a single submission. Offers no longer carry their own name/
-     * description/collaboration type/payment/eligibility — those are all
-     * defined once on the Campaign itself; an Offer is purely "when is
-     * this bookable and how many can redeem it". "Date range" timing
-     * creates one Offer spanning visit_window_start/end; "specific dates"
-     * timing creates one Offer per date (1-5), each a single-day window
-     * (start === end) — every other field is identical across them, and
-     * each becomes a fully independent, individually editable Offer row
-     * from that point on (no batch/grouping concept is tracked).
+     * Create one or more Offers under this campaign from a single
+     * submission — collaboration type, brand brief, payment,
+     * eligibility (min_followers/platforms/allow_ineligible_to_apply),
+     * and a cover image all live on the Offer itself now (see the
+     * Twenty-second-round rearchitecture in CLAUDE.md — different
+     * offers within one campaign can genuinely differ, e.g. a
+     * "three-course dinner + IG Story" offer vs. a "wine tasting +
+     * TikTok Reel" offer under the same restaurant campaign), so
+     * $offerData carries all of that alongside the timing/capacity
+     * fields this method already handled. "Date range" timing creates
+     * one Offer spanning visit_window_start/end; "specific dates" timing
+     * creates one Offer per date (1-5), each a single-day window
+     * (start === end) — every other field is identical across them
+     * (they came from one form submission), and each becomes a fully
+     * independent, individually editable Offer row from that point on
+     * (no batch/grouping concept is tracked).
      */
-    public function createOffersFromTiming(array $timingData): Collection
+    public function createOffersFromData(array $offerData): Collection
     {
         $baseAttributes = [
-            'slots' => $timingData['slots'] ?? null,
-            'guests_allowed' => $timingData['guests_allowed'] ?? 0,
-            'application_deadline' => $timingData['application_deadline'] ?? null,
+            'collaboration_type' => $offerData['collaboration_type'],
+            'brand_brief' => $offerData['brand_brief'],
+            'payment_type' => $offerData['payment_type'],
+            'cash_amount' => $offerData['cash_amount'] ?? null,
+            'cash_description' => $offerData['cash_description'] ?? null,
+            'comped_description' => $offerData['comped_description'] ?? null,
+            'min_followers' => $offerData['min_followers'] ?? null,
+            'allow_ineligible_to_apply' => $offerData['allow_ineligible_to_apply'] ?? false,
+            'feature_image' => $offerData['feature_image'],
+            'slots' => $offerData['slots'] ?? null,
+            'guests_allowed' => $offerData['guests_allowed'] ?? 0,
         ];
 
-        $dateWindows = $timingData['timing_mode'] === 'specific'
-            ? collect($timingData['dates'])->map(fn ($date) => [$date, $date])
-            : collect([[$timingData['visit_window_start'] ?? null, $timingData['visit_window_end'] ?? null]]);
+        $dateWindows = $offerData['timing_mode'] === 'specific'
+            ? collect($offerData['dates'])->map(fn ($date) => [$date, $date])
+            : collect([[$offerData['visit_window_start'] ?? null, $offerData['visit_window_end'] ?? null]]);
 
-        return $dateWindows->map(fn (array $window) => $this->offers()->create($baseAttributes + [
-            'visit_window_start' => $window[0],
-            'visit_window_end' => $window[1],
-        ]));
+        return $dateWindows->map(function (array $window) use ($baseAttributes, $offerData) {
+            $offer = $this->offers()->create($baseAttributes + [
+                'visit_window_start' => $window[0],
+                'visit_window_end' => $window[1],
+            ]);
+
+            foreach ($offerData['platforms'] ?? [] as $platform) {
+                $offer->platforms()->create(['platform' => $platform]);
+            }
+
+            return $offer;
+        });
     }
 }

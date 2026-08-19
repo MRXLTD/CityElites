@@ -31,15 +31,52 @@ class CampaignController extends Controller
 
         abort_unless($profile, 404);
 
+        $today = now()->toDateString();
+
+        // Each card shows niches, offer count, and applicant count (with
+        // pending broken out separately, since that's the actionable
+        // number until offer management — accept/reject — exists) —
+        // eager-loaded/counted here so the card partial never issues its
+        // own per-campaign queries in the loop. future_offers_count feeds
+        // the Ended grouping below: a campaign with offers, none of which
+        // are still bookable, is "Ended" — same "still bookable" test
+        // CampaignDiscoveryController already applies for its own
+        // "discoverable until the last offer's last day" rule, just
+        // inverted and counted here instead of filtered there.
         $campaigns = $profile->campaigns()
+            ->with('niches.contentNiche')
+            ->withCount([
+                'offers',
+                'offers as future_offers_count' => function ($query) use ($today) {
+                    $query->where(function ($inner) use ($today) {
+                        $inner->whereNull('visit_window_end')
+                            ->orWhereDate('visit_window_end', '>=', $today);
+                    });
+                },
+                'applications',
+                'applications as pending_applications_count' => function ($query) {
+                    $query->where('status', 'pending');
+                },
+            ])
             ->latest()
             ->get();
+
+        // Ended takes priority over the brand's own Active/Inactive
+        // toggle — a campaign with no bookable dates left can't
+        // meaningfully be shown as "Active" regardless of that flag.
+        // A campaign with zero offers at all is never "Ended" (nothing
+        // has passed yet) — it stays wherever its own status puts it.
+        $isEnded = fn ($campaign) => $campaign->offers_count > 0 && $campaign->future_offers_count === 0;
+
+        $endedCampaigns = $campaigns->filter($isEnded)->values();
+        $liveCampaigns = $campaigns->reject($isEnded);
 
         $niches = ContentNiche::orderBy('sort_order')->get();
 
         return view('brand.campaigns.index', [
-            'activeCampaigns' => $campaigns->where('status', 'active')->values(),
-            'inactiveCampaigns' => $campaigns->where('status', 'inactive')->values(),
+            'activeCampaigns' => $liveCampaigns->where('status', 'active')->values(),
+            'inactiveCampaigns' => $liveCampaigns->where('status', 'inactive')->values(),
+            'endedCampaigns' => $endedCampaigns,
             'niches' => $niches,
         ]);
     }
@@ -60,7 +97,7 @@ class CampaignController extends Controller
     {
         $this->authorizeCampaign($request, $campaign);
 
-        $campaign->load(['niches', 'platforms']);
+        $campaign->load('niches');
 
         return response()->json([
             'id' => $campaign->id,
@@ -69,18 +106,9 @@ class CampaignController extends Controller
             'feature_image' => $campaign->feature_image,
             'feature_image_url' => $campaign->feature_image ? $campaign->featureImageUrl() : null,
             'is_featured' => $campaign->is_featured,
-            'collaboration_type' => $campaign->collaboration_type,
-            'brand_brief' => $campaign->brand_brief,
-            'payment_type' => $campaign->payment_type,
-            'cash_amount' => $campaign->cash_amount !== null ? (int) $campaign->cash_amount : null,
-            'cash_description' => $campaign->cash_description,
-            'comped_description' => $campaign->comped_description,
             'capacity_mode' => $campaign->capacity_mode,
             'total_slots' => $campaign->total_slots,
-            'min_followers' => $campaign->min_followers,
-            'allow_ineligible_to_apply' => $campaign->allow_ineligible_to_apply,
             'niche_ids' => $campaign->niches->pluck('content_niche_id')->values(),
-            'platforms' => $campaign->platforms->pluck('platform')->values(),
         ]);
     }
 
@@ -102,20 +130,10 @@ class CampaignController extends Controller
             'is_featured' => ['boolean'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'collaboration_type' => ['required', 'in:advertisement,review'],
-            'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
-            'payment_type' => ['required', 'in:cash,comped,both'],
-            'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:payment_type,cash,both'],
-            'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,cash,both'],
-            'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,comped'],
             'capacity_mode' => ['required', 'in:campaign,offer'],
             'total_slots' => ['nullable', 'integer', 'min:1', 'required_if:capacity_mode,campaign'],
-            'min_followers' => ['nullable', 'integer', 'min:0'],
-            'allow_ineligible_to_apply' => ['boolean'],
             'niches' => ['required', 'array', 'min:1'],
             'niches.*' => ['integer', 'exists:content_niches,id'],
-            'platforms' => ['required', 'array', 'min:1'],
-            'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
         ]);
 
         DB::transaction(function () use ($campaign, $validated) {
@@ -127,27 +145,14 @@ class CampaignController extends Controller
                 'is_featured' => $validated['is_featured'] ?? false,
                 'starts_at' => $validated['starts_at'] ?? null,
                 'ends_at' => $validated['ends_at'] ?? null,
-                'collaboration_type' => $validated['collaboration_type'],
-                'brand_brief' => $validated['brand_brief'],
-                'payment_type' => $validated['payment_type'],
-                'cash_amount' => $validated['cash_amount'] ?? null,
-                'cash_description' => $validated['cash_description'] ?? null,
-                'comped_description' => $validated['comped_description'] ?? null,
                 'capacity_mode' => $validated['capacity_mode'],
                 'total_slots' => $validated['total_slots'] ?? null,
-                'min_followers' => $validated['min_followers'] ?? null,
-                'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
             ]);
 
             $campaign->niches()->delete();
-            $campaign->platforms()->delete();
 
             foreach ($validated['niches'] as $nicheId) {
                 $campaign->niches()->create(['content_niche_id' => $nicheId]);
-            }
-
-            foreach ($validated['platforms'] as $platform) {
-                $campaign->platforms()->create(['platform' => $platform]);
             }
         });
 
@@ -282,11 +287,14 @@ class CampaignController extends Controller
     }
 
     /**
-     * Creates the Campaign only — collaboration type, payment, and
-     * eligibility all live here now (not on a bundled first Offer, see
-     * Campaign::createOffersFromTiming()'s docblock). Offers (bookable
-     * date-slots) are added afterward from the campaign's own Offers
-     * page, so this redirects there instead of the campaigns list.
+     * Creates the Campaign only — name, description, cover image,
+     * content niches (the shared theme), and capacity. Collaboration
+     * type, brand brief, payment, reach/platform requirements, and each
+     * offer's own cover image all live on Offer now (see the Twenty-
+     * second-round rearchitecture in CLAUDE.md — different offers within
+     * one campaign can genuinely differ). Offers are added afterward
+     * from the campaign's own Offers page, so this redirects there
+     * instead of the campaigns list.
      */
     public function store(Request $request): JsonResponse
     {
@@ -309,24 +317,10 @@ class CampaignController extends Controller
             'is_featured' => ['boolean'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'collaboration_type' => ['required', 'in:advertisement,review'],
-            'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
-            'payment_type' => ['required', 'in:cash,comped,both'],
-            'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:payment_type,cash,both'],
-            'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,cash,both'],
-            // "both" doesn't require this — the cash description field
-            // covers it as one combined description instead (see the
-            // wizard's updateCashDescriptionLabel(), and cash_description
-            // below staying required_if:...,cash,both).
-            'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,comped'],
             'capacity_mode' => ['required', 'in:campaign,offer'],
             'total_slots' => ['nullable', 'integer', 'min:1', 'required_if:capacity_mode,campaign'],
-            'min_followers' => ['nullable', 'integer', 'min:0'],
-            'allow_ineligible_to_apply' => ['boolean'],
             'niches' => ['required', 'array', 'min:1'],
             'niches.*' => ['integer', 'exists:content_niches,id'],
-            'platforms' => ['required', 'array', 'min:1'],
-            'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
         ]);
 
         $campaign = DB::transaction(function () use ($profile, $validated) {
@@ -338,24 +332,12 @@ class CampaignController extends Controller
                 'is_featured' => $validated['is_featured'] ?? false,
                 'starts_at' => $validated['starts_at'] ?? null,
                 'ends_at' => $validated['ends_at'] ?? null,
-                'collaboration_type' => $validated['collaboration_type'],
-                'brand_brief' => $validated['brand_brief'],
-                'payment_type' => $validated['payment_type'],
-                'cash_amount' => $validated['cash_amount'] ?? null,
-                'cash_description' => $validated['cash_description'] ?? null,
-                'comped_description' => $validated['comped_description'] ?? null,
                 'capacity_mode' => $validated['capacity_mode'],
                 'total_slots' => $validated['total_slots'] ?? null,
-                'min_followers' => $validated['min_followers'] ?? null,
-                'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
             ]);
 
             foreach ($validated['niches'] as $nicheId) {
                 $campaign->niches()->create(['content_niche_id' => $nicheId]);
-            }
-
-            foreach ($validated['platforms'] as $platform) {
-                $campaign->platforms()->create(['platform' => $platform]);
             }
 
             return $campaign;

@@ -82,7 +82,10 @@ ion-icon {
 }
 
 /* footer-bar-4: icon-only tab bar (vendor hides the <span> label via
-   ".footer-bar-4 span{display:none!important}"). The active tab gets a
+   ".footer-bar-4 span{display:none!important}"). Labels under each icon
+   were tried in a later round and reverted again in the same chat —
+   reported live as not looking good — so this stays icon-only; no
+   .footer-bar-4 span override lives here anymore. The active tab gets a
    solid accent-coloured circle behind the icon (vendor's own
    ".active-nav strong", positioned/sized by bootstrap.css) rather than
    footer-bar-6's raised center FAB, so no circle-nav markup is used here
@@ -302,7 +305,8 @@ ion-icon {
 #campaign-description,
 #campaign-brief,
 #campaign-cash-description,
-#campaign-comped-description {
+#campaign-comped-description,
+#campaign-detail-message {
     height: 106px !important;
     overflow-y: auto;
     resize: none;
@@ -373,6 +377,68 @@ ion-icon {
     background-position: center;
     filter: blur(6px);
     transform: scale(1.1);
+}
+
+/* brand/campaigns/index.blade.php's "Active Campaigns"/"Inactive
+   Campaigns" block-title wrappers use vendor's .mb-n3 (margin-bottom:
+   -1rem !important) to pull the section title closer to the cards below
+   it — but vendor's own .card-style has zero top margin
+   (margin:0px 15px 30px 15px), so that -16px pull was landing directly
+   on the card with nothing to absorb it, letting the first card in each
+   section visually overlap/cover the bottom of its own title text.
+   Scoped to the adjacent-sibling case specifically (only the FIRST card
+   after a title wrapper, not every card in the section) rather than a
+   blanket .card-style margin-top, which would double up the spacing
+   .card-style's own 30px bottom margin already provides between cards
+   within the same section. */
+.content.mb-n3 + .card-style {
+    margin-top: 25px;
+}
+
+/* Same overlap, same fix, for the Inactive/Ended sections' own Splide
+   sliders (see brand/campaigns/index.blade.php) — there, the element
+   directly following the .content.mb-n3 title wrapper is the .splide
+   container itself, not a bare .card-style (the card is nested several
+   levels deeper inside it: .splide > .splide__track > .splide__list >
+   .splide__slide > .card-style), so the rule above never matches those
+   two sections and needed its own adjacent-sibling counterpart. */
+.content.mb-n3 + .splide {
+    margin-top: 25px;
+}
+
+/* Real vendor CSS gap, not something this app introduced: bootstrap.css
+   carries Splide's own "hide until initialized" rule (.splide{
+   visibility:hidden} — avoids a flash of unclipped/unstyled slides
+   before the JS mounts) but is MISSING the matching "reveal it once
+   mounted" rule that's supposed to pair with it — confirmed by reading
+   splide.min.js directly: it never touches `visibility` itself, only
+   adds the "is-initialized" class to the slider's root element on a
+   successful mount() and expects CSS to react to that class, same as
+   Splide's own real default stylesheet does. Nothing in this app's
+   vendor CSS ever needed to react to that class before, since no page
+   used a Splide slider until the Inactive/Ended campaign sections above
+   — without this rule, every .splide slider mounts correctly (JS-wise)
+   but stays permanently invisible, which is exactly what "only see the
+   block title, no cards" looks like. */
+.splide.is-initialized {
+    visibility: visible;
+}
+
+/* Manage Campaign action-sheet (components/campaign-edit-sheet.blade.php)
+   — vendor's own .content carries a left/right margin (15px each side)
+   AND its .list-menu child carries its OWN right margin (25px) on top of
+   that, stacking into an asymmetric, overly-wide gutter (15px left vs.
+   40px right) around the Edit/Deactivate/Delete rows. The sheet's own
+   parent (.menu-box-bottom) already spans edge to edge with no inset of
+   its own, so .content's left/right margin here is pure redundant
+   spacing rather than something clearing a real parent inset — zeroed
+   out so .list-menu's own margin is the only one left to size the
+   gutter. Scoped to this one sheet, not a global .content change, since
+   .content's margin is relied on as-is by every other menu/page in the
+   app. */
+#menu-campaign-edit .content {
+    margin-left: 0;
+    margin-right: 0;
 }
 
 body.theme-dark #footer-bar a ion-icon {
@@ -611,6 +677,20 @@ body.theme-dark .modal-content {
     box-shadow: var(--glass-shadow);
     left: 0;
     right: 0;
+    /* Safari: the active tab's circle badge (vendor's own ".active-nav
+       strong", bootstrap.css — width:47px;height:47px;top:30px;
+       transform:translate(-50%,-50%)) visibly poked out through the top
+       of this floating pill instead of sitting flat behind the icon as
+       intended (see the footer-bar-4 comment above — "not footer-bar-6's
+       raised center FAB"). Nothing here previously clipped content to
+       the pill's own rounded corners; without overflow:hidden a rounded
+       container never actually constrains its children to that shape in
+       any browser, but only Safari's box-sizing/flex-height math for
+       this particular bar happened to size it such that the circle's
+       own bounds crossed the rounded edge. Reported live, screenshot
+       showed a distinct raised blue circle rather than the flat badge
+       every other browser rendered. */
+    overflow: hidden;
 }
 
 /* ===== Safari: reserve enough room for the floating footer pill =====
@@ -628,6 +708,34 @@ body.theme-dark .modal-content {
    safe-area-scaled) instead of vendor's flush-footer assumption. */
 .page-content {
     padding-bottom: calc(90px + (env(safe-area-inset-bottom, 0px)) * 2.1) !important;
+}
+
+/* ===== Safari: page-title needs the FULL safe-area-inset-top now that
+   .header is gone =====
+   Vendor's own `.page-title{padding-top: safe-area-inset-top * 0.8}`
+   (bootstrap.css) was tuned assuming `.header` — also position:fixed,
+   also occupying real space at the very top of the viewport — supplied
+   the remaining ~20% of clearance itself just by existing above it.
+   `.header` was removed from layouts/app.blade.php entirely (see
+   "Current build status"), so `.page-title-fixed`'s own unset `top`
+   falls back to its static position in normal flow, which — with
+   `.header` gone — is now right at the top of the viewport, leaving
+   only that partial 80% padding between page content and iOS Safari's
+   own translucent status bar (this app's
+   apple-mobile-web-app-status-bar-style is "black-translucent", a real
+   overlay that content can render underneath, not just a visual
+   affectation). Reported live as the top of page content ("Campaigns",
+   "Dashboard", etc.) getting covered by iOS's own blur. `.page-title-
+   clear` (the spacer `<div>` every page includes right after `.page-
+   title-fixed` to reserve room for it before `.page-content` starts)
+   needs the same full-inset adjustment, or `.page-content` would start
+   too early and overlap the now-taller title area. */
+.page-title {
+    padding-top: env(safe-area-inset-top, 0px) !important;
+}
+
+.page-title-clear {
+    height: calc(90px + env(safe-area-inset-top, 0px)) !important;
 }
 
 /* ===== The ACTUAL root cause of the reopen/blur/scrollable-page/
@@ -1272,8 +1380,7 @@ body.theme-dark .progress {
 .interest-check ion-icon {
     position: absolute;
     left: 30px;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 45%;
     width: 18px;
     height: 18px;
     pointer-events: none;
@@ -1301,3 +1408,223 @@ body.theme-dark .progress {
    replaced with two plain native date inputs instead (see
    components/offer-timing-fields.blade.php). No .cal-* markup remains
    anywhere in the app, so no .cal-* CSS lives here anymore either. */
+
+/* Small inline ion-icon (e.g. the distance-away marker on influencer/
+   discover.blade.php's campaign list, the calendar icon on influencer/
+   offers.blade.php's application rows) — font-size does nothing on
+   ion-icon, only width/height do (see the Ionicons sizing gotchas
+   documented in CLAUDE.md), so this can't just be a font-size utility
+   class. Generic name (not "discover-*") since it's shared across
+   pages, not scoped to discovery specifically. */
+.icon-inline-sm {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+}
+
+/* Chevron indicator on the Content Niche <select> (influencer/discover.
+   blade.php) — the app's first real native <select>. Vendor's own
+   ".input-style select{-webkit-appearance:none...}" already strips the
+   native arrow, and vendor's own ".input-style span{position:absolute;
+   top:50%;margin-top:-5px;right:5px}" is the trick meant to re-add one —
+   but that margin-top:-5px offset was tuned for a ~10px FontAwesome
+   glyph, the same "vendor's centering math assumes a text glyph, not a
+   replaced SVG element" gotcha documented at length elsewhere in this
+   file for every other icon in this app's FontAwesome-to-Ionicons
+   migration. Given explicit width/height here anyway, it's simpler to
+   position this one directly (top/transform centering, the pattern used
+   everywhere else in this app for exactly this reason) than to reuse
+   vendor's span+margin-trick wrapper at all. */
+.select-chevron-icon {
+    width: 14px;
+    height: 14px;
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    opacity: .5;
+}
+
+/* Discovery page's Leaflet map — full-bleed, edge-to-edge, occupying the
+   entire top area of the screen, matching theme-source/page-places.html
+   and page-contact.html's own `.card-fixed`/`.card-clear` pattern (a
+   position:fixed hero — vendor's own `.card-fixed{position:fixed;
+   left:0;right:0}` — plus an in-flow, invisible `.card-clear` spacer of
+   the same height reserving the equivalent scroll space beneath it, so
+   the rest of the page isn't pushed under the fixed map). This page has
+   no `page-title` bar (removed per explicit request, see influencer/
+   discover.blade.php's own top comment) — the map is the very first
+   element in `@section('content')`, so its static-position lands right
+   at the true top of the viewport (y=0), intentionally bleeding under
+   iOS's translucent status bar rather than sitting below a title bar
+   like every other page. Applied to BOTH the fixed map and its clear
+   spacer (same class, same height, by design — they must match or the
+   spacer reserves the wrong amount of space). Deliberately an explicit
+   CSS height, not vendor's own `data-card-height` JS mechanism (which
+   only runs once, on DOMContentLoaded, over whatever already matches its
+   selector at that moment) — this page's own inline scripts are parsed
+   earlier in the document than custom.js's `<script>` tag (which loads
+   at the bottom of the body, see layouts/app.blade.php), so this page's
+   own DOMContentLoaded listener — which initializes the Leaflet map and
+   needs the container to already have real pixel dimensions — would
+   actually run BEFORE custom.js's own listener sets the height, if this
+   relied on data-card-height: Leaflet would measure a zero-height
+   container and render broken/blank tiles. No rounded corners/shadow
+   here on purpose either — matches the reference templates' actual
+   edge-to-edge look, not the boxed-card treatment used everywhere else
+   in this app. */
+.discover-map {
+    height: 42vh;
+    min-height: 280px;
+    max-height: 420px;
+    /* z-index:auto (the default) SHOULD already paint this behind later,
+       also-positioned siblings (.card gives every content card
+       position:relative, and per the CSS2.1 stacking spec, positioned
+       z-index:auto elements paint in tree order among themselves,
+       ABOVE plain non-positioned content but still ordered by DOM
+       position within that layer — so this fixed map, first in the
+       DOM, should already be covered by every card after it). Reported
+       live as NOT being covered while scrolling regardless — made
+       explicit here (rather than left implicit/auto) to remove any
+       ambiguity about which stacking layer this lands in, since relying
+       on the implicit z-index:auto tree-order behavior clearly isn't
+       producing the expected result in practice. */
+    z-index: 0;
+    /* The map's own opacity is now also driven directly by scroll
+       position (see the `updateMapFade()` scroll listener in influencer/
+       discover.blade.php) — will-change hints the browser to keep this
+       element on its own compositing layer, since opacity is about to be
+       written every animation frame during a scroll. Only the CLEAR
+       spacer share doesn't need this (it's already invisible via
+       opacity:0 and never gets touched by the fade script, which only
+       targets #discover-map by id) — harmless to also apply here since
+       both share this one class, but the actual point is the fixed map. */
+    will-change: opacity;
+}
+
+/* Mobile Safari's dynamic address-bar/toolbar resizes the *visual*
+   viewport as you scroll, and plain `vh` units have a long-documented
+   history of being computed inconsistently against that resizing
+   between position:fixed elements and in-flow elements on iOS Safari
+   specifically (the exact reason dvh/svh/lvh were added to CSS) — this
+   page's fixed map and its in-flow .card-clear spacer share the exact
+   same `.discover-map` class/height today, but if the browser sizes
+   the FIXED one against a different viewport reference than the
+   IN-FLOW spacer, the two stop matching in practice even though they're
+   the same CSS rule — which would look exactly like what got reported
+   live: the map not being fully covered as the page scrolls, because
+   it's actually taller (or differently positioned) than what the
+   spacer reserved room for. `dvh` is guarded behind a `@supports` check
+   so it only overrides `vh` in browsers that understand it — everything
+   else silently keeps the `vh` value already set above. */
+@supports (height: 100dvh) {
+    .discover-map {
+        height: 42dvh;
+    }
+}
+
+/* "You are here" device-location marker — a plain CSS dot instead of
+   Leaflet's default pin icon, so it reads as distinct from the campaign
+   pins. Uses the accent color like every other "follows the user's
+   chosen accent swatch" control in this app. */
+.discover-you-are-here-marker span {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent-active, #007AFF);
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-active, #007AFF) 35%, transparent);
+}
+
+/* Segmented pill controls — Sort By/Show on the discovery page,
+   Status/Sort By on the Offers page (influencer/offers.blade.php).
+   Started as a discovery-page-only `.discover-segmented` class (still
+   the exact same visual pattern as menu-colors.blade.php's Auto/Light/
+   Dark `.appearance-segmented` control, copied under its own class
+   rather than reused/generalized from that one — see CLAUDE.md's "don't
+   add abstractions beyond what's needed" convention, which is why this
+   didn't get merged with `.appearance-segmented` either); renamed to
+   this generic name once the Offers page needed the identical control,
+   since "discover-segmented" would have been actively misleading
+   applied to a page that isn't discovery. */
+.segmented-control {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background-color: rgba(120, 120, 128, .12);
+}
+
+body.theme-dark .segmented-control {
+    background-color: rgba(120, 120, 128, .24);
+}
+
+.segmented-control a {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: inherit;
+    opacity: .6;
+}
+
+.segmented-control a.active {
+    background-color: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .15);
+    opacity: 1;
+    color: var(--accent-active, #007AFF);
+}
+
+body.theme-dark .segmented-control a.active {
+    background-color: #3a3a3c;
+}
+
+/* "Show: Ineligible/All" reveals campaigns this influencer doesn't
+   currently qualify for (CampaignDiscoveryController::isEligible()) —
+   dimmed/desaturated rather than hidden, same treatment already used for
+   inactive brand campaigns (.campaign-card-inactive), so it reads as
+   "not for you" at a glance without needing extra badge markup on an
+   already-dense card. Never applied in the default "Eligible" mode,
+   since ineligible campaigns aren't in the result set there at all. */
+.discover-card-ineligible {
+    filter: grayscale(.8);
+    opacity: .75;
+}
+
+/* Selectable "Available Dates" pills in components/campaign-detail-
+   sheet.blade.php — single-select (click swaps .active between pills,
+   see the click handler in that component), not the multi-select
+   interest-check pattern used for niches/platforms elsewhere in this
+   app, so it gets its own small treatment rather than reusing that one. */
+.discover-date-pill.active {
+    background-color: var(--accent-active, #007AFF) !important;
+    color: #fff !important;
+}
+
+/* Selectable "Available Offers" rows in components/campaign-detail-
+   sheet.blade.php — single-select rows (each carrying its own cover
+   image/collaboration type/payment/eligibility, since offers can now
+   differ within one campaign — see CLAUDE.md's Twenty-second-round
+   rearchitecture), replacing that component's earlier flat row of plain
+   date-label pills. The trailing checkmark-circle icon is always in the
+   DOM (keeps each row's layout stable whether selected or not) but only
+   visible once .active is applied by the row's own click handler. */
+.campaign-detail-offer-row {
+    border: 2px solid transparent;
+}
+
+.campaign-detail-offer-row .campaign-detail-offer-check {
+    opacity: 0;
+}
+
+.campaign-detail-offer-row.active {
+    border-color: var(--accent-active, #007AFF);
+}
+
+.campaign-detail-offer-row.active .campaign-detail-offer-check {
+    opacity: 1;
+}

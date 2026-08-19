@@ -134,7 +134,7 @@
     @else
 
         <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active-nav' : '' }}">
-            <ion-icon name="home"></ion-icon>
+            <ion-icon name="grid"></ion-icon>
             <span>Dashboard</span>
             @if(request()->routeIs('home'))<strong></strong>@endif
         </a>
@@ -152,21 +152,23 @@
             </a>
 
             <a href="{{ route('brand.campaigns.index') }}" class="{{ request()->routeIs('brand.campaigns.*') ? 'active-nav' : '' }}">
-                <ion-icon name="grid"></ion-icon>
+                <ion-icon name="megaphone"></ion-icon>
                 <span>Campaigns</span>
                 @if(request()->routeIs('brand.campaigns.*'))<strong></strong>@endif
             </a>
 
         @else
 
-            <a href="#">
+            <a href="{{ route('offers.index') }}" class="{{ request()->routeIs('offers.*') ? 'active-nav' : '' }}">
                 <ion-icon name="gift"></ion-icon>
                 <span>Offers</span>
+                @if(request()->routeIs('offers.*'))<strong></strong>@endif
             </a>
 
-            <a href="#">
-                <ion-icon name="grid"></ion-icon>
+            <a href="{{ route('campaigns.discover') }}" class="{{ request()->routeIs('campaigns.*') ? 'active-nav' : '' }}">
+                <ion-icon name="navigate-outline"></ion-icon>
                 <span>Campaigns</span>
+                @if(request()->routeIs('campaigns.*'))<strong></strong>@endif
             </a>
 
         @endif
@@ -227,9 +229,10 @@
 
     @auth
     <div id="menu-main"
-         class="menu menu-box-right rounded-0"
+         class="menu menu-box-bottom menu-box-bottom-full rounded-0"
          data-menu-load="{{ route('menu.main') }}"
-         data-menu-width="280">
+         data-menu-width="cover"
+         data-menu-height="cover">
     </div>
 
     <div id="menu-colors"

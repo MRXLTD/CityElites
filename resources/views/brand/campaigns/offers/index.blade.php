@@ -52,13 +52,23 @@
 
                 <div class="col-6 mb-4">
                     <a href="{{ route('brand.campaigns.offers.edit', [$campaign, $offer]) }}" class="d-block color-theme">
-                        <div class="card card-style mx-0 mb-2" style="height:100px;">
-                            <div class="card-center text-center">
-                                <ion-icon name="{{ $campaign->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"
-                                          class="color-highlight"
-                                          style="width:28px; height:28px;"></ion-icon>
+                        @if($offer->featureImageUrl())
+                            <div class="card card-style mx-0 mb-2 bg-cover" style="height:100px; background-image:url('{{ $offer->featureImageUrl() }}'); background-size:cover; background-position:center; background-repeat:no-repeat;">
+                                <div class="card-top">
+                                    <ion-icon name="{{ $offer->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"
+                                              class="color-white"
+                                              style="width:20px; height:20px; margin:10px;"></ion-icon>
+                                </div>
                             </div>
-                        </div>
+                        @else
+                            <div class="card card-style mx-0 mb-2 gradient-highlight" style="height:100px;">
+                                <div class="card-center text-center">
+                                    <ion-icon name="{{ $offer->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"
+                                              class="color-white"
+                                              style="width:28px; height:28px;"></ion-icon>
+                                </div>
+                            </div>
+                        @endif
 
                         <h5 class="mb-0">{{ $dateLabel }}</h5>
                         <p class="font-11 opacity-60 mb-0">

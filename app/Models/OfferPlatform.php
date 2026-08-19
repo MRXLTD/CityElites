@@ -5,15 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class CampaignPlatform extends Model
+class OfferPlatform extends Model
 {
     protected $fillable = [
-        'campaign_id',
+        'offer_id',
         'platform',
     ];
 
-    public function campaign(): BelongsTo
+    public function offer(): BelongsTo
     {
-        return $this->belongsTo(Campaign::class);
+        return $this->belongsTo(Offer::class);
     }
 }

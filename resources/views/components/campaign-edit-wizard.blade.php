@@ -1,18 +1,22 @@
 @php
-    $totalEditWizardSteps = 4;
+    $totalEditWizardSteps = 3;
 @endphp
 
 {{-- ============================================================
      Campaign edit wizard — a clone of components/campaign-wizard.blade.php
-     (same bottom action-sheet pattern, same 4-step shape, same visual
-     design), adapted for editing an EXISTING campaign instead of creating
-     one. Per explicit user decision: the field split stays exactly what
-     brand/campaigns/edit.blade.php (the full-page version this replaces)
-     already established — Campaign Basics (step 1) and Eligibility
-     (step 3) stay freely editable, Collaboration & Payment (step 2) and
-     Slot Availability's mode (step 4) become locked/read-only displays,
-     since those define the deal influencers already applied under and
-     shouldn't change out from under them after the fact.
+     (same bottom action-sheet pattern, same visual design), adapted for
+     editing an EXISTING campaign instead of creating one.
+
+     Shrunk from 4 steps to 3 in the Twenty-second-round rearchitecture
+     (see CLAUDE.md) — collaboration type, brand brief, payment, and
+     reach/platform eligibility all moved DOWN to Offer (edited from
+     brand/campaigns/offers/edit.blade.php now), since different offers
+     within one campaign can genuinely differ. The old locked/read-only
+     "Collaboration & Payment" step is gone entirely — there's nothing
+     left on Campaign to lock-display there. Step 2 (Content Niches)
+     stays freely editable (niches stayed campaign-level, the shared
+     theme across a campaign's offers); Step 3 (Capacity & Review) keeps
+     capacity_mode locked, slot count editable, same as before.
 
      Unlike the creator wizard, this is a SINGLE shared sheet reused for
      whichever campaign's "Edit Campaign" link was clicked (same pattern
@@ -106,7 +110,7 @@
     </div>
 </div>
 
-{{-- Step 2: Collaboration & Payment (locked — read-only) --}}
+{{-- Step 2: Content Niches (editable) --}}
 <div id="menu-edit-wizard-step-2" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
@@ -116,75 +120,7 @@
 
         @php $currentEditStep = 2; @endphp
         <span class="font-600 color-highlight d-block mb-n2">Step {{ $currentEditStep }} / {{ $totalEditWizardSteps }}</span>
-        <h1 class="pb-3">Collaboration &amp; Payment</h1>
-        <div class="d-flex pb-3 mb-n4">
-            @for($i = 1; $i <= $totalEditWizardSteps; $i++)
-                <a href="#" style="width:35px; line-height:35px;"
-                   data-menu="menu-edit-wizard-step-{{ $i }}"
-                   class="{{ $i === 1 ? 'me-auto' : ($i === $totalEditWizardSteps ? 'ms-auto' : 'm-auto') }} font-700 rounded-sm text-center {{ $i <= $currentEditStep ? 'color-white gradient-highlight' : 'color-black bg-gray-light' }}">{{ $i }}</a>
-            @endfor
-        </div>
-        <div class="divider position-absolute start-0 end-0 mt-n2" style="z-index:-1;"></div>
-
-        <div class="pt-4"></div>
-
-        <div class="d-flex align-items-center p-3 mb-3 rounded-sm" style="background:rgba(120,120,128,.12);">
-            <ion-icon name="lock-closed" style="width:18px; height:18px;" class="me-2 opacity-60"></ion-icon>
-            <p class="font-11 color-theme opacity-60 mb-0">
-                These define the deal influencers apply for and can't be changed here. Delete this campaign and create a new one if you need to change them.
-            </p>
-        </div>
-
-        <h5>Collaboration Type</h5>
-        <div class="form-check interest-check mb-2">
-            <input class="form-check-input" type="checkbox" checked disabled>
-            <label class="form-check-label shadow-xl rounded-xl opacity-100" id="edit-collab-type-label" style="pointer-events:none;">&mdash;</label>
-            <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-            <ion-icon name="star" id="edit-collab-type-icon" class="interest-check-default"></ion-icon>
-        </div>
-
-        <h5 class="mt-4" id="edit-campaign-brief-label">Script</h5>
-        <p class="color-theme opacity-70 mb-4" id="edit-campaign-brief-display"></p>
-
-        <h5>Payment Type</h5>
-        <div class="form-check interest-check mb-3">
-            <input class="form-check-input" type="checkbox" checked disabled>
-            <label class="form-check-label shadow-xl rounded-xl opacity-100" id="edit-payment-type-label" style="pointer-events:none;">&mdash;</label>
-            <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-            <ion-icon name="wallet" id="edit-payment-type-icon" class="interest-check-default"></ion-icon>
-        </div>
-
-        <div id="edit-cash-details-wrapper" style="display:none;">
-            <h5 class="mt-4">Cash Amount</h5>
-            <p class="color-theme opacity-70 mb-2" id="edit-campaign-cash-amount-display"></p>
-            <h5 id="edit-campaign-cash-description-label">Cash Payment Details</h5>
-            <p class="color-theme opacity-70 mb-4" id="edit-campaign-cash-description-display"></p>
-        </div>
-
-        <div id="edit-comped-details-wrapper" style="display:none;">
-            <h5 class="mt-4">Comped Experience</h5>
-            <p class="color-theme opacity-70 mb-4" id="edit-campaign-comped-description-display"></p>
-        </div>
-
-        <div class="d-flex gap-2 mt-4 mb-4">
-            <a href="#" data-menu="menu-edit-wizard-step-1" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
-            <a href="#" data-menu="menu-edit-wizard-step-3" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
-        </div>
-
-    </div>
-</div>
-
-{{-- Step 3: Eligibility (editable) --}}
-<div id="menu-edit-wizard-step-3" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
-    <div class="content">
-
-        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
-            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
-        </a>
-
-        @php $currentEditStep = 3; @endphp
-        <span class="font-600 color-highlight d-block mb-n2">Step {{ $currentEditStep }} / {{ $totalEditWizardSteps }}</span>
-        <h1 class="pb-3">Eligibility</h1>
+        <h1 class="pb-3">Content Niches</h1>
         <div class="d-flex pb-3 mb-n4">
             @for($i = 1; $i <= $totalEditWizardSteps; $i++)
                 <a href="#" style="width:35px; line-height:35px;"
@@ -195,7 +131,7 @@
         </div>
         <div class="divider position-absolute start-0 end-0 mt-n2" style="z-index:-1;"></div>
 
-        <p class="pt-4">Influencers outside these criteria will still see this campaign, greyed out, unless you allow them to apply anyway.</p>
+        <p class="pt-4">What's this campaign broadly about? Each offer has its own collaboration type, payment, and reach/platform requirements — edit those from the campaign's Offers page.</p>
 
         @php
             $editWizardNicheIcons = [
@@ -229,66 +165,23 @@
             @endforeach
         </div>
 
-        <h5>Minimum Reach</h5>
-        <div class="text-center mb-2">
-            <span class="font-700 font-18" id="edit-campaign-min-followers-display">2,000</span>
-            <span class="opacity-60">followers</span>
-        </div>
-        <input type="range" class="form-range mb-4" id="edit-campaign-min-followers-slider" min="2000" max="1000000" step="1000" value="2000">
-
-        @php
-            $editPlatformIcons = [
-                'instagram' => 'logo-instagram',
-                'tiktok' => 'logo-tiktok',
-                'facebook' => 'logo-facebook',
-                'x' => 'logo-x',
-                'youtube' => 'logo-youtube',
-            ];
-            $editPlatformNames = [
-                'instagram' => 'Instagram',
-                'tiktok' => 'TikTok',
-                'facebook' => 'Facebook',
-                'x' => 'X',
-                'youtube' => 'YouTube',
-            ];
-        @endphp
-
-        <h5>Platforms Required</h5>
-        <div class="mb-0">
-            @foreach($editPlatformIcons as $platform => $icon)
-                <div class="form-check interest-check">
-                    <input class="form-check-input edit-wizard-platform-check" type="checkbox" value="{{ $platform }}" id="edit-wizard-platform-{{ $platform }}">
-                    <label class="form-check-label shadow-xl rounded-xl" for="edit-wizard-platform-{{ $platform }}">{{ $editPlatformNames[$platform] }}</label>
-                    <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
-                    <ion-icon name="{{ $icon }}" class="interest-check-default"></ion-icon>
-                </div>
-            @endforeach
-        </div>
-
-        <div class="form-check icon-check mb-3 mt-3">
-            <input class="form-check-input" type="checkbox" id="edit-campaign-allow-ineligible">
-            <label class="form-check-label" for="edit-campaign-allow-ineligible">Allow ineligible influencers to apply anyway</label>
-            <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
-            <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
-        </div>
-
         <div class="d-flex gap-2 mt-4 mb-4">
-            <a href="#" data-menu="menu-edit-wizard-step-2" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
-            <a href="#" data-menu="menu-edit-wizard-step-4" id="edit-wizard-to-review" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
+            <a href="#" data-menu="menu-edit-wizard-step-1" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
+            <a href="#" data-menu="menu-edit-wizard-step-3" id="edit-wizard-to-review" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
         </div>
 
     </div>
 </div>
 
-{{-- Step 4: Capacity & Review (mode locked, slot count editable) --}}
-<div id="menu-edit-wizard-step-4" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+{{-- Step 3: Capacity & Review (mode locked, slot count editable) --}}
+<div id="menu-edit-wizard-step-3" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
-        @php $currentEditStep = 4; @endphp
+        @php $currentEditStep = 3; @endphp
         <span class="font-600 color-highlight d-block mb-n2">Step {{ $currentEditStep }} / {{ $totalEditWizardSteps }}</span>
         <h1 class="pb-3">Capacity &amp; Review</h1>
         <div class="d-flex pb-3 mb-n4">
@@ -331,7 +224,7 @@
         <div id="edit-wizard-review-summary" class="font-13 color-theme opacity-70 mb-4"></div>
 
         <div class="d-flex gap-2 mt-4 mb-4">
-            <a href="#" data-menu="menu-edit-wizard-step-3" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
+            <a href="#" data-menu="menu-edit-wizard-step-2" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
             <button type="button" id="edit-campaign-save-btn" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Save Changes</button>
         </div>
 
@@ -339,11 +232,8 @@
 </div>
 
 {{-- Crop Cover Image — same sheet/behavior as the campaign wizard's own
-     step 1 (see that file for the full rationale/history of this flow).
-     data-menu-return points app-theme.js's app-wide "tap outside to
-     dismiss" handler back to step 1 instead of just closing this sheet
-     outright — see the creator wizard's own copy of this attribute. --}}
-<div id="menu-edit-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m" data-menu-return="menu-edit-wizard-step-1">
+     step 1 (see that file for the full rationale/history of this flow). --}}
+<div id="menu-edit-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" id="edit-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -372,22 +262,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    const COLLAB_LABELS = { advertisement: 'Advertisement', review: 'Review' };
-    const COLLAB_ICONS = { advertisement: 'megaphone', review: 'star' };
-    const COLLAB_DESCRIPTIONS = {
-        advertisement: 'Brand-scripted and needs your approval before posting.',
-        review: 'Gives the influencer creative control, though you may suggest talking points.',
-    };
-    const PAYMENT_LABELS = { cash: 'Cash', comped: 'Experience', both: 'Cash + Experience' };
-    const PAYMENT_ICONS = { cash: 'wallet', comped: 'gift', both: 'layers' };
-
     let activeEditCampaignId = null;
-    let lockedCollaborationType = null;
-    let lockedBrandBrief = null;
-    let lockedPaymentType = null;
-    let lockedCashAmount = null;
-    let lockedCashDescription = null;
-    let lockedCompedDescription = null;
     let lockedCapacityMode = null;
 
     function fieldValue(id) {
@@ -739,10 +614,10 @@ document.addEventListener('DOMContentLoaded', function () {
         setCurrentCircleComplete('edit-wizard-circle-current-1', filled);
     }
 
-    function refreshEditStep3Gate() {
-        const filled = step3Filled();
+    function refreshEditStep2Gate() {
+        const filled = step2Filled();
         setTriggerEnabled('edit-wizard-to-review', filled);
-        setCurrentCircleComplete('edit-wizard-circle-current-3', filled);
+        setCurrentCircleComplete('edit-wizard-circle-current-2', filled);
     }
 
     function wireCurrentCircle(circleId, stepId, filledFn) {
@@ -757,7 +632,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     wireCurrentCircle('edit-wizard-circle-current-1', 'menu-edit-wizard-step-1', step1Filled);
-    wireCurrentCircle('edit-wizard-circle-current-3', 'menu-edit-wizard-step-3', function () { return step3Filled(); });
+    wireCurrentCircle('edit-wizard-circle-current-2', 'menu-edit-wizard-step-2', function () { return step2Filled(); });
 
     function forwardTrigger(triggerId, validateFn) {
         const trigger = document.getElementById(triggerId);
@@ -780,50 +655,28 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-menu^="menu-edit-wizard-step-"]').forEach(function (trigger) {
         trigger.addEventListener('click', function () {
             refreshEditStep1Gate();
-            refreshEditStep3Gate();
+            refreshEditStep2Gate();
         });
     });
 
-    // ---- Minimum followers slider ----
-    const followersSlider = document.getElementById('edit-campaign-min-followers-slider');
-    const followersDisplay = document.getElementById('edit-campaign-min-followers-display');
-
-    function updateFollowersFill() {
-        const min = Number(followersSlider.min);
-        const max = Number(followersSlider.max);
-        const percent = max > min ? ((Number(followersSlider.value) - min) / (max - min)) * 100 : 0;
-        followersSlider.style.setProperty('--range-fill', percent + '%');
+    // ---- Step 2 gate (Content Niches) ----
+    function step2Filled() {
+        return document.querySelectorAll('.edit-wizard-niche-check:checked').length > 0;
     }
 
-    followersSlider.addEventListener('input', function () {
-        followersDisplay.textContent = Number(this.value).toLocaleString();
-        updateFollowersFill();
-    });
-
-    // ---- Step 3 gate (Eligibility) ----
-    function step3Filled() {
-        return document.querySelectorAll('.edit-wizard-niche-check:checked').length > 0
-            && document.querySelectorAll('.edit-wizard-platform-check:checked').length > 0;
-    }
-
-    function validateStep3() {
+    function validateStep2() {
         if (document.querySelectorAll('.edit-wizard-niche-check:checked').length === 0) {
             AppToast.warning('Please select at least one content niche.');
-            return false;
-        }
-
-        if (document.querySelectorAll('.edit-wizard-platform-check:checked').length === 0) {
-            AppToast.warning('Please select at least one required platform.');
             return false;
         }
 
         return true;
     }
 
-    forwardTrigger('edit-wizard-to-review', validateStep3);
+    forwardTrigger('edit-wizard-to-review', validateStep2);
 
-    document.querySelectorAll('.edit-wizard-niche-check, .edit-wizard-platform-check').forEach(function (c) {
-        c.addEventListener('change', refreshEditStep3Gate);
+    document.querySelectorAll('.edit-wizard-niche-check').forEach(function (c) {
+        c.addEventListener('change', refreshEditStep2Gate);
     });
 
     // ---- Slots stepper (only relevant when capacity_mode is "campaign") ----
@@ -846,14 +699,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     setupStepper('edit-campaign-total-slots', 1, 999);
 
-    // ---- Review summary, populated right before step 4 opens ----
+    // ---- Review summary, populated right before step 3 opens ----
     document.getElementById('edit-wizard-to-review').addEventListener('click', function () {
 
         const nicheNames = Array.from(document.querySelectorAll('.edit-wizard-niche-check'))
-            .filter(function (c) { return c.checked; })
-            .map(function (c) { return c.closest('.form-check').querySelector('label').textContent.trim(); });
-
-        const platformNames = Array.from(document.querySelectorAll('.edit-wizard-platform-check'))
             .filter(function (c) { return c.checked; })
             .map(function (c) { return c.closest('.form-check').querySelector('label').textContent.trim(); });
 
@@ -861,22 +710,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         summary.innerHTML = `
             <p class="mb-1"><strong>${fieldValue('edit-campaign-name') || '—'}</strong></p>
-            <p class="mb-1">Min. reach: ${Number(followersSlider.value).toLocaleString()}</p>
-            <p class="mb-1">Niches: ${nicheNames.length ? nicheNames.join(', ') : '—'}</p>
-            <p class="mb-0">Platforms: ${platformNames.length ? platformNames.join(', ') : '—'}</p>
+            <p class="mb-0">Niches: ${nicheNames.length ? nicheNames.join(', ') : '—'}</p>
         `;
     });
 
     // ---- Populate the sheet with a campaign's current data, then open it ----
     function populateEditWizard(data) {
         activeEditCampaignId = data.id;
-
-        lockedCollaborationType = data.collaboration_type;
-        lockedBrandBrief = data.brand_brief;
-        lockedPaymentType = data.payment_type;
-        lockedCashAmount = data.cash_amount;
-        lockedCashDescription = data.cash_description;
-        lockedCompedDescription = data.comped_description;
         lockedCapacityMode = data.capacity_mode;
 
         nameField.value = data.name || '';
@@ -894,50 +734,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.getElementById('edit-campaign-featured').checked = !!data.is_featured;
 
-        // Step 2 — locked display
-        document.getElementById('edit-collab-type-label').textContent = COLLAB_LABELS[data.collaboration_type] || data.collaboration_type;
-        document.getElementById('edit-collab-type-icon').setAttribute('name', COLLAB_ICONS[data.collaboration_type] || 'star');
-        document.getElementById('edit-campaign-brief-label').textContent = data.collaboration_type === 'review' ? 'Suggested Talking Points' : 'Script';
-        document.getElementById('edit-campaign-brief-display').textContent = data.brand_brief || '';
-
-        document.getElementById('edit-payment-type-label').textContent = PAYMENT_LABELS[data.payment_type] || data.payment_type;
-        document.getElementById('edit-payment-type-icon').setAttribute('name', PAYMENT_ICONS[data.payment_type] || 'wallet');
-
-        const showCash = data.payment_type === 'cash' || data.payment_type === 'both';
-        const showComped = data.payment_type === 'comped';
-
-        document.getElementById('edit-cash-details-wrapper').style.display = showCash ? '' : 'none';
-        document.getElementById('edit-comped-details-wrapper').style.display = showComped ? '' : 'none';
-
-        if (showCash) {
-            document.getElementById('edit-campaign-cash-amount-display').textContent = '€' + Number(data.cash_amount || 0).toLocaleString();
-            document.getElementById('edit-campaign-cash-description-label').textContent = data.payment_type === 'both' ? 'Payment Details' : 'Cash Payment Details';
-            document.getElementById('edit-campaign-cash-description-display').textContent = data.cash_description || '';
-        }
-
-        if (showComped) {
-            document.getElementById('edit-campaign-comped-description-display').textContent = data.comped_description || '';
-        }
-
-        // Step 3 — editable
+        // Step 2 — editable
         const nicheIds = (data.niche_ids || []).map(function (id) { return String(id); });
         document.querySelectorAll('.edit-wizard-niche-check').forEach(function (cb) {
             cb.checked = nicheIds.indexOf(cb.value) !== -1;
         });
 
-        const platforms = data.platforms || [];
-        document.querySelectorAll('.edit-wizard-platform-check').forEach(function (cb) {
-            cb.checked = platforms.indexOf(cb.value) !== -1;
-        });
-
-        const minFollowers = Math.max(2000, data.min_followers || 2000);
-        followersSlider.value = minFollowers;
-        followersDisplay.textContent = Number(minFollowers).toLocaleString();
-        updateFollowersFill();
-
-        document.getElementById('edit-campaign-allow-ineligible').checked = !!data.allow_ineligible_to_apply;
-
-        // Step 4 — capacity mode locked, slots editable
+        // Step 3 — capacity mode locked, slots editable
         const isCampaignCapacity = data.capacity_mode === 'campaign';
         document.getElementById('edit-capacity-mode-note').textContent =
             (isCampaignCapacity ? 'One shared pool for the whole campaign.' : 'Independent slots per offer.')
@@ -952,7 +755,7 @@ document.addEventListener('DOMContentLoaded', function () {
         updateNameIcons();
         updateDescriptionIcons();
         refreshEditStep1Gate();
-        refreshEditStep3Gate();
+        refreshEditStep2Gate();
 
         openMenu('menu-edit-wizard-step-1');
     }
@@ -994,19 +797,15 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        if (!step3Filled()) {
-            AppToast.warning('Please finish Eligibility first.');
-            openMenu('menu-edit-wizard-step-3');
+        if (!step2Filled()) {
+            AppToast.warning('Please select at least one content niche.');
+            openMenu('menu-edit-wizard-step-2');
             return;
         }
 
         const nicheIds = Array.from(document.querySelectorAll('.edit-wizard-niche-check'))
             .filter(function (c) { return c.checked; })
             .map(function (c) { return parseInt(c.value, 10); });
-
-        const platforms = Array.from(document.querySelectorAll('.edit-wizard-platform-check'))
-            .filter(function (c) { return c.checked; })
-            .map(function (c) { return c.value; });
 
         const slotsInput = document.getElementById('edit-campaign-total-slots');
 
@@ -1015,18 +814,9 @@ document.addEventListener('DOMContentLoaded', function () {
             description: fieldValue('edit-campaign-description'),
             feature_image: fieldValue('edit-campaign-feature-image') || null,
             is_featured: document.getElementById('edit-campaign-featured').checked,
-            collaboration_type: lockedCollaborationType,
-            brand_brief: lockedBrandBrief,
-            payment_type: lockedPaymentType,
-            cash_amount: lockedCashAmount,
-            cash_description: lockedCashDescription,
-            comped_description: lockedCompedDescription,
             capacity_mode: lockedCapacityMode,
             total_slots: lockedCapacityMode === 'campaign' ? parseInt(slotsInput.value, 10) : null,
-            min_followers: parseInt(followersSlider.value, 10),
-            allow_ineligible_to_apply: document.getElementById('edit-campaign-allow-ineligible').checked,
             niches: nicheIds,
-            platforms: platforms,
         };
 
         saveButton.disabled = true;

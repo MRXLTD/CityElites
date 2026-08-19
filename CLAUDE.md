@@ -1240,288 +1240,6 @@ building:
   settings) matters more than usual here before treating it as done the
   way influencer onboarding is.
 
-**Seventh round — cover image upload/crop pipeline (first real file
-upload in this app), wizard redesign to a bottom action-sheet, and deep
-validation/UX polish across steps 1-2, done through many rounds of real
-live testing (the user was actively uploading real photos, taking real
-screenshots, and reporting exact observed behavior throughout — most of
-this round is genuinely live-verified, unlike several earlier rounds
-that shipped Tinker-verified-only).**
-
-- **Wizard redesigned from full-screen cover sheets to bottom
-  action-sheets**, matching theme-source/page-form-wizard-2.html's
-  "Action Sheet Wizard" pattern (`menu-box-bottom menu-box-detached
-  rounded-m`, a floating rounded card inset from the screen edges)
-  instead of page-form-wizard-1.html's full-screen `menu-box-right`
-  cover pattern used since the wizard's original build. This eliminated
-  two previously-load-bearing hacks outright rather than needing new
-  ones: the `.card-top`/`.card-bottom` scroll-fix (a bottom sheet just
-  flows and scrolls via `.menu`'s own `overflow`, no absolute-positioned
-  split needed) and the `menu-box-left`/`menu-box-right` slide-direction
-  JS (bottom sheets only move on the Y axis — no "which side is this
-  coming from" question left to answer). What carried over unchanged:
-  the `opacity:.999` GPU-layer stabilization fix for Safari's
-  stale-blur-on-reopen bug (`.wizard-menu-step`, same backdrop-filter +
-  transform risk applies to `menu-box-bottom` too) — and a **new**
-  `max-height: calc(100vh - 40px)` cap on that same class, since bottom
-  sheets get no `data-menu-height` here (vendor's JS only sets an
-  explicit height when that attribute is present) and `.menu-box-bottom`
-  has no `top` offset, so unbounded content would grow the sheet up off
-  the top of the screen instead of scrolling internally.
-- **Cover image upload + crop — genuinely new capability, not a
-  refinement of something existing.** Confirmed still true going into
-  this round: zero `multipart`/`Storage::`/`$request->file()` usage
-  anywhere in the app before this. The 10-stock-photo picker
-  (`CampaignController::STOCK_IMAGES`) is gone entirely, replaced by:
-  brand picks a photo from their device (styled `<input type="file">`,
-  component-file-upload.html's hide-native-text-and-overlay-a-label
-  technique, under app-specific classes rather than vendor's own
-  `.upload-file` — that class has a **global** change listener
-  hardcoded to a specific demo DOM structure that doesn't exist here,
-  and would have misfired) → a new crop action-sheet
-  (`#menu-cover-crop`) opens automatically: a 16:9 frame, drag-to-pan
-  (Pointer Events, single-pointer only — doesn't conflict with the
-  app-wide multi-touch pinch-zoom blocker, which only targets
-  multi-touch) and a zoom slider (reusing the `--range-fill` pattern),
-  with the Crop button gated by `.btn-disabled` until the framed photo
-  actually fully covers the 16:9 frame (recomputed live on every
-  drag/zoom, not just once) → pressing Crop uploads immediately (button
-  shows "Uploading" + a spinning `sync` icon via a new `@keyframes
-  spin-icon-rotate` — Bootstrap's `.spinner-border` is a div-spinner,
-  not an icon rotation, so needed its own) to a new endpoint,
-  `CampaignController::uploadCoverImage()`
-  (`POST /brand/campaigns/cover-image`), **before the campaign itself
-  exists yet** — deliberately a separate request from `store()`, since
-  the wizard uploads as soon as Crop is pressed in step 1. Server-side:
-  `imagecreatefromstring()` (auto-detects jpeg/png/webp/gif, one call
-  instead of per-type functions) → GD crop + `imagecopyresampled()` to a
-  fixed 1200×675 (exactly 16:9) → `imagewebp()` (quality 82) →
-  `storage/app/public/campaigns/{uuid}.webp`. Crop rectangle is
-  client-computed from natural image dimensions but re-clamped
-  server-side against actual decoded image bounds — never trusts
-  client-supplied geometry outright. Verified correct with real
-  pixel-sampling (not just "didn't error"): uploaded a two-tone test
-  image, cropped a known rectangle, decoded the resulting `.webp` and
-  sampled pixels to confirm the crop boundary landed exactly where
-  requested.
-  - **A real, previously-undiagnosed nginx bug was found and fixed as
-    part of this**, not a code bug: Plesk's nginx config for this domain
-    carries `disable_symlinks if_not_owner
-    "from=/var/www/vhosts/server.woop.cc"` — nginx refuses to follow a
-    symlink whose *owner* differs from its target's owner. `php artisan
-    storage:link` had been run as root this session, so `public/storage`
-    was root-owned while `storage/app/public` (and everything under it)
-    belongs to the site's actual php-fpm user — nginx silently 403'd
-    every request through the symlink. This is why an uploaded image
-    could be confirmed present and byte-correct via Tinker/`ls` yet still
-    render as a broken image in an actual browser — the bug was only ever
-    reachable from a real HTTP request, never from a Tinker-level check.
-    Fixed with `chown -h` on the symlink itself (not `-h`-less, which
-    would `chown` the *target* instead of the link) to match the site
-    user. **Worth remembering for any future chat that touches file
-    uploads or runs any `artisan` command as root that creates new
-    files/symlinks under `storage/` or `public/`** — re-`chown -h`
-    afterward, or the same class of bug reappears silently.
-  - `feature_image` now stores either the new upload's path
-    (`storage/campaigns/{uuid}.webp`, validated server-side by regex
-    against exactly that shape — never trusts an arbitrary client string)
-    or, for backward compatibility with campaigns created before this
-    round, a legacy stock filename. `Campaign::featureImageUrl()`
-    resolves either convention to a full URL; both display call sites
-    (`brand/campaigns/index.blade.php`, `home/brand.blade.php`) were
-    updated to call it instead of hardcoding the `gfx/images/pictures/`
-    path. No data migration needed or done.
-  - Cover image is **required** (client- and server-side) — added after
-    initially being optional. First successful upload auto-advances
-    step 1 → step 2 (only if name/description are *also* already valid,
-    checked silently — this fires automatically, not from a Next click,
-    so it shouldn't toast about fields the brand hasn't reached yet);
-    re-uploading an already-set photo (the "Change Cover Image" button)
-    does **not** re-trigger the auto-advance, only the first upload does.
-  - **Known gap, not fixed this round**: neither GD nor this server's
-    Imagick build (confirmed via `Imagick::queryFormats('HEI*')`,
-    returned empty) can decode HEIC — an iPhone user picking a photo in
-    its native format gets a clean validation error ("please choose a
-    JPEG/PNG/WEBP"), not a crash, but true HEIC support would need a
-    conversion step that wasn't built.
-- **A cluster of real navigation bugs, all variations on one root cause
-  and all found via the user's own live testing**: `openMenu()` (this
-  file's own helper, and vendor's identical built-in `[data-menu]`
-  click handling) always clears `.menu-active` from *every* open menu
-  before activating its target — so opening the crop sheet on top of
-  step 1 leaves step 1 with no `.menu-active` of its own. Any code path
-  that "closes" the crop sheet without explicitly reopening step 1 —
-  vendor's plain `.close-menu` class on the X icon, and separately
-  tapping the backdrop (`.menu-hider`, which custom.js binds to the
-  *identical* handler as `.close-menu` — `document.querySelectorAll(
-  '.close-menu, .menu-hider')`) — closed the entire wizard instead of
-  revealing step 1 underneath. Both are now wired to explicitly call
-  `openMenu('menu-wizard-step-1')`. The backdrop-tap case needed an
-  extra layer: `.menu-hider` is a single shared element every sheet in
-  the app uses, so a plain `document.querySelector('.menu-hider')
-  .addEventListener(...)` can't just check "was the crop sheet active"
-  from inside vendor's own handler (registered first, already cleared
-  the state by the time any listener here would check it) — the script
-  now tracks a simple `cropSheetOpen` flag itself instead of depending
-  on DOM state or listener-registration ordering.
-- **Two real crashes, both caught by actually simulating the wizard's
-  `DOMContentLoaded` execution in Node with a minimal hand-built DOM
-  stub (`getElementById`/`classList`/`addEventListener` etc.), not just
-  reading the code** — this is a real gap in this project's existing
-  verification toolkit (`php -l`, Blade `compileString()`, `node --check`
-  all passed on both bugs) worth reusing for any future JS-heavy change
-  in this file: a bare syntax/compile check proves the script *parses*,
-  not that it *runs without throwing*. Both bugs took down the entire
-  step 1-2 script at once (cover image upload, all field validation, the
-  character counters, Next-button gating — everything registered after
-  the crash point in the same `DOMContentLoaded` callback), which is why
-  a single root cause could look like several unrelated features
-  breaking simultaneously:
-  1. A JS `//` comment inside the `<script>` block literally contained
-     the text "`@for` loop" — Blade compiles `@directive`-shaped text
-     *anywhere* in the raw template, including inside what looks like a
-     JS comment, with no HTML/JS context awareness. It doesn't throw at
-     compile time either (`compileString()` succeeds) — only the
-     resulting *executed* PHP breaks, so the only reliable check is
-     writing the compiled output to a file and running `php -l` on
-     *that*, not on the source template. Never write a literal `@word`
-     inside any comment in this file again (JS or Blade) unless it's
-     deliberately escaped as `@@word`.
-  2. A genuine JS Temporal Dead Zone error: `updatePaymentFields()`'s
-     *initial* call (right after being defined) ran before
-     `briefField`'s `const` declaration had executed further down the
-     same script, once `step2Filled()` grew a dependency on it — `const`
-     TDZ violations throw `ReferenceError: Cannot access 'x' before
-     initialization`. Fixed by deferring that one initial call to after
-     all its transitive dependencies are declared, leaving the function
-     definition and its `change`-event registration where they were
-     (those don't execute the body immediately). **Rule of thumb**:
-     whenever a "refresh"-style function gains a new field dependency in
-     this file, double-check every place that calls it *outside* an
-     event handler (i.e. any bare initial `functionName();` call) still
-     runs after that field's own `const` declaration — the function
-     definition being hoisted doesn't save you here, only actual
-     execution order matters for `const`/`let`.
-- **Floating labels removed app-wide** (the `<label class="color-highlight">`
-  that rises above a field's border on focus/fill — confirmed by the user
-  to be what they meant by "tooltips"; there's no separate tooltip widget
-  anywhere in this app). One global rule, `.input-style label {
-  display: none !important; }`, rather than stripping the `<label>`
-  markup from all ~9 files that use the Modern Fields pattern — those
-  elements are left in place, just invisible. Placeholders became the
-  field's own description instead of an example value (e.g. "Summer Menu
-  Launch" → "Campaign Name") for every field in the campaign wizard
-  that had been using the example-value style; fields elsewhere in the
-  app (auth forms, onboarding) were already descriptive without needing
-  the label, so those were left untouched except the phone field's
-  "+371 20000000", which is a known leftover if a future chat wants it
-  swept up too.
-  - **A real dark-theme contrast bug was found in the process**: vendor's
-    own `.theme-dark input::placeholder, .theme-dark textarea::placeholder
-    { color: #fff !important; }` forced every placeholder to solid white
-    — with typed text *also* ending up white in most cases, placeholder
-    and real content were visually indistinguishable. Separately, vendor's
-    own dark-theme text-colour fix for inputs (a long combined selector
-    list in bootstrap.css that happens to include bare `input`) was never
-    extended to `textarea` — so every textarea's typed text was falling
-    back to Bootstrap's base `.form-control{color:#212529}`, near-black
-    text on this app's dark, transparent-background fields. Both fixed in
-    app-theme.css: placeholders now `rgba(255,255,255,.4)` in dark theme,
-    `.theme-dark textarea{color:#fff}` added to match what `<input>`
-    already had.
-- **Step indicator (the numbered circle row) went through several
-  revisions this round, ending on**: current + completed steps show the
-  accent-colour `gradient-highlight` treatment (an existing
-  `body[data-accent] .gradient-highlight` rule already made this follow
-  the user's chosen accent swatch, confirmed still correct), steps not
-  yet reached stay grey. Circles for strictly-completed steps
-  (`$i < $currentStep`) are statically clickable via server-rendered
-  `data-menu` (vendor's own `[data-menu]` click handling covers them).
-  The *current* step's own circle is different: it starts grey/unclickable
-  in the markup and only picks up the same accent colour — and becomes
-  genuinely clickable — once that step's own fields actually validate,
-  driven live by the same `refreshStepNGate()` functions that already
-  grey out the Next buttons (a circle can't carry a `data-menu` attribute
-  added after page load and expect vendor's click handling to pick it
-  up — that's wired once, at load, against whatever had the attribute
-  *then* — so this circle gets its own permanent click listener that
-  checks validity at click time instead).
-- **Step 2 field work**: Collaboration Type's description moved from a
-  static combined paragraph above the pills to a single line below them
-  that swaps per selection. Cash Amount got a real euro icon
-  (`logo-euro` — verified by inspecting the actual SVG path, not just
-  the name) and whole-numbers-only enforcement (`type="number"
-  inputmode="numeric" step="1"`, `integer` server-side, plus a JS digit
-  filter as defense-in-depth since `type="number"` alone doesn't reliably
-  block `e`/`+`/`-` on every browser). A new **Cash Payment Details**
-  field was added (new `cash_description` column,
-  `2026_08_15_001519_add_cash_description_to_campaigns_table` migration)
-  — min 30/max 200, matching the Comped Experience pattern. Selecting
-  "Both" payment types no longer shows two separate 30-200 character
-  description fields: Comped Experience's own field is now only shown
-  for strictly "Comped" (`required_if:payment_type,comped`, was
-  `,comped,both`), and the Cash field doubles as **one combined
-  description** when "Both" is selected — its placeholder/label swap
-  live between "Cash Payment Details" and "Payment Details" the same way
-  Script/Suggested Talking Points already swap based on Collaboration
-  Type. The Payment Type pill itself was relabeled "Comped Experience" →
-  "Experience" (the field's own label stays "Comped Experience"). All
-  four of the wizard's 3-line textareas (Campaign Description, Script,
-  Cash Payment Details, Comped Experience) now behave identically: fixed
-  106px height (3 × the 32px line-height vendor forces, plus 10px
-  padding-top), scrolls instead of growing, `resize:none`, a live "X /
-  max" character counter, and min 30 / their own max (200/500/200/200
-  respectively) — this app *does* still have genuinely auto-growing
-  textareas elsewhere (`offer-timing-fields.blade.php`), so this was a
-  deliberate per-field choice, not a blanket rule.
-- **App-wide fixes, not scoped to the campaign wizard specifically**:
-  - The top header bar (`.header`, `header-auto-show` — only ever
-    carried an unused "Influencer" branding link, no hamburger/back
-    icons) was removed from `layouts/app.blade.php` entirely, per
-    explicit request — since it's the one shared layout, this took it
-    off every screen in one change. Vendor's own JS already null-checks
-    for a missing `.header` before touching it (confirmed by reading
-    custom.js directly), so no JS breakage from removing the element.
-  - The page behind an open action-sheet no longer scrolls when the
-    sheet itself has nothing to scroll internally — previously, scroll
-    gestures over a sheet with no internal overflow "leaked through" to
-    the page behind it. Fixed with a body-scroll-lock
-    (`position:fixed` + captured/restored `scrollY`, needed for iOS
-    Safari specifically since it doesn't reliably respect
-    `overflow:hidden` on `body` alone for touch-drag scrolling) driven
-    by a `MutationObserver` on `.menu-hider`'s own `class` attribute in
-    `app-theme.js`, matching this file's existing observer pattern
-    (search "themeSwitchObserver"). Watching the shared hider rather than
-    wiring into every individual place that toggles `.menu-active`
-    catches every sheet in the app from one place, not just this wizard.
-  - Icon-to-text gap on every Modern Fields input widened — vendor's own
-    `padding-left:35px` left only ~2px past the leading icon's right
-    edge (`left:15px + 18px wide = 33px`), reported live as looking
-    cramped. Now `46px`, global (`.input-style.has-icon.has-borders
-    input/select/textarea`), so this applies to every such field app-wide,
-    not just the campaign wizard.
-  - Two-button action-sheet rows (`Cancel/Back` + `Next/Publish/Complete`,
-    the `.d-flex.gap-2` + two `.btn.btn-full` pattern already used
-    identically in influencer onboarding's own Back/Next rows) now
-    actually split the row evenly — `.btn-full` only ever meant
-    `display:block` (full width of its own box), and Bootstrap's real
-    equal-width flex behavior (`.btn-group>.btn{flex:1 1 auto}`) is
-    scoped to `.btn-group`, which none of these rows use, so two buttons
-    with different label lengths ("Cancel" vs "Publish Campaign")
-    rendered at different widths. Fixed with `.d-flex.gap-2 > .btn{
-    flex:1 1 0%; min-width:0}`, general enough to apply everywhere this
-    pattern exists.
-  - Step 1 gained a `Cancel` button (closes the whole wizard — there's no
-    previous step to go "back" to) using this app's established outlined-
-    button convention, `border-highlight color-highlight` (transparent
-    background, accent-coloured border/text — already used in
-    `home/guest.blade.php` and the brand signup sheet). Theme-source's
-    own `btn-border` class, which the reference demo uses for its outline
-    buttons, turned out to have **no actual CSS backing it at all** in
-    this app's vendor stylesheet — confirmed by grep, zero matches — so
-    it was skipped in favour of the pattern that's actually proven to
-    work here.
-
 **Eighth round — campaign management (edit/activate/deactivate/delete),
 Turbo Drive added then fully reverted. This round's own narrative was
 never written up in CLAUDE.md at the time (a real gap — the work landed
@@ -1828,31 +1546,1784 @@ done, this project has no known-broken or known-unverified UI left
 outstanding from this chat, and the next feature area is genuinely open
 to start.
 
+**Eleventh round — cover image upload/crop pipeline (first real file
+upload in this app), wizard redesign to a bottom action-sheet, and deep
+validation/UX polish across steps 1-2, done through many rounds of real
+live testing (the user was actively uploading real photos, taking real
+screenshots, and reporting exact observed behavior throughout — most of
+this round is genuinely live-verified, unlike several earlier rounds
+that shipped Tinker-verified-only). This round is the direct
+continuation of Tenth round's own handover note above — it opens by
+confirming the `.page-content` transform fix live (it held), then
+builds everything below on top of that now-stable foundation.**
+
+- **Wizard redesigned from full-screen cover sheets to bottom
+  action-sheets**, matching theme-source/page-form-wizard-2.html's
+  "Action Sheet Wizard" pattern (`menu-box-bottom menu-box-detached
+  rounded-m`, a floating rounded card inset from the screen edges)
+  instead of page-form-wizard-1.html's full-screen `menu-box-right`
+  cover pattern used since the wizard's original build. This eliminated
+  two previously-load-bearing hacks outright rather than needing new
+  ones: the `.card-top`/`.card-bottom` scroll-fix (a bottom sheet just
+  flows and scrolls via `.menu`'s own `overflow`, no absolute-positioned
+  split needed) and the `menu-box-left`/`menu-box-right` slide-direction
+  JS (bottom sheets only move on the Y axis — no "which side is this
+  coming from" question left to answer). What carried over unchanged:
+  the `opacity:.999` GPU-layer stabilization fix for Safari's
+  stale-blur-on-reopen bug (`.wizard-menu-step`, same backdrop-filter +
+  transform risk applies to `menu-box-bottom` too) — and a **new**
+  `max-height: calc(100vh - 40px)` cap on that same class, since bottom
+  sheets get no `data-menu-height` here (vendor's JS only sets an
+  explicit height when that attribute is present) and `.menu-box-bottom`
+  has no `top` offset, so unbounded content would grow the sheet up off
+  the top of the screen instead of scrolling internally.
+- **Cover image upload + crop — genuinely new capability, not a
+  refinement of something existing.** Confirmed still true going into
+  this round: zero `multipart`/`Storage::`/`$request->file()` usage
+  anywhere in the app before this. The 10-stock-photo picker
+  (`CampaignController::STOCK_IMAGES`) is gone entirely, replaced by:
+  brand picks a photo from their device (styled `<input type="file">`,
+  component-file-upload.html's hide-native-text-and-overlay-a-label
+  technique, under app-specific classes rather than vendor's own
+  `.upload-file` — that class has a **global** change listener
+  hardcoded to a specific demo DOM structure that doesn't exist here,
+  and would have misfired) → a new crop action-sheet
+  (`#menu-cover-crop`) opens automatically: a 16:9 frame, drag-to-pan
+  (Pointer Events, single-pointer only — doesn't conflict with the
+  app-wide multi-touch pinch-zoom blocker, which only targets
+  multi-touch) and a zoom slider (reusing the `--range-fill` pattern),
+  with the Crop button gated by `.btn-disabled` until the framed photo
+  actually fully covers the 16:9 frame (recomputed live on every
+  drag/zoom, not just once) → pressing Crop uploads immediately (button
+  shows "Uploading" + a spinning `sync` icon via a new `@keyframes
+  spin-icon-rotate` — Bootstrap's `.spinner-border` is a div-spinner,
+  not an icon rotation, so needed its own) to a new endpoint,
+  `CampaignController::uploadCoverImage()`
+  (`POST /brand/campaigns/cover-image`), **before the campaign itself
+  exists yet** — deliberately a separate request from `store()`, since
+  the wizard uploads as soon as Crop is pressed in step 1. Server-side:
+  `imagecreatefromstring()` (auto-detects jpeg/png/webp/gif, one call
+  instead of per-type functions) → GD crop + `imagecopyresampled()` to a
+  fixed 1200×675 (exactly 16:9) → `imagewebp()` (quality 82) →
+  `storage/app/public/campaigns/{uuid}.webp`. Crop rectangle is
+  client-computed from natural image dimensions but re-clamped
+  server-side against actual decoded image bounds — never trusts
+  client-supplied geometry outright. Verified correct with real
+  pixel-sampling (not just "didn't error"): uploaded a two-tone test
+  image, cropped a known rectangle, decoded the resulting `.webp` and
+  sampled pixels to confirm the crop boundary landed exactly where
+  requested.
+  - **A real, previously-undiagnosed nginx bug was found and fixed as
+    part of this**, not a code bug: Plesk's nginx config for this domain
+    carries `disable_symlinks if_not_owner
+    "from=/var/www/vhosts/server.woop.cc"` — nginx refuses to follow a
+    symlink whose *owner* differs from its target's owner. `php artisan
+    storage:link` had been run as root this session, so `public/storage`
+    was root-owned while `storage/app/public` (and everything under it)
+    belongs to the site's actual php-fpm user — nginx silently 403'd
+    every request through the symlink. This is why an uploaded image
+    could be confirmed present and byte-correct via Tinker/`ls` yet still
+    render as a broken image in an actual browser — the bug was only ever
+    reachable from a real HTTP request, never from a Tinker-level check.
+    Fixed with `chown -h` on the symlink itself (not `-h`-less, which
+    would `chown` the *target* instead of the link) to match the site
+    user. **Worth remembering for any future chat that touches file
+    uploads or runs any `artisan` command as root that creates new
+    files/symlinks under `storage/` or `public/`** — re-`chown -h`
+    afterward, or the same class of bug reappears silently.
+  - `feature_image` now stores either the new upload's path
+    (`storage/campaigns/{uuid}.webp`, validated server-side by regex
+    against exactly that shape — never trusts an arbitrary client string)
+    or, for backward compatibility with campaigns created before this
+    round, a legacy stock filename. `Campaign::featureImageUrl()`
+    resolves either convention to a full URL; both display call sites
+    (`brand/campaigns/index.blade.php`, `home/brand.blade.php`) were
+    updated to call it instead of hardcoding the `gfx/images/pictures/`
+    path. No data migration needed or done.
+  - Cover image is **required** (client- and server-side) — added after
+    initially being optional. First successful upload auto-advances
+    step 1 → step 2 (only if name/description are *also* already valid,
+    checked silently — this fires automatically, not from a Next click,
+    so it shouldn't toast about fields the brand hasn't reached yet);
+    re-uploading an already-set photo (the "Change Cover Image" button)
+    does **not** re-trigger the auto-advance, only the first upload does.
+  - **Known gap, not fixed this round**: neither GD nor this server's
+    Imagick build (confirmed via `Imagick::queryFormats('HEI*')`,
+    returned empty) can decode HEIC — an iPhone user picking a photo in
+    its native format gets a clean validation error ("please choose a
+    JPEG/PNG/WEBP"), not a crash, but true HEIC support would need a
+    conversion step that wasn't built.
+- **A cluster of real navigation bugs, all variations on one root cause
+  and all found via the user's own live testing**: `openMenu()` (this
+  file's own helper, and vendor's identical built-in `[data-menu]`
+  click handling) always clears `.menu-active` from *every* open menu
+  before activating its target — so opening the crop sheet on top of
+  step 1 leaves step 1 with no `.menu-active` of its own. Any code path
+  that "closes" the crop sheet without explicitly reopening step 1 —
+  vendor's plain `.close-menu` class on the X icon, and separately
+  tapping the backdrop (`.menu-hider`, which custom.js binds to the
+  *identical* handler as `.close-menu` — `document.querySelectorAll(
+  '.close-menu, .menu-hider')`) — closed the entire wizard instead of
+  revealing step 1 underneath. Both are now wired to explicitly call
+  `openMenu('menu-wizard-step-1')`. The backdrop-tap case needed an
+  extra layer: `.menu-hider` is a single shared element every sheet in
+  the app uses, so a plain `document.querySelector('.menu-hider')
+  .addEventListener(...)` can't just check "was the crop sheet active"
+  from inside vendor's own handler (registered first, already cleared
+  the state by the time any listener here would check it) — the script
+  now tracks a simple `cropSheetOpen` flag itself instead of depending
+  on DOM state or listener-registration ordering.
+- **Two real crashes, both caught by actually simulating the wizard's
+  `DOMContentLoaded` execution in Node with a minimal hand-built DOM
+  stub (`getElementById`/`classList`/`addEventListener` etc.), not just
+  reading the code** — this is a real gap in this project's existing
+  verification toolkit (`php -l`, Blade `compileString()`, `node --check`
+  all passed on both bugs) worth reusing for any future JS-heavy change
+  in this file: a bare syntax/compile check proves the script *parses*,
+  not that it *runs without throwing*. Both bugs took down the entire
+  step 1-2 script at once (cover image upload, all field validation, the
+  character counters, Next-button gating — everything registered after
+  the crash point in the same `DOMContentLoaded` callback), which is why
+  a single root cause could look like several unrelated features
+  breaking simultaneously:
+  1. A JS `//` comment inside the `<script>` block literally contained
+     the text "`@for` loop" — Blade compiles `@directive`-shaped text
+     *anywhere* in the raw template, including inside what looks like a
+     JS comment, with no HTML/JS context awareness. It doesn't throw at
+     compile time either (`compileString()` succeeds) — only the
+     resulting *executed* PHP breaks, so the only reliable check is
+     writing the compiled output to a file and running `php -l` on
+     *that*, not on the source template. Never write a literal `@word`
+     inside any comment in this file again (JS or Blade) unless it's
+     deliberately escaped as `@@word`.
+  2. A genuine JS Temporal Dead Zone error: `updatePaymentFields()`'s
+     *initial* call (right after being defined) ran before
+     `briefField`'s `const` declaration had executed further down the
+     same script, once `step2Filled()` grew a dependency on it — `const`
+     TDZ violations throw `ReferenceError: Cannot access 'x' before
+     initialization`. Fixed by deferring that one initial call to after
+     all its transitive dependencies are declared, leaving the function
+     definition and its `change`-event registration where they were
+     (those don't execute the body immediately). **Rule of thumb**:
+     whenever a "refresh"-style function gains a new field dependency in
+     this file, double-check every place that calls it *outside* an
+     event handler (i.e. any bare initial `functionName();` call) still
+     runs after that field's own `const` declaration — the function
+     definition being hoisted doesn't save you here, only actual
+     execution order matters for `const`/`let`.
+- **Floating labels removed app-wide** (the `<label class="color-highlight">`
+  that rises above a field's border on focus/fill — confirmed by the user
+  to be what they meant by "tooltips"; there's no separate tooltip widget
+  anywhere in this app). One global rule, `.input-style label {
+  display: none !important; }`, rather than stripping the `<label>`
+  markup from all ~9 files that use the Modern Fields pattern — those
+  elements are left in place, just invisible. Placeholders became the
+  field's own description instead of an example value (e.g. "Summer Menu
+  Launch" → "Campaign Name") for every field in the campaign wizard
+  that had been using the example-value style; fields elsewhere in the
+  app (auth forms, onboarding) were already descriptive without needing
+  the label, so those were left untouched except the phone field's
+  "+371 20000000", which is a known leftover if a future chat wants it
+  swept up too.
+  - **A real dark-theme contrast bug was found in the process**: vendor's
+    own `.theme-dark input::placeholder, .theme-dark textarea::placeholder
+    { color: #fff !important; }` forced every placeholder to solid white
+    — with typed text *also* ending up white in most cases, placeholder
+    and real content were visually indistinguishable. Separately, vendor's
+    own dark-theme text-colour fix for inputs (a long combined selector
+    list in bootstrap.css that happens to include bare `input`) was never
+    extended to `textarea` — so every textarea's typed text was falling
+    back to Bootstrap's base `.form-control{color:#212529}`, near-black
+    text on this app's dark, transparent-background fields. Both fixed in
+    app-theme.css: placeholders now `rgba(255,255,255,.4)` in dark theme,
+    `.theme-dark textarea{color:#fff}` added to match what `<input>`
+    already had.
+- **Step indicator (the numbered circle row) went through several
+  revisions this round, ending on**: current + completed steps show the
+  accent-colour `gradient-highlight` treatment (an existing
+  `body[data-accent] .gradient-highlight` rule already made this follow
+  the user's chosen accent swatch, confirmed still correct), steps not
+  yet reached stay grey. Circles for strictly-completed steps
+  (`$i < $currentStep`) are statically clickable via server-rendered
+  `data-menu` (vendor's own `[data-menu]` click handling covers them).
+  The *current* step's own circle is different: it starts grey/unclickable
+  in the markup and only picks up the same accent colour — and becomes
+  genuinely clickable — once that step's own fields actually validate,
+  driven live by the same `refreshStepNGate()` functions that already
+  grey out the Next buttons (a circle can't carry a `data-menu` attribute
+  added after page load and expect vendor's click handling to pick it
+  up — that's wired once, at load, against whatever had the attribute
+  *then* — so this circle gets its own permanent click listener that
+  checks validity at click time instead).
+- **Step 2 field work**: Collaboration Type's description moved from a
+  static combined paragraph above the pills to a single line below them
+  that swaps per selection. Cash Amount got a real euro icon
+  (`logo-euro` — verified by inspecting the actual SVG path, not just
+  the name) and whole-numbers-only enforcement (`type="number"
+  inputmode="numeric" step="1"`, `integer` server-side, plus a JS digit
+  filter as defense-in-depth since `type="number"` alone doesn't reliably
+  block `e`/`+`/`-` on every browser). A new **Cash Payment Details**
+  field was added (new `cash_description` column,
+  `2026_08_15_001519_add_cash_description_to_campaigns_table` migration)
+  — min 30/max 200, matching the Comped Experience pattern. Selecting
+  "Both" payment types no longer shows two separate 30-200 character
+  description fields: Comped Experience's own field is now only shown
+  for strictly "Comped" (`required_if:payment_type,comped`, was
+  `,comped,both`), and the Cash field doubles as **one combined
+  description** when "Both" is selected — its placeholder/label swap
+  live between "Cash Payment Details" and "Payment Details" the same way
+  Script/Suggested Talking Points already swap based on Collaboration
+  Type. The Payment Type pill itself was relabeled "Comped Experience" →
+  "Experience" (the field's own label stays "Comped Experience"). All
+  four of the wizard's 3-line textareas (Campaign Description, Script,
+  Cash Payment Details, Comped Experience) now behave identically: fixed
+  106px height (3 × the 32px line-height vendor forces, plus 10px
+  padding-top), scrolls instead of growing, `resize:none`, a live "X /
+  max" character counter, and min 30 / their own max (200/500/200/200
+  respectively) — this app *does* still have genuinely auto-growing
+  textareas elsewhere (`offer-timing-fields.blade.php`), so this was a
+  deliberate per-field choice, not a blanket rule.
+- **App-wide fixes, not scoped to the campaign wizard specifically**:
+  - The top header bar (`.header`, `header-auto-show` — only ever
+    carried an unused "Influencer" branding link, no hamburger/back
+    icons) was removed from `layouts/app.blade.php` entirely, per
+    explicit request — since it's the one shared layout, this took it
+    off every screen in one change. Vendor's own JS already null-checks
+    for a missing `.header` before touching it (confirmed by reading
+    custom.js directly), so no JS breakage from removing the element.
+  - The page behind an open action-sheet no longer scrolls when the
+    sheet itself has nothing to scroll internally — previously, scroll
+    gestures over a sheet with no internal overflow "leaked through" to
+    the page behind it. Fixed with a body-scroll-lock
+    (`position:fixed` + captured/restored `scrollY`, needed for iOS
+    Safari specifically since it doesn't reliably respect
+    `overflow:hidden` on `body` alone for touch-drag scrolling) driven
+    by a `MutationObserver` on `.menu-hider`'s own `class` attribute in
+    `app-theme.js`, matching this file's existing observer pattern
+    (search "themeSwitchObserver"). Watching the shared hider rather than
+    wiring into every individual place that toggles `.menu-active`
+    catches every sheet in the app from one place, not just this wizard.
+  - Icon-to-text gap on every Modern Fields input widened — vendor's own
+    `padding-left:35px` left only ~2px past the leading icon's right
+    edge (`left:15px + 18px wide = 33px`), reported live as looking
+    cramped. Now `46px`, global (`.input-style.has-icon.has-borders
+    input/select/textarea`), so this applies to every such field app-wide,
+    not just the campaign wizard.
+  - Two-button action-sheet rows (`Cancel/Back` + `Next/Publish/Complete`,
+    the `.d-flex.gap-2` + two `.btn.btn-full` pattern already used
+    identically in influencer onboarding's own Back/Next rows) now
+    actually split the row evenly — `.btn-full` only ever meant
+    `display:block` (full width of its own box), and Bootstrap's real
+    equal-width flex behavior (`.btn-group>.btn{flex:1 1 auto}`) is
+    scoped to `.btn-group`, which none of these rows use, so two buttons
+    with different label lengths ("Cancel" vs "Publish Campaign")
+    rendered at different widths. Fixed with `.d-flex.gap-2 > .btn{
+    flex:1 1 0%; min-width:0}`, general enough to apply everywhere this
+    pattern exists.
+  - Step 1 gained a `Cancel` button (closes the whole wizard — there's no
+    previous step to go "back" to) using this app's established outlined-
+    button convention, `border-highlight color-highlight` (transparent
+    background, accent-coloured border/text — already used in
+    `home/guest.blade.php` and the brand signup sheet). Theme-source's
+    own `btn-border` class, which the reference demo uses for its outline
+    buttons, turned out to have **no actual CSS backing it at all** in
+    this app's vendor stylesheet — confirmed by grep, zero matches — so
+    it was skipped in favour of the pattern that's actually proven to
+    work here.
+
+**Twelfth round — a batch of small, independent Safari/iOS and dark-mode
+polish fixes plus a bottom-nav icon reassignment, found from the user's
+live pass following Eleventh round. Each fix is small and self-contained
+(unlike several earlier rounds, none of these required a rearchitecture
+or touched the schema) — live-verified via `php -l`, CSS brace-balance
+counts, `node --check`, and full Tinker/HTTP-kernel renders; **not yet
+re-confirmed live by the user** as of this note.**
+- **Bug: on Safari, the bottom tab bar's active-tab circle badge visibly
+  poked out through the top edge of the floating glass pill.** The pill
+  itself (`#footer-bar`, restyled to a rounded, inset-margin floating
+  bar as part of the Liquid Glass redesign) never had `overflow: hidden`
+  — harmless on browsers that clip a `border-radius`'d box's children by
+  default in this situation, but Safari doesn't always do so for
+  positioned/painted children the way Chromium/Firefox do, so the active
+  tab's `<strong></strong>` circle-badge (`.active-nav strong`,
+  positioned behind the icon) rendered past the pill's rounded corner
+  instead of being clipped to it. Fixed with `overflow: hidden` added
+  directly to the existing `#footer-bar` rule in `app-theme.css`.
+- **Bug: on Safari, iOS's translucent status bar visually covered the
+  top of page content** (page titles/headings rendering partially under
+  the notch/status-bar area). Root cause: `apple-mobile-web-app-status-
+  bar-style: black-translucent` (already set, see `layouts/app.blade.php`
+  head) makes iOS's status bar a real overlay — content is expected to
+  supply its own top clearance via `env(safe-area-inset-top)` — and this
+  app's `.page-title`/`.page-title-clear` padding/height values were
+  tuned back when the in-app `.header` bar still existed (Eleventh round
+  removed it) and still supplied part of that clearance; once `.header`
+  was gone, nothing was left to reserve real space for the safe area on
+  devices where it's non-zero. Fixed in `app-theme.css`: `.page-title`
+  now gets `padding-top: env(safe-area-inset-top, 0px) !important`, and
+  `.page-title-clear`'s height grew to `calc(90px + env(safe-area-inset-
+  top, 0px)) !important` to stay in sync with the taller title bar it's
+  reserving space for. `env(..., 0px)` fallback keeps this a no-op on
+  any browser/device without a real inset (matching the existing
+  `env(safe-area-inset-bottom, 0px)` pattern already used for
+  `#footer-bar`'s own bottom margin and `.page-content`'s padding).
+- **Bug: the Theme picker's (`components/menu-colors.blade.php`) Auto/
+  Light/Dark segmented-control icons weren't centered above their
+  labels.** Two independent mistakes stacked: `font-size` on the
+  `<ion-icon>` rule was a no-op (same "font-size does nothing on
+  ion-icon, only width/height do" gotcha CLAUDE.md's Ionicons convention
+  entry already warns about — the icon was silently stuck at its 20px
+  default instead of the intended 16px), and separately `display:block`
+  alone doesn't horizontally center a block-level child under a
+  `text-align:center` parent — that property only affects inline
+  content — so the oversized icon sat flush-left instead of stacked
+  centered above the label text. Fixed: `width:16px;height:16px;
+  margin:0 auto 3px` (explicit size + real auto-margin centering,
+  replacing the no-op `font-size:16px`/bare `margin-bottom:3px`).
+- **Bug: reopening the Theme picker never showed the currently-active
+  Auto/Light/Dark or accent-swatch selection** — every option rendered
+  in its default unselected state regardless of the user's actual saved
+  preference, every time the sheet was reopened. Same root-cause class
+  as an earlier-fixed bug (the sidebar's Dark Mode switch reading "off"
+  regardless of actual theme, documented in the Liquid Glass redesign
+  entry above): `menu-colors.blade.php` is AJAX-injected on demand via
+  `data-menu-load`, so any JS that sets initial active-state classes only
+  once, at page load, never runs against this sheet's actual DOM (it
+  doesn't exist in the page yet at that point). Fixed by extending the
+  same `themeSwitchObserver` `MutationObserver` in `app-theme.js` that
+  already handles this exact problem for the sidebar's switch — it now
+  also detects newly-added `[data-set-theme-mode]`/`[data-set-accent]`
+  elements and calls a new function, `updatePickerActiveStates()`
+  (exposed on `window.__appTheme` alongside the existing `setMode`/
+  `setAccent`/`resolveTheme`/`getCurrentMode`), which sets `.active` on
+  whichever segmented-control option and accent swatch match the user's
+  actual current saved state. One shared observer now covers both
+  AJAX-injected UIs rather than needing a second bespoke one.
+- **Bug: the Manage Campaign / View Offers icon buttons at the top of
+  each campaign card stayed black in dark mode**, illegible against the
+  card's own dark background. `campaign-card.blade.php` had both icons
+  hardcoded `color-black` (a fixed color, not a theme-aware token) —
+  swapped to `color-theme` (the same theme-aware class already used
+  throughout the app — light in dark mode, dark in light mode) on both
+  the offers-link and Manage-Campaign-trigger icons.
+- **Bottom nav icons reassigned**, explicit user instruction, split by
+  account type: shared Dashboard tab `home` → `grid` (frees up `home`'s
+  "literal house" meaning, since Dashboard isn't really "home" in the
+  guest-marketing sense); brand-only Campaigns tab `grid` → `megaphone`
+  (a campaign is fundamentally an announcement/broadcast); influencer-
+  only Campaigns tab (still a `href="#"` placeholder, no route built
+  yet) `grid` → `navigate-outline` (discovery/exploring nearby offers —
+  matches the "Campaign discovery" feature described under "Not started
+  yet" below). Offers/Applications (`gift`), Chats (`chatbox-ellipses`),
+  and Menu (`menu`) tabs were left unchanged per the user's own
+  instruction. One new icon fetched: `navigate-outline.svg` (`grid`/
+  `megaphone` already existed from earlier rounds).
+- Verified: `php -l` on every touched PHP/Blade file; CSS brace-balance
+  counts on `app-theme.css` after each edit; `node --check` (via Plesk's
+  `/opt/plesk/node/24/bin/node`) on the extended `app-theme.js`; full
+  Tinker renders of `campaign-card.blade.php` confirming zero remaining
+  `color-black` and exactly 2 `color-theme` occurrences; full HTTP-kernel
+  requests to a real page for both a brand test account and an existing
+  verified influencer account confirming `grid`/`megaphone` render for
+  the brand nav and `grid`/`navigate-outline` render for the influencer
+  nav, with no cross-contamination between the two branches. **None of
+  this has been re-confirmed live by the user yet** — worth a real pass
+  on an actual iOS Safari device specifically for the two Safari-
+  targeted fixes (footer-bar clipping, safe-area-top spacing), since
+  neither could be directly reproduced or screenshotted without one.
+
+**Thirteenth round — Campaign discovery for influencers (new feature area,
+not a continuation of the Twelfth round's small-fix batch). Search +
+location-based distance sorting, built this chat. Superseded the earlier-
+planned UI basis (the "Not started yet" entry used to point at
+`theme-source/page-events-home-1.html`'s 3-block layout — Featured/Near
+You/niche-matched/Recommended-By-Us-dropped) — the user gave different,
+simpler direction this chat instead: `theme-source/page-places.html` for
+the page skeleton (search box on top, distance-sorted list below) and,
+mid-build, `theme-source/page-store-home.html`'s "Featured Products"
+block for the result-loop's own visual design (two-column image+details
+grid, divider-separated) in place of page-places.html's plainer single-
+row list. Code-level/Tinker + Node-simulation verified only — not yet a
+real browser pass, hand back for live testing before treating this as
+done the way influencer onboarding is.**
+- **No live map, deliberately** — page-places.html's actual template
+  embeds a Google Maps iframe with a hardcoded demo API key; this app has
+  no Maps API/key configured (LocationIQ is used server-side only, for
+  brand address geocoding at onboarding time, never for map display —
+  see "Data model patterns" above) and introducing one wasn't part of
+  this chat's ask. The hero is a plain decorative photo card instead
+  (`gfx/images/pictures/9.jpg`), matching the pattern already established
+  on the influencer Dashboard, not page-places.html's `card-fixed`/
+  `card-clear` fixed-map mechanic.
+- **New `CampaignDiscoveryController`** (`app/Http/Controllers/
+  CampaignDiscoveryController.php`), two routes: `GET /campaigns/discover`
+  (`campaigns.discover`, full page — SSR's an initial result set, embedded
+  as JSON and rendered client-side rather than twice in both Blade and JS)
+  and `GET /campaigns/search` (`campaigns.search`, JSON, driven by the
+  debounced search box and by geolocation resolving). Both sit in the same
+  `auth` + `profile.completed` middleware group as every other influencer
+  route, and both `abort_unless` on `account_type === 'influencer'`, same
+  convention as the brand-only campaign routes' own guard.
+- **Distance is computed in SQL** via the standard haversine formula
+  against `brand_locations` (`leftJoin` + `selectRaw`, ordered by the
+  computed `distance_km` alias — Postgres allows ordering by a SELECT
+  alias). `least()`/`greatest()` clamp `acos()`'s input to `[-1, 1]` since
+  floating-point rounding can otherwise push it fractionally past 1 for a
+  point at/extremely near the origin itself, which would otherwise make
+  `acos()` return `NaN`. **Known limitation, not a bug today**: the join
+  assumes one `brand_locations` row per brand (true today — single-
+  location is enforced at the app level, see "Brand onboarding" above);
+  a future multi-location pricing tier would need this narrowed to one
+  row per `brand_profile_id` to avoid duplicate campaign rows in the
+  result set.
+- **Distance origin, in priority order**: device geolocation (requested
+  automatically on page load via `navigator.geolocation.getCurrentPosition`,
+  plus a manual retry icon-button next to the results heading, since a
+  denied browser permission doesn't re-prompt on its own) → the
+  influencer's own primary saved city (`InfluencerLocation`, `sort_order`
+  asc — the first of up to 3 they picked in onboarding) → no origin at
+  all (sorts by `is_featured` desc then latest instead, so the list is
+  never actually empty just because neither location source is
+  available). The server-rendered first paint always uses the primary-
+  city fallback (never waits on client JS/geolocation for something to
+  show), then the client-side geolocation prompt silently upgrades it to
+  real device coordinates if granted.
+- **Search** matches campaign name, brand business name, or the brand's
+  city/formatted address (`ilike`, OR'd together) — debounced as-you-type
+  (300ms), same convention as this app's other live-search inputs
+  (`LocationController@search`, `BrandOnboardingController@searchLocation`).
+  A plain text search with no location origin at all still works (falls
+  back the same way as above).
+- **Only active campaigns with at least one Offer show up**
+  (`whereHas('offers')`) — a campaign with zero bookable date-slots has
+  nothing an influencer could act on yet, same reasoning already
+  established for the brand-side offers-index page's own empty state.
+  Eligibility (niches/min_followers/platforms/`allow_ineligible_to_apply`)
+  is still **not** enforced here — that soft-eligibility greyscale/
+  no-apply-button UI remains real work for a future chat (unchanged from
+  the previous plan, just not built this round either).
+- Two new Ionicons fetched: `search`, `locate`.
+- One new small CSS rule (`app-theme.css`, `.discover-inline-icon`) for
+  the small inline distance-marker icon next to each result — same
+  "font-size does nothing on ion-icon, only width/height do" gotcha
+  documented at length elsewhere in this file, called out again here
+  specifically because an *existing*, never-fixed instance of the same
+  mistake was spotted in passing on `home/influencer.blade.php`'s own
+  city-badge icon (`class="color-highlight font-11"` on an `ion-icon`) —
+  left alone rather than opportunistically fixed, since it's out of this
+  round's scope, but worth knowing it's there if a future chat is in that
+  file anyway.
+- Nav wiring: the influencer bottom-tab and sidebar Campaigns links
+  (previously `href="#"` placeholders, see the Twelfth round's icon
+  reassignment) now point at `campaigns.discover`; the brand branches of
+  both were left untouched.
+- **Verification methodology, extended further this round**: beyond the
+  usual `php -l` and Blade `compileString()`-then-lint, this round's
+  Tinker tests called the controller's `index()`/`search()` methods
+  **directly** (`Request::create()` + `setUserResolver()`) rather than
+  attempting a full HTTP-kernel dispatch — a full kernel dispatch's
+  `auth` middleware doesn't actually authenticate off `setUserResolver()`
+  (that only satisfies `$request->user()` when a controller method is
+  called directly; the `auth` middleware itself resolves the guard/session
+  independently), so earlier attempts at this session got silent 302
+  redirects and mistook empty responses for something to debug — calling
+  the controller method directly sidesteps that mismatch entirely while
+  still exercising the real code path. Route existence and middleware
+  stack were checked separately (`Route::has()`,
+  `Route::getRoutes()->getByName(...)->middleware()`) rather than via a
+  full dispatch. Disposable near/far brands+campaigns (Riga vs. Tokyo
+  coordinates) confirmed correct haversine sorting and a realistic
+  ~7900-8300km real-world distance value, confirmed `whereHas('offers')`
+  and `status='active'` correctly exclude a no-offers campaign and an
+  inactive one, and confirmed text search correctly isolates by business
+  name. **A genuinely new verification technique for this project**: the
+  page's actual rendered `<script>` blocks were extracted from a real
+  Tinker-rendered response and executed against a hand-rolled DOM stub
+  (as prior rounds' wizard-script simulations already did) — this
+  surfaced two real stub-authoring pitfalls worth remembering for any
+  future JS simulation in this codebase, neither a bug in the actual page
+  script: (1) a stub `<div>.innerHTML` getter must actually derive from
+  `textContent` if `escapeHtml()`-style code (create a div, set
+  `textContent`, read `innerHTML` back out escaped) is going to be
+  exercised — a stub that tracks them as two unrelated properties makes
+  every escaped string look empty; (2) **Node 21+ ships its own built-in
+  read-only `navigator` global** (Web-compat Fetch API surface) — a plain
+  `global.navigator = {...}` silently no-ops against it, so simulating
+  `navigator.geolocation` needs `Object.defineProperty(global, 'navigator',
+  { value: ..., writable: true, configurable: true })` to actually
+  override it, or the geolocation code path silently never fires in the
+  simulation despite being completely correct in a real browser.
+- **Not yet live-browser-tested** — the search-as-you-type feel, the
+  geolocation permission prompt and its fallback/retry behavior, the
+  Featured-Products-style two-column result grid across both themes and
+  at least one accent color, and the hero photo card all need a real
+  pass before this is "done" the way influencer onboarding is.
+
+**Fourteenth round — real interactive map + result-card redesign, same
+chat as the Thirteenth round, explicit follow-up request. Supersedes two
+pieces of that round's output specifically: the decorative photo hero is
+now a real Leaflet map with pins, and the result cards are no longer the
+two-column "Featured Products" grid — they're full-bleed hero cards
+styled after `theme-source/portfolio-one.html`'s "Project One" card.
+Code-level/Tinker + Node-simulation verified only, same as Thirteenth
+round — still not live-browser-tested.**
+- **Leaflet, self-hosted, free OpenStreetMap raster tiles — a genuinely
+  new frontend dependency, added deliberately rather than reusing
+  LocationIQ.** This app's LocationIQ key is server-side only by explicit
+  earlier design decision (see "Data model patterns" above — "the key
+  never reaches the client"); driving client-side map tiles with it would
+  either mean exposing that key to every visitor's browser or standing up
+  a tile-proxy endpoint, neither of which this round did. Leaflet (MIT,
+  1.9.4) plus its default marker icons were fetched from unpkg and are
+  served from `public/gfx/scripts/leaflet/` — same "self-hosted, not CDN,
+  this is a PWA" convention already established for Ionicons. Tiles come
+  from `{s}.tile.openstreetmap.org` with proper attribution — free, no
+  key/signup, but **OSM's own usage policy discourages heavy production/
+  commercial traffic without a distinct User-Agent and warns of rate-
+  limiting or blocking at scale**. Fine for this stage of the product;
+  worth revisiting (a paid tile provider, or LocationIQ's own tile
+  service via a server-side proxy) if traffic ever grows enough to matter
+  — flagged here rather than silently accepted.
+- **Map container is a plain `<div id="discover-map">` with an explicit
+  inline-CSS pixel height** (`.discover-map`, `app-theme.css`), not
+  AppKit's `data-card-height` mechanic — deliberately: Leaflet's `L.map()`
+  needs the container to already have real rendered dimensions at init
+  time, and vendor `custom.js` only ever applies `data-card-height` once,
+  on `DOMContentLoaded`, to whatever matches the selector *at that
+  moment* — this container exists at that point (unlike the dynamically-
+  created result cards below), so `data-card-height` would actually have
+  worked here, but the explicit-height approach avoids any doubt about
+  init-order races between custom.js and the Leaflet script tag.
+- **Pins mark each currently-listed campaign's brand location** — added
+  `lat`/`lng` (from `brand_locations`, nullable) to `searchCampaigns()`'s
+  returned array (`CampaignDiscoveryController.php`), and `originLat`/
+  `originLng` (the influencer's primary-city coordinates, same source as
+  the distance-fallback origin) to `index()`'s view data for the map's
+  initial center. Markers re-render every time the result list re-renders
+  (`renderMap(results)`, called from inside `renderResults()`) — old
+  markers are cleared and new ones added, then `map.fitBounds()` zooms/
+  pans to fit whatever's currently showing (all result pins, plus the
+  device-location marker if geolocation has resolved) rather than a fixed
+  center/zoom, so the map naturally reframes itself as search/geolocation
+  narrows the list. Clicking a pin's popup scrolls the matching result
+  card into view (`document.getElementById('discover-card-' + item.id)`
+  + `scrollIntoView()`). Geolocation success now also drops a distinct
+  "You are here" marker — a plain CSS dot (`L.divIcon`, `.discover-you-
+  are-here-marker`) in the app's accent color, not Leaflet's default pin,
+  so it reads as visually distinct from campaign pins.
+  **Known gap, not addressed this round**: Leaflet's own UI (zoom
+  buttons, attribution corner) isn't reskinned for dark mode — it renders
+  in its own default light chrome regardless of the app's current theme.
+  Common enough in real apps (many leave map controls unthemed) and
+  deliberately deferred rather than fought this round given everything
+  else in scope; worth a CSS pass (or a `filter: invert()` "fake dark
+  tiles" hack, a common but visually imperfect trick) in a future round if
+  it reads as jarring live.
+- **Result cards changed from the two-column "Featured Products" grid
+  (Thirteenth round) to full-bleed "Project One" hero cards** — per
+  explicit request, following `theme-source/portfolio-one.html`'s first
+  project card exactly: full-bleed background photo, a 3-column meta row
+  pinned to the card's top (`card-top`, small `color-white opacity-70`
+  text), and an eyebrow + big title pinned to the card's bottom
+  (`card-bottom`). Mapped the template's calendar/tag/user meta slots
+  onto this app's actual data: distance-or-city (location icon) / 
+  collaboration type (megaphone or star icon) / payment label (wallet
+  icon) — left-to-right, matching the template's 3-column layout exactly.
+  The template's own eyebrow+title slot became business name (eyebrow) +
+  campaign name (title). `is_featured` campaigns get a star badge in the
+  corner, filling the same visual slot the template uses for its share/
+  arrow-right action-icon row — **deliberately not clickable, no `<a
+  href>` wrapping anywhere on these cards**, same "no fake interactivity"
+  decision already made for the Thirteenth round's grid version: there's
+  still no campaign detail/application page to send a tap to (see "Not
+  started yet" below), so an arrow-right or share icon here would promise
+  an action that doesn't exist. Cards without a `feature_image_url` fall
+  back to `gradient-highlight` (same convention already used by the
+  brand-side `campaign-card.blade.php` for the same no-image case) rather
+  than a broken/empty background.
+  **A real, previously-latent bug found and fixed while building this**:
+  dynamically-created cards with an inline `background-image` need
+  `background-size:cover; background-position:center; background-repeat:
+  no-repeat` set explicitly — nothing in `bootstrap.css` or
+  `app-theme.css` provides this generically for an arbitrary element with
+  an inline background-image (confirmed by grepping both files; AppKit's
+  own `bg-N` stock-photo utility classes don't carry it either, and
+  `.card-style`'s own rule is just `overflow:hidden` + margin/radius/
+  shadow, nothing background-related). **This means the brand-side
+  `campaign-card.blade.php` — which also sets `background-image` via
+  inline style, with no `bg-N` class — very likely has the exact same
+  latent bug** (the photo would render at its natural pixel size and
+  repeat-tile instead of covering the card), left unfixed since it's a
+  different file outside this round's scope; worth checking live and
+  fixing the same way (`background-size:cover;background-position:
+  center;background-repeat:no-repeat`) if a future pass confirms it.
+- Verified the same way as the Thirteenth round, extended for the new
+  pieces: Tinker-level checks confirming `lat`/`lng` serialize as real
+  floats and `originLat`/`originLng` reach the rendered page; and a
+  second DOM-stub Node simulation with a **hand-rolled fake `L` (Leaflet)
+  object** standing in for the real library — the goal wasn't testing
+  Leaflet itself (a mature, independently-tested library that needs a
+  real browser DOM/canvas this project's Node-stub approach was never
+  going to provide), only catching bugs in *this app's own* usage of it:
+  wrong method/argument shapes, missed null checks, marker-click wiring,
+  etc. Confirmed: `L.map()`/`setView()` called with the right origin,
+  exactly one marker created for the two-item test fixture (the other
+  deliberately has no lat/lng), `fitBounds()` fires after render, a
+  simulated marker click correctly calls `scrollIntoView()` on the
+  matching card id, and a simulated geolocation success both adds a
+  second (device) marker and re-fetches — all without throwing.
+- **Not yet live-browser-tested** — same caveat as Thirteenth round, now
+  also covering: the map's actual pan/zoom/pin-tap feel on a touchscreen,
+  whether OSM tiles load acceptably fast from this server's actual
+  network path, the "You are here" marker's visual distinctness, and the
+  new hero-card result design across both themes and at least one accent
+  color.
+
+**Fifteenth round — demo-data fix + map layout follow-up, same chat as
+the Thirteenth/Fourteenth rounds, in response to the user's first live
+look ("I can only see the hellow campaign pin" + "the map should take up
+the entire top area of the screen, not confined to a card size").**
+- **"Missing pins" traced to real demo data, not a code bug**: of the 6
+  pre-existing demo/test campaigns in the live DB (all created across
+  earlier chats while testing the campaign-creation/management features,
+  under test brand accounts "hello", "Live Test Hotel", "LOLLLLL" —
+  see "Working style the user expects" below for why these live
+  alongside real accounts), 3 (`cg`, `Tinker Test Campaign`, `Yvyvyvy`)
+  had **zero Offer rows** — confirmed via `withCount('offers')` in
+  Tinker. `searchCampaigns()`'s `whereHas('offers')` filter (Thirteenth
+  round, working as designed — a campaign with no bookable date-slots
+  has nothing an influencer could act on) correctly excluded them, which
+  read as "missing pins" rather than "correctly filtered." Fixed by
+  adding one real Offer (a 7-21-days-out visit window, no slots cap
+  needed since all 3 are `capacity_mode: campaign`) to each of the 3 —
+  a data fix, not a code change. Also updated the same round as this:
+  see the prior "change the demo campaign locations to addresses in
+  Riga" request — the 3 brands now sit at 3 distinct real Riga addresses
+  (Centrāltirgus iela, Herdera laukums, Miera iela), so with all 6
+  campaigns now offer-having, the map shows 3 visually distinct pin
+  clusters (the 4 "hello"-brand campaigns intentionally overlap at one
+  point, since they share one brand location — same real-world meaning
+  as a business running multiple simultaneous campaigns from one venue).
+- **Map redesigned from a boxed, margined, rounded-corner card
+  (`.discover-map` with `margin`/`border-radius`/`box-shadow`) to a true
+  full-bleed edge-to-edge hero**, per explicit request and matching both
+  referenced templates' actual mechanism exactly: vendor's own
+  `.card-fixed{position:fixed;left:0;right:0}` (no rounded corners/
+  shadow — deliberately dropped both to match the templates' real look,
+  not this app's usual boxed-card treatment) plus an in-flow, invisible
+  `.card-clear` spacer of the *same* height reserving equivalent scroll
+  space beneath it, so later content isn't pushed under the fixed map.
+  Both elements share one `.discover-map` CSS class for height (`42vh`,
+  clamped `280px`–`420px` — "entire top area of the screen" scales with
+  viewport rather than a fixed px value) — **still not using vendor's
+  `data-card-height` JS attribute mechanism**, for the same JS-timing
+  reason already documented on this class in `app-theme.css`: this
+  page's own inline `<script>` (which needs the container to already
+  have real pixel dimensions when it calls `L.map()`) is parsed earlier
+  in the document than `custom.js`'s own `<script src>` tag (loaded at
+  the bottom of `<body>`, see `layouts/app.blade.php`), so this page's
+  `DOMContentLoaded` listener actually *runs before* custom.js's own
+  listener that sets `data-card-height` — relying on it here would hand
+  Leaflet a zero-height container. The map now sits directly below
+  `page-title-clear` (its "static position," per the CSS spec, for a
+  fixed element with no explicit `top` — same mechanic every other
+  `page-title-fixed` page in this app already relies on) rather than
+  inside a margined/padded card, and correctly binds to the true
+  viewport rather than any transformed ancestor thanks to the Tenth
+  round's `.page-content { transform: none !important; }` fix (which
+  this page is a descendant of, same as every other page).
+- Verified: re-ran the full Thirteenth/Fourteenth-round verification
+  suite (`php -l`, Blade `compileString()`-then-lint, CSS brace-balance,
+  a real Tinker render of `index()`/`search()` for a real influencer
+  account confirming all 6 demo campaigns — including the 3 newly-
+  offer-having ones — now appear with correct `lat`/`lng`, and
+  `node --check` on the extracted rendered `<script>` blocks). The
+  page's inline JS itself is byte-identical to the Fourteenth round's
+  already-DOM-simulated version (only the surrounding HTML/CSS changed
+  this round), so the fake-`L` DOM simulation wasn't re-run — nothing
+  about `L.map()`'s call site or arguments changed.
+- **Not yet live-browser-tested** — same caveat as the two rounds above,
+  now specifically including whether the full-bleed fixed map actually
+  reads as "the entire top area" as intended, whether the parallax-style
+  reveal-as-you-scroll effect (content sliding up over the fixed map,
+  the same mechanism `.card-fixed` templates rely on) looks right, and
+  whether single-finger map drag/pan conflicts at all with this app's
+  own global pinch-zoom-blocking touch handlers (`app-theme.js`) — those
+  only intercept *multi*-touch gestures, so single-finger Leaflet
+  panning should be unaffected in principle, but this hasn't been
+  confirmed on a real touchscreen.
+
+**Sixteenth round — attempted fix for "map not covered while scrolling,"
+found from the user's first real live screenshot of the Fifteenth
+round's full-bleed map. Best-effort, NOT confirmed root-caused** (unlike
+most other bug fixes documented in this file, which were root-caused
+with certainty via direct code/DOM tracing) — **this one needed live
+devtools access this session didn't have**, so treat it as a strong,
+well-reasoned hypothesis fix, not a proven one, and revisit with fresh
+eyes (ideally live devtools) if the symptom persists after this.
+- **Reported symptom**: scrolling down, the fixed map remained visible in
+  a gap between the search card and the first result card, instead of
+  being fully covered by scrolling content the way `.card-fixed` /
+  `.card-clear` is supposed to work.
+- **Ruled out by direct inspection**: exactly one `#discover-map` element
+  renders (no duplication); the rendered HTML has the expected `card
+  card-fixed discover-map` classes; `.card-fixed{position:fixed;left:0;
+  right:0}` is intact in `bootstrap.css`, unshadowed by any more-specific
+  rule; Leaflet's own CSS (`leaflet.css`) sets no `position` on
+  `.leaflet-container` at all (only `overflow:hidden`), and Leaflet's own
+  JS (`_initContainer`) explicitly only forces `position:relative` onto a
+  container whose *computed* position is `static` — since ours is
+  already `fixed`, Leaflet's own code should leave it alone. None of
+  these — the most likely suspects going in — panned out under static
+  analysis.
+- **Leading hypothesis, not confirmed**: mobile Safari's dynamic address-
+  bar/toolbar resizes the *visual* viewport as the page scrolls, and
+  plain `vh` units have a long-documented history of computing
+  differently for `position:fixed` elements than for in-flow elements
+  under that resizing (the literal reason `dvh`/`svh`/`lvh` were added to
+  CSS) — since the fixed map and its in-flow `.card-clear` spacer need to
+  agree on height exactly (one reserves flow-space for the other), any
+  such mismatch would look exactly like what got reported: the map
+  ending up taller (or differently sized) than what the spacer reserved,
+  leaving it visible past where content assumed it ended.
+- **Fix applied** (`app-theme.css`, `.discover-map`): switched from bare
+  `42vh` to `42dvh` behind an `@supports (height: 100dvh)` guard (falls
+  back to the existing `42vh` untouched in browsers that don't support
+  `dvh`) — applies equally to both the fixed map and its clear spacer,
+  since they share this one class. Also added `map.invalidateSize()` on
+  `window.resize` (`influencer/discover.blade.php`) as a standard,
+  independently-good-practice Leaflet safeguard: Leaflet caches its
+  container's pixel size once, at `L.map()` init time, and has no way to
+  detect a later resize (like the address bar collapsing) on its own —
+  without this, even a CSS box that resizes correctly could leave
+  Leaflet's internal tile grid stale/undersized.
+- **Also made explicit rather than implicit**: added `z-index: 0` to
+  `.discover-map`. Per the CSS2.1 stacking spec, a `position:fixed`
+  element with the default `z-index:auto` should already paint *behind*
+  later same-layer positioned siblings (every `.card`/`.card-style`
+  content element is `position:relative` via its base `.card` rule, and
+  positioned `z-index:auto` elements paint in DOM/tree order among
+  themselves) — meaning the map, first in the DOM, should already have
+  been covered by the cards after it, in theory, even before this
+  change. Made it explicit anyway, since relying on that implicit
+  auto-stacking behavior clearly wasn't producing the expected result
+  live, and an explicit value removes that ambiguity going forward
+  regardless of which theory above turns out to be the real cause.
+- Verified the same way as available without live devtools: CSS brace-
+  balance, `php -l`, Blade compile-then-lint, and `node --check` on the
+  freshly re-extracted rendered `<script>` block (now including the new
+  `resize` listener) — none of which can verify the actual visual/layout
+  fix itself, only that nothing was mechanically broken by it.
+- **Ask for a fresh screenshot/live check after this lands.** If the
+  symptom persists, the next debugging step should be live devtools
+  (inspect `#discover-map`'s actual computed `height`/`position` and
+  compare against `.card-clear`'s, at the exact scroll position where
+  the gap appears) rather than another blind CSS-only guess — this
+  project has a documented history (see the Eighth/Ninth/Tenth round
+  saga above) of exactly this bug shape needing a live inspection to
+  actually resolve, after multiple well-reasoned-but-wrong static fixes.
+
+**Seventeenth round — search filters + sorting, same chat as the four
+rounds above. This is the first round to actually build a real slice of
+the long-deferred "soft eligibility" feature (see the original Thirteenth-
+round plan and every "Not started yet" entry since) rather than just
+storing the data for it.** Code-level/Tinker + Node-simulation verified
+only — not yet a real browser pass.
+- **Sort By**: Near Me (default — existing haversine distance ordering,
+  unchanged) / Newest / Oldest (`campaigns.created_at` desc/asc). Distance
+  is still computed and returned on every card regardless of which sort
+  is active whenever an origin (device or fallback city) is known — only
+  the *ordering* changes, not whether "X km away" shows. "Near Me" with
+  no origin available at all falls back to the same `is_featured desc,
+  latest()` ordering `searchCampaigns()` already used as its no-origin
+  default before this round.
+- **Show: Eligible (default) / Ineligible / All** — the first real
+  eligibility *computation* in this app (`CampaignDiscoveryController::
+  isEligible()`), not just storage of the criteria. A campaign is
+  eligible for a given influencer when all three of its criteria pass:
+  follower count meets `min_followers` (if set), at least one shared
+  content niche, and at least one shared platform — "any overlap" on
+  niches/platforms, not "influencer must cover every one the campaign
+  lists". Follower count reads `influencer_social_accounts.
+  following_count` — stored per-platform-row but really one shared value
+  copied onto every platform the influencer added (from onboarding's
+  single follower-count slider, see `InfluencerOnboardingController::
+  updateSocials()`) — `max()` across their own rows is used as a
+  defensive aggregate rather than assuming they're all identical.
+  `allow_ineligible_to_apply` does **not** factor into this eligible/
+  ineligible classification — it's the separate, still-unbuilt "can an
+  ineligible influencer apply anyway" concern, not a discovery-filter
+  concern.
+  - **Computed in PHP, not SQL** — deliberately: expressing "eligible"
+    (AND of three relation-overlap checks) and "ineligible" (its De
+    Morgan's-law OR-of-negations) correctly as a single query is
+    meaningfully more complex than the equivalent PHP, and this app's
+    whole discovery catalog is still small enough (see the existing
+    "no pagination" precedent) that fetching a wider pre-filter set
+    (`FETCH_LIMIT = 300`, comfortably above the real `RESULTS_LIMIT =
+    50`) and filtering/truncating in PHP costs nothing that matters yet.
+    Worth revisiting if the catalog ever grows enough for that to change.
+  - **Ineligible campaigns shown in "Ineligible"/"All" mode get a dimmed/
+    desaturated treatment** (`.discover-card-ineligible{filter:
+    grayscale(.8);opacity:.75}`) rather than a separate badge — reused
+    the exact same visual language already established for inactive
+    brand campaigns (`.campaign-card-inactive`), so "not for you" reads
+    at a glance without adding markup to an already-dense hero card.
+    This is a real, if partial, delivery of the long-planned "soft-
+    eligibility greyscale" behavior described in every "Not started yet"
+    entry since the Thirteenth round — worth noting there if that section
+    gets rewritten again, since "greyscale for ineligible campaigns" is
+    now partially done, not entirely unbuilt.
+- **UI**: two new segmented-control rows ("Sort By", "Show") in the
+  search card, below the search input — same 3-pill visual pattern as
+  `menu-colors.blade.php`'s Auto/Light/Dark Appearance control, copied
+  under its own `.discover-segmented` class rather than reusing/
+  generalizing that existing one (same handful of declarations either
+  way; avoids touching an already-tested, unrelated component for a
+  change scoped to this one page). Clicking a pill updates the active
+  state and immediately re-fetches (no debounce — unlike the search box,
+  these are discrete choices, not as-you-type text).
+- Verified: `php -l`, Blade compile-then-lint, CSS brace-balance,
+  `node --check` on the re-extracted rendered `<script>` block, and a
+  disposable-data Tinker test covering all three eligibility failure
+  modes independently (wrong niche, insufficient followers, wrong
+  platform — each tested as its own campaign so a bug in one check
+  couldn't hide behind another), confirming: "Eligible" mode shows only
+  the two qualifying campaigns, "Ineligible" shows exactly the three
+  disqualified ones, "All" shows all five with correct `is_eligible`
+  flags on each, Newest/Oldest sort order correctly (caught a real test-
+  authoring mistake along the way, not a code bug: `created_at` isn't
+  fillable, so passing it to `create()` is silently ignored and Eloquent
+  stamps "now" regardless — needed direct attribute assignment + `save()`
+  to actually backdate the test fixture), invalid `sort`/`eligibility`
+  values are correctly rejected by validation, and the `search()` HTTP
+  endpoint's JSON output matches the direct-call result. A DOM-stub
+  Node simulation (extending the same fake-`L`-Leaflet harness from the
+  Fourteenth round) confirmed the segmented controls' click handlers run
+  without throwing, correctly toggle the `.active` class between pills,
+  and correctly include `sort`/`eligibility` in every re-fetch — and
+  confirmed the ineligible-card dimming class is applied/omitted
+  correctly for the two card types.
+- **Not yet live-browser-tested** — same caveat as every discovery-page
+  round above, now also covering: how the two segmented-control rows
+  actually feel/fit on a real small screen (six pills across two rows
+  plus the search box is a fair amount of vertical space in the search
+  card — worth a live look at whether it feels cramped), and whether the
+  grayscale-ineligible-card treatment reads clearly at a glance the way
+  it's intended to.
+- **Suggested further filters, discussed but not built this round** (the
+  user asked directly what else would help; recommendation given, not
+  yet actioned): Collaboration Type (Advertisement/Review) and Payment
+  Type (Cash/Comped/Both) as the next candidates — cheap, the data's
+  already on every campaign, same pill-toggle pattern as this round's
+  Sort/Show controls. A niche multi-select filter was suggested against
+  for now, on the reasoning that "Eligible" mode already surfaces niche-
+  matched campaigns via the influencer's own profile, so a separate
+  niche filter would mostly duplicate that; a distance-radius slider
+  (pairing with "Near Me" sort) was also floated as a possible future
+  addition once there's enough real campaign density for "within Xkm"
+  to matter.
+
+**Eighteenth round — remove the page-title bar, scroll-driven map fade,
+heading rename, same chat as the four rounds above.** Code-level/Tinker +
+Node-simulation verified only — not yet a real browser pass.
+- **No `page-title` bar on the discovery page anymore**, per explicit
+  request ("we don't need the top Discover title... fill the top of the
+  screen with the map") — `influencer/discover.blade.php` dropped its
+  `<div class="page-title page-title-fixed"><h1>Discover</h1></div>` +
+  `.page-title-clear` spacer entirely, so `#discover-map` (`.card-fixed`)
+  is now the very first element in `@section('content')`. Since a
+  `position:fixed` element with no explicit `top` uses its "static
+  position" (where it would sit in normal flow) — the same mechanic every
+  page-title-fixed page in this app already relies on — the map now
+  lands right at the true top of the viewport (y=0) instead of below a
+  title bar, intentionally bleeding under iOS's translucent status bar
+  (`apple-mobile-web-app-status-bar-style: black-translucent` exists
+  specifically to allow this — an immersive full-bleed look, not an
+  oversight). This is the first page in the app without a `page-title` at
+  all; the "Discover" branding that used to live in that title bar now
+  lives in the search card's own heading instead (see below), so nothing
+  was lost, just relocated.
+- **"Near You" heading renamed to "Discover"** (`influencer/discover.
+  blade.php`'s search-card `<h2>`), per explicit request — doubles as the
+  page's only remaining "Discover" label now that the title bar is gone.
+- **Map now fades out as the page scrolls down and back in as it scrolls
+  back up** — a genuinely new interaction, not a bug fix. Driven directly
+  by `window.scrollY` on every scroll event (rAF-throttled — a `ticking`
+  flag skips redundant `requestAnimationFrame` calls within the same
+  frame — but deliberately **no CSS `transition`** on opacity: a
+  transition would visibly lag behind the actual scroll position instead
+  of tracking it 1:1, which reads as janky for a scroll-linked effect
+  where the whole point is that it moves exactly with your finger).
+  Opacity is `1 - (scrollY / mapHeight)`, clamped to `[0, 1]` — fades
+  fully over exactly the map's own height, so it's fully transparent
+  right around where it would have scrolled out of view anyway, and
+  because it's a pure function of the CURRENT scroll position rather than
+  a one-shot animation, "reappear on scroll back up" falls out for free —
+  no separate up/down direction tracking needed. `mapHeight` is cached
+  from `mapEl.offsetHeight` and recomputed in the same `resize` listener
+  that already calls `map.invalidateSize()` (Fourteenth/Sixteenth
+  rounds), since the `dvh`-based height that listener already exists for
+  is exactly the same value this fade distance depends on. Added
+  `will-change: opacity` to `.discover-map` (`app-theme.css`) as a
+  compositing hint, since this writes the property every animation frame
+  during a scroll — no known conflict with vendor CSS the way `will-
+  change: transform` had elsewhere in this app (see the wizard-blur saga
+  above), since nothing else in this app's CSS or vendor's own touches
+  `opacity` on this specific element.
+- Verified: `php -l`, Blade compile-then-lint, CSS brace-balance,
+  `node --check` on the re-extracted rendered `<script>` block, a Tinker
+  render confirming zero `page-title`/`page-title-clear` markup remains
+  on this page and the map div is the first element after `.page-content`
+  opens, and a DOM-stub Node simulation (extending the same fake-`L`
+  harness from earlier rounds, this time also faking `window.scrollY`/
+  `requestAnimationFrame`/the `scroll`/`resize` listener registries)
+  confirming: opacity starts at 1, reaches ~0.5 at exactly half the map's
+  height scrolled, clamps to 0 (never negative) well past a full map-
+  height of scroll, correctly returns to 1 when scrolled back to the top,
+  and recomputes correctly against a new `offsetHeight` after a simulated
+  resize.
+- **Not yet live-browser-tested** — same caveat as every discovery-page
+  round above, now specifically including how the fade actually feels
+  during a real touch-scroll (rAF-throttled scroll-linked opacity can
+  still feel different on real hardware than in a synthetic test), and
+  whether bleeding the map under the status bar reads as intentional/
+  polished or just looks like a missing header on a real device.
+
+**Nineteenth round — Offer application (influencer-side), the first real
+slice of it. Tap a campaign card on the discovery page → detail action-
+sheet → pick a date → "I'm Interested" → optional message → "Send
+Application" → a real `applications` row. Same chat as the five rounds
+above.** This is genuinely new marketplace functionality, not a
+discovery-page tweak — the first place in the app where an influencer
+takes an action with lasting consequence (previously, discovery was
+pure browse/search, no click-through at all, by earlier rounds'
+deliberate "no fake interactivity" decision — that decision is now
+superseded, this is what it was waiting for). Code-level/Tinker +
+Node-simulation verified only — not yet a real browser pass.
+- **New `applications` table/model** (`influencer_profile_id`,
+  `campaign_id`, `offer_id`, `message` nullable, `status` default
+  `pending`) — `offer_id` because an application is always for one
+  specific bookable date (Offer = one date-slot, see the Sixth-round
+  rearchitecture), `campaign_id` because **one application per
+  influencer per campaign** is enforced via a DB unique constraint on
+  `(influencer_profile_id, campaign_id)` — picking a date is part of
+  that single application, not grounds for several independent ones to
+  the same campaign. `status` (`pending|accepted|declined`) exists from
+  day one even though brand-side review/accept/decline isn't built yet
+  (see "Not started yet" below) — every application needs a status, and
+  retrofitting one onto existing rows later would be more disruptive
+  than including it now.
+- **New `CampaignEligibilityService`**, extracted from
+  `CampaignDiscoveryController` (which now injects and calls it, exactly
+  as before, just relocated) rather than duplicated — `ApplicationController`
+  needs the *exact* same eligibility definition for its actual apply-time
+  gate that discovery's "Show: Eligible/Ineligible/All" filter already
+  uses for display, and two independently-maintained copies drifting
+  apart (discovery says "eligible", applying then rejects it, or vice
+  versa) would be a real, confusing bug class. This is this project's
+  first extraction specifically to prevent that kind of drift between
+  two controllers, not just a tidiness pass.
+- **New `ApplicationController`**: `show(Campaign $campaign)` (GET JSON,
+  populates the detail sheet — full campaign info, available dates,
+  `is_eligible`/`allow_ineligible_to_apply`, and whether/what this
+  influencer already applied) and `store()` (POST, creates the
+  Application). `show()` filters the campaign's Offers down to ones
+  still actually bookable — `application_deadline` null or not yet
+  passed, `visit_window_end` not in the past — a campaign can be active
+  with an Offer whose date has already gone by, and that shouldn't be
+  presented as choosable. `store()` never trusts the client's `offer_id`
+  blindly: it's checked against the resolved `Campaign` to confirm it
+  actually belongs to it (422 otherwise) — same "never trust client-
+  supplied IDs/geometry outright" discipline already established
+  elsewhere in this codebase (e.g. the cover-image crop rectangle).
+  Rejects with 422 on a duplicate application, 403 when ineligible and
+  `allow_ineligible_to_apply` is false — **this is the first place in
+  the app where eligibility is actually *enforced*, not just displayed**;
+  every earlier round explicitly deferred this ("soft eligibility... not
+  yet enforced").
+- **New `components/campaign-detail-sheet.blade.php`** — a single shared
+  action-sheet (same "one instance, populated via fetch on demand"
+  convention as `campaign-edit-wizard.blade.php`'s
+  `window.openEditWizardForCampaign()`; this one exposes
+  `window.openCampaignDetail(campaignId)`, called from a click listener
+  added to each dynamically-rendered card in `influencer/discover.
+  blade.php`). Structurally based on `theme-source/component-action-
+  sheets.html`'s "Cart Items List" (`#menu-cart`) pattern per explicit
+  request — the same "d-flex list of items → divider → summary block →
+  divider → action buttons" shape, with the campaign's available dates
+  filling the "items" role and the I'm Interested/message/Send
+  Application block filling the "checkout" role. Uses the same
+  `.wizard-menu-step` sheet-chrome class as the campaign wizard
+  (`menu-box-bottom` + `menu-box-detached` + the established GPU-layer
+  Safari-blur-fix + `max-height` treatment from the Eleventh/Twelfth
+  rounds) rather than inventing new sheet chrome or risking the same
+  bugs those rounds already fixed once.
+  - **Available Dates are single-select pills** (`.discover-date-pill`,
+    new small CSS rule) — clicking swaps `.active` between them; the
+    earliest date (offers arrive sorted by `visit_window_start`) is
+    auto-selected on open so a single-date campaign (the common case
+    today) needs no extra tap. Deliberately NOT the multi-select
+    interest-check pattern used for niches/platforms elsewhere in this
+    app — a different, single-select interaction, so it gets its own
+    small treatment rather than reusing that one.
+  - **Two-stage reveal within one sheet**: campaign details + date
+    picker + a single "I'm Interested" button by default; clicking it
+    hides that button and reveals a Message to Host textarea (optional,
+    max 500, reusing the exact same fixed-106px-height textarea CSS rule
+    already established for the campaign wizard's own textareas — just
+    added this field's id to that existing selector list rather than
+    inventing a new height value) + character counter + "Send
+    Application". No separate second sheet — matches the user's own
+    framing ("...at which point a message to host field will appear")
+    precisely.
+  - **Three gated states**, computed from `show()`'s response and
+    silently swapping what's offered instead of a generic error: already
+    applied (button hidden, a status note shown instead — the first
+    place in the UI that surfaces `applications.status`, even though
+    nothing can change it from `pending` yet); ineligible with
+    `allow_ineligible_to_apply` false (button hidden, a red note
+    explaining why); ineligible with the override true (button still
+    shown, a muted informational note instead of blocking anything) —
+    this is a genuinely real, if partial, delivery of the long-planned
+    soft-eligibility UI described in every "Not started yet" entry since
+    the Thirteenth round, this time on the actual apply path rather than
+    only the discovery list's dimmed-card treatment from the Seventeenth
+    round.
+- Verified: `php -l` on every new/touched PHP and Blade file, the new
+  migration ran clean (`php artisan migrate --force`), CSS brace-balance,
+  Blade compile-then-lint, `node --check` on the discovery page's now-3
+  extracted `<script>` blocks (page script + map + the new sheet
+  component). A disposable-data Tinker test called `ApplicationController`
+  directly end to end: `show()` correctly excludes a past-dated Offer and
+  includes a future one, correctly reports `is_eligible`/`already_applied`;
+  `store()` successfully creates an application with the right offer_id
+  and message; a second identical `store()` call is correctly rejected
+  422 (duplicate); an ineligible campaign with no override is correctly
+  rejected 403 and creates no row; the same campaign with
+  `allow_ineligible_to_apply` flipped true correctly succeeds; an
+  `offer_id` belonging to a *different* campaign than the one being
+  applied to is correctly rejected 422 (caught via `abort_unless`, which
+  throws an uncaught `HttpException` when a controller method is called
+  directly outside the kernel's exception-handling middleware — expected
+  test-harness behavior, not a bug, confirmed by catching the exception
+  directly and checking its status code). A DOM-stub Node simulation
+  (extending the same fake-`L`-Leaflet harness from earlier rounds, this
+  time evaluating and running BOTH the discovery page's own script and
+  the detail sheet component's script together, since they now coexist
+  on one page) confirmed the full real interaction end to end without
+  throwing: card tap → fetch → populate name/business/dates → date pills
+  render with the first auto-selected → selecting a different pill moves
+  `.active` correctly → "I'm Interested" hides itself and reveals the
+  message block → typing updates the live character counter correctly →
+  "Send Application" POSTs a payload with the *selected* (not just the
+  first) offer_id and the typed message → success toast fires — plus the
+  ineligible-hides-button and already-applied-hides-button states
+  independently.
+- **Not yet live-browser-tested** — same caveat as every discovery-page
+  round above, now specifically covering: the sheet's actual scroll/tap
+  feel with a longer campaign description, whether the two-stage reveal
+  (button → message field) feels natural rather than jarring, and the
+  three gated states' actual visual presentation across both themes.
+
+**Twentieth round — the influencer's own "Offers" page: their application
+list, with a status filter and a sort control. Same chat as the
+Nineteenth round, direct follow-up — this is exactly the gap that
+round's own "Not started yet" note flagged (an influencer had no way to
+see their own applications anywhere except the single-campaign "already
+applied" note inside the detail sheet).** Code-level/Tinker verified
+only — not yet a real browser pass.
+- **This is the page the bottom-nav's "Offers" tab was always meant to
+  point at** — that tab (gift icon) existed since the Twelfth-round icon
+  reassignment but was still a `href="#"` placeholder with no real
+  destination until now; wired to the new `offers.index` route, with
+  `active-nav` highlighting matching every other bottom-tab. No sidebar
+  entry added alongside it (unlike Campaigns, which got both) — the
+  sidebar never had an Offers placeholder row to begin with, so there
+  was nothing existing to wire there.
+- **Plain server-rendered, query-string-driven filter/sort — NOT the
+  discovery page's live-AJAX approach**, a deliberate difference between
+  the two pages rather than an inconsistency: discovery's AJAX exists
+  because of the map (markers need to update live) and the as-you-type
+  search box; this page has neither, just discrete Status/Sort By pill
+  choices on what's normally a short personal list, so plain `<a
+  href="?status=...&sort=...">` links + a full page reload per choice is
+  simpler, needs zero custom JS, and costs nothing that matters for a
+  list this size.
+- **"Expired" is the fourth status** (alongside `pending`/`accepted`/
+  `rejected`) shown here, but it is **not stored in the database** —
+  `applications.status` only ever holds those three real values.
+  "Expired" is derived at read time (`ApplicationController::index()`):
+  a still-`pending` application whose Offer's `visit_window_end` has
+  already passed displays as Expired. This app has no scheduled-job/cron
+  infrastructure to flip statuses over time, so computing it live at
+  request time is simpler and can't ever drift out of sync with reality
+  the way a background job's cached state could. Verified this
+  distinction specifically, since it's the one part of this page with
+  real logic to get wrong: an application stored as `status='pending'`
+  with a past-dated offer correctly shows as Expired and correctly gets
+  excluded from `status=pending` filtering (excluded, not double-
+  counted), while a genuinely current `pending` application correctly
+  stays Pending.
+- **Terminology settled as "Rejected", not "Declined"** — the
+  Nineteenth round's migration comment had used "declined" (matching the
+  original product-spec wording), but since brand-side accept/reject
+  isn't built yet, nothing in the codebase had ever actually written
+  that value anywhere. This was the first round to need a real display
+  label for it, so "Rejected" (matching this round's own explicit
+  wording) was adopted as the canonical term going forward and the
+  migration's comment updated to match — safe to settle cleanly now,
+  would have been a real migration/backfill concern later once real
+  brand-set statuses existed.
+- **Two small CSS classes renamed from discovery-specific to generic**,
+  now that this page reuses them: `.discover-segmented` → `.segmented-
+  control`, `.discover-inline-icon` → `.icon-inline-sm` (updated
+  everywhere they're used — both discovery's own Sort By/Show controls
+  and its inline distance-icon, plus this round's new Status/Sort By
+  controls and the calendar icon on each application row). Renamed
+  rather than leaving the discovery-branded names on a second, unrelated
+  page — `.discover-segmented` on `influencer/offers.blade.php` would
+  have been actively misleading to a future reader.
+- Application rows reuse the "Cart Items List" `d-flex` pattern already
+  established for the Nineteenth round's Available Dates picker and
+  matching the campaign's own image/`gradient-highlight` fallback
+  convention from `campaign-card.blade.php` — thumbnail (or a themed
+  icon badge when the campaign has no cover image), campaign name,
+  business name, a calendar-icon date line (reusing
+  `ApplicationController::dateLabel()`, already written for the detail
+  sheet — no duplication), and a color-coded status badge (`bg-green-
+  dark` Accepted, `bg-yellow-dark` Pending, `bg-red-dark` Rejected,
+  `bg-gray-dark` Expired).
+- Verified: `php -l` on every touched/new file, Blade compile-then-lint,
+  CSS brace-balance, and a disposable-data Tinker test covering all of
+  it end to end — one influencer with 4 applications (one of each real
+  status, plus the derived-Expired case built by leaving an application
+  `pending` against a past-dated offer): confirmed each of the 5 status
+  filters (`all`/`pending`/`accepted`/`rejected`/`expired`) shows exactly
+  the right subset (specifically confirming `pending` correctly excludes
+  the expired-in-the-DB-but-not-in-the-DB-literally application), all 3
+  sorts order correctly (`newest`/`oldest` by application `created_at`,
+  `visit` by the offer's `visit_window_start`), invalid/garbage query
+  string values fall back to defaults without erroring, the zero-
+  applications empty state renders correctly for a fresh influencer, and
+  the bottom-nav tab's href actually resolves to the new route on a real
+  rendered page.
+- **Not yet live-browser-tested** — same caveat as every round in this
+  chat: the 5-pill Status row's actual fit/wrap on a real small screen
+  (tighter than discovery's 3-pill rows), the status badge colors across
+  both themes and at least one accent color, and the list-row layout
+  with a genuinely long campaign name (`text-truncate` is applied, but
+  worth confirming it reads right live).
+
+**Twenty-first round — Content Niche filter on Discovery (a real native
+`<select>`, the app's first) + bottom-nav labels restored under every
+icon app-wide. Two independent, unrelated requests handled in the same
+turn.** Code-level/Tinker + Node-simulation verified only — not yet a
+real browser pass.
+- **Content Niche filter**: a single-select dropdown ("All Niches" +
+  each of the 15 `ContentNiche` rows, ordered by `sort_order`) added to
+  the discovery page's filter card, below "Show". Explicit user
+  preference for a dropdown "to save space" over a pill row (this app's
+  usual multi-select convention for niches elsewhere, e.g. onboarding's
+  content-niche picker) — deliberately single-select here, campaign
+  matches if it has that one niche among its own (a campaign's niches
+  are already a many-to-many set from the brand's side; this layers a
+  single-value "has at least one niche row equal to this id" filter on
+  top, not an overlap check). `CampaignDiscoveryController::
+  searchCampaigns()` gained a `$nicheId` parameter (nullable int,
+  validated `exists:content_niches,id`), applied as a `whereHas('niches',
+  ...)` clause alongside the existing search/sort/eligibility logic;
+  `index()` now also passes the ordered niche list to the view.
+  - **This app's first real `<select>`** — every other selection UI so
+    far uses checkboxes, pills, or radios. Vendor's own
+    `.input-style select{-webkit-appearance:none}` strips the native
+    arrow and expects a re-added one via `.input-style span{position:
+    absolute;top:50%;margin-top:-5px;right:5px}` — the same "vendor's
+    centering math assumes a ~10px FontAwesome text glyph, not a sized
+    replaced SVG element" gotcha documented at length elsewhere in this
+    file for every other icon in the FontAwesome-to-Ionicons migration.
+    Skipped that wrapper entirely rather than fighting it again: the
+    chevron (`chevron-down`, newly fetched) is a plain sibling
+    `<ion-icon class="select-chevron-icon">` with its own explicit
+    `top:50%;transform:translateY(-50%)` centering, the same direct-
+    positioning pattern already used everywhere else in this app for
+    exactly this reason.
+- **Bottom-nav tab labels: added under every icon, then fully reverted
+  in the same chat, next message** — tried (guest bar and both
+  authenticated variants share one `.footer-bar-4` class, so it briefly
+  reached every tab app-wide, not just influencer's), reported live as
+  "they don't look good," and undone immediately. What it involved,
+  since a future chat may see this pattern proposed again: overriding
+  vendor's `!important`-hidden `.footer-bar-4 span{display:none}` back
+  to visible, switching `.footer-bar-4 a` to `flex-direction:column` to
+  stack icon-over-label, and recalculating the active-tab circle
+  indicator's position/size to sit behind just the icon rather than the
+  icon+label block. All of that was removed again — `.footer-bar-4`
+  is back to exactly its prior icon-only state, comment restored to
+  match. **Take "reported as not looking good" as a real signal against
+  retrying this specific approach** (stacked label under a small flat
+  icon in this particular glass-pill bar) rather than assuming a
+  different implementation of the same idea would fare better.
+- Verified (the Content Niche filter only, the other change was a full
+  same-round revert with nothing new to verify): `php -l` on every
+  touched file, CSS brace-balance, Blade compile-then-lint,
+  `node --check` on the re-extracted rendered `<script>` blocks, and a
+  disposable-data Tinker test confirming: no-filter shows all 3 test
+  campaigns, filtering by niche A/B correctly includes campaigns
+  carrying that niche (including one carrying both) and excludes ones
+  that don't, the `search()` HTTP endpoint accepts and applies the
+  `niche` param identically to the direct call, an invalid niche id is
+  rejected by validation, the rendered dropdown contains correctly-
+  HTML-escaped versions of all 15 real niche names (caught a real test-
+  authoring mistake, not a code bug, along the way: two niche names
+  contain literal `&` — "Health & Wellness", "Food & Drink" — so
+  comparing against the raw DB string fails against Blade's correctly-
+  escaped `&amp;` output; fixed by comparing against `htmlspecialchars()`
+  output instead), and a guest-home-page render confirming the (since-
+  reverted) shared `.footer-bar-4` class change didn't break that page.
+  A DOM-stub Node simulation (extending the same harness from earlier
+  rounds) confirmed selecting a niche fires a re-fetch with the correct
+  `niche=` param and resetting to "All Niches" correctly omits it.
+- **Not yet live-browser-tested** — same caveat as every round in this
+  chat, now specifically covering the native `<select>`'s actual tap/
+  open feel and chevron alignment on a real device (no way to preview a
+  platform-native select dropdown outside a browser).
+
+**Twenty-second round — major rearchitecture: field ownership moved back
+from Campaign DOWN to Offer, partially reversing the Sixth round's own
+consolidation, plus a required per-offer cover image and campaign-card
+eligible-offer-count on Discovery. Explicit user request, not a
+discovered bug**: *"I want to be able to make different types of offer
+within a campaign as long as it's within the settings of the campaign
+— [collaboration type/payment], as well as minimum reach and social
+channels requirements [could be set] on an offer by offer basis."*
+Confirmed via a follow-up question: campaign cards stay the discovery
+unit (not offer-level cards), showing an eligible-offer-count; a
+campaign stays discoverable until the last day of any of its offers.
+Confirmed via a mid-turn addition: each Offer now also needs its own
+required cover image, since offers within one campaign can look as
+different as "three-course dinner + IG Story" vs. "wine tasting + TikTok
+Reel." Code-level/Tinker + HTTP-kernel-render + `node --check` verified
+only — not yet a real browser pass, hand back for live testing before
+treating this as done the way influencer onboarding is.
+- **Campaign now owns only**: name, description, cover image, content
+  niches (`campaign_niches` — the shared theme across a campaign's
+  offers, deliberately NOT moved), capacity mode/total slots, status.
+  **Offer now owns**: `collaboration_type`, `brand_brief`, `payment_type`/
+  `cash_amount`/`cash_description`/`comped_description`, `min_followers`,
+  `allow_ineligible_to_apply`, a required `feature_image`, plus its
+  existing timing/slots/guests/deadline fields. `campaign_platforms` was
+  dropped entirely and replaced by `offer_platforms` (new `OfferPlatform`
+  model, same pivot-as-model convention as everywhere else in this app —
+  `CampaignPlatform` deleted). Five new migrations
+  (`2026_08_19_000000` through `000400`) implement this: add the 9 fields
+  to `offers`; create `offer_platforms`; backfill every existing offer's
+  fields from its parent campaign via raw `DB::table()` queries (not
+  Eloquent, to avoid coupling to model shape mid-migration-sequence) —
+  including copying `campaign_platforms` rows into `offer_platforms` per
+  offer; drop the 8 fields from `campaigns`; drop `campaign_platforms`.
+  Ran clean against live production data — confirmed via Tinker that a
+  few legacy test campaigns had blank collaboration_type/payment/
+  min_followers post-backfill (pre-existing messy test data from earlier
+  rounds, not a migration bug) and that one offer's `feature_image`
+  landed `NULL` post-backfill (its parent campaign had never had one set
+  either — a real, if minor, pre-existing data gap, left as-is since it's
+  legacy test data, not something requiring a fix).
+- **`CampaignEligibilityService::isEligible()` signature changed** to
+  `isEligible(Campaign $campaign, Offer $offer, array $inputs)` —
+  `min_followers`/platforms now read from the Offer, niches still read
+  from the Campaign (the one piece of eligibility that stayed shared).
+  Same service, same "prevent drift between discovery's filter and
+  apply-time's gate" role it was extracted for in the Nineteenth round —
+  now genuinely doing more work per call than before, computed per-offer
+  rather than once per campaign.
+- **`CampaignDiscoveryController::searchCampaigns()`**: a campaign stays
+  discoverable as long as at least one of its offers hasn't reached its
+  last bookable day yet (`whereHas('offers', fn($q) => $q->whereDate(
+  'visit_window_end', '>=', $today))`, replacing the old unconditional
+  "has any offers" check — the exact rule the user confirmed via the
+  clarifying question). Eligibility is computed per-offer and then
+  AGGREGATED to the campaign card: `is_eligible` is true if the
+  influencer qualifies for at least one still-bookable offer, and the
+  card payload gained `offers_count`/`eligible_offers_count` so the
+  influencer can see at a glance how many of a campaign's offers they
+  actually qualify for — the confirmed answer to "how should Discovery
+  represent campaigns whose offers differ." `collaboration_type`/
+  `payment_type`/`cash_amount` were removed from the campaign card
+  payload entirely (no single value would be accurate once offers can
+  differ).
+- **`ApplicationController::show()`** now returns each bookable offer's
+  own full field set (collaboration type, brief, payment, min_followers,
+  platforms, cover image, `is_eligible`) instead of a handful of
+  campaign-level fields; `store()`'s eligibility gate now checks the
+  specific `Offer`'s own `allow_ineligible_to_apply`, not the campaign's
+  — this is the actual apply-time enforcement point, so it has to match
+  whichever offer the influencer picked, not a campaign-wide value.
+- **`CampaignController`** (`store`/`update`/`edit`) simplified back down
+  to just the Campaign-level fields — no more `platforms`/eligibility/
+  payment validation or pivot-row creation in any of the three.
+  `uploadCoverImage()` needed zero changes to become reusable for offer
+  cover images too — it already took no Campaign/Offer parameter, a
+  purely stateless crop/upload/webp-save utility, confirmed and reused
+  as-is by both wizards' crop sheets.
+- **`OfferController::offerRules()`** (renamed from `timingRules()`)
+  massively expanded to cover all 15 new/existing field groups, shared
+  by both `store()` (add-offer, prefix `offer.`, max 5 dates — a
+  "specific dates" submission can still become several independent
+  Offers, `Campaign::createOffersFromData()`, renamed from
+  `createOffersFromTiming()`) and `update()` (offer edit, no prefix, max
+  1 date). `slots` stays conditionally required only when the campaign's
+  own `capacity_mode` is `offer`, matching the unchanged conditional UI.
+- **`campaign-wizard.blade.php` shrank from 4 steps to 3** (Campaign
+  Basics / Content Niches / Capacity & Review) — Collaboration & Payment
+  and the min_followers/platforms/allow_ineligible portion of Eligibility
+  were removed entirely, along with their ~250 lines of associated JS
+  (label-swapping, payment-field show/hide, character-counter validation
+  for the brief/cash/comped fields). The Publish payload dropped all 9
+  now-nonexistent-on-Campaign fields. **`campaign-edit-wizard.blade.php`**
+  shrank the same way (4 steps → 3) — its old locked/read-only
+  "Collaboration & Payment" step is gone outright (nothing left on
+  Campaign to lock-display there), and its Eligibility step shrank to
+  niches-only (capacity_mode stays the one remaining locked field, on
+  what's now step 3).
+- **`add-offer-wizard.blade.php` expanded from a single bottom sheet into
+  a 3-step wizard** (Offer Basics + cover image upload/crop / Payment &
+  Reach / Timing & Capacity) — essentially the content removed from the
+  campaign wizard above, relocated here almost verbatim (same collab-
+  type pills, brief textarea with label-swap, payment pills with cash/
+  comped conditional fields + character-counter validation, min_followers
+  slider, platform checkboxes, allow-ineligible checkbox), PLUS a full
+  cover-image upload+crop flow cloned from the campaign wizard's own
+  Step 1 (its own crop sheet `#menu-add-offer-cover-crop`, its own hidden
+  `feature_image` field, all ids prefixed `add-offer-` to coexist safely
+  with the campaign wizard on the same page). **`brand/campaigns/offers/
+  edit.blade.php`** gained the identical field set (still a plain page,
+  not a wizard — editing one existing offer doesn't need a guided
+  multi-step flow), pre-filled from the now-expanded `OfferController::
+  edit()` payload, including an editable cover image; its old "name/
+  description/eligibility are set on the campaign, not per offer" note
+  was removed since that's no longer true.
+- **`brand/campaigns/offers/index.blade.php`**: fixed a real stale-
+  reference bug this round's own backend changes would otherwise have
+  introduced — the offer card's icon read `$campaign->collaboration_type`
+  (a field that no longer exists on Campaign at all, not just renamed),
+  now reads `$offer->collaboration_type`; cards also now show each
+  offer's own cover image as a background (falling back to the existing
+  `gradient-highlight` treatment when unset) instead of a bare icon tile,
+  so differently-themed offers actually look different in the list, per
+  the cover-image request's own stated purpose. **`home/brand.blade.php`**
+  had the exact same class of stale reference in its "Your Top Campaign"
+  card (`$topCampaign->collaboration_type`, a leftover from the Sixth
+  round's opposite-direction move) — fixed to read
+  `$topCampaignOffer?->collaboration_type` instead, found during this
+  round's own verification sweep rather than live-reported.
+- **`influencer/discover.blade.php`**'s result-card meta row swapped its
+  middle/right columns from `item.collaboration_type`/`item.payment_type`/
+  `item.cash_amount` (fields that no longer exist in the discovery
+  payload) to `item.offers_count`/`item.eligible_offers_count` — "3
+  offers" / "2 of 3 eligible", matching the controller's new aggregated
+  payload.
+- **`campaign-detail-sheet.blade.php`** rebuilt: the old flat row of
+  plain date-label pills (`.discover-date-pill`) became a list of full
+  SELECTABLE OFFER ROWS (`.campaign-detail-offer-row`, new CSS in
+  `app-theme.css` — a highlighted border + a checkmark-circle icon shown
+  only on the `.active` row, replacing the old background-color pill
+  toggle), each showing its own cover image thumbnail (or a themed
+  gradient+icon fallback), collaboration type, payment label, and
+  min_followers/guests — genuinely different-looking rows for genuinely
+  different offers, not just a date. Eligibility display and the "I'm
+  Interested" button's gating are now REACTIVE — recomputed every time
+  the influencer selects a different offer row
+  (`refreshEligibilityDisplay()`), rather than computed once from a
+  single campaign-level value the way the sheet worked before this
+  round. "Already applied" stays a campaign-level check (unchanged — one
+  application per influencer per campaign, however many offers it has).
+  The campaign-level 3-column meta row (location/collab/payment) was
+  simplified to just a location line, since collab/payment aren't
+  campaign-level facts anymore; the campaign-level brief block became
+  per-offer, updating to match whichever offer is currently selected.
+- **A genuinely new verification technique surfaced a real test-
+  authoring gap this round, not a code bug**: an HTTP-kernel-level Tinker
+  render of the discovery page initially threw an uncaught
+  `HttpException` from `CampaignDiscoveryController::index()`'s own
+  `abort_unless($user->account_type === 'influencer')` — looked like a
+  real regression at first, but tracing it (temporarily `dump()`-
+  instrumenting the controller, confirmed harmless after reverting) showed
+  the controller-level check was passing fine; the exception was actually
+  thrown during `->render()`, from a DIFFERENT, unrelated check deeper in
+  `layouts/app.blade.php` that reads `auth()->user()` (the real
+  authenticated-session facade), not `$request->user()` — and the test
+  script had only ever set the latter via `setUserResolver()`, never
+  called `auth()->login()` for the influencer test user the way it
+  already did for the brand one earlier in the same script. **Rule of
+  thumb for any future Tinker-level render test in this codebase**: a
+  controller method called directly only needs `$request->user()`
+  wired (via `setUserResolver()`) to satisfy its own `abort_unless`
+  checks, but rendering the FULL page additionally exercises
+  `layouts/app.blade.php` and every component it includes, which read
+  `auth()->user()` — both need to be set to the same user for a full
+  render to succeed, not just one.
+- Verified: `php -l` on every touched/new PHP and Blade file; Blade
+  `compileString()`-then-lint on every touched Blade file (catches
+  `@directive`-in-comment-shaped-text bugs invisible to plain source
+  linting, per the standing rule documented in the Third follow-up round
+  above); CSS brace-balance check on `app-theme.css` after the new
+  `.campaign-detail-offer-row` rules; `node --check` (via Plesk's
+  `/opt/plesk/node/24/bin/node`) on all 10 extracted `<script>` blocks
+  across the 4 touched pages; a 13-assertion disposable-data Tinker test
+  building a real two-offer campaign ("Restaurant A" with a high-reach
+  cash/Instagram/advertisement offer and a low-reach comped/TikTok/review
+  offer, matching the user's own example) and confirming per-offer
+  eligibility correctly differs by follower count, niche, AND platform
+  independently, `allow_ineligible_to_apply` correctly blocks/allows per-
+  offer, `OfferController::offerRules()`'s `Validator::make()` output
+  correctly rejects a missing cash amount / missing slots (capacity_mode
+  offer) / a legacy stock-image path, and `CampaignController::update()`'s
+  simplified rules correctly accept a payload with no collaboration/
+  payment/eligibility fields at all; full HTTP-kernel-level Tinker
+  renders of all 4 touched pages (campaigns index, offers index, offer
+  edit, discovery) confirming zero leaked Blade syntax, the correct
+  (shrunk) step counts on both campaign wizards, the 3-step add-offer
+  wizard, correct field pre-fill on the offer edit page, and no leaked
+  now-nonexistent field references in the discovery page's own JS; and a
+  cross-check confirming every single `getElementById(...)` call across
+  all 4 pages' extracted scripts (150 references total) resolves to a
+  real id that actually exists in that page's own rendered markup — the
+  single most common failure class in this codebase's own JS bug history
+  (per the "Ionicons gotchas"/wizard-blur sagas elsewhere in this file).
+- **Not yet live-browser-tested** — this is a bigger structural change
+  than most prior rounds (schema, 4 controllers, and 6 view files all
+  moved together), so a full pass matters more than usual before treating
+  this as done: campaign creation (3 steps) → add an offer with its own
+  cover image/collaboration/payment/reach (3-step add-offer wizard) →
+  add a SECOND, differently-configured offer to the same campaign →
+  confirm both show up distinctly on the offers list and on Discovery →
+  tap into the campaign detail sheet and confirm the two offer rows show
+  different eligibility/payment/cover images → edit an existing offer →
+  edit the campaign itself (now-shrunk 3-step edit wizard). The crop-
+  sheet drag/zoom interaction on the NEW add-offer wizard's own cover
+  image flow (a second, independent instance of that whole interaction,
+  cloned rather than shared) especially needs real-device eyes, since
+  nothing about a cloned interactive drag/pointer flow can be verified
+  without a real touchscreen/mouse.
+
+**Small follow-up, same chat: Application Deadline removed from Offer
+entirely.** Explicit user decision after being asked what the field was
+for: *"Let's not confuse things and remove application deadline. It's
+implied that the offer validity period is the deadline itself."* — an
+offer's own `visit_window_end` is now the sole cutoff for whether an
+influencer can still apply; a separate deadline field just added a second
+date that could contradict the visit window and wasn't worth the
+confusion. New migration
+(`2026_08_19_000500_drop_application_deadline_from_offers_table.php`)
+drops the column outright (rather than editing the already-migrated
+`create_offers_table` migration, per this project's established
+several-small-migrations convention); `Offer`'s `$fillable`/casts,
+`Campaign::createOffersFromData()`, `OfferController::offerRules()`/
+`update()`, and `ApplicationController::show()`'s bookable-offers query
+(which previously OR'd a null-or-future `application_deadline` alongside
+the `visit_window_end >= today` check — now just the latter) all updated
+to match. The date input and its payload field were removed from both
+`add-offer-wizard.blade.php` and `brand/campaigns/offers/edit.blade.php`
+— no replacement UI needed, since the field simply doesn't exist
+anymore. Verified: `php artisan migrate --force` ran clean, `php -l` on
+every touched file, Blade `compileString()`-then-lint on both touched
+views, a grep sweep confirming zero remaining `application_deadline`
+references anywhere outside the two migration files (the original
+`create` and the new `drop`, both correctly still mentioning it), and a
+Tinker check confirming the column is actually gone from the live
+`offers` table schema and from `Offer`'s fillable list.
+
+**Small follow-up, same chat: brand-side campaign cards
+(`components/campaign-card.blade.php`) show more than just the name
+now.** Per explicit request ("populate the campaign cards with more
+relevant information"). Each card's `card-bottom` gained a meta row
+above the title — offer count (`gift` icon) and applicant count
+(`people` icon), plus a `bg-yellow-dark` "N pending" badge when the
+campaign has pending applications (the actionable number, since offer
+management — accept/reject — still doesn't exist, see "Not started yet"
+below) — and a muted content-niches line below the title
+(`·`-joined). `CampaignController::index()` now eager-loads
+`niches.contentNiche` and uses `withCount()` for `offers`,
+`applications`, and a conditional `pending_applications_count` (status
+`pending`) so the card partial issues zero extra per-campaign queries in
+its loop. Verified: `php -l`, Blade compile-then-lint, and a disposable-
+data Tinker render (one campaign, 2 niches, 2 offers, 3 applications —
+1 accepted + 2 pending) confirming the rendered HTML shows "2 offers",
+"3 applicants", a "2 pending" badge, and both niche names joined
+correctly. Not yet live-browser-tested — worth a look at how the new
+meta row reads against a real cover photo, and whether the niches line
+wraps/truncates acceptably for a campaign with several niches.
+
+**Small follow-up, same chat: the first card in each "Active Campaigns"/
+"Inactive Campaigns" section was visually overlapping its own block
+title.** Root cause: the block-title wrapper uses vendor's `.mb-n3`
+(`margin-bottom:-1rem !important`, i.e. -16px) to pull the section
+heading closer to its cards — but vendor's own `.card-style` has zero
+top margin (`margin:0px 15px 30px 15px`), so that -16px pull landed
+directly on the card with nothing to absorb it. Fixed with a scoped
+adjacent-sibling rule in `app-theme.css`, `.content.mb-n3 + .card-style
+{ margin-top: 25px; }` — deliberately NOT a blanket `.card-style`
+margin-top, which would have doubled up the spacing `.card-style`'s own
+30px bottom margin already provides between cards within the same
+section; the adjacent-sibling selector only ever matches the card
+immediately following a title wrapper, i.e. exactly the first card in
+each section. `brand/campaigns/index.blade.php` is the only place in the
+app using this `.content.mb-n3` + card-loop pattern, confirmed via grep,
+so no other page needed checking. Verified: CSS brace-balance count, and
+a regex check against a real Tinker-rendered page confirming the
+`.content.mb-n3` title `<div>` is immediately followed by a `.card-style`
+`<div>` in the actual markup (i.e. the adjacent-sibling selector really
+does match). Not yet live-browser-tested.
+
+**Small follow-up, same chat: Manage Campaign action-sheet
+(`components/campaign-edit-sheet.blade.php`) had an asymmetric,
+overly-wide gutter around its Edit/Deactivate/Delete rows.** Root cause,
+per explicit user diagnosis: vendor's own `.content` already carries a
+left/right margin (15px each side), and its `.list-menu` child ALSO
+carries its own right margin (25px) on top of that — stacking into 15px
+on the left vs. 40px on the right. This sheet's own parent
+(`.menu-box-bottom`, used without `menu-box-detached` here, unlike the
+wizard sheets) already spans edge to edge with no inset of its own, so
+`.content`'s margin wasn't clearing a real parent inset — it was pure
+redundant spacing. Fixed by zeroing `.content`'s left/right margin
+specifically for this sheet (`#menu-campaign-edit .content
+{ margin-left: 0; margin-right: 0; }`), leaving `.list-menu`'s own
+margin as the only one left sizing the gutter — scoped to this one
+sheet, not a global `.content` change, since `.content`'s margin is
+relied on as-is by every other menu/page in the app. Verified: CSS
+brace-balance count, and a regex check against a real Tinker-rendered
+page confirming `#menu-campaign-edit` actually contains a `.content`
+element for the selector to match. Not yet live-browser-tested.
+
+**Small follow-up, same chat: a third "Ended Campaigns" grouping added
+to the brand campaigns list**, per explicit request — "campaigns go
+[there] after the last date slots of all offers have passed." This is a
+DERIVED grouping, not a stored status — same "compute at read time
+rather than store/maintain a flag that can drift" philosophy already
+established for the influencer Offers page's "Expired" application
+status (Twentieth round) — an offer's own `visit_window_end` already
+carries this information, so nothing new needed writing to the DB, and a
+campaign automatically moves back out of Ended the moment a brand adds a
+new future-dated offer to it, with no cleanup/backfill logic required.
+- **Ended takes priority over the brand's own Active/Inactive toggle** —
+  a campaign with no bookable dates left can't meaningfully be shown as
+  "Active" regardless of that flag, so the partition happens BEFORE the
+  existing `status` split: `CampaignController::index()` now also
+  `withCount`s `offers as future_offers_count` (offers whose
+  `visit_window_end` is null or still `>= today` — the exact inverse of
+  `CampaignDiscoveryController`'s own "still bookable" test, just
+  counted here instead of filtered there), then a campaign is Ended when
+  `offers_count > 0 && future_offers_count === 0`. **A campaign with
+  zero offers at all is never Ended** — nothing has "passed" yet for a
+  campaign that hasn't had any dates set, so it stays wherever its own
+  `status` puts it (this was an explicit edge case worth getting right,
+  not an oversight — a freshly-created campaign with no offers yet
+  shouldn't immediately show as "ended").
+- **`campaign-card.blade.php`** gained an `$isEnded` parameter (defaults
+  false, passed `true` only from the new Ended loop) and reuses the
+  existing grayscale+blur `.campaign-card-inactive` visual treatment for
+  BOTH real inactive-status campaigns and ended ones (`$isDimmed =
+  $isInactive || $isEnded`) — same "dimmed = not currently live" visual
+  language already established for ineligible discovery cards, no new
+  CSS needed. An explicit "Ended" text badge (matching the existing
+  "Featured" badge's own small-caption style) was added specifically
+  because Ended can coincide with either Active or Inactive status
+  underneath — a brand-paused campaign that's ALSO past its last offer
+  date lands in the Ended section, and without the badge there'd be no
+  way to tell that apart from a merely-paused one at a glance.
+- `brand/campaigns/index.blade.php`'s "no campaigns yet" empty state now
+  also checks `$endedCampaigns->isEmpty()` (previously only checked
+  Active/Inactive, which would have incorrectly shown the empty state
+  for a brand whose only campaign had already ended). The Twenty-second-
+  round-era `.content.mb-n3 + .card-style` CSS fix (first-card-covers-
+  title overlap) needed zero changes — it's a generic adjacent-sibling
+  selector, not tied to specific section text, so it automatically
+  covers the new "Ended Campaigns" heading too.
+- Verified: `php -l` + Blade `compileString()`-then-lint on all three
+  touched files; a 5-campaign disposable-data Tinker test covering every
+  boundary case explicitly — active status with a future offer (stays
+  Active), inactive status with a future offer (stays Inactive), active
+  status with only a past offer (moves to Ended, confirmed NOT also in
+  Active), a campaign with one past AND one future offer (confirmed
+  stays Active — ANY future offer keeps a campaign alive, matching "the
+  LAST date slot of ALL offers" from the request), and a freshly-created
+  campaign with zero offers (confirmed stays Active, not Ended) — all 5
+  landed in the correct section; and a regex check against the real
+  rendered HTML confirming the new heading, the "Ended" badge text, and
+  that the Ended section's own first card is immediately preceded by its
+  title wrapper (so the existing overlap-fix CSS selector actually
+  matches it too).
+- **Not yet live-browser-tested** — worth confirming the "Ended" badge
+  reads clearly alongside "Featured" when a campaign is somehow both,
+  and that the grayscale+blur treatment doesn't read as confusingly
+  identical to a merely-paused Inactive card without noticing the badge/
+  section heading.
+
+**Small follow-up, same chat: Inactive and Ended campaign sections
+converted from a vertical card stack to a horizontal Splide slider, to
+save screen space.** Per explicit request, matching `theme-source/page-
+grocery-home-2.html`'s own "single-slider" pattern exactly (`splide
+single-slider slider-no-arrows visible-slider slider-no-dots`, one
+`.card-style` per `.splide__slide`, `ms-3 mb-1` margin override on the
+slide's own card instead of `.card-style`'s default stacked-card margin
+— see the "$inSlider" docblock on `campaign-card.blade.php`). **Active
+Campaigns stays the existing vertical stack**, per explicit instruction
+— only Inactive/Ended changed.
+- **Splide.js is a genuinely new frontend dependency — self-hosted, not
+  CDN, matching the same "this is a PWA" convention Leaflet was added
+  under (Fourteenth round).** Confirmed via direct inspection that this
+  app's own `custom.js` ALREADY calls `new Splide(...)` inside its
+  DOMContentLoaded handler (it auto-initializes any `.single-slider`/
+  `.double-slider`/`.tripple-slider`/`.topic-slider`/`.story-slider`
+  element purely by class name, and `bootstrap.css` already bundles the
+  FULL static Splide core CSS verbatim — `.splide__track`,
+  `.splide__arrow`, `@keyframes splide-loading`, etc.) — but the actual
+  Splide.js LIBRARY itself (the JS defining the global `Splide` class)
+  was never vendored into this project at all, since nothing had used a
+  slider before now. Fetched `@splidejs/splide@4.1.4`'s UMD build from
+  unpkg to `public/gfx/scripts/splide/splide.min.js` (confirmed via its
+  own trailing UMD wrapper that it assigns `globalThis.Splide` when
+  loaded via a plain `<script>` tag, matching what `custom.js` expects)
+  — no separate Splide CSS file needed, since `bootstrap.css` already has
+  it. **Ordering note for future slider work in this codebase**: the
+  script tag only needs to execute — anywhere — before the browser
+  actually fires `DOMContentLoaded` (custom.js's Splide-init code runs
+  inside that event, not at parse time), so pushing it via `@push
+  ('scripts')` (landing after `custom.js`'s own `<script>` tag at the
+  bottom of `layouts/app.blade.php`) works correctly despite the
+  visually "later" position — `DOMContentLoaded` doesn't fire until every
+  synchronous script in the document, including ones later in the body,
+  has finished executing. Scoped the push behind `@if($inactiveCampaigns
+  ->isNotEmpty() || $endedCampaigns->isNotEmpty())` so pages with only
+  Active campaigns don't load an unused ~30KB script.
+- **A second, less obvious regression fix was needed**: the earlier
+  `.content.mb-n3 + .card-style` CSS rule (first-card-covers-title
+  overlap fix, from two rounds ago) stopped matching for Inactive/Ended
+  once their cards moved several DOM levels deeper inside `.splide >
+  .splide__track > .splide__list > .splide__slide` — the direct sibling
+  of the `.content.mb-n3` title wrapper is now the `.splide` container
+  itself, not a bare `.card-style`. Added the missing counterpart,
+  `.content.mb-n3 + .splide { margin-top: 25px; }`, alongside the
+  original rule in `app-theme.css`, rather than assuming the existing fix
+  still covered every section — this was caught by actually re-deriving
+  the DOM structure for the new markup rather than trusting the old fix
+  carried over automatically.
+- Verified: `php -l` and Blade `compileString()`-then-lint on both
+  touched Blade files, CSS brace-balance count, `node --check` on the
+  newly-vendored `splide.min.js` itself (confirms it isn't corrupted/
+  truncated from the fetch), and a disposable-data Tinker render (one
+  Active campaign with a future offer, two Inactive campaigns, one Ended
+  campaign) confirming via direct string/regex checks against the real
+  rendered HTML: both sliders get unique ids
+  (`inactive-campaigns-slider`/`ended-campaigns-slider`), the
+  `splide.min.js` script tag is present, exactly 3 cards carry the
+  slider-variant `ms-3 mb-1` margin classes (the 2 inactive + 1 ended)
+  while the Active card keeps its original default margin, and — the
+  structural check that actually matters for this round's whole premise
+  — the Active Campaigns title is directly followed by a plain
+  `.card-style` div (unchanged vertical stack) while the Inactive and
+  Ended titles are each directly followed by their own `.splide
+  single-slider` wrapper.
+- **Not yet live-browser-tested** — this is the first real interactive
+  JS carousel anywhere in the app, so worth a real pass covering: swipe/
+  drag feel on a touchscreen, whether the "next slide peeks in" edge
+  effect (`visible-slider`'s `padding-right:70px`) reads well, and
+  vendor's own `.single-slider` init config (`type:'loop', autoplay:true,
+  interval:4000` — baked into `custom.js`, not configurable without
+  editing that off-limits vendor file) — auto-rotating every 4 seconds
+  may or may not feel right for a management list rather than a
+  marketing carousel; flagged here rather than silently accepted, worth
+  a second look/discussion after seeing it live.
+
+**Immediate correction, same chat: the Inactive slider (and by the same
+cause, Ended) rendered completely invisible on the very first live
+check** — only the "Inactive Campaigns" block title showed, no cards at
+all. Root-caused by reading `splide.min.js` directly rather than
+guessing: `bootstrap.css` carries Splide's own "hide until initialized"
+rule (`.splide{visibility:hidden}` — avoids a flash of unclipped/
+unstyled slides before the JS mounts) but is MISSING the matching
+"reveal it once mounted" rule that's supposed to pair with it in
+Splide's real default stylesheet. Confirmed by grepping the vendored
+`splide.min.js` itself: it never touches `visibility` directly, only
+adds an `is-initialized` class to the slider's root element once
+`mount()` succeeds, and expects CSS to react to that class — nothing in
+this app's vendor CSS ever needed to react to it before, since no page
+used a Splide slider until this round. This is a genuine gap in the
+vendor CSS bundle (not something introduced by this round's own changes)
+that simply never surfaced until the app's first real `.splide` usage.
+Fixed with one rule in `app-theme.css`, `.splide.is-initialized {
+visibility: visible; }` — not an edit to `bootstrap.css` itself, per the
+usual "vendor CSS is off-limits, overrides live in app-theme.css"
+convention. Verified: CSS brace-balance count and a fresh disposable-
+data Tinker render confirming the page still renders correctly end to
+end (this fix only adds a rule, doesn't touch any existing selector, so
+regression risk was minimal, but re-rendered anyway rather than assuming
+it was safe). **Still needs a live re-check** to confirm the slider
+actually becomes visible now — this fix addresses the exact mechanism
+that matches the reported symptom precisely, but, like every other CSS
+fix in this file's history, static analysis alone can't fully substitute
+for eyes on a real browser.
+
+**Bug fix, same chat: "Date Range" mode in offer creation/editing always
+failed with "The dates field must have at least 1 items."** — reported
+live by the user, root-caused with certainty (not a guess) via direct
+`Validator::make()` reproduction in Tinker before touching any code.
+Two compounding issues in `OfferController::offerRules()`'s `dates`
+rule, both fixed:
+1. **The actual bug**: `nullable` only bypasses a field's other rules
+   when the value is literally `null` — but `offer-timing-fields.blade.
+   php`'s `readOfferTimingPayload()` sends `dates: []` (an empty array)
+   in "range" mode, never `null`. An empty array still satisfies the
+   `array` rule, so the unconditional `min:1` right after it still ran
+   and failed, regardless of `required_if:timing_mode,specific` never
+   having actually required it — `visit_window_start`/`visit_window_end`
+   don't have this problem because "specific" mode's own payload sends
+   those as real `null`, which `nullable` does correctly bypass; that
+   asymmetry is exactly why only `dates` broke. Fixed by adding
+   `exclude_if:timing_mode,range`, which excludes the field from
+   validation ENTIRELY (not just relaxing one rule) when in range mode —
+   the correct mechanism for "this field doesn't apply in this mode" per
+   Laravel's own validation vocabulary.
+2. **A second, non-obvious Laravel behavior that silently defeated fix
+   #1 on the first attempt**: `exclude_if` only takes effect for rules
+   still to come in that field's own rule array — listed after `min:1`
+   (its original position), `min:1` had already failed before
+   `exclude_if` got a chance to exclude the field. Confirmed via an
+   isolated minimal reproduction outside this app's own code (a bare
+   `Validator::make()` call with just `mode`/`dates`) showing the exact
+   same rule set differing only in `exclude_if`'s position within the
+   array — failing when listed last, passing when listed first. Moved
+   `exclude_if:timing_mode,range` to the FIRST position in `dates`'s rule
+   array to fix for real. **Rule of thumb for any future `exclude_if`/
+   `exclude`/`exclude_unless`/`exclude_with`/`exclude_without` use in
+   this codebase: it must be the first rule listed for that field, not
+   just present somewhere in the array.**
+- Verified: `php -l`, and a 6-assertion `Validator::make()` test (no
+  HTTP/Tinker-render layer needed — this was a pure validation-rule bug)
+  covering both the `store()` (add-offer, `offer.`-prefixed) and
+  `update()` (offer edit, unprefixed) rule sets: range mode with
+  `dates: []` now passes (was the reported bug); specific mode with
+  `dates: []` still correctly rejected (required_if still enforced);
+  specific mode with real dates still passes; range mode's `validated()`
+  output correctly omits the `dates` key entirely (confirming true
+  exclusion, not just a relaxed check); 6 dates still correctly rejected
+  against the 5-date max cap (confirming exclude_if didn't accidentally
+  neuter validation for the mode where dates DOES matter). No view/JS
+  changes were needed — this was purely a backend validation-rule bug,
+  the frontend was already sending the right payload shape.
+
 **Not started yet — recommended next, per the user's own stated
-sequence:** Campaign discovery for influencers, then Offer application
-(influencer-side) and Offer management (brand-side, though a meaningful
-slice of it — viewing/editing/adding offers — is now done, see above;
-what remains is the influencer-facing application flow and reviewing/
-accepting applicants). For the discovery
-chat specifically, the user already specified the UI basis in detail (so
-this doesn't need re-asking): based on `theme-source/page-events-home-1.html`
-— top search box (address/business name/campaign name), a large
-Featured-campaigns block (staff-set or brand-self-serve via `is_featured`,
-already in the schema), an "Events Near You"-style block sorted by
-proximity (device location permission, falling back to the influencer's
-profile cities if denied — remember the cross-provider geo-matching
-constraint in "Data model patterns" above, distance/radius-based not
-name-based), and a niche-matched block replacing the template's
-"Attended by your Friends" section (matched against the influencer's own
-selected niches). The user explicitly said to **drop** the template's
-"Recommended By Us" block entirely. This chat's schema already supports
-all of this: `Campaign::niches()`/`min_followers`/`platforms` are the
-eligibility-matching inputs now (moved up from Offer in the sixth round
-above — eligibility is a campaign-level concern, individual Offers are
-just bookable dates), `allow_ineligible_to_apply` is the per-campaign
-override, and the greyscale/no-apply-button/separate-section soft-
-eligibility behavior the user described is real UI work still to be
-built, not yet started.
+sequence:** Offer management (brand-side reviewing/accepting/rejecting
+applicants — a brand can create/edit/activate campaigns and add offers,
+but has no way yet to see who applied or respond to them; `applications.
+status` exists and defaults to `pending` specifically so this doesn't
+need a schema change when it's built, and the influencer-facing side of
+the status lifecycle — the Offers page built this round — is already
+waiting for real status changes to display). This is the natural next
+piece; once it exists, every "Accepted"/"Rejected" badge on the
+Offers page starts reflecting real brand decisions instead of only ever
+showing Pending/Expired in practice.
 - In-app chat, QR-code completion flow — the remaining core marketplace
   product beyond campaign creation/discovery/application.
 - Multi-location brand support behind a future pricing tier (see "Brand
