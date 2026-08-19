@@ -18,12 +18,21 @@
      navigation, which used to fade the whole page — controls included —
      for what's really just a content update. --}}
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
+
+        <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Type</p>
+        <div class="segmented-control mb-3" id="applications-type-control">
+            @foreach(['applications' => 'Applications', 'offers' => 'My Offers', 'all' => 'All'] as $value => $label)
+                <a href="{{ route('brand.applications.index', ['type' => $value, 'status' => $status, 'sort' => $sort]) }}"
+                   data-type="{{ $value }}"
+                   class="{{ $type === $value ? 'active' : '' }}">{{ $label }}</a>
+            @endforeach
+        </div>
 
         <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Status</p>
         <div class="segmented-control mb-3" id="applications-status-control">
             @foreach(['all' => 'All', 'pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
-                <a href="{{ route('brand.applications.index', ['status' => $value, 'sort' => $sort]) }}"
+                <a href="{{ route('brand.applications.index', ['type' => $type, 'status' => $value, 'sort' => $sort]) }}"
                    data-status="{{ $value }}"
                    class="{{ $status === $value ? 'active' : '' }}">{{ $label }}</a>
             @endforeach
@@ -32,7 +41,7 @@
         <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Sort By</p>
         <div class="segmented-control mb-3" id="applications-sort-control">
             @foreach(['newest' => 'Newest', 'oldest' => 'Oldest', 'visit' => 'Visit Date'] as $value => $label)
-                <a href="{{ route('brand.applications.index', ['status' => $status, 'sort' => $value]) }}"
+                <a href="{{ route('brand.applications.index', ['type' => $type, 'status' => $status, 'sort' => $value]) }}"
                    data-sort="{{ $value }}"
                    class="{{ $sort === $value ? 'active' : '' }}">{{ $label }}</a>
             @endforeach
@@ -42,7 +51,7 @@
 </div>
 
 <div id="applications-results">
-    @include('brand.applications.list', ['applications' => $applications, 'status' => $status])
+    @include('brand.applications.list', ['applications' => $applications, 'status' => $status, 'type' => $type])
 </div>
 
 @include('components.application-detail-sheet')
@@ -62,10 +71,12 @@ document.addEventListener('DOMContentLoaded', function () {
         window.openApplicationDetail(row.dataset.applicationId);
     });
 
+    const typeControl = document.getElementById('applications-type-control');
     const statusControl = document.getElementById('applications-status-control');
     const sortControl = document.getElementById('applications-sort-control');
     const resultsEl = document.getElementById('applications-results');
 
+    let currentType = '{{ $type }}';
     let currentStatus = '{{ $status }}';
     let currentSort = '{{ $sort }}';
     let requestId = 0;
@@ -80,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const thisRequest = ++requestId;
 
-        fetch('{{ route('brand.applications.index') }}?status=' + currentStatus + '&sort=' + currentSort, {
+        fetch('{{ route('brand.applications.index') }}?type=' + currentType + '&status=' + currentStatus + '&sort=' + currentSort, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
         })
             .then(function (response) {
@@ -98,6 +109,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 AppToast.error('Could not load applications. Please try again.');
             });
     }
+
+    typeControl.addEventListener('click', function (event) {
+        const link = event.target.closest('a[data-type]');
+
+        if (!link) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (link.dataset.type === currentType) {
+            return;
+        }
+
+        currentType = link.dataset.type;
+        setActive(typeControl, 'type', currentType);
+        fetchResults();
+    });
 
     statusControl.addEventListener('click', function (event) {
         const link = event.target.closest('a[data-status]');

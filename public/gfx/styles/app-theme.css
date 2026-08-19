@@ -983,6 +983,8 @@ body.theme-dark .modal-content {
    sheet following the same convention is covered automatically. */
 [id$="crop-confirm-btn"],
 #profile-image-upload-btn,
+#influencer-image-upload-btn,
+#about-you-submit,
 #add-location-toggle,
 #add-location-cancel,
 #onboarding-complete-btn,
@@ -1749,13 +1751,16 @@ body.theme-dark .segmented-control a.active {
     background-color: #3a3a3c;
 }
 
-/* "Show: Ineligible/All" reveals campaigns this influencer doesn't
-   currently qualify for (CampaignDiscoveryController::isEligible()) —
-   dimmed/desaturated rather than hidden, same treatment already used for
-   inactive brand campaigns (.campaign-card-inactive), so it reads as
-   "not for you" at a glance without needing extra badge markup on an
-   already-dense card. Never applied in the default "Eligible" mode,
-   since ineligible campaigns aren't in the result set there at all. */
+/* Ineligible-OFFER dimming inside components/campaign-detail-sheet.
+   blade.php's selectable "Available Offers" rows only — an offer row the
+   influencer doesn't qualify for reads as "not for you" at a glance
+   within that list. Deliberately NOT applied to the top-level Discover
+   campaign card any more (see influencer/discover.blade.php's
+   renderResults()) — a fully-ineligible campaign card now looks
+   identical to an eligible one, distinguished only by its "Criteria not
+   met" badge, per explicit user request: dimming read as "this card
+   doesn't matter" when some ineligible campaigns still allow applying
+   anyway. */
 .discover-card-ineligible {
     filter: grayscale(.8);
     opacity: .75;

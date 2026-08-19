@@ -115,11 +115,14 @@ document.addEventListener('DOMContentLoaded', function () {
         currentBody.classList.add('theme-' + resolved);
 
         /*
-         * Queried fresh every call rather than cached once at DOMContentLoaded:
-         * the sidebar menu's Dark Mode switch lives in menu-main.blade.php,
-         * which is only injected into the DOM later via data-menu-load AJAX
-         * when the user first opens the menu — a NodeList captured up front
-         * would never contain it, and the switch would stay stuck "off".
+         * Queried fresh every call rather than cached once at
+         * DOMContentLoaded — cheap enough, and avoids ever needing to
+         * re-derive this list if a future menu adds another
+         * [data-toggle-theme] switch. (The sidebar's own Dark Mode
+         * switch, in menu-main.blade.php, used to only exist after a
+         * later data-menu-load AJAX fetch when this comment was
+         * written — that menu is now rendered directly server-side, see
+         * layouts/app.blade.php, so it's present from the start too.)
          */
         document.querySelectorAll('input[type="checkbox"][data-toggle-theme]').forEach(function (control) {
             control.checked = resolved === 'dark';

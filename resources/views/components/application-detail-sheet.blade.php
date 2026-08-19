@@ -95,10 +95,10 @@
         <p class="font-11 text-center mb-3" id="application-detail-recommend-decided" style="display:none;"></p>
 
         <div class="row mb-0">
-            <div class="col-6">
+            <div class="col-6" id="application-detail-accept-col">
                 <a href="#" id="application-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s">Accept</a>
             </div>
-            <div class="col-6">
+            <div class="col-6" id="application-detail-decline-col">
                 <a href="#" id="application-detail-decline-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Decline</a>
             </div>
         </div>
@@ -130,6 +130,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const recommendDecidedEl = document.getElementById('application-detail-recommend-decided');
     const acceptBtn = document.getElementById('application-detail-accept-btn');
     const declineBtn = document.getElementById('application-detail-decline-btn');
+    const acceptCol = document.getElementById('application-detail-accept-col');
+    const declineCol = document.getElementById('application-detail-decline-col');
 
     // This component only exists on brand/applications/index.blade.php,
     // but its DOMContentLoaded listener lives on the shared `document`
@@ -142,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // whichever element happened to come first — bail out entirely
     // rather than assume presence, matching every other sheet component
     // in this app (openOtpSheet, confirmAction, etc.).
-    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !recommendYesBtn || !recommendNoBtn) {
+    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !acceptCol || !declineCol || !recommendYesBtn || !recommendNoBtn) {
         return;
     }
 
@@ -245,6 +247,21 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else {
                     messageWrap.style.display = 'none';
                     noMessageEl.style.display = '';
+                }
+
+                // A brand can withdraw its own proactive offer (Decline,
+                // which the backend logs as "cancelled" — see
+                // BrandApplicationController::updateStatus()) but can
+                // never accept one themselves; that decision belongs to
+                // the invited influencer alone. Accept is only ever
+                // meaningful for an influencer's own self-submitted
+                // application.
+                if (data.initiated_by === 'brand') {
+                    acceptCol.style.display = 'none';
+                    declineCol.className = 'col-12';
+                } else {
+                    acceptCol.style.display = '';
+                    declineCol.className = 'col-6';
                 }
 
                 if (data.can_recommend) {

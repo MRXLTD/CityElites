@@ -35,7 +35,7 @@
 
 @else
 
-    <div class="content mb-0">
+    <div class="content mb-3">
         <div class="row text-center mb-0">
             @foreach($offers as $offer)
                 @php

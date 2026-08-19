@@ -60,6 +60,11 @@ class BrandApplicationController extends Controller
 
         $validStatuses = ['all', 'pending', 'confirmed', 'completed', 'rejected'];
         $validSorts = ['newest', 'oldest', 'visit'];
+        // "Applications" (influencer-initiated, the default/primary view)
+        // vs. "My Offers" (this brand's own proactive invites) — split
+        // out for structure, since the two used to render mixed together
+        // in one flat list with no way to tell them apart at a glance.
+        $validTypes = ['applications', 'offers', 'all'];
 
         // Never hard-error on a mistyped/stale query string — same
         // fallback-to-defaults behavior as the influencer Offers page.
@@ -68,6 +73,9 @@ class BrandApplicationController extends Controller
 
         $sort = $request->query('sort', 'newest');
         $sort = in_array($sort, $validSorts, true) ? $sort : 'newest';
+
+        $type = $request->query('type', 'applications');
+        $type = in_array($type, $validTypes, true) ? $type : 'applications';
 
         $applications = Application::query()
             ->whereHas('campaign', fn ($query) => $query->where('brand_profile_id', $brandProfile->id))
@@ -78,6 +86,12 @@ class BrandApplicationController extends Controller
 
                 return $application;
             });
+
+        if ($type === 'applications') {
+            $applications = $applications->where('initiated_by', 'influencer');
+        } elseif ($type === 'offers') {
+            $applications = $applications->where('initiated_by', 'brand');
+        }
 
         if ($status !== 'all') {
             $applications = $applications->where('display_status', $status);
@@ -98,6 +112,7 @@ class BrandApplicationController extends Controller
             return view('brand.applications.list', [
                 'applications' => $applications,
                 'status' => $status,
+                'type' => $type,
             ]);
         }
 
@@ -105,6 +120,7 @@ class BrandApplicationController extends Controller
             'applications' => $applications,
             'status' => $status,
             'sort' => $sort,
+            'type' => $type,
         ]);
     }
 
@@ -145,6 +161,7 @@ class BrandApplicationController extends Controller
             'influencer_profile_id' => $profile->id,
             'influencer_username' => $profile->user->username,
             'influencer_name' => $profile->user->name,
+            'initiated_by' => $application->initiated_by,
             'cities' => $cities,
             'niches' => $niches,
             'reach' => $inputs['followers'],
@@ -181,11 +198,24 @@ class BrandApplicationController extends Controller
             'status' => ['required', 'string', 'in:accepted,rejected'],
         ]);
 
+        // A brand can decline/withdraw its own proactive offer (handled
+        // below via the $isOwnProactiveOffer branch, logged as
+        // "cancelled" rather than "declined") but can never ACCEPT one —
+        // that decision belongs to the invited influencer alone
+        // (ApplicationController::updateStatus() is their side of this
+        // same endpoint pair). Previously unchecked here, which let a
+        // brand accept its own offer through this same "brand reviews an
+        // application" flow.
+        abort_if(
+            $validated['status'] === 'accepted' && $application->initiated_by === 'brand',
+            403,
+            'Only the invited influencer can accept this offer.'
+        );
+
         $application->update(['status' => $validated['status']]);
 
         $application->loadMissing('influencerProfile.user', 'campaign.brandProfile', 'offer');
 
-        $brandProfile = $application->campaign->brandProfile;
         $subtitle = $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name;
         $conversationUrl = null;
 
@@ -195,21 +225,19 @@ class BrandApplicationController extends Controller
                 $application->influencer_profile_id
             );
 
-            $conversation->logEvent('offer_accepted', "{$brandProfile->business_name} accepted the application", $subtitle, $request->user()->id);
+            $conversation->logEvent('offer_accepted', $subtitle, $request->user()->id);
 
             $conversationUrl = route('chats.show', $application->influencerProfile->user->username);
         } else {
-            // Only log a card if a conversation already exists — a
-            // still-pending, SELF-applied application never had one
-            // (that only happens on accept), so a plain decline of one
-            // of those has nowhere to log to and nothing to show. The
-            // one case a conversation DOES already exist for a decline
-            // is the brand reviewing their OWN previously-sent proactive
-            // offer (initiated_by === 'brand', conversation created up
-            // front by InfluencerProfileController::invite()) — declining
-            // that isn't really "declining", it's withdrawing an offer
-            // the brand itself made, hence "cancelled" rather than
-            // "declined" in the card text.
+            // Both ApplicationController::store() and
+            // InfluencerProfileController::invite() now create the
+            // conversation immediately, so this always finds one in
+            // practice — the null-guard stays purely as defensive
+            // insurance. Declining the brand's OWN previously-sent
+            // proactive offer (initiated_by === 'brand') isn't really
+            // "declining", it's withdrawing an offer the brand itself
+            // made, hence "cancelled" rather than "declined" in the
+            // resulting card.
             $conversation = Conversation::where('brand_profile_id', $application->campaign->brand_profile_id)
                 ->where('influencer_profile_id', $application->influencer_profile_id)
                 ->first();
@@ -219,9 +247,6 @@ class BrandApplicationController extends Controller
 
                 $conversation->logEvent(
                     $isOwnProactiveOffer ? 'offer_cancelled' : 'offer_declined',
-                    $isOwnProactiveOffer
-                        ? "{$brandProfile->business_name} cancelled the offer"
-                        : "{$brandProfile->business_name} declined the application",
                     $subtitle,
                     $request->user()->id
                 );

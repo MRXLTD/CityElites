@@ -32,7 +32,7 @@
          influencer, via otherPartyImageUrl — see ChatController::
          index()), falling back to a themed icon badge otherwise. --}}
     <div class="card card-style">
-        <div class="content mb-0">
+        <div class="content mb-3">
             @foreach($conversations as $conversation)
                 @php
                     $otherUser = $accountType === 'brand'

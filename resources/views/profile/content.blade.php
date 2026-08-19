@@ -16,7 +16,7 @@
 </style>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Primary Content Niches</h3>
 
@@ -80,7 +80,7 @@
 </div>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Audience</h3>
 
@@ -171,9 +171,31 @@ document.addEventListener('DOMContentLoaded', function () {
 
     nicheChecks.forEach(function (check) {
         check.addEventListener('change', updateNicheState);
+        check.addEventListener('change', refreshContentGate);
     });
 
     updateNicheState();
+
+    // ---- Live Next-button gating ----
+    // Greys out and disables Complete (.btn-disabled, see app-theme.css)
+    // until at least one niche AND at least one audience group are
+    // selected, updated live rather than only surfacing a toast after a
+    // click — same convention as the campaign wizard's own
+    // step*Filled()/refreshStep*Gate() functions.
+    function contentFilled() {
+        return nicheChecks.some(function (check) { return check.checked; })
+            && audienceChecks.some(function (check) { return check.checked; });
+    }
+
+    function refreshContentGate() {
+        submitButton.classList.toggle('btn-disabled', !contentFilled());
+    }
+
+    audienceChecks.forEach(function (check) {
+        check.addEventListener('change', refreshContentGate);
+    });
+
+    refreshContentGate();
 
     form.addEventListener('submit', function (event) {
 

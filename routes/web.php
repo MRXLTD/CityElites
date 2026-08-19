@@ -9,6 +9,7 @@ use App\Http\Controllers\BrandProfileController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignDiscoveryController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\InfluencerProfileController;
 use App\Http\Controllers\LocationController;
@@ -120,30 +121,7 @@ Route::middleware('auth')->group(function () {
             // redirectGuestsTo('/')); an authenticated-but-unverified user is
             // bounced back to '/' explicitly below, same as the old combined
             // closure used to do via its own guest-view fallback.
-            Route::get('/dashboard', function () {
-                $user = auth()->user();
-
-                if ($user->account_status !== 1) {
-                    return redirect()->route('home');
-                }
-
-                if ($user->account_type === 'brand') {
-                    $user->loadMissing([
-                        'brandProfile.locations',
-                        'brandProfile.campaigns.offers',
-                    ]);
-
-                    return view('home.brand');
-                }
-
-                $user->loadMissing([
-                    'influencerProfile.locations.location',
-                    'influencerProfile.socials',
-                    'influencerProfile.niches.contentNiche',
-                ]);
-
-                return view('home.influencer');
-            })->name('dashboard');
+            Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
             Route::get('/profile/complete', [
                 ProfileController::class,
@@ -179,6 +157,11 @@ Route::middleware('auth')->group(function () {
                 AccountSettingsController::class,
                 'updateSocials',
             ])->name('account.socials.update');
+
+            Route::post('/account/locations', [
+                AccountSettingsController::class,
+                'updateLocations',
+            ])->name('account.locations.update');
 
             Route::delete('/account', [
                 AccountSettingsController::class,

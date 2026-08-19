@@ -82,7 +82,7 @@
 </div>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         {{-- "Followers"/"Following"/"Posts" repurposed per explicit
              request: completed campaigns (across every brand, not just

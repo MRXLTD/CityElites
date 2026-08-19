@@ -14,7 +14,7 @@
      will actually submit — see InfluencerOnboardingController::
      updateAboutYou()'s own check. --}}
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Profile picture</h3>
 
@@ -50,7 +50,7 @@
 </div>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>About You</h3>
 
@@ -441,6 +441,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         requiredTag.classList.add('disabled');
 
                         profileImageSet = true;
+                        refreshAboutYouGate();
 
                         AppToast.success('Profile picture updated.');
                         return;
@@ -534,6 +535,8 @@ document.addEventListener('DOMContentLoaded', function () {
         locationSearch.placeholder = selected.length >= 3
             ? 'Maximum of 3 locations selected'
             : 'Start typing a city';
+
+        refreshAboutYouGate();
     }
 
     function hideResults() {
@@ -629,6 +632,31 @@ document.addEventListener('DOMContentLoaded', function () {
     locationSearch.addEventListener('blur', function () {
         setTimeout(hideResults, 150);
     });
+
+    // ---- Live Next-button gating ----
+    // Greys out and disables Next (.btn-disabled, see app-theme.css)
+    // until every required field on this step is actually filled,
+    // updated as the user types/selects rather than only surfacing a
+    // toast after a click — same convention as the campaign wizard's own
+    // step*Filled()/refreshStep*Gate() functions. The click-time checks
+    // inside the submit handler below stay in place as a fallback
+    // (pointer-events:none doesn't block a keyboard-triggered click on
+    // an anchor).
+    const nameField = document.getElementById('name');
+
+    function aboutYouFilled() {
+        return profileImageSet
+            && !!nameField.value.trim()
+            && /^\+[1-9][0-9\s().-]{6,28}$/.test(phoneInput.value.trim())
+            && selected.length > 0;
+    }
+
+    function refreshAboutYouGate() {
+        submitButton.classList.toggle('btn-disabled', !aboutYouFilled());
+    }
+
+    nameField.addEventListener('input', refreshAboutYouGate);
+    phoneInput.addEventListener('input', refreshAboutYouGate);
 
     form.addEventListener('submit', function (event) {
 

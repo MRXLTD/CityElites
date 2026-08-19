@@ -64,7 +64,7 @@ class ChatController extends Controller
         // and every later poll agree, instead of a several-second flash
         // of "No messages yet." until the first poll corrects it.
         $conversations->each(function (Conversation $conversation) use ($user) {
-            $conversation->preview = $this->previewText($conversation->latestMessage->first());
+            $conversation->preview = $this->previewText($conversation->latestMessage->first(), $conversation, $user->id);
 
             $conversation->otherPartyImageUrl = $user->account_type === 'influencer'
                 ? $conversation->brandProfile?->profileImageUrl()
@@ -173,6 +173,12 @@ class ChatController extends Controller
             'hasOlderMessages' => $hasOlderMessages,
             'otherPartyName' => $otherPartyName,
             'otherPartyImageUrl' => $otherPartyImageUrl,
+            // Anti-spam gate (see Conversation::canUserSendMessage()) —
+            // the composer itself is hidden/replaced client-side when
+            // false, and store()/attach() enforce the same rule
+            // server-side regardless of what the client shows.
+            'canSendMessage' => $conversation->canUserSendMessage($user),
+            'lockReason' => $conversation->messagingLockReason($user),
             // Seeds the client's "since" cursor for poll()'s edit/unsend
             // sync (see poll() below) — using the SERVER's own clock as
             // the very first value avoids any client/server clock-skew
@@ -213,6 +219,7 @@ class ChatController extends Controller
             && $conversation->messages()->where('id', '<', $messages->first()->id)->exists();
 
         return view('chat.older-messages-fragment', [
+            'conversation' => $conversation,
             'messages' => $messages,
             'hasOlderMessages' => $hasOlderMessages,
         ]);
@@ -227,6 +234,7 @@ class ChatController extends Controller
     {
         $user = $request->user();
         $this->authorizeConversation($request, $conversation);
+        $this->authorizeCanSendMessage($conversation, $user);
 
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:2000'],
@@ -239,7 +247,7 @@ class ChatController extends Controller
 
         $conversation->touch();
 
-        return response()->json($this->formatMessage($message));
+        return response()->json($this->formatMessage($message, $conversation, $user->id));
     }
 
     /**
@@ -268,7 +276,7 @@ class ChatController extends Controller
             'edited_at' => now(),
         ]);
 
-        return response()->json($this->formatMessage($message));
+        return response()->json($this->formatMessage($message, $conversation, $user->id));
     }
 
     /**
@@ -320,6 +328,7 @@ class ChatController extends Controller
     {
         $user = $request->user();
         $this->authorizeConversation($request, $conversation);
+        $this->authorizeCanSendMessage($conversation, $user);
 
         $validated = $request->validate([
             'type' => ['required', 'string', 'in:file,photo,location'],
@@ -368,7 +377,7 @@ class ChatController extends Controller
 
         $conversation->touch();
 
-        return response()->json($this->formatMessage($message));
+        return response()->json($this->formatMessage($message, $conversation, $user->id));
     }
 
     /**
@@ -435,10 +444,16 @@ class ChatController extends Controller
             ->max('id');
 
         return response()->json([
-            'messages' => $messages->map(fn (Message $message) => $this->formatMessage($message))->values(),
-            'updated_messages' => $updatedMessages->map(fn (Message $message) => $this->formatMessage($message))->values(),
+            'messages' => $messages->map(fn (Message $message) => $this->formatMessage($message, $conversation, $user->id))->values(),
+            'updated_messages' => $updatedMessages->map(fn (Message $message) => $this->formatMessage($message, $conversation, $user->id))->values(),
             'deleted_message_ids' => $deletedMessageIds->values(),
             'read_up_to' => $readUpToId,
+            // Lets an already-open thread unlock live (or lock — e.g. the
+            // other party just declined) without needing a full reload,
+            // same "ride the existing poll cycle" reasoning the read
+            // receipts above already use.
+            'can_send' => $conversation->canUserSendMessage($user),
+            'lock_reason' => $conversation->messagingLockReason($user),
             'server_time' => now()->toIso8601String(),
         ]);
     }
@@ -478,7 +493,7 @@ class ChatController extends Controller
         return response()->json([
             'conversations' => $conversations->map(fn (Conversation $conversation) => [
                 'id' => $conversation->id,
-                'preview' => $this->previewText($conversation->latestMessage->first()),
+                'preview' => $this->previewText($conversation->latestMessage->first(), $conversation, $user->id),
                 'has_unread' => $conversation->hasUnreadFor($user->id),
             ])->values(),
         ]);
@@ -492,7 +507,7 @@ class ChatController extends Controller
      * freshly-sent one already has, or chat/show.blade.php's one
      * appendBubble() function would need separate code paths per origin).
      */
-    private function formatMessage(Message $message): array
+    private function formatMessage(Message $message, Conversation $conversation, int $viewerUserId): array
     {
         return [
             'id' => $message->id,
@@ -506,8 +521,9 @@ class ChatController extends Controller
             'attachment_lat' => $message->attachment_lat !== null ? (float) $message->attachment_lat : null,
             'attachment_lng' => $message->attachment_lng !== null ? (float) $message->attachment_lng : null,
             'event_type' => $message->event_type,
-            'event_title' => $message->event_title,
+            'event_title' => $message->isEventCard() ? $message->eventTitleFor($conversation, $viewerUserId) : null,
             'event_subtitle' => $message->event_subtitle,
+            'event_note' => $message->event_note,
             'event_icon' => $message->eventIcon(),
             'event_gradient_class' => $message->eventGradientClass(),
             'edited' => $message->edited_at !== null,
@@ -523,14 +539,14 @@ class ChatController extends Controller
      * to render a thumbnail in a list row. An event card's own title IS
      * already a short preview-ready sentence, used as-is.
      */
-    private function previewText(?Message $message): ?string
+    private function previewText(?Message $message, Conversation $conversation, int $viewerUserId): ?string
     {
         if (! $message) {
             return null;
         }
 
         if ($message->isEventCard()) {
-            return $message->event_title;
+            return $message->eventTitleFor($conversation, $viewerUserId);
         }
 
         return match ($message->attachment_type) {
@@ -629,6 +645,21 @@ class ChatController extends Controller
             : $conversation->influencer_profile_id === $profile->id;
 
         abort_unless($isParticipant, 403);
+    }
+
+    /**
+     * Real server-side enforcement of the anti-spam gate (see
+     * Conversation::canUserSendMessage()) — the client hides/replaces the
+     * composer when this is false, but that alone would only be a UI
+     * suggestion; this is what actually stops the request.
+     */
+    private function authorizeCanSendMessage(Conversation $conversation, User $user): void
+    {
+        abort_unless(
+            $conversation->canUserSendMessage($user),
+            403,
+            $conversation->messagingLockReason($user) ?? 'Messaging is not available yet.'
+        );
     }
 
     /**

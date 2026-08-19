@@ -150,6 +150,7 @@ class InfluencerProfileController extends Controller
             'campaign_id' => ['required', 'integer', 'exists:campaigns,id'],
             'offer_id' => ['required', 'integer', 'exists:offers,id'],
             'offer_location_id' => ['nullable', 'integer', 'exists:brand_locations,id'],
+            'message' => ['nullable', 'string', 'max:500'],
         ]);
 
         $campaign = Campaign::with('brandProfile.locations')->findOrFail($validated['campaign_id']);
@@ -197,6 +198,7 @@ class InfluencerProfileController extends Controller
             'offer_location_id' => $offerLocationId,
             'status' => 'pending',
             'initiated_by' => 'brand',
+            'message' => $validated['message'] ?? null,
         ]);
 
         // The conversation is created NOW, not on accept — a proactive
@@ -208,9 +210,9 @@ class InfluencerProfileController extends Controller
         Conversation::findOrCreateFor($brandProfile->id, $influencerProfile->id)
             ->logEvent(
                 'offer_sent',
-                "{$brandProfile->business_name} sent you an offer",
                 "{$campaign->name} · {$this->dateLabel($offer)}",
-                $user->id
+                $user->id,
+                $validated['message'] ?? null
             );
 
         return response()->json([

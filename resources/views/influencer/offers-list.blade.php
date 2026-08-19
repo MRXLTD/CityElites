@@ -27,7 +27,7 @@
 @else
 
     <div class="card card-style">
-        <div class="content mb-0">
+        <div class="content mb-3">
             @foreach($applications as $application)
                 <a href="#" class="d-flex mb-3 offer-row" data-application-id="{{ $application->id }}" style="text-decoration:none;">
                     <div>

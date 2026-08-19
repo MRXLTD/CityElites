@@ -33,7 +33,7 @@
 </div>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         {{-- Brand-relevant analog of the influencer profile's own
              Completed/Collab-Score/Avg-Reply stat row: how much this

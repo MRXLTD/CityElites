@@ -47,7 +47,12 @@
 
 <div class="chat-composer-clear"></div>
 
-<div class="chat-composer-bar">
+{{-- Anti-spam gate (see Conversation::canUserSendMessage()) — both the
+     real composer and this locked strip always exist in the DOM (one
+     just starts hidden), so poll()'s live can_send toggle (below) is a
+     plain show/hide rather than needing to inject/remove the composer's
+     own markup a second time in JS. --}}
+<div class="chat-composer-bar" id="chat-composer-bar" style="{{ $canSendMessage ? '' : 'display:none;' }}">
     <a href="#" id="chat-attach-btn" class="chat-composer-attach bg-gray-dark color-white">
         <ion-icon name="add"></ion-icon>
     </a>
@@ -55,6 +60,11 @@
     <a href="#" id="chat-send-btn" class="chat-composer-send gradient-highlight color-white">
         <ion-icon name="paper-plane"></ion-icon>
     </a>
+</div>
+
+<div class="chat-composer-bar text-center opacity-70 font-11" id="chat-composer-locked" style="{{ $canSendMessage ? 'display:none;' : '' }}">
+    <ion-icon name="lock-closed-outline" class="me-2" style="width:16px; height:16px; flex-shrink:0;"></ion-icon>
+    <span id="chat-composer-locked-reason">{{ $lockReason }}</span>
 </div>
 
 {{-- theme-source/page-chat.html's #menu-upload sheet — File/Photo/
@@ -155,12 +165,28 @@ document.addEventListener('DOMContentLoaded', function () {
     const messagesEl = document.getElementById('chat-messages');
     const inputEl = document.getElementById('chat-message-input');
     const sendBtn = document.getElementById('chat-send-btn');
+    const composerBarEl = document.getElementById('chat-composer-bar');
+    const composerLockedEl = document.getElementById('chat-composer-locked');
+    const composerLockedReasonEl = document.getElementById('chat-composer-locked-reason');
 
     // This page's own inline script can be reached by a stale Turbo
     // redispatch landing on a DIFFERENT page (see CLAUDE.md's Turbo Drive
     // gotchas) — bail out rather than assume these elements exist.
-    if (!messagesEl || !inputEl || !sendBtn) {
+    if (!messagesEl || !inputEl || !sendBtn || !composerBarEl || !composerLockedEl || !composerLockedReasonEl) {
         return;
+    }
+
+    // Toggles the composer vs. the locked strip live from poll()'s
+    // can_send/lock_reason (see below) — both elements always exist in
+    // the DOM (server-rendered per ChatController::show()'s own
+    // canSendMessage/lockReason), this just flips which is visible.
+    function applyCanSend(canSend, lockReason) {
+        composerBarEl.style.display = canSend ? '' : 'none';
+        composerLockedEl.style.display = canSend ? 'none' : '';
+
+        if (!canSend && lockReason) {
+            composerLockedReasonEl.textContent = lockReason;
+        }
     }
 
     const conversationId = {{ $conversation->id }};
@@ -362,6 +388,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + '<ion-icon name="' + (message.event_icon || 'megaphone') + '"></ion-icon></span>'
             + '<div><h4 class="mb-0">' + escapeHtml(message.event_title) + '</h4>'
             + (message.event_subtitle ? '<p class="mb-0 opacity-60 font-11">' + escapeHtml(message.event_subtitle) + '</p>' : '')
+            + (message.event_note ? '<p class="mb-0 opacity-70 font-11 mt-1 fst-italic">&ldquo;' + escapeHtml(message.event_note) + '&rdquo;</p>' : '')
             + '</div></div>';
 
         const time = document.createElement('p');
@@ -871,6 +898,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (typeof data.read_up_to === 'number') {
                     applyReadUpTo(data.read_up_to);
+                }
+
+                if (typeof data.can_send === 'boolean') {
+                    applyCanSend(data.can_send, data.lock_reason);
                 }
 
                 if (data.server_time) {

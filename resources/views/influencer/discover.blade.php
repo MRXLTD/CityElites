@@ -42,7 +42,7 @@
 <div class="card card-clear discover-map"></div>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <div class="d-flex align-items-center mb-1">
             <p class="mb-0 font-600 color-highlight" id="discover-location-status">
@@ -120,10 +120,21 @@ window.__discoverInitialResults = @json($results);
 window.__discoverOrigin = @json($originLat !== null && $originLng !== null ? ['lat' => $originLat, 'lng' => $originLng] : null);
 </script>
 
-<script type="text/javascript" src="{{ asset('gfx/scripts/leaflet/leaflet.js') }}"></script>
+<script id="leaflet-js" type="text/javascript" src="{{ asset('gfx/scripts/leaflet/leaflet.js') }}"></script>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+// Turbo re-executes body scripts by cloning them with .async = false, which
+// only guarantees relative execution ORDER between this inline block and
+// the leaflet.js <script src> above it when the browser actually honors
+// that "in-order" queue for dynamically-inserted scripts — live testing
+// showed this isn't reliable enough on Turbo-driven navigations TO this
+// page (leaflet.js's fetch hadn't resolved yet, throwing "L is not
+// defined"). So instead of trusting script order, explicitly wait for L
+// to exist — same readiness-check pattern already used below for
+// leaflet.css. On a hard reload L is already defined by the time
+// DOMContentLoaded's real handler runs (the browser's parser genuinely
+// blocks on the external script), so this takes the immediate branch.
+function initDiscoverPage() {
 
     const searchInput = document.getElementById('discover-search');
     const resultsContainer = document.getElementById('discover-results');
@@ -310,8 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const card = document.createElement('div');
             card.className = 'card card-style'
-                + (item.feature_image_url ? '' : ' gradient-highlight')
-                + (item.is_eligible ? '' : ' discover-card-ineligible');
+                + (item.feature_image_url ? '' : ' gradient-highlight');
             card.id = 'discover-card-' + item.id;
 
             // data-card-height is normally read by vendor custom.js on
@@ -380,6 +390,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div class="card-bottom p-3">
                     <p class="color-white font-600 mb-n1 opacity-70 discover-card-business-link" data-brand-username="${item.brand_username || ''}">${escapeHtml(item.business_name || '')}</p>
                     <h1 class="color-white font-24">${escapeHtml(item.name)}</h1>
+                    ${!item.is_eligible ? `
+                    <span class="badge rounded-s color-white font-10 mt-1 ${item.allows_ineligible_apply ? 'bg-orange-dark' : 'bg-red-dark'}">
+                        ${item.allows_ineligible_apply ? 'Criteria not met — you can still apply' : 'Criteria not met'}
+                    </span>
+                    ` : ''}
                 </div>
                 ${item.is_featured ? `
                 <div class="card-bottom pb-3 mb-2 pe-3">
@@ -550,6 +565,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     requestLocation();
 
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof L !== 'undefined') {
+        initDiscoverPage();
+    } else {
+        document.getElementById('leaflet-js').addEventListener('load', initDiscoverPage);
+    }
 });
 </script>
 
