@@ -1550,6 +1550,20 @@ body.theme-dark .progress {
     vertical-align: -2px;
 }
 
+/* Unread-conversation indicator (chat/index.blade.php) — a plain solid
+   dot overlaid on the row's avatar tile corner. The tile itself
+   (60x60px, .rounded-xl) has no positioning context of its own, so its
+   wrapper picks up .position-relative in the markup for this to anchor
+   against. */
+.chat-unread-dot {
+    position: absolute;
+    top: -2px;
+    right: 10px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+
 /* Chevron indicator on the Content Niche <select> (influencer/discover.
    blade.php) — the app's first real native <select>. Vendor's own
    ".input-style select{-webkit-appearance:none...}" already strips the
@@ -1755,4 +1769,207 @@ body.theme-dark .segmented-control a.active {
 
 .campaign-detail-offer-row.active .campaign-detail-offer-check {
     opacity: 1;
+}
+
+/* ===== Chat =====
+   Vendor's own .speech-left/.speech-right (bootstrap.css) are, despite
+   their names, the OPPOSITE of what they sound like: .speech-right
+   actually floats LEFT and stays a plain #dee2e6 grey bubble, while
+   .speech-left actually floats RIGHT and is meant to pair with
+   bg-highlight — confirmed by reading the raw declarations directly
+   (not assumed from the class names, which would have produced the
+   exact wrong layout). chat/show.blade.php uses this correctly (accent-
+   coloured OUTGOING bubbles — the current viewer's own messages — get
+   .speech-left, so they render on the right; the other party's
+   INCOMING messages get .speech-right, rendering on the left) — this
+   comment exists so a future reader doesn't "fix" that pairing thinking
+   it's backwards. Only the incoming bubble needs a dark-mode fix here:
+   vendor's #dee2e6 background was never dark-themed (this app never had
+   a chat feature before), producing a jarring light-grey bubble against
+   an otherwise dark screen — swapped for the same subtle "glass surface"
+   rgba value already used ad-hoc elsewhere in this app (campaign-
+   detail-sheet.blade.php's offer rows). Light mode's own #dee2e6 is
+   already a reasonable neutral bubble colour, left untouched. */
+body.theme-dark .speech-bubble.speech-right {
+    background-color: rgba(120, 120, 128, .12);
+}
+
+/* Message composer bar — a NEW element, not vendor's own #footer-bar
+   repurposed (that ID is already the app's persistent bottom tab bar,
+   rendered by the shared layout on every page; page-chat.html's own
+   template repoints #footer-bar entirely into a message-input bar,
+   losing the app's main navigation while chatting, which this app
+   deliberately does NOT do — the tab bar stays reachable, and this
+   composer floats as its own pill directly above it instead, so a
+   brand/influencer can still jump to another tab mid-conversation
+   rather than being trapped in the chat screen, consistent with how
+   every other part of this app stays reachable via the persistent nav).
+   Positioned using the exact same footer-bar-outer-height formula
+   already derived and reused elsewhere in this file (margin-bottom
+   10px+inset, height 65px+inset*1.1 => 75px+inset*2.1 from the true
+   bottom of the viewport), plus a 10px gap, so it sits flush above the
+   tab bar regardless of safe-area inset. Reuses the same --glass-blur/
+   --glass-bg/--glass-border/--glass-shadow tokens #footer-bar itself
+   uses, for visual consistency rather than inventing a second glass
+   treatment. */
+.chat-composer-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(75px + (env(safe-area-inset-bottom, 0px)) * 2.1 + 10px);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 18px;
+    border-radius: 26px;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    background-color: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+}
+
+.chat-composer-bar input {
+    flex: 1 1 auto;
+    border: none;
+    background: transparent;
+    outline: none;
+    color: var(--bs-body-color, inherit);
+    font-size: 14px;
+}
+
+body.theme-dark .chat-composer-bar input {
+    color: #f2f2f7;
+}
+
+.chat-composer-send,
+.chat-composer-attach {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chat-composer-send ion-icon,
+.chat-composer-attach ion-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* Photo/Camera attachment bubbles — vendor's own .speach-image (see
+   bootstrap.css) already zeroes the bubble's padding and the image's
+   margin so a photo can fill it edge to edge; it never set an explicit
+   width, since nothing used this bubble variant before now. */
+.speech-bubble.speach-image img {
+    width: 100%;
+    display: block;
+}
+
+/* File and Location attachment bubbles — no ready-made pattern in
+   theme-source for either, so both get a small custom icon+text row
+   inside the existing .speech-bubble wrapper (which already provides
+   the background colour/rounding/max-width). Deliberately NOT
+   underlined/link-blue despite being real <a> tags, matching every
+   other plain-text-styled link already in this app. */
+.chat-attachment-file,
+.chat-attachment-location {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.chat-attachment-file ion-icon,
+.chat-attachment-location ion-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
+.chat-attachment-file-name {
+    word-break: break-word;
+}
+
+/* System "card" messages — offer sent/accepted/declined/cancelled,
+   dividing the conversation by offer (see Conversation::logEvent()).
+   Full-width, not floated like a speech bubble — deliberately reuses
+   the app's existing .card.card-style look (theme-source's "Classic
+   Card" pattern) rather than a chat-bubble shape, so it reads as a
+   system notice, not something either party "said". */
+.chat-event-card {
+    margin: 4px 0 14px;
+}
+
+.chat-event-card .content {
+    padding: 14px 16px;
+}
+
+.chat-event-card h4 {
+    font-weight: 700;
+}
+
+/* Sent/read status ticks on the viewer's own bubbles only (never on
+   incoming ones) — single outline check = sent, double = read by the
+   other party. .chat-status-read tints the double-check with the
+   account's own accent colour, matching the read/unread convention
+   used elsewhere (e.g. the footer Chats icon). */
+.chat-status-icon {
+    width: 13px;
+    height: 13px;
+    vertical-align: -2px;
+    margin-left: 2px;
+}
+
+.chat-status-read {
+    color: var(--accent);
+}
+
+.chat-edited-tag {
+    font-style: italic;
+    font-size: 11px;
+}
+
+/* "{name} is typing…" — fixed just above .chat-composer-bar (itself
+   fixed, see that rule), not an in-flow element, so it never has to be
+   re-positioned/re-appended as new messages arrive (see chat/show.blade
+   .php's own reasoning) and is always visible regardless of scroll
+   position, matching where a real chat app puts this. */
+.chat-typing-indicator {
+    display: none;
+    position: fixed;
+    left: 18px;
+    bottom: calc(75px + (env(safe-area-inset-bottom, 0px)) * 2.1 + 10px + 54px + 6px);
+    z-index: 89;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    opacity: 0.7;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    background-color: var(--glass-bg);
+}
+
+.chat-typing-indicator.chat-typing-active {
+    display: flex;
+}
+
+.chat-typing-indicator ion-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* In-flow spacer reserving room below the message thread for BOTH fixed
+   elements stacked at the bottom of a chat page (the composer bar above
+   the tab bar) — same "fixed element + sibling spacer of matching
+   height" pattern as .page-title-clear elsewhere in this app, just
+   summing two stacked bars' footprints instead of one title bar's. */
+.chat-composer-clear {
+    height: calc(75px + (env(safe-area-inset-bottom, 0px)) * 2.1 + 10px + 54px + 10px);
 }

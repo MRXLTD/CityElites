@@ -846,7 +846,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // (same pattern components/campaign-edit-wizard.blade.php's own
     // window.openEditWizardForCampaign uses).
     window.openOfferEditSheet = function (campaignId, offerId) {
-        fetch('/brand/campaigns/' + campaignId + '/offers/' + offerId + '/edit', {
+        fetch('/campaigns/' + campaignId + '/offers/' + offerId + '/edit', {
             headers: { 'Accept': 'application/json' },
         })
             .then(function (response) {
@@ -943,7 +943,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         saveButton.disabled = true;
 
-        fetch('/brand/campaigns/{{ $campaign->id }}/offers/' + activeOfferId, {
+        fetch('/campaigns/{{ $campaign->id }}/offers/' + activeOfferId, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',

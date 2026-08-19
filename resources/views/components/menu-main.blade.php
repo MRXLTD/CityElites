@@ -24,7 +24,7 @@
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
-    <a href="#">
+    <a href="{{ auth()->check() ? route('profiles.show', auth()->user()->username) : '#' }}">
         <ion-icon name="person" class="gradient-blue color-white"></ion-icon>
         <span>My Profile</span>
         <ion-icon name="chevron-forward"></ion-icon>
@@ -38,7 +38,7 @@
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
-    <a href="#">
+    <a href="{{ auth()->check() ? route('chats.index') : '#' }}">
         <ion-icon name="chatbubbles" class="gradient-teal color-white"></ion-icon>
         <span>Chats</span>
         <ion-icon name="chevron-forward"></ion-icon>

@@ -10,13 +10,42 @@
 
 <div class="page-title-clear"></div>
 
+{{-- Same .segmented-control filter/sort pattern as influencer/
+     offers.blade.php — see BrandApplicationController::index()'s own
+     docblock for why "Completed" replaces that page's "Expired" here. --}}
+<div class="card card-style">
+    <div class="content mb-0">
+
+        <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Status</p>
+        <div class="segmented-control mb-3">
+            @foreach(['all' => 'All', 'pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
+                <a href="{{ route('brand.applications.index', ['status' => $value, 'sort' => $sort]) }}"
+                   class="{{ $status === $value ? 'active' : '' }}">{{ $label }}</a>
+            @endforeach
+        </div>
+
+        <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Sort By</p>
+        <div class="segmented-control mb-3">
+            @foreach(['newest' => 'Newest', 'oldest' => 'Oldest', 'visit' => 'Visit Date'] as $value => $label)
+                <a href="{{ route('brand.applications.index', ['status' => $status, 'sort' => $value]) }}"
+                   class="{{ $sort === $value ? 'active' : '' }}">{{ $label }}</a>
+            @endforeach
+        </div>
+
+    </div>
+</div>
+
 @if($applications->isEmpty())
 
     <div class="card card-style">
         <div class="content text-center">
-            <h4>No applications yet</h4>
+            <h4>No applications {{ $status === 'all' ? 'yet' : 'here' }}</h4>
             <p class="color-theme opacity-60 mb-0">
-                When influencers apply to your campaigns, they'll show up here.
+                @if($status === 'all')
+                    When influencers apply to your campaigns, they'll show up here.
+                @else
+                    Try a different status filter.
+                @endif
             </p>
         </div>
     </div>

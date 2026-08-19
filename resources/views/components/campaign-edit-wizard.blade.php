@@ -765,7 +765,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // (same place components/campaign-edit-sheet.blade.php's Manage
     // Campaign actions read it from).
     window.openEditWizardForCampaign = function (campaignId) {
-        fetch('/brand/campaigns/' + campaignId + '/edit', {
+        fetch('/campaigns/' + campaignId + '/edit', {
             headers: { 'Accept': 'application/json' },
         })
             .then(function (response) {
@@ -821,7 +821,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         saveButton.disabled = true;
 
-        fetch('/brand/campaigns/' + activeEditCampaignId, {
+        fetch('/campaigns/' + activeEditCampaignId, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',

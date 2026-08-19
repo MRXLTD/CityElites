@@ -346,7 +346,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </div>
                 </div>
                 <div class="card-bottom p-3">
-                    <p class="color-white font-600 mb-n1 opacity-70">${escapeHtml(item.business_name || '')}</p>
+                    <p class="color-white font-600 mb-n1 opacity-70 discover-card-business-link" data-brand-username="${item.brand_username || ''}">${escapeHtml(item.business_name || '')}</p>
                     <h1 class="color-white font-24">${escapeHtml(item.name)}</h1>
                 </div>
                 ${item.is_featured ? `
@@ -360,6 +360,21 @@ document.addEventListener('DOMContentLoaded', function () {
             `;
 
             resultsContainer.appendChild(card);
+
+            // The business name is its own tap target to the brand's
+            // profile page (brand/profile/show.blade.php) — separate from
+            // the rest of the card, which opens the campaign detail sheet
+            // (the click listener registered on `card` itself, above).
+            // stopPropagation() is required so tapping the name doesn't
+            // ALSO trigger the card's own listener underneath it.
+            const businessLink = card.querySelector('.discover-card-business-link');
+
+            if (businessLink && item.brand_username) {
+                businessLink.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    Turbo.visit('/' + item.brand_username);
+                });
+            }
         });
 
         renderMap(results);

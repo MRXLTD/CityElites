@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        fetch('/brand/campaigns/' + activeCampaignId + '/toggle-status', {
+        fetch('/campaigns/' + activeCampaignId + '/toggle-status', {
             method: 'POST',
             headers: {
                 'Accept': 'application/json',
@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', function () {
             title: 'Delete this campaign?',
             body: 'This permanently deletes the campaign and all of its offers. This cannot be undone.',
             onConfirm: function () {
-                fetch('/brand/campaigns/' + campaignIdToDelete, {
+                fetch('/campaigns/' + campaignIdToDelete, {
                     method: 'DELETE',
                     headers: {
                         'Accept': 'application/json',

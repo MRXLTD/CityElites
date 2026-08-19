@@ -9,11 +9,16 @@
      directly in .content, since an applicant's name/photo/context needs
      more room than that fixed slot allows.
 
-     Chat is deliberately NOT one of the two main buttons — chat as a
-     feature doesn't exist anywhere in this app yet (see CLAUDE.md's
-     "Not started yet"). It's a small separate link near the applicant's
-     name instead; tapping it shows a "coming soon" toast rather than
-     doing nothing silently, until real in-app chat gets built.
+     Chat is deliberately NOT one of the two main buttons — the two main
+     buttons stay a plain Accept/Decline pair. It's a small separate link
+     near the applicant's name instead, now wired to the real chat
+     feature (find-or-create the conversation with this influencer,
+     same as Accept does, then jump straight into it).
+
+     The applicant's name/photo are their own link to
+     brand/influencers/show.blade.php (explicit request) — a plain <a>
+     with its href set once the sheet's data loads, not a click-
+     delegation trick, since it's a genuine full-page navigation.
 
      Single shared sheet, populated on demand via fetch — same
      convention as every other detail sheet in this app
@@ -25,15 +30,15 @@
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
-        <div class="d-flex align-items-center mb-3">
+        <a href="#" id="application-detail-profile-link" class="d-flex align-items-center mb-3" style="text-decoration:none;">
             <div class="rounded-sm me-3 gradient-highlight d-flex align-items-center justify-content-center" style="width:50px; height:50px; flex-shrink:0;">
                 <ion-icon name="person" class="color-white" style="width:24px; height:24px;"></ion-icon>
             </div>
             <div>
                 <p class="font-600 color-highlight mb-n1" id="application-detail-context">&nbsp;</p>
-                <h1 class="mb-0 font-20" id="application-detail-name">&nbsp;</h1>
+                <h1 class="mb-0 font-20 color-theme" id="application-detail-name">&nbsp;</h1>
             </div>
-        </div>
+        </a>
 
         <a href="#" id="application-detail-chat-btn" class="d-inline-flex align-items-center mb-3" style="text-decoration:none;">
             <ion-icon name="chatbubbles-outline" class="color-highlight me-1" style="width:16px; height:16px;"></ion-icon>
@@ -66,6 +71,24 @@
             No personal message was included with this application.
         </p>
 
+        {{-- Only ever shown for a completed application still awaiting
+             this brand's recommend/don't-recommend call — see
+             BrandApplicationController::recommend(), locked to one
+             decision per application. --}}
+        <div id="application-detail-recommend-wrap" class="mb-3 text-center" style="display:none;">
+            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Recommend this Influencer?</p>
+            <div class="d-flex justify-content-center" style="gap:10px;">
+                <a href="#" id="application-detail-recommend-yes" class="btn btn-s rounded-s bg-green-dark font-600">
+                    <ion-icon name="thumbs-up-outline" class="icon-inline-sm"></ion-icon> Yes
+                </a>
+                <a href="#" id="application-detail-recommend-no" class="btn btn-s rounded-s bg-red-dark font-600">
+                    <ion-icon name="thumbs-down-outline" class="icon-inline-sm"></ion-icon> No
+                </a>
+            </div>
+        </div>
+
+        <p class="font-11 text-center mb-3" id="application-detail-recommend-decided" style="display:none;"></p>
+
         <div class="row mb-0">
             <div class="col-6">
                 <a href="#" id="application-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s">Accept</a>
@@ -81,6 +104,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    const profileLink = document.getElementById('application-detail-profile-link');
     const contextEl = document.getElementById('application-detail-context');
     const nameEl = document.getElementById('application-detail-name');
     const chatBtn = document.getElementById('application-detail-chat-btn');
@@ -92,11 +116,52 @@ document.addEventListener('DOMContentLoaded', function () {
     const messageWrap = document.getElementById('application-detail-message-wrap');
     const messageEl = document.getElementById('application-detail-message');
     const noMessageEl = document.getElementById('application-detail-no-message');
+    const recommendWrap = document.getElementById('application-detail-recommend-wrap');
+    const recommendYesBtn = document.getElementById('application-detail-recommend-yes');
+    const recommendNoBtn = document.getElementById('application-detail-recommend-no');
+    const recommendDecidedEl = document.getElementById('application-detail-recommend-decided');
     const acceptBtn = document.getElementById('application-detail-accept-btn');
     const declineBtn = document.getElementById('application-detail-decline-btn');
 
+    // This component only exists on brand/applications/index.blade.php,
+    // but its DOMContentLoaded listener lives on the shared `document`
+    // object, not on any of these elements — so it's reachable from
+    // app-turbo.js's redispatch on ANY future Turbo navigation, not just
+    // ones back to this exact page. Confirmed live: "profileLink is
+    // null" thrown from here after navigating away, meaning a stale
+    // firing landed on a page that never had this markup at all. Every
+    // .addEventListener() call below would throw the same way on
+    // whichever element happened to come first — bail out entirely
+    // rather than assume presence, matching every other sheet component
+    // in this app (openOtpSheet, confirmAction, etc.).
+    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !recommendYesBtn || !recommendNoBtn) {
+        return;
+    }
+
     let activeApplicationId = null;
+    let activeInfluencerProfileId = null;
     let updating = false;
+
+    // Submits a real POST (Turbo intercepts it like any other form) to
+    // find-or-create the conversation with this influencer and land on
+    // it — shared by both the Accept button's follow-up redirect target
+    // AND the "Chat with Applicant" link, which needs to work even
+    // before an application has been accepted.
+    function goToConversationWith(influencerProfileId) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/influencers/' + influencerProfileId + '/message';
+        form.style.display = 'none';
+
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = '_token';
+        token.value = '{{ csrf_token() }}';
+        form.appendChild(token);
+
+        document.body.appendChild(form);
+        form.submit();
+    }
 
     function escapeHtml(value) {
         const div = document.createElement('div');
@@ -121,7 +186,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         activeApplicationId = applicationId;
 
-        fetch('/brand/applications/' + applicationId, {
+        fetch('/applications/' + applicationId, {
             headers: { 'Accept': 'application/json' },
         })
             .then(function (response) {
@@ -131,6 +196,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 return response.json();
             })
             .then(function (data) {
+
+                activeInfluencerProfileId = data.influencer_profile_id;
+                profileLink.href = '/' + data.influencer_username;
 
                 contextEl.textContent = data.campaign_name + ' · ' + data.date_label;
                 nameEl.textContent = data.influencer_name;
@@ -163,6 +231,23 @@ document.addEventListener('DOMContentLoaded', function () {
                     messageWrap.style.display = 'none';
                     noMessageEl.style.display = '';
                 }
+
+                if (data.can_recommend) {
+                    recommendWrap.style.display = '';
+                    recommendDecidedEl.style.display = 'none';
+                } else {
+                    recommendWrap.style.display = 'none';
+
+                    if (data.display_status === 'completed' && data.recommended !== null) {
+                        recommendDecidedEl.textContent = data.recommended
+                            ? 'You recommended this influencer.'
+                            : 'You chose not to recommend this influencer.';
+                        recommendDecidedEl.className = 'font-11 text-center mb-3 ' + (data.recommended ? 'color-green-dark' : 'color-red-dark');
+                        recommendDecidedEl.style.display = '';
+                    } else {
+                        recommendDecidedEl.style.display = 'none';
+                    }
+                }
             })
             .catch(function () {
                 AppToast.error('Could not load applicant details. Please try again.');
@@ -171,9 +256,85 @@ document.addEventListener('DOMContentLoaded', function () {
         openMenu('menu-application-detail');
     };
 
+    // Guards against the same race the chat link below already guards
+    // against: the sheet opens immediately (see openApplicationDetail),
+    // but profileLink.href is only ever set once the fetch resolves —
+    // still bare "href=#" until then. Tapping the name/photo before that
+    // happens would otherwise hit the browser's default same-page "#"
+    // handling (a harmless hash-only URL change with no real navigation)
+    // instead of Turbo picking up a real link. Once the href is set this
+    // is a no-op and the click proceeds as a normal Turbo-intercepted
+    // navigation.
+    profileLink.addEventListener('click', function (event) {
+        if (!activeInfluencerProfileId) {
+            event.preventDefault();
+        }
+    });
+
     chatBtn.addEventListener('click', function (event) {
         event.preventDefault();
-        AppToast.warning('Chat isn’t available yet — coming soon.');
+
+        if (!activeInfluencerProfileId) {
+            return;
+        }
+
+        goToConversationWith(activeInfluencerProfileId);
+    });
+
+    function submitRecommend(recommended, button) {
+
+        if (updating || !activeApplicationId) {
+            return;
+        }
+
+        updating = true;
+        const originalText = button.textContent;
+        button.textContent = '...';
+
+        fetch('/applications/' + activeApplicationId + '/recommend', {
+            method: 'PATCH',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            },
+            body: JSON.stringify({ recommended: recommended }),
+        })
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    return { status: response.status, body: data };
+                });
+            })
+            .then(function (result) {
+                updating = false;
+                button.textContent = originalText;
+
+                if (result.status >= 200 && result.status < 300) {
+                    AppToast.success(result.body.message || 'Thanks!');
+                    recommendWrap.style.display = 'none';
+                    recommendDecidedEl.textContent = recommended ? 'You recommended this influencer.' : 'You chose not to recommend this influencer.';
+                    recommendDecidedEl.className = 'font-11 text-center mb-3 ' + (recommended ? 'color-green-dark' : 'color-red-dark');
+                    recommendDecidedEl.style.display = '';
+                    return;
+                }
+
+                AppToast.error(result.body.message || 'Something went wrong. Please try again.');
+            })
+            .catch(function () {
+                updating = false;
+                button.textContent = originalText;
+                AppToast.error('Something went wrong. Please try again.');
+            });
+    }
+
+    recommendYesBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        submitRecommend(true, recommendYesBtn);
+    });
+
+    recommendNoBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        submitRecommend(false, recommendNoBtn);
     });
 
     function updateStatus(status, button) {
@@ -187,7 +348,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const originalText = button.textContent;
         button.textContent = '...';
 
-        fetch('/brand/applications/' + activeApplicationId + '/status', {
+        fetch('/applications/' + activeApplicationId + '/status', {
             method: 'PATCH',
             headers: {
                 'Accept': 'application/json',
@@ -208,6 +369,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (result.status >= 200 && result.status < 300) {
                     AppToast.success(result.body.message || 'Updated.');
+
+                    // Accepting jumps straight into a conversation with
+                    // the influencer, per explicit request — declining
+                    // has nowhere useful to jump to, so it just reloads
+                    // the list like every other status change in this
+                    // app already does.
+                    if (result.body.conversation_url) {
+                        Turbo.visit(result.body.conversation_url);
+                        return;
+                    }
+
                     Turbo.visit(window.location.href, { action: 'replace' });
                     return;
                 }

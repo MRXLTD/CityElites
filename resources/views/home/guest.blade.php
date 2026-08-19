@@ -125,7 +125,9 @@
     </div>
 </div>
 
-@if (auth()->check() && !auth()->user()->email_verified_at && session('verification_pending'))
+{{-- See layouts/app.blade.php's own copy of this same check for why
+     account_status, not email_verified_at, is the right gate here. --}}
+@if (auth()->check() && auth()->user()->account_status < 1 && session('verification_pending'))
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', function () {

@@ -179,7 +179,7 @@ class CampaignDiscoveryController extends Controller
             ->whereHas('offers', function ($inner) use ($today) {
                 $inner->whereDate('visit_window_end', '>=', $today);
             })
-            ->with(['brandProfile.locations', 'niches', 'offers.platforms'])
+            ->with(['brandProfile.locations', 'brandProfile.user', 'niches', 'offers.platforms'])
             ->select('campaigns.*');
 
         if ($nicheId) {
@@ -248,6 +248,7 @@ class CampaignDiscoveryController extends Controller
                 return [
                     'id' => $campaign->id,
                     'name' => $campaign->name,
+                    'brand_username' => $campaign->brandProfile?->user?->username,
                     'business_name' => $campaign->brandProfile?->business_name,
                     'feature_image_url' => $campaign->featureImageUrl(),
                     'is_featured' => $campaign->is_featured,
