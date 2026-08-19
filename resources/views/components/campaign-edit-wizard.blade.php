@@ -841,7 +841,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     AppToast.success(result.body.message || 'Campaign updated!');
 
                     setTimeout(function () {
-                        window.location.reload();
+                        Turbo.visit(window.location.href, { action: 'replace' });
                     }, 600);
 
                     return;

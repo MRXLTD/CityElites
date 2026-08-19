@@ -203,6 +203,52 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /*
+     * ============================================================
+     * PAGE-TITLE SCROLL FADE (app-wide)
+     * ============================================================
+     *
+     * Every page's own .page-title-fixed bar ("Campaigns", "Dashboard",
+     * etc — see .page-title-fixed in app-theme.css/bootstrap.css, a
+     * position:fixed bar with no explicit `top`, same "static position"
+     * mechanic as Discovery's own fixed map) now fades out on scroll
+     * down and back in on scroll up — the identical scroll-linked-
+     * opacity technique already proven on that map (influencer/
+     * discover.blade.php's updateMapFade()): a pure function of the
+     * CURRENT scroll position, no CSS transition (which would visibly
+     * lag a scroll-linked effect instead of tracking it 1:1 with the
+     * finger), fading fully over exactly the bar's own height.
+     *
+     * Built here instead of duplicated per page, since every page with
+     * a title bar wants identical behavior. Queries .page-title-fixed
+     * fresh from the DOM on every call rather than caching an element
+     * reference or its height, since Turbo replaces <body> — and
+     * therefore this element — wholesale on every navigation; a page
+     * with no title bar at all (e.g. Discovery, which removed its own
+     * per explicit request — see CLAUDE.md) is a harmless no-op here.
+     */
+    function updatePageTitleFade() {
+        const titleEl = document.querySelector('.page-title-fixed');
+
+        if (!titleEl) {
+            return;
+        }
+
+        const fadeHeight = titleEl.offsetHeight || 1;
+        const progress = Math.min(1, Math.max(0, window.scrollY / fadeHeight));
+
+        titleEl.style.opacity = String(1 - progress);
+    }
+
+    /*
+     * Run on every DOMContentLoaded firing (a real page load AND every
+     * Turbo redispatch) so a page landed on already scrolled — e.g.
+     * Turbo restoring scroll position on back-navigation — shows the
+     * correct fade immediately instead of waiting for the next scroll
+     * event.
+     */
+    updatePageTitleFade();
+
+    /*
      * Always repointed at THIS run's fresh implementations — see the big
      * comment above currentMode's declaration for why this exists at all.
      */
@@ -506,6 +552,30 @@ document.addEventListener('DOMContentLoaded', function () {
                 localStorage.setItem(accentStorageKey, 'blue');
             }
         });
+
+        /*
+         * The one-time scroll listener backing PAGE-TITLE SCROLL FADE
+         * above — registered exactly once (a window-level scroll
+         * listener re-registered on every Turbo redispatch would
+         * accumulate a fresh duplicate per navigation, the same
+         * accumulation risk documented throughout this guarded block).
+         * Calls updatePageTitleFade(), which captures no page-specific
+         * closure state of its own (only ever reads document/window
+         * fresh at call time) — safe to keep calling the version
+         * defined on this first run for the rest of the session, same
+         * as every other listener in this block.
+         */
+        let pageTitleFadeTicking = false;
+
+        window.addEventListener('scroll', function () {
+            if (!pageTitleFadeTicking) {
+                pageTitleFadeTicking = true;
+                window.requestAnimationFrame(function () {
+                    pageTitleFadeTicking = false;
+                    updatePageTitleFade();
+                });
+            }
+        }, { passive: true });
 
     }
 

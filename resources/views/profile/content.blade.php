@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (result) {
 
                 if (result.status >= 200 && result.status < 300) {
-                    window.location.href = result.body.redirect || '{{ route('home') }}';
+                    Turbo.visit(result.body.redirect || '{{ route('home') }}');
                     return;
                 }
 

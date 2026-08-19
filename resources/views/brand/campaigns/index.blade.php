@@ -137,6 +137,29 @@ document.addEventListener('DOMContentLoaded', function () {
         toggleStatusLabel.textContent = activeCampaignStatus === 'active' ? 'Deactivate' : 'Activate';
     });
 
+    // Tapping anywhere on a campaign card opens its offers page — per
+    // explicit request, requiring a precise tap on the small arrow-forward
+    // icon (now purely decorative, see campaign-card.blade.php) cost real
+    // UX. Bails out early for a click on the Manage Campaign trigger (its
+    // own listener, just above, handles that instead) so the two never
+    // both fire for the same tap. Also naturally excludes swipe/drag
+    // gestures on the Inactive/Ended Splide sliders — Splide suppresses
+    // the click event it would otherwise fire at the end of a drag past
+    // its own threshold, so this only ever fires for a genuine tap.
+    document.addEventListener('click', function (event) {
+        if (event.target.closest('.campaign-edit-trigger')) {
+            return;
+        }
+
+        const card = event.target.closest('.campaign-card-tap-target');
+
+        if (!card) {
+            return;
+        }
+
+        Turbo.visit(card.dataset.offersUrl);
+    });
+
     // Edit Campaign now opens the edit action-sheet (components/
     // campaign-edit-wizard.blade.php) in place, instead of navigating to
     // a dedicated page — window.openEditWizardForCampaign (defined in
@@ -173,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .then(function (result) {
                 if (result.status >= 200 && result.status < 300) {
-                    window.location.reload();
+                    Turbo.visit(window.location.href, { action: 'replace' });
                     return;
                 }
 
@@ -211,7 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     })
                     .then(function (result) {
                         if (result.status >= 200 && result.status < 300) {
-                            window.location.reload();
+                            Turbo.visit(window.location.href, { action: 'replace' });
                             return;
                         }
 
