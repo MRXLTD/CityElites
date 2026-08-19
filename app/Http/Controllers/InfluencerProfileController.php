@@ -37,7 +37,7 @@ class InfluencerProfileController extends Controller
 
         abort_unless($influencerProfile->profile_completed_at, 404);
 
-        $influencerProfile->load(['user', 'locations.location']);
+        $influencerProfile->load(['user', 'locations.location', 'socials']);
 
         $completedApplications = Application::query()
             ->where('influencer_profile_id', $influencerProfile->id)
@@ -149,9 +149,10 @@ class InfluencerProfileController extends Controller
         $validated = $request->validate([
             'campaign_id' => ['required', 'integer', 'exists:campaigns,id'],
             'offer_id' => ['required', 'integer', 'exists:offers,id'],
+            'offer_location_id' => ['nullable', 'integer', 'exists:brand_locations,id'],
         ]);
 
-        $campaign = Campaign::findOrFail($validated['campaign_id']);
+        $campaign = Campaign::with('brandProfile.locations')->findOrFail($validated['campaign_id']);
 
         abort_unless($campaign->brand_profile_id === $brandProfile->id, 403);
 
@@ -165,10 +166,35 @@ class InfluencerProfileController extends Controller
             ], 422);
         }
 
+        // Same resolution as ApplicationController::store()'s own
+        // apply-flow: auto-resolved when the offer only has one eligible
+        // location, otherwise the brand must say which one — there's no
+        // location picker in offer-invite-sheet.blade.php yet, so this
+        // fails safe with a clear message rather than guessing.
+        $offer->setRelation('campaign', $campaign);
+        $eligibleLocations = $offer->eligibleLocations();
+
+        if ($eligibleLocations->count() === 1) {
+            $offerLocationId = $eligibleLocations->first()->id;
+        } elseif ($eligibleLocations->count() > 1) {
+            if (!($validated['offer_location_id'] ?? null) || !$eligibleLocations->contains('id', $validated['offer_location_id'])) {
+                return response()->json([
+                    'message' => 'This offer has more than one location — please specify offer_location_id.',
+                ], 422);
+            }
+
+            $offerLocationId = $validated['offer_location_id'];
+        } else {
+            return response()->json([
+                'message' => 'This offer is not currently available at any location.',
+            ], 422);
+        }
+
         Application::create([
             'influencer_profile_id' => $influencerProfile->id,
             'campaign_id' => $campaign->id,
             'offer_id' => $offer->id,
+            'offer_location_id' => $offerLocationId,
             'status' => 'pending',
             'initiated_by' => 'brand',
         ]);

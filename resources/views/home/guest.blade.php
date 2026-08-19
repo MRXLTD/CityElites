@@ -125,31 +125,9 @@
     </div>
 </div>
 
-{{-- See layouts/app.blade.php's own copy of this same check for why
-     account_status, not email_verified_at, is the right gate here. --}}
-@if (auth()->check() && auth()->user()->account_status < 1 && session('verification_pending'))
-    @push('scripts')
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                setTimeout(function () {
-                    const menu = document.getElementById('menu-otp');
-                    const hider = document.querySelector('.menu-hider');
-
-                    if (!menu || !hider) {
-                        console.error('OTP menu could not be found.');
-                        return;
-                    }
-
-                    document.querySelectorAll('.menu-active').forEach(function (element) {
-                        element.classList.remove('menu-active');
-                    });
-
-                    menu.classList.add('menu-active');
-                    hider.classList.add('menu-active');
-                }, 500);
-            });
-        </script>
-    @endpush
-@endif
+{{-- The OTP auto-open script lives once, unconditionally, in
+     layouts/app.blade.php — every page using this layout (this one
+     included) already gets it, so there's no need for a second copy
+     here. --}}
 
 @endsection

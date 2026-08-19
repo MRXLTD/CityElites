@@ -74,24 +74,38 @@
             <span id="add-offer-brief-counter">0 / 500</span>
         </div>
 
-        <h5>Cover Image <em id="add-offer-cover-required-tag" class="font-11 opacity-60">(required)</em></h5>
+        @php
+            // Only offer the campaign's own cover as a default when it's
+            // actually one of OUR uploaded images (storage/campaigns/
+            // {uuid}.webp — the same path shape uploadCoverImage()
+            // always produces, shared by campaign AND offer covers). A
+            // campaign predating that pipeline could in theory still
+            // carry an old "legacy stock" filename that doesn't match —
+            // falls back to requiring a fresh upload exactly like before
+            // in that rare case, rather than pre-filling a value the
+            // offer's own regex-based validation would reject.
+            $campaignCoverUsable = $campaign->feature_image
+                && preg_match('/^storage\/campaigns\/[0-9a-f-]{36}\.webp$/', $campaign->feature_image);
+        @endphp
+
+        <h5>Cover Image <em id="add-offer-cover-required-tag" class="font-11 opacity-60 {{ $campaignCoverUsable ? 'disabled' : '' }}">(required)</em></h5>
         <p class="font-11 color-theme opacity-60 mb-2">
-            Offers can look different from each other — show what THIS offer actually includes.
+            Offers can look different from each other — defaults to the campaign's own cover, upload a new one to use something specific to THIS offer instead.
         </p>
 
-        <div id="add-offer-cover-preview-wrapper" class="rounded-sm overflow-hidden mb-3" style="aspect-ratio:16/9; display:none;">
-            <img id="add-offer-cover-preview" class="w-100 h-100" style="object-fit:cover; display:block;">
+        <div id="add-offer-cover-preview-wrapper" class="rounded-sm overflow-hidden mb-3" style="aspect-ratio:16/9; {{ $campaignCoverUsable ? '' : 'display:none;' }}">
+            <img id="add-offer-cover-preview" class="w-100 h-100" style="object-fit:cover; display:block;" @if($campaignCoverUsable) src="{{ $campaign->featureImageUrl() }}" @endif>
         </div>
 
         <div class="cover-upload-wrapper mb-4">
             <input type="file" accept="image/*" id="add-offer-cover-file-input" class="cover-upload-input btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">
             <p class="cover-upload-label color-white mb-0">
                 <ion-icon name="cloud-upload" style="width:18px; height:18px;" class="me-2"></ion-icon>
-                <span id="add-offer-cover-upload-label-text">Upload Cover Image</span>
+                <span id="add-offer-cover-upload-label-text">{{ $campaignCoverUsable ? 'Change Cover Image' : 'Upload Cover Image' }}</span>
             </p>
         </div>
 
-        <input type="hidden" id="add-offer-feature-image" value="">
+        <input type="hidden" id="add-offer-feature-image" value="{{ $campaignCoverUsable ? $campaign->feature_image : '' }}">
 
         <div class="d-flex gap-2 mt-4 mb-4">
             <a href="#" class="close-menu btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Cancel</a>
@@ -224,6 +238,33 @@
             <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
             <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
         </div>
+
+        {{-- Only shown once there's an actual choice to make — a brand
+             with a single location has nothing to pick between, so this
+             offer just silently resolves to location_mode "all" (see the
+             submit payload below) without ever showing this section. --}}
+        @if(($locations ?? collect())->count() > 1)
+            <h5>Locations</h5>
+            <p class="font-11 color-theme opacity-60 mb-2">
+                Where can influencers book this offer?
+            </p>
+            <div class="mb-0">
+                <div class="form-check interest-check">
+                    <input class="form-check-input add-offer-location-check" type="checkbox" value="all" id="add-offer-location-all" checked>
+                    <label class="form-check-label shadow-xl rounded-xl" for="add-offer-location-all">All Locations</label>
+                    <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                    <ion-icon name="planet" class="interest-check-default"></ion-icon>
+                </div>
+                @foreach($locations as $location)
+                    <div class="form-check interest-check">
+                        <input class="form-check-input add-offer-location-check" type="checkbox" value="{{ $location->id }}" id="add-offer-location-{{ $location->id }}">
+                        <label class="form-check-label shadow-xl rounded-xl" for="add-offer-location-{{ $location->id }}">{{ $location->displayLabel() }}</label>
+                        <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                        <ion-icon name="location" class="interest-check-default"></ion-icon>
+                    </div>
+                @endforeach
+            </div>
+        @endif
 
         <div class="d-flex gap-2 mt-4 mb-4">
             <a href="#" data-menu="menu-add-offer-step-1" id="add-offer-step2-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
@@ -633,6 +674,46 @@ document.addEventListener('DOMContentLoaded', function () {
 
     paymentRadios.forEach(function (r) { r.addEventListener('change', updatePaymentFields); });
 
+    // ---- Locations: "All Locations" is exclusive with picking specific
+    // ones — checking it clears every specific pill, checking any
+    // specific pill un-checks "All". Only present at all once the brand
+    // has more than one location (see the conditional block above the
+    // Locations pills); on a single-location brand this whole block is a
+    // no-op (querySelectorAll finds nothing) and the submit payload below
+    // just always sends "all".
+    const locationAllCheck = document.getElementById('add-offer-location-all');
+    const locationSpecificChecks = Array.from(document.querySelectorAll('.add-offer-location-check'))
+        .filter(function (c) { return c !== locationAllCheck; });
+
+    if (locationAllCheck) {
+        locationAllCheck.addEventListener('change', function () {
+            if (locationAllCheck.checked) {
+                locationSpecificChecks.forEach(function (c) { c.checked = false; });
+            }
+        });
+
+        locationSpecificChecks.forEach(function (c) {
+            c.addEventListener('change', function () {
+                if (!c.checked) {
+                    return;
+                }
+
+                locationAllCheck.checked = false;
+
+                // Manually checking every specific location one by one
+                // means the same thing as "All Locations" — collapse to
+                // that instead of leaving every pill individually
+                // checked, so the offer stays correctly "all" (and
+                // automatically covers a location added later) rather
+                // than silently becoming a fixed snapshot of today's set.
+                if (locationSpecificChecks.every(function (other) { return other.checked; })) {
+                    locationAllCheck.checked = true;
+                    locationSpecificChecks.forEach(function (other) { other.checked = false; });
+                }
+            });
+        });
+    }
+
     // ---- Script: custom length-range validation ----
     const briefField = document.getElementById('add-offer-brief');
     const briefValidIcon = briefField.parentElement.querySelector('.valid');
@@ -864,6 +945,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return false;
         }
 
+        if (locationAllCheck && !locationAllCheck.checked && document.querySelectorAll('.add-offer-location-check:checked').length === 0) {
+            AppToast.warning('Please select at least one location, or All Locations.');
+            return false;
+        }
+
         return true;
     }
 
@@ -965,8 +1051,20 @@ document.addEventListener('DOMContentLoaded', function () {
             .filter(function (c) { return c.checked; })
             .map(function (c) { return c.value; });
 
+        // No picker at all (single-location brand) or "All Locations"
+        // checked both mean the same thing server-side: location_mode
+        // "all", no location_ids needed.
+        const specificLocationIds = locationSpecificChecks
+            .filter(function (c) { return c.checked; })
+            .map(function (c) { return parseInt(c.value, 10); });
+        const locationMode = (locationAllCheck && !locationAllCheck.checked && specificLocationIds.length > 0)
+            ? 'specific'
+            : 'all';
+
         const payload = {
             offer: {
+                location_mode: locationMode,
+                location_ids: locationMode === 'specific' ? specificLocationIds : [],
                 collaboration_type: collabChecked ? collabChecked.value : 'advertisement',
                 brand_brief: fieldValue('add-offer-brief'),
                 feature_image: fieldValue('add-offer-feature-image') || null,

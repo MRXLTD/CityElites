@@ -19,7 +19,7 @@
 
         <form id="influencer-socials-form"
               method="POST"
-              action="{{ url('/influencer/onboarding/socials') }}"
+              action="{{ url('/onboarding/socials') }}"
               novalidate>
 
             @csrf

@@ -55,6 +55,11 @@
             <p class="font-11 opacity-60 mb-0" id="application-detail-reach">&mdash;</p>
         </div>
 
+        <div id="application-detail-visit-location-wrap" class="d-flex align-items-center mb-3" style="display:none;">
+            <ion-icon name="storefront" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
+            <p class="font-11 opacity-60 mb-0" id="application-detail-visit-location">&mdash;</p>
+        </div>
+
         <div id="application-detail-niches-wrap" class="mb-3" style="display:none;">
             <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Content Niches</p>
             <div id="application-detail-niches"></div>
@@ -110,6 +115,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const chatBtn = document.getElementById('application-detail-chat-btn');
     const citiesWrap = document.getElementById('application-detail-cities-wrap');
     const citiesEl = document.getElementById('application-detail-cities');
+
+    const visitLocationWrap = document.getElementById('application-detail-visit-location-wrap');
+    const visitLocationEl = document.getElementById('application-detail-visit-location');
     const reachEl = document.getElementById('application-detail-reach');
     const nichesWrap = document.getElementById('application-detail-niches-wrap');
     const nichesEl = document.getElementById('application-detail-niches');
@@ -213,6 +221,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 reachEl.textContent = data.reach > 0
                     ? Number(data.reach).toLocaleString() + ' followers'
                     : 'No follower count on file';
+
+                if (data.location_label) {
+                    visitLocationEl.textContent = data.location_label;
+                    visitLocationWrap.style.display = '';
+                } else {
+                    visitLocationWrap.style.display = 'none';
+                }
 
                 if (data.niches && data.niches.length > 0) {
                     nichesEl.innerHTML = data.niches.map(function (niche) {

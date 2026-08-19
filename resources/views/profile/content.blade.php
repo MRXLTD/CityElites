@@ -26,7 +26,7 @@
 
         <form id="influencer-content-form"
               method="POST"
-              action="{{ url('/influencer/onboarding/content') }}"
+              action="{{ url('/onboarding/content') }}"
               novalidate>
 
             @csrf
@@ -110,7 +110,7 @@
         <div class="d-flex gap-2 mt-4 mb-4">
 
             <a
-                href="{{ url('/influencer/onboarding/socials') }}"
+                href="{{ url('/onboarding/socials') }}"
                 class="btn btn-full btn-m rounded-s shadow-xl bg-theme color-theme text-uppercase font-700"
             >
                 Back

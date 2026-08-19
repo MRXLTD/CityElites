@@ -211,12 +211,35 @@ deviate without asking)
   eligibility definition (niches from Campaign, min_followers/platforms from
   Offer) — used identically by Discovery's filter and the apply-time gate,
   specifically so the two can't drift.
-- **No file-upload pipeline exists except campaign/offer cover images**
-  (`CampaignController::uploadCoverImage()` — GD crop → 1200×675 webp →
-  `storage/app/public/campaigns/{uuid}.webp`, crop rectangle re-clamped
-  server-side, never trusts client geometry outright). No influencer/brand
-  profile-photo or logo upload — deliberately deferred; every such display
-  falls back to a themed `gradient-highlight` + icon tile.
+- **Offer locations**: `Offer.location_mode` is `'all'` or `'specific'` —
+  `'all'` resolves DYNAMICALLY against the brand's current `brand_locations`
+  (so an offer created before a new location existed automatically covers
+  it too, no backfill needed); `'specific'` pins it to exactly the rows in
+  `offer_locations` (pivot-as-model, same convention as `OfferPlatform`).
+  `Offer::eligibleLocations()` is the single place this resolution
+  happens — always call it rather than reading `location_mode`/
+  `locations()` directly. `Application.offer_location_id` (nullable FK to
+  `brand_locations`) is resolved server-side, never trusted from the
+  client: auto-set when an offer has exactly one eligible location,
+  required-and-validated-against-the-set when it has more than one (both
+  `ApplicationController::store()` and `InfluencerProfileController::
+  invite()` do this same resolution — the brand-initiated invite flow
+  has no location-picker UI yet, so it 422s asking for one explicitly
+  when there's a genuine choice, rather than guessing). This is why
+  `BrandLocation::isInUse()` blocks deleting a location still referenced
+  by either table — orphaning a live offer's availability or an
+  application's stated visit site would be silently wrong, not just
+  stale-looking.
+- **File uploads**: all go through the same GD crop-to-webp shape —
+  `CampaignController::uploadCoverImage()` (1200×675 → `storage/app/
+  public/campaigns/{uuid}.webp`, shared by campaign AND offer cover
+  images) and `BrandOnboardingController::uploadProfileImage()` (square
+  500×500 → `storage/app/public/brands/{uuid}.webp`, brand profile
+  picture). Both re-clamp the client-supplied crop rectangle against the
+  actual decoded image dimensions server-side, never trusting client
+  geometry outright. No influencer profile-photo upload yet — still
+  deliberately deferred, falls back to a themed `gradient-highlight` +
+  icon tile.
   **Ops gotcha, recurring — not just the symlink**: ANY root-run
   `artisan`/Tinker command that creates a file OR directory under
   `storage/`/`public/` (the `storage:link` symlink itself, but also e.g.
@@ -275,15 +298,59 @@ working pixel-perfect, even though the underlying logic is tested.
 
 - **Registration, OTP verification, login/logout** — action-sheets, as
   described above. Confirmed live.
-- **Influencer onboarding** (3 steps: About You, Your Presence — socials +
-  follower range, Your Content — niches + audience) — confirmed live,
-  routes under `/influencer/onboarding/*` (unchanged by the URL restructure,
-  deliberately — see "Not started yet" below for why onboarding paths were
-  left alone).
-- **Brand onboarding** (1 step: address via LocationIQ autocomplete,
-  `/brand/onboarding/location`, also left unchanged) — single location only
-  by design; multi-location is a future paid tier (schema already supports
-  more than one `brand_locations` row per brand, app-level cap only).
+- **Onboarding routes are shared, account-type-agnostic paths**:
+  `/onboarding/*` for BOTH brand and influencer (no `/brand`/`/influencer`
+  segment — deliberately dropped so `/onboarding`, `/account`, `/chats`,
+  etc. stay reusable, single, clean paths rather than duplicated per
+  account type). No collision: brand's sub-paths (`location`, `location/
+  search`, `profile-image`, `complete`) and influencer's
+  (`about-you`, `photo`, `socials`, `content`) never overlap — route
+  NAMES kept their old `brand.onboarding.*`/`influencer.onboarding.*`
+  prefixes throughout, only the PATHS changed, so `route()` call sites
+  needed no edits (same convention as the earlier `/brand` URL
+  restructure elsewhere in this file).
+- **Influencer onboarding** (About You, Your Presence — socials +
+  follower range, Your Content — niches + audience) — About You now ALSO
+  requires a square profile picture (same GD upload+crop pipeline as the
+  brand side — see "File uploads" below), checked at the top of
+  `InfluencerOnboardingController::updateAboutYou()` before any other
+  field validates, so the error lands right next to the widget that
+  causes it. `CreateNewUser::create()` now creates an empty
+  `InfluencerProfile` row at registration (mirroring `BrandProfile`) so
+  the upload endpoint has something to attach to before "About You" is
+  ever submitted — `influencer_profiles.phone` had to become nullable at
+  the DB level for that window (still required at the application level
+  by that same step's validation). Confirmed live before this round;
+  the profile-picture addition is code-verified only.
+- **Brand onboarding** (`/onboarding/location`) — two mandatory pieces,
+  both required before `profile_completed_at` is set
+  (`BrandOnboardingController::complete()`): a square profile picture
+  (upload+crop, same GD pipeline as campaign covers — see "File uploads"
+  below) and 1–10 business locations (`BrandProfile::MAX_LOCATIONS`), added
+  one at a time via the same LocationIQ address search as before, each
+  independently removable. A location can't be removed if it's the
+  brand's last one, or if any offer/application still references it
+  (`BrandLocation::isInUse()`) — see "Offer locations" below for why that
+  matters now. Code-verified (controller/model logic + Tinker-driven
+  request tests), not yet given a live browser pass.
+- **Account Settings** (`/account`, linked from the sidebar for both
+  account types) — the ongoing, post-onboarding counterpart to both
+  onboarding flows, in `AccountSettingsController`. Brand: profile
+  picture + locations (reuses the SAME `BrandOnboardingController`
+  endpoints directly, not duplicated — neither checks
+  `profile_completed_at`, so they work identically before or after
+  onboarding), name, business name, Contact Person (name/phone, its own
+  optional fields — a business's public identity and its actual point of
+  contact aren't always the same person). Influencer: profile picture,
+  name, social accounts + follower counts (reuses `InfluencerOnboardingController::
+  updateSocials()`'s exact validation shape via its own
+  `AccountSettingsController::updateSocials()`). Both: email address —
+  see `EmailChangeService` — and a Danger Zone (delete account,
+  re-enter password required, `AccountSettingsController::destroy()`;
+  every child row cascades via its own FK's `cascadeOnDelete()`,
+  verified live via Tinker against a fully-populated account of each
+  type before shipping, not assumed). Code-verified only, no live
+  browser pass yet.
 - **Liquid Glass redesign + Ionicons migration** — confirmed live across
   every screen that existed at the time; new screens since then inherit it
   automatically (it's a global override layer) but should still be checked
@@ -309,28 +376,77 @@ working pixel-perfect, even though the underlying logic is tested.
 - **Campaign discovery (influencer)** — `/discover`: search, Sort By
   (Near Me/Newest/Oldest), Show (Eligible/Ineligible/All, dimmed-card
   treatment for ineligible), Content Niche dropdown filter, self-hosted
-  Leaflet map (OSM tiles) with scroll-linked fade. Confirmed built and
-  live-tested across several rounds; last round's full-bleed map layout
-  changes not yet re-confirmed.
+  Leaflet map (OSM tiles) with scroll-linked fade. "Near Me"/distance now
+  computed in PHP against whichever of a brand's (possibly several)
+  locations is nearest the origin, not a SQL join — see
+  `CampaignDiscoveryController::searchCampaigns()`'s own docblock for why
+  a join would double-count campaigns once multi-location existed.
+  Confirmed built and live-tested across several rounds; the multi-
+  location distance change and last round's full-bleed map layout changes
+  not yet re-confirmed live.
+  **The map only rendered blank on the very FIRST real page load of a
+  session** (working fine after navigating away and back) — leaflet.css
+  is loaded via the `styles` push stack into `<head>`, a non-blocking
+  `<link>` that Turbo-driven navigations correctly await (its own
+  `mergeHead()` explicitly waits for new stylesheets before the body
+  swap/script execution) but a genuine first/hard page load never goes
+  through Turbo's mechanism at all — the browser's native
+  `DOMContentLoaded` doesn't wait for stylesheets, so Leaflet could
+  initialize against still-incomplete CSS. Fixed by self-healing via
+  `map.invalidateSize()` (the same API already used for the mobile-
+  Safari viewport-resize case) once the stylesheet's own `load` event
+  actually fires, rather than restructuring startup to block on it.
 - **Offer application (influencer)** — `campaign-detail-sheet.blade.php`
   (shared component, fetches `/campaigns/{id}/details`, posts to
   `/applications`) — selectable offer rows (each with its own eligibility,
-  computed reactively per offer), "I'm Interested" → optional message →
-  Send. Now also included on the brand public-profile page (see below), not
-  just Discover — identical mechanics both places.
+  computed reactively per offer), then a location step (skipped entirely
+  when the selected offer only resolves to one location; an interest-
+  check pill picker when it resolves to several — see "Offer locations"
+  above), then "I'm Interested" → optional message → Send. Now also
+  included on the brand public-profile page (see below), not just
+  Discover — identical mechanics both places. Not yet given a live
+  browser pass since the location step was added.
 - **Offers page (influencer)** — `/offers`: Status (incl. derived
   "Expired" — a still-pending application whose offer's visit date has
-  passed, never written back to the DB) + Sort filters.
+  passed, never written back to the DB) + Sort filters. Its detail sheet
+  (`offer-detail-sheet.blade.php`) shows the chosen visit location.
+  Changing a filter fetches and swaps only `#offers-results` via the
+  SAME route with an `X-Requested-With: XMLHttpRequest` header
+  (`ApplicationController::index()` returns the `influencer.offers-list`
+  partial for that header, the full page otherwise) — a plain query-
+  string link used to be a full Turbo navigation, which faded the WHOLE
+  page including the static filter controls for what's really just a
+  content update. Same convention on the brand side (`brand.applications.
+  index`/`.list` partials, `#applications-results`).
 - **Application management (brand)** — `/applications`:
-  `application-detail-sheet.blade.php` shows applicant details, Accept/
-  Decline (accept finds-or-creates the conversation and jumps straight into
-  it), one-time Recommend call once an application is "completed" (accepted
-  + visit date passed — feeds the influencer profile's collaboration
-  score).
+  `application-detail-sheet.blade.php` shows applicant details incl. the
+  influencer's chosen visit location, Accept/Decline (accept finds-or-
+  creates the conversation and jumps straight into it), one-time
+  Recommend call once an application is "completed" (accepted + visit
+  date passed — feeds the influencer profile's collaboration score). A
+  brand-initiated proactive offer (`InfluencerProfileController::
+  invite()`) resolves the same way when the offer has one location, but
+  has no location-picker UI yet for the several-locations case — see
+  "Not started yet".
 - **Chat** — `/chats` (list, unread dot + live-updating preview, polled
   every 3s) and `/chats/{username}` (thread — plain send + poll, no
   websockets). Footer-bar Chats icon (`mail-outline`/`mail-unread-outline`)
-  polled globally every 3s from every page.
+  polled globally every 3s from every page. Both the list rows and the
+  thread header show the OTHER party's own uploaded profile picture
+  (`otherPartyImageUrl`) when they have one, falling back to a themed
+  icon badge otherwise — works symmetrically for brand and influencer
+  viewers now that both sides can upload a photo.
+  **Message pagination**: `ChatController::show()` only loads the most
+  recent `MESSAGES_PAGE_SIZE` (50) messages — a "Show older messages"
+  button (hidden when there's nothing older) fetches earlier pages via
+  `olderMessages()`'s own `before_id` cursor (mirrors `poll()`'s
+  `after_id`, walking the other direction). The actual bubble markup
+  (text/attachment/event-card) lives in ONE partial
+  (`chat/messages-list.blade.php`), shared by the initial page render
+  and the older-messages fragment — `appendBubble()`'s JS mirror (for
+  poll()/send-response messages) is the only other copy, unavoidable
+  since those arrive as JSON, not server-rendered HTML. Read receipts
+  still mark the FULL history read on open, not just the loaded page.
   **Attachments**: File (document types only via a `mimes:` allowlist —
   bin/exe/php/etc. were never reachable; stored filename's extension comes
   from `$file->extension()`, never the client-claimed one — polyglot-
@@ -358,12 +474,12 @@ working pixel-perfect, even though the underlying logic is tested.
   at all, since a plain self-applied application has no conversation to
   log to until it's accepted.
   **Read receipts** (`checkmark-outline`/`checkmark-done-outline` on own
-  bubbles only) and the **typing indicator** (`chatbubble-ellipses-
-  outline`, "{name} is typing…") both ride the existing 4s poll response
-  rather than adding endpoints/intervals of their own — `read_up_to` (max
-  id of my own messages the other party has read) and `other_typing`
-  (whether a short-TTL Cache key, not a DB column, is still fresh) are
-  just two more fields on the same JSON.
+  bubbles only) ride the existing 4s poll response rather than adding an
+  endpoint/interval of its own — `read_up_to` (max id of my own messages
+  the other party has read) is just one more field on the same JSON. A
+  **typing indicator** was built the same way (a short-TTL Cache key)
+  and then removed — never worked reliably live, not worth re-attempting
+  without knowing why.
   **Edit/unsend**: both participants, own messages only, 15-minute window
   from send time (`Message::isEditable()`/`isUnsendable()`), enforced
   server-side regardless of what the client shows. Unsend is a real
@@ -384,8 +500,14 @@ working pixel-perfect, even though the underlying logic is tested.
   `app-theme.js`'s one-time-setup guard), not per-page, so it's correct
   for it to keep running across every navigation.
 - **Public profile pages** — bare `/{username}` (see "Username system"
-  above), viewable by anyone including guests. Influencer profile: bio,
-  cities, stats (completed campaigns across every brand / collaboration
+  above), viewable by anyone including guests. Both hero cards use the
+  account's own uploaded profile picture as the background once one
+  exists (falls back to the themed gradient otherwise — see
+  `BrandProfile`/`InfluencerProfile::profileImageUrl()`). Influencer
+  profile: bio, cities, social accounts + follower counts (entered once
+  in Account Settings/onboarding, reflected here automatically — no
+  separate "feature on profile" step, see `InfluencerProfileController::
+  show()`), stats (completed campaigns across every brand / collaboration
   score from brands' recommend calls / avg reply time), paginated grid of
   completed campaigns. Brand profile: business name, location, stats
   (active campaigns / completed collaborations / avg reply time — brand's
@@ -463,15 +585,34 @@ working pixel-perfect, even though the underlying logic is tested.
   never write a literal `@word`-shaped string inside ANY comment (JS or
   Blade) in a `.blade.php` file — Blade compiles `@directive`-shaped text
   anywhere in the raw template, comments included.
-- **OTP auto-open sheet** (`layouts/app.blade.php`/`home/guest.blade.php`):
-  gate it on `auth()->user()->account_status < 1` — this app's own source
-  of truth for "verified" (see Data model patterns above) — never on
-  Fortify's `email_verified_at`, and the `verification_pending` session
-  flag (`CreateNewUser::create()` sets it once at registration) must be
-  cleared on successful verification (`EmailVerificationController::
-  verify()` now does both). Get either piece wrong and the sheet can
-  auto-reopen for an unrelated, already-verified user sharing the same
-  browser session — e.g. logging out and back in as someone else.
+- **Email verification is a hard, non-dismissable gate**, not just a
+  reminder sheet. Two layers, both keyed on `account_status < 1` alone —
+  there used to also be a `verification_pending` session flag co-
+  requirement (set only by `CreateNewUser::create()` at registration);
+  it was removed because it was never set on a plain *login*, which let
+  an unverified user who registered, left, and came back later to log in
+  slip past the check entirely (account_status alone is always fetched
+  fresh from the DB per request, so there's no stale-session risk in
+  relying on it exclusively — never reintroduce a session-flag co-
+  requirement here):
+  1. **`EnsureEmailVerified` middleware** (`email.verified` alias,
+     `routes/web.php`) wraps every route that needs a verified email
+     (onboarding, `profile.completed`, and everything nested under it) —
+     an unverified user hitting any of them is redirected to `/`. This is
+     what actually makes other pages unreachable; `verification.verify`/
+     `verification.resend` (and `/menu/main`, so logout stays reachable)
+     are deliberately left outside it, same allowlist precedent as
+     `EnsureProfileCompleted`.
+  2. **The sheet itself** (`components/otp-verification.blade.php`) ships
+     with no `.close-menu` icon, and `app-theme.js`'s one-time global
+     click delegation has a capture-phase listener that blocks
+     `.close-menu`/`.menu-hider` clicks while `#menu-otp` is active
+     (vendor's `custom.js` wires those unconditionally and can't be
+     edited directly) — needed since middleware alone can't stop a
+     client-side dismiss. Auto-open script lives once, unconditionally,
+     in `layouts/app.blade.php` (`home/guest.blade.php` no longer has its
+     own copy) — every page using the layout gets it, though in practice
+     the middleware means an unverified user only ever lands on `/`.
 - **Laravel validation**: `exclude_if`/`exclude_unless`/`exclude`/
   `exclude_with`/`exclude_without` must be the FIRST rule listed for that
   field, not just present in the array — rules before it still run even
@@ -531,17 +672,20 @@ working pixel-perfect, even though the underlying logic is tested.
 
 - QR-code visit-completion flow — the remaining core marketplace piece
   beyond campaign creation/discovery/application.
-- Multi-location brand support behind a future paid pricing tier — schema
-  already allows it, no app-level UI/gating designed yet.
-- Username/profile editing UI (change your own `@handle`, add a brand bio,
-  etc.) — usernames exist and are auto-generated, but nothing lets a user
-  change theirs yet.
+- Location picker for a brand-initiated proactive offer invite
+  (`offer-invite-sheet.blade.php`/`InfluencerProfileController::
+  invite()`) — when the offer has more than one eligible location, the
+  endpoint currently 422s asking for `offer_location_id` explicitly
+  rather than letting the brand pick in the sheet itself (see "Offer
+  locations" above). Low-traffic path (proactive invites are rarer than
+  self-applications) so it was left as a known gap rather than blocking
+  the rest of the multi-location work on it.
+- Username editing and bio editing — Account Settings (`/account`) now
+  covers name, business name/contact person, profile picture, socials,
+  and email for both account types (see "Account Settings" above), but
+  the `username` column itself and `bio` (both on their respective
+  profile tables) still have no editing UI anywhere.
 - Mentions/tagging feature — `@` is reserved for this, not yet built.
-- Onboarding routes (`/influencer/onboarding/*`, `/brand/onboarding/*`)
-  were deliberately left out of this session's URL restructure — they're
-  one-time, rarely-seen-by-users flows, not part of the main navigation
-  surface the restructure targeted. Revisit only if there's a specific
-  reason to.
 - New screens (chat, profile, admin) inherit the Liquid Glass system
   automatically (global override layer) but still need their own
   `theme-source`-informed layout design — check there before building

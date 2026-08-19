@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -22,14 +21,17 @@ use Illuminate\View\View;
  * broadcasting/queue infrastructure exists anywhere in it today): sending
  * is a plain POST, and the open conversation polls for new messages every
  * few seconds via a GET with an `after_id` cursor. That same poll also
- * carries read-receipt/typing/edit/unsend state (see poll() below) rather
- * than adding separate endpoints/intervals for each — one 4s cycle already
+ * carries read-receipt/edit/unsend state (see poll() below) rather than
+ * adding separate endpoints/intervals for each — one 4s cycle already
  * running on every open conversation, so piggybacking is cheaper than a
  * second leak-prone setInterval per CLAUDE.md's own Turbo Drive gotchas.
  */
 class ChatController extends Controller
 {
-    private const TYPING_CACHE_TTL_SECONDS = 6;
+    // How many messages show() and olderMessages() each load per page —
+    // see show()'s own docblock for why the initial render is capped at
+    // all.
+    private const MESSAGES_PAGE_SIZE = 50;
 
     /**
      * The "Chats" bottom-nav tab / sidebar link destination —
@@ -61,8 +63,12 @@ class ChatController extends Controller
         // called it below; decorating it here too means the first paint
         // and every later poll agree, instead of a several-second flash
         // of "No messages yet." until the first poll corrects it.
-        $conversations->each(function (Conversation $conversation) {
+        $conversations->each(function (Conversation $conversation) use ($user) {
             $conversation->preview = $this->previewText($conversation->latestMessage->first());
+
+            $conversation->otherPartyImageUrl = $user->account_type === 'influencer'
+                ? $conversation->brandProfile?->profileImageUrl()
+                : $conversation->influencerProfile?->profileImageUrl();
         });
 
         return view('chat.index', [
@@ -126,28 +132,89 @@ class ChatController extends Controller
 
         $conversation->load(['brandProfile', 'influencerProfile.user']);
 
+        // Only the most recent page loads with the thread itself — a
+        // long-running conversation rendering its ENTIRE history on
+        // every visit doesn't scale, and nobody needs to scroll past
+        // months of old messages just to see what's new. "Show older
+        // messages" (see olderMessages() below) fetches earlier pages on
+        // demand, oldest-of-what's-loaded backwards, same cursor idea as
+        // poll()'s own after_id but walking the other direction.
         $messages = $conversation->messages()
             ->with('sender')
-            ->orderBy('created_at')
-            ->get();
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(self::MESSAGES_PAGE_SIZE)
+            ->get()
+            ->reverse()
+            ->values();
 
-        $messages->where('sender_user_id', '!=', $user->id)
+        $hasOlderMessages = $messages->isNotEmpty()
+            && $conversation->messages()->where('id', '<', $messages->first()->id)->exists();
+
+        // Read receipts cover the FULL history, not just this page —
+        // opening the conversation means having seen it up to now
+        // regardless of how far back the initial render actually scrolls.
+        $conversation->messages()
+            ->where('sender_user_id', '!=', $user->id)
             ->whereNull('read_at')
-            ->each(fn (Message $message) => $message->update(['read_at' => now()]));
+            ->update(['read_at' => now()]);
 
         $otherPartyName = $user->account_type === 'brand'
             ? $conversation->influencerProfile->user->name
             : $conversation->brandProfile->business_name;
 
+        $otherPartyImageUrl = $user->account_type === 'influencer'
+            ? $conversation->brandProfile->profileImageUrl()
+            : $conversation->influencerProfile->profileImageUrl();
+
         return view('chat.show', [
             'conversation' => $conversation,
             'messages' => $messages,
+            'hasOlderMessages' => $hasOlderMessages,
             'otherPartyName' => $otherPartyName,
+            'otherPartyImageUrl' => $otherPartyImageUrl,
             // Seeds the client's "since" cursor for poll()'s edit/unsend
             // sync (see poll() below) — using the SERVER's own clock as
             // the very first value avoids any client/server clock-skew
             // ever entering the comparison.
             'serverTime' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * "Show older messages" — the page before whichever one $before_id
+     * belongs to, oldest-of-what's-loaded walking backwards (mirrors
+     * poll()'s own after_id cursor, just in the other direction and
+     * driven by a click instead of a timer). Returns the same messages-
+     * list.blade.php partial the initial page render itself uses (see
+     * chat.show), so the bubble markup for a text/attachment/event-card
+     * message is never duplicated a third time on top of the Blade loop
+     * and appendBubble()'s JS mirror of it — chat/show.blade.php's own
+     * script just splices the returned HTML in at the top and adjusts
+     * scroll to keep the reading position stable.
+     */
+    public function olderMessages(Request $request, Conversation $conversation): View
+    {
+        $this->authorizeConversation($request, $conversation);
+
+        $beforeId = (int) $request->query('before_id', 0);
+
+        $messages = $conversation->messages()
+            ->with('sender')
+            ->where('id', '<', $beforeId)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(self::MESSAGES_PAGE_SIZE)
+            ->get()
+            ->reverse()
+            ->values();
+
+        $hasOlderMessages = $messages->isNotEmpty()
+            && $conversation->messages()->where('id', '<', $messages->first()->id)->exists();
+
+        return view('chat.older-messages-fragment', [
+            'messages' => $messages,
+            'hasOlderMessages' => $hasOlderMessages,
         ]);
     }
 
@@ -305,26 +372,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Marks the current user as actively typing in this conversation —
-     * called (debounced client-side) while composing, not on every
-     * keystroke. Deliberately Cache, not a DB column: this is transient
-     * UI-only state with a few seconds' relevance, not something that
-     * needs to survive a restart or ever be queried historically — a
-     * short TTL entry is the whole mechanism, no explicit "stopped
-     * typing" call needed (see poll()'s own read of this key).
-     */
-    public function typing(Request $request, Conversation $conversation): JsonResponse
-    {
-        $user = $request->user();
-        $this->authorizeConversation($request, $conversation);
-
-        Cache::put($this->typingCacheKey($conversation, $user->id), true, now()->addSeconds(self::TYPING_CACHE_TTL_SECONDS));
-
-        return response()->json(['success' => true]);
-    }
-
-    /**
-     * Polled every few seconds by the open conversation screen. Four
+     * Polled every few seconds by the open conversation screen. Three
      * independent pieces of state ride along on the one request:
      *
      * - messages: brand new messages from the OTHER party (id > after_id,
@@ -342,8 +390,6 @@ class ChatController extends Controller
      *   has read — drives the sent/read checkmark on my own bubbles.
      *   Recomputed fresh every poll rather than diffed, since it's a
      *   single cheap MAX() and always-correct beats stateful.
-     * - other_typing: whether the OTHER party's typing cache key is
-     *   still fresh.
      */
     public function poll(Request $request, Conversation $conversation): JsonResponse
     {
@@ -388,14 +434,11 @@ class ChatController extends Controller
             ->whereNotNull('read_at')
             ->max('id');
 
-        $otherUserId = $this->otherUserId($conversation, $user);
-
         return response()->json([
             'messages' => $messages->map(fn (Message $message) => $this->formatMessage($message))->values(),
             'updated_messages' => $updatedMessages->map(fn (Message $message) => $this->formatMessage($message))->values(),
             'deleted_message_ids' => $deletedMessageIds->values(),
             'read_up_to' => $readUpToId,
-            'other_typing' => $otherUserId !== null && Cache::has($this->typingCacheKey($conversation, $otherUserId)),
             'server_time' => now()->toIso8601String(),
         ]);
     }
@@ -572,26 +615,6 @@ class ChatController extends Controller
     private function currentProfile($user)
     {
         return $user->account_type === 'brand' ? $user->brandProfile : $user->influencerProfile;
-    }
-
-    /**
-     * The OTHER participant's user id — used only for the typing-cache
-     * lookup in poll(), so a lazy relation load per call is fine (this
-     * already runs at 4s polling cadence, same cost class as every other
-     * lazy-loaded relation this controller touches).
-     */
-    private function otherUserId(Conversation $conversation, $user): ?int
-    {
-        $conversation->loadMissing(['brandProfile', 'influencerProfile']);
-
-        return $user->account_type === 'brand'
-            ? $conversation->influencerProfile?->user_id
-            : $conversation->brandProfile?->user_id;
-    }
-
-    private function typingCacheKey(Conversation $conversation, int $userId): string
-    {
-        return "chat-typing:{$conversation->id}:{$userId}";
     }
 
     private function authorizeConversation(Request $request, Conversation $conversation): void

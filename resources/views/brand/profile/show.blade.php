@@ -11,10 +11,14 @@
 <div class="page-title-clear"></div>
 
 {{-- theme-source/page-profile-1.html's hero card — the brand-side
-     analog of brand/influencers/show.blade.php's own hero, same
-     no-photo-upload gap (no brand logo upload exists anywhere in this
-     app either), so the hero falls back to the same themed gradient. --}}
-<div class="card card-style gradient-highlight" data-card-height="380">
+     analog of brand/influencers/show.blade.php's own hero. Falls back to
+     the same themed gradient only when there's no profile picture yet
+     (shouldn't happen for a fully onboarded brand — BrandOnboardingController::
+     complete() requires one — but a defensive fallback costs nothing). --}}
+@php $brandHeroImageUrl = $brandProfile->profileImageUrl(); @endphp
+<div class="card card-style {{ $brandHeroImageUrl ? '' : 'gradient-highlight' }}"
+     data-card-height="380"
+     @if($brandHeroImageUrl) style="background-image:url('{{ $brandHeroImageUrl }}'); background-size:cover; background-position:center;" @endif>
     <div class="card-top"></div>
     <div class="card-bottom ms-3 me-3">
         <h1 class="font-40 line-height-xl color-white">{{ $brandProfile->business_name }}</h1>

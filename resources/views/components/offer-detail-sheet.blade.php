@@ -30,6 +30,11 @@
             <p class="font-11 opacity-60 mb-0" id="offer-detail-date">&mdash;</p>
         </div>
 
+        <div id="offer-detail-location-wrap" class="d-flex align-items-center mb-2" style="display:none;">
+            <ion-icon name="storefront" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
+            <p class="font-11 opacity-60 mb-0" id="offer-detail-location">&mdash;</p>
+        </div>
+
         <div class="d-flex align-items-center mb-2">
             <ion-icon name="wallet" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
             <p class="font-11 opacity-60 mb-0" id="offer-detail-payment">&mdash;</p>
@@ -93,6 +98,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const imageWrap = document.getElementById('offer-detail-image-wrap');
     const imageEl = document.getElementById('offer-detail-image');
     const dateEl = document.getElementById('offer-detail-date');
+    const locationWrap = document.getElementById('offer-detail-location-wrap');
+    const locationEl = document.getElementById('offer-detail-location');
     const paymentEl = document.getElementById('offer-detail-payment');
     const guestsWrap = document.getElementById('offer-detail-guests-wrap');
     const guestsEl = document.getElementById('offer-detail-guests');
@@ -179,6 +186,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 dateEl.textContent = data.date_label || '—';
+
+                if (data.location_label) {
+                    locationEl.textContent = data.location_label;
+                    locationWrap.style.display = '';
+                } else {
+                    locationWrap.style.display = 'none';
+                }
 
                 const paymentDescription = data.payment_type === 'cash'
                     ? data.cash_description

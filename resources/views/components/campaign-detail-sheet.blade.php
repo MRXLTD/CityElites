@@ -70,6 +70,21 @@
             <p class="mb-3" id="campaign-detail-brief"></p>
         </div>
 
+        {{-- Shown once an offer is selected: a single-location offer just
+             states it as plain text (no choice to make), an offer
+             available at several locations shows the same interest-check
+             pill pattern as everywhere else in this app and requires a
+             pick before Send Application enables. --}}
+        <div id="campaign-detail-visit-location-single" class="d-flex align-items-center mb-3" style="display:none;">
+            <ion-icon name="storefront" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
+            <p class="font-11 opacity-60 mb-0" id="campaign-detail-visit-location-single-text">&mdash;</p>
+        </div>
+
+        <div id="campaign-detail-visit-location-picker" class="mb-3" style="display:none;">
+            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Choose a Location</p>
+            <div id="campaign-detail-location-options"></div>
+        </div>
+
         <div id="campaign-detail-eligibility-note" class="mb-3" style="display:none;"></div>
 
         <div id="campaign-detail-applied-note" class="text-center mb-3" style="display:none;">
@@ -113,6 +128,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const briefWrap = document.getElementById('campaign-detail-brief-wrap');
     const briefLabelEl = document.getElementById('campaign-detail-brief-label');
     const briefEl = document.getElementById('campaign-detail-brief');
+    const locationSingleWrap = document.getElementById('campaign-detail-visit-location-single');
+    const locationSingleText = document.getElementById('campaign-detail-visit-location-single-text');
+    const locationPickerWrap = document.getElementById('campaign-detail-visit-location-picker');
+    const locationOptionsEl = document.getElementById('campaign-detail-location-options');
     const nichesWrap = document.getElementById('campaign-detail-niches-wrap');
     const nichesEl = document.getElementById('campaign-detail-niches');
     const offersEl = document.getElementById('campaign-detail-offers');
@@ -131,6 +150,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeCampaignId = null;
     let currentOffers = [];
     let selectedOfferId = null;
+    let selectedLocationId = null;
     let alreadyApplied = false;
     let submitting = false;
 
@@ -200,6 +220,57 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // A single eligible location needs no choice (just stated as plain
+    // text); zero is a defensive "not currently available" case that
+    // shouldn't happen in practice (an offer keeps at least one eligible
+    // location as long as the brand has at least one at all — see
+    // BrandLocation::isInUse()'s deletion guard) but is handled rather
+    // than left to silently submit a null offer_location_id.
+    function renderLocationSection(offer) {
+
+        selectedLocationId = null;
+        locationSingleWrap.style.display = 'none';
+        locationPickerWrap.style.display = 'none';
+        locationOptionsEl.innerHTML = '';
+
+        if (!offer) {
+            return;
+        }
+
+        const locations = offer.locations || [];
+
+        if (locations.length === 1) {
+            selectedLocationId = locations[0].id;
+            locationSingleText.textContent = locations[0].label;
+            locationSingleWrap.style.display = '';
+            return;
+        }
+
+        if (locations.length === 0) {
+            return;
+        }
+
+        locations.forEach(function (location) {
+
+            const pill = document.createElement('div');
+            pill.className = 'form-check interest-check';
+            pill.innerHTML =
+                '<input class="form-check-input" type="radio" name="campaign-detail-location-radio" value="' + location.id + '" id="campaign-detail-location-' + location.id + '">'
+                + '<label class="form-check-label shadow-xl rounded-xl" for="campaign-detail-location-' + location.id + '">' + escapeHtml(location.label) + '</label>'
+                + '<ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>'
+                + '<ion-icon name="storefront" class="interest-check-default"></ion-icon>';
+
+            const input = pill.querySelector('input');
+            input.addEventListener('change', function () {
+                selectedLocationId = location.id;
+            });
+
+            locationOptionsEl.appendChild(pill);
+        });
+
+        locationPickerWrap.style.display = '';
+    }
+
     function selectOffer(offerId) {
 
         selectedOfferId = offerId;
@@ -218,6 +289,7 @@ document.addEventListener('DOMContentLoaded', function () {
             briefWrap.style.display = 'none';
         }
 
+        renderLocationSection(offer);
         refreshEligibilityDisplay();
     }
 
@@ -226,6 +298,7 @@ document.addEventListener('DOMContentLoaded', function () {
         offersEl.innerHTML = '';
         currentOffers = offers || [];
         selectedOfferId = null;
+        renderLocationSection(null);
 
         if (currentOffers.length === 0) {
             noOffersEl.style.display = '';
@@ -291,7 +364,17 @@ document.addEventListener('DOMContentLoaded', function () {
         messageBlock.style.display = 'none';
         messageField.value = '';
         messageCounter.textContent = '0 / ' + MESSAGE_MAX;
-        interestedBtn.style.display = '';
+        // Hidden here, not shown again until refreshEligibilityDisplay()
+        // explicitly decides to reveal it (once an offer is actually
+        // loaded and selected) — the sheet opens immediately, synchronously,
+        // well before the /campaigns/{id}/details fetch below resolves,
+        // so leaving this visible in the meantime let a click during that
+        // loading window reach the "Please choose an offer first" branch
+        // even though there was nothing yet TO choose — reported live as
+        // that warning firing despite having picked an offer, because the
+        // click that actually mattered landed in this window on a
+        // previous, slower load.
+        interestedBtn.style.display = 'none';
         interestedBtn.textContent = "I'm Interested";
         submitting = false;
     }
@@ -388,6 +471,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        if (!selectedLocationId) {
+            AppToast.warning('Please choose a location.');
+            return;
+        }
+
         interestedBtn.style.display = 'none';
         messageBlock.style.display = '';
         messageField.focus();
@@ -406,7 +494,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         event.preventDefault();
 
-        if (submitting || !activeCampaignId || !selectedOfferId) {
+        if (submitting || !activeCampaignId || !selectedOfferId || !selectedLocationId) {
             return;
         }
 
@@ -423,6 +511,7 @@ document.addEventListener('DOMContentLoaded', function () {
             body: JSON.stringify({
                 campaign_id: activeCampaignId,
                 offer_id: selectedOfferId,
+                offer_location_id: selectedLocationId,
                 message: messageField.value,
             }),
         })

@@ -967,8 +967,32 @@ body.theme-dark .modal-content {
    which all set an explicit width themselves rather than relying on
    display:block alone (e.g. .cover-upload-input{width:100%}). Explicit
    width here rather than continuing to chase why display:block wasn't
-   enough for this specific element. */
-#crop-confirm-btn {
+   enough for this specific element. Same fix, same reasoning, for every
+   other standalone (not .d-flex.gap-2-wrapped) .btn-full action added
+   since — brand/onboarding/location.blade.php's own profile-picture
+   crop confirm, its Upload/Change Photo label, Add Location, Cancel,
+   and Complete Setup all reported visibly not full-width until this was
+   added for them too, and account/settings.blade.php reuses several of
+   these same ids (the profile-picture/locations widgets are shared
+   between the two pages) plus its own Save/Update Email/Confirm/Cancel
+   actions. Every crop sheet's confirm button in this app follows the
+   same "{prefix}crop-confirm-btn" id convention (crop-confirm-btn,
+   profile-crop-confirm-btn, add-offer-crop-confirm-btn, edit-crop-
+   confirm-btn, edit-offer-crop-confirm-btn, ...) — matched with an
+   attribute selector instead of one entry per id so a future crop
+   sheet following the same convention is covered automatically. */
+[id$="crop-confirm-btn"],
+#profile-image-upload-btn,
+#add-location-toggle,
+#add-location-cancel,
+#onboarding-complete-btn,
+#account-save-profile-btn,
+#account-request-email-btn,
+#account-verify-email-btn,
+#account-cancel-email-btn,
+#account-save-socials-btn,
+#account-delete-btn,
+#account-delete-confirm-btn {
     width: 100%;
 }
 
@@ -1771,6 +1795,21 @@ body.theme-dark .segmented-control a.active {
     opacity: 1;
 }
 
+/* An ineligible-but-allow_ineligible_to_apply offer carries BOTH .active
+   (once selected) and .discover-card-ineligible (its own dimming) at the
+   same time — filter: grayscale() on the row desaturates its own
+   border-color and the checkmark's currentColor right along with
+   everything else, since CSS filter composites the whole element as one
+   layer with no way to exclude a child from it. The accent-colored
+   selection indicator ends up looking grey/muted, reading as "still
+   unavailable" rather than "selected" — reported live. Once actually
+   selected, showing that clearly matters more than continuing to dim an
+   offer the influencer has already chosen to apply to anyway. */
+.campaign-detail-offer-row.discover-card-ineligible.active {
+    filter: none;
+    opacity: 1;
+}
+
 /* ===== Chat =====
    Vendor's own .speech-left/.speech-right (bootstrap.css) are, despite
    their names, the OPPOSITE of what they sound like: .speech-right
@@ -1932,37 +1971,6 @@ body.theme-dark .chat-composer-bar input {
 .chat-edited-tag {
     font-style: italic;
     font-size: 11px;
-}
-
-/* "{name} is typing…" — fixed just above .chat-composer-bar (itself
-   fixed, see that rule), not an in-flow element, so it never has to be
-   re-positioned/re-appended as new messages arrive (see chat/show.blade
-   .php's own reasoning) and is always visible regardless of scroll
-   position, matching where a real chat app puts this. */
-.chat-typing-indicator {
-    display: none;
-    position: fixed;
-    left: 18px;
-    bottom: calc(75px + (env(safe-area-inset-bottom, 0px)) * 2.1 + 10px + 54px + 6px);
-    z-index: 89;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 12px;
-    border-radius: 20px;
-    font-size: 11px;
-    opacity: 0.7;
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    background-color: var(--glass-bg);
-}
-
-.chat-typing-indicator.chat-typing-active {
-    display: flex;
-}
-
-.chat-typing-indicator ion-icon {
-    width: 14px;
-    height: 14px;
 }
 
 /* In-flow spacer reserving room below the message thread for BOTH fixed

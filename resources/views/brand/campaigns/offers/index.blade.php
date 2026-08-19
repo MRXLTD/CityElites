@@ -88,8 +88,8 @@
 
 @endif
 
-@include('components.add-offer-wizard', ['campaign' => $campaign])
-@include('components.offer-edit-sheet', ['campaign' => $campaign])
+@include('components.add-offer-wizard', ['campaign' => $campaign, 'locations' => $locations])
+@include('components.offer-edit-sheet', ['campaign' => $campaign, 'locations' => $locations])
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

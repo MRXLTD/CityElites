@@ -5,11 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Offer extends Model
 {
     protected $fillable = [
         'campaign_id',
+        'location_mode',
         'collaboration_type',
         'brand_brief',
         'payment_type',
@@ -48,9 +50,37 @@ class Offer extends Model
         return $this->hasMany(OfferPlatform::class);
     }
 
+    public function locations(): HasMany
+    {
+        return $this->hasMany(OfferLocation::class);
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
+    }
+
+    /**
+     * The actual set of BrandLocation rows this offer can be visited at —
+     * 'all' mode resolves DYNAMICALLY against the brand's current
+     * location list (so an offer created before a new location was added
+     * automatically covers it too, no backfill needed), 'specific' mode
+     * returns exactly the pivoted set. Callers in a loop (discovery,
+     * apply-flow) should eager-load `campaign.brandProfile.locations` and
+     * `locations.brandLocation` first to avoid N+1s — this method itself
+     * doesn't force an eager load, matching CampaignEligibilityService's
+     * own "caller's responsibility" convention.
+     */
+    public function eligibleLocations(): Collection
+    {
+        if ($this->location_mode === 'all') {
+            return $this->campaign->brandProfile->locations;
+        }
+
+        return $this->locations
+            ->map(fn (OfferLocation $offerLocation) => $offerLocation->brandLocation)
+            ->filter()
+            ->values();
     }
 
     /**

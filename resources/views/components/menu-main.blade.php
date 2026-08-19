@@ -1,4 +1,6 @@
-<div class="card rounded-0 bg-6" data-card-height="150">
+<div class="card rounded-0 {{ $sidebarImageUrl ?? null ? '' : 'bg-6' }}"
+     data-card-height="150"
+     @if($sidebarImageUrl ?? null) style="background-image:url('{{ $sidebarImageUrl }}'); background-size:cover; background-position:center;" @endif>
     <div class="card-top">
         <a href="#" class="close-menu float-end me-2 text-center mt-3 icon-40 notch-clear">
             <ion-icon name="close" class="color-white"></ion-icon>
@@ -48,6 +50,12 @@
 <h6 class="menu-divider mt-4">Settings</h6>
 
 <div class="list-group list-custom-small list-menu">
+    <a href="{{ auth()->check() ? route('account.edit') : '#' }}">
+        <ion-icon name="settings" class="gradient-blue color-white"></ion-icon>
+        <span>Account Settings</span>
+        <ion-icon name="chevron-forward"></ion-icon>
+    </a>
+
     <a href="#" data-menu="menu-colors">
         <ion-icon name="brush" class="gradient-highlight color-white"></ion-icon>
         <span>Theme</span>

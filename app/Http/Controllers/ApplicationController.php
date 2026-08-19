@@ -51,10 +51,18 @@ class ApplicationController extends Controller
         $today = now()->toDateString();
 
         $offers = $campaign->offers()
-            ->with('platforms')
+            ->with(['platforms', 'locations.brandLocation'])
             ->whereDate('visit_window_end', '>=', $today)
             ->orderBy('visit_window_start')
             ->get();
+
+        // campaign->setRelation so Offer::eligibleLocations() (called
+        // below in 'all' mode) resolves against the SAME already-loaded
+        // brandProfile.locations instead of firing its own query per
+        // offer — $offer->campaign is otherwise a fresh lazy-load each
+        // time since these Offers came from a `campaign->offers()`
+        // query, not campaign->offers eager-loaded onto $campaign itself.
+        $offers->each(fn (Offer $offer) => $offer->setRelation('campaign', $campaign));
 
         $existingApplication = Application::where('influencer_profile_id', $profile->id)
             ->where('campaign_id', $campaign->id)
@@ -90,6 +98,10 @@ class ApplicationController extends Controller
                 'platforms' => $offer->platforms->pluck('platform')->values(),
                 'allow_ineligible_to_apply' => $offer->allow_ineligible_to_apply,
                 'is_eligible' => $this->eligibilityService->isEligible($campaign, $offer, $eligibilityInputs),
+                'locations' => $offer->eligibleLocations()->map(fn ($loc) => [
+                    'id' => $loc->id,
+                    'label' => $loc->displayLabel(),
+                ])->values(),
             ])->values(),
         ]);
     }
@@ -147,8 +159,26 @@ class ApplicationController extends Controller
             default => $applications->sortByDesc('created_at'),
         };
 
+        $applications = $applications->values();
+
+        // The Status/Sort controls on this page fetch this same route via
+        // XHR to refresh just the results list, not a full Turbo
+        // navigation — see influencer/offers.blade.php's own script for
+        // why (a full navigation faded the whole page including the
+        // filter controls themselves for what's really just a content
+        // update). Returning the results-only partial for that request
+        // keeps the full-page view and the AJAX refresh backed by the
+        // exact same markup/query logic, with no separate JSON shape to
+        // keep in sync.
+        if ($request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return view('influencer.offers-list', [
+                'applications' => $applications,
+                'status' => $status,
+            ]);
+        }
+
         return view('influencer.offers', [
-            'applications' => $applications->values(),
+            'applications' => $applications,
             'status' => $status,
             'sort' => $sort,
         ]);
@@ -173,10 +203,11 @@ class ApplicationController extends Controller
         $validated = $request->validate([
             'campaign_id' => ['required', 'integer', 'exists:campaigns,id'],
             'offer_id' => ['required', 'integer', 'exists:offers,id'],
+            'offer_location_id' => ['nullable', 'integer', 'exists:brand_locations,id'],
             'message' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $campaign = Campaign::with('niches')->findOrFail($validated['campaign_id']);
+        $campaign = Campaign::with(['niches', 'brandProfile.locations'])->findOrFail($validated['campaign_id']);
 
         abort_unless($campaign->status === 'active', 422);
 
@@ -201,10 +232,35 @@ class ApplicationController extends Controller
             ], 403);
         }
 
+        // Resolved server-side, never trusting the client's choice
+        // outright: a single-location offer always resolves to that one
+        // location regardless of what (if anything) was submitted; a
+        // multi-location offer requires the submitted id to actually be
+        // one of ITS eligible locations.
+        $offer->setRelation('campaign', $campaign);
+        $eligibleLocations = $offer->eligibleLocations();
+
+        if ($eligibleLocations->count() === 1) {
+            $offerLocationId = $eligibleLocations->first()->id;
+        } elseif ($eligibleLocations->count() > 1) {
+            if (!($validated['offer_location_id'] ?? null) || !$eligibleLocations->contains('id', $validated['offer_location_id'])) {
+                return response()->json([
+                    'message' => 'Please choose which location you\'d like to visit.',
+                ], 422);
+            }
+
+            $offerLocationId = $validated['offer_location_id'];
+        } else {
+            return response()->json([
+                'message' => 'This offer is not currently available at any location.',
+            ], 422);
+        }
+
         Application::create([
             'influencer_profile_id' => $profile->id,
             'campaign_id' => $campaign->id,
             'offer_id' => $offer->id,
+            'offer_location_id' => $offerLocationId,
             'message' => $validated['message'] ?? null,
             'status' => 'pending',
         ]);
@@ -237,7 +293,7 @@ class ApplicationController extends Controller
         abort_unless($profile, 404);
         abort_unless($application->influencer_profile_id === $profile->id, 403);
 
-        $application->load(['campaign.brandProfile.user', 'offer']);
+        $application->load(['campaign.brandProfile.user', 'offer', 'offerLocation']);
 
         $this->decorateApplication($application);
 
@@ -254,6 +310,8 @@ class ApplicationController extends Controller
             'feature_image_url' => $application->campaign->featureImageUrl(),
             'business_name' => $application->campaign->brandProfile?->business_name,
             'brand_username' => $application->campaign->brandProfile?->user?->username,
+            'location_label' => $application->offerLocation?->displayLabel(),
+            'location_address' => $application->offerLocation?->formatted_address,
             'date_label' => $application->date_label,
             'collaboration_type' => $offer?->collaboration_type,
             'payment_type' => $offer?->payment_type,

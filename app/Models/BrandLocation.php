@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BrandLocation extends Model
 {
@@ -33,5 +34,42 @@ class BrandLocation extends Model
     public function brandProfile(): BelongsTo
     {
         return $this->belongsTo(BrandProfile::class);
+    }
+
+    public function offerLocations(): HasMany
+    {
+        return $this->hasMany(OfferLocation::class);
+    }
+
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class, 'offer_location_id');
+    }
+
+    /**
+     * Label for the offer-creation/apply-flow pill selectors and every
+     * "which location was this for" display. The FULL formatted_address,
+     * not just city — city alone was tried first, but a brand with two
+     * locations in the same city (e.g. two Riga branches) would show two
+     * indistinguishable "Riga" pills with no way to tell which is which.
+     * No dedicated "label" column (deliberately, to avoid an extra field
+     * the brand has to fill in on top of the address search they already
+     * do) — the full address is always unique enough on its own.
+     */
+    public function displayLabel(): string
+    {
+        return $this->formatted_address;
+    }
+
+    /**
+     * BrandOnboardingController::destroyLocation() and OfferController's
+     * own location validation both need to know this before allowing a
+     * location to be removed/excluded — deleting one still referenced by
+     * a 'specific'-mode offer or a live application would silently orphan
+     * that offer's availability or that application's stated visit site.
+     */
+    public function isInUse(): bool
+    {
+        return $this->offerLocations()->exists() || $this->applications()->exists();
     }
 }

@@ -46,6 +46,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Email CHANGE OTPs — a separate table/purpose from
+     * emailVerificationOtps() above (see EmailChangeOtp's own docblock).
+     */
+    public function emailChangeOtps(): HasMany
+    {
+        return $this->hasMany(EmailChangeOtp::class);
+    }
+
+    /**
      * Influencer profile belonging to this user.
      */
     public function influencerProfile(): HasOne
@@ -107,7 +116,7 @@ class User extends Authenticatable
         'chats', 'menu', 'profile', 'brand', 'influencer', 'influencers',
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
-        'reset-password',
+        'reset-password', 'account', 'onboarding',
     ];
 
     /**
