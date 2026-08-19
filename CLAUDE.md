@@ -3313,6 +3313,655 @@ rule, both fixed:
   changes were needed — this was purely a backend validation-rule bug,
   the frontend was already sending the right payload shape.
 
+**Turbo Drive reintroduced, same chat, explicit user request** ("Let's
+go with TurboDrive now") after discussing it directly first. The
+Eighth-round entry above ends with "if ever tempted to reintroduce Turbo
+Drive... read this first" — this round is that reintroduction, done
+deliberately with that full history in hand, not a relapse. The
+reasoning that made it worth retrying: the ACTUAL two root causes of the
+bug family that triggered the original revert (`.menu-hider`'s DOM
+position, documented in the Eighth round; `.page-content`'s transform
+poisoning, documented in the Tenth round) were both found and fixed in
+chats that happened *after* the revert, and neither turns out to be
+Turbo-specific — both are plain CSS/JS fixes with zero coupling to the
+navigation mechanism, confirmed still active and unconditional
+(`app-theme.css`'s `.page-content, .header, #footer-bar { transform:
+none !important; }`, and `app-theme.js`'s idempotent `.menu-hider`
+relocation). That significantly changes the risk calculus from the
+original attempt, where those bugs were still unexplained live problems
+at the exact same time Turbo was being debugged, making it genuinely
+hard to tell which system was at fault for what.
+- **Everything restored is a byte-for-byte match of the original working
+  implementation**, recovered directly from git history (`git show
+  2c79fd5:<path>`) rather than rewritten from scratch — deliberately, to
+  avoid subtly reintroducing a bug that was already solved once.
+  `public/gfx/scripts/app-turbo-once-patch.js` (82 lines) and
+  `public/gfx/scripts/app-turbo.js` (263 lines) are restored verbatim,
+  no changes needed to either — both were already written generically
+  against `.page-content`/`#footer-bar`/`.menu-hider`, all of which
+  still exist with the same roles today. `public/gfx/scripts/turbo/
+  turbo.umd.js` is the same version as before (8.0.12), re-fetched from
+  unpkg rather than restored from git (self-hosted, not CDN — this is a
+  PWA — matching the same convention Leaflet/Splide were added under).
+- **`layouts/app.blade.php`**: `bootstrap.min.js`/`custom.js`/
+  `app-theme.js`/`app-feedback.js` moved from the bottom of `<body>`
+  (plain `<script src>`) up into `<head>` as `<script defer>`, in front
+  of/behind the two new Turbo scripts in the same order as the original:
+  `app-turbo-once-patch.js` → `turbo.umd.js` → the four globals →
+  `app-turbo.js` last. `defer` (not the original's bare load) is what
+  lets Turbo's own `<head>`-deduplication execute each of these exactly
+  once per session instead of once per full-body-replace navigation.
+  Added `<meta name="turbo-cache-control" content="no-cache">` to
+  disable Turbo's page cache — every page here is server-rendered and
+  auth-gated, so a cached snapshot from before a login/logout/role
+  change would be actively wrong, not just stale-looking.
+- **CSS** (`app-theme.css`): re-added the two blocks the original revert
+  removed — the `.page-content`/`.turbo-fade-out`/`.turbo-fade-in`
+  opacity-transition rules (the screen-fade `app-turbo.js` drives via
+  its `turbo:before-render` override), and the footer-tab active-circle
+  `transition: transform` rule (the FLIP-slide `app-turbo.js` also
+  drives). Both placed next to their closest thematically-related
+  existing rule rather than appended at the end, so a future reader
+  scanning `.page-content`-related CSS or footer-bar CSS finds them
+  together with the rules they interact with.
+- **10 `window.location.href`/`window.location.reload()` call sites →
+  `Turbo.visit(...)`**, across 9 files (re-inventoried fresh via grep
+  rather than trusting the old revert diff's file list, since the app
+  has grown since then — this caught that `brand/campaigns/edit.blade.php`,
+  a site in the original list, no longer exists at all: Edit Campaign
+  became an action-sheet in the Ninth round, and its own reload call in
+  `campaign-edit-wizard.blade.php` is what replaced it). Plain
+  `href = url` redirects became `Turbo.visit(url)`; the three
+  reload-self-after-mutation sites (`campaign-edit-wizard.blade.php`,
+  and `brand/campaigns/index.blade.php` ×2, for activate/deactivate and
+  delete) became `Turbo.visit(window.location.href, { action: 'replace' })`.
+- **New surface area since the last Turbo attempt, not present in
+  `2c79fd5`** — the Leaflet map and Splide sliders (both added in later
+  rounds) are page-specific inline scripts that re-execute fresh on
+  every Turbo visit to their own page, same mechanism every other
+  page-specific script already relies on (the once-patch generically
+  prevents duplicate `document`-level listeners regardless of which
+  page/script triggers it) — expected to be fine on the same reasoning
+  that already applied to every wizard/sheet that existed last time, but
+  genuinely untested under Turbo specifically, since neither existed
+  during the original attempt.
+- Verified: `php -l` and Blade `compileString()`-then-lint on all 10
+  touched Blade files; `node --check` (via Plesk's
+  `/opt/plesk/node/24/bin/node`) on the vendored `turbo.umd.js` and both
+  restored bridge scripts (confirms the fetch wasn't corrupted/truncated
+  and the git-recovered files are intact); CSS brace-balance count on
+  `app-theme.css`; a grep sweep confirming zero remaining
+  `window.location.href`/`.reload()` sites and exactly 10 `Turbo.visit`
+  call sites; a full HTTP-kernel-level Tinker render of `home.brand`
+  confirming the exact `<head>` script order (`turbo-cache-control` meta
+  → once-patch → turbo.umd.js → the four globals, all carrying `defer`
+  → app-turbo.js), and confirming zero leftover global `<script>` tags
+  anywhere in `<body>`; a second render of `brand/campaigns/index`
+  (which includes both the campaign wizard's and campaign-edit wizard's
+  now-converted call sites) confirming no leaked Blade syntax and both
+  `Turbo.visit` variants present in the rendered output; `node --check`
+  on every inline `<script>` block extracted from both rendered pages.
+- **Explicitly NOT yet live-browser-tested, and this genuinely can't be
+  skipped this time either** — per this project's own documented
+  history, the original backdrop-interception bug specifically evaded
+  two rounds of well-reasoned static/CSS-only fixes and was only ever
+  root-caused via live devtools. Hand back for a real pass before
+  treating this as done: open/close/reopen every sheet-heavy page
+  (campaign wizard, add-offer wizard, campaign edit wizard, campaign
+  detail sheet, Manage Campaign sheet) across a few real Turbo
+  navigations each, the Leaflet map and Splide sliders specifically
+  (new since last time), the fade transition and footer-tab slide feel,
+  and the toast/OTP flash-message flows. Rollback is simple and
+  self-contained if anything comes back broken — two new files, one
+  layout diff, two small CSS blocks, 10 call-site swaps, no schema/data
+  changes — a plain revert of the resulting commit cleanly restores the
+  current working (non-Turbo) state, the same as `323d974` did the first
+  time.
+
+**Turbo reintroduction live-confirmed working ("It works beautifully"),
+same chat — one follow-up polish request landed right after: the
+footer-bar active-tab "bubble" (`.active-nav strong`) should launch its
+slide animation the instant a tab is TAPPED, not after the destination
+page has already loaded.** The restored implementation (byte-for-byte
+from the original, per the round above) drove this from
+`turbo:before-render` — i.e. only after the fade-out delay and the
+actual body swap had already happened — which is correct Turbo mechanics
+but reads as laggy/decoupled from the actual tap, since the earliest the
+animation could ever start was after the navigation had already
+progressed partway.
+- **Rebuilt to trigger on click instead of on render.** `app-turbo.js`'s
+  `slideActiveNavCircleToTab(tab)` now runs from a `click` listener on
+  `#footer-bar a[href]:not([data-menu])` (excluding the `href="#"`
+  placeholder tabs — About/Pricing/Chats/Applications — and `data-menu`
+  triggers — Menu, the guest Log In/Sign Up sheets — none of which
+  actually navigate anywhere), firing the SAME synchronous instant the
+  tap happens, running in parallel with Turbo's own fade-out/fetch/swap
+  sequence rather than waiting for it to finish. By the time the new
+  page's own circle appears (already correctly positioned, server-
+  rendered via `request()->routeIs(...)`), the slide has typically
+  already visually landed.
+- **This let the old FLIP teleport-then-reset mechanism be deleted
+  entirely, not just relocated** — `findActiveNavCircle()`/
+  `captureActiveNavRect()`/the old `flipActiveNavCircle()` (which had to
+  fake a "coming from" starting position after the fact, since the OLD
+  circle no longer existed by the time the NEW one could be measured)
+  are gone. The new version is simpler because it's a REAL forward
+  transition: the click handler finds the circle that's still live on
+  the CURRENT page (`#footer-bar a.active-nav strong`), computes the
+  delta to the clicked tab's own center, and sets one transform — the
+  permanent CSS `transition: transform` (`app-theme.css`) does the rest.
+  No DOM reparenting or `.active-nav` class swapping happens client-side
+  either — the whole element is destroyed by Turbo's swap moments later
+  regardless, so there's nothing to keep "correct" beyond the transition
+  itself.
+- **Silently degrades to no animation for any navigation that isn't a
+  direct footer-bar tap** — wizard-completion `Turbo.visit()` redirects,
+  browser back/forward, etc. — matching how native tab-bar indicators
+  typically behave (animate on direct tap, snap instantly on
+  programmatic navigation). Not treated as a gap worth covering; this
+  was the specific interaction the request was about.
+- Verified: `node --check` on the touched file; a dedicated 5-assertion
+  Node DOM-stub simulation (`FakeEl`/`FakeClassList`, this project's
+  established pattern for exercising a `<script>` file's real logic
+  without a browser) built specifically for this, since the real render-
+  based verification approach used everywhere else in this file doesn't
+  work here — `request()->routeIs(...)` (what actually marks a tab
+  `active-nav` server-side) needs a real router-dispatched request, not
+  the direct-controller-call/bare-`Request::create()` approach this
+  project's Tinker tests normally use, so the stub's DOM was hand-built
+  to match the real markup shape (confirmed by directly reading
+  `layouts/app.blade.php`'s footer-bar block) rather than extracted from
+  a render. Confirmed: clicking a different tab sets the expected
+  `translate(-50%, -50%) translate(140px, 0px)` transform (delta math
+  independently verified against the test fixture's own coordinates);
+  clicking the already-active tab, a `href="#"` placeholder tab, and the
+  Menu tab are all correctly no-ops; a click on a nested child element
+  (the `<ion-icon>` inside a tab, the actual real click target in
+  practice) still resolves to the right tab via `closest()`.
+- CSS comment updated at the `.footer-bar-4 .active-nav strong`
+  transition rule to describe the new click-triggered mechanism instead
+  of the removed FLIP one.
+- **Live-confirmed working** ("So amazing! ... this little change feels
+  like it supercharged the app") — both the Turbo Drive reintroduction
+  itself and the click-triggered bubble slide are now confirmed done,
+  not just statically verified.
+
+**Offer editing converted from a full page to an action-sheet, same
+chat, immediate follow-up request** — brand/campaigns/offers/
+edit.blade.php was the one remaining full-page navigation left anywhere
+in campaign/offer management (campaign creation, campaign editing, and
+add-offer were all already sheets); tapping an offer card now opens the
+same kind of shared, fetch-populated sheet the others already use,
+instead of navigating away from the offers list.
+- **New `components/offer-edit-sheet.blade.php`** — single shared sheet
+  (like `campaign-edit-wizard.blade.php`), populated on demand via
+  `window.openOfferEditSheet(campaignId, offerId)`. Deliberately a
+  SINGLE PANEL, not a multi-step wizard like `add-offer-wizard.blade.php`
+  — preserves the original page's own design decision (editing one
+  existing offer doesn't need a guided multi-step flow), only the
+  container changed from a full page to a sheet. `$campaign` stays
+  known server-side (this only ever renders on that campaign's own
+  offers/index page), so the `capacity_mode`-conditional Slots field is
+  still rendered the same way `add-offer-wizard.blade.php` already does
+  it — no fetch/toggle needed for that part, only the offer-specific
+  fields vary per which card was tapped.
+- **Timing fields (range/specific date) were cloned locally, NOT pulled
+  in via the existing shared `components/offer-timing-fields.blade.php`
+  include** — that component assumes exactly one instance per page
+  (global element ids, global `window.readOfferTimingPayload()`/
+  `window.validateOfferTimingFields()` function names), and this sheet
+  now coexists on the SAME page as `add-offer-wizard.blade.php`, which
+  already includes that shared component once. A second include would
+  have collided on both the ids and the global function names. Cloned
+  and simplified instead (this component only ever needs one date, not
+  up to 5) — the same "clone rather than generalize a shared component
+  for a second same-page instance" call already made for this app's
+  cover-image crop sheets, for the identical reason.
+- **`OfferController::edit()` changed from returning a View to
+  returning JSON** (same route, same name — only the response shape
+  changed), same conversion `CampaignController::edit()` went through in
+  the Ninth round. Returns the full offer field set plus a derived
+  `timing_mode`/`visit_window_start`/`visit_window_end`/`date` (mirrors
+  the old page's own prefill-computation logic, just returned as JSON
+  instead of passed to a Blade view).
+- `brand/campaigns/offers/index.blade.php`'s per-card link changed from
+  `<a href="{{ route('...offers.edit...') }}">` to a `data-offer-id`
+  trigger wired to `window.openOfferEditSheet`, matching the
+  `campaign-edit-trigger` pattern already used for Manage Campaign.
+  `brand/campaigns/offers/edit.blade.php` deleted outright — grepped
+  clean, nothing else referenced it by route name or literal URL (the
+  route itself, `brand.campaigns.offers.edit`, is unchanged and still
+  live, just returns JSON now).
+- **A real gap in this session's own test methodology was found and
+  fixed while verifying this** — not a bug in the app itself, but worth
+  recording since it could produce a false failure signal in a future
+  session's own Tinker testing: calling `app()->instance('request',
+  $request)` on a `Request` object that already has a custom
+  `setUserResolver()` closure SILENTLY OVERWRITES that resolver.
+  Laravel's own auth service provider registers an `app()->rebinding
+  ('request', ...)` callback specifically so that any request bound
+  into the container gets the real auth-guard-backed user resolver
+  wired onto it — `app()->instance()` triggers that rebind, and the
+  guard-backed resolver returns null in a bare Tinker session with no
+  real authenticated request, clobbering whatever `setUserResolver()`
+  closure was set moments earlier. Symptom looked exactly like the
+  DIFFERENT `auth()->user()` vs. `$request->user()` divergence CLAUDE.md
+  already documents (Twenty-second round) but had a different
+  mechanism and needed `auth()->login($user)` called BEFORE
+  `app()->instance('request', ...)`, not after, to actually fix — this
+  session's own test scripts had it in the wrong order in one place,
+  producing a spurious 403 that briefly looked like a real controller
+  bug before being traced to the test harness itself.
+- Verified: `php -l` + Blade `compileString()`-then-lint on both touched
+  Blade files and the controller; `node --check` on all 5 inline
+  `<script>` blocks extracted from a real rendered offers/index page; a
+  disposable-data Tinker test covering both timing modes (`edit()`
+  correctly returns `timing_mode: 'range'` with real
+  `visit_window_start`/`end` for a date-range offer, and `timing_mode:
+  'specific'` with a real `date` for a single-day offer) and a full
+  `update()` round-trip (fetched data fed back through `update()`,
+  confirmed `collaboration_type`/`min_followers`/`payment_type`/
+  `guests_allowed` all actually changed in the database afterward); a
+  full HTTP-kernel-level render of the offers/index page confirming the
+  sheet markup, both cards' `data-offer-id` triggers, and the wiring
+  script are all present with no leaked Blade syntax; and a cross-check
+  confirming all 72 `getElementById(...)` references across the page's
+  extracted scripts resolve to real ids in the rendered markup.
+- **Not yet live-browser-tested** — the crop-sheet drag/zoom on this
+  THIRD independent instance of that interaction (campaign wizard,
+  add-offer wizard, and now offer edit each have their own cloned copy),
+  and specifically the interaction between two now-coexisting sheets on
+  one page (add-offer-wizard and offer-edit-sheet, each with their own
+  crop sub-sheet) both need real-device eyes before this is "done" the
+  way the rest of Turbo has already been confirmed.
+
+**Small follow-up, same chat: brand's "Applications" bottom-nav tab
+icon changed from `gift` to `hand-left-outline`.** That tab is still an
+unwired placeholder (`href="#"` — see "Not started yet" below, Offer
+management doesn't exist yet), so this is purely a visual change: a
+hand icon reads more clearly as "reviewing who applied" than a gift
+icon, which already means something else in this app (comped/reward
+payment type, used elsewhere). One new Ionicons SVG fetched
+(`hand-left-outline.svg`, filled-vs-outline exception per explicit
+request, same as this app's existing checkbox-pair exception). Verified
+via `php -l` and a real Tinker render of a brand's home page confirming
+the new icon name renders and the "Applications" label/route wiring
+(still a placeholder) is otherwise unchanged.
+
+**Bug fix, same chat: Inactive/Ended campaign Splide sliders rendered
+stretched full-width with no "next card peek" after navigating away
+from Campaigns and back via Turbo — correct after a real page reload.**
+Best-effort/well-reasoned rather than confirmed root-caused via live
+devtools (this session had none), but the mechanism fits the reported
+symptom precisely: confirmed by reading `splide.min.js` directly that
+Splide's Layout module measures its container's width once, at
+`mount()`, and its ONLY built-in mechanism for re-measuring later is a
+listener it binds to `window`'s own `"resize load"` events — it has no
+independent re-check on its own. If that initial measurement happens to
+land wrong on a Turbo-driven navigation (custom.js's Splide auto-init
+runs inside the DOMContentLoaded redispatch, same as everything else —
+see `app-turbo.js`) but not on a real page load, Splide has no way to
+ever correct itself afterward without an actual `resize`-shaped event —
+exactly matching "wrong after Turbo nav, correct after reload, never
+fixes itself." This is the same class of bug Leaflet already has its
+own dedicated fix for (`window.addEventListener('resize', ...)` in
+`influencer/discover.blade.php`, re-invalidating the map's size) — same
+underlying "library measured a container once, needs a nudge to
+re-measure" shape, different library.
+- **Fix**: `app-turbo.js`'s `turbo:load` handler now dispatches a
+  synthetic `window` `resize` event (one `requestAnimationFrame` after
+  the existing DOMContentLoaded redispatch, matching this file's own
+  established double-rAF-for-paint-settling pattern used for the fade-in
+  class removal) after every Turbo navigation. Splide's own Layout
+  module listens for exactly this event (confirmed above) and will
+  re-measure against the container's actual current layout — no
+  reference to the Splide instance itself is needed, which matters
+  since `custom.js` (vendor, off-limits) is what calls `new Splide(...)`,
+  so there's no handle to call `.refresh()` on directly from this file.
+- **Side effects checked and confirmed harmless/beneficial, not just
+  assumed**: grepped this app's own scripts (`app-theme.js`,
+  `app-feedback.js`, every Blade view) and `custom.js` for every other
+  `resize` listener that would also fire from this synthetic dispatch.
+  Found two, both fine: Leaflet's own listener (re-invalidates the map's
+  size — this fix incidentally also covers the exact same "was the map
+  stale-sized after a Turbo nav" risk for free, previously flagged as
+  untested in the Turbo-reintroduction round above) and vendor's own
+  `data-card-height` recalculation loop in `custom.js` (idempotent —
+  recomputes already-correct heights, no visible effect). No listener
+  anywhere in this app's code does anything disruptive (closing sheets,
+  scrolling, etc.) in response to a resize event.
+- Verified: `node --check` on the touched file, and the grep sweep
+  above. **Not yet live-re-tested** — this is exactly the class of bug
+  this project's own history (the `.menu-hider`/`.page-content`
+  transform sagas) shows can evade a well-reasoned static fix and only
+  get conclusively root-caused via live devtools; this fix addresses the
+  most likely mechanism given what's readable in the vendored library's
+  own source, but isn't a substitute for confirming live. If the symptom
+  persists after this, the next step should be live devtools — inspect
+  the stretched card's actual computed width and the inline styles
+  Splide set on `.splide__track`/`.splide__list`/`.splide__slide` at the
+  exact moment the bug is visible — rather than another blind guess.
+
+**Immediate correction, same chat: the resize-dispatch fix above did
+NOT resolve the stretched-Splide-card bug — confirmed live by the user
+("Still the same"), and this time actually root-caused (partially) via
+real live devtools, connected through the Claude in Chrome browser
+extension.** This session had never had real browser access before this
+point in the project's history — every prior "needs live devtools"
+caveat in this file was written by a session that had none. Live
+inspection revealed two things:
+- The user's own DevTools check disproved a theory this round almost
+  ran with: no `.splide__list` ancestor shows up in the Styles panel
+  even on a CORRECTLY-rendering card, so its absence was never a
+  meaningful signal — a reminder that a single suggestive-looking clue
+  isn't confirmation, and it's worth checking against the WORKING case
+  too before treating it as diagnostic.
+- **Real, live console errors** — `Uncaught TypeError: ... document.
+  getElementById(...) is null` / `editLink is null` — thrown from
+  brand/campaigns' own inline script, synchronously inside `app-turbo.
+  js`'s `document.dispatchEvent(new Event('DOMContentLoaded'...))`
+  call. This exposed a genuine, previously-undiscovered flaw in
+  `app-turbo-once-patch.js`'s own logic (present since the ORIGINAL
+  `2c79fd5` implementation, not something this round's restoration
+  introduced): its "before vs. after the first real DOMContentLoaded
+  fires" heuristic, meant to distinguish the four persistent global
+  scripts from page-specific ones needing `{once:true}`, has a real
+  hole — DOMContentLoaded cannot fire until the ENTIRE document has
+  been parsed, meaning whichever page a user happens to land on FIRST
+  in a session has ITS OWN body scripts ALSO registering before that
+  first firing, exactly like the four true globals — so that page's
+  listeners escape being once-patched too, persist for the rest of the
+  session, and throw once their originating page's elements no longer
+  exist on whatever page is ACTUALLY current.
+  - **Fixed by replacing the timing heuristic with a call-stack check**:
+    `app-turbo-once-patch.js` now inspects `new Error().stack` (gated
+    behind the existing `type === 'DOMContentLoaded' && this ===
+    document` check, so this cost is only ever paid for that narrow
+    case) and exempts a registration only if the call stack contains
+    one of the four global scripts' own filenames
+    (`bootstrap.min.js`/`custom.js`/`app-theme.js`/`app-feedback.js`)
+    — anything else (any page's own inline `<script>`, which has no
+    separate src file and shows the PAGE's own URL in its stack frames
+    instead) gets `{once:true}` forced, regardless of WHEN it happens
+    to run. This is timing-independent by construction, which is what
+    actually matters here — confirmed via a 6-assertion Node
+    simulation (mocking `Error.stack` per call site) specifically
+    including the exact bug scenario (a "first-ever page load" call
+    from `/brand/campaigns` now correctly gets `{once:true}`, where the
+    old logic would have missed it) and a regression check (non-
+    DOMContentLoaded event types on `document`, e.g. `click`, are
+    correctly left untouched).
+  - This is a real, independently-worth-fixing bug (uncaught exceptions
+    in production, regardless of the Splide question), but turned out
+    NOT to be the direct cause of the Splide sizing bug either — Splide
+    mounting correctly (confirmed by `is-initialized`/visibility working)
+    isn't blocked by OTHER scripts throwing elsewhere in the same
+    dispatch, since per the DOM spec `dispatchEvent()` continues calling
+    remaining listeners even after one throws.
+- **The actual Splide fix, per explicit user direction ("let's just
+  force card widths") rather than continuing to chase the exact
+  mechanism**: bypass Splide's own JS-computed pixel widths on
+  `.splide__list`/`.splide__slide` entirely, for these two sliders
+  specifically. Vendor's default CSS gives `.splide__list` a
+  deliberately self-referential `width: max-content` (sized to the SUM
+  of its own children) and `.splide__slide` no width at all — both
+  meant to be resolved by Splide's own JS setting real pixel values at
+  mount time, which is exactly the step that's apparently unreliable
+  under Turbo. Fixed with plain, non-circular CSS instead: `.splide__list
+  { width: 100% !important }` (fills `.splide__track`, itself already
+  correctly sized by ordinary block layout — `.splide`'s content box
+  minus `.visible-slider`'s own `padding-right: 70px`, no JS involved)
+  and `.splide__slide { width: 100% !important; flex: 0 0 100% !important
+  }` (each slide fills the now-100%-wide list, matching `perPage: 1`).
+  `!important` is required because this has to beat an inline style
+  Splide's JS sets directly on the element — same reasoning as the
+  `.page-content transform: none !important` fix elsewhere in this file.
+  Scoped to `#inactive-campaigns-slider`/`#ended-campaigns-slider`
+  specifically, not applied to `.splide` generally, since this
+  deliberately overrides vendor's own sizing model on purpose.
+  **Known, accepted tradeoff**: this fixes the reported STATIC bug (the
+  resting card size), but Splide's own slide-to-slide swipe/autoplay
+  transform math is still based on whatever ITS OWN measurement was,
+  which may not exactly match these forced widths — if the actual
+  swipe/transition MOTION between slides looks off after this, that's
+  a separate, follow-up concern, not covered by this fix.
+- Verified: `node --check` on both touched JS files, CSS brace-balance
+  count, and a grep confirming the CSS selector's ancestor chain
+  (`#…-slider` → `.splide__track` → `.splide__list` → `.splide__slide`)
+  matches the real markup exactly. **The width fix itself is still
+  pending live re-confirmation** from the user — this round's live
+  debugging access was real progress (an actual first for this
+  project — every earlier "needs live devtools" round in this file had
+  none), but ran out of budget before getting a screenshot of the fix
+  actually working.
+
+**Small follow-up, same chat: page titles now fade out on scroll down
+and back in on scroll up, app-wide** — explicit request to extend the
+exact same scroll-linked-opacity technique already proven on
+Discovery's fixed map (`influencer/discover.blade.php`'s
+`updateMapFade()`) to every page's own `.page-title-fixed` bar
+("Campaigns", "Dashboard", "Offers", etc).
+- **Built once in `app-theme.js` (a global script), not duplicated per
+  page** — every page with a title bar wants identical behavior, and
+  `.page-title-fixed` is already a `position:fixed` element with no
+  `top` set (same "static position, lands at the true top of the
+  viewport" mechanic `.card-fixed`/the map already use), so the same
+  `progress = clamp(scrollY / barHeight, 0, 1)` math applies directly.
+  `updatePageTitleFade()` queries `.page-title-fixed` **fresh from the
+  DOM on every call** rather than caching an element reference or its
+  height — required, not just tidy, since Turbo Drive replaces `<body>`
+  (and therefore this element) wholesale on every navigation; a page
+  with no title bar at all (Discovery, which removed its own per an
+  earlier round's explicit request) is a harmless no-op.
+- **A real cross-cutting subtlety, worth remembering for any future
+  window-level listener added to `app-theme.js`**: this file's
+  top-level `DOMContentLoaded` callback re-runs on every Turbo
+  navigation (real load + every synthetic redispatch — see the Turbo-
+  reintroduction round above), but `window` itself persists across
+  those redispatches (only `<body>`'s contents are swapped) — so a
+  plain `window.addEventListener('scroll', ...)` placed directly in the
+  callback body would register a fresh, ever-accumulating duplicate on
+  every single navigation. Followed this file's own established
+  pattern for exactly this problem (see the existing
+  `__appThemeGlobalsInitialized`-guarded block, and its own long
+  comment explaining why): `updatePageTitleFade()` itself is called
+  unconditionally on every callback run (so a page landed on already-
+  scrolled — e.g. Turbo restoring scroll position on back-navigation —
+  paints the correct fade immediately), but the `window` scroll
+  listener that drives it on subsequent scrolling is registered exactly
+  once, inside the guard block. Safe to keep referencing the
+  first-run's closure for the rest of the session specifically because
+  `updatePageTitleFade()` captures zero page-specific state of its own
+  — it only ever reads `document`/`window` fresh at call time, unlike
+  e.g. `setMode`/`setAccent`, which the guard-registered click handler
+  deliberately calls via `window.__appTheme.setMode(...)` (a
+  freshly-reassigned-every-navigation object) rather than direct
+  closure capture, for the same underlying reason.
+- **Vendor's own `.page-title{transition:all 300ms ease}`
+  (`bootstrap.css`) would otherwise fight the JS-driven opacity every
+  scroll frame** — same "a CSS transition would visibly lag behind the
+  actual scroll position instead of tracking it 1:1" reasoning already
+  documented for the map's own fade. Overridden off entirely,
+  `transition: none !important`, scoped to `.page-title-fixed`
+  specifically (`app-theme.css`) — nothing in this app relies on that
+  vendor transition for anything else on this element. Also added
+  `will-change: opacity`, same compositing-layer hint already applied
+  to `.discover-map` for the identical reason (opacity rewritten every
+  scroll animation frame).
+- Verified: `node --check` on `app-theme.js`; CSS brace-balance count on
+  `app-theme.css`; a real HTTP-kernel-level Tinker render of
+  `brand/campaigns` (a real brand test account, `auth()->login()` called
+  before `app()->instance('request', ...)` — see the established gotcha
+  documented elsewhere in this file for why that order matters)
+  confirming the page renders 200 with `.page-title-fixed` present and
+  no leaked Blade syntax; and a small standalone Node simulation of the
+  fade math itself (not a full DOM stub, since the function has no
+  DOM-stub-worthy branching — just the arithmetic and its edge cases)
+  confirming: scrollY=0 is fully opaque, half the bar's height scrolled
+  is exactly 50% opacity, scrolling well past the bar's height clamps to
+  0 rather than going negative, scrolling back to the top fully restores
+  opacity (a pure function of current position, not a one-shot animation
+  — direction-agnostic by construction, same as the map), a differently-
+  sized title bar on a simulated "next page" computes correctly with no
+  stale height carried over, and a page with no title bar at all is a
+  safe no-op.
+- **Not yet live-browser-tested** — worth a real scroll pass across a
+  few different pages (a short list like Dashboard vs. a long scrollable
+  one like Campaigns, which also has a `.page-title-icon` "+" button
+  riding along inside the fading bar) to confirm the fade feels right
+  and that the button, though technically still clickable while faded
+  near-invisible per the same accepted tradeoff as the map's own Leaflet
+  controls, doesn't read as confusing in practice.
+
+**Small note, same chat: the Fourth follow-up round's "huge empty space
+at the bottom of pages" bug is confirmed standalone-PWA-only, not
+regular-Safari-tab too** — real new diagnostic finding from the user's
+own live testing, worth keeping even though the fix attempted for it
+this same chat (`overscroll-behavior-y: none` on `html, body`, theory:
+iOS's rubber-band bounce has no browser chrome to constrain it in
+standalone mode, briefly revealing native background past the end of
+the page) was tried and then explicitly reverted — the user reported it
+"looks weirder now" and asked to defer this for later rather than keep
+iterating blind. Also worth keeping: `.page-content`'s padding-bottom
+and `#footer-bar`'s real rendered top edge were directly worked out from
+their CSS formulas and confirmed to differ by a constant 15px for ANY
+`safe-area-inset-bottom` value — ruling out a coefficient bug in that
+existing fix as the explanation for standalone-only reproduction. Still
+genuinely unsolved; next attempt should start from live devtools (Safari
+remote Web Inspector) rather than another CSS guess.
+
+**Small follow-up, same chat: tapping ANYWHERE on a brand's campaign
+card now opens its offers page** (`brand/campaigns/index.blade.php`),
+not just the small `arrow-forward` icon in its top-right corner —
+explicit request, requiring a precise tap on that icon was a real UX
+cost.
+- **Deliberately NOT wrapped in a real `<a>`** (the more obvious-looking
+  fix) — each card already contains a real `<a class="campaign-edit-
+  trigger">` (the "⋯" Manage Campaign icon), and a nested `<a>` inside
+  an `<a>` is invalid HTML with inconsistent browser error-recovery
+  behavior (most browsers silently end the outer link the moment they
+  hit the inner opening tag). Used a JS-driven whole-element tap target
+  instead, matching this app's own already-established pattern for
+  exactly this situation — the same delegated-click approach
+  `.campaign-edit-trigger` and `.offer-edit-trigger` already use
+  elsewhere for "the whole thing is tappable but isn't a plain link."
+- `campaign-card.blade.php`'s outer card `<div>` gained a
+  `.campaign-card-tap-target` class + `data-offers-url="{{ route(...)
+  }}"` attribute; the arrow-forward icon changed from a real `<a
+  href="...">` to a plain non-interactive `<div>` — same visual badge,
+  now purely decorative (still signals "this card leads somewhere" at a
+  glance, just doesn't independently handle the tap anymore).
+  `brand/campaigns/index.blade.php` gained one more delegated
+  `document`-level click listener (same file already has one for
+  `.campaign-edit-trigger`): bails out immediately if the click
+  originated inside `.campaign-edit-trigger` (checked FIRST, so the two
+  listeners never both act on the same tap), otherwise finds the
+  nearest `.campaign-card-tap-target` ancestor and `Turbo.visit()`s its
+  `data-offers-url`.
+- **Naturally safe against the Inactive/Ended Splide sliders' own
+  swipe/drag gestures** without any extra code — Splide already
+  suppresses the synthetic `click` event it would otherwise fire at the
+  end of a drag that exceeds its own internal threshold (standard
+  slider-library behavior), so this only ever fires for a genuine tap,
+  not a swipe that happened to end over a card.
+- Verified: `php -l` + Blade `compileString()`-then-lint on both touched
+  files; a disposable-data Tinker render (a real campaign+offer, brand
+  test account) confirming `.campaign-card-tap-target` and the correct
+  `data-offers-url` are present in the real rendered HTML, the
+  arrow-forward icon is confirmed NOT inside an `<a>` anymore, and
+  `.campaign-edit-trigger` is still a real `<a>` (untouched); and a
+  DOM-stub Node simulation of the actual click-delegation logic
+  confirming: tapping the card's title/background navigates to the
+  offers URL, tapping the Manage Campaign trigger `<a>` (or the
+  `<ion-icon>` nested inside it) does NOT navigate, and a click entirely
+  outside any card is a no-op.
+- **Not yet live-browser-tested** — worth a real pass confirming the tap
+  feel doesn't conflict with the Inactive/Ended sliders' actual touch-
+  drag on a real touchscreen (the Splide click-suppression reasoning
+  above is standard library behavior, not something this session could
+  directly exercise without a browser), and that the now-decorative
+  arrow icon still reads clearly as "tappable" rather than looking like
+  a leftover dead button.
+
+**Bug fix, same chat: Turbo's fade transition never played on mobile
+Safari or mobile Firefox (both on the same iPhone) — instant flick to
+the new page instead, working correctly on every desktop browser.**
+Root-caused with real confidence this time (not another best-effort CSS
+guess) by reading `turbo.umd.js` itself rather than assuming.
+- **Diagnosis, in order**: ruled out `prefers-reduced-motion`/Low Power
+  Mode first (the obvious candidate, since the code has an explicit
+  branch for exactly this) — the user confirmed both are off. Since
+  Firefox on iOS is REQUIRED by Apple to run on WebKit under the hood
+  (not real Gecko), "both mobile browsers break identically" pointed at
+  one shared iOS/WebKit-specific cause rather than two coincidental
+  bugs. The deciding question: does the page go blank for a moment
+  during the "flick"? Yes — that's the signature of a REAL full-page
+  navigation, not Turbo's own custom render (which never blanks the
+  page, fade or not). That ruled out every CSS/RAF-timing theory (a
+  broken animation still wouldn't blank the screen) and pointed
+  specifically at Turbo abandoning its own XHR-driven visit and falling
+  back to a plain navigation.
+- **Confirmed in `turbo.umd.js`'s own source**: `BrowserAdapter#reload()`
+  (called whenever a visit's `fetch()` comes back with a
+  `SystemStatusCode` of `networkFailure`/`timeoutFailure`/
+  `contentTypeMismatch`) does exactly `window.location.href = ...` — a
+  real navigation, indistinguishable from Turbo never having intercepted
+  the click at all, and skipping every fade/DOMContentLoaded-redispatch/
+  once-patch mechanism this app depends on.
+- **The actual trigger**: this app already has `app-sw-cleanup.js`
+  (built in an earlier round, see its own long comment) specifically
+  because vendor's `custom.js` unconditionally attempts to register a
+  service worker at a path that's never existed in this Laravel app — a
+  leftover from testing the raw pre-Laravel AppKit demo template. If
+  that ever successfully registered on some device at some earlier
+  point in this project's long history (very plausible on the one
+  iPhone that's done ALL of this project's live testing across many
+  months, in both Safari and Firefox independently — each iOS browser
+  app has its own isolated storage/SW registration, so both could have
+  picked one up on separate occasions), it stays resident and
+  controlling indefinitely. **The bug in the existing cleanup script**:
+  `unregister()` does NOT release control of the CURRENTLY-LOADED page —
+  per the Service Worker spec, it only stops that worker from
+  controlling FUTURE navigations. A page that was already being served
+  by a stale worker when it loaded keeps that worker as its
+  `.controller` for its own entire lifetime regardless of unregistering
+  it moments later — meaning every Turbo `fetch()` for the rest of that
+  page's life stays at risk of being intercepted/mangled by a worker
+  that has no idea about this app's actual routes or response shapes,
+  tripping Turbo's `contentTypeMismatch`/`networkFailure` fallback on
+  every single navigation. Desktop was never exposed to that old
+  registration attempt, so it never hits this path at all — explaining
+  the exact split reported.
+- **Fix** (`app-sw-cleanup.js`): after the existing unconditional
+  `unregister()` call, check `navigator.serviceWorker.controller` — 
+  non-null means precisely "this load was inherited from a stale
+  worker." In that specific case, force exactly one real
+  `window.location.reload()`, guarded by a `sessionStorage` flag so it
+  can only ever fire once per tab even if a controller somehow survives
+  the reload — the fresh load that follows is served with the worker
+  already unregistered, so nothing controls it, and every later Turbo
+  visit in that session should behave normally from then on. Complete
+  no-op for the overwhelming majority of devices/browsers that were
+  never exposed to the old registration attempt in the first place
+  (`navigator.serviceWorker.controller` is already null for them).
+- Verified: `node --check` on the touched file, and a standalone Node
+  simulation of the guard logic itself (no controller → never reloads;
+  a stale controller → reloads exactly once per session; the SAME
+  session checked again → does NOT reload a second time, ruling out a
+  loop; a genuinely different session with its own stale controller
+  still gets its own independent one-time reload). This is a self-
+  healing fix, not something requiring a manual step from the user — it
+  should resolve itself automatically the next time the affected
+  phone/browser loads any page.
+- **Not yet live-re-confirmed** — same caveat as every fix in this
+  project that couldn't be tested against the real affected device this
+  session. If the fade still doesn't play after this (i.e. one visible
+  extra reload happens, but transitions STILL don't animate afterward),
+  the stale-service-worker theory is wrong and the investigation should
+  restart from checking `navigator.serviceWorker.controller`/`caches.keys()`
+  directly in that browser's own devtools (Safari's remote Web Inspector
+  from a Mac, if available) rather than guessing a third time.
+
 **Not started yet — recommended next, per the user's own stated
 sequence:** Offer management (brand-side reviewing/accepting/rejecting
 applicants — a brand can create/edit/activate campaigns and add offers,

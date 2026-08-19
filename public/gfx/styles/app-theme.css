@@ -424,6 +424,51 @@ ion-icon {
     visibility: visible;
 }
 
+/* Force explicit slide widths for the Inactive/Ended campaign sliders,
+   bypassing Splide's own JS-computed pixel widths entirely. Reported
+   live: cards render stretched full-width with no "next card peek"
+   after navigating away from Campaigns and back via Turbo, but render
+   correctly after a real page reload — live devtools inspection (no
+   `.splide__list` shown as an ancestor either way, so that wasn't the
+   distinguishing factor) didn't conclusively land on why Splide's own
+   measurement differs between the two cases. Rather than keep chasing
+   the exact mechanism, this sidesteps it: normally Splide sets an
+   inline pixel width on `.splide__list` (vendor's own CSS default is
+   `width:max-content`, sized to the SUM of its slides — deliberately
+   circular/self-referential until Splide's JS breaks the tie with real
+   measured numbers) and on each `.splide__slide` (vendor CSS gives it
+   no width at all, relying entirely on that same JS). Overriding both
+   to plain, non-circular CSS percentages — `.splide__list` fills its
+   already-correctly-sized-by-plain-block-layout parent (`.splide__track`,
+   itself just `.splide`'s content box minus `.visible-slider`'s own
+   `padding-right:70px`, no JS involved for THAT part), and each slide
+   fills the now-100%-wide list — reproduces the intended "one card
+   visible, next one peeking" layout without depending on any JS
+   measurement succeeding at all. `!important` is required specifically
+   because this needs to beat an INLINE style Splide's JS sets directly
+   on these elements — normal specificity never lets an external
+   stylesheet rule beat an inline style regardless of selector weight,
+   only `!important` can (same reasoning as the `.page-content transform:
+   none !important` fix elsewhere in this file). Scoped to these two
+   sliders by id, not applied to `.splide` generally, since this
+   deliberately overrides vendor's own default sizing model on purpose.
+   Known tradeoff, not fixed by this: Splide's own slide-to-slide swipe/
+   autoplay transform math is still based on whatever ITS OWN
+   measurement was, which may not exactly match these forced widths —
+   the static "resting" card size (the reported bug) is what this fixes;
+   if the actual swipe/transition motion between slides looks off after
+   this, that's a separate, follow-up concern. */
+#inactive-campaigns-slider .splide__list,
+#ended-campaigns-slider .splide__list {
+    width: 100% !important;
+}
+
+#inactive-campaigns-slider .splide__slide,
+#ended-campaigns-slider .splide__slide {
+    width: 100% !important;
+    flex: 0 0 100% !important;
+}
+
 /* Manage Campaign action-sheet (components/campaign-edit-sheet.blade.php)
    — vendor's own .content carries a left/right margin (15px each side)
    AND its .list-menu child carries its OWN right margin (25px) on top of
@@ -559,6 +604,18 @@ body[data-accent] .gradient-highlight {
    AppKit blue — follow the accent swatch here too. */
 body[data-accent] .footer-bar-4 .active-nav strong {
     background-color: var(--accent-active) !important;
+}
+
+/* Lets gfx/scripts/app-turbo.js's click-triggered slide (see that file's
+   slideActiveNavCircleToTab()) animate this circle toward the tapped
+   tab's position the instant it's clicked, in parallel with the page
+   transition rather than after it — this transition is what actually
+   animates the JS-set transform smoothly instead of it just snapping to
+   the new value. */
+@media (prefers-reduced-motion: no-preference) {
+    .footer-bar-4 .active-nav strong {
+        transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
 }
 
 /* form-check "checked" icon and validated-field check icon reuse color-green-dark
@@ -738,6 +795,25 @@ body.theme-dark .modal-content {
     height: calc(90px + env(safe-area-inset-top, 0px)) !important;
 }
 
+/* ===== Page-title scroll fade =====
+   .page-title-fixed's own opacity is now driven directly by scroll
+   position, the exact same technique already proven on Discovery's own
+   fixed map (see app-theme.js's updatePageTitleFade() + its one-time
+   scroll listener, and the near-identical `.discover-map` comment
+   further down this file for the full rationale — no CSS transition,
+   since one would visibly lag a scroll-linked effect instead of
+   tracking it 1:1, fades fully over exactly the bar's own height).
+   Vendor's own `.page-title{transition:all 300ms ease}` (bootstrap.css)
+   would otherwise catch opacity too and fight the JS-driven value every
+   frame — overridden off entirely for this element, since nothing here
+   relies on that transition for anything else. will-change hints the
+   browser to keep this on its own compositing layer while opacity is
+   being rewritten every scroll frame, same reasoning as `.discover-map`. */
+.page-title-fixed {
+    transition: none !important;
+    will-change: opacity;
+}
+
 /* ===== The ACTUAL root cause of the reopen/blur/scrollable-page/
    sheets-stuck saga, found live by the user via devtools, confirmed by
    reading custom.js directly =====
@@ -790,6 +866,41 @@ body.theme-dark .modal-content {
 .header,
 #footer-bar {
     transform: none !important;
+}
+
+/* Turbo Drive screen-transition fade (gfx/scripts/app-turbo.js) — scoped
+   to .page-content only (never the whole <body>): every page has exactly
+   one, unambiguous .page-content div, and any page-specific .page-title
+   a page renders lives INSIDE it (only the three home/*.blade.php views
+   use the layout's own separate, sibling .page-title via
+   @section('page_title'), and even that sits visually right above
+   .page-content, close enough that fading .page-content alone still
+   reads as the whole screen transitioning). #footer-bar and the sidebar
+   sheets are outside this selector entirely, so they're never faded —
+   reported live as the bottom nav visibly "disappearing and reappearing"
+   on every screen change when this was applied body-wide, back when this
+   was first built.
+   !important on both rules: bootstrap.css already declares
+   ".page-content{transition:all 300ms ease}" at equal specificity — load
+   order alone (this file loads after bootstrap.css) should already win
+   the cascade, but the fade silently stopped working once this got
+   narrowed from body to .page-content the first time, and this removes
+   any doubt about why rather than leaving it to cascade-order trust.
+   The permanent `transition: opacity` here (not just on .turbo-fade-out)
+   is what makes the FADE-IN animate too: .turbo-fade-in only sets
+   opacity:0 with no transition of its own, so removing that class needs
+   an already-active transition on the element to animate smoothly rather
+   than snapping straight to opacity:1. app-turbo.js only ever adds these
+   classes when `prefers-reduced-motion: reduce` is NOT set, so no media
+   query guard is needed here — the JS already skips the whole transition
+   for those users instead of just skipping the CSS. */
+.page-content {
+    transition: opacity 150ms ease !important;
+}
+
+.turbo-fade-out,
+.turbo-fade-in {
+    opacity: 0 !important;
 }
 
 .menu.menu-box-bottom {

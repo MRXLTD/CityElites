@@ -27,8 +27,9 @@
     $inSlider = $inSlider ?? false;
 @endphp
 
-<div class="card card-style {{ $inSlider ? 'ms-3 mb-1' : '' }} {{ $campaign->feature_image ? '' : 'gradient-highlight' }} {{ $isDimmed ? 'campaign-card-inactive' : '' }}"
+<div class="card card-style campaign-card-tap-target {{ $inSlider ? 'ms-3 mb-1' : '' }} {{ $campaign->feature_image ? '' : 'gradient-highlight' }} {{ $isDimmed ? 'campaign-card-inactive' : '' }}"
      data-card-height="300"
+     data-offers-url="{{ route('brand.campaigns.offers.index', $campaign) }}"
      @if($campaign->feature_image && ! $isDimmed) style="background-image:url('{{ $campaign->featureImageUrl() }}');" @endif>
 
     @if($campaign->feature_image && $isDimmed)
@@ -36,10 +37,22 @@
     @endif
 
     <div class="card-top">
-        <a href="{{ route('brand.campaigns.offers.index', $campaign) }}"
-           class="icon icon-s bg-theme color-theme rounded-xl mt-3 me-3 float-end">
+        {{-- Purely decorative now — tapping ANYWHERE on the card (see the
+             .campaign-card-tap-target delegated click handler in
+             brand/campaigns/index.blade.php) opens the offers page;
+             requiring a precise tap on this small arrow was reported as a
+             real UX cost. Kept as a plain, non-interactive badge (not an
+             <a>) rather than removed outright, since it still signals "this
+             card leads somewhere" at a glance. Deliberately NOT wrapping
+             the whole card in a real <a> instead (the more obvious-looking
+             approach) — the Manage Campaign trigger just below is a real
+             <a>, and a nested <a> inside an <a> is invalid HTML with
+             inconsistent browser recovery behavior, so the whole-card tap
+             target is JS-driven instead, same pattern already used for
+             .campaign-edit-trigger/.offer-edit-trigger elsewhere. --}}
+        <div class="icon icon-s bg-theme color-theme rounded-xl mt-3 me-3 float-end">
             <ion-icon name="arrow-forward"></ion-icon>
-        </a>
+        </div>
         <a href="#"
            data-menu="menu-campaign-edit"
            data-campaign-id="{{ $campaign->id }}"

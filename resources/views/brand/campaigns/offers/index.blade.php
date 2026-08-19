@@ -51,7 +51,7 @@
                 @endphp
 
                 <div class="col-6 mb-4">
-                    <a href="{{ route('brand.campaigns.offers.edit', [$campaign, $offer]) }}" class="d-block color-theme">
+                    <a href="#" class="d-block color-theme offer-edit-trigger" data-offer-id="{{ $offer->id }}">
                         @if($offer->featureImageUrl())
                             <div class="card card-style mx-0 mb-2 bg-cover" style="height:100px; background-image:url('{{ $offer->featureImageUrl() }}'); background-size:cover; background-position:center; background-repeat:no-repeat;">
                                 <div class="card-top">
@@ -89,6 +89,29 @@
 @endif
 
 @include('components.add-offer-wizard', ['campaign' => $campaign])
+@include('components.offer-edit-sheet', ['campaign' => $campaign])
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Edit Offer opens the shared action-sheet (components/offer-edit-
+    // sheet.blade.php) in place, instead of navigating to a dedicated
+    // page — window.openOfferEditSheet (defined in that component)
+    // fetches the offer's current data and populates the sheet with it.
+    document.addEventListener('click', function (event) {
+        const trigger = event.target.closest('.offer-edit-trigger');
+
+        if (!trigger) {
+            return;
+        }
+
+        event.preventDefault();
+
+        window.openOfferEditSheet({{ $campaign->id }}, trigger.dataset.offerId);
+    });
+
+});
+</script>
 
 @if(session('campaign_created_offer_prompt'))
     {{-- Per explicit request, campaign creation's success message shows as

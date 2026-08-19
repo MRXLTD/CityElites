@@ -11,6 +11,13 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+    {{-- Turbo Drive's own page cache would otherwise flash a stale,
+         possibly wrong-auth-state snapshot on back-navigation — every
+         page here is server-rendered and auth-gated, so a cached
+         snapshot from before a login/logout/role change is actively
+         wrong, not just stale-looking. --}}
+    <meta name="turbo-cache-control" content="no-cache">
+
     <title>@yield('title', config('app.name', 'App'))</title>
 
     {{-- Unregisters any Service Worker + clears any Cache Storage for this
@@ -22,6 +29,27 @@
          invisible to and independent of any file edit made here. Loaded
          early, before anything that could itself be served stale. --}}
     <script defer src="{{ asset('gfx/scripts/app-sw-cleanup.js') }}"></script>
+
+    {{-- Turbo Drive bridge, in the order each piece actually needs:
+         app-turbo-once-patch.js first (patches addEventListener before
+         anything else registers a DOMContentLoaded listener), then Turbo
+         itself, then the four global scripts that used to sit at the
+         bottom of <body> — moved up here as `defer` so Turbo's own
+         <head>-deduplication only ever executes them once per session
+         instead of once per full-body-replace navigation — and finally
+         app-turbo.js, which bridges the two (redispatches
+         DOMContentLoaded after each Turbo navigation so those four
+         scripts' real setup logic re-runs against the fresh body, plus
+         the fade transition and footer-tab slide animation). See
+         CLAUDE.md for the fuller history — this exact mechanism was
+         built, reverted, and is being restored now that the two actual
+         root causes of the bugs that triggered the revert (a
+         .menu-hider DOM-position issue and a vendor transform-poisoning
+         bug, both in app-theme.js/app-theme.css) turned out to be
+         unrelated to Turbo itself and are already fixed independent of
+         whether Turbo is present. --}}
+    <script defer src="{{ asset('gfx/scripts/app-turbo-once-patch.js') }}"></script>
+    <script defer src="{{ asset('gfx/scripts/turbo/turbo.umd.js') }}"></script>
 
     <link rel="stylesheet"
           type="text/css"
@@ -35,6 +63,17 @@
             src="{{ asset('gfx/scripts/ionicons/ionicons.esm.js') }}"></script>
     <script nomodule
             src="{{ asset('gfx/scripts/ionicons/ionicons.js') }}"></script>
+
+    {{-- The four global scripts, relocated here from the bottom of
+         <body> — see the app-turbo-once-patch.js/turbo.umd.js comment
+         above for why. app-turbo.js loads last, after Turbo itself and
+         after the four scripts whose DOMContentLoaded redispatch it
+         drives. --}}
+    <script defer src="{{ asset('gfx/scripts/bootstrap.min.js') }}"></script>
+    <script defer src="{{ asset('gfx/scripts/custom.js') }}"></script>
+    <script defer src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
+    <script defer src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
+    <script defer src="{{ asset('gfx/scripts/app-turbo.js') }}"></script>
 
     <link rel="manifest"
           href="{{ asset('gfx/_manifest.json') }}">
@@ -147,7 +186,7 @@
                  tab is a placeholder until that's built, same as Offers
                  below is for influencers. --}}
             <a href="#">
-                <ion-icon name="gift"></ion-icon>
+                <ion-icon name="hand-left-outline"></ion-icon>
                 <span>Applications</span>
             </a>
 
@@ -245,17 +284,9 @@
 </div>
 
 @include('components.action-sheets')
-<script type="text/javascript"
-        src="{{ asset('gfx/scripts/bootstrap.min.js') }}"></script>
 
-<script type="text/javascript"
-        src="{{ asset('gfx/scripts/custom.js') }}"></script>
-
-<script type="text/javascript"
-        src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
-
-<script type="text/javascript"
-        src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
+{{-- bootstrap.min.js/custom.js/app-theme.js/app-feedback.js now load as
+     `defer` scripts in <head> instead — see the comment there. --}}
 
 @include('components.otp-verification')
 @include('components.feedback')

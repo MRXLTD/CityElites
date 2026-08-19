@@ -1,32 +1,53 @@
-@extends('layouts.app')
+{{-- Edit Offer — converted from a full page (brand/campaigns/offers/
+     edit.blade.php, deleted) to an action-sheet, per explicit request:
+     everywhere else in campaign/offer management already opens as a
+     sheet (the campaign creator/editor wizards, the add-offer wizard,
+     Manage Campaign), and Edit Offer navigating away to a whole new page
+     was the one remaining inconsistency.
 
-@section('title', 'Edit Offer')
+     Single shared sheet, populated on demand via fetch — same
+     convention as components/campaign-edit-wizard.blade.php's
+     window.openEditWizardForCampaign(). Deliberately a SINGLE PANEL, not
+     a multi-step wizard (unlike add-offer-wizard.blade.php's 3 steps) —
+     matching this component's own original design decision from when it
+     was still a plain page: editing one existing offer doesn't need a
+     guided multi-step flow the way first-time creation does, only the
+     container changed.
 
-@section('content')
+     $campaign is known server-side (this is only ever included on one
+     campaign's own offers/index.blade.php), so capacity_mode's
+     conditional Slots field is rendered the same way add-offer-wizard
+     already does it — no need to fetch/toggle that part via JS, only
+     the offer-specific fields below vary per which offer was clicked.
 
-<div class="page-title page-title-fixed">
-    <h1>Edit Offer</h1>
-</div>
+     Timing fields are NOT the shared components/offer-timing-fields.
+     blade.php include — that component assumes one instance per page,
+     and this page already has its own instance via add-offer-wizard
+     (shared global function names/element ids would collide with two
+     instances on the same page). Cloned locally instead, simplified for
+     the one thing editing actually needs (a single date, not up to 5) —
+     same "clone rather than generalize a shared component for a second
+     same-page instance" call already made for the crop sheets. --}}
+<div id="menu-edit-offer" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+    <div class="content">
 
-<div class="page-title-clear"></div>
+        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
+            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
+        </a>
 
-<div class="card card-style">
-    <div class="content mb-0">
-
-        <p class="color-theme opacity-60 mb-4">
-            Part of <strong>{{ $campaign->name }}</strong>.
-        </p>
+        <h1 class="pb-2">Edit Offer</h1>
+        <p class="font-11 color-theme opacity-60 mb-3">Part of {{ $campaign->name }}</p>
 
         <h5>Collaboration Type</h5>
         <div class="mb-2">
             <div class="form-check interest-check">
-                <input class="form-check-input edit-offer-collaboration-type-radio" type="radio" name="edit_offer_collaboration_type" value="advertisement" id="edit-offer-collab-advertisement" @checked($offer->collaboration_type === 'advertisement')>
+                <input class="form-check-input edit-offer-collaboration-type-radio" type="radio" name="edit_offer_collaboration_type" value="advertisement" id="edit-offer-collab-advertisement">
                 <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-collab-advertisement">Advertisement</label>
                 <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
                 <ion-icon name="megaphone" class="interest-check-default"></ion-icon>
             </div>
             <div class="form-check interest-check">
-                <input class="form-check-input edit-offer-collaboration-type-radio" type="radio" name="edit_offer_collaboration_type" value="review" id="edit-offer-collab-review" @checked($offer->collaboration_type === 'review')>
+                <input class="form-check-input edit-offer-collaboration-type-radio" type="radio" name="edit_offer_collaboration_type" value="review" id="edit-offer-collab-review">
                 <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-collab-review">Review</label>
                 <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
                 <ion-icon name="star" class="interest-check-default"></ion-icon>
@@ -36,7 +57,7 @@
 
         <div class="input-style has-borders has-icon mb-1">
             <ion-icon name="chatbubbles"></ion-icon>
-            <textarea class="form-control" id="edit-offer-brief" rows="3" placeholder="Script or suggested talking points">{{ $offer->brand_brief }}</textarea>
+            <textarea class="form-control" id="edit-offer-brief" rows="3" placeholder="Script or suggested talking points"></textarea>
             <label for="edit-offer-brief" id="edit-offer-brief-label" class="color-highlight">Script</label>
             <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
             <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
@@ -44,41 +65,41 @@
         </div>
         <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
             <span>Minimum 30 characters</span>
-            <span id="edit-offer-brief-counter">{{ mb_strlen($offer->brand_brief ?? '') }} / 500</span>
+            <span id="edit-offer-brief-counter">0 / 500</span>
         </div>
 
         <h5>Cover Image <em id="edit-offer-cover-required-tag" class="font-11 opacity-60 disabled">(required)</em></h5>
 
-        <div id="edit-offer-cover-preview-wrapper" class="rounded-sm overflow-hidden mb-3" style="aspect-ratio:16/9; {{ $offer->featureImageUrl() ? '' : 'display:none;' }}">
-            <img id="edit-offer-cover-preview" class="w-100 h-100" style="object-fit:cover; display:block;" src="{{ $offer->featureImageUrl() }}">
+        <div id="edit-offer-cover-preview-wrapper" class="rounded-sm overflow-hidden mb-3" style="aspect-ratio:16/9; display:none;">
+            <img id="edit-offer-cover-preview" class="w-100 h-100" style="object-fit:cover; display:block;">
         </div>
 
         <div class="cover-upload-wrapper mb-4">
             <input type="file" accept="image/*" id="edit-offer-cover-file-input" class="cover-upload-input btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">
             <p class="cover-upload-label color-white mb-0">
                 <ion-icon name="cloud-upload" style="width:18px; height:18px;" class="me-2"></ion-icon>
-                <span id="edit-offer-cover-upload-label-text">{{ $offer->featureImageUrl() ? 'Change Cover Image' : 'Upload Cover Image' }}</span>
+                <span id="edit-offer-cover-upload-label-text">Upload Cover Image</span>
             </p>
         </div>
 
-        <input type="hidden" id="edit-offer-feature-image" value="{{ $offer->feature_image }}">
+        <input type="hidden" id="edit-offer-feature-image" value="">
 
         <h5>Payment Type</h5>
         <div class="mb-3">
             <div class="form-check interest-check">
-                <input class="form-check-input edit-offer-payment-type-radio" type="radio" name="edit_offer_payment_type" value="cash" id="edit-offer-payment-cash" @checked($offer->payment_type === 'cash')>
+                <input class="form-check-input edit-offer-payment-type-radio" type="radio" name="edit_offer_payment_type" value="cash" id="edit-offer-payment-cash">
                 <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-payment-cash">Cash</label>
                 <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
                 <ion-icon name="wallet" class="interest-check-default"></ion-icon>
             </div>
             <div class="form-check interest-check">
-                <input class="form-check-input edit-offer-payment-type-radio" type="radio" name="edit_offer_payment_type" value="comped" id="edit-offer-payment-comped" @checked($offer->payment_type === 'comped')>
+                <input class="form-check-input edit-offer-payment-type-radio" type="radio" name="edit_offer_payment_type" value="comped" id="edit-offer-payment-comped">
                 <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-payment-comped">Experience</label>
                 <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
                 <ion-icon name="gift" class="interest-check-default"></ion-icon>
             </div>
             <div class="form-check interest-check">
-                <input class="form-check-input edit-offer-payment-type-radio" type="radio" name="edit_offer_payment_type" value="both" id="edit-offer-payment-both" @checked($offer->payment_type === 'both')>
+                <input class="form-check-input edit-offer-payment-type-radio" type="radio" name="edit_offer_payment_type" value="both" id="edit-offer-payment-both">
                 <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-payment-both">Both</label>
                 <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
                 <ion-icon name="layers" class="interest-check-default"></ion-icon>
@@ -88,13 +109,13 @@
         <div id="edit-offer-cash-amount-wrapper">
             <div class="input-style has-borders has-icon mb-4">
                 <ion-icon name="logo-euro"></ion-icon>
-                <input type="number" inputmode="numeric" min="0" step="1" class="form-control" id="edit-offer-cash-amount" placeholder="Cash Amount" value="{{ $offer->cash_amount !== null ? (int) $offer->cash_amount : '' }}">
+                <input type="number" inputmode="numeric" min="0" step="1" class="form-control" id="edit-offer-cash-amount" placeholder="Cash Amount">
                 <label for="edit-offer-cash-amount" class="color-highlight">Cash Amount</label>
             </div>
 
             <div class="input-style has-borders has-icon mb-1">
                 <ion-icon name="document-text"></ion-icon>
-                <textarea class="form-control" id="edit-offer-cash-description" rows="3" placeholder="Cash Payment Details">{{ $offer->cash_description }}</textarea>
+                <textarea class="form-control" id="edit-offer-cash-description" rows="3" placeholder="Cash Payment Details"></textarea>
                 <label for="edit-offer-cash-description" id="edit-offer-cash-description-label" class="color-highlight">Cash Payment Details</label>
                 <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
                 <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
@@ -102,14 +123,14 @@
             </div>
             <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
                 <span>Minimum 30 characters</span>
-                <span id="edit-offer-cash-description-counter">{{ mb_strlen($offer->cash_description ?? '') }} / 200</span>
+                <span id="edit-offer-cash-description-counter">0 / 200</span>
             </div>
         </div>
 
         <div id="edit-offer-comped-description-wrapper" style="display:none;">
             <div class="input-style has-borders has-icon mb-1">
                 <ion-icon name="gift"></ion-icon>
-                <textarea class="form-control" id="edit-offer-comped-description" rows="3" placeholder="Comped Experience">{{ $offer->comped_description }}</textarea>
+                <textarea class="form-control" id="edit-offer-comped-description" rows="3" placeholder="Comped Experience"></textarea>
                 <label for="edit-offer-comped-description" class="color-highlight">Comped Experience</label>
                 <ion-icon name="close" class="disabled invalid color-red-dark"></ion-icon>
                 <ion-icon name="checkmark" class="disabled valid color-green-dark"></ion-icon>
@@ -117,16 +138,16 @@
             </div>
             <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
                 <span>Minimum 30 characters</span>
-                <span id="edit-offer-comped-description-counter">{{ mb_strlen($offer->comped_description ?? '') }} / 200</span>
+                <span id="edit-offer-comped-description-counter">0 / 200</span>
             </div>
         </div>
 
         <h5>Minimum Reach</h5>
         <div class="text-center mb-2">
-            <span class="font-700 font-18" id="edit-offer-min-followers-display">{{ number_format($offer->min_followers ?? 2000) }}</span>
+            <span class="font-700 font-18" id="edit-offer-min-followers-display">2,000</span>
             <span class="opacity-60">followers</span>
         </div>
-        <input type="range" class="form-range mb-4" id="edit-offer-min-followers-slider" min="2000" max="1000000" step="1000" value="{{ $offer->min_followers ?? 2000 }}">
+        <input type="range" class="form-range mb-4" id="edit-offer-min-followers-slider" min="2000" max="1000000" step="1000" value="2000">
 
         @php
             $editOfferPlatformIcons = [
@@ -149,7 +170,7 @@
         <div class="mb-0">
             @foreach($editOfferPlatformIcons as $platform => $icon)
                 <div class="form-check interest-check">
-                    <input class="form-check-input edit-offer-platform-check" type="checkbox" value="{{ $platform }}" id="edit-offer-platform-{{ $platform }}" @checked($offerPlatforms->contains($platform))>
+                    <input class="form-check-input edit-offer-platform-check" type="checkbox" value="{{ $platform }}" id="edit-offer-platform-{{ $platform }}">
                     <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-platform-{{ $platform }}">{{ $editOfferPlatformNames[$platform] }}</label>
                     <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
                     <ion-icon name="{{ $icon }}" class="interest-check-default"></ion-icon>
@@ -158,7 +179,7 @@
         </div>
 
         <div class="form-check icon-check mb-3 mt-3">
-            <input class="form-check-input" type="checkbox" id="edit-offer-allow-ineligible" @checked($offer->allow_ineligible_to_apply)>
+            <input class="form-check-input" type="checkbox" id="edit-offer-allow-ineligible">
             <label class="form-check-label" for="edit-offer-allow-ineligible">Allow ineligible influencers to apply anyway</label>
             <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
             <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
@@ -166,19 +187,49 @@
 
         <div class="divider divider-margins"></div>
 
-        @include('components.offer-timing-fields', [
-            'maxDates' => 1,
-            'timingMode' => $timingMode,
-            'prefillStart' => $prefillStart,
-            'prefillEnd' => $prefillEnd,
-            'prefillDates' => $prefillDates,
-        ])
+        <h5>Timing</h5>
+        <div class="mb-3">
+            <div class="form-check interest-check">
+                <input class="form-check-input edit-offer-timing-mode-radio" type="radio" name="edit_offer_timing_mode" value="range" id="edit-offer-timing-range" checked>
+                <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-timing-range">Date Range</label>
+                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                <ion-icon name="calendar" class="interest-check-default"></ion-icon>
+            </div>
+            <div class="form-check interest-check">
+                <input class="form-check-input edit-offer-timing-mode-radio" type="radio" name="edit_offer_timing_mode" value="specific" id="edit-offer-timing-specific">
+                <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-timing-specific">Specific Date</label>
+                <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                <ion-icon name="today" class="interest-check-default"></ion-icon>
+            </div>
+        </div>
+
+        <div id="edit-offer-timing-range-wrapper">
+            <div class="input-style has-borders has-icon mb-4">
+                <ion-icon name="calendar"></ion-icon>
+                <input type="date" class="form-control" id="edit-offer-visit-window-start">
+                <label for="edit-offer-visit-window-start" class="color-highlight">From</label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-4">
+                <ion-icon name="calendar"></ion-icon>
+                <input type="date" class="form-control" id="edit-offer-visit-window-end">
+                <label for="edit-offer-visit-window-end" class="color-highlight">To</label>
+            </div>
+        </div>
+
+        <div id="edit-offer-timing-specific-wrapper" style="display:none;">
+            <div class="input-style has-borders has-icon mb-4">
+                <ion-icon name="today"></ion-icon>
+                <input type="date" class="form-control" id="edit-offer-specific-date">
+                <label for="edit-offer-specific-date" class="color-highlight">Date</label>
+            </div>
+        </div>
 
         @if($campaign->capacity_mode === 'offer')
             <h5>Slots For This Offer</h5>
             <div class="stepper rounded-s mb-4">
                 <a href="#" class="stepper-sub"><ion-icon name="remove"></ion-icon></a>
-                <input type="number" min="1" max="999" value="{{ $offer->slots ?? 1 }}" id="edit-offer-slots">
+                <input type="number" min="1" max="999" value="1" id="edit-offer-slots">
                 <a href="#" class="stepper-add"><ion-icon name="add"></ion-icon></a>
             </div>
         @else
@@ -193,24 +244,26 @@
         </p>
         <div class="stepper rounded-s mb-4">
             <a href="#" class="stepper-sub"><ion-icon name="remove"></ion-icon></a>
-            <input type="number" min="0" max="20" value="{{ $offer->guests_allowed }}" id="edit-offer-guests-allowed">
+            <input type="number" min="0" max="20" value="0" id="edit-offer-guests-allowed">
             <a href="#" class="stepper-add"><ion-icon name="add"></ion-icon></a>
         </div>
 
-        <button type="button" id="edit-offer-save-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-4 mt-2">
-            Save Changes
-        </button>
+        <div class="d-flex gap-2 mt-4 mb-4">
+            <a href="#" class="close-menu btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Cancel</a>
+            <button type="button" id="edit-offer-save-btn" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Save Changes</button>
+        </div>
 
     </div>
 </div>
 
-{{-- Crop Cover Image — same pattern as the wizards' own crop sheets,
-     duplicated here (this is a plain page, not a sheet-driven wizard,
-     but the crop interaction itself is identical). --}}
+{{-- Crop Cover Image — same pattern as every other wizard's own crop
+     sheet in this app; closes back to #menu-edit-offer (the main sheet
+     above), not "the page underneath" (there's no page underneath
+     anymore, this is a sheet now too). --}}
 <div id="menu-edit-offer-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
     <div class="content">
 
-        <a href="#" id="edit-offer-crop-close-btn" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
+        <a href="#" id="edit-offer-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
@@ -236,6 +289,13 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    let activeOfferId = null;
+
+    function fieldValue(id) {
+        const el = document.getElementById(id);
+        return el ? el.value : '';
+    }
+
     function openMenu(id) {
         const menu = document.getElementById(id);
         const hider = document.querySelector('.menu-hider');
@@ -249,15 +309,62 @@ document.addEventListener('DOMContentLoaded', function () {
         hider.classList.add('menu-active');
     }
 
-    function fieldValue(id) {
-        const el = document.getElementById(id);
-        return el ? el.value : '';
+    // ---- Timing: mode toggle + read/validate (cloned/simplified from
+    // components/offer-timing-fields.blade.php — see this file's own
+    // top-of-file comment for why it's cloned rather than shared) ----
+    const timingModeRadios = Array.from(document.querySelectorAll('.edit-offer-timing-mode-radio'));
+    const timingRangeWrapper = document.getElementById('edit-offer-timing-range-wrapper');
+    const timingSpecificWrapper = document.getElementById('edit-offer-timing-specific-wrapper');
+
+    function updateTimingMode() {
+        const checked = timingModeRadios.find(function (r) { return r.checked; });
+        const mode = checked ? checked.value : 'range';
+        timingRangeWrapper.style.display = mode === 'range' ? '' : 'none';
+        timingSpecificWrapper.style.display = mode === 'specific' ? '' : 'none';
     }
 
-    // ---- Cover image: upload + crop — this page has no wizard sheet to
-    // return to after cropping (it's a plain page, not a sheet flow), so
-    // the crop sheet just closes itself back to the page underneath
-    // rather than reopening a "step 1" sheet. ----
+    timingModeRadios.forEach(function (r) { r.addEventListener('change', updateTimingMode); });
+
+    function readTimingPayload() {
+        const checked = timingModeRadios.find(function (r) { return r.checked; });
+        const mode = checked ? checked.value : 'range';
+
+        if (mode === 'specific') {
+            const date = fieldValue('edit-offer-specific-date');
+            return { timing_mode: 'specific', visit_window_start: null, visit_window_end: null, dates: date ? [date] : [] };
+        }
+
+        return {
+            timing_mode: 'range',
+            visit_window_start: fieldValue('edit-offer-visit-window-start') || null,
+            visit_window_end: fieldValue('edit-offer-visit-window-end') || null,
+            dates: [],
+        };
+    }
+
+    function validateTimingFields() {
+        const payload = readTimingPayload();
+
+        if (payload.timing_mode === 'range') {
+            if (!payload.visit_window_start || !payload.visit_window_end) {
+                AppToast.warning('Please select both a start and end date.');
+                return false;
+            }
+
+            if (payload.visit_window_start > payload.visit_window_end) {
+                AppToast.warning('The end date must be on or after the start date.');
+                return false;
+            }
+        } else if (payload.dates.length === 0) {
+            AppToast.warning('Please select a date.');
+            return false;
+        }
+
+        return true;
+    }
+
+    // ---- Cover image: upload + crop — same flow as every other wizard's
+    // own crop sheet in this app ----
     const coverFileInput = document.getElementById('edit-offer-cover-file-input');
     const coverUploadLabelText = document.getElementById('edit-offer-cover-upload-label-text');
     const coverPreviewWrapper = document.getElementById('edit-offer-cover-preview-wrapper');
@@ -283,6 +390,18 @@ document.addEventListener('DOMContentLoaded', function () {
     let cropDragStartY = 0;
     let cropDragOffsetStartX = 0;
     let cropDragOffsetStartY = 0;
+
+    document.getElementById('edit-offer-crop-close-btn').addEventListener('click', function (event) {
+        event.preventDefault();
+        openMenu('menu-edit-offer');
+    });
+
+    document.addEventListener('click', function (event) {
+        if (event.target.classList && event.target.classList.contains('menu-hider')
+            && document.getElementById('menu-edit-offer-cover-crop').classList.contains('menu-active')) {
+            setTimeout(function () { openMenu('menu-edit-offer'); }, 0);
+        }
+    });
 
     function applyCropTransform() {
         cropImage.style.width = (cropNaturalWidth * cropScale) + 'px';
@@ -442,8 +561,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     coverUploadLabelText.textContent = 'Change Cover Image';
                     coverRequiredTag.classList.add('disabled');
 
-                    document.querySelectorAll('.menu-active').forEach(function (el) { el.classList.remove('menu-active'); });
-
+                    openMenu('menu-edit-offer');
                     AppToast.success('Cover image uploaded.');
 
                     return;
@@ -486,8 +604,6 @@ document.addEventListener('DOMContentLoaded', function () {
         r.addEventListener('change', updateBriefLabel);
         r.addEventListener('change', updateCollabDescription);
     });
-    updateBriefLabel();
-    updateCollabDescription();
 
     // ---- Payment type shows/hides cash amount & comped description ----
     const paymentRadios = Array.from(document.querySelectorAll('.edit-offer-payment-type-radio'));
@@ -555,7 +671,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     cashDescField.addEventListener('input', updateCashDescIcons);
-    updateCashDescIcons();
 
     const compedField = document.getElementById('edit-offer-comped-description');
     const compedValidIcon = compedField.parentElement.querySelector('.valid');
@@ -592,7 +707,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     compedField.addEventListener('input', updateCompedIcons);
-    updateCompedIcons();
 
     const briefField = document.getElementById('edit-offer-brief');
     const briefValidIcon = briefField.parentElement.querySelector('.valid');
@@ -629,10 +743,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     briefField.addEventListener('input', updateBriefIcons);
-    updateBriefIcons();
-
-    // Deferred until here — same TDZ note as the two wizards.
-    updatePaymentFields();
 
     const followersSlider = document.getElementById('edit-offer-min-followers-slider');
     const followersDisplay = document.getElementById('edit-offer-min-followers-display');
@@ -648,8 +758,6 @@ document.addEventListener('DOMContentLoaded', function () {
         followersDisplay.textContent = Number(this.value).toLocaleString();
         updateFollowersFill();
     });
-
-    updateFollowersFill();
 
     function setupStepper(inputId, min, max) {
         const input = document.getElementById(inputId);
@@ -672,9 +780,97 @@ document.addEventListener('DOMContentLoaded', function () {
     setupStepper('edit-offer-guests-allowed', 0, 20);
     setupStepper('edit-offer-slots', 1, 999);
 
+    // ---- Populate the sheet with an offer's current data, then open it ----
+    function populateEditOfferSheet(data) {
+        activeOfferId = data.id;
+
+        collabRadios.forEach(function (r) { r.checked = r.value === (data.collaboration_type || 'advertisement'); });
+        updateBriefLabel();
+        updateCollabDescription();
+
+        briefField.value = data.brand_brief || '';
+        updateBriefIcons();
+
+        featureImageField.value = data.feature_image || '';
+
+        if (data.feature_image) {
+            coverPreviewImage.src = data.feature_image_url + '?v=' + Date.now();
+            coverPreviewWrapper.style.display = '';
+            coverUploadLabelText.textContent = 'Change Cover Image';
+            coverRequiredTag.classList.add('disabled');
+        } else {
+            coverPreviewWrapper.style.display = 'none';
+            coverUploadLabelText.textContent = 'Upload Cover Image';
+            coverRequiredTag.classList.remove('disabled');
+        }
+
+        paymentRadios.forEach(function (r) { r.checked = r.value === (data.payment_type || 'cash'); });
+        cashAmountField.value = data.cash_amount !== null && data.cash_amount !== undefined ? data.cash_amount : '';
+        cashDescField.value = data.cash_description || '';
+        compedField.value = data.comped_description || '';
+        updateCashDescIcons();
+        updateCompedIcons();
+        updatePaymentFields();
+
+        const minFollowers = Math.max(2000, data.min_followers || 2000);
+        followersSlider.value = minFollowers;
+        followersDisplay.textContent = Number(minFollowers).toLocaleString();
+        updateFollowersFill();
+
+        const platforms = data.platforms || [];
+        document.querySelectorAll('.edit-offer-platform-check').forEach(function (cb) {
+            cb.checked = platforms.indexOf(cb.value) !== -1;
+        });
+
+        document.getElementById('edit-offer-allow-ineligible').checked = !!data.allow_ineligible_to_apply;
+
+        const mode = data.timing_mode === 'specific' ? 'specific' : 'range';
+        timingModeRadios.forEach(function (r) { r.checked = r.value === mode; });
+        document.getElementById('edit-offer-visit-window-start').value = data.visit_window_start || '';
+        document.getElementById('edit-offer-visit-window-end').value = data.visit_window_end || '';
+        document.getElementById('edit-offer-specific-date').value = data.date || '';
+        updateTimingMode();
+
+        const slotsInput = document.getElementById('edit-offer-slots');
+        if (slotsInput) {
+            slotsInput.value = data.slots || 1;
+        }
+
+        document.getElementById('edit-offer-guests-allowed').value = data.guests_allowed || 0;
+
+        openMenu('menu-edit-offer');
+    }
+
+    // Exposed globally — called from brand/campaigns/offers/index.blade.php's
+    // own script, where the clicked card's offer id is already tracked
+    // (same pattern components/campaign-edit-wizard.blade.php's own
+    // window.openEditWizardForCampaign uses).
+    window.openOfferEditSheet = function (campaignId, offerId) {
+        fetch('/brand/campaigns/' + campaignId + '/offers/' + offerId + '/edit', {
+            headers: { 'Accept': 'application/json' },
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Failed to load offer');
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                populateEditOfferSheet(data);
+            })
+            .catch(function () {
+                AppToast.error('Could not load that offer. Please try again.');
+            });
+    };
+
+    // ---- Save ----
     const saveButton = document.getElementById('edit-offer-save-btn');
 
     saveButton.addEventListener('click', function () {
+
+        if (!activeOfferId) {
+            return;
+        }
 
         if (briefLength() < BRIEF_MIN || briefLength() > BRIEF_MAX) {
             AppToast.warning('Script must be between ' + BRIEF_MIN + ' and ' + BRIEF_MAX + ' characters.');
@@ -711,11 +907,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        if (!window.validateOfferTimingFields()) {
+        if (!validateTimingFields()) {
             return;
         }
 
-        const timing = window.readOfferTimingPayload();
+        const timing = readTimingPayload();
         const collabChecked = collabRadios.find(function (r) { return r.checked; });
 
         const platforms = Array.from(document.querySelectorAll('.edit-offer-platform-check'))
@@ -747,7 +943,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         saveButton.disabled = true;
 
-        fetch('{{ route('brand.campaigns.offers.update', [$campaign, $offer]) }}', {
+        fetch('/brand/campaigns/{{ $campaign->id }}/offers/' + activeOfferId, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
@@ -767,7 +963,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     AppToast.success(result.body.message || 'Offer updated!');
 
                     setTimeout(function () {
-                        window.location.href = result.body.redirect || '{{ route('brand.campaigns.offers.index', $campaign) }}';
+                        Turbo.visit(window.location.href, { action: 'replace' });
                     }, 600);
 
                     return;
@@ -791,5 +987,3 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
-
-@endsection

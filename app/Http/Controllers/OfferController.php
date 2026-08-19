@@ -47,7 +47,16 @@ class OfferController extends Controller
         ]);
     }
 
-    public function edit(Request $request, Campaign $campaign, Offer $offer): View
+    /**
+     * Offer data for the edit action-sheet (components/offer-edit-
+     * sheet.blade.php) to populate itself with — same "single shared
+     * sheet, populated on demand via fetch" convention as
+     * CampaignController::edit(), converted from a real page (the old
+     * brand/campaigns/offers/edit.blade.php, deleted) to a sheet for the
+     * same reason Edit Campaign was in the Ninth round: editing shouldn't
+     * be a full navigation away from the offers list.
+     */
+    public function edit(Request $request, Campaign $campaign, Offer $offer): JsonResponse
     {
         $this->authorizeCampaign($request, $campaign);
 
@@ -61,26 +70,37 @@ class OfferController extends Controller
         $timingMode = 'range';
         $prefillStart = null;
         $prefillEnd = null;
-        $prefillDates = [];
+        $prefillDate = null;
 
         if ($offer->visit_window_start && $offer->visit_window_end) {
             if ($offer->visit_window_start->equalTo($offer->visit_window_end)) {
                 $timingMode = 'specific';
-                $prefillDates = [$offer->visit_window_start->format('Y-m-d')];
+                $prefillDate = $offer->visit_window_start->format('Y-m-d');
             } else {
                 $prefillStart = $offer->visit_window_start->format('Y-m-d');
                 $prefillEnd = $offer->visit_window_end->format('Y-m-d');
             }
         }
 
-        return view('brand.campaigns.offers.edit', [
-            'campaign' => $campaign,
-            'offer' => $offer,
-            'offerPlatforms' => $offer->platforms->pluck('platform')->values(),
-            'timingMode' => $timingMode,
-            'prefillStart' => $prefillStart,
-            'prefillEnd' => $prefillEnd,
-            'prefillDates' => $prefillDates,
+        return response()->json([
+            'id' => $offer->id,
+            'collaboration_type' => $offer->collaboration_type,
+            'brand_brief' => $offer->brand_brief,
+            'feature_image' => $offer->feature_image,
+            'feature_image_url' => $offer->featureImageUrl(),
+            'payment_type' => $offer->payment_type,
+            'cash_amount' => $offer->cash_amount !== null ? (int) $offer->cash_amount : null,
+            'cash_description' => $offer->cash_description,
+            'comped_description' => $offer->comped_description,
+            'min_followers' => $offer->min_followers,
+            'platforms' => $offer->platforms->pluck('platform')->values(),
+            'allow_ineligible_to_apply' => $offer->allow_ineligible_to_apply,
+            'slots' => $offer->slots,
+            'guests_allowed' => $offer->guests_allowed,
+            'timing_mode' => $timingMode,
+            'visit_window_start' => $prefillStart,
+            'visit_window_end' => $prefillEnd,
+            'date' => $prefillDate,
         ]);
     }
 
