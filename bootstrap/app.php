@@ -18,6 +18,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
             'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
         ]);
+
+        // Runs on every request, not just /admin routes — it's the
+        // thing that bounces an admin AWAY from the rest of the app too,
+        // so it can't be scoped to an admin-only route group the way
+        // email.verified/profile.completed are scoped to theirs.
+        $middleware->web(append: [
+            \App\Http\Middleware\EnsureAdminConfinement::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

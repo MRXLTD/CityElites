@@ -401,6 +401,15 @@ Route::middleware('auth')->group(function () {
     });
 });
 
+// The admin environment — deliberately its own file (routes/admin.php,
+// self-contained with its own auth/email.verified middleware group)
+// rather than nested inside the groups above, matching how little it
+// shares with the rest of the app (see EnsureAdminConfinement, the
+// global middleware that actually keeps the two apart in both
+// directions). Must be required before the /{username} catch-all below,
+// same reasoning as every other route in this file.
+require __DIR__.'/admin.php';
+
 // Public profile pages — bare /{username}, no /u/ prefix and no @ (that's
 // reserved for a future mentions/tagging feature, not URL styling) —
 // deliberately OUTSIDE the auth group above: a profile page works like a
