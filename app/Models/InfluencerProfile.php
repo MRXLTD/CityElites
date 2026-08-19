@@ -91,22 +91,20 @@ class InfluencerProfile extends Model
 
     /**
      * The public profile's "Following" stat, repurposed as a
-     * collaboration score: the percentage of this influencer's
-     * completed applications a brand actually recommended afterward,
-     * out of every completed application a brand has actually made a
-     * recommend/don't-recommend call on (applications still awaiting
-     * that decision don't count either way — see the "Recommend this
-     * influencer?" prompt in application-detail-sheet.blade.php, only
-     * shown once for a given completed application). Null (not 0) when
-     * nobody has ever recommended-or-not this influencer yet, so the
-     * profile page can show "—" instead of a misleading 0%.
+     * collaboration score: the percentage of this influencer's completed
+     * visits where the brand recommended working with them. Requires
+     * BOTH sides to have rated (Visit::isMutuallyRated()) — a one-sided
+     * rating never counts toward either party's score, explicit
+     * anti-retaliation design (see Visit's own docblock). Null (not 0)
+     * when there are no mutually-rated visits yet, so the profile page
+     * can show "—" instead of a misleading 0%.
      */
     public function collaborationScorePercent(): ?int
     {
-        $decisions = $this->applications()
-            ->completed()
-            ->whereNotNull('recommended')
-            ->pluck('recommended');
+        $decisions = Visit::whereHas('application', fn ($query) => $query->where('influencer_profile_id', $this->id))
+            ->whereNotNull('brand_rated_influencer_at')
+            ->whereNotNull('influencer_rated_brand_at')
+            ->pluck('brand_rated_influencer');
 
         if ($decisions->isEmpty()) {
             return null;

@@ -16,7 +16,7 @@
                 </div>
 
                 <select name="status" class="form-select" style="max-width: 180px;" onchange="this.form.submit()">
-                    @foreach (['all' => 'All statuses', 'pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
+                    @foreach (['all' => 'All statuses', 'pending' => 'Pending', 'accepted' => 'Accepted', 'proposed' => 'Proposed', 'scheduled' => 'Scheduled', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
                         <option value="{{ $value }}" {{ $status === $value ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
@@ -44,7 +44,7 @@
                             <td class="text-secondary">{{ $application->campaign?->name }}</td>
                             <td class="text-secondary">{{ $application->campaign?->brandProfile?->business_name }}</td>
                             <td>
-                                <span class="badge bg-{{ match($application->display_status) { 'completed' => 'green', 'confirmed' => 'blue', 'rejected' => 'red', default => 'yellow' } }}-lt">
+                                <span class="badge bg-{{ match($application->display_status) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'rejected' => 'red', default => 'yellow' } }}-lt">
                                     {{ ucfirst($application->display_status) }}
                                 </span>
                             </td>

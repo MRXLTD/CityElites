@@ -39,7 +39,8 @@
             @php
                 $statusMeta = match($application->display_status) {
                     'rejected' => ['icon' => 'close-outline', 'color' => 'color-red-dark'],
-                    'confirmed' => ['icon' => 'checkmark-circle-outline', 'color' => 'color-yellow-dark'],
+                    'proposed' => ['icon' => 'calendar-outline', 'color' => 'color-blue-dark'],
+                    'scheduled' => ['icon' => 'checkmark-circle-outline', 'color' => 'color-yellow-dark'],
                     'completed' => ['icon' => 'checkmark-circle-outline', 'color' => 'color-green-dark'],
                     default => ['icon' => 'flash-outline', 'color' => 'color-yellow-dark'],
                 };

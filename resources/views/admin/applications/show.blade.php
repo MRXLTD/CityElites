@@ -17,7 +17,7 @@
                 <div class="card-header">
                     <h3 class="card-title">
                         {{ $application->campaign?->name }}
-                        <span class="badge bg-{{ match($displayStatus) { 'completed' => 'green', 'confirmed' => 'blue', 'rejected' => 'red', default => 'yellow' } }}-lt ms-2">
+                        <span class="badge bg-{{ match($displayStatus) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'rejected' => 'red', default => 'yellow' } }}-lt ms-2">
                             {{ ucfirst($displayStatus) }}
                         </span>
                     </h3>
@@ -72,19 +72,58 @@
                             <div>{{ $application->message }}</div>
                         </div>
                     @endif
-
-                    @if ($application->recommended !== null)
-                        <div class="mb-3">
-                            <div class="text-secondary small">Brand Recommendation</div>
-                            <div>{{ $application->recommended ? 'Recommended' : 'Not recommended' }}</div>
-                        </div>
-                    @endif
                 </div>
             </div>
+
+            @if ($application->visit)
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h3 class="card-title">Visit</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <div class="text-secondary small">Proposed Date</div>
+                                <div>{{ $application->visit->proposed_date?->format('M j, Y') ?? '—' }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-secondary small">Scheduled Date</div>
+                                <div>{{ $application->visit->scheduled_date?->format('M j, Y') ?? '—' }}</div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-secondary small">Completed At</div>
+                                <div>{{ $application->visit->completed_at?->format('M j, Y g:ia') ?? '—' }}</div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="text-secondary small">Brand's Rating of Influencer</div>
+                                <div>
+                                    @if ($application->visit->brand_rated_influencer_at === null)
+                                        Not rated yet
+                                    @else
+                                        {{ $application->visit->brand_rated_influencer ? 'Recommended' : 'Not recommended' }}
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-secondary small">Influencer's Rating of Brand</div>
+                                <div>
+                                    @if ($application->visit->influencer_rated_brand_at === null)
+                                        Not rated yet
+                                    @else
+                                        {{ $application->visit->influencer_rated_brand ? 'Recommended' : 'Not recommended' }}
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
         </div>
 
         <div class="col-lg-4">
-            <div class="card">
+            <div class="card mb-4">
                 <div class="card-header">
                     <h3 class="card-title">Status Override</h3>
                 </div>
@@ -108,6 +147,60 @@
                         </button>
                     </form>
                 </div>
+            </div>
+
+            {{-- A straight override, not routed through the QR/PIN flow
+                 real users go through — see Admin\ApplicationController::
+                 updateVisit()'s own docblock. --}}
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Visit Override</h3>
+                </div>
+                <form method="POST" action="{{ route('admin.applications.visit', $application) }}">
+                    @csrf
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Visit Status</label>
+                            @php $visitStatus = $application->visit?->status ?? 'none'; @endphp
+                            <select name="visit_status" class="form-select">
+                                <option value="none" {{ $visitStatus === 'none' ? 'selected' : '' }}>No visit</option>
+                                <option value="proposed" {{ $visitStatus === 'proposed' ? 'selected' : '' }}>Proposed</option>
+                                <option value="scheduled" {{ $visitStatus === 'scheduled' ? 'selected' : '' }}>Scheduled</option>
+                                <option value="completed" {{ $visitStatus === 'completed' ? 'selected' : '' }}>Completed</option>
+                                <option value="cancelled" {{ $visitStatus === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Scheduled Date</label>
+                            <input type="date" name="scheduled_date" class="form-control" value="{{ $application->visit?->scheduled_date?->format('Y-m-d') }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Completed At</label>
+                            <input type="date" name="completed_at" class="form-control" value="{{ $application->visit?->completed_at?->format('Y-m-d') }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Brand's Rating of Influencer</label>
+                            @php $brandRated = $application->visit?->brand_rated_influencer_at !== null ? ($application->visit->brand_rated_influencer ? '1' : '0') : ''; @endphp
+                            <select name="brand_rated_influencer" class="form-select">
+                                <option value="" {{ $brandRated === '' ? 'selected' : '' }}>Not rated</option>
+                                <option value="1" {{ $brandRated === '1' ? 'selected' : '' }}>Recommended</option>
+                                <option value="0" {{ $brandRated === '0' ? 'selected' : '' }}>Not recommended</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Influencer's Rating of Brand</label>
+                            @php $influencerRated = $application->visit?->influencer_rated_brand_at !== null ? ($application->visit->influencer_rated_brand ? '1' : '0') : ''; @endphp
+                            <select name="influencer_rated_brand" class="form-select">
+                                <option value="" {{ $influencerRated === '' ? 'selected' : '' }}>Not rated</option>
+                                <option value="1" {{ $influencerRated === '1' ? 'selected' : '' }}>Recommended</option>
+                                <option value="0" {{ $influencerRated === '0' ? 'selected' : '' }}>Not recommended</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-footer text-end">
+                        <button type="submit" class="btn btn-primary">Save Visit</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

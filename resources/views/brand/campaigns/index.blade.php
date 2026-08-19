@@ -120,6 +120,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const toggleStatusLabel = document.getElementById('campaign-edit-toggle-label');
     const deleteLink = document.getElementById('campaign-edit-delete');
 
+    // See CLAUDE.md's Turbo Drive gotchas — this page-specific script's
+    // own DOMContentLoaded registration can be re-invoked by app-turbo.js's
+    // redispatch after navigating to a DIFFERENT page; bail out entirely
+    // rather than assume these elements exist, same convention as every
+    // other page-specific script here.
+    if (!editSheetName || !editLink || !toggleStatusLink || !toggleStatusLabel || !deleteLink) {
+        return;
+    }
+
     let activeCampaignId = null;
     let activeCampaignStatus = null;
 

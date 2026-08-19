@@ -81,6 +81,22 @@
             </div>
         </div>
 
+        {{-- Accepted and a Visit exists (proposed/scheduled/completed) —
+             opens the right sheet, same shared entry point as
+             application-detail-sheet.blade.php's own visit block. Chat
+             stays reachable alongside it. --}}
+        <div id="offer-detail-visit-wrap" style="display:none;">
+            <p class="font-11 opacity-70 mb-3 text-center" id="offer-detail-visit-status-text"></p>
+            <div class="row mb-0">
+                <div class="col-6">
+                    <a href="#" id="offer-detail-visit-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">View Visit</a>
+                </div>
+                <div class="col-6">
+                    <a href="#" id="offer-detail-visit-chat-btn" class="btn btn-full btn-m bg-theme color-theme font-600 rounded-s">Chat</a>
+                </div>
+            </div>
+        </div>
+
         <p class="font-11 color-theme opacity-60 mb-0 text-center" id="offer-detail-no-actions" style="display:none;">
             This application was declined — no further action is available.
         </p>
@@ -115,8 +131,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const acceptBtn = document.getElementById('offer-detail-accept-btn');
     const declineBtn = document.getElementById('offer-detail-decline-btn');
     const inviteChatBtn = document.getElementById('offer-detail-invite-chat-btn');
+    const visitWrap = document.getElementById('offer-detail-visit-wrap');
+    const visitStatusText = document.getElementById('offer-detail-visit-status-text');
+    const visitBtn = document.getElementById('offer-detail-visit-btn');
+    const visitChatBtn = document.getElementById('offer-detail-visit-chat-btn');
 
-    if (!businessEl || !nameEl || !cancelBtn || !chatBtn || !acceptBtn || !declineBtn || !inviteChatBtn) {
+    if (!businessEl || !nameEl || !cancelBtn || !chatBtn || !acceptBtn || !declineBtn || !inviteChatBtn || !visitBtn || !visitChatBtn) {
         return;
     }
 
@@ -215,10 +235,25 @@ document.addEventListener('DOMContentLoaded', function () {
                     messageWrap.style.display = 'none';
                 }
 
+                visitWrap.style.display = 'none';
+
                 if (data.can_accept_or_decline) {
                     inviteActionsBlock.style.display = '';
                     actionsRow.style.display = 'none';
                     noActionsEl.style.display = 'none';
+                } else if (data.visit_id) {
+                    inviteActionsBlock.style.display = 'none';
+                    actionsRow.style.display = 'none';
+                    noActionsEl.style.display = 'none';
+                    visitWrap.style.display = '';
+                    visitBtn.dataset.visitId = data.visit_id;
+                    visitStatusText.textContent = {
+                        proposed: 'A visit date has been proposed — respond to it below.',
+                        scheduled: 'This visit is scheduled.',
+                        completed: 'This visit is completed.',
+                        cancelled: 'This visit was cancelled.',
+                    }[data.visit_status] || '';
+                    visitBtn.textContent = data.visit_status === 'completed' ? 'View Rating' : 'View Visit';
                 } else if (data.can_cancel || data.can_chat) {
                     inviteActionsBlock.style.display = 'none';
                     actionsRow.style.display = '';
@@ -252,6 +287,30 @@ document.addEventListener('DOMContentLoaded', function () {
         if (businessEl.dataset.brandUsername) {
             Turbo.visit('/chats/' + businessEl.dataset.brandUsername);
         }
+    });
+
+    visitChatBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (businessEl.dataset.brandUsername) {
+            Turbo.visit('/chats/' + businessEl.dataset.brandUsername);
+        }
+    });
+
+    // No explicit close of THIS sheet first — see application-detail-
+    // sheet.blade.php's identical comment on its own visitBtn handler for
+    // why (the target sheet's own openMenu() already deactivates
+    // whatever's currently open).
+    visitBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        const visitId = visitBtn.dataset.visitId;
+
+        if (!visitId || typeof window.openVisitSheetForId !== 'function') {
+            return;
+        }
+
+        window.openVisitSheetForId(visitId);
     });
 
     // Chat is available even before deciding on a brand's proactive

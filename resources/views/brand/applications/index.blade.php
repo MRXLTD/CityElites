@@ -31,7 +31,7 @@
 
         <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Status</p>
         <div class="segmented-control mb-3" id="applications-status-control">
-            @foreach(['all' => 'All', 'pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
+            @foreach(['all' => 'All', 'pending' => 'Pending', 'accepted' => 'Accepted', 'proposed' => 'Proposed', 'scheduled' => 'Scheduled', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
                 <a href="{{ route('brand.applications.index', ['type' => $type, 'status' => $value, 'sort' => $sort]) }}"
                    data-status="{{ $value }}"
                    class="{{ $status === $value ? 'active' : '' }}">{{ $label }}</a>
@@ -55,9 +55,31 @@
 </div>
 
 @include('components.application-detail-sheet')
+@include('components.visit-schedule-sheet')
+@include('components.visit-complete-sheet')
+@include('components.visit-rate-sheet')
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    const typeControl = document.getElementById('applications-type-control');
+    const statusControl = document.getElementById('applications-status-control');
+    const sortControl = document.getElementById('applications-sort-control');
+    const resultsEl = document.getElementById('applications-results');
+
+    // This page-specific script's own DOMContentLoaded registration can
+    // still be re-invoked by app-turbo.js's redispatch mechanism after a
+    // Turbo navigation to a DIFFERENT page (the {once:true} self-removal
+    // patch is call-stack-based and can misfire in edge cases — see
+    // CLAUDE.md's Turbo Drive gotchas) — bail out entirely rather than
+    // assume these elements exist, same convention as every other
+    // page-specific script in this app. Reported live: an unguarded
+    // reference here threw ("typeControl is null") on completely
+    // unrelated pages, confirming this specific listener was misfiring
+    // app-wide rather than staying scoped to /applications.
+    if (!typeControl || !statusControl || !sortControl || !resultsEl) {
+        return;
+    }
 
     document.addEventListener('click', function (event) {
         const row = event.target.closest('.application-row');
@@ -70,11 +92,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         window.openApplicationDetail(row.dataset.applicationId);
     });
-
-    const typeControl = document.getElementById('applications-type-control');
-    const statusControl = document.getElementById('applications-status-control');
-    const sortControl = document.getElementById('applications-sort-control');
-    const resultsEl = document.getElementById('applications-results');
 
     let currentType = '{{ $type }}';
     let currentStatus = '{{ $status }}';

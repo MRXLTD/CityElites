@@ -75,6 +75,16 @@
     <script defer src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
     <script defer src="{{ asset('gfx/scripts/app-turbo.js') }}"></script>
 
+    {{-- Visit-completion QR generate/scan libraries (components/visit-
+         complete-sheet.blade.php, on the Offers/Applications/chat-thread
+         pages) — loaded once here, same as every other vendor script on
+         this page, specifically so Turbo's head-deduplication keeps them
+         from being reloaded (and racing that component's own setup
+         script) on every navigation to a page that includes that sheet.
+         See that component's own comment for the full reasoning. --}}
+    <script defer src="{{ asset('gfx/scripts/qrcode/qrcode.js') }}"></script>
+    <script defer src="{{ asset('gfx/scripts/jsqr/jsQR.js') }}"></script>
+
     <link rel="manifest"
           href="{{ asset('gfx/_manifest.json') }}">
 

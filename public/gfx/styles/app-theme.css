@@ -1429,7 +1429,37 @@ body.theme-dark .progress {
    and shouldn't be capped by this. */
 .wizard-menu-step {
     max-height: calc(100vh - 40px);
+    min-height: 220px;
 }
+
+/* ===== Short .wizard-menu-step sheets peek into view when inactive =====
+   The "hide until opened" trick for a .menu-box-bottom sheet is a PURE
+   CSS-transform one: vendor's `transform: translate3d(0, 110%, 0)` shifts
+   the (already bottom-anchored) box down by 110% of ITS OWN height — a
+   PERCENTAGE of the element's own box, not of the viewport. .menu-box-
+   detached (every sheet in this app also carries this class) overrides
+   that base rule's `bottom: 0` to `bottom: 20px` — a 20px inset from the
+   true bottom edge — WITHOUT overriding the 110% transform to compensate
+   for that inset. Work through the geometry and the inactive sheet's top
+   edge only clears the viewport once `0.10 * height >= 20px`, i.e. the
+   sheet needs to be at least 200px tall; anything shorter and the top
+   edge sits ABOVE the viewport's bottom edge — visibly peeking into view,
+   even fully "inactive" — by up to `20px - 0.10 * height`.
+   This never surfaced before because every sheet that existed happened to
+   be content-rich enough (profile details, forms, multi-field wizards) to
+   clear 200px by accident — nothing ever actually guaranteed it. The
+   first genuinely short sheets in this app's history (components/visit-
+   rate-sheet.blade.php in its default "just a title" state before its
+   fetch resolves and picks a content block to show, similarly visit-
+   schedule/complete-sheet) exposed it: reported live as a previous
+   sheet's top edge visibly overlapping/blocking whichever sheet was
+   actually meant to be open. min-height: 220px above (200px minimum
+   + a small margin) guarantees every `.wizard-menu-step` sheet, present
+   and future, actually clears the inset regardless of how little content
+   it has — a fixed floor on a bottom sheet's height is not a visible
+   regression for the long, content-heavy sheets already relying on this
+   same rule; it only ever changes anything for ones that were too short
+   to begin with. */
 
 /* ===== Campaign cover image: upload button =====
    theme-source/component-file-upload.html's own .upload-file/
