@@ -5,11 +5,86 @@ namespace App\Http\Controllers;
 use App\Models\AudienceSegment;
 use App\Models\ContentNiche;
 use App\Models\InfluencerProfile;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class InfluencerOnboardingController extends Controller
 {
+    // Same square-crop convention as BrandOnboardingController's own
+    // profile picture upload — see that class for the full reasoning.
+    private const PROFILE_IMAGE_SIZE = 500;
+
+    public function uploadProfileImage(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user && $user->account_type === 'influencer', 403);
+
+        $profile = $user->influencerProfile;
+
+        abort_unless($profile, 404);
+
+        $validated = $request->validate([
+            'image' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
+            'crop_x' => ['required', 'numeric', 'min:0'],
+            'crop_y' => ['required', 'numeric', 'min:0'],
+            'crop_width' => ['required', 'numeric', 'min:1'],
+            'crop_height' => ['required', 'numeric', 'min:1'],
+        ]);
+
+        $sourceImage = @imagecreatefromstring(file_get_contents($validated['image']->getRealPath()));
+
+        if (! $sourceImage) {
+            return response()->json([
+                'message' => 'That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.',
+            ], 422);
+        }
+
+        $sourceWidth = imagesx($sourceImage);
+        $sourceHeight = imagesy($sourceImage);
+
+        $cropX = (int) max(0, min($validated['crop_x'], $sourceWidth - 1));
+        $cropY = (int) max(0, min($validated['crop_y'], $sourceHeight - 1));
+        $cropWidth = (int) max(1, min($validated['crop_width'], $sourceWidth - $cropX));
+        $cropHeight = (int) max(1, min($validated['crop_height'], $sourceHeight - $cropY));
+
+        $output = imagecreatetruecolor(self::PROFILE_IMAGE_SIZE, self::PROFILE_IMAGE_SIZE);
+
+        imagecopyresampled(
+            $output,
+            $sourceImage,
+            0,
+            0,
+            $cropX,
+            $cropY,
+            self::PROFILE_IMAGE_SIZE,
+            self::PROFILE_IMAGE_SIZE,
+            $cropWidth,
+            $cropHeight
+        );
+
+        imagedestroy($sourceImage);
+
+        $filename = Str::uuid().'.webp';
+
+        Storage::disk('public')->makeDirectory('influencers');
+        imagewebp($output, Storage::disk('public')->path('influencers/'.$filename), 82);
+        imagedestroy($output);
+
+        $relativePath = 'storage/influencers/'.$filename;
+
+        $profile->update(['profile_image' => $relativePath]);
+
+        return response()->json([
+            'success' => true,
+            'path' => $relativePath,
+            'url' => asset($relativePath),
+        ]);
+    }
+
     public function updateAboutYou(Request $request)
 {
     $user = $request->user();
@@ -18,6 +93,12 @@ class InfluencerOnboardingController extends Controller
         $user && $user->account_type === 'influencer',
         403
     );
+
+    if (! $user->influencerProfile?->profile_image) {
+        return response()->json([
+            'message' => 'Please upload a profile picture.',
+        ], 422);
+    }
 
     if ($request->filled('phone')) {
         $request->merge([

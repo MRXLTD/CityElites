@@ -4,8 +4,22 @@
 
 @section('content')
 
+{{-- Own inline flex wrapper rather than changing .page-title itself —
+     every other page using that class just has a plain <h1>, and this is
+     the only one that also needs a small avatar beside it. Falls back to
+     a themed icon badge when the other party hasn't uploaded a photo
+     ($otherPartyImageUrl — see ChatController::show()). --}}
 <div class="page-title page-title-fixed">
-    <h1>{{ $otherPartyName }}</h1>
+    <div class="d-flex align-items-center">
+        <div class="rounded-circle overflow-hidden gradient-highlight d-flex align-items-center justify-content-center me-2" style="width:36px; height:36px; flex-shrink:0;">
+            @if($otherPartyImageUrl)
+                <img src="{{ $otherPartyImageUrl }}" style="width:100%; height:100%; object-fit:cover;">
+            @else
+                <ion-icon name="{{ auth()->user()->account_type === 'brand' ? 'person' : 'briefcase' }}" class="color-white" style="width:18px; height:18px;"></ion-icon>
+            @endif
+        </div>
+        <h1 class="mb-0">{{ $otherPartyName }}</h1>
+    </div>
 </div>
 
 <div class="page-title-clear"></div>
@@ -20,87 +34,15 @@
      INCOMING (the other party's) get .speech-right + color-theme, so
      they render on the LEFT, theme-aware neutral. --}}
 <div class="content mt-0" id="chat-messages">
-    @foreach($messages as $message)
-        @if($message->isEventCard())
-            {{-- System "card" dividing the conversation by offer —
-                 theme-source/component-card-content.html's "Classic
-                 Card" pattern (overline/heading), given an icon badge
-                 since these are notifications, not something either
-                 party "said". Full-width, not floated like a speech
-                 bubble — see Conversation::logEvent(). --}}
-            <div class="clearfix"></div>
-            <div class="card card-style chat-event-card" data-message-id="{{ $message->id }}">
-                <div class="content d-flex align-items-center">
-                    <span class="icon icon-m rounded-m {{ $message->eventGradientClass() }} scale-box me-3">
-                        <ion-icon name="{{ $message->eventIcon() }}"></ion-icon>
-                    </span>
-                    <div>
-                        <h4 class="mb-0">{{ $message->event_title }}</h4>
-                        @if($message->event_subtitle)
-                            <p class="mb-0 opacity-60 font-11">{{ $message->event_subtitle }}</p>
-                        @endif
-                    </div>
-                </div>
-            </div>
-            <p class="font-10 opacity-50 mb-0 text-center">{{ $message->created_at->format('M j, g:i A') }}</p>
-            <div class="clearfix"></div>
-        @else
-            @php
-                $isOwn = $message->sender_user_id === auth()->id();
-                $bubbleClass = $isOwn ? 'speech-left bg-highlight color-white' : 'speech-right color-theme';
-                $canEdit = $isOwn && $message->isEditable();
-                $canUnsend = $isOwn && $message->isUnsendable();
-            @endphp
+    <p class="text-center mb-3" id="chat-load-older-wrap" style="{{ $hasOlderMessages ? '' : 'display:none;' }}">
+        <a href="#" id="chat-load-older-btn" class="btn btn-s rounded-s border-highlight color-highlight font-700">
+            Show older messages
+        </a>
+    </p>
 
-            {{-- Four bubble shapes: plain text, Photo/Camera (speach-image
-                 — vendor's own image-bubble variant), File, and Location
-                 — the latter two are custom layouts (.chat-attachment-file/
-                 .chat-attachment-location in app-theme.css), since nothing
-                 in theme-source has a ready-made pattern for either. Own
-                 bubbles carry data-can-edit/data-can-unsend so the tap
-                 handler below knows whether to open the Edit/Unsend sheet
-                 at all (both are time-boxed — see Message::isEditable()/
-                 isUnsendable()). --}}
-            @if($message->attachment_type === 'photo')
-                <div class="speech-bubble speach-image {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="0" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" @endif>
-                    <a href="#" class="chat-image-tap" data-url="{{ $message->attachmentUrl() }}">
-                        <img src="{{ $message->attachmentUrl() }}" alt="Photo" loading="lazy">
-                    </a>
-                </div>
-            @elseif($message->attachment_type === 'file')
-                <div class="speech-bubble {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="0" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" @endif>
-                    <a href="{{ $message->attachmentUrl() }}" download="{{ $message->attachment_name }}" class="chat-attachment-file">
-                        <ion-icon name="document-text"></ion-icon>
-                        <span class="chat-attachment-file-name">{{ $message->attachment_name }}</span>
-                    </a>
-                </div>
-            @elseif($message->attachment_type === 'location')
-                <div class="speech-bubble {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="0" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" @endif>
-                    <a href="#" class="chat-attachment-location" data-lat="{{ $message->attachment_lat }}" data-lng="{{ $message->attachment_lng }}">
-                        <ion-icon name="location"></ion-icon>
-                        <span>Open to view</span>
-                    </a>
-                </div>
-            @else
-                <div class="speech-bubble {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="{{ $canEdit ? '1' : '0' }}" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" data-body="{{ $message->body }}" @endif>
-                    {{ $message->body }}@if($message->edited_at) <span class="chat-edited-tag opacity-60">(edited)</span>@endif
-                </div>
-            @endif
-
-            <p class="font-10 opacity-50 mb-0 {{ $isOwn ? 'text-end' : 'text-start' }}">
-                {{ $message->created_at->format('g:i A') }}
-                @if($isOwn)
-                    <ion-icon name="{{ $message->read_at ? 'checkmark-done-outline' : 'checkmark-outline' }}" class="chat-status-icon {{ $message->read_at ? 'chat-status-read' : '' }}" data-status-for="{{ $message->id }}"></ion-icon>
-                @endif
-            </p>
-            <div class="clearfix"></div>
-        @endif
-    @endforeach
-</div>
-
-<div id="chat-typing-indicator" class="chat-typing-indicator">
-    <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
-    <span>{{ $otherPartyName }} is typing…</span>
+    <div id="chat-messages-list">
+        @include('chat.messages-list')
+    </div>
 </div>
 
 <div class="chat-composer-clear"></div>
@@ -230,6 +172,70 @@ document.addEventListener('DOMContentLoaded', function () {
     let lastSyncAt = '{{ $serverTime }}';
     let sending = false;
     let editingMessageId = null;
+
+    // ---- "Show older messages" ----
+
+    const loadOlderWrap = document.getElementById('chat-load-older-wrap');
+    const loadOlderBtn = document.getElementById('chat-load-older-btn');
+    const messagesListEl = document.getElementById('chat-messages-list');
+    let loadingOlder = false;
+
+    if (loadOlderBtn && messagesListEl) {
+        loadOlderBtn.addEventListener('click', function (event) {
+
+            event.preventDefault();
+
+            if (loadingOlder) {
+                return;
+            }
+
+            const oldestBubble = messagesListEl.querySelector('[data-message-id]');
+            const beforeId = oldestBubble ? oldestBubble.dataset.messageId : '0';
+
+            loadingOlder = true;
+            loadOlderBtn.classList.add('btn-disabled');
+
+            fetch('/chats/' + conversationId + '/messages/older?before_id=' + beforeId, {
+                headers: { 'Accept': 'text/html' },
+            })
+                .then(function (response) {
+                    return response.text();
+                })
+                .then(function (html) {
+
+                    const wrapper = document.createElement('div');
+                    wrapper.innerHTML = html;
+
+                    const marker = wrapper.firstElementChild;
+
+                    // Prepending content above the reader's current
+                    // scroll position would otherwise yank the page
+                    // (the browser keeps scrollTop fixed relative to the
+                    // document top, not to whatever the reader was
+                    // actually looking at) — recording the scroll
+                    // height before insertion and adding back exactly
+                    // how much the page just grew keeps the same
+                    // messages under the reader's eye instead.
+                    const previousHeight = document.body.scrollHeight;
+                    const previousScroll = window.scrollY;
+
+                    while (marker.firstChild) {
+                        messagesListEl.insertBefore(marker.firstChild, messagesListEl.firstChild);
+                    }
+
+                    window.scrollTo(0, previousScroll + (document.body.scrollHeight - previousHeight));
+
+                    loadOlderWrap.style.display = marker.dataset.hasOlder === '1' ? '' : 'none';
+                })
+                .catch(function () {
+                    AppToast.error('Could not load older messages. Please try again.');
+                })
+                .finally(function () {
+                    loadingOlder = false;
+                    loadOlderBtn.classList.remove('btn-disabled');
+                });
+        });
+    }
 
     function escapeHtml(value) {
         const div = document.createElement('div');
@@ -421,14 +427,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function setTypingIndicator(active) {
-        const el = document.getElementById('chat-typing-indicator');
-
-        if (el) {
-            el.classList.toggle('chat-typing-active', !!active);
-        }
-    }
-
     // ============================================================
     // EDIT-MODE COMPOSER — repurposes the existing attach (+) and
     // send buttons rather than adding new DOM: while editing, + becomes
@@ -527,38 +525,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.key === 'Escape' && editingMessageId) {
             exitEditMode();
         }
-    });
-
-    // ============================================================
-    // TYPING INDICATOR — debounced client-side (at most one ping every
-    // 2.5s while actively composing) rather than firing on every
-    // keystroke; the server-side Cache entry it sets has its own short
-    // TTL, so no explicit "stopped typing" call is needed — see
-    // ChatController::typing()'s own comment.
-    // ============================================================
-
-    let typingPingAt = 0;
-
-    inputEl.addEventListener('input', function () {
-        if (editingMessageId) {
-            return;
-        }
-
-        const now = Date.now();
-
-        if (now - typingPingAt < 2500) {
-            return;
-        }
-
-        typingPingAt = now;
-
-        fetch('/chats/' + conversationId + '/typing', {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            },
-        }).catch(function () { /* best-effort — a missed ping just means a brief indicator gap */ });
     });
 
     // ============================================================
@@ -878,8 +844,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // no websockets/broadcasting exist anywhere in this app. Polls only
     // while this tab is actually visible, so a chat left open in a
     // background tab doesn't keep hitting the server forever. Carries
-    // read-receipt/typing/edit/unsend sync alongside new messages — see
-    // ChatController::poll()'s own comment for why all four ride one
+    // read-receipt/edit/unsend sync alongside new messages — see
+    // ChatController::poll()'s own comment for why all three ride one
     // request instead of separate endpoints/intervals.
     function poll() {
         if (document.hidden) {
@@ -906,8 +872,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (typeof data.read_up_to === 'number') {
                     applyReadUpTo(data.read_up_to);
                 }
-
-                setTypingIndicator(data.other_typing);
 
                 if (data.server_time) {
                     lastSyncAt = data.server_time;

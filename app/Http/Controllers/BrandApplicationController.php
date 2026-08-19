@@ -71,7 +71,7 @@ class BrandApplicationController extends Controller
 
         $applications = Application::query()
             ->whereHas('campaign', fn ($query) => $query->where('brand_profile_id', $brandProfile->id))
-            ->with(['influencerProfile.user', 'campaign', 'offer'])
+            ->with(['influencerProfile.user', 'campaign', 'offer', 'offerLocation'])
             ->get()
             ->map(function (Application $application) {
                 $application->display_status = $this->displayStatus($application);
@@ -89,8 +89,20 @@ class BrandApplicationController extends Controller
             default => $applications->sortByDesc('created_at'),
         };
 
+        $applications = $applications->values();
+
+        // Same XHR-refresh convention as ApplicationController::index()
+        // (the influencer-side Offers page) — see that method's own
+        // comment for why.
+        if ($request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return view('brand.applications.list', [
+                'applications' => $applications,
+                'status' => $status,
+            ]);
+        }
+
         return view('brand.applications.index', [
-            'applications' => $applications->values(),
+            'applications' => $applications,
             'status' => $status,
             'sort' => $sort,
         ]);
@@ -109,7 +121,7 @@ class BrandApplicationController extends Controller
     {
         $this->authorizeApplication($request, $application);
 
-        $application->load(['influencerProfile.user', 'influencerProfile.locations.location', 'campaign', 'offer']);
+        $application->load(['influencerProfile.user', 'influencerProfile.locations.location', 'campaign', 'offer', 'offerLocation']);
 
         $profile = $application->influencerProfile;
         $inputs = $this->eligibilityService->inputsFor($profile);
@@ -138,6 +150,8 @@ class BrandApplicationController extends Controller
             'reach' => $inputs['followers'],
             'message' => $application->message,
             'campaign_name' => $application->campaign->name,
+            'location_label' => $application->offerLocation?->displayLabel(),
+            'location_address' => $application->offerLocation?->formatted_address,
             'date_label' => $this->dateLabel($application->offer),
             // Only true once, ever — see recommend() below for why this
             // isn't just "recommended === null".

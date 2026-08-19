@@ -8,6 +8,47 @@
 
 <div class="page-title-clear"></div>
 
+{{-- Profile picture — same upload+crop mechanics as
+     brand/onboarding/location.blade.php's own copy (see that file for
+     the full reasoning on every choice here). Required before "Next"
+     will actually submit — see InfluencerOnboardingController::
+     updateAboutYou()'s own check. --}}
+<div class="card card-style">
+    <div class="content mb-0">
+
+        <h3>Profile picture</h3>
+
+        <p class="color-theme opacity-60">
+            Shown to brands across the app. Required to continue.
+        </p>
+
+        <div class="text-center mb-3">
+
+            <div id="influencer-image-preview-wrapper"
+                 class="rounded-sm overflow-hidden w-100 mb-3 gradient-highlight color-white d-flex align-items-center justify-content-center"
+                 style="aspect-ratio:1/1;">
+                @if ($profileImageUrl)
+                    <img id="influencer-image-preview" src="{{ $profileImageUrl }}" style="width:100%; height:100%; object-fit:cover;">
+                @else
+                    <ion-icon name="person" id="influencer-image-placeholder-icon" style="width:64px; height:64px;"></ion-icon>
+                    <img id="influencer-image-preview" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
+                @endif
+            </div>
+
+            <label id="influencer-image-upload-btn" class="btn btn-full btn-m rounded-s border-highlight color-highlight font-700 mb-0">
+                <span id="influencer-image-upload-label">{{ $profileImageUrl ? 'Change Photo' : 'Upload Photo' }}</span>
+                <input type="file" id="influencer-image-file-input" accept="image/*" class="d-none">
+            </label>
+
+            <div id="influencer-image-required-tag" class="font-11 color-red-dark mt-2 {{ $profileImageUrl ? 'disabled' : '' }}">
+                Required
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
 <div class="card card-style">
     <div class="content mb-0">
 
@@ -19,7 +60,7 @@
 
         <form id="influencer-about-you-form"
               method="POST"
-              action="{{ url('/influencer/onboarding/about-you') }}"
+              action="{{ url('/onboarding/about-you') }}"
               novalidate>
 
             @csrf
@@ -124,6 +165,35 @@
     </div>
 </div>
 
+{{-- Crop Profile Picture — identical mechanics to
+     brand/onboarding/location.blade.php's own copy (see that file's
+     script block for the full reasoning behind every choice here). --}}
+<div id="menu-influencer-profile-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+    <div class="content">
+
+        <a href="#" id="influencer-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">
+            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
+        </a>
+
+        <h1 class="pb-2">Frame Your Photo</h1>
+        <p class="font-11 color-theme opacity-60 mb-3">
+            Drag to reposition, use the slider to zoom. The photo must fill the frame before you can crop it.
+        </p>
+
+        <div id="influencer-crop-frame" class="position-relative rounded-sm mb-3 mx-auto" style="aspect-ratio:1/1; width:260px; background:#000; overflow:hidden; touch-action:none;">
+            <img id="influencer-crop-image" src="" draggable="false" style="position:absolute; top:0; left:0; max-width:none; cursor:grab;">
+        </div>
+
+        <input type="range" class="form-range mb-4" id="influencer-crop-zoom-slider" min="0" max="1" step="0.001" value="0">
+
+        <button type="button" id="influencer-crop-confirm-btn" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase mb-4">
+            <span id="influencer-crop-confirm-label">Crop</span>
+            <ion-icon name="sync" id="influencer-crop-spinner" class="spin-icon ms-2" style="width:18px; height:18px; display:none;"></ion-icon>
+        </button>
+
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -139,6 +209,253 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let searchTimeout = null;
     let requestId = 0;
+    let profileImageSet = {{ $profileImageUrl ? 'true' : 'false' }};
+
+    // ---- Profile picture: upload + crop ----
+    // Same mechanics as brand/onboarding/location.blade.php's own copy.
+
+    (function () {
+        const fileInput = document.getElementById('influencer-image-file-input');
+        const uploadLabel = document.getElementById('influencer-image-upload-label');
+        const previewImage = document.getElementById('influencer-image-preview');
+        const placeholderIcon = document.getElementById('influencer-image-placeholder-icon');
+        const requiredTag = document.getElementById('influencer-image-required-tag');
+
+        const cropFrame = document.getElementById('influencer-crop-frame');
+        const cropImage = document.getElementById('influencer-crop-image');
+        const cropZoomSlider = document.getElementById('influencer-crop-zoom-slider');
+        const cropConfirmBtn = document.getElementById('influencer-crop-confirm-btn');
+        const cropConfirmLabel = document.getElementById('influencer-crop-confirm-label');
+        const cropSpinner = document.getElementById('influencer-crop-spinner');
+        const cropCloseBtn = document.getElementById('influencer-crop-close-btn');
+
+        let cropNaturalWidth = 0;
+        let cropNaturalHeight = 0;
+        let cropScale = 1;
+        let cropOffsetX = 0;
+        let cropOffsetY = 0;
+        let cropSelectedFile = null;
+        let cropDragging = false;
+        let cropDragStartX = 0;
+        let cropDragStartY = 0;
+        let cropDragOffsetStartX = 0;
+        let cropDragOffsetStartY = 0;
+        let cropSheetOpen = false;
+
+        function openMenu(id) {
+            const menu = document.getElementById(id);
+            const hider = document.querySelector('.menu-hider');
+
+            if (!menu || !hider) {
+                return;
+            }
+
+            document.querySelectorAll('.menu-active').forEach(function (el) { el.classList.remove('menu-active'); });
+            menu.classList.add('menu-active');
+            hider.classList.add('menu-active');
+        }
+
+        function closeCropSheet() {
+            document.querySelectorAll('.menu-active').forEach(function (el) { el.classList.remove('menu-active'); });
+            cropSheetOpen = false;
+        }
+
+        cropCloseBtn.addEventListener('click', function (event) {
+            event.preventDefault();
+            closeCropSheet();
+        });
+
+        document.addEventListener('click', function (event) {
+            if (event.target.classList && event.target.classList.contains('menu-hider') && cropSheetOpen) {
+                cropSheetOpen = false;
+            }
+        });
+
+        function applyCropTransform() {
+            cropImage.style.width = (cropNaturalWidth * cropScale) + 'px';
+            cropImage.style.height = (cropNaturalHeight * cropScale) + 'px';
+            cropImage.style.transform = 'translate(' + cropOffsetX + 'px, ' + cropOffsetY + 'px)';
+            updateCropValidity();
+        }
+
+        function updateCropZoomFill() {
+            const min = Number(cropZoomSlider.min);
+            const max = Number(cropZoomSlider.max);
+            const percent = max > min ? ((Number(cropZoomSlider.value) - min) / (max - min)) * 100 : 0;
+            cropZoomSlider.style.setProperty('--range-fill', percent + '%');
+        }
+
+        function cropImageFillsFrame() {
+            const frameWidth = cropFrame.clientWidth;
+            const frameHeight = cropFrame.clientHeight;
+            const width = cropNaturalWidth * cropScale;
+            const height = cropNaturalHeight * cropScale;
+
+            return cropOffsetX <= 0.5
+                && cropOffsetY <= 0.5
+                && (cropOffsetX + width) >= (frameWidth - 0.5)
+                && (cropOffsetY + height) >= (frameHeight - 0.5);
+        }
+
+        function updateCropValidity() {
+            cropConfirmBtn.classList.toggle('btn-disabled', !cropImageFillsFrame());
+        }
+
+        fileInput.addEventListener('change', function () {
+            const file = fileInput.files && fileInput.files[0];
+
+            if (!file) {
+                return;
+            }
+
+            cropSelectedFile = file;
+            cropImage.src = URL.createObjectURL(file);
+
+            cropImage.onload = function () {
+                cropNaturalWidth = cropImage.naturalWidth;
+                cropNaturalHeight = cropImage.naturalHeight;
+
+                const frameWidth = cropFrame.clientWidth;
+                const frameHeight = cropFrame.clientHeight;
+
+                const minScale = Math.max(frameWidth / cropNaturalWidth, frameHeight / cropNaturalHeight);
+
+                cropScale = minScale;
+                cropOffsetX = (frameWidth - cropNaturalWidth * cropScale) / 2;
+                cropOffsetY = (frameHeight - cropNaturalHeight * cropScale) / 2;
+
+                cropZoomSlider.min = minScale;
+                cropZoomSlider.max = minScale * 3;
+                cropZoomSlider.step = (minScale * 3 - minScale) / 200;
+                cropZoomSlider.value = cropScale;
+
+                applyCropTransform();
+                updateCropZoomFill();
+                openMenu('menu-influencer-profile-crop');
+                cropSheetOpen = true;
+            };
+        });
+
+        cropZoomSlider.addEventListener('input', function () {
+            const newScale = Number(cropZoomSlider.value);
+            const frameWidth = cropFrame.clientWidth;
+            const frameHeight = cropFrame.clientHeight;
+
+            const centerX = frameWidth / 2;
+            const centerY = frameHeight / 2;
+            const imageCenterX = (centerX - cropOffsetX) / cropScale;
+            const imageCenterY = (centerY - cropOffsetY) / cropScale;
+
+            cropScale = newScale;
+            cropOffsetX = centerX - imageCenterX * cropScale;
+            cropOffsetY = centerY - imageCenterY * cropScale;
+
+            applyCropTransform();
+            updateCropZoomFill();
+        });
+
+        cropImage.addEventListener('pointerdown', function (event) {
+            cropDragging = true;
+            cropDragStartX = event.clientX;
+            cropDragStartY = event.clientY;
+            cropDragOffsetStartX = cropOffsetX;
+            cropDragOffsetStartY = cropOffsetY;
+            cropImage.setPointerCapture(event.pointerId);
+            cropImage.style.cursor = 'grabbing';
+        });
+
+        cropImage.addEventListener('pointermove', function (event) {
+            if (!cropDragging) {
+                return;
+            }
+
+            cropOffsetX = cropDragOffsetStartX + (event.clientX - cropDragStartX);
+            cropOffsetY = cropDragOffsetStartY + (event.clientY - cropDragStartY);
+
+            applyCropTransform();
+        });
+
+        function endCropDrag() {
+            cropDragging = false;
+            cropImage.style.cursor = 'grab';
+        }
+
+        cropImage.addEventListener('pointerup', endCropDrag);
+        cropImage.addEventListener('pointercancel', endCropDrag);
+
+        cropConfirmBtn.addEventListener('click', function () {
+
+            if (cropConfirmBtn.classList.contains('btn-disabled') || !cropSelectedFile) {
+                return;
+            }
+
+            const frameWidth = cropFrame.clientWidth;
+            const frameHeight = cropFrame.clientHeight;
+
+            const cropX = -cropOffsetX / cropScale;
+            const cropY = -cropOffsetY / cropScale;
+            const cropWidth = frameWidth / cropScale;
+            const cropHeight = frameHeight / cropScale;
+
+            cropConfirmBtn.classList.add('btn-disabled');
+            cropConfirmLabel.textContent = 'Uploading';
+            cropSpinner.style.display = 'inline-block';
+
+            const formData = new FormData();
+            formData.append('image', cropSelectedFile);
+            formData.append('crop_x', cropX);
+            formData.append('crop_y', cropY);
+            formData.append('crop_width', cropWidth);
+            formData.append('crop_height', cropHeight);
+
+            fetch('{{ route('influencer.onboarding.profile-image') }}', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                },
+                body: formData,
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { status: response.status, body: data };
+                    });
+                })
+                .then(function (result) {
+
+                    cropConfirmBtn.classList.remove('btn-disabled');
+                    cropConfirmLabel.textContent = 'Crop';
+                    cropSpinner.style.display = 'none';
+
+                    if (result.status >= 200 && result.status < 300) {
+                        closeCropSheet();
+
+                        previewImage.src = result.body.url + '?v=' + Date.now();
+                        previewImage.style.display = '';
+
+                        if (placeholderIcon) {
+                            placeholderIcon.style.display = 'none';
+                        }
+
+                        uploadLabel.textContent = 'Change Photo';
+                        requiredTag.classList.add('disabled');
+
+                        profileImageSet = true;
+
+                        AppToast.success('Profile picture updated.');
+                        return;
+                    }
+
+                    AppToast.error(result.body.message || 'Something went wrong.');
+                })
+                .catch(function () {
+                    cropConfirmBtn.classList.remove('btn-disabled');
+                    cropConfirmLabel.textContent = 'Crop';
+                    cropSpinner.style.display = 'none';
+                    AppToast.error('Something went wrong. Please try again.');
+                });
+        });
+    })();
 
     /*
      * Phone number always starts with "+" and it can't be removed: any
@@ -316,6 +633,11 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('submit', function (event) {
 
         event.preventDefault();
+
+        if (!profileImageSet) {
+            AppToast.warning('Please upload a profile picture.');
+            return;
+        }
 
         const name = document.getElementById('name').value.trim();
         const knownAs = document.getElementById('known_as').value.trim();

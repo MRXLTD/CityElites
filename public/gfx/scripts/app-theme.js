@@ -475,6 +475,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
         /*
          * ============================================================
+         * OTP SHEET: BLOCK DISMISSAL
+         * ============================================================
+         *
+         * #menu-otp (components/otp-verification.blade.php) must stay open
+         * until the user actually verifies — this app's own middleware
+         * (EnsureEmailVerified) already stops an unverified user from
+         * reaching any other page server-side, but the sheet itself is
+         * still a normal AppKit [data-menu] sheet, and vendor's own
+         * custom.js unconditionally wires `.close-menu`/`.menu-hider`
+         * clicks to remove `.menu-active` from every open sheet (see
+         * custom.js — not editable, off-limits per project convention).
+         * A capture-phase document listener runs before that bubble-phase
+         * element listener in the DOM event flow, so stopping propagation
+         * here keeps vendor's handler from ever seeing the click at all
+         * while #menu-otp is the one open. otp-verification.blade.php
+         * also ships with no .close-menu icon of its own — this is the
+         * backstop for the backdrop (.menu-hider) tap, which still exists
+         * for every other sheet.
+         */
+        document.addEventListener('click', function (event) {
+            const otpMenu = document.getElementById('menu-otp');
+
+            if (!otpMenu || !otpMenu.classList.contains('menu-active')) {
+                return;
+            }
+
+            if (event.target.closest('.close-menu, .menu-hider')) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+
+        /*
+         * ============================================================
          * CHECKBOX / RADIO ROW CLICK DELEGATION
          * ============================================================
          *

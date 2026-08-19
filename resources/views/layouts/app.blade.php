@@ -339,12 +339,18 @@
      this user completed OTP verification" (see CLAUDE.md's Data model
      patterns) — email_verified_at is Fortify's own column, a secondary
      write EmailVerificationService::verify() also makes, not the real
-     gate. Checking it here let a stale verification_pending session
-     flag (see CreateNewUser::create(), which sets it once at
-     registration and nothing ever clears) auto-reopen this sheet for
-     an unrelated, actually-verified user sharing the same browser
-     session — e.g. logging out and back in as someone else. --}}
-@if (auth()->check() && auth()->user()->account_status < 1 && session('verification_pending'))
+     gate. Deliberately NOT also gated on a "verification_pending"
+     session flag (a since-removed earlier version of this check was) —
+     that flag was only ever set at registration, never on a plain login,
+     so a user who registered, left, and came back later to log in would
+     never see this sheet even though account_status alone already
+     correctly says they're unverified. account_status is always fetched
+     fresh from the DB per request, so there's no stale-session risk in
+     dropping the extra flag. EnsureEmailVerified additionally blocks
+     every other route server-side for the same account_status < 1
+     check, so this script is the thing that actually shows the (now
+     non-dismissable) sheet on the page that middleware bounces back to. --}}
+@if (auth()->check() && auth()->user()->account_status < 1)
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             setTimeout(function () {

@@ -27,11 +27,10 @@
 
 @else
 
-    {{-- theme-source/page-chat-list.html's own list pattern — no
-         profile-photo upload exists anywhere in this app yet
-         (deliberately deferred, same as everywhere else this fallback
-         shows up), so every row falls back to a themed icon badge
-         instead of the template's own real thumbnail image. --}}
+    {{-- theme-source/page-chat-list.html's own list pattern — shows the
+         other party's own uploaded photo when they have one (brand or
+         influencer, via otherPartyImageUrl — see ChatController::
+         index()), falling back to a themed icon badge otherwise. --}}
     <div class="card card-style">
         <div class="content mb-0">
             @foreach($conversations as $conversation)
@@ -47,8 +46,12 @@
 
                 <a href="{{ route('chats.show', $otherUser->username) }}" class="d-flex mb-3" data-conversation-id="{{ $conversation->id }}">
                     <div class="position-relative">
-                        <div class="rounded-xl me-3 gradient-highlight d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
-                            <ion-icon name="{{ $accountType === 'brand' ? 'person' : 'briefcase' }}" class="color-white" style="width:26px; height:26px;"></ion-icon>
+                        <div class="rounded-xl overflow-hidden me-3 gradient-highlight d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+                            @if($conversation->otherPartyImageUrl)
+                                <img src="{{ $conversation->otherPartyImageUrl }}" style="width:100%; height:100%; object-fit:cover;">
+                            @else
+                                <ion-icon name="{{ $accountType === 'brand' ? 'person' : 'briefcase' }}" class="color-white" style="width:26px; height:26px;"></ion-icon>
+                            @endif
                         </div>
                         <span class="chat-unread-dot bg-red-dark" id="chat-unread-dot-{{ $conversation->id }}" style="{{ $hasUnread ? '' : 'display:none;' }}"></span>
                     </div>

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\BrandApplicationController;
 use App\Http\Controllers\BrandOnboardingController;
@@ -46,15 +47,24 @@ Route::get('/menu/main', function () {
     // is @auth-only in layouts/app.blade.php), so this is a defensive
     // fallback, not an expected path.
     $sidebarTitle = 'Influencer App';
+    $sidebarImageUrl = null;
 
     if ($user) {
         $sidebarTitle = $user->account_type === 'brand'
             ? ($user->brandProfile?->business_name ?? $user->name)
             : $user->name;
+
+        // menu-main.blade.php falls back to vendor's own bg-6 stock
+        // background whenever this resolves to null (no photo uploaded
+        // yet on either side).
+        $sidebarImageUrl = $user->account_type === 'brand'
+            ? $user->brandProfile?->profileImageUrl()
+            : $user->influencerProfile?->profileImageUrl();
     }
 
     return view('components.menu-main', [
         'sidebarTitle' => $sidebarTitle,
+        'sidebarImageUrl' => $sidebarImageUrl,
     ]);
 })->name('menu.main');
 
@@ -74,274 +84,337 @@ Route::middleware('auth')->group(function () {
         'resend',
     ])->name('verification.resend');
 
-    Route::post('/influencer/onboarding/about-you', [
-        InfluencerOnboardingController::class,
-        'updateAboutYou',
-    ])->name('influencer.onboarding.about-you');
+    // Everything below requires OTP-verified email (account_status >= 1).
+    // An unverified user hitting any of these is bounced back to '/',
+    // which renders the blocking OTP sheet — see EnsureEmailVerified for
+    // why this has to be enforced server-side, not just via the sheet's
+    // own auto-open script.
+    Route::middleware('email.verified')->group(function () {
 
-    Route::get('/locations/search', [
-        LocationController::class,
-        'search',
-    ])->name('locations.search');
+        Route::post('/onboarding/about-you', [
+            InfluencerOnboardingController::class,
+            'updateAboutYou',
+        ])->name('influencer.onboarding.about-you');
 
-    Route::post('/preferences/theme', [
-        ThemePreferenceController::class,
-        'update',
-    ])->name('preferences.theme');
+        Route::post('/onboarding/photo', [
+            InfluencerOnboardingController::class,
+            'uploadProfileImage',
+        ])->name('influencer.onboarding.profile-image');
 
-    Route::middleware('profile.completed')->group(function () {
+        Route::get('/locations/search', [
+            LocationController::class,
+            'search',
+        ])->name('locations.search');
 
-        // The bottom-nav's first tab, for both account types — moved out
-        // of the '/' closure above so '/' can stay a pure guest/marketing
-        // URL. Guests never reach this (blocked by the outer `auth`
-        // middleware, redirected to '/' per bootstrap/app.php's
-        // redirectGuestsTo('/')); an authenticated-but-unverified user is
-        // bounced back to '/' explicitly below, same as the old combined
-        // closure used to do via its own guest-view fallback.
-        Route::get('/dashboard', function () {
-            $user = auth()->user();
+        Route::post('/preferences/theme', [
+            ThemePreferenceController::class,
+            'update',
+        ])->name('preferences.theme');
 
-            if ($user->account_status !== 1) {
-                return redirect()->route('home');
-            }
+        Route::middleware('profile.completed')->group(function () {
 
-            if ($user->account_type === 'brand') {
+            // The bottom-nav's first tab, for both account types — moved out
+            // of the '/' closure above so '/' can stay a pure guest/marketing
+            // URL. Guests never reach this (blocked by the outer `auth`
+            // middleware, redirected to '/' per bootstrap/app.php's
+            // redirectGuestsTo('/')); an authenticated-but-unverified user is
+            // bounced back to '/' explicitly below, same as the old combined
+            // closure used to do via its own guest-view fallback.
+            Route::get('/dashboard', function () {
+                $user = auth()->user();
+
+                if ($user->account_status !== 1) {
+                    return redirect()->route('home');
+                }
+
+                if ($user->account_type === 'brand') {
+                    $user->loadMissing([
+                        'brandProfile.locations',
+                        'brandProfile.campaigns.offers',
+                    ]);
+
+                    return view('home.brand');
+                }
+
                 $user->loadMissing([
-                    'brandProfile.locations',
-                    'brandProfile.campaigns.offers',
+                    'influencerProfile.locations.location',
+                    'influencerProfile.socials',
+                    'influencerProfile.niches.contentNiche',
                 ]);
 
-                return view('home.brand');
-            }
+                return view('home.influencer');
+            })->name('dashboard');
 
-            $user->loadMissing([
-                'influencerProfile.locations.location',
-                'influencerProfile.socials',
-                'influencerProfile.niches.contentNiche',
-            ]);
+            Route::get('/profile/complete', [
+                ProfileController::class,
+                'complete',
+            ])->name('profile.complete');
 
-            return view('home.influencer');
-        })->name('dashboard');
+            Route::get('/account', [
+                AccountSettingsController::class,
+                'edit',
+            ])->name('account.edit');
 
-        Route::get('/profile/complete', [
-            ProfileController::class,
-            'complete',
-        ])->name('profile.complete');
+            Route::post('/account/profile', [
+                AccountSettingsController::class,
+                'updateProfile',
+            ])->name('account.profile.update');
 
-        Route::get('/influencer/onboarding/socials', [
-            InfluencerOnboardingController::class,
-            'socials',
-        ])->name('influencer.onboarding.socials');
+            Route::post('/account/email', [
+                AccountSettingsController::class,
+                'requestEmailChange',
+            ])->name('account.email.request');
 
-        Route::post('/influencer/onboarding/socials', [
-            InfluencerOnboardingController::class,
-            'updateSocials',
-        ])->name('influencer.onboarding.socials.update');
+            Route::post('/account/email/verify', [
+                AccountSettingsController::class,
+                'verifyEmailChange',
+            ])->name('account.email.verify');
 
-        Route::get('/influencer/onboarding/content', [
-            InfluencerOnboardingController::class,
-            'content',
-        ])->name('influencer.onboarding.content');
+            Route::delete('/account/email', [
+                AccountSettingsController::class,
+                'cancelEmailChange',
+            ])->name('account.email.cancel');
 
-        Route::post('/influencer/onboarding/content', [
-            InfluencerOnboardingController::class,
-            'updateContent',
-        ])->name('influencer.onboarding.content.update');
+            Route::post('/account/socials', [
+                AccountSettingsController::class,
+                'updateSocials',
+            ])->name('account.socials.update');
 
-        Route::get('/brand/onboarding/location', [
-            BrandOnboardingController::class,
-            'location',
-        ])->name('brand.onboarding.location');
+            Route::delete('/account', [
+                AccountSettingsController::class,
+                'destroy',
+            ])->name('account.destroy');
 
-        Route::get('/brand/onboarding/location/search', [
-            BrandOnboardingController::class,
-            'searchLocation',
-        ])->name('brand.onboarding.location.search');
+            Route::get('/onboarding/socials', [
+                InfluencerOnboardingController::class,
+                'socials',
+            ])->name('influencer.onboarding.socials');
 
-        Route::post('/brand/onboarding/location', [
-            BrandOnboardingController::class,
-            'updateLocation',
-        ])->name('brand.onboarding.location.update');
+            Route::post('/onboarding/socials', [
+                InfluencerOnboardingController::class,
+                'updateSocials',
+            ])->name('influencer.onboarding.socials.update');
 
-        Route::get('/discover', [
-            CampaignDiscoveryController::class,
-            'index',
-        ])->name('campaigns.discover');
+            Route::get('/onboarding/content', [
+                InfluencerOnboardingController::class,
+                'content',
+            ])->name('influencer.onboarding.content');
 
-        Route::get('/discover/search', [
-            CampaignDiscoveryController::class,
-            'search',
-        ])->name('campaigns.search');
+            Route::post('/onboarding/content', [
+                InfluencerOnboardingController::class,
+                'updateContent',
+            ])->name('influencer.onboarding.content.update');
 
-        Route::get('/campaigns/{campaign}/details', [
-            ApplicationController::class,
-            'show',
-        ])->name('campaigns.details');
+            Route::get('/onboarding/location', [
+                BrandOnboardingController::class,
+                'location',
+            ])->name('brand.onboarding.location');
 
-        Route::post('/applications', [
-            ApplicationController::class,
-            'store',
-        ])->name('applications.store');
+            Route::get('/onboarding/location/search', [
+                BrandOnboardingController::class,
+                'searchLocation',
+            ])->name('brand.onboarding.location.search');
 
-        Route::get('/offers', [
-            ApplicationController::class,
-            'index',
-        ])->name('offers.index');
+            Route::post('/onboarding/location', [
+                BrandOnboardingController::class,
+                'addLocation',
+            ])->name('brand.onboarding.location.add');
 
-        Route::get('/offers/{application}', [
-            ApplicationController::class,
-            'applicationDetail',
-        ])->name('offers.show');
+            Route::delete('/onboarding/location/{brandLocation}', [
+                BrandOnboardingController::class,
+                'destroyLocation',
+            ])->name('brand.onboarding.location.destroy');
 
-        Route::delete('/offers/{application}', [
-            ApplicationController::class,
-            'cancel',
-        ])->name('offers.cancel');
+            Route::post('/onboarding/profile-image', [
+                BrandOnboardingController::class,
+                'uploadProfileImage',
+            ])->name('brand.onboarding.profile-image');
 
-        Route::patch('/offers/{application}/status', [
-            ApplicationController::class,
-            'updateStatus',
-        ])->name('offers.update-status');
+            Route::post('/onboarding/complete', [
+                BrandOnboardingController::class,
+                'complete',
+            ])->name('brand.onboarding.complete');
 
-        Route::get('/campaigns', [
-            CampaignController::class,
-            'index',
-        ])->name('brand.campaigns.index');
+            Route::get('/discover', [
+                CampaignDiscoveryController::class,
+                'index',
+            ])->name('campaigns.discover');
 
-        Route::post('/campaigns', [
-            CampaignController::class,
-            'store',
-        ])->name('brand.campaigns.store');
+            Route::get('/discover/search', [
+                CampaignDiscoveryController::class,
+                'search',
+            ])->name('campaigns.search');
 
-        Route::post('/campaigns/cover-image', [
-            CampaignController::class,
-            'uploadCoverImage',
-        ])->name('brand.campaigns.cover-image.upload');
+            Route::get('/campaigns/{campaign}/details', [
+                ApplicationController::class,
+                'show',
+            ])->name('campaigns.details');
 
-        Route::get('/campaigns/{campaign}/edit', [
-            CampaignController::class,
-            'edit',
-        ])->name('brand.campaigns.edit');
+            Route::post('/applications', [
+                ApplicationController::class,
+                'store',
+            ])->name('applications.store');
 
-        Route::put('/campaigns/{campaign}', [
-            CampaignController::class,
-            'update',
-        ])->name('brand.campaigns.update');
+            Route::get('/offers', [
+                ApplicationController::class,
+                'index',
+            ])->name('offers.index');
 
-        Route::post('/campaigns/{campaign}/toggle-status', [
-            CampaignController::class,
-            'toggleStatus',
-        ])->name('brand.campaigns.toggle-status');
+            Route::get('/offers/{application}', [
+                ApplicationController::class,
+                'applicationDetail',
+            ])->name('offers.show');
 
-        Route::delete('/campaigns/{campaign}', [
-            CampaignController::class,
-            'destroy',
-        ])->name('brand.campaigns.destroy');
+            Route::delete('/offers/{application}', [
+                ApplicationController::class,
+                'cancel',
+            ])->name('offers.cancel');
 
-        Route::get('/campaigns/{campaign}/offers', [
-            OfferController::class,
-            'index',
-        ])->name('brand.campaigns.offers.index');
+            Route::patch('/offers/{application}/status', [
+                ApplicationController::class,
+                'updateStatus',
+            ])->name('offers.update-status');
 
-        Route::post('/campaigns/{campaign}/offers', [
-            OfferController::class,
-            'store',
-        ])->name('brand.campaigns.offers.store');
+            Route::get('/campaigns', [
+                CampaignController::class,
+                'index',
+            ])->name('brand.campaigns.index');
 
-        Route::get('/campaigns/{campaign}/offers/{offer}/edit', [
-            OfferController::class,
-            'edit',
-        ])->name('brand.campaigns.offers.edit');
+            Route::post('/campaigns', [
+                CampaignController::class,
+                'store',
+            ])->name('brand.campaigns.store');
 
-        Route::put('/campaigns/{campaign}/offers/{offer}', [
-            OfferController::class,
-            'update',
-        ])->name('brand.campaigns.offers.update');
+            Route::post('/campaigns/cover-image', [
+                CampaignController::class,
+                'uploadCoverImage',
+            ])->name('brand.campaigns.cover-image.upload');
 
-        Route::get('/applications', [
-            BrandApplicationController::class,
-            'index',
-        ])->name('brand.applications.index');
+            Route::get('/campaigns/{campaign}/edit', [
+                CampaignController::class,
+                'edit',
+            ])->name('brand.campaigns.edit');
 
-        Route::get('/applications/{application}', [
-            BrandApplicationController::class,
-            'show',
-        ])->name('brand.applications.show');
+            Route::put('/campaigns/{campaign}', [
+                CampaignController::class,
+                'update',
+            ])->name('brand.campaigns.update');
 
-        Route::patch('/applications/{application}/status', [
-            BrandApplicationController::class,
-            'updateStatus',
-        ])->name('brand.applications.update-status');
+            Route::post('/campaigns/{campaign}/toggle-status', [
+                CampaignController::class,
+                'toggleStatus',
+            ])->name('brand.campaigns.toggle-status');
 
-        Route::patch('/applications/{application}/recommend', [
-            BrandApplicationController::class,
-            'recommend',
-        ])->name('brand.applications.recommend');
+            Route::delete('/campaigns/{campaign}', [
+                CampaignController::class,
+                'destroy',
+            ])->name('brand.campaigns.destroy');
 
-        Route::get('/influencers/{influencerProfile}/campaigns', [
-            InfluencerProfileController::class,
-            'campaigns',
-        ])->name('brand.influencers.campaigns');
+            Route::get('/campaigns/{campaign}/offers', [
+                OfferController::class,
+                'index',
+            ])->name('brand.campaigns.offers.index');
 
-        Route::post('/influencers/{influencerProfile}/invite', [
-            InfluencerProfileController::class,
-            'invite',
-        ])->name('brand.influencers.invite');
+            Route::post('/campaigns/{campaign}/offers', [
+                OfferController::class,
+                'store',
+            ])->name('brand.campaigns.offers.store');
 
-        Route::post('/influencers/{influencerProfile}/message', [
-            InfluencerProfileController::class,
-            'message',
-        ])->name('brand.influencers.message');
+            Route::get('/campaigns/{campaign}/offers/{offer}/edit', [
+                OfferController::class,
+                'edit',
+            ])->name('brand.campaigns.offers.edit');
 
-        Route::get('/chats', [
-            ChatController::class,
-            'index',
-        ])->name('chats.index');
+            Route::put('/campaigns/{campaign}/offers/{offer}', [
+                OfferController::class,
+                'update',
+            ])->name('brand.campaigns.offers.update');
 
-        Route::get('/chats/unread-status', [
-            ChatController::class,
-            'unreadStatus',
-        ])->name('chats.unread-status');
+            Route::get('/applications', [
+                BrandApplicationController::class,
+                'index',
+            ])->name('brand.applications.index');
 
-        Route::get('/chats/list-updates', [
-            ChatController::class,
-            'listUpdates',
-        ])->name('chats.list-updates');
+            Route::get('/applications/{application}', [
+                BrandApplicationController::class,
+                'show',
+            ])->name('brand.applications.show');
 
-        Route::get('/chats/{username}', [
-            ChatController::class,
-            'showByUsername',
-        ])->name('chats.show');
+            Route::patch('/applications/{application}/status', [
+                BrandApplicationController::class,
+                'updateStatus',
+            ])->name('brand.applications.update-status');
 
-        Route::post('/chats/{conversation}/messages', [
-            ChatController::class,
-            'store',
-        ])->name('chats.messages.store');
+            Route::patch('/applications/{application}/recommend', [
+                BrandApplicationController::class,
+                'recommend',
+            ])->name('brand.applications.recommend');
 
-        Route::patch('/chats/{conversation}/messages/{message}', [
-            ChatController::class,
-            'updateMessage',
-        ])->name('chats.messages.update');
+            Route::get('/influencers/{influencerProfile}/campaigns', [
+                InfluencerProfileController::class,
+                'campaigns',
+            ])->name('brand.influencers.campaigns');
 
-        Route::delete('/chats/{conversation}/messages/{message}', [
-            ChatController::class,
-            'destroyMessage',
-        ])->name('chats.messages.destroy');
+            Route::post('/influencers/{influencerProfile}/invite', [
+                InfluencerProfileController::class,
+                'invite',
+            ])->name('brand.influencers.invite');
 
-        Route::post('/chats/{conversation}/attachments', [
-            ChatController::class,
-            'attach',
-        ])->name('chats.attachments.store');
+            Route::post('/influencers/{influencerProfile}/message', [
+                InfluencerProfileController::class,
+                'message',
+            ])->name('brand.influencers.message');
 
-        Route::post('/chats/{conversation}/typing', [
-            ChatController::class,
-            'typing',
-        ])->name('chats.typing');
+            Route::get('/chats', [
+                ChatController::class,
+                'index',
+            ])->name('chats.index');
 
-        Route::get('/chats/{conversation}/poll', [
-            ChatController::class,
-            'poll',
-        ])->name('chats.poll');
+            Route::get('/chats/unread-status', [
+                ChatController::class,
+                'unreadStatus',
+            ])->name('chats.unread-status');
+
+            Route::get('/chats/list-updates', [
+                ChatController::class,
+                'listUpdates',
+            ])->name('chats.list-updates');
+
+            Route::get('/chats/{username}', [
+                ChatController::class,
+                'showByUsername',
+            ])->name('chats.show');
+
+            Route::post('/chats/{conversation}/messages', [
+                ChatController::class,
+                'store',
+            ])->name('chats.messages.store');
+
+            Route::patch('/chats/{conversation}/messages/{message}', [
+                ChatController::class,
+                'updateMessage',
+            ])->name('chats.messages.update');
+
+            Route::delete('/chats/{conversation}/messages/{message}', [
+                ChatController::class,
+                'destroyMessage',
+            ])->name('chats.messages.destroy');
+
+            Route::post('/chats/{conversation}/attachments', [
+                ChatController::class,
+                'attach',
+            ])->name('chats.attachments.store');
+
+            Route::get('/chats/{conversation}/poll', [
+                ChatController::class,
+                'poll',
+            ])->name('chats.poll');
+
+            Route::get('/chats/{conversation}/messages/older', [
+                ChatController::class,
+                'olderMessages',
+            ])->name('chats.messages.older');
+        });
     });
 });
 

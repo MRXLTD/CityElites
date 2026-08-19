@@ -12,6 +12,7 @@ class Application extends Model
         'influencer_profile_id',
         'campaign_id',
         'offer_id',
+        'offer_location_id',
         'message',
         'status',
         'initiated_by',
@@ -40,6 +41,11 @@ class Application extends Model
     public function offer(): BelongsTo
     {
         return $this->belongsTo(Offer::class);
+    }
+
+    public function offerLocation(): BelongsTo
+    {
+        return $this->belongsTo(BrandLocation::class, 'offer_location_id');
     }
 
     /**

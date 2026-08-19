@@ -1,0 +1,83 @@
+{{-- Message bubbles only — shared between the initial page render
+     (chat/show.blade.php's #chat-messages) and ChatController::
+     olderMessages()'s "Show older messages" fragment, so a text/
+     attachment/event-card bubble's markup lives in exactly one Blade
+     template rather than also being hand-duplicated a third time
+     (appendBubble()'s JS mirror, for poll()/send-response messages, is
+     already the second copy — see its own comment). --}}
+@foreach($messages as $message)
+    @if($message->isEventCard())
+        {{-- System "card" dividing the conversation by offer —
+             theme-source/component-card-content.html's "Classic
+             Card" pattern (overline/heading), given an icon badge
+             since these are notifications, not something either
+             party "said". Full-width, not floated like a speech
+             bubble — see Conversation::logEvent(). --}}
+        <div class="clearfix"></div>
+        <div class="card card-style chat-event-card" data-message-id="{{ $message->id }}">
+            <div class="content d-flex align-items-center">
+                <span class="icon icon-m rounded-m {{ $message->eventGradientClass() }} scale-box me-3">
+                    <ion-icon name="{{ $message->eventIcon() }}"></ion-icon>
+                </span>
+                <div>
+                    <h4 class="mb-0">{{ $message->event_title }}</h4>
+                    @if($message->event_subtitle)
+                        <p class="mb-0 opacity-60 font-11">{{ $message->event_subtitle }}</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <p class="font-10 opacity-50 mb-0 text-center">{{ $message->created_at->format('M j, g:i A') }}</p>
+        <div class="clearfix"></div>
+    @else
+        @php
+            $isOwn = $message->sender_user_id === auth()->id();
+            $bubbleClass = $isOwn ? 'speech-left bg-highlight color-white' : 'speech-right color-theme';
+            $canEdit = $isOwn && $message->isEditable();
+            $canUnsend = $isOwn && $message->isUnsendable();
+        @endphp
+
+        {{-- Four bubble shapes: plain text, Photo/Camera (speach-image
+             — vendor's own image-bubble variant), File, and Location
+             — the latter two are custom layouts (.chat-attachment-file/
+             .chat-attachment-location in app-theme.css), since nothing
+             in theme-source has a ready-made pattern for either. Own
+             bubbles carry data-can-edit/data-can-unsend so the tap
+             handler below knows whether to open the Edit/Unsend sheet
+             at all (both are time-boxed — see Message::isEditable()/
+             isUnsendable()). --}}
+        @if($message->attachment_type === 'photo')
+            <div class="speech-bubble speach-image {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="0" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" @endif>
+                <a href="#" class="chat-image-tap" data-url="{{ $message->attachmentUrl() }}">
+                    <img src="{{ $message->attachmentUrl() }}" alt="Photo" loading="lazy">
+                </a>
+            </div>
+        @elseif($message->attachment_type === 'file')
+            <div class="speech-bubble {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="0" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" @endif>
+                <a href="{{ $message->attachmentUrl() }}" download="{{ $message->attachment_name }}" class="chat-attachment-file">
+                    <ion-icon name="document-text"></ion-icon>
+                    <span class="chat-attachment-file-name">{{ $message->attachment_name }}</span>
+                </a>
+            </div>
+        @elseif($message->attachment_type === 'location')
+            <div class="speech-bubble {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="0" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" @endif>
+                <a href="#" class="chat-attachment-location" data-lat="{{ $message->attachment_lat }}" data-lng="{{ $message->attachment_lng }}">
+                    <ion-icon name="location"></ion-icon>
+                    <span>Open to view</span>
+                </a>
+            </div>
+        @else
+            <div class="speech-bubble {{ $bubbleClass }}" data-message-id="{{ $message->id }}" @if($isOwn) data-can-edit="{{ $canEdit ? '1' : '0' }}" data-can-unsend="{{ $canUnsend ? '1' : '0' }}" data-body="{{ $message->body }}" @endif>
+                {{ $message->body }}@if($message->edited_at) <span class="chat-edited-tag opacity-60">(edited)</span>@endif
+            </div>
+        @endif
+
+        <p class="font-10 opacity-50 mb-0 {{ $isOwn ? 'text-end' : 'text-start' }}">
+            {{ $message->created_at->format('g:i A') }}
+            @if($isOwn)
+                <ion-icon name="{{ $message->read_at ? 'checkmark-done-outline' : 'checkmark-outline' }}" class="chat-status-icon {{ $message->read_at ? 'chat-status-read' : '' }}" data-status-for="{{ $message->id }}"></ion-icon>
+            @endif
+        </p>
+        <div class="clearfix"></div>
+    @endif
+@endforeach

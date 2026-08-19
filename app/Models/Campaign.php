@@ -109,6 +109,7 @@ class Campaign extends Model
     public function createOffersFromData(array $offerData): Collection
     {
         $baseAttributes = [
+            'location_mode' => $offerData['location_mode'],
             'collaboration_type' => $offerData['collaboration_type'],
             'brand_brief' => $offerData['brand_brief'],
             'payment_type' => $offerData['payment_type'],
@@ -134,6 +135,12 @@ class Campaign extends Model
 
             foreach ($offerData['platforms'] ?? [] as $platform) {
                 $offer->platforms()->create(['platform' => $platform]);
+            }
+
+            if ($offerData['location_mode'] === 'specific') {
+                foreach ($offerData['location_ids'] ?? [] as $locationId) {
+                    $offer->locations()->create(['brand_location_id' => $locationId]);
+                }
             }
 
             return $offer;

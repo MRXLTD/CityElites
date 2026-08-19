@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\BrandProfile;
+use App\Models\InfluencerProfile;
 use App\Models\User;
 use App\Services\EmailVerificationService;
 use Illuminate\Support\Facades\DB;
@@ -46,14 +47,23 @@ class CreateNewUser implements CreatesNewUsers
                     'user_id' => $user->id,
                     'business_name' => $input['business_name'],
                 ]);
+            } else {
+                // Created empty here (rather than only at the "About
+                // You" onboarding step, via updateOrCreate — the
+                // pre-existing behavior) so InfluencerOnboardingController::
+                // uploadProfileImage() has a row to attach to even
+                // before that step's own text fields are ever
+                // submitted, same as a brand's profile picture upload
+                // already could from account creation onward.
+                InfluencerProfile::create([
+                    'user_id' => $user->id,
+                ]);
             }
 
             return $user;
         });
 
         $this->emailVerificationService->send($user);
-
-        session()->put('verification_pending', true);
 
         return $user;
     }

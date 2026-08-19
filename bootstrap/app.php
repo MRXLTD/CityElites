@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/');
 
         $middleware->alias([
+            'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
             'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
         ]);
     })

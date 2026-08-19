@@ -16,6 +16,7 @@ class InfluencerProfile extends Model
         'known_as',
         'bio',
         'phone',
+        'profile_image',
         'profile_completed_at',
     ];
 
@@ -59,6 +60,16 @@ class InfluencerProfile extends Model
     public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class);
+    }
+
+    /**
+     * "storage/influencers/{uuid}.webp" — the influencer-side mirror of
+     * BrandProfile::profileImageUrl(). See InfluencerOnboardingController::
+     * uploadProfileImage() for the upload/crop pipeline itself.
+     */
+    public function profileImageUrl(): ?string
+    {
+        return $this->profile_image ? asset($this->profile_image) : null;
     }
 
     /**

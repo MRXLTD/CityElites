@@ -11,6 +11,31 @@
         $scorePercent >= 40 => 'color-yellow-dark',
         default => 'color-red-dark',
     };
+
+    $influencerHeroImageUrl = $influencerProfile->profileImageUrl();
+
+    $socialPlatformMeta = [
+        'instagram' => ['icon' => 'logo-instagram', 'label' => 'Instagram'],
+        'tiktok' => ['icon' => 'logo-tiktok', 'label' => 'TikTok'],
+        'facebook' => ['icon' => 'logo-facebook', 'label' => 'Facebook'],
+        'x' => ['icon' => 'logo-twitter', 'label' => 'X'],
+        'youtube' => ['icon' => 'logo-youtube', 'label' => 'YouTube'],
+    ];
+
+    // Compact "15.2K"/"1.2M" style, same abbreviation convention social
+    // platforms themselves use — a hero card badge has no room for a
+    // full 7-digit follower count.
+    $abbreviateFollowers = function (int $count): string {
+        if ($count >= 1000000) {
+            return round($count / 1000000, 1).'M';
+        }
+
+        if ($count >= 1000) {
+            return round($count / 1000, 1).'K';
+        }
+
+        return (string) $count;
+    };
 @endphp
 
 <div class="page-title page-title-fixed">
@@ -19,11 +44,11 @@
 
 <div class="page-title-clear"></div>
 
-{{-- theme-source/page-profile-1.html's hero card — no profile-photo
-     upload exists anywhere in this app yet (same deferred-upload gap
-     documented throughout this feature), so the hero falls back to a
-     themed gradient rather than the template's own photo background. --}}
-<div class="card card-style gradient-highlight" data-card-height="380">
+{{-- theme-source/page-profile-1.html's hero card — falls back to the
+     themed gradient only when no profile picture has been uploaded yet. --}}
+<div class="card card-style {{ $influencerHeroImageUrl ? '' : 'gradient-highlight' }}"
+     data-card-height="380"
+     @if($influencerHeroImageUrl) style="background-image:url('{{ $influencerHeroImageUrl }}'); background-size:cover; background-position:center;" @endif>
     <div class="card-top"></div>
     <div class="card-bottom ms-3 me-3">
         <h1 class="font-40 line-height-xl color-white">{{ $influencerProfile->user->name }}</h1>
@@ -37,6 +62,21 @@
         <p class="color-white opacity-80 font-15">
             {{ $influencerProfile->bio ?: 'This influencer hasn’t added a bio yet.' }}
         </p>
+
+        {{-- Social accounts + follower counts, entered once in Account
+             Settings (or onboarding) and reflected here automatically —
+             no separate "feature on profile" step. --}}
+        @if($influencerProfile->socials->isNotEmpty())
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                @foreach($influencerProfile->socials as $social)
+                    @php $meta = $socialPlatformMeta[$social->platform] ?? ['icon' => 'link', 'label' => ucfirst($social->platform)]; @endphp
+                    <span class="badge rounded-s color-white font-11 d-inline-flex align-items-center" style="background:rgba(255,255,255,.2); backdrop-filter:blur(10px);">
+                        <ion-icon name="{{ $meta['icon'] }}" class="icon-inline-sm me-1"></ion-icon>
+                        &commat;{{ $social->username }} &middot; {{ $abbreviateFollowers($social->following_count) }}
+                    </span>
+                @endforeach
+            </div>
+        @endif
     </div>
     <div class="card-overlay bg-gradient"></div>
 </div>

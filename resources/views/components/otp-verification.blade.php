@@ -10,9 +10,10 @@
             Verify Email
         </h1>
 
-        <a href="#" class="close-menu">
-            <ion-icon name="close-circle"></ion-icon>
-        </a>
+        {{-- Deliberately no .close-menu icon here — this sheet must not
+             be dismissable until the user actually verifies. See
+             app-theme.js's OTP click-blocker for the corresponding
+             backdrop/Turbo-navigation guards. --}}
     </div>
 
     <div class="content mt-0">

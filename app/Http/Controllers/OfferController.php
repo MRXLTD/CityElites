@@ -15,11 +15,12 @@ class OfferController extends Controller
     {
         $this->authorizeCampaign($request, $campaign);
 
-        $campaign->load('offers.platforms');
+        $campaign->load(['offers.platforms', 'brandProfile.locations']);
 
         return view('brand.campaigns.offers.index', [
             'campaign' => $campaign,
             'offers' => $campaign->offers,
+            'locations' => $campaign->brandProfile->locations,
         ]);
     }
 
@@ -35,6 +36,8 @@ class OfferController extends Controller
         $this->authorizeCampaign($request, $campaign);
 
         $validated = $request->validate($this->offerRules($campaign, 'offer.', 5));
+
+        $this->authorizeLocationIds($campaign, $validated['offer']);
 
         $campaign->createOffersFromData($validated['offer']);
 
@@ -62,7 +65,7 @@ class OfferController extends Controller
 
         abort_unless($offer->campaign_id === $campaign->id, 404);
 
-        $offer->load('platforms');
+        $offer->load('platforms', 'locations');
 
         // A single-day window (start === end) means this offer was
         // created in "specific dates" mode; anything else (including
@@ -94,6 +97,8 @@ class OfferController extends Controller
             'comped_description' => $offer->comped_description,
             'min_followers' => $offer->min_followers,
             'platforms' => $offer->platforms->pluck('platform')->values(),
+            'location_mode' => $offer->location_mode,
+            'location_ids' => $offer->locations->pluck('brand_location_id')->values(),
             'allow_ineligible_to_apply' => $offer->allow_ineligible_to_apply,
             'slots' => $offer->slots,
             'guests_allowed' => $offer->guests_allowed,
@@ -112,6 +117,8 @@ class OfferController extends Controller
 
         $validated = $request->validate($this->offerRules($campaign, '', 1));
 
+        $this->authorizeLocationIds($campaign, $validated);
+
         $specificDate = $validated['timing_mode'] === 'specific'
             ? ($validated['dates'][0] ?? null)
             : null;
@@ -119,6 +126,7 @@ class OfferController extends Controller
         DB::transaction(function () use ($offer, $validated, $specificDate) {
 
             $offer->update([
+                'location_mode' => $validated['location_mode'],
                 'collaboration_type' => $validated['collaboration_type'],
                 'brand_brief' => $validated['brand_brief'],
                 'payment_type' => $validated['payment_type'],
@@ -139,6 +147,14 @@ class OfferController extends Controller
             foreach ($validated['platforms'] as $platform) {
                 $offer->platforms()->create(['platform' => $platform]);
             }
+
+            $offer->locations()->delete();
+
+            if ($validated['location_mode'] === 'specific') {
+                foreach ($validated['location_ids'] as $locationId) {
+                    $offer->locations()->create(['brand_location_id' => $locationId]);
+                }
+            }
         });
 
         session()->flash('app_success', 'Offer updated!');
@@ -148,6 +164,26 @@ class OfferController extends Controller
             'message' => 'Offer updated!',
             'redirect' => route('brand.campaigns.offers.index', $campaign),
         ]);
+    }
+
+    /**
+     * exists:brand_locations,id (in offerRules()) only proves each
+     * submitted id is a REAL location row — not that it belongs to THIS
+     * campaign's own brand. Never trust a client-supplied location id
+     * without this cross-check, same reasoning as offer->campaign_id
+     * ownership checks elsewhere in this controller.
+     */
+    private function authorizeLocationIds(Campaign $campaign, array $offerData): void
+    {
+        if (($offerData['location_mode'] ?? 'all') !== 'specific') {
+            return;
+        }
+
+        $ownLocationIds = $campaign->brandProfile->locations()->pluck('id');
+
+        foreach ($offerData['location_ids'] ?? [] as $locationId) {
+            abort_unless($ownLocationIds->contains($locationId), 422, 'Invalid location selected.');
+        }
     }
 
     private function authorizeCampaign(Request $request, Campaign $campaign): void
@@ -188,6 +224,16 @@ class OfferController extends Controller
             $prefix.'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,cash,both'],
             $prefix.'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,comped'],
             $prefix.'min_followers' => ['nullable', 'integer', 'min:0'],
+            // 'all' resolves dynamically against the brand's current
+            // location list (see Offer::eligibleLocations()) — 'specific'
+            // pins it to exactly the submitted location_ids. Ownership
+            // (every id actually belongs to THIS brand) is checked
+            // separately in authorizeLocationIds() — exists:brand_locations,id
+            // alone only proves the id is a real row, not that it's this
+            // brand's own.
+            $prefix.'location_mode' => ['required', 'in:all,specific'],
+            $prefix.'location_ids' => ['exclude_if:'.$prefix.'location_mode,all', 'required_if:'.$prefix.'location_mode,specific', 'array', 'min:1'],
+            $prefix.'location_ids.*' => ['integer', 'exists:brand_locations,id'],
             $prefix.'allow_ineligible_to_apply' => ['boolean'],
             // Must be exactly the path shape CampaignController::
             // uploadCoverImage() itself generates — that endpoint is

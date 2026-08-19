@@ -14,8 +14,20 @@ class BrandProfile extends Model
     protected $fillable = [
         'user_id',
         'business_name',
+        'contact_name',
+        'contact_phone',
+        'profile_image',
         'profile_completed_at',
     ];
+
+    /**
+     * Brand onboarding hard cap — enforced in BrandOnboardingController::
+     * addLocation(), not at the DB level, matching how every other
+     * app-level cap in this codebase (e.g. the 5-date limit on a single
+     * "specific dates" offer submission) is just a PHP constant checked
+     * before insert rather than a DB constraint.
+     */
+    public const MAX_LOCATIONS = 10;
 
     protected function casts(): array
     {
@@ -42,6 +54,19 @@ class BrandProfile extends Model
     public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class);
+    }
+
+    /**
+     * "storage/brands/{uuid}.webp" — same upload-and-crop pipeline as
+     * campaign/offer cover images (see BrandOnboardingController::
+     * uploadProfileImage()), just its own square-cropped directory. No
+     * "legacy stock" fallback branch (unlike Campaign::featureImageUrl())
+     * — this field never had a pre-upload era, uploads are the only path
+     * that's ever existed for it.
+     */
+    public function profileImageUrl(): ?string
+    {
+        return $this->profile_image ? asset($this->profile_image) : null;
     }
 
     /**

@@ -185,6 +185,32 @@
             <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
         </div>
 
+        {{-- See add-offer-wizard.blade.php's identical section for why
+             this only renders once the brand actually has more than one
+             location to choose between. --}}
+        @if(($locations ?? collect())->count() > 1)
+            <h5>Locations</h5>
+            <p class="font-11 color-theme opacity-60 mb-2">
+                Where can influencers book this offer?
+            </p>
+            <div class="mb-0">
+                <div class="form-check interest-check">
+                    <input class="form-check-input edit-offer-location-check" type="checkbox" value="all" id="edit-offer-location-all" checked>
+                    <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-location-all">All Locations</label>
+                    <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                    <ion-icon name="planet" class="interest-check-default"></ion-icon>
+                </div>
+                @foreach($locations as $location)
+                    <div class="form-check interest-check">
+                        <input class="form-check-input edit-offer-location-check" type="checkbox" value="{{ $location->id }}" id="edit-offer-location-{{ $location->id }}">
+                        <label class="form-check-label shadow-xl rounded-xl" for="edit-offer-location-{{ $location->id }}">{{ $location->displayLabel() }}</label>
+                        <ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>
+                        <ion-icon name="location" class="interest-check-default"></ion-icon>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         <div class="divider divider-margins"></div>
 
         <h5>Timing</h5>
@@ -635,6 +661,39 @@ document.addEventListener('DOMContentLoaded', function () {
 
     paymentRadios.forEach(function (r) { r.addEventListener('change', updatePaymentFields); });
 
+    // ---- Locations: "All Locations" is exclusive with picking specific
+    // ones — see add-offer-wizard.blade.php's identical block for the
+    // full reasoning.
+    const editLocationAllCheck = document.getElementById('edit-offer-location-all');
+    const editLocationSpecificChecks = Array.from(document.querySelectorAll('.edit-offer-location-check'))
+        .filter(function (c) { return c !== editLocationAllCheck; });
+
+    if (editLocationAllCheck) {
+        editLocationAllCheck.addEventListener('change', function () {
+            if (editLocationAllCheck.checked) {
+                editLocationSpecificChecks.forEach(function (c) { c.checked = false; });
+            }
+        });
+
+        editLocationSpecificChecks.forEach(function (c) {
+            c.addEventListener('change', function () {
+                if (!c.checked) {
+                    return;
+                }
+
+                editLocationAllCheck.checked = false;
+
+                // See add-offer-wizard.blade.php's identical block for
+                // why manually checking every specific pill collapses to
+                // "All Locations" instead of staying a fixed snapshot.
+                if (editLocationSpecificChecks.every(function (other) { return other.checked; })) {
+                    editLocationAllCheck.checked = true;
+                    editLocationSpecificChecks.forEach(function (other) { other.checked = false; });
+                }
+            });
+        });
+    }
+
     const cashDescField = document.getElementById('edit-offer-cash-description');
     const cashDescLabel = document.getElementById('edit-offer-cash-description-label');
     const cashDescValidIcon = cashDescField.parentElement.querySelector('.valid');
@@ -824,6 +883,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.getElementById('edit-offer-allow-ineligible').checked = !!data.allow_ineligible_to_apply;
 
+        if (editLocationAllCheck) {
+            const locationIds = (data.location_ids || []).map(String);
+            const isSpecific = data.location_mode === 'specific';
+
+            editLocationAllCheck.checked = !isSpecific;
+            editLocationSpecificChecks.forEach(function (cb) {
+                cb.checked = isSpecific && locationIds.indexOf(cb.value) !== -1;
+            });
+        }
+
         const mode = data.timing_mode === 'specific' ? 'specific' : 'range';
         timingModeRadios.forEach(function (r) { r.checked = r.value === mode; });
         document.getElementById('edit-offer-visit-window-start').value = data.visit_window_start || '';
@@ -907,6 +976,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        if (editLocationAllCheck && !editLocationAllCheck.checked && document.querySelectorAll('.edit-offer-location-check:checked').length === 0) {
+            AppToast.warning('Please select at least one location, or All Locations.');
+            return;
+        }
+
         if (!validateTimingFields()) {
             return;
         }
@@ -918,7 +992,16 @@ document.addEventListener('DOMContentLoaded', function () {
             .filter(function (c) { return c.checked; })
             .map(function (c) { return c.value; });
 
+        const editSpecificLocationIds = editLocationSpecificChecks
+            .filter(function (c) { return c.checked; })
+            .map(function (c) { return parseInt(c.value, 10); });
+        const editLocationMode = (editLocationAllCheck && !editLocationAllCheck.checked && editSpecificLocationIds.length > 0)
+            ? 'specific'
+            : 'all';
+
         const payload = {
+            location_mode: editLocationMode,
+            location_ids: editLocationMode === 'specific' ? editSpecificLocationIds : [],
             collaboration_type: collabChecked ? collabChecked.value : 'advertisement',
             brand_brief: fieldValue('edit-offer-brief'),
             feature_image: fieldValue('edit-offer-feature-image') || null,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BrandLocation;
 use App\Models\Campaign;
 use App\Models\ContentNiche;
 use App\Models\User;
@@ -147,17 +148,18 @@ class CampaignDiscoveryController extends Controller
      * for. This is deliberately computed in PHP rather than SQL — see
      * the class-level docblock on CampaignEligibilityService.
      *
-     * Distance is computed in SQL via the standard haversine formula
-     * against brand_locations whenever an origin is known — regardless of
-     * the chosen sort, since the UI shows "X km away" on every card, not
-     * just in "Near Me" sort (single location per brand today, see
-     * CLAUDE.md's "Brand onboarding" — a future multi-location tier would
-     * need this narrowed to one row per brand_profile_id to avoid
-     * duplicate campaign rows from the join, but that doesn't exist yet).
-     * least()/greatest() clamp acos()'s input to [-1, 1] since floating-
-     * point rounding can otherwise push it fractionally past 1 for a
-     * point at (or extremely near) the origin itself, which would
-     * otherwise make acos() return NaN.
+     * Distance is computed in PHP, in the map() step below, against
+     * whichever of the brand's (now possibly several) locations is
+     * NEAREST to the origin — computed per-campaign after the query
+     * rather than in SQL, since a brand can have up to
+     * BrandProfile::MAX_LOCATIONS rows now: a plain SQL join against
+     * brand_locations would multiply out one Campaign row per location
+     * (a real duplicate-results bug), and a correlated MIN() subquery
+     * could get the distance number right but not which location it
+     * came from — the card also needs to show that location's city.
+     * brandProfile.locations is already eager-loaded above (at most 10
+     * rows per brand), so doing the haversine math in PHP over that small
+     * in-memory set is simpler and cheaper than either SQL alternative.
      *
      * $nicheId (the Content Niche dropdown filter) is a single-select,
      * checked against the campaign (niches stayed campaign-level) — a
@@ -205,27 +207,15 @@ class CampaignDiscoveryController extends Controller
 
         $hasOrigin = $lat !== null && $lng !== null;
 
-        if ($hasOrigin) {
-            $query->leftJoin('brand_profiles', 'brand_profiles.id', '=', 'campaigns.brand_profile_id')
-                ->leftJoin('brand_locations', 'brand_locations.brand_profile_id', '=', 'brand_profiles.id')
-                ->selectRaw(
-                    '6371 * acos(least(1, greatest(-1,
-                        cos(radians(?)) * cos(radians(brand_locations.latitude)) * cos(radians(brand_locations.longitude) - radians(?))
-                        + sin(radians(?)) * sin(radians(brand_locations.latitude))
-                    ))) as distance_km',
-                    [$lat, $lng, $lat]
-                );
-        }
-
         if ($sort === 'newest') {
             $query->orderByDesc('campaigns.created_at');
         } elseif ($sort === 'oldest') {
             $query->orderBy('campaigns.created_at');
-        } elseif ($hasOrigin) {
-            // 'near' (the default) — falls back below when there's
-            // nowhere to measure distance from at all.
-            $query->orderByRaw('distance_km asc nulls last');
-        } else {
+        } elseif (! $hasOrigin) {
+            // 'near' (the default) with nowhere to measure distance
+            // from — the PHP-side distance sort below is a no-op (every
+            // row's distance_km is null), so this is what actually
+            // determines order in that case.
             $query->orderByDesc('is_featured')->latest();
         }
 
@@ -233,9 +223,21 @@ class CampaignDiscoveryController extends Controller
 
         $eligibilityInputs = $this->eligibilityService->inputsFor($user->influencerProfile);
 
-        return $campaigns
-            ->map(function (Campaign $campaign) use ($eligibilityInputs, $today) {
-                $location = $campaign->brandProfile?->locations->first();
+        $results = $campaigns
+            ->map(function (Campaign $campaign) use ($eligibilityInputs, $today, $lat, $lng, $hasOrigin) {
+                $locations = $campaign->brandProfile?->locations ?? collect();
+
+                $nearest = $hasOrigin
+                    ? $locations
+                        ->map(fn (BrandLocation $location) => [
+                            'location' => $location,
+                            'distance_km' => $this->haversineKm($lat, $lng, (float) $location->latitude, (float) $location->longitude),
+                        ])
+                        ->sortBy('distance_km')
+                        ->first()
+                    : null;
+
+                $location = $nearest['location'] ?? $locations->first();
 
                 $bookableOffers = $campaign->offers->filter(
                     fn ($offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
@@ -255,16 +257,42 @@ class CampaignDiscoveryController extends Controller
                     'city' => $location?->city,
                     'lat' => $location?->latitude !== null ? (float) $location->latitude : null,
                     'lng' => $location?->longitude !== null ? (float) $location->longitude : null,
-                    'distance_km' => $campaign->distance_km !== null ? round((float) $campaign->distance_km, 1) : null,
+                    'distance_km' => isset($nearest['distance_km']) ? round($nearest['distance_km'], 1) : null,
+                    'locations_count' => $locations->count(),
                     'offers_count' => $bookableOffers->count(),
                     'eligible_offers_count' => $eligibleOffersCount,
                     'is_eligible' => $eligibleOffersCount > 0,
                 ];
             })
             ->when($eligibility === 'eligible', fn ($results) => $results->where('is_eligible', true))
-            ->when($eligibility === 'ineligible', fn ($results) => $results->where('is_eligible', false))
-            ->take(self::RESULTS_LIMIT)
-            ->values()
-            ->all();
+            ->when($eligibility === 'ineligible', fn ($results) => $results->where('is_eligible', false));
+
+        if ($sort === 'near' && $hasOrigin) {
+            $results = $results->sortBy([
+                fn ($result) => [$result['distance_km'] === null, $result['distance_km']],
+            ]);
+        }
+
+        return $results->take(self::RESULTS_LIMIT)->values()->all();
+    }
+
+    /**
+     * Standard haversine formula — replaces the old SQL acos() version,
+     * which multiplied out one Campaign row per brand_locations row once
+     * a brand could have more than one (see searchCampaigns()'s own
+     * docblock). min()/max() clamp the acos() input to [-1, 1] for the
+     * same floating-point-rounding-past-1 reason the old SQL version's
+     * least()/greatest() did.
+     */
+    private function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $radLat1 = deg2rad($lat1);
+        $radLat2 = deg2rad($lat2);
+        $radLngDelta = deg2rad($lng2 - $lng1);
+
+        $cosValue = sin($radLat1) * sin($radLat2)
+            + cos($radLat1) * cos($radLat2) * cos($radLngDelta);
+
+        return 6371 * acos(max(-1, min(1, $cosValue)));
     }
 }

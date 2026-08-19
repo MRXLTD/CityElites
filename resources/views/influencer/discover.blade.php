@@ -33,7 +33,7 @@
 @section('title', 'Discover')
 
 @push('styles')
-    <link rel="stylesheet" type="text/css" href="{{ asset('gfx/scripts/leaflet/leaflet.css') }}">
+    <link id="leaflet-css" rel="stylesheet" type="text/css" href="{{ asset('gfx/scripts/leaflet/leaflet.css') }}">
 @endpush
 
 @section('content')
@@ -169,6 +169,38 @@ document.addEventListener('DOMContentLoaded', function () {
     map.setView(initialOrigin ? [initialOrigin.lat, initialOrigin.lng] : [50, 15], initialOrigin ? 11 : 3);
 
     const mapEl = document.getElementById('discover-map');
+
+    // leaflet.css is loaded via the pushed 'styles' stack (see the top
+    // of this file) — a <link rel="stylesheet"> that does NOT block script
+    // execution while it downloads, unlike leaflet.js itself (a plain
+    // blocking <script src>, guaranteed to have already run by here).
+    // Turbo-driven navigations TO this page correctly await it via
+    // Turbo's own head-merging (mergeHead()/copyNewHeadStylesheetElements()
+    // in turbo.umd.js, which explicitly waits for each new stylesheet's
+    // load event before the body swap — and hence this script — ever
+    // runs) — but the very FIRST real page load of a session (a hard
+    // reload, or landing here directly rather than via a Turbo click)
+    // never goes through that mechanism at all: the browser's native
+    // DOMContentLoaded fires as soon as HTML parsing finishes, without
+    // waiting for any non-blocking stylesheet. Reported live as the map
+    // rendering blank/broken until navigating away and back — exactly
+    // the shape of bug a genuinely-still-loading leaflet.css at init
+    // time produces (Leaflet's own JS runs fine regardless, but panes/
+    // tiles end up positioned against incomplete styling), and exactly
+    // why "navigate away and back" fixed it: leaflet.css is already
+    // cached AND Turbo's own visit correctly awaited it that time. Self-
+    // heals by reusing the exact invalidateSize() mechanism the resize
+    // listener below already relies on for the analogous "container
+    // size changed after init" problem, rather than restructuring
+    // startup to block on the stylesheet.
+    const leafletStylesheetLink = document.getElementById('leaflet-css');
+
+    if (leafletStylesheetLink && !leafletStylesheetLink.sheet) {
+        leafletStylesheetLink.addEventListener('load', function () {
+            map.invalidateSize();
+            mapFadeHeight = mapEl.offsetHeight || 1;
+        });
+    }
 
     // Fades the fixed map out as the page scrolls down and back in as it
     // scrolls back up — a pure function of the current scroll position
