@@ -36,7 +36,7 @@
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
-        <p class="font-600 color-highlight mb-n1" id="campaign-detail-business">&nbsp;</p>
+        <a href="#" class="font-600 color-highlight mb-n1 d-inline-block" id="campaign-detail-business">&nbsp;</a>
         <h1 class="pb-2" id="campaign-detail-name">&nbsp;</h1>
 
         <div id="campaign-detail-image-wrap" class="mb-3" style="display:none;">
@@ -314,6 +314,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (data) {
 
                 businessEl.textContent = data.business_name || '';
+                businessEl.dataset.brandUsername = data.brand_username || '';
                 nameEl.textContent = data.name;
                 descriptionEl.textContent = data.description || '';
 
@@ -365,6 +366,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
         openMenu('menu-campaign-detail');
     };
+
+    // Business name is its own tap target to the brand's profile page
+    // (brand/profile/show.blade.php) — same "using the same mechanics as
+    // in the discover campaigns page" business-name link discover.blade.
+    // php's own result cards already have.
+    businessEl.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (businessEl.dataset.brandUsername) {
+            Turbo.visit('/' + businessEl.dataset.brandUsername);
+        }
+    });
 
     interestedBtn.addEventListener('click', function (event) {
 

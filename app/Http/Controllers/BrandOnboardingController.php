@@ -91,7 +91,7 @@ class BrandOnboardingController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Your brand profile is complete!',
-            'redirect' => route('home'),
+            'redirect' => route('dashboard'),
         ]);
     }
 }

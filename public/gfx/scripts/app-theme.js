@@ -577,6 +577,51 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }, { passive: true });
 
+        /*
+         * ============================================================
+         * GLOBAL UNREAD-MESSAGE POLLING
+         * ============================================================
+         *
+         * Drives the footer-bar Chats tab's mail-outline /
+         * mail-unread-outline icon (layouts/app.blade.php,
+         * ChatController::unreadStatus()) live on every page, not just
+         * on the next full navigation — same "poll every few seconds
+         * while the tab is visible" convention chat/show.blade.php's own
+         * open-conversation poller already uses, just app-wide instead
+         * of scoped to one conversation screen. Registered exactly once,
+         * same accumulation risk as every other listener in this block —
+         * a setInterval re-registered on every Turbo redispatch would
+         * stack a fresh duplicate poller per navigation.
+         *
+         * #footer-chats-icon is queried fresh both before AND after the
+         * fetch (not cached) — Turbo replaces it wholesale on every
+         * navigation, and a navigation could easily happen while a
+         * request is still in flight. A guest page (or any page with no
+         * footer Chats tab) simply has no such element, so this is a
+         * harmless no-op for guests without needing its own separate
+         * auth check.
+         */
+        setInterval(function () {
+            if (document.hidden || !document.getElementById('footer-chats-icon')) {
+                return;
+            }
+
+            fetch('/chats/unread-status', { headers: { 'Accept': 'application/json' } })
+                .then(function (response) { return response.ok ? response.json() : null; })
+                .then(function (data) {
+                    if (!data) {
+                        return;
+                    }
+
+                    const icon = document.getElementById('footer-chats-icon');
+
+                    if (icon) {
+                        icon.setAttribute('name', data.unread ? 'mail-unread-outline' : 'mail-outline');
+                    }
+                })
+                .catch(function () { /* best-effort — a missed poll just retries next interval */ });
+        }, 3000);
+
     }
 
     /*

@@ -172,10 +172,10 @@
 
     @else
 
-        <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active-nav' : '' }}">
+        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active-nav' : '' }}">
             <ion-icon name="grid"></ion-icon>
             <span>Dashboard</span>
-            @if(request()->routeIs('home'))<strong></strong>@endif
+            @if(request()->routeIs('dashboard'))<strong></strong>@endif
         </a>
 
         @if(auth()->user()->account_type === 'brand')
@@ -209,9 +209,10 @@
 
         @endif
 
-        <a href="#">
-            <ion-icon name="chatbox-ellipses"></ion-icon>
+        <a href="{{ route('chats.index') }}" class="{{ request()->routeIs('chats.*') ? 'active-nav' : '' }}">
+            <ion-icon id="footer-chats-icon" name="{{ auth()->user()->hasUnreadMessages() ? 'mail-unread-outline' : 'mail-outline' }}"></ion-icon>
             <span>Chats</span>
+            @if(request()->routeIs('chats.*'))<strong></strong>@endif
         </a>
 
         <a href="#" data-menu="menu-main">
@@ -254,10 +255,12 @@
         @yield('content')
 
         {{-- Footer: "Influencer App" branding card, guest home page only —
-             matches routes/web.php's home closure's own guest-vs-dashboard
-             condition exactly, since home.guest/home.brand/home.influencer
-             all share the single `home` route name. --}}
-        @if(request()->routeIs('home') && ! (auth()->check() && auth()->user()->account_status === 1))
+             the `home` route now ONLY ever renders home.guest (a fully
+             onboarded user hitting '/' is redirected straight to
+             /dashboard, which is its own separate route), so this no
+             longer needs the extra account_status check the old combined
+             '/' route used to need. --}}
+        @if(request()->routeIs('home'))
             @include('components.menu-footer')
         @endif
 
@@ -332,7 +335,16 @@
     </script>
 @endif
 
-@if (auth()->check() && !auth()->user()->email_verified_at && session('verification_pending'))
+{{-- account_status is this app's own single source of truth for "has
+     this user completed OTP verification" (see CLAUDE.md's Data model
+     patterns) — email_verified_at is Fortify's own column, a secondary
+     write EmailVerificationService::verify() also makes, not the real
+     gate. Checking it here let a stale verification_pending session
+     flag (see CreateNewUser::create(), which sets it once at
+     registration and nothing ever clears) auto-reopen this sheet for
+     an unrelated, actually-verified user sharing the same browser
+     session — e.g. logging out and back in as someone else. --}}
+@if (auth()->check() && auth()->user()->account_status < 1 && session('verification_pending'))
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             setTimeout(function () {

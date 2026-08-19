@@ -249,7 +249,7 @@ public function updateContent(Request $request)
     return response()->json([
         'success' => true,
         'message' => 'Your profile is complete!',
-        'redirect' => route('home'),
+        'redirect' => route('dashboard'),
     ]);
 }
 }

@@ -14,8 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\BrandProfile;
 use App\Models\EmailVerificationOtp;
 use App\Models\InfluencerProfile;
+use App\Models\Message;
+use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'account_type', 'password', 'theme_mode', 'accent_color'])]
+#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -57,5 +59,80 @@ class User extends Authenticatable
     public function brandProfile(): HasOne
     {
         return $this->hasOne(BrandProfile::class);
+    }
+
+    /**
+     * Drives the footer-bar Chats tab icon (mail-outline vs
+     * mail-unread-outline, see layouts/app.blade.php) — true when any
+     * conversation this user is a participant in (as either a brand or
+     * an influencer, whichever this account is) has a message from the
+     * OTHER party still sitting unread. Same "brand vs influencer"
+     * profile branch ChatController::currentProfile() already uses.
+     */
+    public function hasUnreadMessages(): bool
+    {
+        $isBrand = $this->account_type === 'brand';
+        $profile = $isBrand ? $this->brandProfile : $this->influencerProfile;
+
+        if (!$profile) {
+            return false;
+        }
+
+        return Message::where('sender_user_id', '!=', $this->id)
+            ->whereNull('read_at')
+            ->whereHas('conversation', function ($query) use ($isBrand, $profile) {
+                $isBrand
+                    ? $query->where('brand_profile_id', $profile->id)
+                    : $query->where('influencer_profile_id', $profile->id);
+            })
+            ->exists();
+    }
+
+    /**
+     * Every top-level single-segment path this app routes on — a
+     * generated username can never collide with one of these, since
+     * profile pages live at the bare /{username} (no /u/ or @ prefix,
+     * per explicit decision to keep @ reserved for a future mentions/
+     * tagging feature instead). Laravel matches routes in registration
+     * order, and /{username} is deliberately the LAST route registered
+     * (see routes/web.php) so every one of these wins on its own — but
+     * that only protects paths that already exist as routes; nothing
+     * stops a real person being named e.g. "Login" or "Discover" and
+     * generating a colliding slug, so this list is the actual guard.
+     * Keep it in sync with routes/web.php's own top-level single-segment
+     * paths whenever one is added or removed.
+     */
+    private const RESERVED_USERNAMES = [
+        'dashboard', 'discover', 'campaigns', 'applications', 'offers',
+        'chats', 'menu', 'profile', 'brand', 'influencer', 'influencers',
+        'locations', 'preferences', 'verification', 'storage', 'user',
+        'passkeys', 'login', 'register', 'logout', 'forgot-password',
+        'reset-password',
+    ];
+
+    /**
+     * Backs /{username} and /chats/{username} — one shared namespace
+     * across both account types (see the add_username_to_users_table
+     * migration for the one-time backfill this mirrors). Called from
+     * CreateNewUser::create() with the business name for a new brand
+     * account or the person's own name for an influencer, since
+     * business_name isn't its own column on users. No editing UI exists
+     * yet — deliberately deferred to a future profile-editing round.
+     */
+    public static function generateUsernameFrom(string $base): string
+    {
+        $slug = Str::slug($base) ?: 'user';
+        $username = $slug;
+        $suffix = 2;
+
+        while (
+            in_array($username, self::RESERVED_USERNAMES, true)
+            || static::where('username', $username)->exists()
+        ) {
+            $username = $slug.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $username;
     }
 }

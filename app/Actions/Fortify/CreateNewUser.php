@@ -33,6 +33,9 @@ class CreateNewUser implements CreatesNewUsers
 
             $user = User::create([
                 'name' => $input['name'],
+                'username' => User::generateUsernameFrom(
+                    $input['account_type'] === 'brand' ? $input['business_name'] : $input['name']
+                ),
                 'email' => $input['email'],
                 'account_type' => $input['account_type'],
                 'password' => $input['password'],

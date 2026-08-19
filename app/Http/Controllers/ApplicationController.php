@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Campaign;
+use App\Models\Conversation;
 use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +40,7 @@ class ApplicationController extends Controller
         abort_unless($profile, 404);
         abort_unless($campaign->status === 'active', 404);
 
-        $campaign->load(['brandProfile.locations', 'niches.contentNiche']);
+        $campaign->load(['brandProfile.locations', 'brandProfile.user', 'niches.contentNiche']);
 
         $location = $campaign->brandProfile?->locations->first();
 
@@ -65,6 +66,8 @@ class ApplicationController extends Controller
             'id' => $campaign->id,
             'name' => $campaign->name,
             'description' => $campaign->description,
+            'brand_profile_id' => $campaign->brand_profile_id,
+            'brand_username' => $campaign->brandProfile?->user?->username,
             'business_name' => $campaign->brandProfile?->business_name,
             'address' => $location?->formatted_address,
             'city' => $location?->city,
@@ -132,31 +135,7 @@ class ApplicationController extends Controller
         $applications = $profile->applications()
             ->with(['campaign.brandProfile', 'offer'])
             ->get()
-            ->map(function (Application $application) {
-
-                $displayStatus = $application->status;
-
-                if (
-                    $application->status === 'pending'
-                    && $application->offer?->visit_window_end
-                    && $application->offer->visit_window_end->isPast()
-                ) {
-                    $displayStatus = 'expired';
-                }
-
-                $application->display_status = $displayStatus;
-                $application->status_label = ucfirst($displayStatus);
-                $application->badge_class = match ($displayStatus) {
-                    'accepted' => 'bg-green-dark',
-                    'pending' => 'bg-yellow-dark',
-                    'rejected' => 'bg-red-dark',
-                    'expired' => 'bg-gray-dark',
-                    default => 'bg-theme color-theme',
-                };
-                $application->date_label = $application->offer ? $this->dateLabel($application->offer) : '—';
-
-                return $application;
-            });
+            ->map(fn (Application $application) => $this->decorateApplication($application));
 
         if ($status !== 'all') {
             $applications = $applications->where('display_status', $status);
@@ -234,6 +213,206 @@ class ApplicationController extends Controller
             'success' => true,
             'message' => 'Your application has been sent!',
         ]);
+    }
+
+    /**
+     * The applicant's own view of a single application — campaign +
+     * offer details plus which action buttons apply, opened by tapping a
+     * row on the Offers page (offer-detail-sheet.blade.php). Cancel is
+     * offered for the underlying DB status, not the derived
+     * display_status — an "Expired" row is still really `pending`
+     * underneath, so it gets the same Cancel option a normal pending
+     * application does. Chat is only offered once accepted, since that's
+     * the exact same point BrandApplicationController::updateStatus()
+     * already find-or-creates the conversation at.
+     */
+    public function applicationDetail(Request $request, Application $application): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user && $user->account_type === 'influencer', 403);
+
+        $profile = $user->influencerProfile;
+
+        abort_unless($profile, 404);
+        abort_unless($application->influencer_profile_id === $profile->id, 403);
+
+        $application->load(['campaign.brandProfile.user', 'offer']);
+
+        $this->decorateApplication($application);
+
+        $offer = $application->offer;
+
+        return response()->json([
+            'id' => $application->id,
+            'status' => $application->status,
+            'display_status' => $application->display_status,
+            'status_label' => $application->status_label,
+            'badge_class' => $application->badge_class,
+            'campaign_name' => $application->campaign->name,
+            'campaign_description' => $application->campaign->description,
+            'feature_image_url' => $application->campaign->featureImageUrl(),
+            'business_name' => $application->campaign->brandProfile?->business_name,
+            'brand_username' => $application->campaign->brandProfile?->user?->username,
+            'date_label' => $application->date_label,
+            'collaboration_type' => $offer?->collaboration_type,
+            'payment_type' => $offer?->payment_type,
+            'cash_amount' => $offer?->cash_amount !== null ? (int) $offer->cash_amount : null,
+            'cash_description' => $offer?->cash_description,
+            'comped_description' => $offer?->comped_description,
+            'guests_allowed' => $offer?->guests_allowed,
+            'message' => $application->message,
+            'initiated_by' => $application->initiated_by,
+            // A brand-initiated offer still sitting at 'pending' gets its
+            // own Accept/Decline (see updateStatus() below) instead of the
+            // plain Cancel a self-applied application gets — there's
+            // nothing for the influencer to "accept" on their own
+            // application, that's the brand's decision to make.
+            'can_accept_or_decline' => $application->initiated_by === 'brand' && $application->status === 'pending',
+            'can_cancel' => in_array($application->status, ['pending', 'accepted'], true),
+            'can_chat' => $application->status === 'accepted',
+        ]);
+    }
+
+    /**
+     * Influencer's own Accept/Decline for a brand-initiated proactive
+     * offer — the influencer-side mirror of BrandApplicationController::
+     * updateStatus(), restricted to exactly that one case (initiated_by
+     * === 'brand', still pending): a self-applied application has
+     * nothing for the influencer to "accept" here (that's the brand's
+     * own call), and an already-decided one can't be re-decided.
+     * Accepting ALSO finds-or-creates the conversation and returns its
+     * URL, matching the brand's own Accept behavior exactly — jump
+     * straight into a chat with them.
+     */
+    public function updateStatus(Request $request, Application $application): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user && $user->account_type === 'influencer', 403);
+
+        $profile = $user->influencerProfile;
+
+        abort_unless($profile, 404);
+        abort_unless($application->influencer_profile_id === $profile->id, 403);
+        abort_unless($application->initiated_by === 'brand' && $application->status === 'pending', 422);
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:accepted,rejected'],
+        ]);
+
+        $application->update(['status' => $validated['status']]);
+
+        $application->loadMissing('campaign.brandProfile.user', 'offer');
+
+        // The conversation already exists (InfluencerProfileController::
+        // invite() creates it up front, at the moment the offer is
+        // sent) — findOrCreateFor() here just resolves the existing one,
+        // never manufactures a new one for a decline.
+        $conversation = Conversation::findOrCreateFor($application->campaign->brand_profile_id, $profile->id);
+
+        $conversation->logEvent(
+            $validated['status'] === 'accepted' ? 'offer_accepted' : 'offer_declined',
+            $validated['status'] === 'accepted'
+                ? "{$user->name} accepted the offer"
+                : "{$user->name} declined the offer",
+            $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name,
+            $user->id
+        );
+
+        $chatUrl = $validated['status'] === 'accepted'
+            ? route('chats.show', $application->campaign->brandProfile->user->username)
+            : null;
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['status'] === 'accepted' ? 'Offer accepted!' : 'Offer declined.',
+            'chat_url' => $chatUrl,
+        ]);
+    }
+
+    /**
+     * Withdraw an application — available while it's still pending
+     * (including one that's gone "Expired") or after it's been accepted
+     * (cancelling a confirmed collaboration), never once rejected. A
+     * plain delete rather than a "cancelled" status: removing the row
+     * also frees the influencer to apply to the same campaign again
+     * later, which is the behavior a "cancel" action implies here (this
+     * app's one-application-per-campaign unique constraint would
+     * otherwise block a second attempt forever).
+     */
+    public function cancel(Request $request, Application $application): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user && $user->account_type === 'influencer', 403);
+
+        $profile = $user->influencerProfile;
+
+        abort_unless($profile, 404);
+        abort_unless($application->influencer_profile_id === $profile->id, 403);
+        abort_unless(in_array($application->status, ['pending', 'accepted'], true), 422);
+
+        $application->loadMissing('campaign.brandProfile', 'offer');
+
+        // Only log/find a conversation if one could plausibly already
+        // exist — a still-pending SELF-applied application never had
+        // one (that only happens on accept), so don't manufacture a
+        // fresh empty conversation here just to log a cancellation
+        // nobody could ever see. A brand-initiated offer always has one
+        // (created at invite time), and an accepted application always
+        // does too (created at accept time) — both real cases where the
+        // cancellation card is worth logging.
+        $conversation = Conversation::where('brand_profile_id', $application->campaign->brand_profile_id)
+            ->where('influencer_profile_id', $profile->id)
+            ->first();
+
+        if ($conversation) {
+            $conversation->logEvent(
+                'offer_cancelled',
+                "{$user->name} cancelled the offer",
+                $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name,
+                $user->id
+            );
+        }
+
+        $application->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Application cancelled.',
+        ]);
+    }
+
+    private function decorateApplication(Application $application): Application
+    {
+        $displayStatus = $application->status;
+
+        // Date-string comparison, not ->isPast() — see Application::
+        // isCompleted()'s own comment for why: ->isPast() on a date-only
+        // field flags "today" as already past from midnight onward,
+        // expiring an offer hours before the day it's still valid for
+        // actually ends.
+        if (
+            $application->status === 'pending'
+            && $application->offer?->visit_window_end
+            && $application->offer->visit_window_end->toDateString() < now()->toDateString()
+        ) {
+            $displayStatus = 'expired';
+        }
+
+        $application->display_status = $displayStatus;
+        $application->status_label = ucfirst($displayStatus);
+        $application->badge_class = match ($displayStatus) {
+            'accepted' => 'bg-green-dark',
+            'pending' => 'bg-yellow-dark',
+            'rejected' => 'bg-red-dark',
+            'expired' => 'bg-gray-dark',
+            default => 'bg-theme color-theme',
+        };
+        $application->date_label = $application->offer ? $this->dateLabel($application->offer) : '—';
+
+        return $application;
     }
 
     private function dateLabel(Offer $offer): string

@@ -64,19 +64,24 @@
     <div class="card card-style">
         <div class="content mb-0">
             @foreach($applications as $application)
-                <div class="d-flex mb-3">
+                <a href="#" class="d-flex mb-3 offer-row" data-application-id="{{ $application->id }}" style="text-decoration:none;">
                     <div>
                         @if($application->campaign->featureImageUrl())
                             <img src="{{ $application->campaign->featureImageUrl() }}" class="rounded-sm" width="70" style="height:70px; object-fit:cover;">
                         @else
                             <span class="icon icon-m rounded-sm gradient-highlight">
-                                <ion-icon name="{{ $application->campaign->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"></ion-icon>
+                                <ion-icon name="{{ $application->offer?->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"></ion-icon>
                             </span>
                         @endif
                     </div>
                     <div class="w-100 ms-3 pt-1">
-                        <h6 class="font-500 font-14 mb-0 text-truncate">{{ $application->campaign->name }}</h6>
-                        <p class="font-11 opacity-60 mb-1">{{ $application->campaign->brandProfile?->business_name }}</p>
+                        <h6 class="font-500 font-14 mb-0 text-truncate color-theme">{{ $application->campaign->name }}</h6>
+                        <p class="font-11 opacity-60 mb-1">
+                            {{ $application->campaign->brandProfile?->business_name }}
+                            @if($application->initiated_by === 'brand')
+                                <span class="badge rounded-s color-white font-10 bg-blue-dark ms-1">Invited You</span>
+                            @endif
+                        </p>
                         <p class="font-11 opacity-60 mb-0">
                             <ion-icon name="calendar" class="icon-inline-sm"></ion-icon> {{ $application->date_label }}
                         </p>
@@ -84,7 +89,7 @@
                     <div class="align-self-center ms-2 text-end">
                         <span class="badge rounded-s color-white font-10 {{ $application->badge_class }}">{{ $application->status_label }}</span>
                     </div>
-                </div>
+                </a>
 
                 @if(!$loop->last)
                     <div class="divider mb-3"></div>
@@ -94,5 +99,23 @@
     </div>
 
 @endif
+
+@include('components.offer-detail-sheet')
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    document.querySelectorAll('.offer-row').forEach(function (row) {
+        row.addEventListener('click', function (event) {
+            event.preventDefault();
+
+            if (window.openOfferDetail) {
+                window.openOfferDetail(row.dataset.applicationId);
+            }
+        });
+    });
+
+});
+</script>
 
 @endsection

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\Conversation;
 use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
 use Illuminate\Http\JsonResponse;
@@ -28,15 +29,24 @@ class BrandApplicationController extends Controller
     /**
      * Every application across every one of this brand's campaigns, in
      * one flat list — theme-source/page-tasks-dash.html's "Assigned to
-     * You" card pattern, one row per application. display_status is
-     * DERIVED at read time, same "Expired" precedent already established
-     * on the influencer's own Offers page (ApplicationController::
-     * index()): 'accepted' splits into "confirmed" (visit still ahead)
+     * You" card pattern, one row per application, with a Status/Sort By
+     * filter card mirroring the influencer's own Offers page
+     * (ApplicationController::index()) exactly — same plain query-string-
+     * driven server rendering (no AJAX), same reasoning for why that's
+     * the right call here. display_status is DERIVED at read time, same
+     * "no scheduled job to keep a stored status in sync" precedent: an
+     * accepted application splits into "confirmed" (visit still ahead)
      * vs. "completed" (visit date already passed) without ever writing
      * either back to the database — there's no QR-scan completion flow
      * built yet (see CLAUDE.md's "Not started yet"), so "completed" here
      * is a best-effort inference from the date, not a real scan
-     * confirmation.
+     * confirmation. Deliberately "Completed", not "Expired" (the
+     * influencer Offers page's fourth status) — the two aren't the same
+     * concept: the influencer's "Expired" is a still-PENDING application
+     * whose window passed with nothing decided, which has no brand-side
+     * equivalent worth a separate filter for (a brand simply never acted
+     * on it, still shows under Pending here); "Completed" is an ACCEPTED
+     * application whose collaboration has actually happened.
      */
     public function index(Request $request): View
     {
@@ -48,10 +58,20 @@ class BrandApplicationController extends Controller
 
         abort_unless($brandProfile, 404);
 
+        $validStatuses = ['all', 'pending', 'confirmed', 'completed', 'rejected'];
+        $validSorts = ['newest', 'oldest', 'visit'];
+
+        // Never hard-error on a mistyped/stale query string — same
+        // fallback-to-defaults behavior as the influencer Offers page.
+        $status = $request->query('status', 'all');
+        $status = in_array($status, $validStatuses, true) ? $status : 'all';
+
+        $sort = $request->query('sort', 'newest');
+        $sort = in_array($sort, $validSorts, true) ? $sort : 'newest';
+
         $applications = Application::query()
             ->whereHas('campaign', fn ($query) => $query->where('brand_profile_id', $brandProfile->id))
             ->with(['influencerProfile.user', 'campaign', 'offer'])
-            ->latest()
             ->get()
             ->map(function (Application $application) {
                 $application->display_status = $this->displayStatus($application);
@@ -59,8 +79,20 @@ class BrandApplicationController extends Controller
                 return $application;
             });
 
+        if ($status !== 'all') {
+            $applications = $applications->where('display_status', $status);
+        }
+
+        $applications = match ($sort) {
+            'oldest' => $applications->sortBy('created_at'),
+            'visit' => $applications->sortBy(fn (Application $application) => $application->offer?->visit_window_start),
+            default => $applications->sortByDesc('created_at'),
+        };
+
         return view('brand.applications.index', [
-            'applications' => $applications,
+            'applications' => $applications->values(),
+            'status' => $status,
+            'sort' => $sort,
         ]);
     }
 
@@ -98,6 +130,8 @@ class BrandApplicationController extends Controller
             'id' => $application->id,
             'status' => $application->status,
             'display_status' => $this->displayStatus($application),
+            'influencer_profile_id' => $profile->id,
+            'influencer_username' => $profile->user->username,
             'influencer_name' => $profile->user->name,
             'cities' => $cities,
             'niches' => $niches,
@@ -105,6 +139,10 @@ class BrandApplicationController extends Controller
             'message' => $application->message,
             'campaign_name' => $application->campaign->name,
             'date_label' => $this->dateLabel($application->offer),
+            // Only true once, ever — see recommend() below for why this
+            // isn't just "recommended === null".
+            'can_recommend' => $this->displayStatus($application) === 'completed' && $application->recommended === null,
+            'recommended' => $application->recommended,
         ]);
     }
 
@@ -114,7 +152,12 @@ class BrandApplicationController extends Controller
      * change their mind either direction), matching this app's existing
      * "one shared PATCH, simple validation" convention (e.g.
      * OfferController::update()) rather than separate accept()/decline()
-     * endpoints for what's really the same one-field write.
+     * endpoints for what's really the same one-field write. Accepting
+     * ALSO finds-or-creates the conversation between this brand and the
+     * influencer and returns its URL, so the sheet's own JS can jump
+     * straight into a chat with them — explicit request ("the Accept
+     * button accepts the application and goes directly to a
+     * conversation with the influencer").
      */
     public function updateStatus(Request $request, Application $application): JsonResponse
     {
@@ -126,9 +169,87 @@ class BrandApplicationController extends Controller
 
         $application->update(['status' => $validated['status']]);
 
+        $application->loadMissing('influencerProfile.user', 'campaign.brandProfile', 'offer');
+
+        $brandProfile = $application->campaign->brandProfile;
+        $subtitle = $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name;
+        $conversationUrl = null;
+
+        if ($validated['status'] === 'accepted') {
+            $conversation = Conversation::findOrCreateFor(
+                $application->campaign->brand_profile_id,
+                $application->influencer_profile_id
+            );
+
+            $conversation->logEvent('offer_accepted', "{$brandProfile->business_name} accepted the application", $subtitle, $request->user()->id);
+
+            $conversationUrl = route('chats.show', $application->influencerProfile->user->username);
+        } else {
+            // Only log a card if a conversation already exists — a
+            // still-pending, SELF-applied application never had one
+            // (that only happens on accept), so a plain decline of one
+            // of those has nowhere to log to and nothing to show. The
+            // one case a conversation DOES already exist for a decline
+            // is the brand reviewing their OWN previously-sent proactive
+            // offer (initiated_by === 'brand', conversation created up
+            // front by InfluencerProfileController::invite()) — declining
+            // that isn't really "declining", it's withdrawing an offer
+            // the brand itself made, hence "cancelled" rather than
+            // "declined" in the card text.
+            $conversation = Conversation::where('brand_profile_id', $application->campaign->brand_profile_id)
+                ->where('influencer_profile_id', $application->influencer_profile_id)
+                ->first();
+
+            if ($conversation) {
+                $isOwnProactiveOffer = $application->initiated_by === 'brand';
+
+                $conversation->logEvent(
+                    $isOwnProactiveOffer ? 'offer_cancelled' : 'offer_declined',
+                    $isOwnProactiveOffer
+                        ? "{$brandProfile->business_name} cancelled the offer"
+                        : "{$brandProfile->business_name} declined the application",
+                    $subtitle,
+                    $request->user()->id
+                );
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => $validated['status'] === 'accepted' ? 'Application accepted.' : 'Application declined.',
+            'conversation_url' => $conversationUrl,
+        ]);
+    }
+
+    /**
+     * A brand's one-time "recommend this influencer?" call, only ever
+     * offered once an application's own display_status derives as
+     * "completed" (see displayStatus() below) — locked once set (never
+     * "already decided, allow re-deciding") so the resulting
+     * collaboration score can't be gamed by re-voting; recommended
+     * starts null specifically so "never decided" and "decided not to
+     * recommend" (false) stay distinguishable in
+     * InfluencerProfile::collaborationScorePercent().
+     */
+    public function recommend(Request $request, Application $application): JsonResponse
+    {
+        $this->authorizeApplication($request, $application);
+
+        abort_unless($this->displayStatus($application) === 'completed', 422);
+        abort_unless($application->recommended === null, 422);
+
+        $validated = $request->validate([
+            'recommended' => ['required', 'boolean'],
+        ]);
+
+        $application->update([
+            'recommended' => $validated['recommended'],
+            'recommended_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['recommended'] ? 'Thanks for recommending this influencer!' : 'Feedback recorded.',
         ]);
     }
 
@@ -150,9 +271,7 @@ class BrandApplicationController extends Controller
         }
 
         if ($application->status === 'accepted') {
-            return ($application->offer?->visit_window_end && $application->offer->visit_window_end->isPast())
-                ? 'completed'
-                : 'confirmed';
+            return $application->isCompleted() ? 'completed' : 'confirmed';
         }
 
         return 'pending';
