@@ -45,15 +45,32 @@ class EnsureProfileCompleted
                 }
 
                 /*
-                 * Everything else is redirected to
-                 * Complete Profile.
+                 * Allow the global unread-message poll (app-theme.js's
+                 * every-3s footer icon poll, registered once per session
+                 * and running unconditionally on EVERY page, onboarding
+                 * included) through without redirecting — a background
+                 * JSON poll 302ing to Complete Profile on every tick
+                 * during onboarding is pointless even with no toast
+                 * attached to it anymore (see below).
                  */
-                return redirect()
-                    ->route('profile.complete')
-                    ->with(
-                        'app_error',
-                        'Please complete your profile before continuing.'
-                    );
+                if ($request->routeIs('chats.unread-status')) {
+                    return $next($request);
+                }
+
+                /*
+                 * Everything else is redirected to Complete Profile —
+                 * silently. No flash toast here (deliberately removed):
+                 * it kept resurfacing on unrelated pages/steps despite
+                 * several rounds of fixes (allowlisting the background
+                 * poll, hiding the footer bar during onboarding,
+                 * explicitly forgetting the flash on read) — reported
+                 * live as still happening. The redirect itself is enough
+                 * to keep an incomplete profile confined to onboarding;
+                 * it doesn't need an accompanying error message every
+                 * time it fires, including for background/incidental
+                 * hits that were never a real user-facing mistake.
+                 */
+                return redirect()->route('profile.complete');
             }
 
             /*
@@ -79,15 +96,19 @@ class EnsureProfileCompleted
                 }
 
                 /*
-                 * Everything else is redirected to the
-                 * brand onboarding location step.
+                 * Allow the global unread-message poll through — see the
+                 * identical influencer-side check above for why.
                  */
-                return redirect()
-                    ->route('brand.onboarding.location')
-                    ->with(
-                        'app_error',
-                        'Please complete your profile before continuing.'
-                    );
+                if ($request->routeIs('chats.unread-status')) {
+                    return $next($request);
+                }
+
+                /*
+                 * Everything else is redirected to the brand onboarding
+                 * location step — silently, same reasoning as the
+                 * influencer branch above.
+                 */
+                return redirect()->route('brand.onboarding.location');
             }
         }
 

@@ -355,13 +355,47 @@ working pixel-perfect, even though the underlying logic is tested.
   every screen that existed at the time; new screens since then inherit it
   automatically (it's a global override layer) but should still be checked
   against `theme-source` for screen-specific patterns.
-- **Home / Dashboard** — split this session: `/` is now guest-only
-  (redirects a fully onboarded user to `/dashboard`), `/dashboard` renders
-  `home.brand`/`home.influencer` (mostly placeholder stat cards except the
-  closing "Your Profile"/"Your Location" card, which is real data). The
-  split itself is code-verified, not yet re-confirmed live (the dashboard
-  card content itself was confirmed live in earlier rounds, pre-dating the
-  route split).
+- **Home / Dashboard** — `/` is guest-only (redirects a fully onboarded user
+  to `/dashboard`); `/dashboard` is `DashboardController::index()`, which
+  branches on account type and renders `home.brand`/`home.influencer`.
+  Every stat card on both is now real data — no fabricated numbers left.
+  Reuses existing shared definitions rather than re-deriving them
+  (`Application::scopeCompleted()`, `CampaignEligibilityService`,
+  `HasReplyTimeStat`, `InfluencerProfile::collaborationScorePercent()`) so a
+  dashboard number can't drift from the same stat shown on Discover/Offers/
+  Applications/a public profile. Cards with no real backing data were
+  dropped rather than faked (engagement %, budget-used %, a fabricated
+  notifications feed) — reviving any of them needs its own tracked data
+  source first (page-view analytics, a budget field, a notifications
+  table), none of which exist yet.
+  - **Influencer**: hero (applications total / completed visits /
+    collaboration score), quick stats (pending / upcoming visits — accepted
+    with the visit still ahead / avg. reply time / eligible offers
+    available now), a "new this week" highlight (eligible+bookable offers
+    on campaigns created in the last 7 days), Recent Activity, Recommended
+    For You (up to 3 eligible campaigns, featured-first then newest —
+    tapping one opens the shared `campaign-detail-sheet` apply flow, same
+    as Discover), and the pre-existing real "Your Profile" card.
+  - **Brand**: hero (campaign count / applications total / Total Reach —
+    sum of each ACCEPTED applicant's own follower count, one MAX-across-
+    platforms per distinct influencer so multiple accepted applications
+    from the same influencer aren't double-counted), quick stats (pending /
+    completed / approval rate — accepted ÷ (accepted+rejected) / avg.
+    response), an "applications this week" highlight, Recent Activity,
+    Recent Applicants (most recent applicants with real follower counts,
+    linking to their public profile), Your Top Campaign (redefined from
+    "most recently created" to "most applications received", tie-broken by
+    newest for determinism), and the pre-existing real "Your Location"
+    card.
+  - **Recent Activity** (both sides) is the existing offer-lifecycle event
+    log (`Conversation::logEvent()`/`Message::event_type`, see Chat below)
+    filtered to this profile's own conversations — no new schema, reuses
+    `Message::eventIcon()`/`eventGradientClass()` for the icon/gradient.
+  - Code-verified via a full Tinker fixture (throwaway brand + influencer,
+    multiple campaigns/offers/applications across every status, a
+    conversation with event messages) rendering both dashboards end-to-end
+    and checking every computed number by hand — not yet given a live
+    browser pass.
 - **Campaign creation/management (brand)** — `/campaigns`: 3-step creation
   wizard (Basics/Content Niches/Capacity), 3-step edit wizard, add-offer
   wizard (3 steps incl. its own cover-image crop), offer edit sheet.
@@ -418,16 +452,25 @@ working pixel-perfect, even though the underlying logic is tested.
   page including the static filter controls for what's really just a
   content update. Same convention on the brand side (`brand.applications.
   index`/`.list` partials, `#applications-results`).
-- **Application management (brand)** — `/applications`:
-  `application-detail-sheet.blade.php` shows applicant details incl. the
-  influencer's chosen visit location, Accept/Decline (accept finds-or-
-  creates the conversation and jumps straight into it), one-time
-  Recommend call once an application is "completed" (accepted + visit
-  date passed — feeds the influencer profile's collaboration score). A
-  brand-initiated proactive offer (`InfluencerProfileController::
-  invite()`) resolves the same way when the offer has one location, but
-  has no location-picker UI yet for the several-locations case — see
-  "Not started yet".
+- **Application management (brand)** — `/applications`: a **Type**
+  segmented control (`Applications`/`My Offers`/`All`, default
+  `Applications`) splits influencer-initiated applications from this
+  brand's own proactive invites — the two used to render mixed together
+  with no way to tell them apart; `initiated_by` drives the filter
+  (`BrandApplicationController::index()`'s `type` query param, same
+  XHR-partial-swap convention as Status/Sort). `application-detail-
+  sheet.blade.php` shows applicant details incl. the influencer's chosen
+  visit location, Accept/Decline (accept finds-or-creates the
+  conversation and jumps straight into it — hidden entirely when
+  `initiated_by === 'brand'`: accepting a brand's OWN proactive offer is
+  the invited influencer's decision alone, never the brand's — enforced
+  server-side too, `BrandApplicationController::updateStatus()` 403s an
+  accept attempt on the brand's own offer), one-time Recommend call once
+  an application is "completed" (accepted + visit date passed — feeds
+  the influencer profile's collaboration score). A brand-initiated
+  proactive offer (`InfluencerProfileController::invite()`) resolves the
+  same way when the offer has one location, but has no location-picker
+  UI yet for the several-locations case — see "Not started yet".
 - **Chat** — `/chats` (list, unread dot + live-updating preview, polled
   every 3s) and `/chats/{username}` (thread — plain send + poll, no
   websockets). Footer-bar Chats icon (`mail-outline`/`mail-unread-outline`)
@@ -458,21 +501,70 @@ working pixel-perfect, even though the underlying logic is tested.
   .html`'s `#menu-maps` pattern, adapted from Google Maps); a File bubble
   triggers a real download (`download` attribute), not a new tab.
   **Offer-lifecycle event cards** divide the thread by offer — a Message
-  with `event_type`/`event_title`/`event_subtitle` set (body null)
-  renders as a full-width `card-style` divider instead of a speech bubble.
-  Written through the single `Conversation::logEvent()` call path from
-  four real transitions: brand sends a proactive offer
-  (`InfluencerProfileController::invite()`), either side accepts/declines
-  (`ApplicationController`/`BrandApplicationController::updateStatus()`),
-  either side cancels/withdraws (`ApplicationController::cancel()`).
-  event_title/event_subtitle are rendered TEXT, denormalized at WRITE
-  time — never re-derive from the Application when rendering, since
-  `cancel()` hard-deletes that row and the card must stay readable after.
-  A brand declining their OWN still-pending proactive offer renders as
-  "cancelled" rather than "declined" (`initiated_by === 'brand'` is the
-  distinguishing check) — the only case a brand-side decline has a card
-  at all, since a plain self-applied application has no conversation to
-  log to until it's accepted.
+  with `event_type`/`event_subtitle` set (body null) renders as a
+  full-width `card-style` divider instead of a speech bubble. Written
+  through the single `Conversation::logEvent(eventType, subtitle,
+  actorUserId, note = null)` call path from five real transitions: a
+  brand sends a proactive offer (`InfluencerProfileController::invite()`,
+  `offer_sent`) or an influencer self-applies (`ApplicationController::
+  store()`, `application_sent`) — both now create the Conversation and
+  log this card IMMEDIATELY, not deferred to accept time, so "the
+  conversation always exists and can be entered" holds from the moment
+  either side acts, even before any decision — either side accepts/
+  declines (`ApplicationController`/`BrandApplicationController::
+  updateStatus()`, `offer_accepted`/`offer_declined`), either side
+  cancels/withdraws (`ApplicationController::cancel()`,
+  `offer_cancelled`). A brand declining their OWN still-pending proactive
+  offer renders as `offer_cancelled` not `offer_declined`
+  (`initiated_by === 'brand'` is the distinguishing check).
+
+  **Perspective-aware titles**: `event_title` is no longer written
+  meaningfully (column kept, unused going forward — dropping it would
+  destroy real historical data for no benefit) — the card's displayed
+  title is computed fresh at render/serialize time by
+  `Message::eventTitleFor(Conversation, viewerUserId)`, entirely from
+  `event_type` + whether `sender_user_id === viewer` + the conversation's
+  own (never-deleted) `brandProfile`/`influencerProfile` names — e.g.
+  "Brand sent you an offer" vs. "You sent an offer to Influencer" for
+  the exact same row, depending who's looking. Every render path calls
+  it with the current viewer: `chat/messages-list.blade.php`,
+  `ChatController::formatMessage()`/`previewText()` (JSON, so
+  `chat/show.blade.php`'s `appendEventCard()` JS just prints the
+  already-computed `event_title` field verbatim), and both dashboards'
+  Recent Activity feed (needs `conversation.brandProfile`/
+  `conversation.influencerProfile.user` eager-loaded or this N+1s).
+  **Personal notes**: `event_note` (new nullable column) carries an
+  optional freeform note attached to an `offer_sent`/`application_sent`
+  card — the brand's own note field in `offer-invite-sheet.blade.php`
+  (new) or the influencer's existing `applications.message` on a
+  self-application, both denormalized onto the Message the same way
+  `event_subtitle` already is (`cancel()` hard-deletes the Application
+  row, so the card must survive that). Rendered as a quoted line under
+  the subtitle, never as a sendable/editable message.
+
+  **Messaging gate (anti-spam)**: the composer is locked — real messages
+  blocked both client-side (composer hidden, replaced by a
+  `messagingLockReason()` strip) and server-side (`ChatController::
+  store()`/`attach()` 403 regardless of what the client shows) — until
+  either side has actually engaged. `Conversation::canUserSendMessage(User)`
+  is the single source of truth: unlocked forever once ANY real message
+  has ever been sent by either party; otherwise derived from
+  `latestEventType()` (the conversation's own permanent event log, NOT a
+  live query against `applications` — `cancel()` hard-deletes that row,
+  which would otherwise make a withdrawn-but-undecided offer silently
+  look like "no application ever existed" and wrongly unlock messaging —
+  this was a real bug caught during design, not a hypothetical). Null
+  (no event yet — e.g. the brand-side public-profile "Message" button,
+  which has no offer/application prerequisite at all) stays open;
+  `offer_accepted` opens both; `offer_declined`/`offer_cancelled` stays
+  locked (no reopening on a decline); `offer_sent` opens only the
+  influencer (the brand who sent it is locked until the influencer
+  responds); `application_sent` opens only the brand, symmetrically. The
+  receiving side can always send the first message even without formally
+  accepting — doing so immediately unlocks the sender too, permanently,
+  regardless of what the application's status later becomes.
+  `poll()` carries live `can_send`/`lock_reason` so an already-open
+  thread updates without a reload if the other party acts elsewhere.
   **Read receipts** (`checkmark-outline`/`checkmark-done-outline` on own
   bubbles only) ride the existing 4s poll response rather than adding an
   endpoint/interval of its own — `read_up_to` (max id of my own messages
@@ -585,6 +677,25 @@ working pixel-perfect, even though the underlying logic is tested.
   never write a literal `@word`-shaped string inside ANY comment (JS or
   Blade) in a `.blade.php` file — Blade compiles `@directive`-shaped text
   anywhere in the raw template, comments included.
+- **`EnsureProfileCompleted` redirects an incomplete profile SILENTLY —
+  no flash toast.** It used to flash `app_error` ("Please complete your
+  profile before continuing.") on every redirect to Complete Profile.
+  Root-caused through several rounds live: the global unread-message poll
+  (`app-theme.js`, every 3s, running on every page including onboarding)
+  hit `/chats/unread-status`, which wasn't allowlisted, so every tick
+  during onboarding re-flashed the message — now allowlisted (along with
+  the footer bar being hidden entirely during onboarding, both still in
+  place, both still worth keeping to avoid pointless background 302s).
+  But the toast kept resurfacing anyway even after those fixes (still
+  reported live), most likely a session-flash race under concurrent
+  requests (this app's `SESSION_DRIVER=database` has no row-locking, so
+  two near-simultaneous requests for the same session can each
+  independently "age" flash data and stomp on each other's clearing).
+  Rather than keep chasing every possible concurrent trigger, the toast
+  itself was removed by explicit request — the redirect alone (staying
+  confined to onboarding) is enough; it doesn't need an accompanying
+  error message every time it fires. Don't reintroduce `->with('app_error', ...)`
+  on either redirect in `app/Http/Middleware/EnsureProfileCompleted.php`.
 - **Email verification is a hard, non-dismissable gate**, not just a
   reminder sheet. Two layers, both keyed on `account_status < 1` alone —
   there used to also be a `verification_pending` session flag co-

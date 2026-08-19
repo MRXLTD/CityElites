@@ -16,6 +16,18 @@
     $profileImageUrl = $brandProfile?->profileImageUrl() ?? $influencerProfile?->profileImageUrl();
     $profileImageUploadRoute = $brandProfile ? 'brand.onboarding.profile-image' : 'influencer.onboarding.profile-image';
     $profileImagePlaceholderIcon = $brandProfile ? 'business' : 'person';
+
+    // Precomputed here rather than inline in the script block below —
+    // Blade's @json directive doesn't reliably parse a multi-line
+    // expression (a real compile break, confirmed live: it silently
+    // truncated a multi-line ->map(fn () => [...]) call mid-array,
+    // producing invalid PHP), so keep the argument a single simple
+    // variable reference.
+    $accountInfluencerLocationsForJs = $influencerLocations->map(fn ($influencerLocation) => [
+        'id' => $influencerLocation->location->id,
+        'name' => $influencerLocation->location->name,
+        'country' => $influencerLocation->location->country,
+    ]);
 @endphp
 
 @if ($brandProfile || $influencerProfile)
@@ -26,7 +38,7 @@
          profile being edited rather than being set up for the first
          time. --}}
     <div class="card card-style">
-        <div class="content mb-0">
+        <div class="content mb-3">
 
             <h3>{{ $brandProfile ? 'Business profile picture' : 'Profile picture' }}</h3>
 
@@ -62,7 +74,7 @@
     {{-- Business locations — same add/remove mechanics as
          brand/onboarding/location.blade.php's own copy. --}}
     <div class="card card-style">
-        <div class="content mb-0">
+        <div class="content mb-3">
 
             <h3>Business locations</h3>
 
@@ -130,7 +142,7 @@
 
 {{-- Personal details --}}
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Personal details</h3>
 
@@ -175,6 +187,47 @@
 </div>
 
 @if ($influencerProfile)
+    {{-- Cities — same search-and-select-up-to-3 widget as profile/
+         complete.blade.php's own onboarding step (see that file for the
+         full reasoning), just pre-populated from $influencerLocations and
+         posting to account.locations.update instead of the onboarding
+         about-you endpoint. --}}
+    <div class="card card-style">
+        <div class="content mb-3">
+
+            <h3>Cities</h3>
+
+            <p class="color-theme opacity-60">
+                Where you're based or work — shown on your public profile and used for "Near Me" sorting on Discover.
+            </p>
+
+            <div class="input-style has-borders has-icon mb-1">
+                <ion-icon name="location"></ion-icon>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="account-location-search"
+                    placeholder="Start typing a city"
+                    autocomplete="off"
+                >
+            </div>
+
+            <div id="account-location-results" class="mb-3" style="display:none;"></div>
+
+            <p class="font-11 color-theme opacity-60 mb-3">
+                Select up to 3 locations where you are based or work.
+            </p>
+
+            <div id="account-selected-locations" class="mb-3"></div>
+
+            <a href="#" id="account-save-locations-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-0">
+                Save
+            </a>
+
+        </div>
+    </div>
+
     {{-- Social accounts — same checkbox-reveals-username+follower-slider
          pattern as profile/socials.blade.php's own onboarding step (see
          that file for the full reasoning), just pre-populated from
@@ -182,7 +235,7 @@
          the onboarding endpoint. Username fields never show/accept a
          literal @ — see CLAUDE.md's "Social usernames" convention. --}}
     <div class="card card-style">
-        <div class="content mb-0">
+        <div class="content mb-3">
 
             <h3>Social accounts</h3>
 
@@ -231,7 +284,7 @@
      is never written until the OTP sent to the NEW address is confirmed
      — see EmailChangeService. --}}
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Email address</h3>
 
@@ -288,7 +341,7 @@
      (window.confirmAction — components/action-sheets.blade.php) rather
      than a bespoke one. --}}
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3 class="color-red-dark">Danger zone</h3>
 
@@ -451,6 +504,217 @@ document.addEventListener('DOMContentLoaded', function () {
                 AppToast.error('Something went wrong. Please try again.');
             });
     });
+
+    // ---- Cities ----
+    // Same search-and-select-up-to-3 mechanics as profile/complete.
+    // blade.php's own onboarding step (see that file for the full
+    // reasoning) — this copy just pre-populates `selected` from
+    // $influencerLocations instead of starting empty, and posts to
+    // account.locations.update instead of the onboarding endpoint.
+
+    @if ($influencerProfile)
+    (function () {
+        const locationSearch = document.getElementById('account-location-search');
+        const locationResults = document.getElementById('account-location-results');
+        const selectedLocations = document.getElementById('account-selected-locations');
+        const saveLocationsBtn = document.getElementById('account-save-locations-btn');
+
+        if (!locationSearch || !locationResults || !selectedLocations || !saveLocationsBtn) {
+            return;
+        }
+
+        let selected = @json($accountInfluencerLocationsForJs);
+
+        let searchTimeout = null;
+        let requestId = 0;
+
+        function renderLocations() {
+
+            selectedLocations.innerHTML = '';
+
+            selected.forEach(function (location, index) {
+
+                const item = document.createElement('div');
+
+                item.className = 'd-flex align-items-center justify-content-between bg-theme rounded-s px-3 py-2 mb-2';
+
+                item.innerHTML = `
+                    <div>
+                        <span class="font-600">${location.name}</span>
+                        <span class="font-11 opacity-60 d-block">${location.country}</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn btn-xxs rounded-s bg-red-dark color-white account-remove-location"
+                        data-index="${index}"
+                    >
+                        <ion-icon name="close"></ion-icon>
+                    </button>
+                `;
+
+                selectedLocations.appendChild(item);
+            });
+
+            selectedLocations.querySelectorAll('.account-remove-location').forEach(function (button) {
+
+                button.addEventListener('click', function () {
+
+                    const index = parseInt(this.dataset.index, 10);
+
+                    selected.splice(index, 1);
+
+                    renderLocations();
+                });
+            });
+
+            locationSearch.disabled = selected.length >= 3;
+            locationSearch.placeholder = selected.length >= 3
+                ? 'Maximum of 3 locations selected'
+                : 'Start typing a city';
+        }
+
+        function hideResults() {
+            locationResults.innerHTML = '';
+            locationResults.style.display = 'none';
+        }
+
+        function renderResults(locations) {
+
+            locationResults.innerHTML = '';
+
+            if (locations.length === 0) {
+                hideResults();
+                return;
+            }
+
+            locations.forEach(function (location) {
+
+                if (selected.some(function (item) { return item.id === location.id; })) {
+                    return;
+                }
+
+                const result = document.createElement('a');
+
+                result.href = '#';
+                result.className = 'd-flex align-items-center bg-theme rounded-s px-3 py-2 mb-2';
+                result.style.textDecoration = 'none';
+
+                result.innerHTML = `
+                    <ion-icon name="location" class="color-highlight me-2"></ion-icon>
+                    <span class="color-theme">${location.name}, ${location.country}</span>
+                `;
+
+                result.addEventListener('click', function (event) {
+
+                    event.preventDefault();
+
+                    if (selected.length >= 3) {
+                        AppToast.warning('You can select a maximum of 3 locations.');
+                        return;
+                    }
+
+                    selected.push(location);
+
+                    locationSearch.value = '';
+
+                    hideResults();
+                    renderLocations();
+                });
+
+                locationResults.appendChild(result);
+            });
+
+            locationResults.style.display = locationResults.children.length > 0 ? 'block' : 'none';
+        }
+
+        locationSearch.addEventListener('input', function () {
+
+            const query = this.value.trim();
+
+            clearTimeout(searchTimeout);
+
+            if (query.length < 2) {
+                hideResults();
+                return;
+            }
+
+            searchTimeout = setTimeout(function () {
+
+                const currentRequest = ++requestId;
+
+                fetch('{{ route('locations.search') }}?q=' + encodeURIComponent(query), {
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function (response) {
+                        return response.json();
+                    })
+                    .then(function (locations) {
+
+                        if (currentRequest !== requestId) {
+                            return;
+                        }
+
+                        renderResults(locations);
+                    })
+                    .catch(function () {
+                        hideResults();
+                    });
+
+            }, 250);
+        });
+
+        locationSearch.addEventListener('blur', function () {
+            setTimeout(hideResults, 150);
+        });
+
+        saveLocationsBtn.addEventListener('click', function (event) {
+
+            event.preventDefault();
+
+            if (selected.length === 0) {
+                AppToast.warning('Please select at least one location.');
+                locationSearch.focus();
+                return;
+            }
+
+            fetch('{{ route('account.locations.update') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                },
+                body: JSON.stringify({
+                    locations: selected.map(function (location) {
+                        return { id: location.id };
+                    }),
+                }),
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { status: response.status, body: data };
+                    });
+                })
+                .then(function (result) {
+
+                    if (result.status >= 200 && result.status < 300) {
+                        AppToast.success(result.body.message || 'Saved.');
+                        return;
+                    }
+
+                    const errors = result.body.errors;
+                    const message = errors ? Object.values(errors)[0][0] : (result.body.message || 'Something went wrong.');
+                    AppToast.error(message);
+                })
+                .catch(function () {
+                    AppToast.error('Something went wrong. Please try again.');
+                });
+        });
+
+        renderLocations();
+    })();
+    @endif
 
     // ---- Social accounts ----
     // Same mechanics as profile/socials.blade.php's own onboarding step

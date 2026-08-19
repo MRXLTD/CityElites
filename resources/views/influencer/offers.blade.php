@@ -22,7 +22,7 @@
 <div class="page-title-clear"></div>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Status</p>
         <div class="segmented-control mb-3" id="offers-status-control">

@@ -20,9 +20,12 @@
                     <ion-icon name="{{ $message->eventIcon() }}"></ion-icon>
                 </span>
                 <div>
-                    <h4 class="mb-0">{{ $message->event_title }}</h4>
+                    <h4 class="mb-0">{{ $message->eventTitleFor($conversation, auth()->id()) }}</h4>
                     @if($message->event_subtitle)
                         <p class="mb-0 opacity-60 font-11">{{ $message->event_subtitle }}</p>
+                    @endif
+                    @if($message->event_note)
+                        <p class="mb-0 opacity-70 font-11 mt-1 fst-italic">&ldquo;{{ $message->event_note }}&rdquo;</p>
                     @endif
                 </div>
             </div>

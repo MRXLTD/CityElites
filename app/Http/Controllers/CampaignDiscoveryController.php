@@ -181,7 +181,7 @@ class CampaignDiscoveryController extends Controller
             ->whereHas('offers', function ($inner) use ($today) {
                 $inner->whereDate('visit_window_end', '>=', $today);
             })
-            ->with(['brandProfile.locations', 'brandProfile.user', 'niches', 'offers.platforms'])
+            ->with(['brandProfile.locations', 'brandProfile.user', 'niches', 'offers.platforms', 'offers.locations.brandLocation'])
             ->select('campaigns.*');
 
         if ($nicheId) {
@@ -225,7 +225,26 @@ class CampaignDiscoveryController extends Controller
 
         $results = $campaigns
             ->map(function (Campaign $campaign) use ($eligibilityInputs, $today, $lat, $lng, $hasOrigin) {
-                $locations = $campaign->brandProfile?->locations ?? collect();
+                $bookableOffers = $campaign->offers->filter(
+                    fn ($offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
+                );
+
+                // The set of locations THIS campaign can actually be
+                // visited at — the union of its bookable offers' own
+                // eligibleLocations() (each offer's own 'all'-vs-
+                // 'specific' resolution, see Offer::eligibleLocations()),
+                // not the brand's entire location list. A brand with
+                // several locations but an offer pinned to just one of
+                // them was previously measuring distance/showing the
+                // city of a location that offer isn't even bookable at —
+                // every campaign from the same brand ended up with the
+                // same "nearest" distance regardless of which location
+                // its own offers actually used, silently breaking the
+                // "Near Me" sort for any multi-location brand.
+                $locations = $bookableOffers
+                    ->flatMap(fn ($offer) => $offer->eligibleLocations())
+                    ->unique('id')
+                    ->values();
 
                 $nearest = $hasOrigin
                     ? $locations
@@ -239,13 +258,16 @@ class CampaignDiscoveryController extends Controller
 
                 $location = $nearest['location'] ?? $locations->first();
 
-                $bookableOffers = $campaign->offers->filter(
-                    fn ($offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
-                );
-
                 $eligibleOffersCount = $bookableOffers
                     ->filter(fn ($offer) => $this->eligibilityService->isEligible($campaign, $offer, $eligibilityInputs))
                     ->count();
+
+                // Only meaningful when is_eligible is false (every bookable
+                // offer ineligible) — tells the card whether to show
+                // "Criteria not met — you can still apply" vs. a hard
+                // "Criteria not met", per-offer allow_ineligible_to_apply
+                // aggregated the same way eligibility itself is.
+                $allowsIneligibleApply = $bookableOffers->contains(fn ($offer) => $offer->allow_ineligible_to_apply);
 
                 return [
                     'id' => $campaign->id,
@@ -262,6 +284,7 @@ class CampaignDiscoveryController extends Controller
                     'offers_count' => $bookableOffers->count(),
                     'eligible_offers_count' => $eligibleOffersCount,
                     'is_eligible' => $eligibleOffersCount > 0,
+                    'allows_ineligible_apply' => $allowsIneligibleApply,
                 ];
             })
             ->when($eligibility === 'eligible', fn ($results) => $results->where('is_eligible', true))

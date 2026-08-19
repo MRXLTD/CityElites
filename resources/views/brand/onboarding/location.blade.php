@@ -10,7 +10,7 @@
 
 {{-- Profile picture --}}
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Business profile picture</h3>
 
@@ -47,7 +47,7 @@
 
 {{-- Business locations --}}
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Business locations</h3>
 

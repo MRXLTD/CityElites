@@ -139,7 +139,23 @@
          dead weight for the .header portion specifically rather than
          something worth surgically stripping out of each one. --}}
 
-    {{-- Mobile Footer Navigation --}}
+    {{-- Mobile Footer Navigation — hidden entirely for an authenticated but
+         still-onboarding user (profile not yet completed for their account
+         type). Every one of the tab links below (Dashboard, Applications/
+         Campaigns, Offers/Discover, Chats) sits behind the profile.completed
+         middleware, so a still-visible bar during onboarding was both
+         confusing (nothing it links to is actually reachable yet) and a
+         real bug source: tapping any of those links 302-redirected back to
+         the onboarding entry point with a flashed "please complete your
+         profile" toast, on top of leaving it there to tap again. --}}
+    @php
+        $isOnboarding = auth()->check() && (
+            (auth()->user()->account_type === 'influencer' && ! auth()->user()->influencerProfile?->profile_completed_at)
+            || (auth()->user()->account_type === 'brand' && ! auth()->user()->brandProfile?->profile_completed_at)
+        );
+    @endphp
+
+    @unless($isOnboarding)
 	<div id="footer-bar" class="footer-bar-4">
 
     @guest
@@ -182,7 +198,7 @@
 
             {{-- Brands review applicants, they don't browse offers. --}}
             <a href="{{ route('brand.applications.index') }}" class="{{ request()->routeIs('brand.applications.*') ? 'active-nav' : '' }}">
-                <ion-icon name="hand-left-outline"></ion-icon>
+                <ion-icon name="flash-outline"></ion-icon>
                 <span>Applications</span>
                 @if(request()->routeIs('brand.applications.*'))<strong></strong>@endif
             </a>
@@ -223,6 +239,8 @@
     @endguest
 
 	</div>
+	@endunless
+
 	@hasSection('page_title')
 		<div class="page-title page-title-fixed">
 			<h1>@yield('page_title')</h1>
@@ -267,17 +285,34 @@
     </div>
 
     @auth
-    <div id="menu-main"
-         class="menu menu-box-bottom menu-box-bottom-full rounded-0"
-         data-menu-load="{{ route('menu.main') }}"
-         data-menu-width="cover"
-         data-menu-height="cover">
-    </div>
+        @php
+            // Rendered directly server-side rather than via the vendor's
+            // own [data-menu-load] AJAX-fetch-and-inject mechanism (see
+            // components/menu-main.blade.php's docblock for the full
+            // reasoning) — a plain @include costs nothing extra (these
+            // two values come straight off the already-loaded auth user/
+            // profile), and it's always fresh on every real navigation,
+            // no separate staleness/invalidation concern.
+            $sidebarTitle = auth()->user()->account_type === 'brand'
+                ? (auth()->user()->brandProfile?->business_name ?? auth()->user()->name)
+                : auth()->user()->name;
+
+            $sidebarImageUrl = auth()->user()->account_type === 'brand'
+                ? auth()->user()->brandProfile?->profileImageUrl()
+                : auth()->user()->influencerProfile?->profileImageUrl();
+        @endphp
+
+        <div id="menu-main"
+             class="menu menu-box-bottom menu-box-bottom-full rounded-0"
+             data-menu-width="cover"
+             data-menu-height="cover">
+            @include('components.menu-main', ['sidebarTitle' => $sidebarTitle, 'sidebarImageUrl' => $sidebarImageUrl])
+        </div>
 
     <div id="menu-colors"
          class="menu menu-box-bottom rounded-m"
-         data-menu-load="{{ route('menu.colors') }}"
          data-menu-height="520">
+        @include('components.menu-colors')
     </div>
 	@endauth
 
@@ -305,31 +340,41 @@
     </script>
 @endif
 
+{{-- Explicitly forgotten the moment it's read, rather than relying solely
+     on Laravel's automatic flash aging (which only guarantees the value
+     survives exactly one further request) — makes "shown once, then truly
+     gone" hold even if some other request for this same session (a
+     background poll, a race between two near-simultaneous requests) also
+     touches the session in between and could otherwise extend how long a
+     stale message keeps resurfacing. --}}
 @if (session('app_error'))
+    @php $appErrorMessage = session('app_error'); session()->forget('app_error'); @endphp
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (window.AppToast) {
-                AppToast.error(@json(session('app_error')));
+                AppToast.error(@json($appErrorMessage));
             }
         });
     </script>
 @endif
 
 @if (session('app_success'))
+    @php $appSuccessMessage = session('app_success'); session()->forget('app_success'); @endphp
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (window.AppToast) {
-                AppToast.success(@json(session('app_success')));
+                AppToast.success(@json($appSuccessMessage));
             }
         });
     </script>
 @endif
 
 @if (session('app_warning'))
+    @php $appWarningMessage = session('app_warning'); session()->forget('app_warning'); @endphp
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (window.AppToast) {
-                AppToast.warning(@json(session('app_warning')));
+                AppToast.warning(@json($appWarningMessage));
             }
         });
     </script>

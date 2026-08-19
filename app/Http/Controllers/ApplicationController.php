@@ -265,6 +265,21 @@ class ApplicationController extends Controller
             'status' => 'pending',
         ]);
 
+        // Created NOW, not deferred to accept time — mirrors
+        // InfluencerProfileController::invite()'s own proactive-offer
+        // conversation, so a self-applied application has somewhere to
+        // log its own "sent" card (and the applicant's personal message)
+        // immediately, viewable by the brand before they've decided
+        // anything. BrandApplicationController::updateStatus()'s
+        // accept/decline branches reuse this same conversation.
+        Conversation::findOrCreateFor($campaign->brand_profile_id, $profile->id)
+            ->logEvent(
+                'application_sent',
+                "{$campaign->name} · {$this->dateLabel($offer)}",
+                $user->id,
+                $validated['message'] ?? null
+            );
+
         return response()->json([
             'success' => true,
             'message' => 'Your application has been sent!',
@@ -371,9 +386,6 @@ class ApplicationController extends Controller
 
         $conversation->logEvent(
             $validated['status'] === 'accepted' ? 'offer_accepted' : 'offer_declined',
-            $validated['status'] === 'accepted'
-                ? "{$user->name} accepted the offer"
-                : "{$user->name} declined the offer",
             $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name,
             $user->id
         );
@@ -413,14 +425,12 @@ class ApplicationController extends Controller
 
         $application->loadMissing('campaign.brandProfile', 'offer');
 
-        // Only log/find a conversation if one could plausibly already
-        // exist — a still-pending SELF-applied application never had
-        // one (that only happens on accept), so don't manufacture a
-        // fresh empty conversation here just to log a cancellation
-        // nobody could ever see. A brand-initiated offer always has one
-        // (created at invite time), and an accepted application always
-        // does too (created at accept time) — both real cases where the
-        // cancellation card is worth logging.
+        // Both ApplicationController::store() and InfluencerProfileController::
+        // invite() now create the conversation immediately (not deferred
+        // to accept time), so this always finds one in practice — the
+        // null-guard stays purely as defensive insurance (e.g. for any
+        // application row that predates that change and was never
+        // backfilled a conversation).
         $conversation = Conversation::where('brand_profile_id', $application->campaign->brand_profile_id)
             ->where('influencer_profile_id', $profile->id)
             ->first();
@@ -428,7 +438,6 @@ class ApplicationController extends Controller
         if ($conversation) {
             $conversation->logEvent(
                 'offer_cancelled',
-                "{$user->name} cancelled the offer",
                 $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name,
                 $user->id
             );

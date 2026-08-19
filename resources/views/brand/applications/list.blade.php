@@ -8,12 +8,14 @@
 
     <div class="card card-style">
         <div class="content text-center">
-            <h4>No applications {{ $status === 'all' ? 'yet' : 'here' }}</h4>
+            <h4>{{ $type === 'offers' ? 'No offers' : 'No applications' }} {{ $status === 'all' ? 'yet' : 'here' }}</h4>
             <p class="color-theme opacity-60 mb-0">
-                @if($status === 'all')
-                    When influencers apply to your campaigns, they'll show up here.
-                @else
+                @if($status !== 'all')
                     Try a different status filter.
+                @elseif($type === 'offers')
+                    Proactive offers you send to influencers will show up here.
+                @else
+                    When influencers apply to your campaigns, they'll show up here.
                 @endif
             </p>
         </div>
@@ -51,7 +53,16 @@
                         </div>
                     </div>
                     <div class="ps-1">
-                        <h6 class="font-600 font-12 opacity-50 mb-0">{{ $application->influencerProfile->user->name }}</h6>
+                        <h6 class="font-600 font-12 opacity-50 mb-0">
+                            {{ $application->influencerProfile->user->name }}
+                            {{-- Only shown on the mixed "All" view — the
+                                 Applications/My Offers tabs already imply
+                                 which is which, a redundant badge on
+                                 every row there would just be noise. --}}
+                            @if($type === 'all' && $application->initiated_by === 'brand')
+                                <span class="badge rounded-s bg-theme color-theme font-10 ms-1">Your Offer</span>
+                            @endif
+                        </h6>
                         <h5 class="mb-1">{{ $application->campaign->name }}</h5>
                     </div>
                     <div class="ms-auto align-self-center text-center">

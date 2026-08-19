@@ -9,7 +9,7 @@
 <div class="page-title-clear"></div>
 
 <div class="card card-style">
-    <div class="content mb-0">
+    <div class="content mb-3">
 
         <h3>Your Social Media</h3>
 
@@ -238,6 +238,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const display = container.querySelector('.social-following-display');
         const overMillion = container.querySelector('.social-over-million');
 
+        usernameInput.addEventListener('input', refreshSocialsGate);
+
         function updateSliderFill() {
             const min = Number(slider.min);
             const max = Number(slider.max);
@@ -313,10 +315,39 @@ document.addEventListener('DOMContentLoaded', function () {
         checkbox.addEventListener('change', function () {
 
             showPlatform(platform, this.checked);
+            refreshSocialsGate();
 
         });
 
     });
+
+    // ---- Live Next-button gating ----
+    // Greys out and disables Next (.btn-disabled, see app-theme.css)
+    // until at least one platform is selected AND every selected
+    // platform has a username entered — same requirement the submit
+    // handler below already enforces, just checked live instead of only
+    // after a click. Same convention as the campaign wizard's own
+    // step*Filled()/refreshStep*Gate() functions.
+    function socialsFilled() {
+        const checkedPlatforms = platforms.filter(function (platform) {
+            return document.getElementById('social-' + platform).checked;
+        });
+
+        if (checkedPlatforms.length === 0) {
+            return false;
+        }
+
+        return checkedPlatforms.every(function (platform) {
+            const account = accounts[platform];
+            return account && account.usernameInput.value.trim().length > 0;
+        });
+    }
+
+    function refreshSocialsGate() {
+        submitButton.classList.toggle('btn-disabled', !socialsFilled());
+    }
+
+    refreshSocialsGate();
 
     form.addEventListener('submit', function (event) {
 

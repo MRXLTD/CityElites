@@ -27,6 +27,24 @@
         <h1 class="font-20 mb-1">Send an Offer</h1>
         <p class="font-11 opacity-60 mb-3">Choose one of your active campaigns, then a specific offer to send.</p>
 
+        {{-- Personal note — same optional field/counter pattern as an
+             influencer's own application message (campaign-detail-
+             sheet.blade.php's #campaign-detail-message), just entered
+             once here up front rather than per-offer, since sendOffer()
+             below reuses this same field's value for whichever offer the
+             brand ends up tapping. Shown to both parties as a quoted
+             note on the resulting chat thread's event card, not sendable
+             as a real message — see Conversation::logEvent()'s $note
+             param. --}}
+        <div class="input-style has-borders has-icon mb-1">
+            <ion-icon name="chatbubbles"></ion-icon>
+            <textarea class="form-control" id="offer-invite-message" rows="3" placeholder="Add a personal note for the influencer (optional)"></textarea>
+            <label for="offer-invite-message" class="color-highlight">Personal Note</label>
+        </div>
+        <p class="font-11 color-theme opacity-60 mb-3 text-end">
+            <span id="offer-invite-message-counter">0 / 500</span>
+        </p>
+
         <div id="offer-invite-accordion"></div>
 
         <p class="font-11 color-theme opacity-60 mb-0" id="offer-invite-empty" style="display:none;">
@@ -41,8 +59,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const accordionEl = document.getElementById('offer-invite-accordion');
     const emptyEl = document.getElementById('offer-invite-empty');
+    const messageField = document.getElementById('offer-invite-message');
+    const messageCounter = document.getElementById('offer-invite-message-counter');
+
+    const MESSAGE_MAX = 500;
 
     let activeInfluencerProfileId = null;
+
+    messageField.addEventListener('input', function () {
+
+        if (this.value.length > MESSAGE_MAX) {
+            this.value = this.value.slice(0, MESSAGE_MAX);
+        }
+
+        messageCounter.textContent = this.value.length + ' / ' + MESSAGE_MAX;
+    });
 
     function escapeHtml(value) {
         const div = document.createElement('div');
@@ -79,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
             },
-            body: JSON.stringify({ campaign_id: campaignId, offer_id: offerId }),
+            body: JSON.stringify({ campaign_id: campaignId, offer_id: offerId, message: messageField.value }),
         })
             .then(function (response) {
                 return response.json().then(function (data) {
@@ -192,6 +223,8 @@ document.addEventListener('DOMContentLoaded', function () {
         activeInfluencerProfileId = influencerProfileId;
         accordionEl.innerHTML = '';
         emptyEl.style.display = 'none';
+        messageField.value = '';
+        messageCounter.textContent = '0 / ' + MESSAGE_MAX;
 
         fetch('/influencers/' + influencerProfileId + '/campaigns', {
             headers: { 'Accept': 'application/json' },

@@ -41,6 +41,7 @@ class AccountSettingsController extends Controller
             'maxLocations' => BrandProfile::MAX_LOCATIONS,
             'influencerProfile' => $influencerProfile,
             'socialAccounts' => $influencerProfile?->socials()->orderBy('platform')->get() ?? collect(),
+            'influencerLocations' => $influencerProfile?->locations()->with('location')->orderBy('sort_order')->get() ?? collect(),
         ]);
     }
 
@@ -122,6 +123,44 @@ class AccountSettingsController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Your social accounts have been updated.',
+        ]);
+    }
+
+    /**
+     * Reuses InfluencerOnboardingController::updateAboutYou()'s own
+     * locations validation shape (same GeoNames-backed `locations` table,
+     * same 1-3 cap, same bulk delete-and-recreate-with-sort_order
+     * approach) — split out as its own endpoint here rather than bundled
+     * with name/phone like onboarding does, since Account Settings saves
+     * each section independently.
+     */
+    public function updateLocations(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user->account_type === 'influencer', 403);
+
+        $profile = $user->influencerProfile;
+
+        abort_unless($profile, 404);
+
+        $validated = $request->validate([
+            'locations' => ['required', 'array', 'min:1', 'max:3'],
+            'locations.*.id' => ['required', 'integer', 'exists:locations,id'],
+        ]);
+
+        $profile->locations()->delete();
+
+        foreach ($validated['locations'] as $index => $location) {
+            $profile->locations()->create([
+                'location_id' => $location['id'],
+                'sort_order' => $index + 1,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Your cities have been updated.',
         ]);
     }
 
