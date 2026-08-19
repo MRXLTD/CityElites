@@ -779,8 +779,80 @@ working pixel-perfect, even though the underlying logic is tested.
   Keep "Current build status" accurate before ending a chat that advanced
   a feature area.
 
+## Admin environment (`/admin`)
+
+A third `account_type` — `admin` — logs in through the exact same Fortify
+email/password flow as everyone else, but lands in a completely separate
+`/admin` environment sharing nothing with the AppKit-based brand/influencer
+app except that login form itself: its own layout, its own UI kit
+(**Tabler**, self-hosted under `public/vendor/tabler/` — fetched once via
+`curl` from Tabler's own CDN build and committed, same "no CDN at runtime"
+convention this PWA already uses for Ionicons), no Turbo Drive, no AppKit
+CSS/JS. Admin accounts have no profile row (no BrandProfile/
+InfluencerProfile, no onboarding) — `users.name`/`email`/`username` are
+all there is.
+
+- **`EnsureAdminConfinement`** (registered globally in `bootstrap/app.php`,
+  not scoped to a route group like `email.verified`/`profile.completed`
+  are — it needs to run on every request in both directions) keeps the two
+  apps apart: an authenticated admin hitting anything outside `/admin/*`
+  gets redirected to `/admin`; a non-admin hitting `/admin/*` gets a plain
+  404 (not 403 — the area's existence isn't revealed to anyone who
+  shouldn't know about it). `LoginResponse` routes a freshly-logged-in
+  admin to `route('admin.dashboard')` directly, so this middleware is
+  mostly relevant for someone navigating away from `/admin` afterward, or
+  a stale bookmark.
+- **Suspension**: `users.suspended_at` (nullable timestamp, independent of
+  `account_status` — a suspended account can be fully verified and still
+  blocked purely by an admin's decision) is checked in
+  `FortifyServiceProvider::boot()`'s `Fortify::authenticateUsing(...)`
+  override — Fortify's default `Auth::attempt()` path has no way to know
+  about it, so this replaces that check entirely (credentials verified by
+  hand, then `suspended_at` checked, `ValidationException` thrown if set).
+  The thrown message surfaces through the SAME generic login-error toast
+  every other login failure already uses (`layouts/app.blade.php`'s
+  `$errors->any()` block) — no separate client-side handling needed.
+  `suspended_at` is deliberately kept out of `User`'s `#[Fillable]` list
+  (same "too sensitive for mass assignment" precedent as `account_status`)
+  — it can only change through `Admin\UserController::suspend()`.
+- **`Admin\UserController`** (`routes/admin.php`) is the whole first
+  slice: list every account (search + type filter), edit anything about
+  one (name/email/username/password always; `BrandProfile`'s business_name/
+  contact_name/contact_phone or `InfluencerProfile`'s known_as/bio/phone
+  depending on `account_type` — that type itself is NOT editable here, a
+  user's type is tied to which profile row exists for them and changing
+  it wouldn't create/migrate that row), suspend/unsuspend, delete (reuses
+  the same `$user->delete()` cascade `AccountSettingsController::destroy()`
+  already relies on), and create new admin accounts (the only type this
+  endpoint can create — brand/influencer accounts only ever come from
+  public registration). Self-protection: an admin can't suspend or delete
+  their own account, and the last remaining admin can't be deleted, both
+  to avoid locking every admin out of `/admin` entirely.
+- Plain server-rendered form posts + redirect-with-session-flash
+  throughout (`admin_success` key) — not the AJAX+JSON convention the
+  brand/influencer app uses. There's no Turbo Drive here to avoid a
+  full-page fade for, so there's no reason for the added complexity.
+- `User::RESERVED_USERNAMES` gained `'admin'`; a public
+  `User::reservedUsernames()` accessor exists so `Admin\UserController`'s
+  own username-edit validation (`Rule::notIn(...)`) can reuse the same
+  list instead of duplicating it.
+- First admin (bootstrapped once via a Tinker command, not a re-runnable
+  seeder — same "one-off data setup" convention already used elsewhere in
+  this project): `admin@example.com` / username `admin` / password
+  `admin` — change the password after first login, nothing enforces
+  rotating it.
+- Laravel's global pagination view defaults to Tailwind markup, which this
+  Bootstrap-based Tabler build has no CSS for — `admin/users/index.blade.php`
+  explicitly requests `pagination::bootstrap-5` per-call rather than
+  changing the app-wide default (nothing else in this codebase paginates
+  yet).
+
 ## Not started yet
 
+- Real `/admin` dashboard content — `admin.dashboard` just redirects to
+  Users right now, the only admin functionality that exists yet. Platform
+  stats, campaign moderation, application/dispute oversight are all
+  future rounds, not scoped yet.
 - QR-code visit-completion flow — the remaining core marketplace piece
   beyond campaign creation/discovery/application.
 - Location picker for a brand-initiated proactive offer invite

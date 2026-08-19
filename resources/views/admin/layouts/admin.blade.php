@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>@yield('title', 'Admin') · Influencer Admin</title>
+
+    {{-- Entirely self-hosted, fetched once from Tabler's own CDN build
+         and committed (public/vendor/tabler/) — same "no CDN at runtime"
+         convention this PWA already uses for Ionicons. Deliberately NOT
+         extending layouts/app.blade.php or loading any of its AppKit
+         CSS/JS/Turbo — this environment shares nothing with the brand/
+         influencer app except the login form itself. --}}
+    <link rel="stylesheet" href="{{ asset('vendor/tabler/css/tabler.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/tabler/icons/tabler-icons.min.css') }}">
+</head>
+<body>
+    <div class="page">
+
+        {{-- Tabler's horizontal (top menu bar) layout — two stacked bars:
+             the brand/toggle/user-menu row, then the actual nav links
+             row below it, collapsing together into the mobile menu. --}}
+        <header class="navbar navbar-expand-md navbar-dark d-print-none">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#admin-navbar-menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <h1 class="navbar-brand pe-0 pe-md-3">
+                    <a href="{{ route('admin.dashboard') }}">Influencer Admin</a>
+                </h1>
+
+                <div class="navbar-nav flex-row d-none d-md-flex">
+                    <div class="nav-item d-flex align-items-center me-3">
+                        <span class="text-white-50">{{ auth()->user()->name }}</span>
+                    </div>
+                    <div class="nav-item">
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-light btn-sm">
+                                <i class="ti ti-logout me-1"></i> Log Out
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="navbar-expand-md">
+            <div class="collapse navbar-collapse" id="admin-navbar-menu">
+                <div class="navbar navbar-light">
+                    <div class="container-xl">
+                        <ul class="navbar-nav">
+                            <li class="nav-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.users.index') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-users"></i></span>
+                                    <span class="nav-link-title">Users</span>
+                                </a>
+                            </li>
+                        </ul>
+
+                        {{-- Mirrors the top bar's own name/logout for
+                             mobile, where the top bar's own copy is
+                             hidden (d-none d-md-flex above) until this
+                             collapsed menu is open instead. --}}
+                        <div class="navbar-nav flex-row d-md-none">
+                            <div class="nav-item d-flex align-items-center me-3">
+                                <span class="text-secondary">{{ auth()->user()->name }}</span>
+                            </div>
+                            <div class="nav-item">
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                        <i class="ti ti-logout me-1"></i> Log Out
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h2 class="page-title">@yield('page_title')</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-body">
+                <div class="container-xl">
+
+                    @if (session('admin_success'))
+                        <div class="alert alert-success alert-dismissible" role="alert">
+                            {{ session('admin_success') }}
+                            <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+                        </div>
+                    @endif
+
+                    @if ($errors->any())
+                        <div class="alert alert-danger alert-dismissible" role="alert">
+                            <ul class="mb-0">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                            <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+                        </div>
+                    @endif
+
+                    @yield('content')
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ asset('vendor/tabler/js/tabler.min.js') }}"></script>
+    @stack('scripts')
+</body>
+</html>

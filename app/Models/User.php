@@ -34,6 +34,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -68,6 +69,18 @@ class User extends Authenticatable
     public function brandProfile(): HasOne
     {
         return $this->hasOne(BrandProfile::class);
+    }
+
+    /**
+     * Set only via Admin\UserController::suspend() — deliberately kept
+     * out of $fillable (same "too sensitive for mass assignment"
+     * precedent as account_status, see CLAUDE.md's Testing convention
+     * gotcha) so it can only ever change through that one deliberate
+     * admin action, never incidentally via a generic ->update([...]).
+     */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     /**
@@ -116,8 +129,19 @@ class User extends Authenticatable
         'chats', 'menu', 'profile', 'brand', 'influencer', 'influencers',
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
-        'reset-password', 'account', 'onboarding',
+        'reset-password', 'account', 'onboarding', 'admin',
     ];
+
+    /**
+     * Exposes RESERVED_USERNAMES for Admin\UserController's own username
+     * edit validation (Rule::notIn()) — reuses the same list rather than
+     * duplicating it, so a route added to that list is automatically
+     * respected there too.
+     */
+    public static function reservedUsernames(): array
+    {
+        return self::RESERVED_USERNAMES;
+    }
 
     /**
      * Backs /{username} and /chats/{username} — one shared namespace
