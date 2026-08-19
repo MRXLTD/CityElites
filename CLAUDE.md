@@ -3962,17 +3962,140 @@ guess) by reading `turbo.umd.js` itself rather than assuming.
   directly in that browser's own devtools (Safari's remote Web Inspector
   from a Mac, if available) rather than guessing a third time.
 
-**Not started yet — recommended next, per the user's own stated
-sequence:** Offer management (brand-side reviewing/accepting/rejecting
-applicants — a brand can create/edit/activate campaigns and add offers,
-but has no way yet to see who applied or respond to them; `applications.
-status` exists and defaults to `pending` specifically so this doesn't
-need a schema change when it's built, and the influencer-facing side of
-the status lifecycle — the Offers page built this round — is already
-waiting for real status changes to display). This is the natural next
-piece; once it exists, every "Accepted"/"Rejected" badge on the
-Offers page starts reflecting real brand decisions instead of only ever
-showing Pending/Expired in practice.
+**Small follow-up, same chat: trimmed every page title's own bottom
+margin to save vertical space** — vendor's `.page-title{margin-bottom:
+30px}` cut to 12px (`app-theme.css`), margin-top left alone per explicit
+request (only the bottom spacing). `.page-title-clear`'s reserved height
+(the in-flow spacer every page includes right after the fixed title bar
+so `.page-content` doesn't start underneath it) shrunk by the same 18px,
+`90px` → `72px` — the exact same "two numbers that must be changed
+together by hand" trap already documented just above this entry for the
+safe-area-inset-top adjustment; if this value moves again, both rules
+need to move together or the reserved space and the title's real
+rendered height drift apart. Verified: CSS brace-balance count, and
+confirmed no later rule in the file re-declares `margin-bottom` on
+`.page-title` or `height` on `.page-title-clear` (would silently win the
+cascade otherwise). Not yet live-tested.
+
+**Application management (brand-side) — built this chat, code-level/
+Tinker + HTTP-kernel-render verified only, NOT yet a real browser pass;
+hand back for live testing before treating this as done the way earlier
+rounds were.** Fills the exact gap the previous "Not started yet" entry
+here used to flag: brands can now see who applied to their campaigns and
+accept/reject them, instead of `applications.status` only ever getting
+set once at creation. Built from two explicitly-named theme-source
+references (`page-tasks-dash.html`'s "Assigned to You" list, and
+`component-action-sheets.html`'s "Option Bar" sheet for the action-
+button row specifically) with exact field-mapping instructions given up
+front, not inferred.
+- **New `BrandApplicationController`** (`index`/`show`/`updateStatus`),
+  kept separate from the existing (influencer-only) `ApplicationController`
+  rather than added to it — mirrors how `CampaignController`/
+  `OfferController` are brand-only while `ApplicationController` stayed
+  influencer-only; the two "sides" of one `applications` table are
+  different enough concerns to warrant separate controllers, same
+  reasoning as always. Three new routes under `/brand/applications`,
+  all inside the same `auth`+`profile.completed`+brand-guard nesting
+  every other brand route already uses.
+- **`display_status` is DERIVED at read time, not stored** — same
+  "Expired" precedent already established on the influencer Offers page:
+  a raw `accepted` status splits into "confirmed" (visit date still
+  ahead) vs. "completed" (visit date already passed) purely from the
+  offer's own `visit_window_end`, without ever writing either back to
+  the database. **Important caveat, stated explicitly since it's an
+  interpretation call, not something the user specified in so many
+  words**: "completed" here is inferred from the date alone — there's
+  no real QR-scan visit-completion flow built yet (still on this same
+  "Not started yet" list, below), so this is a best-effort stand-in
+  until that exists, not a genuine confirmation the visit happened.
+  Icon/colour mapping is exactly as specified: rejected → red
+  `close-outline`, confirmed → yellow `checkmark-circle-outline`,
+  completed → green `checkmark-circle-outline`, pending → yellow
+  `flash-outline` (three new Ionicons fetched for this: `close-outline`,
+  `checkmark-circle-outline`, `flash-outline` — `chatbubbles-outline`
+  and every other icon used already existed).
+- **`brand/applications/index.blade.php`** — the "Assigned to You" card
+  pattern applied with the exact field swap requested: h6 = influencer
+  name (was project name in the template), h5 = campaign name (was task
+  name), the right-hand "Tasks" label swapped to "Status" with a
+  status-coloured icon in place of a fraction/value. **No influencer
+  profile-photo upload exists anywhere in this app** (deliberately
+  deferred since the very first onboarding round, same as brand logo —
+  see "Current build status" above) — every row necessarily falls back
+  to a themed icon badge (`gradient-highlight` + a `person` icon)
+  instead of a real photo; this is a real, known gap this feature
+  inherits rather than something new, and the fallback is clearly
+  swap-out-able (`InfluencerProfile`/`User` would just need a
+  `profile_photo_url`-shaped accessor the day that upload pipeline gets
+  built).
+- **`components/application-detail-sheet.blade.php`** — single shared
+  sheet, populated on demand via `window.openApplicationDetail(id)`,
+  same "fetch on open" convention as every other detail sheet in this
+  app. Structurally: skips Option Bar's own fixed `.menu-title` (icon +
+  eyebrow + h1) header, same call `campaign-detail-sheet.blade.php`
+  already made, since an applicant's name/photo/context needs more room
+  than that fixed slot allows — but keeps Option Bar's actual 2-button
+  `.row > .col-6` action-row shape exactly, per the explicit clarifying
+  question asked and answered this round (see below). Shows: applicant
+  name + a themed avatar badge (same photo-upload caveat as the list),
+  which campaign/offer-date they applied for, their own cities (via
+  `InfluencerLocation`), reach (`CampaignEligibilityService::inputsFor()`
+  reused directly rather than re-deriving the same max-follower-count
+  aggregate a second time), their own content niches (same read-only
+  pill style already used in `campaign-detail-sheet.blade.php`), and
+  their personal application message (or an explicit "no message"
+  note when none was given).
+- **Button layout was genuinely ambiguous in the request as worded**
+  ("two buttons Accept and Chat, Decline") — asked directly rather than
+  guessing, since Option Bar's own template is unambiguously a 2-button
+  row and three different readings were all plausible. Resolved to:
+  Accept/Decline as the two Option-Bar-style buttons, with Chat as a
+  separate small link near the applicant's name — since in-app chat
+  doesn't exist anywhere in this app yet (still not started, see below),
+  tapping it shows an honest "Chat isn't available yet — coming soon"
+  toast rather than doing nothing silently, matching this app's own
+  general preference for feedback over silent no-ops.
+- **Accept/Decline is a single shared status update** (`PATCH .../status`
+  with `status: accepted|rejected`), always available regardless of the
+  application's current status — deliberately not gated by current
+  state, so a brand can change their mind either direction with the same
+  two buttons rather than the UI needing to track a more complex
+  state-transition model nothing in the request asked for. On success,
+  closes the sheet and `Turbo.visit()`-reloads the list, same convention
+  already used for every other status-changing action in this app
+  (campaign activate/deactivate/delete).
+- Verified: `php -l` on every new/touched PHP and Blade file; Blade
+  `compileString()`-then-lint on all three touched Blade files; a
+  disposable-data Tinker test building one campaign with a future-dated
+  offer and a second campaign with a past-dated offer, then one
+  application per real status combination (pending, accepted+future,
+  accepted+past, rejected) — confirmed all four `display_status`
+  derivations exactly as specified, confirmed `show()`'s JSON payload
+  (name/reach/niches/message/campaign/date) all correct, confirmed
+  `updateStatus()` actually persists to the database. **A real cross-
+  brand authorization check was run TWICE** — the first attempt
+  incorrectly reported "not blocked", which turned out to be the test
+  script's own mistake (forgetting to call `auth()->login($otherBrand)`
+  BEFORE `app()->instance('request', ...)` — the exact `rebinding`
+  gotcha already documented elsewhere in this file) rather than a real
+  bug in the controller; re-run correctly confirmed a genuinely
+  different brand's user gets a 403 from both `show()` and
+  `updateStatus()`, and that a blocked `updateStatus()` attempt leaves
+  the database untouched. Also: a full HTTP-kernel-level render of the
+  index page confirming 200, no leaked Blade syntax, the bottom-nav
+  Applications link pointing at the real route, and (with real
+  disposable application data present) the expected status icon/row
+  markup in the actual rendered HTML; `node --check` on both extracted
+  `<script>` blocks; and a cross-check confirming all 13
+  `getElementById(...)` references across both scripts resolve to real
+  ids in the rendered markup.
+- **Not yet live-browser-tested** — same caveat as every UI round in
+  this project: the sheet's scroll/tap feel, the status icon colours
+  across both themes and at least one accent colour, and the "Chat isn't
+  available yet" toast's actual wording/timing all need a real pass
+  before this is "done" the way earlier features were confirmed.
+
+**Not started yet:**
 - In-app chat, QR-code completion flow — the remaining core marketplace
   product beyond campaign creation/discovery/application.
 - Multi-location brand support behind a future pricing tier (see "Brand
