@@ -146,7 +146,7 @@
     <div class="content mt-0">
 
         <p class="font-13 opacity-70 mb-4">
-            Tell us how you'll use Influencer.
+            Tell us how you'll use {{ config('app.name') }}.
         </p>
 
         <a href="#"

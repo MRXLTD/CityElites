@@ -1,6 +1,6 @@
 <div class="card card-style">
     <h4 class="font-28 text-center color-theme font-800 pt-3 mt-3">
-        Influencer App
+        {{ config('app.name') }}
     </h4>
 
     <p class="boxed-text-l mb-4">

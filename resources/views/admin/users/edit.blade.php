@@ -5,13 +5,14 @@
 
 @php
     $isSelf = $editedUser->id === auth()->id();
+    $profile = $editedUser->account_type === 'brand' ? $editedUser->brandProfile : ($editedUser->account_type === 'influencer' ? $editedUser->influencerProfile : null);
 @endphp
 
 @section('content')
 
     <div class="row">
         <div class="col-lg-8">
-            <div class="card">
+            <div class="card mb-4">
                 <div class="card-header">
                     <h3 class="card-title">
                         {{ $editedUser->name }}
@@ -97,9 +98,211 @@
                     </div>
                 </form>
             </div>
+
+            @if ($editedUser->account_type === 'brand')
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">Locations ({{ $editedUser->brandProfile?->locations->count() ?? 0 }} / {{ \App\Models\BrandProfile::MAX_LOCATIONS }})</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table card-table table-vcenter">
+                            <tbody>
+                                @forelse ($editedUser->brandProfile?->locations ?? [] as $location)
+                                    <tr>
+                                        <td>{{ $location->displayLabel() }}</td>
+                                        <td class="w-1">
+                                            <form method="POST" action="{{ route('admin.users.brand-locations.destroy', [$editedUser, $location]) }}"
+                                                  onsubmit="return confirm('Remove this location?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td class="text-secondary py-3">No locations yet.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer">
+                        <form method="POST" action="{{ route('admin.users.brand-locations.store', $editedUser) }}">
+                            @csrf
+                            <div class="row g-2">
+                                <div class="col-md-8">
+                                    <input type="text" name="formatted_address" class="form-control" placeholder="Formatted address" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="text" name="city" class="form-control" placeholder="City">
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="text" name="country" class="form-control" placeholder="Country">
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="number" step="0.0000001" name="latitude" class="form-control" placeholder="Latitude" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="number" step="0.0000001" name="longitude" class="form-control" placeholder="Longitude" required>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-outline-primary">
+                                        <i class="ti ti-plus me-1"></i> Add Location
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
+            @if ($editedUser->account_type === 'influencer')
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">Locations ({{ $editedUser->influencerProfile?->locations->count() ?? 0 }} / 3)</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table card-table table-vcenter">
+                            <tbody>
+                                @forelse ($editedUser->influencerProfile?->locations ?? [] as $location)
+                                    <tr>
+                                        <td>{{ $location->location?->name }}, {{ $location->location?->country }}</td>
+                                        <td class="w-1">
+                                            <form method="POST" action="{{ route('admin.users.influencer-locations.destroy', [$editedUser, $location]) }}"
+                                                  onsubmit="return confirm('Remove this location?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td class="text-secondary py-3">No locations yet.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer">
+                        <form method="POST" action="{{ route('admin.users.influencer-locations.store', $editedUser) }}" id="influencer-location-form">
+                            @csrf
+                            <div class="d-flex gap-2">
+                                <div class="input-icon flex-grow-1 position-relative">
+                                    <input type="text" id="location-search" class="form-control" placeholder="Search for a city&hellip;" autocomplete="off">
+                                    <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+                                    <div id="location-results" class="list-group position-absolute w-100" style="z-index: 20; display: none;"></div>
+                                </div>
+                                <input type="hidden" name="location_id" id="location-id">
+                                <button type="submit" class="btn btn-outline-primary" id="location-submit" disabled>
+                                    <i class="ti ti-plus me-1"></i> Add
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">Social Accounts</h3>
+                    </div>
+                    <form method="POST" action="{{ route('admin.users.socials.update', $editedUser) }}">
+                        @csrf
+                        <div class="card-body">
+                            <div id="socials-rows">
+                                @forelse ($editedUser->influencerProfile?->socials ?? [] as $index => $social)
+                                    <div class="row g-2 mb-2 social-row">
+                                        <div class="col-md-3">
+                                            <select name="socials[{{ $index }}][platform]" class="form-select">
+                                                @foreach (['instagram', 'tiktok', 'youtube', 'facebook', 'x'] as $platform)
+                                                    <option value="{{ $platform }}" {{ $social->platform === $platform ? 'selected' : '' }}>{{ ucfirst($platform) }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="input-icon">
+                                                <input type="text" name="socials[{{ $index }}][username]" class="form-control" value="{{ $social->username }}" placeholder="username">
+                                                <span class="input-icon-addon"><i class="ti ti-at"></i></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="number" min="0" name="socials[{{ $index }}][following_count]" class="form-control" value="{{ $social->following_count }}" placeholder="Followers">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button>
+                                        </div>
+                                    </div>
+                                @empty
+                                @endforelse
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="add-social-row">
+                                <i class="ti ti-plus me-1"></i> Add Platform
+                            </button>
+                        </div>
+                        <div class="card-footer text-end">
+                            <button type="submit" class="btn btn-primary">Save Social Accounts</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">Content Niches &amp; Audience</h3>
+                    </div>
+                    <form method="POST" action="{{ route('admin.users.content.update', $editedUser) }}">
+                        @csrf
+                        <div class="card-body">
+                            <label class="form-label">Content Niches</label>
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                @foreach ($niches as $niche)
+                                    <label class="form-check form-check-inline">
+                                        <input type="checkbox" name="niches[]" value="{{ $niche->id }}" class="form-check-input"
+                                               {{ in_array($niche->id, old('niches', $selectedNicheIds)) ? 'checked' : '' }}>
+                                        <span class="form-check-label">{{ $niche->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+
+                            <label class="form-label">Audience</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach ($audienceSegments as $segment)
+                                    <label class="form-check form-check-inline">
+                                        <input type="checkbox" name="audiences[]" value="{{ $segment->id }}" class="form-check-input"
+                                               {{ in_array($segment->id, old('audiences', $selectedAudienceIds)) ? 'checked' : '' }}>
+                                        <span class="form-check-label">{{ $segment->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div class="card-footer text-end">
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            @endif
         </div>
 
         <div class="col-lg-4">
+            @if ($profile)
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h3 class="card-title">Profile Picture</h3>
+                    </div>
+                    <div class="card-body text-center">
+                        @if ($profile->profile_image)
+                            <img src="{{ $profile->profileImageUrl() }}" alt="" class="rounded-circle mb-3" style="width: 120px; height: 120px; object-fit: cover;">
+                        @else
+                            <div class="avatar avatar-xl rounded-circle mb-3 mx-auto bg-secondary-lt">
+                                <i class="ti ti-user" style="font-size: 2.5rem;"></i>
+                            </div>
+                        @endif
+
+                        <form method="POST" action="{{ route('admin.users.avatar', $editedUser) }}" enctype="multipart/form-data">
+                            @csrf
+                            <input type="file" name="avatar" class="form-control mb-2" accept="image/*" required>
+                            <button type="submit" class="btn btn-outline-primary w-100">Upload New Photo</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">Danger Zone</h3>
@@ -138,3 +341,89 @@
     </div>
 
 @endsection
+
+@if ($editedUser->account_type === 'influencer')
+@push('scripts')
+<script>
+    (function () {
+        var searchInput = document.getElementById('location-search');
+        var resultsBox = document.getElementById('location-results');
+        var hiddenId = document.getElementById('location-id');
+        var submitBtn = document.getElementById('location-submit');
+
+        if (searchInput) {
+            var debounceTimer = null;
+
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                hiddenId.value = '';
+                submitBtn.disabled = true;
+
+                var query = searchInput.value.trim();
+                if (query.length < 2) {
+                    resultsBox.style.display = 'none';
+                    return;
+                }
+
+                debounceTimer = setTimeout(function () {
+                    fetch('{{ route('admin.locations.search') }}?q=' + encodeURIComponent(query))
+                        .then(function (r) { return r.json(); })
+                        .then(function (locations) {
+                            resultsBox.innerHTML = '';
+                            if (!locations.length) {
+                                resultsBox.style.display = 'none';
+                                return;
+                            }
+                            locations.forEach(function (loc) {
+                                var item = document.createElement('button');
+                                item.type = 'button';
+                                item.className = 'list-group-item list-group-item-action';
+                                item.textContent = loc.name + ', ' + loc.country;
+                                item.addEventListener('click', function () {
+                                    searchInput.value = loc.name + ', ' + loc.country;
+                                    hiddenId.value = loc.id;
+                                    submitBtn.disabled = false;
+                                    resultsBox.style.display = 'none';
+                                });
+                                resultsBox.appendChild(item);
+                            });
+                            resultsBox.style.display = '';
+                        });
+                }, 250);
+            });
+        }
+
+        var socialsRows = document.getElementById('socials-rows');
+        var addSocialBtn = document.getElementById('add-social-row');
+        var socialIndex = {{ $editedUser->influencerProfile?->socials->count() ?? 0 }};
+
+        if (addSocialBtn) {
+            addSocialBtn.addEventListener('click', function () {
+                var row = document.createElement('div');
+                row.className = 'row g-2 mb-2 social-row';
+                row.innerHTML =
+                    '<div class="col-md-3"><select name="socials[' + socialIndex + '][platform]" class="form-select">' +
+                    '<option value="instagram">Instagram</option><option value="tiktok">Tiktok</option>' +
+                    '<option value="youtube">Youtube</option><option value="facebook">Facebook</option>' +
+                    '<option value="x">X</option></select></div>' +
+                    '<div class="col-md-4"><div class="input-icon"><input type="text" name="socials[' + socialIndex + '][username]" class="form-control" placeholder="username">' +
+                    '<span class="input-icon-addon"><i class="ti ti-at"></i></span></div></div>' +
+                    '<div class="col-md-3"><input type="number" min="0" name="socials[' + socialIndex + '][following_count]" class="form-control" placeholder="Followers"></div>' +
+                    '<div class="col-md-2"><button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button></div>';
+                socialsRows.appendChild(row);
+                socialIndex++;
+            });
+        }
+
+        if (socialsRows) {
+            socialsRows.addEventListener('click', function (e) {
+                var btn = e.target.closest('.remove-row');
+                if (btn) {
+                    btn.closest('.social-row').remove();
+                }
+            });
+        }
+    })();
+</script>
+@endpush
+@endif

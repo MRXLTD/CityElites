@@ -781,6 +781,19 @@ working pixel-perfect, even though the underlying logic is tested.
 
 ## Admin environment (`/admin`)
 
+**Standing rule: every future brand/influencer-facing feature needs an
+admin-side management counterpart, as part of that same round of work —
+not deferred to "a future admin round."** If a round adds a new model,
+field, or user-facing flow, it isn't done until an admin can also view/
+edit/moderate it from `/admin` (list + edit at minimum; delete and any
+activate/deactivate-equivalent where that concept applies). Explicit user
+instruction (2026-08-19) — the driver was `/admin` having fallen badly
+behind the rest of the app (campaigns/offers/applications/rich user
+fields all shipped on the brand/influencer side with no admin equivalent
+for a long stretch); catching it up in one large retrofit round was
+expensive, and the cost compounds the longer a gap like that is allowed
+to reopen.
+
 A third `account_type` — `admin` — logs in through the exact same Fortify
 email/password flow as everyone else, but lands in a completely separate
 `/admin` environment sharing nothing with the AppKit-based brand/influencer
@@ -815,19 +828,73 @@ all there is.
   `suspended_at` is deliberately kept out of `User`'s `#[Fillable]` list
   (same "too sensitive for mass assignment" precedent as `account_status`)
   — it can only change through `Admin\UserController::suspend()`.
-- **`Admin\UserController`** (`routes/admin.php`) is the whole first
-  slice: list every account (search + type filter), edit anything about
-  one (name/email/username/password always; `BrandProfile`'s business_name/
-  contact_name/contact_phone or `InfluencerProfile`'s known_as/bio/phone
-  depending on `account_type` — that type itself is NOT editable here, a
-  user's type is tied to which profile row exists for them and changing
-  it wouldn't create/migrate that row), suspend/unsuspend, delete (reuses
-  the same `$user->delete()` cascade `AccountSettingsController::destroy()`
+- **`Admin\UserController`** (`routes/admin.php`) — list every account
+  (search + type filter), edit anything about one (name/email/username/
+  password always; `BrandProfile`'s business_name/contact_name/
+  contact_phone or `InfluencerProfile`'s known_as/bio/phone depending on
+  `account_type` — that type itself is NOT editable here, a user's type
+  is tied to which profile row exists for them and changing it wouldn't
+  create/migrate that row), suspend/unsuspend, delete (reuses the same
+  `$user->delete()` cascade `AccountSettingsController::destroy()`
   already relies on), and create new admin accounts (the only type this
   endpoint can create — brand/influencer accounts only ever come from
   public registration). Self-protection: an admin can't suspend or delete
   their own account, and the last remaining admin can't be deleted, both
-  to avoid locking every admin out of `/admin` entirely.
+  to avoid locking every admin out of `/admin` entirely. Also covers, on
+  the same edit page: profile picture (own `ImageCropService::
+  saveCentered()` — a CENTER crop, not the brand/influencer app's
+  interactive one, since Tabler/admin has no AppKit JS to host a cropper
+  in), brand locations (manual formatted-address/lat/lng entry — no live
+  LocationIQ search wired up here, a deliberate scope cut), influencer
+  locations (typeahead against `UserController::locationSearch()`, an
+  admin-scoped copy of `LocationController::search()` — the real shared
+  `/locations/search` route can't be reused directly since
+  `EnsureAdminConfinement` redirects any admin request outside
+  `/admin/*` away before it would ever reach that controller), influencer
+  socials (mirrors `AccountSettingsController::updateSocials()`), and
+  influencer niches/audience (mirrors `InfluencerOnboardingController::
+  updateContent()`).
+- **`Admin\CampaignController`/`Admin\OfferController`** — full oversight
+  of every brand's campaigns/offers, no ownership check (unlike the
+  brand-side `CampaignController`/`OfferController` these mirror the
+  field set/validation of). Campaign edit covers the same fields as the
+  brand wizard plus a direct Active/Inactive toggle and delete (cascades
+  to offers/applications at the DB level, same as the brand side); the
+  campaign edit page also lists and links to that campaign's offers.
+  Offer edit mirrors `OfferController::offerRules()` for a single-offer
+  edit — no independent status on Offer itself (only Campaign has one),
+  so no toggle action there. Cover-image replacement on both goes through
+  `ImageCropService` (center crop, plain file input) rather than the
+  brand app's interactive crop sheet — same reasoning as the avatar
+  upload above.
+- **`Admin\ApplicationController`** — read-mostly oversight across every
+  brand's applications (status/search filters, mirrors
+  `BrandApplicationController`'s own derived pending/confirmed/completed/
+  rejected status logic, re-implemented locally since it's small and this
+  is the only other call site), plus a support-driven status override and
+  a real delete (spam/cleanup — this table has no soft-deletes).
+- **`Admin\SettingsController` + `App\Services\EnvFileService`** — edits
+  the live `.env` file directly from `/admin/settings`. Deliberately
+  high-blast-radius (a bad `DB_*`/`APP_KEY`/mail value can take the whole
+  site down immediately, and the file holds raw secrets) — the only
+  safety net is that `EnvFileService::write()` unconditionally snapshots
+  the current file to `storage/app/env-backups/` before every save
+  (restoring one, over SSH or via the page's own "Restore" button, is the
+  actual recovery path if a change breaks booting the app enough to reach
+  this page again). Sensitive-looking keys (`PASSWORD|SECRET|KEY|TOKEN`)
+  render masked with a per-row reveal toggle. Backup filenames are
+  `env-{timestamp}-{uniqid}.bak` — deliberately NOT dot-prefixed
+  (`Filesystem::files()` excludes dotfiles by default, which silently
+  made backups invisible to the listing before this was caught) and
+  deliberately include a `uniqid()` suffix, not just a to-the-second
+  timestamp (two backups within the same second — e.g. `write()`
+  immediately followed by `restore()`'s own safety-net backup — would
+  otherwise share a filename and the second write would silently clobber
+  the first, destroying the exact backup a fast "undo" was relying on;
+  both were real bugs caught during Tinker verification, not
+  hypothetical). `config:clear` runs after every write/restore, wrapped
+  in a try/catch — best-effort only, must never block an otherwise-
+  successful `.env` write.
 - Plain server-rendered form posts + redirect-with-session-flash
   throughout (`admin_success` key) — not the AJAX+JSON convention the
   brand/influencer app uses. There's no Turbo Drive here to avoid a
@@ -842,17 +909,22 @@ all there is.
   `admin` — change the password after first login, nothing enforces
   rotating it.
 - Laravel's global pagination view defaults to Tailwind markup, which this
-  Bootstrap-based Tabler build has no CSS for — `admin/users/index.blade.php`
-  explicitly requests `pagination::bootstrap-5` per-call rather than
-  changing the app-wide default (nothing else in this codebase paginates
-  yet).
+  Bootstrap-based Tabler build has no CSS for — every paginated admin
+  index view explicitly requests `pagination::bootstrap-5` per-call
+  rather than changing the app-wide default (nothing else in this
+  codebase paginates yet).
+- `Admin\DashboardController::index()` is a real stats page now (brand/
+  influencer/admin counts, campaigns by derived active/inactive/ended,
+  applications by status, offer count, recent signups) — no fabricated
+  numbers, same "reuse real definitions" convention as the brand/
+  influencer dashboards.
+- Every new admin controller/service was verified via a Tinker-driven
+  pass in a rolled-back DB transaction (per this file's own testing
+  convention below) before being considered done — code-verified only,
+  no live browser pass yet on any of the new screens.
 
 ## Not started yet
 
-- Real `/admin` dashboard content — `admin.dashboard` just redirects to
-  Users right now, the only admin functionality that exists yet. Platform
-  stats, campaign moderation, application/dispute oversight are all
-  future rounds, not scoped yet.
 - QR-code visit-completion flow — the remaining core marketplace piece
   beyond campaign creation/discovery/application.
 - Location picker for a brand-initiated proactive offer invite

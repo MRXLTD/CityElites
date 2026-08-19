@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Influencer')
+@section('title', config('app.name'))
 
 @section('page_title', 'Welcome')
 
