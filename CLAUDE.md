@@ -225,6 +225,25 @@ deviate without asking)
     this app's own CSS, not vendor's, see that rule's comment) reverts
     toward vendor's naturally flush/edge-to-edge shape at this
     breakpoint, inset to start after the sidebar (`left: 260px`).
+  - **Action-sheet (drawer) width capped at 1024px+**: every plain
+    `.menu-box-bottom` sheet (i.e. every drawer app-wide — login/signup/
+    OTP, every wizard, every detail sheet) gets `width: 600px;
+    max-width: calc(100vw - 40px); margin-left/right: auto;` at this
+    breakpoint instead of staying vendor's full-bleed `left:0; right:0`
+    — explicit request/reference point: 600px looks right on a
+    1536×774 screen, kept flat across the whole 1024px+ range (a
+    readability cap, not a density one — no reason to widen it further
+    at 1440px the way `.card-grid` does). **Centered via `left/right +
+    width + margin:auto`, deliberately NOT `transform: translateX(-50%)`**
+    — every sheet already uses `transform` for its own vendor-driven
+    Y-axis show/hide slide; a second `transform` value would REPLACE
+    that one, not combine with it (the exact same class of bug already
+    documented under Turbo Drive's own gotchas, there for a different
+    property) — breaking every sheet's ability to open/close. Excludes
+    `.menu-box-bottom-full` (`#menu-main` only), which is the persistent
+    sidebar at this same breakpoint, not a content sheet — confirmed via
+    a direct search of every `data-menu-width` usage in the app that
+    nothing else sets an inline width this rule would need to fight.
   - **Known gap, not yet handled**: none of this reacts to a live
     browser resize crossing a breakpoint mid-session (e.g. a desktop
     browser window narrowed below 1024px while `#menu-main` happens to
@@ -588,6 +607,35 @@ working pixel-perfect, even though the underlying logic is tested.
     conversation with event messages) rendering both dashboards end-to-end
     and checking every computed number by hand — not yet given a live
     browser pass.
+  - **Responsive grid (2026-08-20)** — both dashboards were a strict
+    single-column stack regardless of viewport width. The larger content
+    cards (New This Week/Applications This Week, Recent Activity,
+    Recommended/Recent Applicants, and — moved INTO this grid, previously
+    a separate full-width card after the page's own script block — Your
+    Profile / Your Top Campaign + Your Location) sit in a `.card-grid`
+    (same class/breakpoints as every other screen — see "Desktop shell"
+    under Hard UI/UX conventions), so more of them can sit side by side
+    on a wide screen instead of always stacking full-width. These cards
+    genuinely differ in height (Recent Activity can run long, a stat
+    highlight never does), which is exactly why `.card-grid` gained
+    `align-items: start` the same day (see that class's own comment in
+    `app-theme.css`) — without it, a short card in the same row as a tall
+    one would stretch to match, leaving visible dead space inside it.
+    **The hero photo card + the 4 quick-stat tiles are a SEPARATE,
+    different pattern** (refined same day, superseding an initial
+    `.card-grid`-for-stats-too attempt) — explicit request: at the
+    desktop breakpoint the two become a 2-column split
+    (`.dashboard-hero-row`, `app-theme.css`), photo on the left, the 4
+    stats stacked in a SINGLE column on the right (not spread into
+    `.card-grid`'s own wider 2/3/4-column layout at that width) — below
+    the desktop breakpoint the stats still use plain `.card-grid`
+    (1/2-per-row at mobile/tablet) sitting below the hero card, unchanged
+    from the very first responsive-grid pass. The hero card's own
+    `data-card-height="170"` (a vendor-JS-set inline style) is overridden
+    to stretch and match whatever height the stat column needs via CSS
+    Grid's own `align-items: stretch` — vendor's `.card{background-size:
+    cover}` means the photo still displays correctly at the taller size,
+    not tiled/distorted.
 - **Campaign creation/management (brand)** — `/campaigns`: 3-step creation
   wizard (Basics/Content Niches/Capacity), 3-step edit wizard, add-offer
   wizard (3 steps incl. its own cover-image crop), **offer edit sheet — now
