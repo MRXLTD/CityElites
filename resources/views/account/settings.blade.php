@@ -413,7 +413,7 @@
 {{-- Delete Account confirmation — its own sheet rather than the shared
      #menu-confirm (window.confirmAction), since this specifically needs
      a password field the generic yes/no sheet has no room for. --}}
-<div id="menu-delete-account" class="menu menu-box-bottom rounded-m" data-menu-height="320">
+<div id="menu-delete-account" class="menu menu-box-bottom rounded-m" data-menu-height="335">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -431,7 +431,7 @@
             <label for="account-delete-password" class="color-highlight">Password</label>
         </div>
 
-        <a href="#" id="account-delete-confirm-btn" class="btn btn-full btn-m rounded-s bg-red-dark color-white text-uppercase font-700 mb-0">
+        <a href="#" id="account-delete-confirm-btn" class="btn btn-full btn-m rounded-s bg-red-dark color-white text-uppercase font-700 mb-3">
             Permanently Delete Account
         </a>
 

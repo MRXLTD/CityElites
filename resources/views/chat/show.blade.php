@@ -71,9 +71,9 @@
      Camera/Location (Video wasn't asked for). Each visible row triggers
      a hidden native file input (or geolocation, for Location) rather
      than navigating anywhere itself. --}}
-<div id="menu-chat-upload" class="menu menu-box-bottom rounded-m" data-menu-height="275" data-menu-effect="menu-over">
+<div id="menu-chat-upload" class="menu menu-box-bottom rounded-m" data-menu-height="290" data-menu-effect="menu-over">
     <div class="content">
-        <div class="list-group list-custom-small ps-2 me-2">
+        <div class="list-group list-custom-small ps-2 me-2 mb-3">
             <a href="#" id="chat-upload-file-trigger">
                 <ion-icon name="document-text" class="gradient-blue color-white"></ion-icon>
                 <span>File</span>
@@ -102,9 +102,9 @@
      row-list pattern as #menu-chat-upload above. Edit/Unsend rows are
      shown/hidden per-tap by the JS below, based on the tapped bubble's
      own data-can-edit/data-can-unsend attributes. --}}
-<div id="menu-chat-message-actions" class="menu menu-box-bottom rounded-m" data-menu-height="220" data-menu-effect="menu-over">
+<div id="menu-chat-message-actions" class="menu menu-box-bottom rounded-m" data-menu-height="235" data-menu-effect="menu-over">
     <div class="content">
-        <div class="list-group list-custom-small ps-2 me-2">
+        <div class="list-group list-custom-small ps-2 me-2 mb-3">
             <a href="#" id="chat-message-edit-trigger">
                 <ion-icon name="create" class="gradient-blue color-white"></ion-icon>
                 <span>Edit Message</span>

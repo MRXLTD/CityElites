@@ -1297,6 +1297,31 @@ working pixel-perfect, even though the underlying logic is tested.
 
 - **Ionicons sizing** — see the dedicated numbered list under "Hard UI/UX
   conventions" above.
+- **Every action sheet needs its OWN trailing bottom margin — vendor
+  zeroes it by default.** `.menu .content { margin-bottom: 0px !important; }`
+  (bootstrap.css) strips the generic `.content` class's own 20px bottom
+  margin specifically when it's inside a sheet, on the assumption that
+  each sheet supplies its own spacing below its last real element. Most
+  of this app's sheets already do (`mb-3`/`mb-4` on the final button or
+  button-row), but a 2026-08-20 audit found ~15 sheets across 7 files
+  where the last visible element had NO bottom margin at all (or an
+  explicit `mb-0`) — login/forgot/signup/signup-influencer/signup-brand/
+  OTP (`action-sheets.blade.php`/`otp-verification.blade.php`), the
+  generic success/error/confirm mini-dialogs, both influencer- and
+  brand-side application/offer detail sheets (multiple state blocks
+  each, since only one shows at a time and EACH needed its own margin),
+  the Manage Campaign / chat-upload / chat-message-actions list-menu
+  sheets, and Account Settings' Delete Account confirmation — all fixed
+  to `mb-3` (or the button-row's existing `mb-4` convention, left
+  alone). **Any NEW sheet needs this checked at authoring time, not
+  discovered later** — if the sheet has `data-menu-height` (a fixed
+  pixel height, not `wizard-menu-step`'s auto/content-driven height),
+  adding bottom margin without also bumping that height clips the added
+  space (or the content itself) rather than revealing it, since the box
+  no longer has room to grow — every fix above that touched a
+  fixed-height sheet bumped `data-menu-height` by roughly the same
+  amount as the margin added (usually +15px for a new `mb-3`, since
+  Bootstrap's `mb-3` is 1rem/16px).
 - **A `.menu.menu-box-bottom.menu-box-detached` sheet needs to be at least
   ~200px tall to actually hide itself when inactive.** The "off-screen
   until opened" trick is a pure CSS transform: vendor's base

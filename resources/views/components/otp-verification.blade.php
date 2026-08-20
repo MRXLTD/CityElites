@@ -1,6 +1,6 @@
 <div id="menu-otp"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="390"
+     data-menu-height="405"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -92,7 +92,7 @@
 
         <form method="POST"
               action="{{ route('verification.resend') }}"
-              class="text-center mt-3">
+              class="text-center mt-3 mb-3">
             @csrf
 
             <button type="submit"

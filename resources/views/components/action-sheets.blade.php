@@ -5,7 +5,7 @@
 {{-- Forgot Password --}}
 <div id="menu-forgot"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="290"
+     data-menu-height="305"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -44,7 +44,7 @@
             </div>
 
             <button type="submit"
-                    class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
+                    class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100 mb-3">
                 Send Recovery Email
             </button>
         </form>
@@ -56,7 +56,7 @@
 {{-- Sign In --}}
 <div id="menu-signin"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="385"
+     data-menu-height="400"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -129,7 +129,7 @@
             </div>
 
             <button type="submit"
-                    class="btn btn-full btn-m shadow-l rounded-s font-600 bg-highlight mt-4 w-100">
+                    class="btn btn-full btn-m shadow-l rounded-s font-600 bg-highlight mt-4 w-100 mb-3">
                 Log In
             </button>
 
@@ -142,7 +142,7 @@
 {{-- Account Type Selection --}}
 <div id="menu-signup"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="330"
+     data-menu-height="345"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -174,7 +174,7 @@
             I'm a Brand
         </a>
 
-        <p class="text-center pt-3 mb-0">
+        <p class="text-center pt-3 mb-3">
             <a href="#"
                data-menu="menu-signin"
                class="font-11 color-gray2-dark">
@@ -189,7 +189,7 @@
 {{-- Influencer Registration --}}
 <div id="menu-signup-influencer"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="520"
+     data-menu-height="535"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -285,7 +285,7 @@
 
         </form>
 
-        <p class="text-center pt-3 mb-0">
+        <p class="text-center pt-3 mb-3">
             <a href="#"
                data-menu="menu-signin"
                class="font-11 color-gray2-dark">
@@ -300,7 +300,7 @@
 {{-- Brand Registration --}}
 <div id="menu-signup-brand"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="520"
+     data-menu-height="535"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -402,7 +402,7 @@
 
         </form>
 
-        <p class="text-center pt-3 mb-0">
+        <p class="text-center pt-3 mb-3">
             <a href="#"
                data-menu="menu-signin"
                class="font-11 color-gray2-dark">
@@ -424,7 +424,7 @@
      copy. Not wired to any trigger by default. --}}
 <div id="menu-success"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="335"
+     data-menu-height="350"
      data-menu-effect="menu-over">
 
     <h1 class="text-center mt-4">
@@ -440,7 +440,7 @@
     </p>
 
     <a href="#"
-       class="close-menu btn btn-m btn-center-m button-s shadow-l rounded-s text-uppercase font-600 bg-green-dark color-white">
+       class="close-menu btn btn-m btn-center-m button-s shadow-l rounded-s text-uppercase font-600 bg-green-dark color-white mb-3">
         Continue
     </a>
 </div>
@@ -449,7 +449,7 @@
 {{-- Generic Error --}}
 <div id="menu-error"
      class="menu menu-box-bottom bg-red-dark rounded-m"
-     data-menu-height="335"
+     data-menu-height="350"
      data-menu-effect="menu-over">
 
     <h1 class="text-center mt-4">
@@ -465,7 +465,7 @@
     </p>
 
     <a href="#"
-       class="close-menu btn btn-m btn-center-m button-s shadow-l rounded-s text-uppercase font-600 bg-white color-black">
+       class="close-menu btn btn-m btn-center-m button-s shadow-l rounded-s text-uppercase font-600 bg-white color-black mb-3">
         Try Again
     </a>
 </div>
@@ -474,7 +474,7 @@
 {{-- Generic Confirmation --}}
 <div id="menu-confirm"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="290"
+     data-menu-height="305"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -494,7 +494,7 @@
             This action cannot be undone.
         </p>
 
-        <div class="row mb-0">
+        <div class="row mb-3">
 
             <div class="col-6">
                 <a href="#"

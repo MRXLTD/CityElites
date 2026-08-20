@@ -87,7 +87,7 @@
         {{-- Once accepted, the visit lifecycle takes over (see
              visit-schedule/visit-complete/visit-rate-sheet.blade.php) —
              this block only shows for a still-pending decision. --}}
-        <div id="application-detail-decision-row">
+        <div id="application-detail-decision-row" class="mb-3">
             <a href="#" id="application-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s mb-2">Accept</a>
             <div class="row mb-0">
                 <div class="col-6" id="application-detail-decline-col">
@@ -100,7 +100,7 @@
         </div>
 
         {{-- Accepted, no visit proposed yet. --}}
-        <div id="application-detail-propose-wrap" class="text-center" style="display:none;">
+        <div id="application-detail-propose-wrap" class="text-center mb-3" style="display:none;">
             <p class="font-11 opacity-70 mb-3">This application is accepted — propose a visit date to get started.</p>
             <a href="#" id="application-detail-propose-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">Propose Visit Date</a>
         </div>
@@ -109,7 +109,7 @@
              — one shared "open the right sheet" entry point, since
              visit-schedule-sheet.blade.php's own router already knows
              how to present whichever sub-state applies. --}}
-        <div id="application-detail-visit-wrap" class="text-center" style="display:none;">
+        <div id="application-detail-visit-wrap" class="text-center mb-3" style="display:none;">
             <p class="font-11 opacity-70 mb-3" id="application-detail-visit-status-text"></p>
             <a href="#" id="application-detail-visit-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">View Visit</a>
         </div>
