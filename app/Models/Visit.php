@@ -130,13 +130,29 @@ class Visit extends Model
         // the conversation should already exist by this point.
         $conversation = Conversation::findOrCreateForApplication($application);
 
-        $conversation->logEvent(
-            'visit_scheduled',
-            "{$application->campaign->name} · {$scheduledDate->format('M j, Y')}",
-            $actorUserId,
-            null,
-            $visit->id
-        );
+        $subtitle = "{$application->campaign->name} · {$scheduledDate->format('M j, Y')}";
+
+        $conversation->logEvent('visit_scheduled', $subtitle, $actorUserId, null, $visit->id);
+
+        // Same "date confirmed" notification as VisitController's own
+        // explicit propose/accept flow (VisitController::logVisitEvent())
+        // — this is the OTHER path a Visit can reach 'scheduled' through
+        // (no negotiation needed when the date was already known), so it
+        // needs its own copy of that same notification rather than
+        // silently skipping it.
+        $actor = User::find($actorUserId);
+        $recipient = $actor ? $conversation->otherUser($actor) : null;
+
+        if ($recipient) {
+            AppNotification::send(
+                recipient: $recipient,
+                type: 'visit_scheduled',
+                title: $conversation->otherPartyName($recipient),
+                body: 'Visit scheduled: '.$subtitle,
+                url: route('chats.show', $conversation->id, absolute: false),
+                imageUrl: $conversation->otherPartyImageUrl($recipient)
+            );
+        }
 
         return $visit;
     }

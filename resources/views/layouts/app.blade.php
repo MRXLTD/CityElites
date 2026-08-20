@@ -73,6 +73,7 @@
     <script defer src="{{ asset('gfx/scripts/custom.js') }}"></script>
     <script defer src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
     <script defer src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
+    <script defer src="{{ asset('gfx/scripts/app-notifications.js') }}"></script>
     <script defer src="{{ asset('gfx/scripts/app-turbo.js') }}"></script>
 
     {{-- Visit-completion QR generate/scan libraries (components/visit-
@@ -128,7 +129,12 @@
 <body class="{{ $userThemeMode && $userThemeMode !== 'auto' ? 'theme-' . $userThemeMode : 'detect-theme' }}"
       data-accent="{{ $userAccentColor ?? config('app.theme_color', 'blue') }}"
       @if($userThemeMode) data-theme-mode="{{ $userThemeMode }}" @endif
-      @auth data-authenticated @endauth>
+      @auth
+          data-authenticated
+          data-notifications-since="{{ now()->toIso8601String() }}"
+          data-notifications-enabled="{{ auth()->user()->notifications_enabled ? 'true' : 'false' }}"
+          data-notification-sound-enabled="{{ auth()->user()->notification_sound_enabled ? 'true' : 'false' }}"
+      @endauth>
 
 <div id="preloader">
     <div class="spinner-border color-highlight" role="status"></div>
@@ -318,12 +324,6 @@
              data-menu-height="cover">
             @include('components.menu-main', ['sidebarTitle' => $sidebarTitle, 'sidebarImageUrl' => $sidebarImageUrl])
         </div>
-
-    <div id="menu-colors"
-         class="menu menu-box-bottom rounded-m"
-         data-menu-height="520">
-        @include('components.menu-colors')
-    </div>
 	@endauth
 
 </div>
@@ -335,6 +335,9 @@
 
 @include('components.otp-verification')
 @include('components.feedback')
+@auth
+    @include('components.notifications')
+@endauth
 
 @stack('scripts')
 

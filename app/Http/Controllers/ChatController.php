@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AppNotification;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
@@ -215,6 +216,7 @@ class ChatController extends Controller
         ]);
 
         $conversation->touch();
+        $this->notifyOtherParty($conversation, $user, $message);
 
         return response()->json($this->formatMessage($message, $conversation, $user->id));
     }
@@ -345,6 +347,7 @@ class ChatController extends Controller
         $message = $conversation->messages()->create($attributes);
 
         $conversation->touch();
+        $this->notifyOtherParty($conversation, $user, $message);
 
         return response()->json($this->formatMessage($message, $conversation, $user->id));
     }
@@ -428,25 +431,11 @@ class ChatController extends Controller
     }
 
     /**
-     * Polled every 3s from every page's footer-bar (see app-theme.js,
-     * "GLOBAL UNREAD-MESSAGE POLLING" below) to drive the Chats tab's
-     * mail-outline / mail-unread-outline icon swap live, without waiting
-     * for a full navigation. Reuses User::hasUnreadMessages() — the same
-     * check layouts/app.blade.php already calls for the icon's initial
-     * server-rendered state on first paint.
-     */
-    public function unreadStatus(Request $request): JsonResponse
-    {
-        return response()->json([
-            'unread' => $request->user()->hasUnreadMessages(),
-        ]);
-    }
-
-    /**
      * Polled every 3s from the Chats list itself (chat/index.blade.php)
-     * so a conversation's preview text and unread dot update live —
-     * same cadence/rationale as unreadStatus() above, just scoped to
-     * this one list page instead of the shared footer icon. Keeps the
+     * so a conversation's preview text and unread dot update live — the
+     * footer-bar's own icon is now driven by NotificationController::
+     * poll() instead (folded in alongside the notification banner/chime
+     * feature — see that controller's own docblock for why). Keeps the
      * payload minimal (id/preview/has_unread only) since names/avatars
      * never change between polls, only message state does.
      */
@@ -526,6 +515,35 @@ class ChatController extends Controller
             'location' => '📍 Location',
             default => $message->body,
         };
+    }
+
+    /**
+     * AppNotification::send() call site for a real chat message —
+     * reuses previewText() so the notification body always matches what
+     * the Chats list itself would show for the same message. The
+     * recipient's own suppression rules (already on this exact thread,
+     * or on the Chats list where the preview already updates live) are
+     * entirely client-side (app-notifications.js) — this always creates
+     * the row unconditionally, same "server always records the fact,
+     * client decides how loudly to surface it" split as the rest of
+     * this feature.
+     */
+    private function notifyOtherParty(Conversation $conversation, User $sender, Message $message): void
+    {
+        $recipient = $conversation->otherUser($sender);
+
+        if (! $recipient) {
+            return;
+        }
+
+        AppNotification::send(
+            recipient: $recipient,
+            type: 'message',
+            title: $conversation->otherPartyName($recipient),
+            body: $this->previewText($message, $conversation, $recipient->id),
+            url: route('chats.show', $conversation->id, absolute: false),
+            imageUrl: $conversation->otherPartyImageUrl($recipient)
+        );
     }
 
     /**

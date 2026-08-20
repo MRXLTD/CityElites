@@ -131,6 +131,19 @@ class Conversation extends Model
     }
 
     /**
+     * The other party's actual User row, from $sender's perspective —
+     * for AppNotification::send()'s recipient, where a display name/
+     * image URL alone (otherPartyName()/otherPartyImageUrl() above)
+     * isn't enough; the notification has to be attached to a real user.
+     */
+    public function otherUser(User $sender): ?User
+    {
+        return $sender->account_type === 'brand'
+            ? $this->influencerProfile?->user
+            : $this->brandProfile?->user;
+    }
+
+    /**
      * A "system card" message dividing the conversation by offer —
      * offer/application sent/accepted/declined/cancelled. Just a normal
      * Message row with event_type/event_subtitle set instead of body, so

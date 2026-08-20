@@ -20,9 +20,9 @@
 <h6 class="menu-divider">Navigation</h6>
 
 <div class="list-group list-custom-small list-menu">
-    <a href="{{ url('/') }}">
-        <ion-icon name="home" class="gradient-green color-white"></ion-icon>
-        <span>Home</span>
+    <a href="{{ auth()->check() ? route('dashboard') : url('/') }}">
+        <ion-icon name="grid" class="gradient-green color-white"></ion-icon>
+        <span>Dashboard</span>
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
@@ -32,17 +32,21 @@
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
-    <a href="{{ auth()->check() && auth()->user()->account_type === 'brand'
-        ? route('brand.campaigns.index')
-        : (auth()->check() && auth()->user()->account_type === 'influencer' ? route('campaigns.discover') : '#') }}">
-        <ion-icon name="briefcase" class="gradient-magenta color-white"></ion-icon>
-        <span>Campaigns</span>
-        <ion-icon name="chevron-forward"></ion-icon>
-    </a>
+    {{-- Brand-only — an influencer browses campaigns via Discover
+         (its own footer-bar tab), not this sidebar. --}}
+    @auth
+        @if(auth()->user()->account_type === 'brand')
+            <a href="{{ route('brand.campaigns.index') }}">
+                <ion-icon name="briefcase" class="gradient-magenta color-white"></ion-icon>
+                <span>Campaigns</span>
+                <ion-icon name="chevron-forward"></ion-icon>
+            </a>
+        @endif
+    @endauth
 
-    <a href="{{ auth()->check() ? route('chats.index') : '#' }}">
-        <ion-icon name="chatbubbles" class="gradient-teal color-white"></ion-icon>
-        <span>Chats</span>
+    <a href="{{ auth()->check() ? route('notifications.index') : '#' }}">
+        <ion-icon name="notifications" class="gradient-orange color-white"></ion-icon>
+        <span>Notifications</span>
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 </div>
@@ -56,32 +60,15 @@
         <ion-icon name="chevron-forward"></ion-icon>
     </a>
 
-    <a href="#" data-menu="menu-colors">
-        <ion-icon name="brush" class="gradient-highlight color-white"></ion-icon>
-        <span>Theme</span>
+    <a href="{{ auth()->check() ? route('app-settings.edit') : '#' }}">
+        <ion-icon name="construct" class="gradient-highlight color-white"></ion-icon>
+        <span>App Settings</span>
         <ion-icon name="chevron-forward"></ion-icon>
-    </a>
-
-    <a href="#" data-toggle-theme data-trigger-switch="switch-dark-mode">
-        <ion-icon name="moon" class="gradient-dark color-white"></ion-icon>
-        <span>Dark Mode</span>
-
-        <div class="custom-control small-switch ios-switch">
-            <input
-                data-toggle-theme
-                type="checkbox"
-                class="ios-input"
-                id="toggle-dark-menu"
-            >
-            <label class="custom-control-label" for="toggle-dark-menu"></label>
-        </div>
     </a>
 </div>
 
 @auth
-    <h6 class="menu-divider mt-4">Account</h6>
-
-    <div class="list-group list-custom-small list-menu">
+    <div class="list-group list-custom-small list-menu mt-4">
         <form method="POST" action="{{ route('logout') }}">
             @csrf
 

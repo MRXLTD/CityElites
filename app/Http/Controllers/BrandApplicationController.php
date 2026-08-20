@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\AppNotification;
 use App\Models\Conversation;
 use App\Models\Offer;
 use App\Models\Visit;
@@ -220,12 +221,27 @@ class BrandApplicationController extends Controller
         $application->loadMissing('influencerProfile.user', 'campaign.brandProfile', 'offer');
 
         $subtitle = $application->offer?->displayName() ?? $application->campaign->name;
+        $influencerUser = $application->influencerProfile?->user;
+        $brandProfile = $application->campaign->brandProfile;
+        $brandTitle = $brandProfile?->business_name ?? 'A brand';
+        $brandImage = $brandProfile?->profileImageUrl();
 
         if ($validated['status'] === 'chat') {
             $conversation = Conversation::findOrCreateForApplication($application);
 
             if ($conversation->wasRecentlyCreated) {
                 $conversation->logEvent('chat_opened', $subtitle, $request->user()->id);
+
+                if ($influencerUser) {
+                    AppNotification::send(
+                        recipient: $influencerUser,
+                        type: 'chat_opened',
+                        title: $brandTitle,
+                        body: 'Started chatting about '.$subtitle,
+                        url: route('chats.show', $conversation->id, absolute: false),
+                        imageUrl: $brandImage
+                    );
+                }
             }
 
             return response()->json([
@@ -262,6 +278,17 @@ class BrandApplicationController extends Controller
             Visit::autoScheduleIfDateKnown($application, $request->user()->id);
 
             $conversationUrl = route('chats.show', $conversation->id);
+
+            if ($influencerUser) {
+                AppNotification::send(
+                    recipient: $influencerUser,
+                    type: 'offer_accepted',
+                    title: $brandTitle,
+                    body: 'Accepted your application: '.$subtitle,
+                    url: $conversationUrl ? route('chats.show', $conversation->id, absolute: false) : null,
+                    imageUrl: $brandImage
+                );
+            }
         } else {
             // Never manufactures a conversation for a plain decline — one
             // only exists here if the influencer already chose Chat
@@ -270,14 +297,26 @@ class BrandApplicationController extends Controller
             // it's withdrawing an offer the brand itself made, hence
             // "cancelled" rather than "declined" in the resulting card.
             $conversation = Conversation::where('application_id', $application->id)->first();
+            $isOwnProactiveOffer = $application->initiated_by === 'brand';
 
             if ($conversation) {
-                $isOwnProactiveOffer = $application->initiated_by === 'brand';
-
                 $conversation->logEvent(
                     $isOwnProactiveOffer ? 'offer_cancelled' : 'offer_declined',
                     $subtitle,
                     $request->user()->id
+                );
+            }
+
+            if ($influencerUser) {
+                AppNotification::send(
+                    recipient: $influencerUser,
+                    type: $isOwnProactiveOffer ? 'offer_cancelled' : 'offer_declined',
+                    title: $brandTitle,
+                    body: ($isOwnProactiveOffer ? 'Cancelled their offer: ' : 'Declined your application: ').$subtitle,
+                    url: $conversation
+                        ? route('chats.show', $conversation->id, absolute: false)
+                        : route('offers.index', absolute: false),
+                    imageUrl: $brandImage
                 );
             }
         }
