@@ -5,7 +5,7 @@
      that page) reads the clicked card's data-campaign-* attributes and
      repoints this sheet's Edit link / Activate-Deactivate / Delete
      actions at that campaign each time it opens. --}}
-<div id="menu-campaign-edit" class="menu menu-box-bottom rounded-m" data-menu-height="310">
+<div id="menu-campaign-edit" class="menu menu-box-bottom rounded-m" data-menu-height="325">
     <div class="menu-title">
         <p class="color-highlight" id="campaign-edit-sheet-name">Campaign</p>
         <h1 class="font-20">Manage Campaign</h1>
@@ -16,7 +16,7 @@
     </div>
 
     <div class="content mt-0">
-        <div class="list-group list-custom-small list-menu mb-2">
+        <div class="list-group list-custom-small list-menu mb-3">
             <a href="#" id="campaign-edit-link">
                 <ion-icon name="create" class="gradient-blue color-white"></ion-icon>
                 <span>Edit Campaign</span>

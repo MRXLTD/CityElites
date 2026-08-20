@@ -61,7 +61,7 @@
              deciding so the influencer can ask questions first. Mutually
              exclusive with #offer-detail-actions below (self-applied
              pending, or already-accepted regardless of origin). --}}
-        <div id="offer-detail-invite-actions" style="display:none;">
+        <div id="offer-detail-invite-actions" class="mb-3" style="display:none;">
             <a href="#" id="offer-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s mb-2">Accept</a>
             <div class="row mb-0">
                 <div class="col-6">
@@ -73,7 +73,7 @@
             </div>
         </div>
 
-        <div class="row mb-0" id="offer-detail-actions">
+        <div class="row mb-3" id="offer-detail-actions">
             <div class="col-6" id="offer-detail-cancel-col">
                 <a href="#" id="offer-detail-cancel-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Cancel</a>
             </div>
@@ -86,7 +86,7 @@
              opens the right sheet, same shared entry point as
              application-detail-sheet.blade.php's own visit block. Chat
              stays reachable alongside it. --}}
-        <div id="offer-detail-visit-wrap" style="display:none;">
+        <div id="offer-detail-visit-wrap" class="mb-3" style="display:none;">
             <p class="font-11 opacity-70 mb-3 text-center" id="offer-detail-visit-status-text"></p>
             <div class="row mb-0">
                 <div class="col-6">
@@ -98,7 +98,7 @@
             </div>
         </div>
 
-        <p class="font-11 color-theme opacity-60 mb-0 text-center" id="offer-detail-no-actions" style="display:none;">
+        <p class="font-11 color-theme opacity-60 mb-3 text-center" id="offer-detail-no-actions" style="display:none;">
             This application was declined — no further action is available.
         </p>
 
