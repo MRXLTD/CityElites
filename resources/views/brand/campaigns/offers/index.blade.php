@@ -35,55 +35,46 @@
 
 @else
 
-    <div class="content mb-3">
-        <div class="row text-center mb-0">
-            @foreach($offers as $offer)
-                @php
-                    $dateLabel = '—';
+    <div class="card-grid">
+        @foreach($offers as $offer)
+            @php
+                $dateLabel = '—';
 
-                    if ($offer->visit_window_start && $offer->visit_window_end) {
-                        $dateLabel = $offer->visit_window_start->equalTo($offer->visit_window_end)
-                            ? $offer->visit_window_start->format('M j, Y')
-                            : $offer->visit_window_start->format('M j').' – '.$offer->visit_window_end->format('M j, Y');
-                    }
+                if ($offer->visit_window_start && $offer->visit_window_end) {
+                    $dateLabel = $offer->visit_window_start->equalTo($offer->visit_window_end)
+                        ? $offer->visit_window_start->format('M j, Y')
+                        : $offer->visit_window_start->format('M j').' – '.$offer->visit_window_end->format('M j, Y');
+                }
 
-                    $slots = $campaign->capacity_mode === 'offer' ? $offer->slots : null;
-                @endphp
+                $slots = $campaign->capacity_mode === 'offer' ? $offer->slots : null;
+                $offerIcon = $offer->collaboration_type === 'advertisement' ? 'megaphone' : 'star';
 
-                <div class="col-6 mb-4">
-                    <a href="#" class="d-block color-theme offer-edit-trigger" data-offer-id="{{ $offer->id }}">
-                        @if($offer->featureImageUrl())
-                            <div class="card card-style mx-0 mb-2 bg-cover" style="height:100px; background-image:url('{{ $offer->featureImageUrl() }}'); background-size:cover; background-position:center; background-repeat:no-repeat;">
-                                <div class="card-top">
-                                    <ion-icon name="{{ $offer->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"
-                                              class="color-white"
-                                              style="width:20px; height:20px; margin:10px;"></ion-icon>
-                                </div>
-                            </div>
-                        @else
-                            <div class="card card-style mx-0 mb-2 gradient-highlight" style="height:100px;">
-                                <div class="card-center text-center">
-                                    <ion-icon name="{{ $offer->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"
-                                              class="color-white"
-                                              style="width:28px; height:28px;"></ion-icon>
-                                </div>
-                            </div>
-                        @endif
+                $offerMetaParts = [
+                    '<ion-icon name="'.$offerIcon.'" class="icon-inline-sm"></ion-icon> '
+                        .($offer->collaboration_type === 'advertisement' ? 'Advertisement' : 'Review'),
+                ];
 
-                        <h5 class="mb-0">{{ $dateLabel }}</h5>
-                        <p class="font-11 opacity-60 mb-0">
-                            @if($slots)
-                                {{ $slots }} {{ Str::plural('slot', $slots) }}
-                            @endif
-                            @if($offer->guests_allowed > 0)
-                                @if($slots) &middot; @endif
-                                {{ $offer->guests_allowed }} {{ Str::plural('guest', $offer->guests_allowed) }} each
-                            @endif
-                        </p>
-                    </a>
-                </div>
-            @endforeach
-        </div>
+                if ($slots) {
+                    $offerMetaParts[] = $slots.' '.Str::plural('slot', $slots);
+                }
+
+                if ($offer->guests_allowed > 0) {
+                    $offerMetaParts[] = $offer->guests_allowed.' '.Str::plural('guest', $offer->guests_allowed).' each';
+                }
+            @endphp
+
+            @include('components.offer-card', [
+                'imageUrl' => $offer->featureImageUrl(),
+                'icon' => $offerIcon,
+                'headline' => $dateLabel,
+                'subtitle' => $offer->name,
+                'metaText' => implode(' &middot; ', $offerMetaParts),
+                'badges' => [],
+                'tapClass' => 'offer-edit-trigger',
+                'dataAttr' => 'data-offer-id',
+                'dataValue' => $offer->id,
+            ])
+        @endforeach
     </div>
 
 @endif

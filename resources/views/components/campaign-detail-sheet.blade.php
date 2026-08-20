@@ -25,11 +25,13 @@
      Single shared sheet, populated on demand via fetch — same convention
      as components/campaign-edit-wizard.blade.php's
      window.openEditWizardForCampaign(). Same wizard-menu-step wrapper
-     class as the campaign wizard (menu-box-bottom + menu-box-detached +
-     the established GPU-layer Safari-blur-fix + max-height treatment —
-     see CLAUDE.md's Eleventh/Twelfth-round entries for why this class
-     exists and what it fixes) rather than inventing a new sheet chrome. --}}
-<div id="menu-campaign-detail" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+     class as the campaign wizard (plain menu-box-bottom drawer, the
+     established GPU-layer Safari-blur-fix + max-height treatment — see
+     CLAUDE.md's Eleventh/Twelfth-round entries for why this class exists
+     and what it fixes, and the "Action sheets redesigned as action
+     modals / drawer-corner fix" entry for why menu-box-detached was
+     dropped) rather than inventing a new sheet chrome. --}}
+<div id="menu-campaign-detail" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">

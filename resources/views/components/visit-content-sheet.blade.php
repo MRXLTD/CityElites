@@ -10,16 +10,17 @@
      (either party, tapping a content_submitted/content_approved/
      content_changes_requested event card, or reopening a completed visit
      from application-detail-sheet.blade.php/offer-detail-sheet.blade.php
-     while their own content action is still outstanding). --}}
-<div id="menu-visit-content" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
-    <div class="content">
-
-        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
-            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
-        </a>
-
-        <p class="font-600 color-highlight mb-n1" id="visit-content-context">&nbsp;</p>
-        <h1 class="mb-3 font-20 color-theme">Content Approval</h1>
+     while their own content action is still outstanding). Rendered as
+     an action MODAL (menu-box-modal), not a bottom sheet — see
+     CLAUDE.md's "Action sheets redesigned as action modals /
+     drawer-corner fix" entry for why. --}}
+<div id="menu-visit-content" class="menu menu-box-modal rounded-m visit-action-modal" data-menu-width="350">
+    <div class="menu-title">
+        <p class="color-highlight" id="visit-content-context">&nbsp;</p>
+        <h1>Content Approval</h1>
+        <a href="#" class="close-menu"><ion-icon name="close-circle"></ion-icon></a>
+    </div>
+    <div class="content mt-n2">
 
         {{-- Influencer: nothing submitted yet, or resubmitting after changes were requested. --}}
         <div id="visit-content-inf-form-block" style="display:none;">

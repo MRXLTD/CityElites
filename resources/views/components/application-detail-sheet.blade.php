@@ -30,7 +30,7 @@
      Single shared sheet, populated on demand via fetch — same
      convention as every other detail sheet in this app
      (window.openCampaignDetail, window.openOfferEditSheet, etc). --}}
-<div id="menu-application-detail" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-application-detail" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">

@@ -28,7 +28,7 @@
 @endphp
 
 <div class="card card-style campaign-card-tap-target {{ $inSlider ? 'ms-3 mb-1' : '' }} {{ $campaign->feature_image ? '' : 'gradient-highlight' }} {{ $isDimmed ? 'campaign-card-inactive' : '' }}"
-     data-card-height="300"
+     data-card-height="220"
      data-offers-url="{{ route('brand.campaigns.offers.index', $campaign) }}"
      @if($campaign->feature_image && ! $isDimmed) style="background-image:url('{{ $campaign->featureImageUrl() }}');" @endif>
 

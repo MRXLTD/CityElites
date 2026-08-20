@@ -168,7 +168,7 @@
 {{-- Crop Profile Picture — identical mechanics to
      brand/onboarding/location.blade.php's own copy (see that file's
      script block for the full reasoning behind every choice here). --}}
-<div id="menu-influencer-profile-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-influencer-profile-crop" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" id="influencer-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">

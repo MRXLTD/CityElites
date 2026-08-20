@@ -163,6 +163,75 @@ deviate without asking)
 - **Pinch-to-zoom disabled app-wide** — three layers, keep together: viewport
   meta `user-scalable=no`, `touch-action: pan-x pan-y` in CSS, and a JS
   `gesturestart`/multi-touch `touchmove` blocker in `app-theme.js`.
+- **Action sheets are drawers; `menu-box-detached` is retired app-wide
+  (2026-08-20).** Every bottom `.menu` sheet in this app is plain
+  `menu menu-box-bottom rounded-m` (+ `wizard-menu-step` where that
+  max-height/GPU-layer treatment applies) — the SAME class shape the
+  login/signup/OTP sheets always used, the reference/"correct" example
+  by explicit request. **Never add `menu-box-detached` to a new bottom
+  sheet.** The two look meaningfully different, not just cosmetically:
+  vendor's shared active-state transform (`translate3d(0%, 20px, 0)`)
+  pushes a PLAIN `bottom:0` sheet 20px past the viewport's bottom edge
+  when open, clipping its bottom edge (and `rounded-m`'s bottom corners)
+  off-screen — the flush "drawer" look. `menu-box-detached` instead
+  rests at `bottom:20px; left:10px; right:10px`, and that same +20px
+  transform lands it exactly flush with 0 net offset — meaning ALL FOUR
+  rounded corners stay on-screen, plus the persistent 10px side insets,
+  reading as a floating rounded card instead. This was previously the
+  case for every wizard/detail sheet in the app (campaign/offer
+  creation/edit wizards, campaign/offer/application detail sheets, the
+  profile-picture crop sheets, the offer-invite accordion, Account
+  Settings) — reported live as inconsistent with login/signup and fixed
+  by dropping `menu-box-detached` from all of them (kept `wizard-menu-
+  step` itself; its `min-height:220px` half is now vestigial — see that
+  class's own CSS comment in `app-theme.css` for the full geometry
+  derivation, verified by independently re-deriving the exact 200px
+  threshold this file had already documented for the OLD detached-sheet
+  peeking bug). **A true centered dialog still exists as its own,
+  separate thing** — `menu-box-modal` (`theme-source/component-action-
+  modals.html`'s `#menu-maps` pattern, e.g. `chat/show.blade.php`'s
+  `#menu-chat-location`/`#menu-chat-image`, and now also every in-chat
+  visit sheet — see "Visit scheduling" below) — fully rounded on all
+  sides is CORRECT there, since it's a floating dialog by design, not a
+  bottom-anchored drawer; don't confuse the two component types or apply
+  this drawer rule to a modal.
+- **Desktop shell (2026-08-20)** — this app had ZERO desktop/tablet
+  breakpoints before this round; it's now a real, standing system, all in
+  `app-theme.css`, explicit request:
+  - **Breakpoints**: below 768px unchanged (today's exact mobile
+    behavior). 768px tablet, 1024px desktop, 1440px large desktop. Any
+    NEW responsive work should reuse these exact three numbers, not
+    invent different ones.
+  - **`.card-grid`**: the shared responsive card-grid class — 1/2/3/4
+    columns at the tiers above. Apply to any NEW list-of-cards screen
+    the same way the 5 existing ones use it (Discover, Campaigns,
+    both Offers lists, Applications — see "Campaign creation/management"
+    below for the pattern) rather than inventing a bespoke grid. Cards
+    directly inside it get their own `.card-style` margin zeroed (the
+    grid's own margin/gap fully replaces it) — don't add a card to this
+    grid that isn't a bare `.card-style` div/anchor, the margin-zeroing
+    rule assumes that.
+  - **Persistent left sidebar at 1024px+**: `#menu-main` (today, below
+    1024px, a full-screen mobile "Menu" overlay toggled by the footer's
+    own Menu tab) becomes a permanent 260px-wide fixed left column at
+    this breakpoint — same markup, same content, CSS-only repositioning
+    (no duplication). The footer's "Menu" tab (`#footer-menu-tab`) is
+    hidden at the same breakpoint, since its content is now always on
+    screen. **Both the sidebar and the bottom bar stay active
+    simultaneously on desktop** — explicit decision, the sidebar does
+    NOT replace/absorb the bottom bar's own primary navigation.
+  - **Sticky, non-floating footer at 1024px+**: the mobile "floating
+    pill" look (`#footer-bar`'s own margin/border-radius/border/shadow —
+    this app's own CSS, not vendor's, see that rule's comment) reverts
+    toward vendor's naturally flush/edge-to-edge shape at this
+    breakpoint, inset to start after the sidebar (`left: 260px`).
+  - **Known gap, not yet handled**: none of this reacts to a live
+    browser resize crossing a breakpoint mid-session (e.g. a desktop
+    browser window narrowed below 1024px while `#menu-main` happens to
+    be `.menu-active` from the mobile-toggle path, or `.menu-hider` left
+    dimming) — this app has never had any resize-reactive behavior
+    before this round either, so this isn't a regression, just an
+    untested edge case worth a live check.
 - **Fonts configurable via `.env`**: `APP_FONT_HEADING`/`APP_FONT_BODY`
   (`config/app.php`) → `--font-heading`/`--font-body` CSS vars, applied via
   `var(--font-x, inherit)`. Live default: headings `Sora`, body `Inter`.
@@ -521,11 +590,28 @@ working pixel-perfect, even though the underlying logic is tested.
     browser pass.
 - **Campaign creation/management (brand)** — `/campaigns`: 3-step creation
   wizard (Basics/Content Niches/Capacity), 3-step edit wizard, add-offer
-  wizard (3 steps incl. its own cover-image crop), offer edit sheet.
-  Active/Inactive/Ended grouping (Ended = derived, no offer with a future
+  wizard (3 steps incl. its own cover-image crop), **offer edit sheet — now
+  ALSO a 3-step wizard** (2026-08-20, mirroring add-offer-wizard's own
+  Basics/Payment & Reach/Timing & Capacity split exactly, explicit
+  request — was a single flat panel before; every field id/JS handler
+  unchanged, only the step-chrome wrapper and which step a field lives in
+  changed, see `offer-edit-sheet.blade.php`'s own top comment). Active/
+  Inactive/Ended grouping (Ended = derived, no offer with a future
   `visit_window_end` left — takes priority over the Active/Inactive status
   flag). Cover image upload+crop (see Data model patterns above). Confirmed
-  live extensively across many rounds of real screenshots.
+  live extensively across many rounds of real screenshots (**except** the
+  new 3-step offer-edit wizard and the card/grid changes below — those are
+  code-verified only as of 2026-08-20, see "Not started yet").
+  **Cards shrunk from 300px to 220px** (`campaign-card.blade.php`,
+  matching Discover's own card height, explicit request) and **now render
+  in a responsive grid** (`.card-grid`, `app-theme.css` — 1 column below
+  768px unchanged from before, 2 at 768px+, 3 at 1024px+, 4 at 1440px+ —
+  this app's first-ever desktop/tablet breakpoints, see "Desktop shell"
+  under Hard UI/UX conventions above). The brand's own per-campaign Offers
+  list (`brand/campaigns/offers/index.blade.php`) was rebuilt from small
+  100px image strips onto the same big-card design via a new shared
+  `components/offer-card.blade.php` (same 220px campaign-card shell,
+  parameterized — see its own top comment) in the same `.card-grid`.
 - **Turbo Drive** — active, confirmed working live including the click-
   triggered footer-bar active-tab slide. See "Turbo Drive" under Standing
   gotchas before touching navigation/script-lifecycle code — this app hit
@@ -553,6 +639,12 @@ working pixel-perfect, even though the underlying logic is tested.
   `map.invalidateSize()` (the same API already used for the mobile-
   Safari viewport-resize case) once the stylesheet's own `load` event
   actually fires, rather than restructuring startup to block on it.
+  **Result cards now render in a responsive grid** (2026-08-20,
+  `#discover-results` gained `.card-grid` — cards are still built/
+  appended entirely in JS, only the container's class changed; see
+  "Campaign creation/management" above for the grid breakpoints, which
+  this page's own 220px card height was the original reference size
+  for).
 - **Offer application (influencer)** — `campaign-detail-sheet.blade.php`
   (shared component, fetches `/campaigns/{id}/details`, posts to
   `/applications`) — **restructured 2026-08-20 into 2 steps**: Step 1
@@ -636,7 +728,15 @@ working pixel-perfect, even though the underlying logic is tested.
   string link used to be a full Turbo navigation, which faded the WHOLE
   page including the static filter controls for what's really just a
   content update. Same convention on the brand side (`brand.applications.
-  index`/`.list` partials, `#applications-results`).
+  index`/`.list` partials, `#applications-results`). **Rows rebuilt as
+  big campaign-card-style cards in a responsive grid** (2026-08-20,
+  `influencer/offers-list.blade.php` — was a compact thumbnail+text row
+  list before, now `@include('components.offer-card', ...)` per
+  application inside `.card-grid` — see "Campaign creation/management"
+  above for the shared card component and grid breakpoints). The
+  "Invited You" and status badges both moved from the old row's own
+  markup onto the card's `$badges` array — same data, same badge_class/
+  status_label accessors, new shell only.
 - **Application management (brand)** — `/applications`: a **Type**
   segmented control (`Applications`/`My Offers`/`All`, default
   `Applications`) splits influencer-initiated applications from this
@@ -656,6 +756,15 @@ working pixel-perfect, even though the underlying logic is tested.
   proactive offer (`InfluencerProfileController::invite()`) resolves the
   same way when the offer has one location, but has no location-picker
   UI yet for the several-locations case — see "Not started yet".
+  **Rows rebuilt as big campaign-card-style cards in a responsive grid**
+  (2026-08-20, `brand/applications/list.blade.php` — was a theme-source
+  "Assigned to You" row-list before; the influencer's name/campaign name/
+  status icon that used to be the row's own h6/h5/icon columns now live
+  as the shared `components/offer-card.blade.php`'s subtitle/headline/
+  metaText — see "Campaign creation/management" above for that component
+  and the grid breakpoints). The "Your Offer" badge (mixed "All" view
+  only) moved onto the card's `$badges` array, same `$type`/
+  `initiated_by` condition as before.
 - **Chat** — restructured 2026-08-20 to be scoped **per Application**
   instead of one persistent thread per brand+influencer pair. `/chats`
   (list, unread dot + live-updating preview, polled every 3s) and
@@ -921,7 +1030,33 @@ working pixel-perfect, even though the underlying logic is tested.
   thread, the only three pages that include it. Moved to `<head>`,
   matching every other vendor script in this app, so Turbo's head-
   deduplication loads it exactly once per session and the race can't
-  happen). `VisitController::complete()` (brand
+  happen). **Camera scan frame fixed 2026-08-20** — live-reported as two
+  symptoms: the frame's size varied by device, and it rendered
+  completely black despite scanning still working. Root cause of the
+  first: the wrapping `<div>` had no height of its own (`width:100%`
+  only) and relied on the `<video>` element's own natural size, which
+  follows the active camera's native stream resolution/aspect ratio —
+  genuinely device-dependent, not a bug in the usual sense. Fixed with a
+  real `aspect-ratio:1/1` on the wrapper (not a padding-bottom-percent
+  trick — this app's other modern-CSS usage, e.g. `backdrop-filter`,
+  already assumes a browser baseline that supports `aspect-ratio` fine)
+  plus `object-fit:cover` on the video to crop rather than stretch a
+  non-square stream. Root cause of the second (the black paint): a real
+  WebKit/iOS bug where a `<video>` nested inside a `border-radius` +
+  `overflow:hidden` ancestor can composite as solid black while still
+  decoding real frames underneath — explains "black but works," since
+  jsQR reads frames off a `<canvas>` fed directly from the video element,
+  entirely independent of what actually got painted on screen. Fixed by
+  forcing the video onto its own GPU compositing layer via
+  `-webkit-transform:translateZ(0)` directly on the `<video>` element
+  itself — this is the one place in this app that hack is actually
+  correct to reach for; contrast the *sheet* elements
+  (`.menu`/`.menu-box-left/right`) under the Turbo Drive gotchas below,
+  where the exact same `translateZ(0)` trick is explicitly wrong because
+  it silently replaces a transform vendor CSS already uses for
+  positioning — a plain `<video>` has no such competing transform, so
+  there's no conflict here.
+  `VisitController::complete()` (brand
   only) accepts either `token` or `pin` in the body, `hash_equals()`
   against the visit's current values, rejects if `code_expires_at` has
   passed.
@@ -945,14 +1080,94 @@ working pixel-perfect, even though the underlying logic is tested.
   conversation can span more than one collaboration over time, so an
   event card needs to know exactly which Visit it's about). **These are
   the first tappable/interactive messages in this app's chat** — every
-  other event type stays a static divider; these four render with a
-  chevron and a click handler (`Message::isClickableEventCard()`) that
-  opens the same sheet the Applications-page cards open, via a shared
+  other event type stays a static divider; these render with a click
+  handler (`Message::isClickableEventCard()`) that opens the same sheet
+  the Applications-page cards open, via a shared
   `window.openVisitSheetForId()` router (defined once, in
   `visit-schedule-sheet.blade.php`, fetches `GET /visits/{id}` and
   dispatches to whichever of the three sheets below applies). Deliberately
   scoped narrowly (tap opens a sheet, nothing renders inline in the
   message stream itself) rather than building real interactive bubbles.
+  **Contextual action pill, added later (2026-08-20)** — a bare chevron
+  wasn't obvious enough as an affordance, per explicit request. Every
+  clickable card now shows a small labeled pill (e.g. "Respond to
+  Proposal", "Complete Offer", "Rate This Visit", "Review Content",
+  "Propose New Date") instead, computed by `Message::eventAction
+  (Conversation, viewerUserId): ?array` (`['label' => string, 'primary'
+  => bool]`) — a direct mirror of `window.openVisitSheetForId()`'s own
+  branching (status → sheet dispatch, plus the same `requiresContentApproval()`/
+  content-status gate `visit-complete-sheet.blade.php`'s post-completion
+  handoff and the router both already use), kept in sync by comment on
+  both sides since the same decision now lives in two places. Reflects
+  the visit's CURRENT live state, not anything specific to that
+  historical card — every clickable card sharing a `visit_id` already
+  opens the exact same fresh sheet regardless of which one is tapped, so
+  an old "proposed" card on an since-scheduled visit correctly now shows
+  "Complete Offer"/"View Visit", not a stale "Respond to Proposal".
+  `primary: true` (something this viewer can actually do right now) gets
+  the accent pill (`color-white bg-highlight`); `primary: false`
+  (informational/waiting/nothing left to do) gets a neutral one
+  (`bg-theme color-theme`) — same visual language as the pre-existing
+  "Complete Offer" (accent) vs. "Scheduled" (neutral) badges on
+  `influencer/offers.blade.php`'s own Upcoming Visits card, deliberately
+  reused rather than inventing a second convention. Rendered in exactly
+  two places, both fed by the SAME model method (never re-derived in
+  JS): `chat/messages-list.blade.php`'s Blade loop (initial page render
+  + "Show older messages") and `chat/show.blade.php`'s `appendEventCard()`
+  (poll-delivered cards on an already-open thread) — `ChatController`
+  now eager-loads `visit.application.offer` on every message query
+  feeding either path and returns `event_action` in `formatMessage()`'s
+  JSON, so the JS side only ever prints an already-computed label,
+  mirroring how `event_title`/`event_icon` already work. Tinker-verified
+  against all 12 status/role combinations (cancelled, no_show, proposed
+  ×2 roles, scheduled ×2 (future/reached), completed × review vs.
+  advertisement × every content_status × both roles) plus a real
+  full-page chat-thread render confirming the pill actually appears with
+  the right class. Not yet given a live browser pass.
+  **In-chat sheets redesigned as action modals (2026-08-20)** — explicit
+  request: chat's own action sheets (`visit-schedule/complete/content/
+  rate-sheet.blade.php`, all reachable from a clickable event card) should
+  be modals, matching this app's existing `#menu-chat-location`/
+  `#menu-chat-image` pattern in the same file rather than the bottom-
+  drawer pattern used elsewhere. All four converted from `menu menu-box-
+  bottom menu-box-detached wizard-menu-step rounded-m` to `menu menu-box-
+  modal rounded-m visit-action-modal`, and their markup restructured from
+  the drawer convention (an absolute-positioned close icon + inline
+  eyebrow/heading inside `.content`) to the modal convention (a real
+  `.menu-title` block: eyebrow `<p>` + `<h1>` + `.close-menu`, same as
+  `#menu-chat-location`) — every element id these sheets' own JS depends
+  on (`visit-schedule-context`, `visit-complete-title`, etc., plus every
+  internal state-block id) is unchanged, only the wrapping chrome moved,
+  so no JS logic needed touching. Deliberately `data-menu-width="350"`
+  (matching the two existing chat modals) but NO `data-menu-height` —
+  unlike those two, which have fixed/near-static content, each of these
+  four swaps between several very-differently-sized JS-toggled blocks
+  depending on live visit state, so a single fixed height would either
+  clip a taller state or leave dead space in a shorter one; vendor's own
+  JS only applies `data-menu-height`/`-width` when the attribute is
+  actually present (confirmed by reading `custom.js` directly, not
+  assumed), so omitting it is a real supported "auto height" mode. New
+  `.visit-action-modal` CSS class (`app-theme.css`, right after
+  `.wizard-menu-step`'s own rules) adds a defensive `max-height:
+  calc(100vh - 80px)` + `overflow-y:auto` in case any future state's
+  content ever grows taller than the viewport — these four sheets do NOT
+  get `.wizard-menu-step` (that class's `min-height:220px` half was
+  always specific to the OLD `.menu-box-detached` peeking bug, which a
+  `.menu-box-modal`'s entirely different opacity/scale show-hide
+  mechanism was never subject to in the first place). Since these same
+  four components are also `@include`d on `/offers` and `/applications`
+  (not just chat), they now render as modals everywhere they appear, not
+  only in a chat thread — there's no page-conditional styling for a
+  single shared Blade partial, so "in-chat" scoped this by which
+  components were in question, not by which page renders them. Tinker-
+  verified: `menu-box-detached` confirmed absent and the new modal
+  classes confirmed present across a real render of every page that
+  includes any of these fifteen files (`/campaigns`, `/applications`,
+  `/account` ×2 account types, `/discover`, `/offers`, a chat thread),
+  Blade-compile-lint clean on all of them, `getElementById` cross-check
+  clean on the four restructured sheets. Not yet given a live browser
+  pass — modal centering/sizing across real content states and real
+  viewport sizes specifically still needs one.
   **Three new shared sheets** (same "single sheet, populated via fetch,
   opened from multiple places" convention as every other detail sheet):
   `visit-schedule-sheet.blade.php` (propose/counter-propose/accept/cancel,
@@ -1645,6 +1860,35 @@ all there is.
 
 ## Not started yet
 
+- **Offer-edit 3-step wizard, card/grid unification, and the desktop
+  shell — live verification still pending (2026-08-20).** Code-verified
+  only, via real Tinker-driven full-page renders of every touched screen
+  (`/campaigns`, brand's per-campaign Offers, `/applications`, `/offers`,
+  `/discover`, `/dashboard`) confirming 200s and the right markup/classes
+  present, plus Blade-compile-lint and a scan for the `@php`-in-comment
+  pitfall (see "Blade" under Standing gotchas — hit this exact bug once
+  while writing `offer-card.blade.php`'s own docblock this round, caught
+  and fixed via a real page render, not the standalone `compileString()`
+  harness — see that section's own note on why). None of this can verify
+  actual desktop layout at real viewport widths, grid column counts, the
+  sidebar/footer positioning, or the offer-edit wizard's step transitions
+  — this needs a real browser pass at a few widths (mobile, tablet,
+  desktop, large desktop) before being considered done, same as every
+  other UI round in this project's history.
+- **`compileString()`-based Blade linting can produce false results when
+  called repeatedly in one PHP process** (discovered 2026-08-20) — a
+  standalone `app('blade.compiler')->compileString($src)` call, looped
+  across several files in one Tinker session (this project's own
+  established verification convention), can behave inconsistently
+  depending on what compiled immediately before it in the same process —
+  confirmed by reproducing both a false PASS and a false FAIL on the
+  exact same file depending on call ordering. **A real Tinker-driven
+  page render (through Laravel's actual view-compilation/caching
+  pipeline, not a bare `compileString()` call) is the authoritative
+  check** — when the two disagree, trust the real render. Keep using
+  `compileString()` for a quick first pass (still useful, still usually
+  accurate), but confirm anything it flags — pass OR fail — against a
+  real page render before trusting it.
 - Mentions/tagging feature — `@` is reserved for this, not yet built.
 - **Notification sound files not yet uploaded** — `public/gfx/sounds/
   chime-chat.mp3` and `public/gfx/sounds/chime-notification.mp3` need to

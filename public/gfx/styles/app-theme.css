@@ -358,6 +358,51 @@ ion-icon {
     padding: 11px;
 }
 
+/* ===== Responsive card grid (2026-08-20) =====
+   This app had ZERO desktop/tablet breakpoints before this — every list
+   of cards (Discover results, Campaigns, both Offers lists, Applications)
+   was a plain single-column stack at any viewport width, full-bleed
+   mobile CSS with nothing else layered on top. Explicit request: 2/3/4
+   columns at standard tablet/desktop/large-desktop widths. `gap` alone
+   would double up with vendor's own `.card-style` margin (`margin: 0 15px
+   30px 15px` — a real per-card gutter, not page padding), so cards
+   directly inside `.card-grid` get that margin zeroed and the grid's own
+   margin/gap reproduce the exact same visual spacing at the default
+   single column (row-gap 30px matches the original bottom margin,
+   column-gap/outer margin 15px matches the original side gutter) — this
+   is a layout change, not a spacing change, at mobile widths. Applies to
+   both `<div class="card-style">` (campaign-card.blade.php) and
+   `<a class="card-style">` (the new offer-card.blade.php) content. */
+.card-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    column-gap: 15px;
+    row-gap: 30px;
+    margin: 0 15px 30px 15px;
+}
+
+.card-grid > .card-style {
+    margin: 0 !important;
+}
+
+@media (min-width: 768px) {
+    .card-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .card-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (min-width: 1440px) {
+    .card-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
 /* Inactive campaign cards (components/campaign-card.blade.php) — grayscale
    applies to the card as a whole (text/icons included, still legible with
    no color), while the blur is scoped to .campaign-card-bg only, via a
@@ -392,6 +437,17 @@ ion-icon {
    .card-style's own 30px bottom margin already provides between cards
    within the same section. */
 .content.mb-n3 + .card-style {
+    margin-top: 25px;
+}
+
+/* Same overlap, same fix — the Active Campaigns section's cards are now
+   wrapped in .card-grid (2026-08-20, see that class's own comment), so
+   the element directly following .content.mb-n3 there is the grid
+   wrapper itself, not a bare .card-style — the rule above no longer
+   matches it at all. .card-grid's own margin-top is 0 (see its own
+   rule), so this 25px addition is the full compensation, same amount as
+   the bare-.card-style case above. */
+.content.mb-n3 + .card-grid {
     margin-top: 25px;
 }
 
@@ -765,6 +821,116 @@ body.theme-dark .modal-content {
    safe-area-scaled) instead of vendor's flush-footer assumption. */
 .page-content {
     padding-bottom: calc(90px + (env(safe-area-inset-bottom, 0px)) * 2.1) !important;
+}
+
+/* ===== Desktop shell: persistent left sidebar + sticky flush footer
+   (2026-08-20) =====
+   This app had ZERO desktop/tablet breakpoints before this — every page
+   was full-bleed mobile CSS at any viewport width. Explicit request,
+   both pieces active together (not one replacing the other):
+
+   1. A persistent left sidebar. #menu-main (components/menu-main.
+      blade.php) is, below this breakpoint, a full-screen mobile overlay
+      (.menu.menu-box-bottom.menu-box-bottom-full, toggled by the
+      footer's own "Menu" tab) — its actual CONTENT (a welcome banner +
+      a single-column nav list) is already narrow-column-friendly, so
+      this reuses that exact markup rather than duplicating it: the
+      show/hide mechanics (vendor's transform-based open/close, and the
+      data-menu-height="cover"/data-menu-width="cover" JS-set inline
+      styles — see custom.js) are neutralized and the element is
+      repositioned as a permanently-visible fixed column instead. The
+      footer's own "Menu" tab (#footer-menu-tab, layouts/app.blade.php)
+      is hidden here — its content is already always on screen in the
+      sidebar, so the tab would be a redundant, dead click target
+      (nothing in .menu-active gets toggled at this breakpoint since
+      nothing ever removes #footer-menu-tab's own data-menu trigger from
+      the DOM, it's just not clickable — display:none).
+
+   2. The footer stays as real, primary navigation (unlike some sidebar
+      patterns that absorb bottom-nav tabs entirely) — explicit choice,
+      both surfaces stay active on desktop. Its mobile "floating pill"
+      look (margin/border-radius/border/box-shadow, all added by this
+      app's own `#footer-bar` rule above vendor's naturally flush/
+      edge-to-edge base — see that rule's own comment) is undone back
+      toward vendor's flush shape here, per explicit request ("must not
+      be floaty, use a sticky ... style instead") — genuinely just a
+      CSS override, not a vendor footer-bar-5 markup swap (that variant
+      assumes FontAwesome `<i>` icons, this app only ever uses
+      `<ion-icon>` — see the real vendor `.footer-bar-5` CSS, it's
+      almost entirely shared base rules plus one active-tab-indicator
+      tweak, nothing about "floaty vs. sticky" is even in it; THIS app's
+      OWN CSS is what made the mobile version floaty, so this app's own
+      CSS is what undoes it here too).
+
+   260px sidebar width, standard tiers matching .card-grid's own
+   breakpoints (this same min-width:1024px = the 3-column grid tier).
+
+   #menu-main only exists in the DOM for authenticated users (@auth-only
+   in layouts/app.blade.php) — a guest has no sidebar to make room for,
+   so every rule that shifts content/footer right by the sidebar's width
+   is scoped to `body[data-authenticated]` (set on <body>, same file) —
+   an UNSCOPED `.page-content{margin-left:260px}` would otherwise push a
+   guest's content 260px right for no reason, with nothing on the left
+   to justify the gap. The footer's flush/sticky restyle itself (no
+   left-inset) is a real improvement for guests too and stays
+   unconditional. */
+@media (min-width: 1024px) {
+    body[data-authenticated] #menu-main {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 260px !important;
+        height: auto !important;
+        transform: none !important;
+        opacity: 1 !important;
+        border-radius: 0 !important;
+        border-right: 1px solid var(--glass-border);
+        box-shadow: none !important;
+        /* Below every real sheet/modal (.menu's own default z-index is
+           101), above ordinary page content (.page-content is 90). */
+        z-index: 95;
+    }
+
+    /* Nothing to dismiss — the sidebar is permanent at this breakpoint. */
+    body[data-authenticated] #menu-main .close-menu {
+        display: none;
+    }
+
+    body[data-authenticated] #footer-menu-tab {
+        display: none !important;
+    }
+
+    body[data-authenticated] .page-title-fixed {
+        left: 260px;
+    }
+
+    body[data-authenticated] .page-content {
+        margin-left: 260px;
+    }
+
+    body[data-authenticated] #footer-bar {
+        left: 260px;
+    }
+
+    /* Sticky/flush footer restyle — every user, auth or guest. */
+    #footer-bar {
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border: none !important;
+        border-top: 1px solid var(--glass-border) !important;
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06) !important;
+        overflow: visible;
+    }
+
+    /* Matches the flush (not pill-elevated) footer's real height — the
+       mobile value above assumes the floating pill's extra margin/
+       inset, which no longer applies once the footer is undone back to
+       vendor's flush shape at this breakpoint. Every user, auth or
+       guest, gets the flush footer, so this isn't auth-scoped either. */
+    .page-content {
+        padding-bottom: calc(65px + (env(safe-area-inset-bottom, 0px)) * 1.1) !important;
+    }
 }
 
 /* ===== Safari: page-title needs the FULL safe-area-inset-top now that
@@ -1422,44 +1588,74 @@ body.theme-dark .progress {
    unbounded content would just grow the box upward off the top of the
    screen instead of scrolling internally — this caps it and lets
    vendor's own `.menu{overflow:scroll}` do its job within that cap.
-   calc(100vh - 40px) leaves a ~20px gap at both the top and bottom of the
-   screen at max height, matching the 20px/10px insets menu-box-detached
-   already uses. Wizard-specific sizing only, unlike the opacity/layer fix
-   above — the sidebar and other sheets have their own data-menu-height
-   and shouldn't be capped by this. */
+   calc(100vh - 40px) leaves a ~20px gap at the top of the screen at max
+   height (the bottom edge itself sits flush/off-screen, per the plain
+   menu-box-bottom drawer geometry every wizard-menu-step sheet now uses
+   — see the "Action sheets redesigned as action modals / drawer-corner
+   fix" entry in CLAUDE.md). Wizard-specific sizing only, unlike the
+   opacity/layer fix above — the sidebar and other sheets have their own
+   data-menu-height and shouldn't be capped by this. */
 .wizard-menu-step {
     max-height: calc(100vh - 40px);
     min-height: 220px;
 }
 
-/* ===== Short .wizard-menu-step sheets peek into view when inactive =====
-   The "hide until opened" trick for a .menu-box-bottom sheet is a PURE
-   CSS-transform one: vendor's `transform: translate3d(0, 110%, 0)` shifts
-   the (already bottom-anchored) box down by 110% of ITS OWN height — a
-   PERCENTAGE of the element's own box, not of the viewport. .menu-box-
-   detached (every sheet in this app also carries this class) overrides
-   that base rule's `bottom: 0` to `bottom: 20px` — a 20px inset from the
-   true bottom edge — WITHOUT overriding the 110% transform to compensate
-   for that inset. Work through the geometry and the inactive sheet's top
-   edge only clears the viewport once `0.10 * height >= 20px`, i.e. the
-   sheet needs to be at least 200px tall; anything shorter and the top
-   edge sits ABOVE the viewport's bottom edge — visibly peeking into view,
-   even fully "inactive" — by up to `20px - 0.10 * height`.
-   This never surfaced before because every sheet that existed happened to
-   be content-rich enough (profile details, forms, multi-field wizards) to
-   clear 200px by accident — nothing ever actually guaranteed it. The
-   first genuinely short sheets in this app's history (components/visit-
-   rate-sheet.blade.php in its default "just a title" state before its
-   fetch resolves and picks a content block to show, similarly visit-
-   schedule/complete-sheet) exposed it: reported live as a previous
-   sheet's top edge visibly overlapping/blocking whichever sheet was
-   actually meant to be open. min-height: 220px above (200px minimum
-   + a small margin) guarantees every `.wizard-menu-step` sheet, present
-   and future, actually clears the inset regardless of how little content
-   it has — a fixed floor on a bottom sheet's height is not a visible
-   regression for the long, content-heavy sheets already relying on this
-   same rule; it only ever changes anything for ones that were too short
-   to begin with. */
+/* ===== Short .wizard-menu-step sheets peek into view when inactive
+   (HISTORICAL — no longer reachable, kept for the record) =====
+   This min-height existed to fix a real bug: the "hide until opened"
+   trick for a .menu-box-bottom sheet is a PURE CSS-transform one —
+   vendor's `transform: translate3d(0, 110%, 0)` shifts the (already
+   bottom-anchored) box down by 110% of ITS OWN height, a PERCENTAGE of
+   the element's own box, not of the viewport. Every wizard-menu-step
+   sheet used to ALSO carry .menu-box-detached, which overrides the base
+   rule's `bottom: 0` to `bottom: 20px` — a 20px inset from the true
+   bottom edge — WITHOUT overriding the 110% transform to compensate for
+   that inset. Work through the geometry and a detached sheet's inactive
+   top edge only cleared the viewport once `0.10 * height >= 20px`, i.e.
+   the sheet needed to be at least 200px tall; anything shorter and the
+   top edge sat ABOVE the viewport's bottom edge — visibly peeking into
+   view, even fully "inactive" — by up to `20px - 0.10 * height`.
+   .menu-box-detached was dropped from every sheet in this app 2026-08-20
+   (see the drawer-corner-fix entry above) — a PLAIN (non-detached)
+   .menu-box-bottom sheet has no equivalent bug at ANY height: its
+   inactive resting position is `bottom: 0` with no compensating inset,
+   so the SAME 110% transform always pushes the entire box fully below
+   the viewport regardless of height (work the same geometry through with
+   the 20px inset removed and the top edge is always at `0.10 * height`
+   — a POSITIVE number, i.e. always below/off-screen — for any height at
+   all). min-height: 220px above is therefore vestigial now — harmless
+   (every real wizard-menu-step sheet's content already clears 220px on
+   its own) but no longer load-bearing. Left in place rather than
+   removed, since deleting it saves nothing and a future sheet that
+   somehow reintroduces .menu-box-detached would silently lose this
+   protection. */
+
+/* ===== In-chat visit action modals (2026-08-20) =====
+   visit-schedule/complete/content/rate-sheet.blade.php were converted
+   from .menu-box-bottom.menu-box-detached to .menu-box-modal — see the
+   "Action sheets redesigned as action modals / drawer-corner fix" entry
+   in CLAUDE.md for the full reasoning (explicit request: chat's action
+   sheets should be modals, matching the existing #menu-chat-location/
+   #menu-chat-image pattern already used in the same file). Unlike those
+   two, which have fixed, near-static content (a map iframe, an image),
+   each of these four sheets swaps between several JS-toggled blocks of
+   very different heights depending on live visit state — no single
+   data-menu-height would fit every state, so these deliberately omit it
+   and let height be content-driven (vendor's own JS only ever applies
+   data-menu-height/-width when the attribute is present — see custom.js
+   — so omitting it is a real, supported "auto height" mode, not an
+   oversight). This is a defensive cap only, not the .wizard-menu-step
+   min-height fix above (that fix is specific to .menu-box-detached's
+   inactive-state peeking bug, verified elsewhere in this file to not
+   apply to .menu-box-modal's entirely different opacity/scale show-hide
+   mechanism — a modal needs no min-height floor) — just a max-height +
+   internal scroll safety net in case any future state's content ever
+   grows taller than the viewport, since a position:fixed modal has no
+   document flow to fall back on otherwise. */
+.visit-action-modal {
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+}
 
 /* ===== Campaign cover image: upload button =====
    theme-source/component-file-upload.html's own .upload-file/

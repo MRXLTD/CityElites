@@ -246,7 +246,10 @@
             @if(request()->routeIs('chats.*'))<strong></strong>@endif
         </a>
 
-        <a href="#" data-menu="menu-main">
+        {{-- Hidden at the desktop breakpoint (app-theme.css) — #menu-main
+             is permanently visible as the left sidebar there, so this tab
+             would be a redundant, dead click target. --}}
+        <a href="#" id="footer-menu-tab" data-menu="menu-main">
             <ion-icon name="menu"></ion-icon>
             <span>Menu</span>
         </a>

@@ -26,41 +26,30 @@
 
 @else
 
-    <div class="card card-style">
-        <div class="content mb-3">
-            @foreach($applications as $application)
-                <a href="#" class="d-flex mb-3 offer-row" data-application-id="{{ $application->id }}" style="text-decoration:none;">
-                    <div>
-                        @if($application->campaign->featureImageUrl())
-                            <img src="{{ $application->campaign->featureImageUrl() }}" class="rounded-sm" width="70" style="height:70px; object-fit:cover;">
-                        @else
-                            <span class="icon icon-m rounded-sm gradient-highlight">
-                                <ion-icon name="{{ $application->offer?->collaboration_type === 'advertisement' ? 'megaphone' : 'star' }}"></ion-icon>
-                            </span>
-                        @endif
-                    </div>
-                    <div class="w-100 ms-3 pt-1">
-                        <h6 class="font-500 font-14 mb-0 text-truncate color-theme">{{ $application->campaign->name }}</h6>
-                        <p class="font-11 opacity-60 mb-1">
-                            {{ $application->campaign->brandProfile?->business_name }}
-                            @if($application->initiated_by === 'brand')
-                                <span class="badge rounded-s color-white font-10 bg-blue-dark ms-1">Invited You</span>
-                            @endif
-                        </p>
-                        <p class="font-11 opacity-60 mb-0">
-                            <ion-icon name="calendar" class="icon-inline-sm"></ion-icon> {{ $application->date_label }}
-                        </p>
-                    </div>
-                    <div class="align-self-center ms-2 text-end">
-                        <span class="badge rounded-s color-white font-10 {{ $application->badge_class }}">{{ $application->status_label }}</span>
-                    </div>
-                </a>
+    <div class="card-grid">
+        @foreach($applications as $application)
+            @php
+                $offerBadges = [];
 
-                @if(!$loop->last)
-                    <div class="divider mb-3"></div>
-                @endif
-            @endforeach
-        </div>
+                if ($application->initiated_by === 'brand') {
+                    $offerBadges[] = ['text' => 'Invited You', 'class' => 'color-white bg-blue-dark'];
+                }
+
+                $offerBadges[] = ['text' => $application->status_label, 'class' => 'color-white '.$application->badge_class];
+            @endphp
+
+            @include('components.offer-card', [
+                'imageUrl' => $application->campaign->featureImageUrl(),
+                'icon' => $application->offer?->collaboration_type === 'advertisement' ? 'megaphone' : 'star',
+                'headline' => $application->campaign->name,
+                'subtitle' => $application->campaign->brandProfile?->business_name,
+                'metaText' => '<ion-icon name="calendar" class="icon-inline-sm"></ion-icon> '.e($application->date_label),
+                'badges' => $offerBadges,
+                'tapClass' => 'offer-row',
+                'dataAttr' => 'data-application-id',
+                'dataValue' => $application->id,
+            ])
+        @endforeach
     </div>
 
 @endif

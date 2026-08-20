@@ -13,6 +13,7 @@
              since these are notifications, not something either
              party "said". Full-width, not floated like a speech
              bubble — see Conversation::logEvent(). --}}
+        @php $eventAction = $message->isClickableEventCard() ? $message->eventAction($conversation, auth()->id()) : null; @endphp
         <div class="clearfix"></div>
         <div class="card card-style chat-event-card {{ $message->isClickableEventCard() ? 'chat-event-card-clickable' : '' }}"
              data-message-id="{{ $message->id }}"
@@ -30,8 +31,18 @@
                         <p class="mb-0 opacity-70 font-11 mt-1 fst-italic">&ldquo;{{ $message->event_note }}&rdquo;</p>
                     @endif
                 </div>
-                @if($message->isClickableEventCard())
-                    <ion-icon name="chevron-forward" class="ms-auto opacity-40" style="width:18px; height:18px;"></ion-icon>
+                @if($eventAction)
+                    {{-- Same "Complete Offer" (accent, primary) vs.
+                         "Scheduled" (neutral, informational) pill
+                         language as influencer/offers.blade.php's own
+                         Upcoming Visits card — this is the same action,
+                         just surfaced here too so the card itself makes
+                         it obvious there's a sheet to open, not just a
+                         bare chevron. --}}
+                    <span class="badge rounded-s font-10 font-600 ms-auto text-nowrap d-inline-flex align-items-center {{ $eventAction['primary'] ? 'color-white bg-highlight' : 'bg-theme color-theme' }}">
+                        {{ $eventAction['label'] }}
+                        <ion-icon name="chevron-forward" class="ms-1" style="width:12px; height:12px;"></ion-icon>
+                    </span>
                 @endif
             </div>
         </div>

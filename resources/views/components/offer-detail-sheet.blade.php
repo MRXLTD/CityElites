@@ -6,7 +6,7 @@
      on demand via fetch — same convention as every other detail sheet in
      this app (application-detail-sheet.blade.php, campaign-detail-
      sheet.blade.php, etc). --}}
-<div id="menu-offer-detail" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-offer-detail" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">

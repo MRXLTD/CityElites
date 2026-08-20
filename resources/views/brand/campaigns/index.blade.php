@@ -40,9 +40,11 @@
             <h3>Active Campaigns</h3>
         </div>
 
-        @foreach($activeCampaigns as $campaign)
-            @include('components.campaign-card', ['campaign' => $campaign])
-        @endforeach
+        <div class="card-grid">
+            @foreach($activeCampaigns as $campaign)
+                @include('components.campaign-card', ['campaign' => $campaign])
+            @endforeach
+        </div>
     @endif
 
     {{-- Inactive and Ended render as horizontal Splide sliders rather

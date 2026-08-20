@@ -18,17 +18,17 @@
      before that reload had actually finished, silently no-op'ing
      window.openVisitCompleteSheet for the rest of that page visit.
      Loading them once in <head>, ahead of any page body, removes the
-     race entirely. --}}
+     race entirely. Rendered as an action MODAL (menu-box-modal), not a
+     bottom sheet — see CLAUDE.md's "Action sheets redesigned as action
+     modals / drawer-corner fix" entry for why. --}}
 
-<div id="menu-visit-complete" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
-    <div class="content">
-
-        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
-            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
-        </a>
-
-        <p class="font-600 color-highlight mb-n1" id="visit-complete-context">&nbsp;</p>
-        <h1 class="mb-3 font-20 color-theme" id="visit-complete-title">Complete Offer</h1>
+<div id="menu-visit-complete" class="menu menu-box-modal rounded-m visit-action-modal" data-menu-width="350">
+    <div class="menu-title">
+        <p class="color-highlight" id="visit-complete-context">&nbsp;</p>
+        <h1 id="visit-complete-title">Complete Offer</h1>
+        <a href="#" class="close-menu"><ion-icon name="close-circle"></ion-icon></a>
+    </div>
+    <div class="content mt-n2">
 
         {{-- Influencer: show the code. --}}
         <div id="visit-complete-show-block" style="display:none;" class="text-center">
@@ -46,10 +46,23 @@
             <a href="#" id="visit-complete-refresh-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s" style="display:none;">Refresh Code</a>
         </div>
 
-        {{-- Brand: scan or enter PIN. --}}
+        {{-- Brand: scan or enter PIN. Fixed 1:1 aspect ratio (via
+             aspect-ratio, not a height derived from the video's own
+             native stream resolution, which varies by device/camera and
+             used to distort this frame into whatever aspect ratio the
+             active camera happened to report) so the frame is always a
+             square regardless of device. object-fit:cover crops the
+             (possibly non-square) native stream to fill it. The video
+             element's own -webkit-transform:translateZ(0) works around a
+             real WebKit/iOS bug: a <video> nested inside a
+             border-radius+overflow:hidden ancestor can render as solid
+             black while still decoding frames fine underneath (jsQR kept
+             reading real frames off the canvas the whole time — only the
+             on-screen paint was black) — forcing the video onto its own
+             GPU compositing layer fixes the paint. --}}
         <div id="visit-complete-scan-block" style="display:none;">
-            <div class="mb-3" style="position:relative; border-radius:12px; overflow:hidden; background:#000;">
-                <video id="visit-complete-video" playsinline muted style="width:100%; display:block;"></video>
+            <div class="mb-3" style="position:relative; width:100%; max-width:260px; aspect-ratio:1/1; margin:0 auto; border-radius:12px; overflow:hidden; background:#000;">
+                <video id="visit-complete-video" playsinline muted style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; -webkit-transform:translateZ(0); transform:translateZ(0);"></video>
                 <div style="position:absolute; inset:0; border:3px solid rgba(255,255,255,0.5); border-radius:12px; pointer-events:none; margin:15%;"></div>
             </div>
             <canvas id="visit-complete-canvas" style="display:none;"></canvas>
