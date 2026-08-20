@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BrandProfile;
+use App\Models\User;
 use App\Services\EmailChangeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,14 +50,19 @@ class AccountSettingsController extends Controller
     {
         $user = $request->user();
 
+        // A brand account has no dedicated "Name" input at all (see
+        // CLAUDE.md's "Brand identity: business name + contact name, no
+        // separate personal name") — users.name still exists as a
+        // NOT NULL DB column, but for a brand it's an internal
+        // placeholder only, synced below from contact_name (falling
+        // back to business_name while no contact name has been entered
+        // yet), never taken from client input.
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [Rule::requiredIf($user->account_type !== 'brand'), 'nullable', 'string', 'max:255'],
             'business_name' => [Rule::requiredIf($user->account_type === 'brand'), 'nullable', 'string', 'max:255'],
             'contact_name' => ['nullable', 'string', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^\+[1-9][0-9().-]{6,28}$/'],
         ]);
-
-        $user->update(['name' => $validated['name']]);
 
         if ($user->account_type === 'brand' && $user->brandProfile) {
             $user->brandProfile->update([
@@ -64,11 +70,48 @@ class AccountSettingsController extends Controller
                 'contact_name' => $validated['contact_name'] ?? null,
                 'contact_phone' => $validated['contact_phone'] ?? null,
             ]);
+
+            $user->update(['name' => $validated['contact_name'] ?: $validated['business_name']]);
+        } else {
+            $user->update(['name' => $validated['name']]);
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Your details have been updated.',
+        ]);
+    }
+
+    /**
+     * Same rule set as UsernameOnboardingController::update() (which
+     * still owns the one-time onboarding choice itself) — reused
+     * verbatim so the two never drift. The live-availability check is
+     * shared too: UsernameOnboardingController::check() already excludes
+     * the current user's own row via `where('id', '!=', $user->id)`,
+     * which is exactly what an edit needs as well, so this form calls
+     * that same `onboarding.username.check` route directly rather than
+     * duplicating it here.
+     */
+    public function updateUsername(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'username' => [
+                'required', 'string', 'max:255',
+                'regex:/^[a-z0-9-]+$/',
+                Rule::unique('users', 'username')->ignore($user->id),
+                Rule::notIn(User::reservedUsernames()),
+            ],
+        ]);
+
+        $user->username = strtolower($validated['username']);
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Your username has been updated.',
+            'username' => $user->username,
         ]);
     }
 

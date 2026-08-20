@@ -23,7 +23,13 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
+            // Only an influencer's own registration form collects a
+            // "Name" field at all — a brand's is the business name
+            // itself (required_if below); a brand's contact person's
+            // name is entered later, in Account Settings, not at
+            // registration. See "Brand identity: business name +
+            // contact name, no separate personal name" in CLAUDE.md.
+            'name' => ['required_if:account_type,influencer', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'account_type' => ['required', 'in:influencer,brand'],
             'business_name' => ['required_if:account_type,brand', 'string', 'max:255'],
@@ -33,7 +39,13 @@ class CreateNewUser implements CreatesNewUsers
         $user = DB::transaction(function () use ($input) {
 
             $user = User::create([
-                'name' => $input['name'],
+                // For a brand, users.name has no dedicated input of its
+                // own — it's an internal NOT NULL placeholder only,
+                // mirrored from business_name until a real contact name
+                // is entered later (AccountSettingsController::
+                // updateProfile() then re-syncs it to contact_name,
+                // same convention as Admin\UserController::update()).
+                'name' => $input['account_type'] === 'brand' ? $input['business_name'] : $input['name'],
                 // Throwaway placeholder only — satisfies the NOT NULL/
                 // unique DB constraint until UsernameOnboardingController::
                 // update() overwrites it with the user's own chosen

@@ -160,6 +160,11 @@ Route::middleware('auth')->group(function () {
                 'updateProfile',
             ])->name('account.profile.update');
 
+            Route::post('/account/username', [
+                AccountSettingsController::class,
+                'updateUsername',
+            ])->name('account.username.update');
+
             Route::post('/account/email', [
                 AccountSettingsController::class,
                 'requestEmailChange',

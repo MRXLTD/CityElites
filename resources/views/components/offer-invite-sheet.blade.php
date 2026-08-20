@@ -67,6 +67,16 @@
                 <label>Suggested Visit Date</label>
             </div>
 
+            <div id="offer-invite-location-single" class="d-flex align-items-center mb-3" style="display:none;">
+                <ion-icon name="storefront" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
+                <p class="font-11 opacity-60 mb-0" id="offer-invite-location-single-text">&mdash;</p>
+            </div>
+
+            <div id="offer-invite-location-picker" class="mb-3" style="display:none;">
+                <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Choose a Location</p>
+                <div id="offer-invite-location-options"></div>
+            </div>
+
             <div class="input-style has-borders has-icon mb-1">
                 <ion-icon name="chatbubbles"></ion-icon>
                 <textarea class="form-control" id="offer-invite-message" rows="3" placeholder="Add a personal note for the influencer (optional)"></textarea>
@@ -92,6 +102,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const backBtn = document.getElementById('offer-invite-back-btn');
     const step2RecapEl = document.getElementById('offer-invite-step2-recap');
     const dateInputEl = document.getElementById('offer-invite-date-input');
+    const locationSingleWrap = document.getElementById('offer-invite-location-single');
+    const locationSingleText = document.getElementById('offer-invite-location-single-text');
+    const locationPickerWrap = document.getElementById('offer-invite-location-picker');
+    const locationOptionsEl = document.getElementById('offer-invite-location-options');
     const sendBtn = document.getElementById('offer-invite-send-btn');
     const accordionEl = document.getElementById('offer-invite-accordion');
     const emptyEl = document.getElementById('offer-invite-empty');
@@ -103,6 +117,59 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeInfluencerProfileId = null;
     let selectedCampaignId = null;
     let selectedOfferId = null;
+    let selectedLocationId = null;
+
+    // Same "single eligible location needs no choice, several show the
+    // interest-check pill pattern" convention as campaign-detail-sheet
+    // .blade.php's own renderLocationSection() — an offer with zero
+    // eligible locations is a defensive case that shouldn't happen in
+    // practice (BrandLocation::isInUse() blocks deleting a location still
+    // referenced by a live offer) but is handled rather than left to
+    // silently submit a null offer_location_id.
+    function renderLocationSection(offer) {
+
+        selectedLocationId = null;
+        locationSingleWrap.style.display = 'none';
+        locationPickerWrap.style.display = 'none';
+        locationOptionsEl.innerHTML = '';
+
+        if (!offer) {
+            return;
+        }
+
+        const locations = offer.locations || [];
+
+        if (locations.length === 1) {
+            selectedLocationId = locations[0].id;
+            locationSingleText.textContent = locations[0].label;
+            locationSingleWrap.style.display = '';
+            return;
+        }
+
+        if (locations.length === 0) {
+            return;
+        }
+
+        locations.forEach(function (location) {
+
+            const pill = document.createElement('div');
+            pill.className = 'form-check interest-check';
+            pill.innerHTML =
+                '<input class="form-check-input" type="radio" name="offer-invite-location-radio" value="' + location.id + '" id="offer-invite-location-' + location.id + '">'
+                + '<label class="form-check-label shadow-xl rounded-xl" for="offer-invite-location-' + location.id + '">' + escapeHtml(location.label) + '</label>'
+                + '<ion-icon name="checkmark-circle" class="interest-check-checked color-white"></ion-icon>'
+                + '<ion-icon name="storefront" class="interest-check-default"></ion-icon>';
+
+            const input = pill.querySelector('input');
+            input.addEventListener('change', function () {
+                selectedLocationId = location.id;
+            });
+
+            locationOptionsEl.appendChild(pill);
+        });
+
+        locationPickerWrap.style.display = '';
+    }
 
     messageField.addEventListener('input', function () {
 
@@ -143,6 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         step2RecapEl.textContent = offer.date_label;
         dateInputEl.value = offer.is_specific_date ? offer.visit_window_start : '';
+        renderLocationSection(offer);
         messageField.value = '';
         messageCounter.textContent = '0 / ' + MESSAGE_MAX;
 
@@ -173,6 +241,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        if (!selectedLocationId) {
+            AppToast.warning('Please choose a location.');
+            return;
+        }
+
         const originalText = sendBtn.textContent;
         sendBtn.textContent = '...';
         sendBtn.classList.add('btn-disabled');
@@ -187,6 +260,7 @@ document.addEventListener('DOMContentLoaded', function () {
             body: JSON.stringify({
                 campaign_id: selectedCampaignId,
                 offer_id: selectedOfferId,
+                offer_location_id: selectedLocationId,
                 proposed_visit_date: dateInputEl.value,
                 message: messageField.value,
             }),
@@ -302,6 +376,7 @@ document.addEventListener('DOMContentLoaded', function () {
         activeInfluencerProfileId = influencerProfileId;
         selectedCampaignId = null;
         selectedOfferId = null;
+        selectedLocationId = null;
         step2El.style.display = 'none';
         step1El.style.display = '';
         accordionEl.innerHTML = '';

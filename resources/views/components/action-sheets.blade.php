@@ -289,7 +289,7 @@
 {{-- Brand Registration --}}
 <div id="menu-signup-brand"
      class="menu menu-box-bottom rounded-m"
-     data-menu-height="590"
+     data-menu-height="520"
      data-menu-effect="menu-over">
 
     <div class="menu-title">
@@ -310,23 +310,12 @@
                    name="account_type"
                    value="brand">
 
-            <div class="input-style has-borders has-icon mb-3">
-                <ion-icon name="person"></ion-icon>
-
-                <input type="text"
-                       name="name"
-                       class="form-control"
-                       id="brand-contact-name"
-                       placeholder="Full name"
-                       autocomplete="name"
-                       required>
-
-                <label for="brand-contact-name"
-                       class="color-highlight font-11 font-500">
-                    Full Name
-                </label>
-            </div>
-
+            {{-- No "Full Name" field here — a brand account's business
+                 name IS its identity at registration; the actual contact
+                 person's name is entered later, in Account Settings'
+                 Contact Person section, not duplicated here. See
+                 CLAUDE.md's "Brand identity: business name + contact
+                 name, no separate personal name". --}}
             <div class="input-style has-borders has-icon mb-3">
                 <ion-icon name="business"></ion-icon>
 
