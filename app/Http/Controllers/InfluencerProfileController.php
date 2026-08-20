@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\AppNotification;
 use App\Models\Campaign;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -199,6 +200,17 @@ class InfluencerProfileController extends Controller
             'initiated_by' => 'brand',
             'message' => $validated['message'] ?? null,
         ]);
+
+        if ($influencerProfile->user) {
+            AppNotification::send(
+                recipient: $influencerProfile->user,
+                type: 'offer_invite',
+                title: $brandProfile->business_name,
+                body: 'Sent you an offer: '.$offer->displayName(),
+                url: route('offers.index', absolute: false),
+                imageUrl: $brandProfile->profileImageUrl()
+            );
+        }
 
         // No conversation is created here anymore — under the per-
         // application model, a conversation only exists once the

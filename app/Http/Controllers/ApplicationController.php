@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\AppNotification;
 use App\Models\Campaign;
 use App\Models\Conversation;
 use App\Models\Offer;
@@ -316,6 +317,17 @@ class ApplicationController extends Controller
             'status' => 'pending',
         ]);
 
+        if ($campaign->brandProfile?->user) {
+            AppNotification::send(
+                recipient: $campaign->brandProfile->user,
+                type: 'application_received',
+                title: $profile->known_as ?: $user->name,
+                body: 'Applied to '.($offer->displayName()),
+                url: route('brand.applications.index', absolute: false),
+                imageUrl: $profile->profileImageUrl()
+            );
+        }
+
         // No conversation is created here — under the per-application
         // model, a conversation only exists once the brand accepts this
         // application or explicitly chooses Chat
@@ -430,12 +442,26 @@ class ApplicationController extends Controller
         $application->loadMissing('campaign.brandProfile.user', 'offer');
 
         $subtitle = $application->offer?->displayName() ?? $application->campaign->name;
+        $brandUser = $application->campaign->brandProfile?->user;
+        $influencerTitle = $profile->known_as ?: $user->name;
+        $influencerImage = $profile->profileImageUrl();
 
         if ($validated['status'] === 'chat') {
             $conversation = Conversation::findOrCreateForApplication($application);
 
             if ($conversation->wasRecentlyCreated) {
                 $conversation->logEvent('chat_opened', $subtitle, $user->id);
+
+                if ($brandUser) {
+                    AppNotification::send(
+                        recipient: $brandUser,
+                        type: 'chat_opened',
+                        title: $influencerTitle,
+                        body: 'Started chatting about '.$subtitle,
+                        url: route('chats.show', $conversation->id, absolute: false),
+                        imageUrl: $influencerImage
+                    );
+                }
             }
 
             return response()->json([
@@ -456,6 +482,17 @@ class ApplicationController extends Controller
             $conversation->logEvent('offer_accepted', $subtitle, $user->id);
 
             Visit::autoScheduleIfDateKnown($application, $user->id);
+
+            if ($brandUser) {
+                AppNotification::send(
+                    recipient: $brandUser,
+                    type: 'offer_accepted',
+                    title: $influencerTitle,
+                    body: 'Accepted your offer: '.$subtitle,
+                    url: route('chats.show', $conversation->id, absolute: false),
+                    imageUrl: $influencerImage
+                );
+            }
         } else {
             // Never manufactures a conversation for a plain decline — one
             // only exists here if the influencer already chose Chat first.
@@ -463,6 +500,17 @@ class ApplicationController extends Controller
 
             if ($conversation) {
                 $conversation->logEvent('offer_declined', $subtitle, $user->id);
+            }
+
+            if ($brandUser) {
+                AppNotification::send(
+                    recipient: $brandUser,
+                    type: 'offer_declined',
+                    title: $influencerTitle,
+                    body: 'Declined your offer: '.$subtitle,
+                    url: $conversation ? route('chats.show', $conversation->id, absolute: false) : route('brand.applications.index', absolute: false),
+                    imageUrl: $influencerImage
+                );
             }
         }
 
@@ -508,7 +556,9 @@ class ApplicationController extends Controller
 
         abort_unless($canCancel, 422);
 
-        $application->loadMissing('campaign.brandProfile', 'offer', 'conversation');
+        $application->loadMissing('campaign.brandProfile.user', 'offer', 'conversation');
+
+        $subtitle = $application->offer?->displayName() ?? $application->campaign->name;
 
         // A conversation only exists here if the receiving party already
         // accepted or chose Chat — a plain pending application with
@@ -517,10 +567,28 @@ class ApplicationController extends Controller
         // via nullOnDelete() on application_id) survives the hard-delete
         // below.
         if ($application->conversation) {
-            $application->conversation->logEvent(
-                'offer_cancelled',
-                $application->offer?->displayName() ?? $application->campaign->name,
-                $user->id
+            $application->conversation->logEvent('offer_cancelled', $subtitle, $user->id);
+        }
+
+        // Unlike the event card above, this fires regardless of whether
+        // a conversation ever existed — the brand should still learn a
+        // still-pending, never-chatted application was withdrawn, not
+        // just one that reached chat/accept first.
+        if ($application->campaign->brandProfile?->user) {
+            AppNotification::send(
+                recipient: $application->campaign->brandProfile->user,
+                type: 'offer_cancelled',
+                title: $profile->known_as ?: $user->name,
+                // Neutral wording — this fires whether the influencer is
+                // withdrawing their OWN self-application or declining-by-
+                // cancelling a brand's still-pending proactive offer (this
+                // method doesn't distinguish the two directions, same as
+                // the 'offer_cancelled' event type it logs above).
+                body: 'Cancelled: '.$subtitle,
+                url: $application->conversation
+                    ? route('chats.show', $application->conversation->id, absolute: false)
+                    : route('brand.applications.index', absolute: false),
+                imageUrl: $profile->profileImageUrl()
             );
         }
 

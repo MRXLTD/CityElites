@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\AppSettingsController;
 use App\Http\Controllers\BrandApplicationController;
 use App\Http\Controllers\BrandOnboardingController;
 use App\Http\Controllers\BrandProfileController;
@@ -13,6 +14,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\InfluencerProfileController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicProfileController;
@@ -154,6 +157,11 @@ Route::middleware('auth')->group(function () {
                 AccountSettingsController::class,
                 'edit',
             ])->name('account.edit');
+
+            Route::get('/app-settings', [
+                AppSettingsController::class,
+                'edit',
+            ])->name('app-settings.edit');
 
             Route::post('/account/profile', [
                 AccountSettingsController::class,
@@ -370,10 +378,20 @@ Route::middleware('auth')->group(function () {
                 'index',
             ])->name('chats.index');
 
-            Route::get('/chats/unread-status', [
-                ChatController::class,
-                'unreadStatus',
-            ])->name('chats.unread-status');
+            Route::get('/notifications/poll', [
+                NotificationController::class,
+                'poll',
+            ])->name('notifications.poll');
+
+            Route::get('/notifications', [
+                NotificationController::class,
+                'index',
+            ])->name('notifications.index');
+
+            Route::post('/preferences/notifications', [
+                NotificationPreferenceController::class,
+                'update',
+            ])->name('preferences.notifications');
 
             Route::get('/chats/list-updates', [
                 ChatController::class,

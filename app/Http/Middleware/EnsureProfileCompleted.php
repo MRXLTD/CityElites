@@ -37,7 +37,7 @@ class EnsureProfileCompleted
                 in_array($user->account_type, ['influencer', 'brand'], true)
                 && ! $user->username_selected_at
             ) {
-                if ($request->routeIs('onboarding.username.*', 'menu.main', 'chats.unread-status')) {
+                if ($request->routeIs('onboarding.username.*', 'menu.main', 'notifications.poll')) {
                     return $next($request);
                 }
 
@@ -76,7 +76,7 @@ class EnsureProfileCompleted
                  * during onboarding is pointless even with no toast
                  * attached to it anymore (see below).
                  */
-                if ($request->routeIs('chats.unread-status')) {
+                if ($request->routeIs('notifications.poll')) {
                     return $next($request);
                 }
 
@@ -122,7 +122,7 @@ class EnsureProfileCompleted
                  * Allow the global unread-message poll through — see the
                  * identical influencer-side check above for why.
                  */
-                if ($request->routeIs('chats.unread-status')) {
+                if ($request->routeIs('notifications.poll')) {
                     return $next($request);
                 }
 

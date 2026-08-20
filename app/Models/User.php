@@ -17,7 +17,7 @@ use App\Models\InfluencerProfile;
 use App\Models\Message;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color'])]
+#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notifications_enabled', 'notification_sound_enabled'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -70,6 +70,18 @@ class User extends Authenticatable
     public function brandProfile(): HasOne
     {
         return $this->hasOne(BrandProfile::class);
+    }
+
+    /**
+     * In-app notification banners/chimes this account has received —
+     * see the AppNotification model and NotificationController::poll().
+     * Named appNotifications, not notifications — that name is already
+     * the Notifiable trait's own relation (used above), pointing at
+     * Laravel's unrelated built-in DatabaseNotification schema.
+     */
+    public function appNotifications(): HasMany
+    {
+        return $this->hasMany(AppNotification::class);
     }
 
     /**
@@ -130,7 +142,7 @@ class User extends Authenticatable
         'chats', 'visits', 'menu', 'profile', 'brand', 'influencer', 'influencers',
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
-        'reset-password', 'account', 'onboarding', 'admin',
+        'reset-password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
     ];
 
     /**

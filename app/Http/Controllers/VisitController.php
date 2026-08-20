@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\AppNotification;
 use App\Models\Conversation;
+use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,7 +68,7 @@ class VisitController extends Controller
             ]
         );
 
-        $this->logVisitEvent($application, $visit, 'visit_proposed', $user->id, $visit->proposed_date->format('M j, Y'));
+        $this->logVisitEvent($application, $visit, 'visit_proposed', $user, $visit->proposed_date->format('M j, Y'));
 
         return response()->json([
             'success' => true,
@@ -98,7 +100,7 @@ class VisitController extends Controller
             'scheduled_at' => now(),
         ]);
 
-        $this->logVisitEvent($application, $visit, 'visit_scheduled', $user->id, $visit->scheduled_date->format('M j, Y'));
+        $this->logVisitEvent($application, $visit, 'visit_scheduled', $user, $visit->scheduled_date->format('M j, Y'));
 
         return response()->json(['success' => true, 'message' => 'Visit scheduled!']);
     }
@@ -140,7 +142,7 @@ class VisitController extends Controller
 
         $application->update(['status' => 'rejected']);
 
-        $this->logVisitEvent($application, $visit, 'visit_cancelled', $user->id);
+        $this->logVisitEvent($application, $visit, 'visit_cancelled', $user);
 
         return response()->json(['success' => true, 'message' => 'Visit cancelled and the application withdrawn.']);
     }
@@ -210,7 +212,7 @@ class VisitController extends Controller
             'completed_by_user_id' => $user->id,
         ]);
 
-        $this->logVisitEvent($application, $visit, 'visit_completed', $user->id);
+        $this->logVisitEvent($application, $visit, 'visit_completed', $user);
 
         return response()->json(['success' => true, 'message' => 'Visit completed!']);
     }
@@ -308,7 +310,7 @@ class VisitController extends Controller
         abort_unless($isBrandOwner || $isInfluencerOwner, 403);
     }
 
-    private function logVisitEvent(Application $application, Visit $visit, string $eventType, int $actorUserId, ?string $dateLabel = null): void
+    private function logVisitEvent(Application $application, Visit $visit, string $eventType, User $actor, ?string $dateLabel = null): void
     {
         // Defensive only — a Visit action requires the application to
         // already be accepted, so the conversation should already exist
@@ -317,6 +319,25 @@ class VisitController extends Controller
 
         $subtitle = $dateLabel ? "{$application->campaign->name} · {$dateLabel}" : $application->campaign->name;
 
-        $conversation->logEvent($eventType, $subtitle, $actorUserId, null, $visit->id);
+        $conversation->logEvent($eventType, $subtitle, $actor->id, null, $visit->id);
+
+        // Only "the date is confirmed" gets a notification, per explicit
+        // request — a proposal/counter-proposal/cancel/completion isn't
+        // one of the four color categories the Notifications history
+        // page recognizes (see AppNotification::historyColor()).
+        if ($eventType === 'visit_scheduled') {
+            $recipient = $conversation->otherUser($actor);
+
+            if ($recipient) {
+                AppNotification::send(
+                    recipient: $recipient,
+                    type: 'visit_scheduled',
+                    title: $conversation->otherPartyName($recipient),
+                    body: 'Visit scheduled: '.$subtitle,
+                    url: route('chats.show', $conversation->id, absolute: false),
+                    imageUrl: $conversation->otherPartyImageUrl($recipient)
+                );
+            }
+        }
     }
 }

@@ -616,19 +616,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
         /*
          * ============================================================
-         * GLOBAL UNREAD-MESSAGE POLLING
+         * GLOBAL UNREAD-MESSAGE + NOTIFICATION POLLING
          * ============================================================
          *
          * Drives the footer-bar Chats tab's mail-outline /
-         * mail-unread-outline icon (layouts/app.blade.php,
-         * ChatController::unreadStatus()) live on every page, not just
-         * on the next full navigation — same "poll every few seconds
-         * while the tab is visible" convention chat/show.blade.php's own
-         * open-conversation poller already uses, just app-wide instead
-         * of scoped to one conversation screen. Registered exactly once,
-         * same accumulation risk as every other listener in this block —
-         * a setInterval re-registered on every Turbo redispatch would
-         * stack a fresh duplicate poller per navigation.
+         * mail-unread-outline icon (layouts/app.blade.php) AND the
+         * notification banner/chime feature (app-notifications.js) off
+         * the SAME poll/interval — NotificationController::poll() folds
+         * both concerns into one response rather than running two
+         * separate setIntervals, per explicit steer ("we're already
+         * polling to know when to update the bottom menu icon"). Same
+         * "poll every few seconds while the tab is visible" convention
+         * chat/show.blade.php's own open-conversation poller already
+         * uses, just app-wide instead of scoped to one conversation
+         * screen. Registered exactly once, same accumulation risk as
+         * every other listener in this block — a setInterval
+         * re-registered on every Turbo redispatch would stack a fresh
+         * duplicate poller per navigation.
          *
          * #footer-chats-icon is queried fresh both before AND after the
          * fetch (not cached) — Turbo replaces it wholesale on every
@@ -637,13 +641,25 @@ document.addEventListener('DOMContentLoaded', function () {
          * footer Chats tab) simply has no such element, so this is a
          * harmless no-op for guests without needing its own separate
          * auth check.
+         *
+         * sinceCursor is seeded from the server's own clock
+         * (layouts/app.blade.php renders it onto <body>) and updated
+         * from every poll response's own server_time — never the
+         * browser's clock, same clock-skew avoidance chat/show.blade.php's
+         * own poll cursor already established.
          */
+        let notificationsSinceCursor = document.body.dataset.notificationsSince || null;
+
         setInterval(function () {
             if (document.hidden || !document.getElementById('footer-chats-icon')) {
                 return;
             }
 
-            fetch('/chats/unread-status', { headers: { 'Accept': 'application/json' } })
+            const url = notificationsSinceCursor
+                ? '/notifications/poll?since=' + encodeURIComponent(notificationsSinceCursor)
+                : '/notifications/poll';
+
+            fetch(url, { headers: { 'Accept': 'application/json' } })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (data) {
                     if (!data) {
@@ -653,7 +669,15 @@ document.addEventListener('DOMContentLoaded', function () {
                     const icon = document.getElementById('footer-chats-icon');
 
                     if (icon) {
-                        icon.setAttribute('name', data.unread ? 'mail-unread-outline' : 'mail-outline');
+                        icon.setAttribute('name', data.unread_messages ? 'mail-unread-outline' : 'mail-outline');
+                    }
+
+                    if (data.server_time) {
+                        notificationsSinceCursor = data.server_time;
+                    }
+
+                    if (window.AppNotifications) {
+                        window.AppNotifications.handlePoll(data);
                     }
                 })
                 .catch(function () { /* best-effort — a missed poll just retries next interval */ });

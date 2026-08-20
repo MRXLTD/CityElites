@@ -1348,9 +1348,152 @@ all there is.
   convention below) before being considered done — code-verified only,
   no live browser pass yet on any of the new screens.
 
+- **In-app notifications (banners + chimes) + Notifications history page
+  + sidebar/settings restructure** (2026-08-20). New `app_notifications`
+  table/`AppNotification` model — named that, not `Notification`, since
+  `notifications` is already Laravel's own `Notifiable` trait's
+  relation/table name (User `use`s it for Fortify's mail notifications;
+  reusing the name would silently collide with a different schema).
+  `AppNotification::send()` is the single creation path every trigger
+  point calls — `ChatController::store()`/`attach()` (a real message),
+  `InfluencerProfileController::invite()` (proactive offer),
+  `ApplicationController::store()` (self-apply), both controllers'
+  `updateStatus()` (chat/accept/reject — `BrandApplicationController`'s
+  own reject branch distinguishes `offer_declined` vs `offer_cancelled`
+  the same way its event-card logging already did, for a brand
+  withdrawing its own still-pending proactive offer),
+  `ApplicationController::cancel()` (always `offer_cancelled`, sent
+  regardless of whether a conversation exists yet — unlike the event
+  card, which only logs if one does), and `VisitController::
+  logVisitEvent()`/`Visit::autoScheduleIfDateKnown()` (only the
+  `visit_scheduled` transition — "date confirmed" — not
+  proposed/cancelled/completed). `logVisitEvent()`'s signature changed
+  from `int $actorUserId` to `User $actor` to resolve the notification
+  recipient via the new `Conversation::otherUser()` helper.
+  **Message notifications deliberately don't always create a new row**:
+  `send()` checks whether the recipient's own most-recent notification
+  is ALSO type `message` for the SAME conversation (by `url`, regardless
+  of read state) and, if so, updates that row in place (title/body/
+  image, `read_at` cleared, `created_at` bumped so the poll's `since`
+  cursor still treats it as new) instead of inserting another — keeps
+  both the live banner queue and the history page from piling up one
+  entry per message in a burst. Every other type always inserts fresh.
+  **Live poll**: `NotificationController::poll()` (`/notifications/poll`)
+  replaces the old standalone `ChatController::unreadStatus()`/`/chats/
+  unread-status` entirely — folds the footer Chats-icon's unread check
+  AND new notifications into the SAME response, riding the SAME
+  `setInterval` in `app-theme.js` (explicit steer: reuse the existing
+  poll rather than add a second one) rather than a separate interval.
+  `EnsureProfileCompleted`'s onboarding-allowlist references updated
+  from `chats.unread-status` to `notifications.poll` accordingly. Cursor
+  (`since`) is seeded from the server's own clock rendered onto `<body>`
+  (`data-notifications-since`), not the browser's, same clock-skew
+  avoidance as chat's own poll. Every notification row is created
+  unconditionally server-side; ALL suppression is client-side
+  (`app-notifications.js`, `window.AppNotifications.handlePoll()`),
+  since only the client knows what page is actually open: exactly on
+  the message's own conversation thread (`/chats/{id}` matching the
+  notification's url) → fully silent (that thread's own poll already
+  renders it live); on the relevant LIST page (`/chats` for a message,
+  `/offers` or `/applications` for everything else) → chime only, no
+  banner; anywhere else → chime + banner, each independently gated by
+  `notifications_enabled`/`notification_sound_enabled`
+  (`document.body.dataset`, kept in sync live when a Preferences toggle
+  flips, no reload needed). Banner UI is theme-source's `notification-
+  material` pattern (component-notifications-mobile.html's third demo,
+  "Bootstrap Style 3") — a single reusable element
+  (`components/notifications.blade.php`) shown via
+  `bootstrap.Toast.getOrCreateInstance()`, same mechanism `AppToast`
+  already uses (the demo's `data-bs-delay`/`data-bs-autohide` ARE that
+  real Bootstrap Toast API, not vendor-auto-wired — this app's own JS
+  has to drive it, same as AppToast already does), queued one at a time
+  client-side rather than a real multi-toast stack. Whole banner is
+  tappable (no separate close icon, unlike the demo's other variants) —
+  tap dismisses and navigates to the notification's `url` via
+  `Turbo.visit()`. Two chime files, picked via `AppNotification::
+  chime()`: `chime-chat.mp3` for messages, `chime-notification.mp3` for
+  every other type — **both need to be uploaded to `public/gfx/sounds/`
+  by hand** (this environment can't source arbitrary licensed audio the
+  way it vendors icon/JS libraries); a missing file just fails `play()`
+  silently, no crash.
+  **Notifications history page** (`/notifications`, sidebar link) —
+  `NotificationController::index()`, the 20 most recent regardless of
+  read state, **available regardless of this account's own banner/
+  sound preference toggles** (those only gate the live poll). Rendered
+  as theme-source's "The Awesome / Classic Card"
+  (component-card-content.html) — eyebrow + large heading + body, plain
+  `card-style` for neutral types or a colored `bg-{red,green,blue}-dark`
+  variant per `AppNotification::historyColor()`: red for a decline/
+  cancellation, green for an acceptance, blue for a confirmed visit
+  date, white/default for everything else (message, chat_opened,
+  offer_invite, application_received). Only messages and acceptances
+  are tappable-through-to-the-conversation in this list
+  (`isHistoryClickable()`) — explicit request named only those two;
+  declines/cancellations/visit-scheduled cards are informational-only
+  here even though they do carry a `url` (used by the live banner
+  instead). The message-dedup behavior above means this list naturally
+  never shows more than one row per "new activity in this conversation"
+  moment — no extra grouping logic needed at render time.
+  **Preferences**: `users.notifications_enabled`/
+  `notification_sound_enabled` (both default `true`), independently
+  toggleable — iOS Toggle Style 2 (component-toggles.html), the first
+  use of that switch variant anywhere in this app (the sidebar's
+  pre-existing Dark Mode switch uses the plain `ios-switch`, no icon).
+  Vendor's own check/times icon centering inside the switch knob is
+  FontAwesome-glyph-specific (`line-height`-driven) and doesn't carry
+  over to `<ion-icon>` at all — this app's copy uses its own from-scratch
+  absolute-positioned CSS instead (see the `<style>` block wherever this
+  toggle appears). `NotificationPreferenceController::update()` accepts
+  either field alone (`sometimes` validation) so each switch can
+  instant-save independently, same "no separate Save button" convention
+  as the Theme picker.
+  **Sidebar + Settings restructure**, same round, explicit request:
+  the slide-out sidebar (`components/menu-main.blade.php`) is now
+  Dashboard (was "Home", relabeled — `/` redirects an authenticated user
+  to `/dashboard` anyway, so this now links `route('dashboard')`
+  directly) → My Profile → Campaigns (brand-only; an influencer already
+  has Discover for this via the footer-bar tab, so no influencer
+  equivalent was added here) → Notifications, under "Settings":
+  Account Settings (unchanged scope: name/business/contact/socials/
+  cities/email/danger-zone) → **App Settings** (new page/route,
+  `AppSettingsController`/`/app-settings` — Appearance segmented mode
+  picker + quick Dark Mode toggle + Accent Color swatches, all moved
+  verbatim off the old `components/menu-colors.blade.php` POPUP SHEET
+  (deleted — no longer included from layouts/app.blade.php) onto this
+  real page, plus the Notifications Preferences card moved off Account
+  Settings onto this page too). The sidebar's own Chats link and
+  "Account" section heading above Log Out were removed (Log Out is now
+  its own un-headed last block) — the footer-bar's own Chats tab is
+  untouched and remains the primary way to reach chat, this only
+  affected the redundant sidebar copy. Moving the appearance/accent
+  picker markup to a plain page needed no JS changes at all —
+  `[data-set-theme-mode]`/`[data-set-accent]`/`[data-toggle-theme]` were
+  already handled by app-theme.js's document-level delegated click
+  listener (never scoped to the old sheet), and
+  `updatePickerActiveStates()` already runs unconditionally on every
+  page load, not just when that sheet opened.
+  Code-verified via a full Tinker-driven pass: every trigger point
+  (message/invite/application/chat-opened/accept/decline/cancel/visit-
+  scheduled, including the brand's-own-proactive-offer-cancel branch and
+  the repeat-Chat-tap no-duplicate guard), the message-dedup collapsing
+  3 rapid messages into 1 row, `historyColor()`/`isHistoryClickable()`
+  per type, a mixed-color history-page render, both Preference-toggle
+  saves, and a full sidebar render for both account types (confirming
+  Campaigns is brand-sidebar-only while still present on the influencer's
+  own footer tab) — all in rolled-back DB transactions. Per this file's
+  own standing convention, none of that substitutes for a real browser
+  pass — specifically still needed: the banner's slide-down animation
+  and tap-to-dismiss-and-navigate, the chime files actually playing
+  (silent until uploaded to `public/gfx/sounds/`), and the relocated
+  Theme/Preferences controls' live feel on `/app-settings`.
+
 ## Not started yet
 
 - Mentions/tagging feature — `@` is reserved for this, not yet built.
+- **Notification sound files not yet uploaded** — `public/gfx/sounds/
+  chime-chat.mp3` and `public/gfx/sounds/chime-notification.mp3` need to
+  be placed by hand; until then chimes fail `play()` silently (banners
+  and the history page work regardless).
 - New screens (chat, profile, admin) inherit the Liquid Glass system
   automatically (global override layer) but still need their own
   `theme-source`-informed layout design — check there before building
