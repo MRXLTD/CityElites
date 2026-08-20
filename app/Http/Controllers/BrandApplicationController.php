@@ -229,7 +229,11 @@ class BrandApplicationController extends Controller
         if ($validated['status'] === 'chat') {
             $conversation = Conversation::findOrCreateForApplication($application);
 
-            if ($conversation->wasRecentlyCreated) {
+            // Was gated on wasRecentlyCreated before conversations
+            // existed from apply time onward — see ApplicationController::
+            // updateStatus()'s identical comment for why that guard no
+            // longer means anything by the time this action runs.
+            if ($conversation->latestEventType() === null) {
                 $conversation->logEvent('chat_opened', $subtitle, $request->user()->id);
 
                 if ($influencerUser) {

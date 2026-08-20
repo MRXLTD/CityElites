@@ -36,50 +36,75 @@
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
-        <a href="#" class="font-600 color-highlight mb-n1 d-inline-block" id="campaign-detail-business">&nbsp;</a>
-        <h1 class="pb-2" id="campaign-detail-name">&nbsp;</h1>
-
-        <div id="campaign-detail-image-wrap" class="mb-3" style="display:none;">
-            <img id="campaign-detail-image" src="" alt="" class="rounded-sm w-100" style="height:160px; object-fit:cover;">
+        {{-- Step chrome — same numbered-circle pattern as the campaign
+             creation/edit wizards (campaign-edit-wizard.blade.php),
+             adapted for a single sheet with two JS-toggled sections
+             instead of that wizard's separate per-step .menu elements:
+             circle 1 stays clickable (back to Step 1) once Step 2 is
+             reached, same "only a COMPLETED step is clickable, not a
+             future one" convention. --}}
+        <span class="font-600 color-highlight d-block mb-n2" id="campaign-detail-step-label">Step 1 / 2</span>
+        <div class="d-flex pb-3 mt-3 mb-1">
+            <a href="#" id="campaign-detail-circle-1" style="width:35px; line-height:35px;" class="me-auto font-700 rounded-sm text-center color-white gradient-highlight">1</a>
+            <a href="#" id="campaign-detail-circle-2" style="width:35px; line-height:35px;" class="ms-auto font-700 rounded-sm text-center color-black bg-gray-light">2</a>
         </div>
+        <div class="divider mb-3"></div>
 
-        <p class="mb-3" id="campaign-detail-description"></p>
+        {{-- Step 1 — browsing only. Wrapped so it can be hidden entirely
+             once Step 2 opens (previously only the "I'm Interested"
+             button itself hid, leaving the whole offer list/description/
+             eligibility note stacked above Step 2's own fields instead
+             of the wizard's "each step is its own screen" feel —
+             reported live as not actually looking/feeling like two
+             steps despite the step-chrome header above). --}}
+        <div id="campaign-detail-step1">
 
-        <div class="d-flex align-items-center mb-3">
-            <ion-icon name="location" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
-            <p class="font-11 opacity-60 mb-0" id="campaign-detail-location">&mdash;</p>
+            <a href="#" class="font-600 color-highlight mb-n1 d-inline-block" id="campaign-detail-business">&nbsp;</a>
+            <h1 class="pb-2" id="campaign-detail-name">&nbsp;</h1>
+
+            <div id="campaign-detail-image-wrap" class="mb-3" style="display:none;">
+                <img id="campaign-detail-image" src="" alt="" class="rounded-sm w-100" style="height:160px; object-fit:cover;">
+            </div>
+
+            <p class="mb-3" id="campaign-detail-description"></p>
+
+            <div class="d-flex align-items-center mb-3">
+                <ion-icon name="location" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
+                <p class="font-11 opacity-60 mb-0" id="campaign-detail-location">&mdash;</p>
+            </div>
+
+            <div id="campaign-detail-niches-wrap" class="mb-3" style="display:none;">
+                <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Content Niches</p>
+                <div id="campaign-detail-niches"></div>
+            </div>
+
+            <div class="divider mt-3 mb-3"></div>
+
+            <div id="campaign-detail-offers-wrap" class="mb-3">
+                <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Available Offers</p>
+                <div id="campaign-detail-offers"></div>
+                <p class="font-11 color-theme opacity-60 mb-0" id="campaign-detail-no-offers" style="display:none;">
+                    No available offers right now.
+                </p>
+            </div>
+
+            <div id="campaign-detail-brief-wrap" style="display:none;">
+                <p class="font-11 text-uppercase font-600 opacity-60 mb-1" id="campaign-detail-brief-label">Script</p>
+                <p class="mb-3" id="campaign-detail-brief"></p>
+            </div>
+
+            <div id="campaign-detail-eligibility-note" class="mb-3" style="display:none;"></div>
+
+            <div id="campaign-detail-applied-note" class="text-center mb-3" style="display:none;">
+                <ion-icon name="checkmark-circle" class="color-green-dark" style="width:32px; height:32px;"></ion-icon>
+                <p class="color-theme opacity-60 mb-0" id="campaign-detail-applied-text">You've already applied to this campaign.</p>
+            </div>
+
+            <a href="#" id="campaign-detail-interested-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-3">
+                I'm Interested
+            </a>
+
         </div>
-
-        <div id="campaign-detail-niches-wrap" class="mb-3" style="display:none;">
-            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Content Niches</p>
-            <div id="campaign-detail-niches"></div>
-        </div>
-
-        <div class="divider mt-3 mb-3"></div>
-
-        <div id="campaign-detail-offers-wrap" class="mb-3">
-            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Available Offers</p>
-            <div id="campaign-detail-offers"></div>
-            <p class="font-11 color-theme opacity-60 mb-0" id="campaign-detail-no-offers" style="display:none;">
-                No available offers right now.
-            </p>
-        </div>
-
-        <div id="campaign-detail-brief-wrap" style="display:none;">
-            <p class="font-11 text-uppercase font-600 opacity-60 mb-1" id="campaign-detail-brief-label">Script</p>
-            <p class="mb-3" id="campaign-detail-brief"></p>
-        </div>
-
-        <div id="campaign-detail-eligibility-note" class="mb-3" style="display:none;"></div>
-
-        <div id="campaign-detail-applied-note" class="text-center mb-3" style="display:none;">
-            <ion-icon name="checkmark-circle" class="color-green-dark" style="width:32px; height:32px;"></ion-icon>
-            <p class="color-theme opacity-60 mb-0" id="campaign-detail-applied-text">You've already applied to this campaign.</p>
-        </div>
-
-        <a href="#" id="campaign-detail-interested-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-3">
-            I'm Interested
-        </a>
 
         {{-- Step 2 — revealed only once "I'm Interested" is tapped: date
              choice (nothing to pick for a specific-date offer, a required
@@ -94,6 +119,14 @@
                 <ion-icon name="chevron-back" class="color-highlight me-1" style="width:16px; height:16px;"></ion-icon>
                 <span class="font-11 color-highlight">Back</span>
             </a>
+
+            {{-- Context recap — Step 1's own campaign name is now hidden,
+                 same "Sending Offer For" + recap pattern already
+                 established in offer-invite-sheet.blade.php's own
+                 Step 2, so the applicant still knows what they're
+                 applying to without Step 1 staying visible. --}}
+            <p class="font-11 text-uppercase font-600 opacity-60 mb-1">Applying To</p>
+            <p class="font-14 font-600 color-theme mb-3" id="campaign-detail-step2-recap">&mdash;</p>
 
             <div id="campaign-detail-date-specific" class="d-flex align-items-center mb-3" style="display:none;">
                 <ion-icon name="calendar" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
@@ -118,15 +151,12 @@
                 <div id="campaign-detail-location-options"></div>
             </div>
 
-            <div class="input-style has-borders has-icon mb-1">
-                <ion-icon name="chatbubbles"></ion-icon>
-                <textarea class="form-control" id="campaign-detail-message" rows="3" placeholder="Add a personal message to the host (optional)"></textarea>
-                <label for="campaign-detail-message" class="color-highlight">Message to Host</label>
-            </div>
-            <p class="font-11 color-theme opacity-60 mb-3 text-end">
-                <span id="campaign-detail-message-counter">0 / 500</span>
-            </p>
-
+            {{-- No personal-message field here anymore — explicit
+                 request: sending the application now navigates straight
+                 to the resulting conversation instead, where the
+                 applicant can send exactly one opening message (see
+                 Conversation::canUserSendMessage()'s "one message, then
+                 locked until a decision" rule). --}}
             <a href="#" id="campaign-detail-submit-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-3">
                 Send Application
             </a>
@@ -160,17 +190,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const appliedNoteEl = document.getElementById('campaign-detail-applied-note');
     const appliedTextEl = document.getElementById('campaign-detail-applied-text');
     const interestedBtn = document.getElementById('campaign-detail-interested-btn');
+    const step1El = document.getElementById('campaign-detail-step1');
     const step2El = document.getElementById('campaign-detail-step2');
+    const step2RecapEl = document.getElementById('campaign-detail-step2-recap');
     const backBtn = document.getElementById('campaign-detail-back-btn');
+    const stepLabelEl = document.getElementById('campaign-detail-step-label');
+    const circle1El = document.getElementById('campaign-detail-circle-1');
+    const circle2El = document.getElementById('campaign-detail-circle-2');
     const dateSpecificWrap = document.getElementById('campaign-detail-date-specific');
     const dateSpecificTextEl = document.getElementById('campaign-detail-date-specific-text');
     const datePickerWrap = document.getElementById('campaign-detail-date-picker');
     const dateInputEl = document.getElementById('campaign-detail-date-input');
-    const messageField = document.getElementById('campaign-detail-message');
-    const messageCounter = document.getElementById('campaign-detail-message-counter');
     const submitBtn = document.getElementById('campaign-detail-submit-btn');
-
-    const MESSAGE_MAX = 500;
 
     let activeCampaignId = null;
     let currentOffers = [];
@@ -408,11 +439,33 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // Mirrors the campaign wizard's own circle styling exactly —
+    // gradient-highlight + white text for the current/completed step,
+    // bg-gray-light + black text otherwise. Circle 1 stays clickable
+    // (back to Step 1) once Step 2 is current; circle 2 is never
+    // clickable forward, same "only a completed step can be jumped
+    // back to" convention.
+    function setStep(step) {
+        stepLabelEl.textContent = 'Step ' + step + ' / 2';
+
+        if (step === 2) {
+            circle1El.classList.remove('bg-gray-light', 'color-black');
+            circle1El.classList.add('gradient-highlight', 'color-white');
+            circle2El.classList.remove('bg-gray-light', 'color-black');
+            circle2El.classList.add('gradient-highlight', 'color-white');
+        } else {
+            circle1El.classList.remove('bg-gray-light', 'color-black');
+            circle1El.classList.add('gradient-highlight', 'color-white');
+            circle2El.classList.remove('gradient-highlight', 'color-white');
+            circle2El.classList.add('bg-gray-light', 'color-black');
+        }
+    }
+
     function resetMessageStage() {
+        setStep(1);
+        step1El.style.display = '';
         step2El.style.display = 'none';
         dateInputEl.value = '';
-        messageField.value = '';
-        messageCounter.textContent = '0 / ' + MESSAGE_MAX;
         // Hidden here, not shown again until refreshEligibilityDisplay()
         // explicitly decides to reveal it (once an offer is actually
         // loaded and selected) — the sheet opens immediately, synchronously,
@@ -525,29 +578,32 @@ document.addEventListener('DOMContentLoaded', function () {
         renderDateSection(offer);
         renderLocationSection(offer);
 
-        interestedBtn.style.display = 'none';
+        step2RecapEl.textContent = nameEl.textContent;
+        step1El.style.display = 'none';
         step2El.style.display = '';
-        messageField.focus();
+        setStep(2);
     });
 
-    // No explicit close of Step 1 content before showing Step 2 — same
-    // "just toggle visibility" convention as every other sheet transition
-    // in this app (see application-detail-sheet.blade.php's own comment
-    // on this).
-    backBtn.addEventListener('click', function (event) {
+    // Explicit close of Step 1 before showing Step 2 (and vice versa on
+    // Back) — unlike a sheet-to-sheet transition (application-detail-
+    // sheet.blade.php's own comment on THAT case), this is two sections
+    // within the SAME sheet, so there's no vendor close-transition race
+    // to avoid; the whole point here is that Step 1 needs to actually
+    // disappear, not just have its own "I'm Interested" button hide.
+    function goBackToStep1(event) {
         event.preventDefault();
         step2El.style.display = 'none';
+        step1El.style.display = '';
+        setStep(1);
         refreshEligibilityDisplay();
-    });
+    }
 
-    messageField.addEventListener('input', function () {
+    backBtn.addEventListener('click', goBackToStep1);
 
-        if (this.value.length > MESSAGE_MAX) {
-            this.value = this.value.slice(0, MESSAGE_MAX);
-        }
-
-        messageCounter.textContent = this.value.length + ' / ' + MESSAGE_MAX;
-    });
+    // Circle 1 is only really clickable once Step 2 is showing (Step 1
+    // is already visible otherwise, so clicking it would be a no-op) —
+    // no extra guard needed since goBackToStep1() is idempotent either way.
+    circle1El.addEventListener('click', goBackToStep1);
 
     submitBtn.addEventListener('click', function (event) {
 
@@ -588,7 +644,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 offer_id: selectedOfferId,
                 offer_location_id: selectedLocationId,
                 proposed_visit_date: proposedVisitDate,
-                message: messageField.value,
             }),
         })
             .then(function (response) {
@@ -601,9 +656,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 submitting = false;
                 submitBtn.textContent = 'Send Application';
 
-                if (result.status >= 200 && result.status < 300) {
-                    AppToast.success(result.body.message || 'Your application has been sent!');
-                    sheet.querySelector('.close-menu').click();
+                // Navigates straight to the resulting conversation
+                // instead of a toast-and-close — explicit request: the
+                // applicant lands there and can send exactly one
+                // opening message (Conversation::canUserSendMessage()'s
+                // "one message, then locked until a decision" rule).
+                if (result.status >= 200 && result.status < 300 && result.body.conversation_url) {
+                    Turbo.visit(result.body.conversation_url);
                     return;
                 }
 

@@ -225,7 +225,6 @@ class ApplicationController extends Controller
             'offer_id' => ['required', 'integer', 'exists:offers,id'],
             'offer_location_id' => ['nullable', 'integer', 'exists:brand_locations,id'],
             'proposed_visit_date' => ['nullable', 'date'],
-            'message' => ['nullable', 'string', 'max:500'],
         ]);
 
         $campaign = Campaign::with(['niches', 'brandProfile.locations'])->findOrFail($validated['campaign_id']);
@@ -307,13 +306,12 @@ class ApplicationController extends Controller
             $proposedVisitDate = $parsedDate->toDateString();
         }
 
-        Application::create([
+        $application = Application::create([
             'influencer_profile_id' => $profile->id,
             'campaign_id' => $campaign->id,
             'offer_id' => $offer->id,
             'offer_location_id' => $offerLocationId,
             'proposed_visit_date' => $proposedVisitDate,
-            'message' => $validated['message'] ?? null,
             'status' => 'pending',
         ]);
 
@@ -328,15 +326,20 @@ class ApplicationController extends Controller
             );
         }
 
-        // No conversation is created here — under the per-application
-        // model, a conversation only exists once the brand accepts this
-        // application or explicitly chooses Chat
-        // (BrandApplicationController::updateStatus()). The applicant's
-        // personal message is preserved on the Application row itself.
+        // Conversation now created immediately, not deferred until the
+        // brand accepts/chats — explicit request: the applicant is
+        // navigated straight to it and can send exactly one opening
+        // message (replacing the old free-text "personal message" field
+        // this endpoint used to accept and store on the Application row
+        // itself); Conversation::canUserSendMessage() enforces the
+        // "one message, then locked until a decision" rule from there.
+        $application->setRelation('campaign', $campaign);
+        $conversation = Conversation::findOrCreateForApplication($application);
 
         return response()->json([
             'success' => true,
             'message' => 'Your application has been sent!',
+            'conversation_url' => route('chats.show', $conversation->id),
         ]);
     }
 
@@ -449,7 +452,12 @@ class ApplicationController extends Controller
         if ($validated['status'] === 'chat') {
             $conversation = Conversation::findOrCreateForApplication($application);
 
-            if ($conversation->wasRecentlyCreated) {
+            // Was gated on wasRecentlyCreated before conversations
+            // existed from apply time onward — the conversation is now
+            // never "recently created" by the time anyone reaches this
+            // action, so the real signal is "has a decision been made
+            // yet at all", not "did this row just get inserted".
+            if ($conversation->latestEventType() === null) {
                 $conversation->logEvent('chat_opened', $subtitle, $user->id);
 
                 if ($brandUser) {

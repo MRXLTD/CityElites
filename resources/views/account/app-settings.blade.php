@@ -185,23 +185,10 @@
 
         <h3>Notifications</h3>
 
-        <div class="d-flex align-items-center mb-3">
-            <div class="flex-grow-1 pe-3">
-                <h5 class="font-600 font-14 mb-0">In-App Notifications</h5>
-                <p class="font-11 opacity-60 mb-0">Banners for new messages, offers, and application updates.</p>
-            </div>
-            <div class="custom-control ios-switch ios-switch-icon">
-                <input type="checkbox" class="ios-input" id="pref-notifications-toggle" data-pref="notifications_enabled" {{ $user->notifications_enabled ? 'checked' : '' }}>
-                <label class="custom-control-label" for="pref-notifications-toggle"></label>
-                <ion-icon name="checkmark" class="color-white"></ion-icon>
-                <ion-icon name="close" class="color-white"></ion-icon>
-            </div>
-        </div>
-
         <div class="d-flex align-items-center">
             <div class="flex-grow-1 pe-3">
                 <h5 class="font-600 font-14 mb-0">Sound Notifications</h5>
-                <p class="font-11 opacity-60 mb-0">Play a chime when a notification arrives.</p>
+                <p class="font-11 opacity-60 mb-0">Play a chime when a new message arrives.</p>
             </div>
             <div class="custom-control ios-switch ios-switch-icon">
                 <input type="checkbox" class="ios-input" id="pref-sound-toggle" data-pref="notification_sound_enabled" {{ $user->notification_sound_enabled ? 'checked' : '' }}>
@@ -245,9 +232,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         throw new Error('Request failed');
                     }
 
-                    if (field === 'notifications_enabled') {
-                        document.body.dataset.notificationsEnabled = value ? 'true' : 'false';
-                    } else if (field === 'notification_sound_enabled') {
+                    if (field === 'notification_sound_enabled') {
                         document.body.dataset.notificationSoundEnabled = value ? 'true' : 'false';
                     }
                 })

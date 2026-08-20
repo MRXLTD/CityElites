@@ -28,7 +28,7 @@
          keep serving stale cached CSS/JS forever after, completely
          invisible to and independent of any file edit made here. Loaded
          early, before anything that could itself be served stale. --}}
-    <script defer src="{{ asset('gfx/scripts/app-sw-cleanup.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/app-sw-cleanup.js') }}"></script>
 
     {{-- Turbo Drive bridge, in the order each piece actually needs:
          app-turbo-once-patch.js first (patches addEventListener before
@@ -48,33 +48,33 @@
          bug, both in app-theme.js/app-theme.css) turned out to be
          unrelated to Turbo itself and are already fixed independent of
          whether Turbo is present. --}}
-    <script defer src="{{ asset('gfx/scripts/app-turbo-once-patch.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/turbo/turbo.umd.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/app-turbo-once-patch.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/turbo/turbo.umd.js') }}"></script>
 
     <link rel="stylesheet"
           type="text/css"
-          href="{{ asset('gfx/styles/bootstrap.css') }}">
+          href="{{ asset_v('gfx/styles/bootstrap.css') }}">
 
 	<link rel="stylesheet"
       type="text/css"
-      href="{{ asset('gfx/styles/app-theme.css') }}">
+      href="{{ asset_v('gfx/styles/app-theme.css') }}">
 
     <script type="module"
-            src="{{ asset('gfx/scripts/ionicons/ionicons.esm.js') }}"></script>
+            src="{{ asset_v('gfx/scripts/ionicons/ionicons.esm.js') }}"></script>
     <script nomodule
-            src="{{ asset('gfx/scripts/ionicons/ionicons.js') }}"></script>
+            src="{{ asset_v('gfx/scripts/ionicons/ionicons.js') }}"></script>
 
     {{-- The four global scripts, relocated here from the bottom of
          <body> — see the app-turbo-once-patch.js/turbo.umd.js comment
          above for why. app-turbo.js loads last, after Turbo itself and
          after the four scripts whose DOMContentLoaded redispatch it
          drives. --}}
-    <script defer src="{{ asset('gfx/scripts/bootstrap.min.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/custom.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-theme.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-feedback.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-notifications.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/app-turbo.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/bootstrap.min.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/custom.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/app-theme.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/app-feedback.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/app-notifications.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/app-turbo.js') }}"></script>
 
     {{-- Visit-completion QR generate/scan libraries (components/visit-
          complete-sheet.blade.php, on the Offers/Applications/chat-thread
@@ -83,8 +83,8 @@
          from being reloaded (and racing that component's own setup
          script) on every navigation to a page that includes that sheet.
          See that component's own comment for the full reasoning. --}}
-    <script defer src="{{ asset('gfx/scripts/qrcode/qrcode.js') }}"></script>
-    <script defer src="{{ asset('gfx/scripts/jsqr/jsQR.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/qrcode/qrcode.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/jsqr/jsQR.js') }}"></script>
 
     <link rel="manifest"
           href="{{ asset('gfx/_manifest.json') }}">
@@ -132,7 +132,6 @@
       @auth
           data-authenticated
           data-notifications-since="{{ now()->toIso8601String() }}"
-          data-notifications-enabled="{{ auth()->user()->notifications_enabled ? 'true' : 'false' }}"
           data-notification-sound-enabled="{{ auth()->user()->notification_sound_enabled ? 'true' : 'false' }}"
       @endauth>
 
