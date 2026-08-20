@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         container.innerHTML = `
             <div class="input-style has-borders has-icon mb-4">
-                <ion-icon name="at"></ion-icon>
+                <ion-icon name="at-outline"></ion-icon>
 
                 <input
                     type="text"

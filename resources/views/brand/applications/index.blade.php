@@ -57,6 +57,7 @@
 @include('components.application-detail-sheet')
 @include('components.visit-schedule-sheet')
 @include('components.visit-complete-sheet')
+@include('components.visit-content-sheet')
 @include('components.visit-rate-sheet')
 
 <script>

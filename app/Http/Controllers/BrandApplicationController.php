@@ -163,6 +163,10 @@ class BrandApplicationController extends Controller
             'influencer_profile_id' => $profile->id,
             'influencer_username' => $profile->user->username,
             'influencer_name' => $profile->user->name,
+            // The OTHER party's trust signal, shown at the exact moment
+            // this brand is deciding whether to accept — see
+            // InfluencerProfile::reputationBadge()'s own docblock.
+            'influencer_reputation_badge' => $profile->reputationBadge(),
             'initiated_by' => $application->initiated_by,
             'cities' => $cities,
             'niches' => $niches,
@@ -266,6 +270,18 @@ class BrandApplicationController extends Controller
             422,
             'This application already has a visit in progress — cancel the visit instead.'
         );
+
+        if ($validated['status'] === 'accepted') {
+            // Real capacity enforcement — see ApplicationController::
+            // updateStatus()'s identical check for why effectiveRemainingSlots()
+            // is the right method to call here rather than branching on
+            // capacity_mode directly.
+            abort_if(
+                $application->offer?->effectiveRemainingSlots() === 0,
+                422,
+                'This offer has no open slots left.'
+            );
+        }
 
         $application->update(['status' => $validated['status']]);
 

@@ -81,6 +81,21 @@
             This visit was cancelled and the application withdrawn.
         </p>
 
+        {{-- No-show — NOT terminal, unlike cancelled: the application stays
+             intact and a new date can still be proposed (see
+             VisitController::propose()'s own no_show allowance). --}}
+        <div id="visit-schedule-noshow-block" style="display:none;">
+            <div class="d-flex align-items-center mb-3">
+                <ion-icon name="alert-circle" class="color-orange-dark me-1" style="width:18px; height:18px;"></ion-icon>
+                <p class="font-11 opacity-70 mb-0">This visit was marked as a no-show.</p>
+            </div>
+            <div class="input-style has-borders mb-3">
+                <input type="date" id="visit-schedule-noshow-date-input" class="form-control">
+                <label>New Visit Date</label>
+            </div>
+            <a href="#" id="visit-schedule-noshow-propose-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">Propose New Date</a>
+        </div>
+
     </div>
 </div>
 
@@ -117,7 +132,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const cancelledBlock = document.getElementById('visit-schedule-cancelled-block');
 
-    if (!proposeBtn || !acceptBtn || !waitingCancelBtn || !respondCancelBtn || !upcomingCancelBtn) {
+    const noshowBlock = document.getElementById('visit-schedule-noshow-block');
+    const noshowDateInput = document.getElementById('visit-schedule-noshow-date-input');
+    const noshowProposeBtn = document.getElementById('visit-schedule-noshow-propose-btn');
+
+    if (!proposeBtn || !acceptBtn || !waitingCancelBtn || !respondCancelBtn || !upcomingCancelBtn || !noshowProposeBtn) {
         return;
     }
 
@@ -125,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeVisitId = null;
     let busy = false;
 
-    const allBlocks = [proposeBlock, waitingBlock, respondBlock, upcomingBlock, cancelledBlock];
+    const allBlocks = [proposeBlock, waitingBlock, respondBlock, upcomingBlock, cancelledBlock, noshowBlock];
 
     function showOnly(block) {
         allBlocks.forEach(function (b) { b.style.display = b === block ? '' : 'none'; });
@@ -186,6 +205,12 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        if (data.status === 'no_show') {
+            noshowDateInput.value = '';
+            showOnly(noshowBlock);
+            return;
+        }
+
         // status === 'proposed'
         const iProposed = (data.is_brand && data.proposed_by_brand) || (!data.is_brand && !data.proposed_by_brand);
 
@@ -242,9 +267,29 @@ document.addEventListener('DOMContentLoaded', function () {
     // 'completed' by the time it's tapped.
     window.openVisitSheetForId = function (visitId) {
         fetchVisit(visitId).then(function (data) {
-            if (data.status === 'completed' && typeof window.openVisitRateSheet === 'function') {
-                window.openVisitRateSheet(data.id, data);
-                return;
+            if (data.status === 'completed') {
+                // An 'advertisement' offer routes through content
+                // approval first, whenever THIS viewer still has a
+                // content action outstanding (influencer: nothing
+                // submitted yet or changes were requested; brand: a
+                // submission is pending their review) — rating stays
+                // reachable independently of content approval (see
+                // visit-content-sheet.blade.php's own "Continue" handoff),
+                // this only decides which sheet a reopen lands on first.
+                const needsContentAction = data.requires_content_approval && (
+                    (data.is_brand && data.content_status === 'pending')
+                    || (!data.is_brand && data.content_status !== 'approved' && data.content_status !== 'pending')
+                );
+
+                if (needsContentAction && typeof window.openVisitContentSheet === 'function') {
+                    window.openVisitContentSheet(data.id, data);
+                    return;
+                }
+
+                if (typeof window.openVisitRateSheet === 'function') {
+                    window.openVisitRateSheet(data.id, data);
+                    return;
+                }
             }
 
             if (data.status === 'scheduled' && data.is_visit_date_reached && typeof window.openVisitCompleteSheet === 'function') {
@@ -393,6 +438,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 AppToast.error('Something went wrong. Please try again.');
             });
     }
+
+    noshowProposeBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        submitPropose(noshowDateInput.value, noshowProposeBtn);
+    });
 
     waitingCancelBtn.addEventListener('click', function (event) { event.preventDefault(); submitCancel(waitingCancelBtn); });
     respondCancelBtn.addEventListener('click', function (event) { event.preventDefault(); submitCancel(respondCancelBtn); });

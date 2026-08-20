@@ -88,6 +88,10 @@ class Message extends Model
             'visit_scheduled' => 'checkmark-circle',
             'visit_cancelled' => 'close-circle',
             'visit_completed' => 'qr-code',
+            'visit_no_show' => 'alert-circle',
+            'content_submitted' => 'document-text',
+            'content_approved' => 'checkmark-circle',
+            'content_changes_requested' => 'alert-circle',
             default => null,
         };
     }
@@ -103,6 +107,10 @@ class Message extends Model
             'visit_scheduled' => 'gradient-teal',
             'visit_cancelled' => 'gradient-gray',
             'visit_completed' => 'gradient-magenta',
+            'visit_no_show' => 'gradient-gray',
+            'content_submitted' => 'gradient-blue',
+            'content_approved' => 'gradient-green',
+            'content_changes_requested' => 'gradient-orange',
             default => null,
         };
     }
@@ -124,6 +132,10 @@ class Message extends Model
             'visit_scheduled',
             'visit_cancelled',
             'visit_completed',
+            'visit_no_show',
+            'content_submitted',
+            'content_approved',
+            'content_changes_requested',
         ], true) && $this->visit_id !== null;
     }
 
@@ -166,6 +178,17 @@ class Message extends Model
             'visit_scheduled' => $viewerIsActor ? 'You confirmed the visit' : "{$actorName} confirmed the visit",
             'visit_cancelled' => $viewerIsActor ? 'You cancelled the visit' : "{$actorName} cancelled the visit",
             'visit_completed' => 'Visit completed',
+            // Party-agnostic by design, unlike every other arm above —
+            // completion requires BOTH an influencer-generated QR/PIN and
+            // a brand scan, so an unscanned visit doesn't actually prove
+            // which side (if either) is at fault. Sent by a scheduled
+            // command with no real human actor (see FlagNoShowVisits),
+            // so the usual You/{actorName} branching wouldn't mean
+            // anything here anyway.
+            'visit_no_show' => 'Visit marked as a no-show',
+            'content_submitted' => $viewerIsActor ? 'You submitted content for review' : "{$actorName} submitted content for review",
+            'content_approved' => $viewerIsActor ? 'You approved the content' : "{$actorName} approved the content",
+            'content_changes_requested' => $viewerIsActor ? 'You requested changes' : "{$actorName} requested changes",
             default => $this->event_title ?? '',
         };
     }

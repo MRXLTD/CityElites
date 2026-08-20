@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     let activeVisitId = null;
+    let activeRequiresContentApproval = false;
     let countdownTimer = null;
     let mediaStream = null;
     let scanning = false;
@@ -250,7 +251,16 @@ document.addEventListener('DOMContentLoaded', function () {
                     // No explicit close of THIS sheet first — see
                     // application-detail-sheet.blade.php's identical
                     // comment for why (the target sheet's own openMenu()
-                    // already deactivates whatever's currently open).
+                    // already deactivates whatever's currently open). An
+                    // 'advertisement' offer goes to the content-approval
+                    // sheet first (see visit-content-sheet.blade.php's own
+                    // "once approved, falls through to rate" handoff); a
+                    // 'review' offer skips straight to rating, unchanged.
+                    if (activeRequiresContentApproval && typeof window.openVisitContentSheet === 'function') {
+                        window.openVisitContentSheet(activeVisitId);
+                        return;
+                    }
+
                     if (typeof window.openVisitRateSheet === 'function') {
                         window.openVisitRateSheet(activeVisitId);
                         return;
@@ -277,6 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function render(data) {
             contextEl.textContent = data.campaign_name + ' · ' + (data.is_brand ? data.influencer_name : data.business_name);
+            activeRequiresContentApproval = !!data.requires_content_approval;
 
             if (data.is_brand) {
                 showBlock.style.display = 'none';

@@ -23,6 +23,12 @@
     <div class="card-bottom ms-3 me-3">
         <h1 class="font-40 line-height-xl color-white">{{ $brandProfile->business_name }}</h1>
 
+        @if($reputationBadge)
+            <span class="badge rounded-s color-white font-10 mb-2 {{ $reputationBadge['tier'] === 'gold' ? 'bg-yellow-dark' : 'bg-teal-dark' }}">
+                {{ $reputationBadge['label'] }}
+            </span>
+        @endif
+
         @if($location)
             <p class="color-white opacity-60">
                 <ion-icon name="location" class="icon-inline-sm"></ion-icon> {{ $location->city ?? $location->formatted_address }}
@@ -38,10 +44,14 @@
         {{-- Brand-relevant analog of the influencer profile's own
              Completed/Collab-Score/Avg-Reply stat row: how much this
              brand currently has running, how many collaborations
-             they've actually completed, and how quickly they reply —
-             the one useful influencer-facing signal a "collaboration
-             score" (a THIRD PARTY's recommend/don't-recommend call)
-             doesn't have a brand-side equivalent for. --}}
+             they've actually completed, and how quickly they reply.
+             The raw collaboration-score percentage itself still isn't
+             shown as a fourth number here (BrandProfile::
+             collaborationScorePercent() went unused for a while, per
+             CLAUDE.md) — it's surfaced instead as the reputationBadge()
+             pill above, next to the business name, the same "shown
+             where a decision actually gets made" placement used
+             everywhere else this signal appears now. --}}
         <div class="row mb-0 text-center">
             <div class="col-4">
                 <h1 class="mb-n1">{{ $activeCampaignsCount }}</h1>

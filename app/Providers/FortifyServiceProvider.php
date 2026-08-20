@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Http\Responses\LoginResponse;
+use App\Http\Responses\PasswordResetResponse;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\PasswordResetResponse as PasswordResetResponseContract;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -27,6 +29,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(PasswordResetResponseContract::class, PasswordResetResponse::class);
     }
 
     /**
@@ -36,6 +39,21 @@ class FortifyServiceProvider extends ServiceProvider
     {
 		Fortify::loginView(fn () => redirect('/'));
 		Fortify::registerView(fn () => redirect('/'));
+        // The "send recovery email" step lives in-app as an action-sheet
+        // (#menu-forgot, AJAX-submitted straight to password.email — see
+        // app-theme.js's setupAjaxForgotPassword()), same as login/register
+        // — nothing in-app ever links to this GET route, so it's the same
+        // defensive redirect-to-home as loginView()/registerView() above,
+        // not a real page.
+        Fortify::requestPasswordResetLinkView(fn () => redirect('/'));
+        // Unlike every other auth screen, this ONE step is a genuine
+        // standalone page rather than an action-sheet — it's reached by
+        // clicking a link in an emailed message from OUTSIDE the app
+        // entirely, not by in-app navigation, so there's no sheet to open
+        // it from. resources/views/auth/reset-password.blade.php.
+        Fortify::resetPasswordView(fn ($request) => view('auth.reset-password', [
+            'request' => $request,
+        ]));
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);

@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,6 +12,18 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // First scheduled jobs in this app — previously zero scheduler wiring
+    // existed anywhere (confirmed during the 2026-08-20 system sweep).
+    // This registers Laravel's OWN scheduler for local `schedule:work`
+    // convenience; the actual production trigger is documented in
+    // CLAUDE.md rather than assumed — either a real `* * * * * php
+    // artisan schedule:run` cron entry, or (simpler on this Plesk-hosted
+    // VPS) two separate Plesk Scheduled Tasks invoking each command
+    // directly at a chosen time, no polling needed either way.
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->command('visits:send-reminders')->dailyAt('09:00');
+        $schedule->command('visits:flag-no-shows')->dailyAt('01:00');
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/');
 

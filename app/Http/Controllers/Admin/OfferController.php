@@ -156,7 +156,11 @@ class OfferController extends Controller
             'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:payment_type,cash,both'],
             'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,cash,both'],
             'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,comped'],
-            'min_followers' => ['nullable', 'integer', 'min:0'],
+            // Same app-wide, admin-configurable floor the brand-side
+            // OfferController enforces (config('app.min_followers_
+            // threshold'), editable at /admin/settings) — admin edits
+            // respect the same business rule, not a separate escape hatch.
+            'min_followers' => ['required', 'integer', 'min:'.config('app.min_followers_threshold')],
             'location_mode' => ['required', 'in:all,specific'],
             'location_ids' => ['exclude_if:location_mode,all', 'required_if:location_mode,specific', 'array', 'min:1'],
             'location_ids.*' => ['integer', 'exists:brand_locations,id'],

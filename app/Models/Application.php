@@ -88,6 +88,17 @@ class Application extends Model
             ->whereHas('visit', fn (Builder $visitQuery) => $visitQuery->whereNotNull('completed_at'));
     }
 
+    /**
+     * Every application that actually counts against an Offer/Campaign's
+     * slot capacity (see Offer::remainingSlots()/Campaign::remainingSlots()
+     * below) — accepted, regardless of what happens afterward. A rejected
+     * or still-pending application never held a slot.
+     */
+    public function scopeAccepted(Builder $query): Builder
+    {
+        return $query->where('status', 'accepted');
+    }
+
     public function isCompleted(): bool
     {
         return $this->status === 'accepted'

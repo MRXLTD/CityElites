@@ -53,6 +53,12 @@
     <div class="card-bottom ms-3 me-3">
         <h1 class="font-40 line-height-xl color-white">{{ $influencerProfile->user->name }}</h1>
 
+        @if($reputationBadge)
+            <span class="badge rounded-s color-white font-10 mb-2 {{ $reputationBadge['tier'] === 'gold' ? 'bg-yellow-dark' : 'bg-teal-dark' }}">
+                {{ $reputationBadge['label'] }}
+            </span>
+        @endif
+
         @if($cities->isNotEmpty())
             <p class="color-white opacity-60">
                 <ion-icon name="location" class="icon-inline-sm"></ion-icon> {{ $cities->join(', ') }}

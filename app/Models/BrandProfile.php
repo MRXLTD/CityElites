@@ -103,4 +103,40 @@ class BrandProfile extends Model
 
         return (int) round($decisions->filter()->count() / $decisions->count() * 100);
     }
+
+    /**
+     * Mirrors InfluencerProfile::mutuallyRatedVisitsCount() exactly,
+     * roles reversed.
+     */
+    public function mutuallyRatedVisitsCount(): int
+    {
+        return Visit::whereHas('application', fn ($query) => $query->whereIn('campaign_id', $this->campaigns()->pluck('id')))
+            ->whereNotNull('brand_rated_influencer_at')
+            ->whereNotNull('influencer_rated_brand_at')
+            ->count();
+    }
+
+    /**
+     * Mirrors InfluencerProfile::reputationBadge() exactly, roles
+     * reversed — see that method's own docblock for the design reasoning.
+     */
+    public function reputationBadge(): ?array
+    {
+        $ratedCount = $this->mutuallyRatedVisitsCount();
+        $score = $this->collaborationScorePercent();
+
+        if ($score === null || $ratedCount < 3) {
+            return null;
+        }
+
+        if ($score >= 90 && $ratedCount >= 10) {
+            return ['tier' => 'gold', 'label' => 'Top Rated'];
+        }
+
+        if ($score >= 70) {
+            return ['tier' => 'silver', 'label' => 'Trusted'];
+        }
+
+        return null;
+    }
 }

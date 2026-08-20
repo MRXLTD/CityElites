@@ -204,10 +204,10 @@
 
         <h5>Minimum Reach</h5>
         <div class="text-center mb-2">
-            <span class="font-700 font-18" id="add-offer-min-followers-display">2,000</span>
+            <span class="font-700 font-18" id="add-offer-min-followers-display">{{ number_format(config('app.min_followers_threshold')) }}</span>
             <span class="opacity-60">followers</span>
         </div>
-        <input type="range" class="form-range mb-4" id="add-offer-min-followers-slider" min="2000" max="1000000" step="1000" value="2000">
+        <input type="range" class="form-range mb-4" id="add-offer-min-followers-slider" min="{{ config('app.min_followers_threshold') }}" max="1000000" step="1000" value="{{ config('app.min_followers_threshold') }}">
 
         @php
             $addOfferPlatformIcons = [
@@ -372,6 +372,13 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    // Same guard as campaign-wizard.blade.php's own — see its comment for
+    // why. This component's own root step-1 menu is a reliable proxy for
+    // every other element this script touches.
+    if (!document.getElementById('menu-add-offer-step-1')) {
+        return;
+    }
 
     function openMenu(id) {
         const menu = document.getElementById(id);

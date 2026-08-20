@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,7 +20,7 @@ use Illuminate\View\View;
  */
 class PublicProfileController extends Controller
 {
-    public function show(Request $request, string $username): View
+    public function show(Request $request, string $username): View|RedirectResponse
     {
         $user = User::where('username', $username)->firstOrFail();
 

@@ -114,6 +114,51 @@ class InfluencerProfile extends Model
     }
 
     /**
+     * How many of this influencer's collaborations have actually been
+     * mutually rated — the same population collaborationScorePercent()
+     * scores over. Used as reputationBadge()'s minimum-sample-size gate
+     * below, so a lucky 1-for-1 doesn't read the same as a proven track
+     * record.
+     */
+    public function mutuallyRatedVisitsCount(): int
+    {
+        return Visit::whereHas('application', fn ($query) => $query->where('influencer_profile_id', $this->id))
+            ->whereNotNull('brand_rated_influencer_at')
+            ->whereNotNull('influencer_rated_brand_at')
+            ->count();
+    }
+
+    /**
+     * A small trust signal surfaced at the moments a decision actually
+     * gets made — a brand reviewing an applicant/invite, a public
+     * profile, a Discover card — not just a number on a page nobody's
+     * comparing. Deliberately null (no badge shown at all) below a
+     * minimum sample size, not just a low score, so a single early
+     * rating can't manufacture a badge either direction. Tier thresholds
+     * are a reasonable default, not sacred — easy to tune later without
+     * touching any call site.
+     */
+    public function reputationBadge(): ?array
+    {
+        $ratedCount = $this->mutuallyRatedVisitsCount();
+        $score = $this->collaborationScorePercent();
+
+        if ($score === null || $ratedCount < 3) {
+            return null;
+        }
+
+        if ($score >= 90 && $ratedCount >= 10) {
+            return ['tier' => 'gold', 'label' => 'Top Rated'];
+        }
+
+        if ($score >= 70) {
+            return ['tier' => 'silver', 'label' => 'Trusted'];
+        }
+
+        return null;
+    }
+
+    /**
      * The public profile's "Posts" stat, repurposed as average reply
      * time: for every message a BRAND sent this influencer across every
      * conversation they're part of, how long until this influencer's

@@ -136,6 +136,19 @@ class CampaignController extends Controller
             'niches.*' => ['integer', 'exists:content_niches,id'],
         ]);
 
+        // The edit wizard locks capacity_mode client-side once a campaign
+        // exists (campaign-edit-wizard.blade.php's own lockedCapacityMode)
+        // — the server never re-checked that, so a crafted/buggy request
+        // could flip it after offers already have their own slot data set,
+        // orphaning whichever mode's numbers stop being read. update() only
+        // ever runs on an existing campaign, so the current value is always
+        // the only legitimate one here.
+        abort_if(
+            $validated['capacity_mode'] !== $campaign->capacity_mode,
+            422,
+            'Capacity mode cannot be changed once a campaign has been created.'
+        );
+
         DB::transaction(function () use ($campaign, $validated) {
 
             $campaign->update([
@@ -185,9 +198,11 @@ class CampaignController extends Controller
     }
 
     /**
-     * offers/campaign_niches/campaign_platforms all cascade-delete at the
-     * DB level (see their migrations' cascadeOnDelete()), so a plain
-     * delete() here is enough — no manual cleanup of child rows needed.
+     * offers/campaign_niches all cascade-delete at the DB level (see
+     * their migrations' cascadeOnDelete()), so a plain delete() here is
+     * enough — no manual cleanup of child rows needed. (campaign_platforms
+     * doesn't exist — platforms live on Offer, not Campaign; dropped by
+     * migration 2026_08_19_000400_drop_campaign_platforms_table.)
      */
     public function destroy(Request $request, Campaign $campaign): JsonResponse
     {

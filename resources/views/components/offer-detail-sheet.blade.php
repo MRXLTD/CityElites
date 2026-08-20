@@ -19,6 +19,7 @@
 
         <div class="d-flex align-items-center mb-n1" style="gap:8px;">
             <a href="#" class="font-600 color-highlight d-inline-block" id="offer-detail-business">&nbsp;</a>
+            <span class="badge rounded-s color-white font-10" id="offer-detail-reputation-badge" style="display:none;"></span>
             <span class="badge rounded-s color-white font-10" id="offer-detail-status-badge">&nbsp;</span>
         </div>
         <h1 class="pb-2" id="offer-detail-name">&nbsp;</h1>
@@ -108,6 +109,7 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     const businessEl = document.getElementById('offer-detail-business');
+    const reputationBadgeEl = document.getElementById('offer-detail-reputation-badge');
     const statusBadgeEl = document.getElementById('offer-detail-status-badge');
     const nameEl = document.getElementById('offer-detail-name');
     const descriptionEl = document.getElementById('offer-detail-description');
@@ -193,6 +195,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 businessEl.dataset.brandUsername = data.brand_username || '';
                 businessEl.dataset.conversationUrl = data.conversation_url || '';
 
+                if (data.brand_reputation_badge) {
+                    reputationBadgeEl.textContent = data.brand_reputation_badge.label;
+                    reputationBadgeEl.className = 'badge rounded-s color-white font-10 '
+                        + (data.brand_reputation_badge.tier === 'gold' ? 'bg-yellow-dark' : 'bg-teal-dark');
+                    reputationBadgeEl.style.display = '';
+                } else {
+                    reputationBadgeEl.style.display = 'none';
+                }
+
                 statusBadgeEl.textContent = data.status_label;
                 statusBadgeEl.className = 'badge rounded-s color-white font-10 ' + data.badge_class;
 
@@ -253,6 +264,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         scheduled: 'This visit is scheduled.',
                         completed: 'This visit is completed.',
                         cancelled: 'This visit was cancelled.',
+                        no_show: 'This visit was marked as a no-show — a new date can still be proposed.',
                     }[data.visit_status] || '';
                     visitBtn.textContent = data.visit_status === 'completed' ? 'View Rating' : 'View Visit';
                 } else if (data.can_cancel || data.can_chat) {
@@ -351,7 +363,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         return;
                     }
 
-                    document.querySelector('#menu-offer-detail .close-menu').click();
                     Turbo.visit(window.location.href, { action: 'replace' });
                     return;
                 }
@@ -407,7 +418,6 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (result) {
                 if (result.status >= 200 && result.status < 300) {
                     AppToast.success(result.body.message || 'Application cancelled.');
-                    document.querySelector('#menu-offer-detail .close-menu').click();
                     Turbo.visit(window.location.href, { action: 'replace' });
                     return;
                 }

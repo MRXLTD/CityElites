@@ -52,8 +52,25 @@ class VisitController extends Controller
 
         abort_unless($application->status === 'accepted', 422, 'This application has not been accepted yet.');
 
+        $existingVisit = Visit::where('application_id', $application->id)->first();
+
+        // Every sibling action (accept/cancel/generateCode/complete/rate)
+        // re-checks the Visit's own current status before acting — this
+        // one didn't, which meant a completed visit could be silently
+        // reopened (updateOrCreate() would revert it straight back to
+        // 'proposed', wiping scheduled_date/scheduled_at while leaving
+        // completed_at/qr_token/pin_code/ratings untouched). 'no_show' is
+        // allowed through deliberately — unlike a genuine cancellation, a
+        // no-show doesn't end the collaboration, so re-proposing a new
+        // date needs to stay possible for it.
+        abort_unless(
+            in_array($existingVisit?->status, [null, 'proposed', 'scheduled', 'no_show'], true),
+            422,
+            'This visit can no longer be re-proposed.'
+        );
+
         $validated = $request->validate([
-            'date' => ['required', 'date'],
+            'date' => ['required', 'date', 'after_or_equal:today'],
         ]);
 
         $visit = Visit::updateOrCreate(
@@ -217,6 +234,92 @@ class VisitController extends Controller
         return response()->json(['success' => true, 'message' => 'Visit completed!']);
     }
 
+    /**
+     * Influencer only — submits (or resubmits, after 'changes_requested')
+     * the content link/note for a completed 'advertisement' visit.
+     * 'review'-type offers never reach this (no UI path calls it, but the
+     * collaboration_type check here is the real gate regardless).
+     */
+    public function submitContent(Request $request, Visit $visit): JsonResponse
+    {
+        $user = $request->user();
+
+        $visit->loadMissing('application.campaign.brandProfile.user', 'application.influencerProfile.user', 'application.offer');
+        $application = $visit->application;
+
+        abort_unless($user && $user->account_type === 'influencer', 403);
+        abort_unless($application->influencer_profile_id === $user->influencerProfile?->id, 403);
+        abort_unless($visit->status === 'completed', 422, 'This visit has not been completed yet.');
+        abort_unless($visit->requiresContentApproval(), 422, 'This offer does not require content approval.');
+        abort_unless(
+            in_array($visit->content_status, [null, 'changes_requested'], true),
+            422,
+            'Content has already been submitted for review.'
+        );
+
+        $validated = $request->validate([
+            'content_url' => ['nullable', 'url'],
+            'content_note' => ['nullable', 'string'],
+        ]);
+
+        // Both nullable — a content_url isn't always possible (e.g. an
+        // Instagram Story has no permalink), so a note alone (what was
+        // posted, where) is an acceptable submission on its own. At
+        // least one of the two is required so an empty submission can't
+        // go through.
+        abort_unless(($validated['content_url'] ?? null) || ($validated['content_note'] ?? null), 422, 'Please provide a content link or a note describing what was posted.');
+
+        $visit->update([
+            'content_status' => 'pending',
+            'content_url' => $validated['content_url'] ?? null,
+            'content_note' => $validated['content_note'] ?? null,
+            'content_submitted_at' => now(),
+            'content_reviewed_at' => null,
+            'content_reviewed_by_user_id' => null,
+            'content_review_note' => null,
+        ]);
+
+        $this->logContentEvent($application, $visit, 'content_submitted', $user);
+
+        return response()->json(['success' => true, 'message' => 'Content submitted for review!']);
+    }
+
+    /**
+     * Brand only — approves or requests changes on a pending content
+     * submission.
+     */
+    public function reviewContent(Request $request, Visit $visit): JsonResponse
+    {
+        $user = $request->user();
+
+        $visit->loadMissing('application.campaign.brandProfile.user', 'application.influencerProfile.user');
+        $application = $visit->application;
+
+        abort_unless($user && $user->account_type === 'brand', 403);
+        abort_unless($application->campaign->brand_profile_id === $user->brandProfile?->id, 403);
+        abort_unless($visit->content_status === 'pending', 422, 'There is no content pending review.');
+
+        $validated = $request->validate([
+            'decision' => ['required', 'in:approved,changes_requested'],
+            'review_note' => ['nullable', 'string'],
+        ]);
+
+        $visit->update([
+            'content_status' => $validated['decision'],
+            'content_reviewed_at' => now(),
+            'content_reviewed_by_user_id' => $user->id,
+            'content_review_note' => $validated['review_note'] ?? null,
+        ]);
+
+        $eventType = $validated['decision'] === 'approved' ? 'content_approved' : 'content_changes_requested';
+        $this->logContentEvent($application, $visit, $eventType, $user);
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['decision'] === 'approved' ? 'Content approved!' : 'Changes requested.',
+        ]);
+    }
+
     public function rate(Request $request, Visit $visit): JsonResponse
     {
         $user = $request->user();
@@ -270,6 +373,7 @@ class VisitController extends Controller
         $visit->loadMissing(
             'application.campaign.brandProfile.user',
             'application.influencerProfile.user',
+            'application.offer',
         );
         $application = $visit->application;
 
@@ -297,6 +401,12 @@ class VisitController extends Controller
             'has_rated' => $isBrand ? $visit->brand_rated_influencer_at !== null : $visit->influencer_rated_brand_at !== null,
             'mutually_rated' => $mutuallyRated,
             'other_party_rating' => $mutuallyRated ? ($isBrand ? $visit->influencer_rated_brand : $visit->brand_rated_influencer) : null,
+            'collaboration_type' => $application->offer?->collaboration_type,
+            'requires_content_approval' => $visit->requiresContentApproval(),
+            'content_status' => $visit->content_status,
+            'content_url' => $visit->content_url,
+            'content_note' => $visit->content_note,
+            'content_review_note' => $visit->content_review_note,
         ]);
     }
 
@@ -338,6 +448,41 @@ class VisitController extends Controller
                     imageUrl: $conversation->otherPartyImageUrl($recipient)
                 );
             }
+        }
+    }
+
+    /**
+     * Same "log the event card, notify the other party" shape as
+     * logVisitEvent() above, kept separate rather than merged into it —
+     * these three always notify (unlike logVisitEvent()'s single
+     * "visit_scheduled only" special case) and always target the OTHER
+     * party from whoever acted, never conditionally.
+     */
+    private function logContentEvent(Application $application, Visit $visit, string $eventType, User $actor): void
+    {
+        $conversation = Conversation::findOrCreateForApplication($application);
+        $subtitle = $application->offer?->displayName() ?? $application->campaign->name;
+
+        $conversation->logEvent($eventType, $subtitle, $actor->id, null, $visit->id);
+
+        $recipient = $conversation->otherUser($actor);
+
+        if ($recipient) {
+            $body = match ($eventType) {
+                'content_submitted' => 'Content submitted for review: '.$subtitle,
+                'content_approved' => 'Content approved: '.$subtitle,
+                'content_changes_requested' => 'Changes requested: '.$subtitle,
+                default => $subtitle,
+            };
+
+            AppNotification::send(
+                recipient: $recipient,
+                type: $eventType,
+                title: $conversation->otherPartyName($recipient),
+                body: $body,
+                url: route('chats.show', $conversation->id, absolute: false),
+                imageUrl: $conversation->otherPartyImageUrl($recipient)
+            );
         }
     }
 }

@@ -37,12 +37,21 @@ class Visit extends Model
         'qr_token',
         'pin_code',
         'code_expires_at',
+        'reminder_sent_at',
+        'ready_notified_at',
         'completed_at',
         'completed_by_user_id',
         'brand_rated_influencer',
         'brand_rated_influencer_at',
         'influencer_rated_brand',
         'influencer_rated_brand_at',
+        'content_status',
+        'content_url',
+        'content_note',
+        'content_submitted_at',
+        'content_reviewed_at',
+        'content_reviewed_by_user_id',
+        'content_review_note',
     ];
 
     protected function casts(): array
@@ -53,11 +62,15 @@ class Visit extends Model
             'scheduled_date' => 'date',
             'scheduled_at' => 'datetime',
             'code_expires_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
+            'ready_notified_at' => 'datetime',
             'completed_at' => 'datetime',
             'brand_rated_influencer' => 'boolean',
             'brand_rated_influencer_at' => 'datetime',
             'influencer_rated_brand' => 'boolean',
             'influencer_rated_brand_at' => 'datetime',
+            'content_submitted_at' => 'datetime',
+            'content_reviewed_at' => 'datetime',
         ];
     }
 
@@ -74,6 +87,23 @@ class Visit extends Model
     public function completedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'completed_by_user_id');
+    }
+
+    public function contentReviewedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'content_reviewed_by_user_id');
+    }
+
+    /**
+     * Whether this visit's collaboration needs the content-approval step
+     * at all — only an 'advertisement' offer does (brand-scripted content
+     * needing sign-off before it counts as done); a 'review' offer's
+     * influencer has full creative control and goes straight from
+     * completed to rating, same as before this feature existed.
+     */
+    public function requiresContentApproval(): bool
+    {
+        return $this->application?->offer?->collaboration_type === 'advertisement';
     }
 
     /**

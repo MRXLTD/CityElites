@@ -62,6 +62,53 @@ class Offer extends Model
     }
 
     /**
+     * Accepted applications only — the only ones that actually hold a
+     * slot (see Application::scopeAccepted()).
+     */
+    public function acceptedApplicationsCount(): int
+    {
+        return $this->applications()->accepted()->count();
+    }
+
+    /**
+     * How many more applications this offer can accept before it's full —
+     * null means unlimited (no `slots` cap set). Only meaningful on its
+     * own when the parent Campaign's capacity_mode is 'offer' — under
+     * 'campaign' mode, capacity pools across every offer in the campaign
+     * instead (see Campaign::remainingSlots()); use
+     * effectiveRemainingSlots() below rather than this directly unless
+     * you've already confirmed the mode yourself.
+     */
+    public function remainingSlots(): ?int
+    {
+        if ($this->slots === null) {
+            return null;
+        }
+
+        return max(0, $this->slots - $this->acceptedApplicationsCount());
+    }
+
+    /**
+     * The single method callers (accept-time enforcement, "spots left"
+     * display) should actually call — resolves the right capacity source
+     * for this offer's own campaign's capacity_mode, so nothing has to
+     * duplicate that branch itself.
+     */
+    public function effectiveRemainingSlots(): ?int
+    {
+        if ($this->campaign->capacity_mode === 'campaign') {
+            return $this->campaign->remainingSlots();
+        }
+
+        return $this->remainingSlots();
+    }
+
+    public function isFull(): bool
+    {
+        return $this->effectiveRemainingSlots() === 0;
+    }
+
+    /**
      * Falls back to the campaign name when no offer-specific name was
      * given at creation — surfaced on the offer-centric Chats list and
      * in chat event-card subtitles.

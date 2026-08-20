@@ -33,7 +33,8 @@
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Min. Followers</label>
-                        <input type="number" name="min_followers" min="0" class="form-control" value="{{ old('min_followers', $offer->min_followers) }}">
+                        <input type="number" name="min_followers" min="{{ config('app.min_followers_threshold') }}" required class="form-control" value="{{ old('min_followers', $offer->min_followers) }}">
+                        <small class="form-hint">App-wide floor is {{ number_format(config('app.min_followers_threshold')) }} — change it at <a href="{{ route('admin.settings.index') }}">Settings</a>.</small>
                     </div>
                 </div>
 

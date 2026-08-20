@@ -44,6 +44,7 @@
             <div>
                 <p class="font-600 color-highlight mb-n1" id="application-detail-context">&nbsp;</p>
                 <h1 class="mb-0 font-20 color-theme" id="application-detail-name">&nbsp;</h1>
+                <span class="badge rounded-s color-white font-10" id="application-detail-badge" style="display:none;"></span>
             </div>
         </a>
 
@@ -122,6 +123,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const profileLink = document.getElementById('application-detail-profile-link');
     const contextEl = document.getElementById('application-detail-context');
     const nameEl = document.getElementById('application-detail-name');
+    const badgeEl = document.getElementById('application-detail-badge');
     const chatBtn = document.getElementById('application-detail-chat-btn');
     const citiesWrap = document.getElementById('application-detail-cities-wrap');
     const citiesEl = document.getElementById('application-detail-cities');
@@ -217,6 +219,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 contextEl.textContent = data.campaign_name + ' · ' + data.date_label;
                 nameEl.textContent = data.influencer_name;
 
+                if (data.influencer_reputation_badge) {
+                    badgeEl.textContent = data.influencer_reputation_badge.label;
+                    badgeEl.className = 'badge rounded-s color-white font-10 '
+                        + (data.influencer_reputation_badge.tier === 'gold' ? 'bg-yellow-dark' : 'bg-teal-dark');
+                    badgeEl.style.display = '';
+                } else {
+                    badgeEl.style.display = 'none';
+                }
+
                 if (data.cities && data.cities.length > 0) {
                     citiesEl.textContent = data.cities.join(', ');
                     citiesWrap.style.display = '';
@@ -289,6 +300,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         scheduled: 'This visit is scheduled.',
                         completed: 'This visit is completed.',
                         cancelled: 'This visit was cancelled.',
+                        no_show: 'This visit was marked as a no-show — a new date can still be proposed.',
                     }[data.visit_status] || '';
 
                     visitBtn.textContent = data.visit_status === 'completed' ? 'View Rating' : 'View Visit';
