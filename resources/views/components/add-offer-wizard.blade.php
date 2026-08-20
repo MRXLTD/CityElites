@@ -61,6 +61,12 @@
             Brand-scripted and needs your approval before posting.
         </p>
 
+        <div class="input-style has-borders mb-1">
+            <input type="text" class="form-control" id="add-offer-name" placeholder="Offer Name" maxlength="255">
+            <label for="add-offer-name" class="color-highlight">Offer Name</label>
+        </div>
+        <p class="font-11 color-theme opacity-60 mb-4">(optional — defaults to the campaign name)</p>
+
         <div class="input-style has-borders has-icon mb-1">
             <ion-icon name="chatbubbles"></ion-icon>
             <textarea class="form-control" id="add-offer-brief" rows="3" placeholder="Script or suggested talking points"></textarea>
@@ -1063,6 +1069,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const payload = {
             offer: {
+                name: fieldValue('add-offer-name') || null,
                 location_mode: locationMode,
                 location_ids: locationMode === 'specific' ? specificLocationIds : [],
                 collaboration_type: collabChecked ? collabChecked.value : 'advertisement',

@@ -138,7 +138,7 @@ class BrandApplicationController extends Controller
     {
         $this->authorizeApplication($request, $application);
 
-        $application->load(['influencerProfile.user', 'influencerProfile.locations.location', 'campaign', 'offer', 'offerLocation', 'visit']);
+        $application->load(['influencerProfile.user', 'influencerProfile.locations.location', 'campaign', 'offer', 'offerLocation', 'visit', 'conversation']);
 
         $profile = $application->influencerProfile;
         $inputs = $this->eligibilityService->inputsFor($profile);
@@ -170,7 +170,9 @@ class BrandApplicationController extends Controller
             'campaign_name' => $application->campaign->name,
             'location_label' => $application->offerLocation?->displayLabel(),
             'location_address' => $application->offerLocation?->formatted_address,
-            'date_label' => $this->dateLabel($application->offer),
+            'date_label' => $application->visit?->scheduled_date?->format('M j, Y')
+                ?? $application->proposed_visit_date?->format('M j, Y')
+                ?? $this->dateLabel($application->offer),
             // The sheet uses these two to decide which visit-status block
             // to render (Propose / Awaiting response / Scheduled+Complete /
             // Completed+Rate) — deeper visit detail (dates, QR/PIN, ratings)
@@ -179,43 +181,59 @@ class BrandApplicationController extends Controller
             // every other nested concept in this app's sheets.
             'visit_id' => $application->visit?->id,
             'visit_status' => $application->visit?->status,
+            'conversation_url' => $application->conversation ? route('chats.show', $application->conversation->id) : null,
         ]);
     }
 
     /**
-     * Accept/decline — a single status field update, always available
-     * regardless of the application's current status (lets a brand
-     * change their mind either direction), matching this app's existing
-     * "one shared PATCH, simple validation" convention (e.g.
-     * OfferController::update()) rather than separate accept()/decline()
-     * endpoints for what's really the same one-field write. Accepting
-     * ALSO finds-or-creates the conversation between this brand and the
-     * influencer and returns its URL, so the sheet's own JS can jump
-     * straight into a chat with them — explicit request ("the Accept
-     * button accepts the application and goes directly to a
-     * conversation with the influencer").
+     * Accept/Decline/Chat. Accept/decline is a single status field update,
+     * always available regardless of the application's current status
+     * (lets a brand change their mind either direction), matching this
+     * app's existing "one shared PATCH, simple validation" convention
+     * (e.g. OfferController::update()) rather than separate endpoints for
+     * what's really the same one-field write. Chat finds-or-creates the
+     * conversation and unlocks messaging identically to Accept — it does
+     * NOT change the application's status, it's an explicit "let's talk
+     * before deciding" option available alongside Accept/Decline.
      */
     public function updateStatus(Request $request, Application $application): JsonResponse
     {
         $this->authorizeApplication($request, $application);
 
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:accepted,rejected'],
+            'status' => ['required', 'string', 'in:accepted,rejected,chat'],
         ]);
 
         // A brand can decline/withdraw its own proactive offer (handled
         // below via the $isOwnProactiveOffer branch, logged as
-        // "cancelled" rather than "declined") but can never ACCEPT one —
-        // that decision belongs to the invited influencer alone
-        // (ApplicationController::updateStatus() is their side of this
-        // same endpoint pair). Previously unchecked here, which let a
-        // brand accept its own offer through this same "brand reviews an
-        // application" flow.
+        // "cancelled" rather than "declined") but can never ACCEPT or
+        // CHAT on one — that decision belongs to the invited influencer
+        // alone (ApplicationController::updateStatus() is their side of
+        // this same endpoint pair). A brand is never the "receiver" of
+        // its own proactive offer.
         abort_if(
-            $validated['status'] === 'accepted' && $application->initiated_by === 'brand',
+            in_array($validated['status'], ['accepted', 'chat'], true) && $application->initiated_by === 'brand',
             403,
-            'Only the invited influencer can accept this offer.'
+            'Only the invited influencer can accept or chat about this offer.'
         );
+
+        $application->loadMissing('influencerProfile.user', 'campaign.brandProfile', 'offer');
+
+        $subtitle = $application->offer?->displayName() ?? $application->campaign->name;
+
+        if ($validated['status'] === 'chat') {
+            $conversation = Conversation::findOrCreateForApplication($application);
+
+            if ($conversation->wasRecentlyCreated) {
+                $conversation->logEvent('chat_opened', $subtitle, $request->user()->id);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Chat opened.',
+                'conversation_url' => route('chats.show', $conversation->id),
+            ]);
+        }
 
         // Once a Visit has been proposed/scheduled/completed, this blunt
         // status flip is retired in favor of VisitController::cancel() —
@@ -231,35 +249,27 @@ class BrandApplicationController extends Controller
 
         $application->update(['status' => $validated['status']]);
 
-        $application->loadMissing('influencerProfile.user', 'campaign.brandProfile', 'offer');
-
-        $subtitle = $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name;
         $conversationUrl = null;
 
         if ($validated['status'] === 'accepted') {
-            $conversation = Conversation::findOrCreateFor(
-                $application->campaign->brand_profile_id,
-                $application->influencer_profile_id
-            );
+            // Resolves the existing conversation if the influencer
+            // already chose Chat first, or creates a fresh one — either
+            // way, acceptance itself is always logged as its own event.
+            $conversation = Conversation::findOrCreateForApplication($application);
 
             $conversation->logEvent('offer_accepted', $subtitle, $request->user()->id);
 
-            Visit::autoScheduleIfSpecificDate($application, $request->user()->id);
+            Visit::autoScheduleIfDateKnown($application, $request->user()->id);
 
-            $conversationUrl = route('chats.show', $application->influencerProfile->user->username);
+            $conversationUrl = route('chats.show', $conversation->id);
         } else {
-            // Both ApplicationController::store() and
-            // InfluencerProfileController::invite() now create the
-            // conversation immediately, so this always finds one in
-            // practice — the null-guard stays purely as defensive
-            // insurance. Declining the brand's OWN previously-sent
-            // proactive offer (initiated_by === 'brand') isn't really
-            // "declining", it's withdrawing an offer the brand itself
-            // made, hence "cancelled" rather than "declined" in the
-            // resulting card.
-            $conversation = Conversation::where('brand_profile_id', $application->campaign->brand_profile_id)
-                ->where('influencer_profile_id', $application->influencer_profile_id)
-                ->first();
+            // Never manufactures a conversation for a plain decline — one
+            // only exists here if the influencer already chose Chat
+            // first. Declining the brand's OWN previously-sent proactive
+            // offer (initiated_by === 'brand') isn't really "declining",
+            // it's withdrawing an offer the brand itself made, hence
+            // "cancelled" rather than "declined" in the resulting card.
+            $conversation = Conversation::where('application_id', $application->id)->first();
 
             if ($conversation) {
                 $isOwnProactiveOffer = $application->initiated_by === 'brand';
@@ -312,7 +322,7 @@ class BrandApplicationController extends Controller
             return '—';
         }
 
-        if ($offer->visit_window_start->equalTo($offer->visit_window_end)) {
+        if ($offer->isSpecificDate()) {
             return $offer->visit_window_start->format('M j, Y');
         }
 

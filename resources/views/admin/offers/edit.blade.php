@@ -17,6 +17,12 @@
             @method('PATCH')
 
             <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Offer Name</label>
+                    <input type="text" name="name" class="form-control" value="{{ old('name', $offer->name) }}" maxlength="255">
+                    <small class="form-hint">Optional — falls back to the campaign name ({{ $campaign->name }}) when blank. Shown on the Chats list and in chat event cards.</small>
+                </div>
+
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Collaboration Type</label>

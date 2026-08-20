@@ -55,6 +55,12 @@
         </div>
         <p class="font-11 color-theme opacity-60 mb-3" id="edit-offer-collab-type-description"></p>
 
+        <div class="input-style has-borders mb-1">
+            <input type="text" class="form-control" id="edit-offer-name" placeholder="Offer Name" maxlength="255">
+            <label for="edit-offer-name" class="color-highlight">Offer Name</label>
+        </div>
+        <p class="font-11 color-theme opacity-60 mb-4">(optional — defaults to the campaign name)</p>
+
         <div class="input-style has-borders has-icon mb-1">
             <ion-icon name="chatbubbles"></ion-icon>
             <textarea class="form-control" id="edit-offer-brief" rows="3" placeholder="Script or suggested talking points"></textarea>
@@ -847,6 +853,8 @@ document.addEventListener('DOMContentLoaded', function () {
         updateBriefLabel();
         updateCollabDescription();
 
+        document.getElementById('edit-offer-name').value = data.name || '';
+
         briefField.value = data.brand_brief || '';
         updateBriefIcons();
 
@@ -1000,6 +1008,7 @@ document.addEventListener('DOMContentLoaded', function () {
             : 'all';
 
         const payload = {
+            name: fieldValue('edit-offer-name') || null,
             location_mode: editLocationMode,
             location_ids: editLocationMode === 'specific' ? editSpecificLocationIds : [],
             collaboration_type: collabChecked ? collabChecked.value : 'advertisement',

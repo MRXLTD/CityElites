@@ -52,7 +52,7 @@
                     </div>
 
                     <div class="row mb-3">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="text-secondary small">Visit Window</div>
                             <div>
                                 {{ $application->offer?->visit_window_start?->format('M j, Y') }}
@@ -60,7 +60,11 @@
                                 {{ $application->offer?->visit_window_end?->format('M j, Y') }}
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <div class="text-secondary small">Proposed Visit Date</div>
+                            <div>{{ $application->proposed_visit_date?->format('M j, Y') ?? '—' }}</div>
+                        </div>
+                        <div class="col-md-4">
                             <div class="text-secondary small">Applied</div>
                             <div>{{ $application->created_at->format('M j, Y g:ia') }}</div>
                         </div>

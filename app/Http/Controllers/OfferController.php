@@ -76,7 +76,7 @@ class OfferController extends Controller
         $prefillDate = null;
 
         if ($offer->visit_window_start && $offer->visit_window_end) {
-            if ($offer->visit_window_start->equalTo($offer->visit_window_end)) {
+            if ($offer->isSpecificDate()) {
                 $timingMode = 'specific';
                 $prefillDate = $offer->visit_window_start->format('Y-m-d');
             } else {
@@ -87,6 +87,7 @@ class OfferController extends Controller
 
         return response()->json([
             'id' => $offer->id,
+            'name' => $offer->name,
             'collaboration_type' => $offer->collaboration_type,
             'brand_brief' => $offer->brand_brief,
             'feature_image' => $offer->feature_image,
@@ -126,6 +127,7 @@ class OfferController extends Controller
         DB::transaction(function () use ($offer, $validated, $specificDate) {
 
             $offer->update([
+                'name' => $validated['name'] ?? null,
                 'location_mode' => $validated['location_mode'],
                 'collaboration_type' => $validated['collaboration_type'],
                 'brand_brief' => $validated['brand_brief'],
@@ -217,6 +219,10 @@ class OfferController extends Controller
             : ['nullable', 'integer', 'min:1'];
 
         return [
+            // Optional — falls back to the campaign name (Offer::
+            // displayName()) when left blank. Surfaced on the offer-
+            // centric Chats list and in chat event-card subtitles.
+            $prefix.'name' => ['nullable', 'string', 'max:255'],
             $prefix.'collaboration_type' => ['required', 'in:advertisement,review'],
             $prefix.'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
             $prefix.'payment_type' => ['required', 'in:cash,comped,both'],

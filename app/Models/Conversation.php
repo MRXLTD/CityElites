@@ -11,6 +11,7 @@ class Conversation extends Model
     protected $fillable = [
         'brand_profile_id',
         'influencer_profile_id',
+        'application_id',
     ];
 
     public function brandProfile(): BelongsTo
@@ -21,6 +22,18 @@ class Conversation extends Model
     public function influencerProfile(): BelongsTo
     {
         return $this->belongsTo(InfluencerProfile::class);
+    }
+
+    /**
+     * Nullable at the DB level — see the restructure migration's own
+     * comment. ApplicationController::cancel() hard-deletes the
+     * Application row, nulling this out via nullOnDelete() rather than
+     * cascading the delete into the conversation, so its event history
+     * survives a withdrawn/cancelled application.
+     */
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(Application::class);
     }
 
     public function messages(): HasMany
@@ -42,6 +55,20 @@ class Conversation extends Model
     }
 
     /**
+     * The earliest event card in this conversation (chat_opened or
+     * offer_accepted, whichever created it) — every event card's
+     * subtitle carries the same offer display name (see the
+     * logEvent() call sites), so this is the stable source for "what
+     * offer is this thread about" on the Chats list, unlike
+     * latestMessage() which stops being an event card the moment real
+     * chat messages start flowing.
+     */
+    public function firstEventMessage(): HasMany
+    {
+        return $this->messages()->whereNotNull('event_type')->oldest('id')->limit(1);
+    }
+
+    /**
      * Drives the Chats list's per-row unread dot (chat/index.blade.php) —
      * true when this conversation has a message from the OTHER party
      * (sender_user_id != $userId) still sitting unread. Same predicate
@@ -57,19 +84,50 @@ class Conversation extends Model
     }
 
     /**
-     * One conversation per brand+influencer pair — findOrCreate rather
-     * than a plain create(), since this is called both from the
-     * Applications sheet's Accept action AND from the influencer
-     * profile page's Message button, either of which might already
-     * have an existing conversation from earlier contact between the
-     * same two parties.
+     * One conversation per Application, created only once the receiving
+     * party accepts or explicitly chooses "Chat" before deciding — never
+     * before. findOrCreate rather than a plain create() purely for
+     * idempotency: a repeat "Chat" tap (or the accept-after-chat
+     * sequence) resolves the existing row via its unique application_id
+     * rather than erroring or duplicating it. Every call site already
+     * has an Application in scope, so no extra lookup is needed here.
      */
-    public static function findOrCreateFor(int $brandProfileId, int $influencerProfileId): self
+    public static function findOrCreateForApplication(Application $application): self
     {
-        return static::firstOrCreate([
-            'brand_profile_id' => $brandProfileId,
-            'influencer_profile_id' => $influencerProfileId,
-        ]);
+        $application->loadMissing('campaign');
+
+        return static::firstOrCreate(
+            ['application_id' => $application->id],
+            [
+                'brand_profile_id' => $application->campaign->brand_profile_id,
+                'influencer_profile_id' => $application->influencer_profile_id,
+            ]
+        );
+    }
+
+    /**
+     * The other party's display name, from $viewer's perspective. Not a
+     * behavior change — this centralizes logic that was already
+     * duplicated inline in ChatController::index()/show() and both chat
+     * Blade views, now that every one of those call sites is already
+     * being touched by the per-application restructure.
+     */
+    public function otherPartyName(User $viewer): string
+    {
+        return $viewer->account_type === 'brand'
+            ? ($this->influencerProfile?->user?->name ?? 'Influencer')
+            : ($this->brandProfile?->business_name ?? 'Brand');
+    }
+
+    /**
+     * The other party's profile picture, from $viewer's perspective —
+     * same centralization reasoning as otherPartyName() above.
+     */
+    public function otherPartyImageUrl(User $viewer): ?string
+    {
+        return $viewer->account_type === 'influencer'
+            ? $this->brandProfile?->profileImageUrl()
+            : $this->influencerProfile?->profileImageUrl();
     }
 
     /**
@@ -142,28 +200,28 @@ class Conversation extends Model
     /**
      * The anti-spam gate: can $user send a plain message right now?
      *
+     * Re-derived from scratch for the per-application model — a
+     * Conversation can now only ever be CREATED via an 'offer_accepted'
+     * or 'chat_opened' event (findOrCreateForApplication() is the only
+     * creation path, called only from an accept or a Chat decision), so
+     * the old "cold, one side waiting on the other to respond" states
+     * (offer_sent/application_sent) can no longer occur at all — there's
+     * no conversation to gate during that window in the first place.
+     *
      * - Once ANY real message has been sent by either party, always true
-     *   from then on — never re-locks, regardless of a later decline/
-     *   cancellation (see the plan's stated assumption: a resolved-either-
-     *   way conversation isn't reopened by that alone, but nothing about
-     *   an already-started conversation ever gets retroactively shut
-     *   down either).
-     * - A "cold" conversation with no event yet (e.g. the brand-side
-     *   public-profile "Message" button, which has no offer/application
-     *   prerequisite at all) stays open — this gate is specifically about
-     *   offer/application spam, not a blanket restriction on every
-     *   conversation.
-     * - Otherwise, the party who did NOT initiate the most recent offer/
-     *   application may always send the first message (their choice to
-     *   engage, formal acceptance or not) — offer_sent only ever comes
-     *   from a brand action, application_sent only ever from an
-     *   influencer action, so the initiator side is implied by the event
-     *   type itself, no extra bookkeeping needed. The initiating side
-     *   must wait for an accept (or for the other party to message
-     *   first, which the "real message" rule above already covers).
-     * - accepted unlocks both; declined/cancelled stays locked (nothing
-     *   left to negotiate, and — per the plan — taking "prevent spam
-     *   until accepted" literally rather than reopening on a decline).
+     *   from then on — never re-locks, regardless of a later cancel.
+     * - null (defensive — shouldn't occur given the above, but a
+     *   conversation with no event yet is treated as open, not locked),
+     *   'chat_opened', and 'offer_accepted' all unlock both sides —
+     *   Chat and Accept have identical unlock effect, per design.
+     * - 'offer_declined'/'offer_cancelled' re-lock — this covers BOTH a
+     *   plain decline of a never-chatted application AND a cancel of one
+     *   that was Chat-unlocked but still pending: latestEventType() is
+     *   'offer_cancelled' either way, and this arm returns false
+     *   unconditionally for it (unless hasRealMessage() already won
+     *   above, exactly matching the accept/decline precedent).
+     * - Any visit_* event is only ever reachable post-accept, so it's
+     *   covered by the default arm (true).
      */
     public function canUserSendMessage(User $user): bool
     {
@@ -172,19 +230,15 @@ class Conversation extends Model
         }
 
         return match ($this->latestEventType()) {
-            null, 'offer_accepted' => true,
+            null, 'chat_opened', 'offer_accepted' => true,
             'offer_declined', 'offer_cancelled' => false,
-            'offer_sent' => $user->account_type === 'influencer',
-            'application_sent' => $user->account_type === 'brand',
             default => true,
         };
     }
 
     /**
      * Short, client-facing explanation for why the composer is locked —
-     * null when it isn't. Kept in sync with canUserSendMessage()'s own
-     * branches by construction (same match arms), rather than trying to
-     * derive one from the other.
+     * null when it isn't.
      */
     public function messagingLockReason(User $user): ?string
     {
@@ -192,10 +246,6 @@ class Conversation extends Model
             return null;
         }
 
-        return match ($this->latestEventType()) {
-            'offer_sent' => "You'll be able to message once they respond to your offer.",
-            'application_sent' => "You'll be able to message once they respond to your application.",
-            default => 'Messaging is not available for this conversation right now.',
-        };
+        return 'This offer/application was declined or cancelled, so messaging is no longer available.';
     }
 }

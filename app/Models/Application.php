@@ -14,10 +14,24 @@ class Application extends Model
         'campaign_id',
         'offer_id',
         'offer_location_id',
+        'proposed_visit_date',
         'message',
         'status',
         'initiated_by',
     ];
+
+    /**
+     * The date picked (range-offer self-apply) or suggested (proactive
+     * invite) at application/invite time — see Visit::
+     * autoScheduleIfDateKnown(). Null for a self-apply to a specific-date
+     * offer, since there's nothing to pick.
+     */
+    protected function casts(): array
+    {
+        return [
+            'proposed_visit_date' => 'date',
+        ];
+    }
 
     public function influencerProfile(): BelongsTo
     {
@@ -42,6 +56,17 @@ class Application extends Model
     public function visit(): HasOne
     {
         return $this->hasOne(Visit::class);
+    }
+
+    /**
+     * At most one — created only via Conversation::findOrCreateForApplication()
+     * when this application is accepted or the receiving party explicitly
+     * chooses Chat. Nullable/1:1 (conversations.application_id is nullable
+     * + unique, see the restructure migration) rather than always present.
+     */
+    public function conversation(): HasOne
+    {
+        return $this->hasOne(Conversation::class);
     }
 
     /**

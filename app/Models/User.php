@@ -35,6 +35,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'suspended_at' => 'datetime',
+            'username_selected_at' => 'datetime',
         ];
     }
 
@@ -144,13 +145,15 @@ class User extends Authenticatable
     }
 
     /**
-     * Backs /{username} and /chats/{username} — one shared namespace
-     * across both account types (see the add_username_to_users_table
-     * migration for the one-time backfill this mirrors). Called from
-     * CreateNewUser::create() with the business name for a new brand
-     * account or the person's own name for an influencer, since
-     * business_name isn't its own column on users. No editing UI exists
-     * yet — deliberately deferred to a future profile-editing round.
+     * Backs /{username} — one shared namespace across both account types
+     * (see the add_username_to_users_table migration for the one-time
+     * backfill this mirrors). Called from CreateNewUser::create() with
+     * the business name for a new brand account or the person's own name
+     * for an influencer, since business_name isn't its own column on
+     * users — the result is a throwaway placeholder now, immediately
+     * overwritten by UsernameOnboardingController::update() the moment
+     * the user chooses their own. Also still used directly by
+     * Admin\UserController and database/factories/UserFactory.php.
      */
     public static function generateUsernameFrom(string $base): string
     {

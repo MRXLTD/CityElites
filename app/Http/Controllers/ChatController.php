@@ -51,6 +51,7 @@ class ChatController extends Controller
                 'brandProfile.user',
                 'influencerProfile.user',
                 'latestMessage',
+                'firstEventMessage',
             ])
             ->get()
             ->sortByDesc(fn (Conversation $conversation) => $conversation->latestMessage->first()?->created_at ?? $conversation->created_at)
@@ -65,52 +66,25 @@ class ChatController extends Controller
         // of "No messages yet." until the first poll corrects it.
         $conversations->each(function (Conversation $conversation) use ($user) {
             $conversation->preview = $this->previewText($conversation->latestMessage->first(), $conversation, $user->id);
+            $conversation->otherPartyImageUrl = $conversation->otherPartyImageUrl($user);
 
-            $conversation->otherPartyImageUrl = $user->account_type === 'influencer'
-                ? $conversation->brandProfile?->profileImageUrl()
-                : $conversation->influencerProfile?->profileImageUrl();
+            // The offer this thread is about — reuses the subtitle every
+            // logEvent() call already populates with the offer's own
+            // display name (see Offer::displayName()), read from the
+            // conversation's EARLIEST event card rather than its latest
+            // message, since the latest message stops being an event
+            // card the moment real chat messages start flowing. Avoids a
+            // live Conversation -> Application -> Offer join, which would
+            // break for a conversation whose application_id has since
+            // been nulled by ApplicationController::cancel()'s
+            // nullOnDelete().
+            $conversation->offerName = $conversation->firstEventMessage->first()?->event_subtitle;
         });
 
         return view('chat.index', [
             'conversations' => $conversations,
             'accountType' => $user->account_type,
         ]);
-    }
-
-    /**
-     * /chats/@{username} — the conversation with that specific user,
-     * found or created on the fly (Conversation::findOrCreateFor(), the
-     * same helper InfluencerProfileController::message() and
-     * BrandApplicationController::updateStatus() already use for the
-     * identical "jump straight into a chat with them" need). Reached
-     * from chat/index.blade.php's own row links, plus everywhere else
-     * in the app that lands on a conversation directly. The two users
-     * must be opposite account types — a Conversation only ever exists
-     * between one brand and one influencer, so chatting with someone of
-     * your own account type isn't a real destination.
-     */
-    public function showByUsername(Request $request, string $username): View
-    {
-        $user = $request->user();
-        $profile = $this->currentProfile($user);
-
-        abort_unless($profile, 404);
-
-        $otherUser = User::where('username', $username)->firstOrFail();
-
-        abort_unless($otherUser->account_type !== $user->account_type, 404);
-
-        $otherProfile = $otherUser->account_type === 'brand'
-            ? $otherUser->brandProfile
-            : $otherUser->influencerProfile;
-
-        abort_unless($otherProfile, 404);
-
-        $conversation = $user->account_type === 'brand'
-            ? Conversation::findOrCreateFor($profile->id, $otherProfile->id)
-            : Conversation::findOrCreateFor($otherProfile->id, $profile->id);
-
-        return $this->show($request, $conversation);
     }
 
     /**
@@ -159,13 +133,8 @@ class ChatController extends Controller
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
 
-        $otherPartyName = $user->account_type === 'brand'
-            ? $conversation->influencerProfile->user->name
-            : $conversation->brandProfile->business_name;
-
-        $otherPartyImageUrl = $user->account_type === 'influencer'
-            ? $conversation->brandProfile->profileImageUrl()
-            : $conversation->influencerProfile->profileImageUrl();
+        $otherPartyName = $conversation->otherPartyName($user);
+        $otherPartyImageUrl = $conversation->otherPartyImageUrl($user);
 
         return view('chat.show', [
             'conversation' => $conversation,

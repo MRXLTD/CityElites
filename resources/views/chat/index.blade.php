@@ -17,9 +17,9 @@
             <h4>No conversations yet</h4>
             <p class="color-theme opacity-60 mb-0">
                 @if($accountType === 'brand')
-                    Accepting an application or messaging an influencer from their profile starts a conversation here.
+                    Accepting an application, or choosing Chat before deciding, starts a conversation here.
                 @else
-                    When a brand accepts your application or reaches out, you'll see the conversation here.
+                    When a brand accepts your offer or application — or you choose Chat before deciding — you'll see the conversation here.
                 @endif
             </p>
         </div>
@@ -35,16 +35,10 @@
         <div class="content mb-3">
             @foreach($conversations as $conversation)
                 @php
-                    $otherUser = $accountType === 'brand'
-                        ? $conversation->influencerProfile->user
-                        : $conversation->brandProfile->user;
-                    $otherName = $accountType === 'brand'
-                        ? $otherUser->name
-                        : $conversation->brandProfile->business_name;
                     $hasUnread = $conversation->hasUnreadFor(auth()->id());
                 @endphp
 
-                <a href="{{ route('chats.show', $otherUser->username) }}" class="d-flex mb-3" data-conversation-id="{{ $conversation->id }}">
+                <a href="{{ route('chats.show', $conversation->id) }}" class="d-flex mb-3" data-conversation-id="{{ $conversation->id }}">
                     <div class="position-relative">
                         <div class="rounded-xl overflow-hidden me-3 gradient-highlight d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
                             @if($conversation->otherPartyImageUrl)
@@ -56,7 +50,10 @@
                         <span class="chat-unread-dot bg-red-dark" id="chat-unread-dot-{{ $conversation->id }}" style="{{ $hasUnread ? '' : 'display:none;' }}"></span>
                     </div>
                     <div class="flex-grow-1" style="min-width:0;">
-                        <h5 class="font-16 font-600 mb-0 text-truncate">{{ $otherName }}</h5>
+                        <h5 class="font-16 font-600 mb-0 text-truncate">{{ $conversation->otherPartyName(auth()->user()) }}</h5>
+                        @if($conversation->offerName)
+                            <p class="font-10 color-highlight text-truncate mb-0">{{ $conversation->offerName }}</p>
+                        @endif
                         <p class="line-height-s mt-1 text-truncate mb-0 {{ $hasUnread ? '' : 'opacity-70' }}" id="chat-preview-{{ $conversation->id }}">
                             {{ $conversation->preview ?? 'No messages yet.' }}
                         </p>

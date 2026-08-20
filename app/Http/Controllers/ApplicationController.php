@@ -86,6 +86,9 @@ class ApplicationController extends Controller
             'offers' => $offers->map(fn (Offer $offer) => [
                 'id' => $offer->id,
                 'date_label' => $this->dateLabel($offer),
+                'is_specific_date' => $offer->isSpecificDate(),
+                'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
+                'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
                 'slots' => $campaign->capacity_mode === 'offer' ? $offer->slots : null,
                 'guests_allowed' => $offer->guests_allowed,
                 'feature_image_url' => $offer->featureImageUrl(),
@@ -220,6 +223,7 @@ class ApplicationController extends Controller
             'campaign_id' => ['required', 'integer', 'exists:campaigns,id'],
             'offer_id' => ['required', 'integer', 'exists:offers,id'],
             'offer_location_id' => ['nullable', 'integer', 'exists:brand_locations,id'],
+            'proposed_visit_date' => ['nullable', 'date'],
             'message' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -272,29 +276,51 @@ class ApplicationController extends Controller
             ], 422);
         }
 
+        // Resolved server-side like offer_location_id above, not via a
+        // declarative rule — the valid bound is offer-dependent. A
+        // specific-date offer has nothing to pick (the date IS the
+        // offer), so any client-submitted value is ignored outright; a
+        // range offer requires a pick, inclusive of both window ends.
+        if ($offer->isSpecificDate()) {
+            $proposedVisitDate = null;
+        } else {
+            $submittedDate = $validated['proposed_visit_date'] ?? null;
+
+            if (! $submittedDate) {
+                return response()->json([
+                    'message' => 'Please choose your preferred visit date.',
+                ], 422);
+            }
+
+            $parsedDate = \Illuminate\Support\Carbon::parse($submittedDate)->startOfDay();
+
+            if (
+                $parsedDate->lt($offer->visit_window_start->copy()->startOfDay())
+                || $parsedDate->gt($offer->visit_window_end->copy()->startOfDay())
+            ) {
+                return response()->json([
+                    'message' => 'Please choose a date within the offer\'s available window.',
+                ], 422);
+            }
+
+            $proposedVisitDate = $parsedDate->toDateString();
+        }
+
         Application::create([
             'influencer_profile_id' => $profile->id,
             'campaign_id' => $campaign->id,
             'offer_id' => $offer->id,
             'offer_location_id' => $offerLocationId,
+            'proposed_visit_date' => $proposedVisitDate,
             'message' => $validated['message'] ?? null,
             'status' => 'pending',
         ]);
 
-        // Created NOW, not deferred to accept time — mirrors
-        // InfluencerProfileController::invite()'s own proactive-offer
-        // conversation, so a self-applied application has somewhere to
-        // log its own "sent" card (and the applicant's personal message)
-        // immediately, viewable by the brand before they've decided
-        // anything. BrandApplicationController::updateStatus()'s
-        // accept/decline branches reuse this same conversation.
-        Conversation::findOrCreateFor($campaign->brand_profile_id, $profile->id)
-            ->logEvent(
-                'application_sent',
-                "{$campaign->name} · {$this->dateLabel($offer)}",
-                $user->id,
-                $validated['message'] ?? null
-            );
+        // No conversation is created here — under the per-application
+        // model, a conversation only exists once the brand accepts this
+        // application or explicitly chooses Chat
+        // (BrandApplicationController::updateStatus()). The applicant's
+        // personal message is preserved on the Application row itself.
 
         return response()->json([
             'success' => true,
@@ -309,9 +335,9 @@ class ApplicationController extends Controller
      * offered for the underlying DB status, not the derived
      * display_status — an "Expired" row is still really `pending`
      * underneath, so it gets the same Cancel option a normal pending
-     * application does. Chat is only offered once accepted, since that's
-     * the exact same point BrandApplicationController::updateStatus()
-     * already find-or-creates the conversation at.
+     * application does. can_chat now reflects whether a conversation
+     * actually exists (post-accept, or the influencer already chose Chat
+     * on a proactive offer) rather than a raw status check.
      */
     public function applicationDetail(Request $request, Application $application): JsonResponse
     {
@@ -324,7 +350,7 @@ class ApplicationController extends Controller
         abort_unless($profile, 404);
         abort_unless($application->influencer_profile_id === $profile->id, 403);
 
-        $application->load(['campaign.brandProfile.user', 'offer', 'offerLocation', 'visit']);
+        $application->load(['campaign.brandProfile.user', 'offer', 'offerLocation', 'visit', 'conversation']);
 
         $this->decorateApplication($application);
 
@@ -365,22 +391,25 @@ class ApplicationController extends Controller
             // destroying it via cascade, and correctly rejects the
             // application instead of just removing it outright.
             'can_cancel' => $application->status === 'pending' || ($application->status === 'accepted' && ! $application->visit),
-            'can_chat' => $application->status === 'accepted',
+            'can_chat' => $application->conversation !== null,
+            'conversation_url' => $application->conversation ? route('chats.show', $application->conversation->id) : null,
             'visit_id' => $application->visit?->id,
             'visit_status' => $application->visit?->status,
         ]);
     }
 
     /**
-     * Influencer's own Accept/Decline for a brand-initiated proactive
-     * offer — the influencer-side mirror of BrandApplicationController::
-     * updateStatus(), restricted to exactly that one case (initiated_by
-     * === 'brand', still pending): a self-applied application has
-     * nothing for the influencer to "accept" here (that's the brand's
-     * own call), and an already-decided one can't be re-decided.
-     * Accepting ALSO finds-or-creates the conversation and returns its
-     * URL, matching the brand's own Accept behavior exactly — jump
-     * straight into a chat with them.
+     * Influencer's own Accept/Decline/Chat for a brand-initiated
+     * proactive offer — the influencer-side mirror of
+     * BrandApplicationController::updateStatus(), restricted to exactly
+     * that one case (initiated_by === 'brand', still pending): a
+     * self-applied application has nothing for the influencer to
+     * "accept" here (that's the brand's own call), and an already-decided
+     * one can't be re-decided. Chat and Accept both find-or-create the
+     * conversation and unlock messaging identically (Conversation::
+     * canUserSendMessage()) — Chat alone does NOT change the
+     * application's status, it's an explicit "let's talk before
+     * deciding" option available alongside Accept/Decline.
      */
     public function updateStatus(Request $request, Application $application): JsonResponse
     {
@@ -395,37 +424,56 @@ class ApplicationController extends Controller
         abort_unless($application->initiated_by === 'brand' && $application->status === 'pending', 422);
 
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:accepted,rejected'],
+            'status' => ['required', 'string', 'in:accepted,rejected,chat'],
         ]);
-
-        $application->update(['status' => $validated['status']]);
 
         $application->loadMissing('campaign.brandProfile.user', 'offer');
 
-        // The conversation already exists (InfluencerProfileController::
-        // invite() creates it up front, at the moment the offer is
-        // sent) — findOrCreateFor() here just resolves the existing one,
-        // never manufactures a new one for a decline.
-        $conversation = Conversation::findOrCreateFor($application->campaign->brand_profile_id, $profile->id);
+        $subtitle = $application->offer?->displayName() ?? $application->campaign->name;
 
-        $conversation->logEvent(
-            $validated['status'] === 'accepted' ? 'offer_accepted' : 'offer_declined',
-            $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name,
-            $user->id
-        );
+        if ($validated['status'] === 'chat') {
+            $conversation = Conversation::findOrCreateForApplication($application);
 
-        if ($validated['status'] === 'accepted') {
-            Visit::autoScheduleIfSpecificDate($application, $user->id);
+            if ($conversation->wasRecentlyCreated) {
+                $conversation->logEvent('chat_opened', $subtitle, $user->id);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Chat opened.',
+                'conversation_url' => route('chats.show', $conversation->id),
+            ]);
         }
 
-        $chatUrl = $validated['status'] === 'accepted'
-            ? route('chats.show', $application->campaign->brandProfile->user->username)
+        $application->update(['status' => $validated['status']]);
+
+        if ($validated['status'] === 'accepted') {
+            // findOrCreateForApplication() resolves the existing
+            // conversation if the influencer already chose Chat first,
+            // or creates a fresh one — either way, acceptance itself is
+            // always logged as its own event.
+            $conversation = Conversation::findOrCreateForApplication($application);
+            $conversation->logEvent('offer_accepted', $subtitle, $user->id);
+
+            Visit::autoScheduleIfDateKnown($application, $user->id);
+        } else {
+            // Never manufactures a conversation for a plain decline — one
+            // only exists here if the influencer already chose Chat first.
+            $conversation = Conversation::where('application_id', $application->id)->first();
+
+            if ($conversation) {
+                $conversation->logEvent('offer_declined', $subtitle, $user->id);
+            }
+        }
+
+        $conversationUrl = $validated['status'] === 'accepted' && $conversation
+            ? route('chats.show', $conversation->id)
             : null;
 
         return response()->json([
             'success' => true,
             'message' => $validated['status'] === 'accepted' ? 'Offer accepted!' : 'Offer declined.',
-            'chat_url' => $chatUrl,
+            'conversation_url' => $conversationUrl,
         ]);
     }
 
@@ -460,22 +508,18 @@ class ApplicationController extends Controller
 
         abort_unless($canCancel, 422);
 
-        $application->loadMissing('campaign.brandProfile', 'offer');
+        $application->loadMissing('campaign.brandProfile', 'offer', 'conversation');
 
-        // Both ApplicationController::store() and InfluencerProfileController::
-        // invite() now create the conversation immediately (not deferred
-        // to accept time), so this always finds one in practice — the
-        // null-guard stays purely as defensive insurance (e.g. for any
-        // application row that predates that change and was never
-        // backfilled a conversation).
-        $conversation = Conversation::where('brand_profile_id', $application->campaign->brand_profile_id)
-            ->where('influencer_profile_id', $profile->id)
-            ->first();
-
-        if ($conversation) {
-            $conversation->logEvent(
+        // A conversation only exists here if the receiving party already
+        // accepted or chose Chat — a plain pending application with
+        // neither never has one. logEvent() before delete() so the
+        // 'offer_cancelled' card (and the conversation itself, preserved
+        // via nullOnDelete() on application_id) survives the hard-delete
+        // below.
+        if ($application->conversation) {
+            $application->conversation->logEvent(
                 'offer_cancelled',
-                $application->offer ? "{$application->campaign->name} · {$this->dateLabel($application->offer)}" : $application->campaign->name,
+                $application->offer?->displayName() ?? $application->campaign->name,
                 $user->id
             );
         }
@@ -527,6 +571,7 @@ class ApplicationController extends Controller
             default => 'bg-theme color-theme',
         };
         $application->date_label = $application->visit?->scheduled_date?->format('M j, Y')
+            ?? $application->proposed_visit_date?->format('M j, Y')
             ?? ($application->offer ? $this->dateLabel($application->offer) : '—');
 
         return $application;
@@ -538,7 +583,7 @@ class ApplicationController extends Controller
             return '—';
         }
 
-        if ($offer->visit_window_start->equalTo($offer->visit_window_end)) {
+        if ($offer->isSpecificDate()) {
             return $offer->visit_window_start->format('M j, Y');
         }
 

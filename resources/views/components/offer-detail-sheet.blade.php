@@ -191,6 +191,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 businessEl.textContent = data.business_name || '';
                 businessEl.dataset.brandUsername = data.brand_username || '';
+                businessEl.dataset.conversationUrl = data.conversation_url || '';
 
                 statusBadgeEl.textContent = data.status_label;
                 statusBadgeEl.className = 'badge rounded-s color-white font-10 ' + data.badge_class;
@@ -284,16 +285,16 @@ document.addEventListener('DOMContentLoaded', function () {
     chatBtn.addEventListener('click', function (event) {
         event.preventDefault();
 
-        if (businessEl.dataset.brandUsername) {
-            Turbo.visit('/chats/' + businessEl.dataset.brandUsername);
+        if (businessEl.dataset.conversationUrl) {
+            Turbo.visit(businessEl.dataset.conversationUrl);
         }
     });
 
     visitChatBtn.addEventListener('click', function (event) {
         event.preventDefault();
 
-        if (businessEl.dataset.brandUsername) {
-            Turbo.visit('/chats/' + businessEl.dataset.brandUsername);
+        if (businessEl.dataset.conversationUrl) {
+            Turbo.visit(businessEl.dataset.conversationUrl);
         }
     });
 
@@ -313,18 +314,6 @@ document.addEventListener('DOMContentLoaded', function () {
         window.openVisitSheetForId(visitId);
     });
 
-    // Chat is available even before deciding on a brand's proactive
-    // offer, so the influencer can ask questions first — ChatController::
-    // showByUsername() finds-or-creates the conversation itself, so this
-    // is safe to visit even though Accept hasn't find-or-created it yet.
-    inviteChatBtn.addEventListener('click', function (event) {
-        event.preventDefault();
-
-        if (businessEl.dataset.brandUsername) {
-            Turbo.visit('/chats/' + businessEl.dataset.brandUsername);
-        }
-    });
-
     function decideInvite(status, button) {
 
         if (deciding || !activeApplicationId) {
@@ -333,7 +322,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         deciding = true;
         const originalText = button.textContent;
-        button.textContent = status === 'accepted' ? 'Accepting...' : 'Declining...';
+        button.textContent = status === 'accepted' ? 'Accepting...' : (status === 'chat' ? 'Opening...' : 'Declining...');
 
         fetch('/offers/' + activeApplicationId + '/status', {
             method: 'PATCH',
@@ -353,12 +342,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (result.status >= 200 && result.status < 300) {
                     AppToast.success(result.body.message || 'Updated.');
 
-                    // Accepting jumps straight into the chat with the
-                    // brand, same as the brand's own Accept does for an
-                    // application — declining has nowhere useful to jump
-                    // to, so it just reloads the list like Cancel does.
-                    if (result.body.chat_url) {
-                        Turbo.visit(result.body.chat_url);
+                    // Accepting or choosing Chat both jump straight into
+                    // the conversation with the brand — declining has
+                    // nowhere useful to jump to, so it just reloads the
+                    // list like Cancel does.
+                    if (result.body.conversation_url) {
+                        Turbo.visit(result.body.conversation_url);
                         return;
                     }
 
@@ -386,6 +375,11 @@ document.addEventListener('DOMContentLoaded', function () {
     declineBtn.addEventListener('click', function (event) {
         event.preventDefault();
         decideInvite('rejected', declineBtn);
+    });
+
+    inviteChatBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        decideInvite('chat', inviteChatBtn);
     });
 
     cancelBtn.addEventListener('click', function (event) {

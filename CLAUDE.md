@@ -254,26 +254,59 @@ deviate without asking)
   — check this FIRST, before assuming a "server error" toast means a
   logic bug.
 
-## Username system (added for the URL restructure, 2026-08-19)
+## Username system (added for the URL restructure, 2026-08-19; user-chosen
+since 2026-08-20)
 
 - `users.username` — one shared namespace across both account types, NOT
-  NULL, unique. Auto-generated at registration
-  (`User::generateUsernameFrom()`, called from `CreateNewUser::create()`)
-  from `business_name` for a brand or `name` for an influencer, slugified,
-  numeric-suffixed on collision. **No editing UI yet** — deferred to a
-  future profile-editing round.
+  NULL, unique. **User-chosen**, as the literal first step of onboarding
+  for both account types (`UsernameOnboardingController`, route
+  `onboarding.username.edit`/`.update`/`.check`) — a new nullable
+  `users.username_selected_at` timestamp marks whether this has actually
+  happened yet. `CreateNewUser::create()` still calls
+  `User::generateUsernameFrom()` at registration exactly as before, but
+  purely to satisfy the NOT NULL/unique DB constraint in the interim —
+  that value is a throwaway placeholder, never shown to the user, always
+  overwritten the moment they submit the username step.
+  `User::generateUsernameFrom()` itself is unchanged and still used
+  directly by `Admin\UserController` (admin-created accounts) and
+  `database/factories/UserFactory.php` (test/seeded users) — don't delete
+  or alter it on the assumption real users no longer need it.
+- **`EnsureProfileCompleted` gates on `username_selected_at` FIRST**, before
+  either its influencer or brand `profile_completed_at` branch — redirects
+  to `onboarding.username.edit` when null. Scoped to
+  `account_type in ('influencer','brand')` only; admin accounts (which
+  never get this field set, created directly with a real username via
+  `Admin\UserController::store()`) are explicitly excluded from the check
+  or they'd redirect-loop.
+- Validation (`UsernameOnboardingController::update()`/`check()`): exact
+  same rule set as `Admin\UserController`'s own username edit/create
+  validation, reused verbatim — `regex:/^[a-z0-9-]+$/` + unique + not a
+  reserved word, lowercased before save. Live availability check follows
+  `LocationController::search()`'s bare-JSON convention, same debounce/
+  stale-response-guard JS pattern as the existing city/address search
+  fields.
 - `User::generateUsernameFrom()` also guards against colliding with a
   **reserved word** (`User::RESERVED_USERNAMES` — every top-level single-
   segment route path: `dashboard`, `discover`, `campaigns`, `applications`,
-  `offers`, `chats`, `login`, `register`, etc.) — keep that list in sync
+  `offers`, `chats`, `visits`, `admin`, etc.) — keep that list in sync
   with `routes/web.php`'s own top-level single-segment paths whenever one is
-  added or removed. `database/factories/UserFactory.php` also generates a
-  username (via the same helper) — required now that the column is NOT
-  NULL, don't let a future factory/seeder skip it.
+  added or removed.
 - Profile URLs are the bare `/{username}` — **no `/u/` prefix, no `@`**
   (`@` is deliberately reserved for a future mentions/tagging feature, not
-  used as URL styling). Chat URLs are `/chats/{username}`. Both routes
-  resolve the OTHER party by username, not by internal id.
+  used as URL styling). Chat URLs are now `/chats/{conversation}` (by id,
+  not username — see "Chat" under Current build status for why).
+  `/{username}` resolves the OTHER party by username, not by internal id.
+- **Backfill migration** (`2026_08_20_090001_backfill_username_selected_
+  at_for_onboarded_users`) — grandfathers `username_selected_at = now()`
+  onto every brand/influencer account that had ALREADY finished onboarding
+  (`profile_completed_at` set) before this feature existed; without it,
+  every real already-onboarded account would be retroactively redirected
+  to "choose a username" on their next login. A still-mid-onboarding
+  account is deliberately left null — routing it through the new step
+  first is intended, not a bug. Irreversible `down()` on purpose (see the
+  migration's own comment).
+- **Still not built**: editing an already-chosen username later (Account
+  Settings) — this round only covers the one-time choice at onboarding.
 - **`/{username}` (`profiles.show`, `PublicProfileController`) must stay
   the LAST route registered in `routes/web.php`** — it's a bare single-
   segment catch-all shape, and Laravel matches in registration order. This
@@ -432,14 +465,50 @@ working pixel-perfect, even though the underlying logic is tested.
   actually fires, rather than restructuring startup to block on it.
 - **Offer application (influencer)** — `campaign-detail-sheet.blade.php`
   (shared component, fetches `/campaigns/{id}/details`, posts to
-  `/applications`) — selectable offer rows (each with its own eligibility,
-  computed reactively per offer), then a location step (skipped entirely
-  when the selected offer only resolves to one location; an interest-
-  check pill picker when it resolves to several — see "Offer locations"
-  above), then "I'm Interested" → optional message → Send. Now also
-  included on the brand public-profile page (see below), not just
-  Discover — identical mechanics both places. Not yet given a live
-  browser pass since the location step was added.
+  `/applications`) — **restructured 2026-08-20 into 2 steps**: Step 1
+  (unchanged) is selectable offer rows (each with its own eligibility,
+  computed reactively per offer) + brand brief + eligibility note, all
+  read-only browsing. Tapping "I'm Interested" reveals Step 2 — date
+  choice, location choice (moved here from Step 1, where it used to
+  render eagerly on offer selection — see "Offer locations" above for
+  the single-vs-multi-location branch itself, unchanged), and the
+  personal message — with a "Back" link returning to Step 1. **Date
+  choice, new this round**: nothing to pick for a specific-date offer
+  (`Offer::isSpecificDate()` — just stated as a fact); a required native
+  `<input type="date">` bounded by `min`/`max` to the offer's own window
+  for a range offer. Now also included on the brand public-profile page
+  (see below), not just Discover — identical mechanics both places. Not
+  yet given a live browser pass.
+  **Proactive invite** (`offer-invite-sheet.blade.php`, opened from the
+  influencer public-profile "Offer" button, posts to `/influencers/{id}/
+  invite`) — same 2-step restructure: Step 1 is the campaign/offer
+  accordion (browsing only, unchanged); tapping a specific offer row
+  reveals Step 2 — a visit-date picker (moved here from a personal-note
+  field that used to sit once above the accordion, now living in Step 2
+  alongside that same note) **that's always shown and always required,
+  regardless of whether the offer itself is specific-date or a range** —
+  pre-filled with the offer's own date as a convenience default when
+  specific, but freely editable, since the brand may want a different
+  date for this particular influencer. Not constrained to the offer's
+  own window at all — same established precedent as
+  `VisitController::propose()` having zero window validation.
+  **Backing data model, shared by both flows**: new nullable
+  `applications.proposed_visit_date` — the date picked (range-offer
+  self-apply) or suggested (any proactive invite) at application/invite
+  time, null only for a self-apply to a specific-date offer (nothing to
+  pick there). `Visit::autoScheduleIfSpecificDate()` was renamed
+  `autoScheduleIfDateKnown()` and extended: on Accept, it now
+  auto-confirms straight to a `scheduled` Visit using
+  `$application->proposed_visit_date` first, falling back to the offer's
+  own exact date only when the application has none — no separate
+  post-accept `VisitController::propose()`/`accept()` step for this
+  FIRST date in either case; that flow remains available only for
+  RE-negotiating a date afterward. `Offer::isSpecificDate()` is a new
+  shared helper (`visit_window_start->equalTo(visit_window_end)`),
+  consolidating what used to be several separately-duplicated inline
+  copies of that same check across `ApplicationController`/
+  `BrandApplicationController`/`InfluencerProfileController`'s own
+  `dateLabel()` methods and `OfferController::edit()`.
 - **Offers page (influencer)** — `/offers`: Status (incl. derived
   "Expired" — a still-pending application whose offer's visit date has
   passed, never written back to the DB) + Sort filters. Its detail sheet
@@ -471,14 +540,72 @@ working pixel-perfect, even though the underlying logic is tested.
   proactive offer (`InfluencerProfileController::invite()`) resolves the
   same way when the offer has one location, but has no location-picker
   UI yet for the several-locations case — see "Not started yet".
-- **Chat** — `/chats` (list, unread dot + live-updating preview, polled
-  every 3s) and `/chats/{username}` (thread — plain send + poll, no
-  websockets). Footer-bar Chats icon (`mail-outline`/`mail-unread-outline`)
-  polled globally every 3s from every page. Both the list rows and the
-  thread header show the OTHER party's own uploaded profile picture
-  (`otherPartyImageUrl`) when they have one, falling back to a themed
-  icon badge otherwise — works symmetrically for brand and influencer
-  viewers now that both sides can upload a photo.
+- **Chat** — restructured 2026-08-20 to be scoped **per Application**
+  instead of one persistent thread per brand+influencer pair. `/chats`
+  (list, unread dot + live-updating preview, polled every 3s) and
+  `/chats/{conversation}` (thread, by numeric id — **not** by username
+  anymore, see below — plain send + poll, no websockets). Footer-bar
+  Chats icon (`mail-outline`/`mail-unread-outline`) polled globally every
+  3s from every page. Both the list rows and the thread header show the
+  OTHER party's own uploaded profile picture (`Conversation::
+  otherPartyImageUrl(User $viewer)`) when they have one, falling back to
+  a themed icon badge otherwise — works symmetrically for brand and
+  influencer viewers now that both sides can upload a photo.
+  **A conversation is created only once the receiving party accepts, or
+  explicitly chooses Chat before deciding** — never before, and never
+  from a contextless "cold" starting point. The brand public-profile
+  "Message" button (the previous one contextless entry point) is
+  **removed entirely**, along with `InfluencerProfileController::
+  message()` and the `brand.influencers.message` route — chat is always
+  tied to a specific Application now. `conversations.application_id` is
+  a unique FK (nullable **permanently**, not just transiently — see
+  below), 1:1 with `Application` (`Application::conversation(): HasOne`).
+  A brand+influencer pair collaborating on a second campaign later gets a
+  **second, separate thread**, not a continuation of the first.
+  `Conversation::findOrCreateForApplication(Application $application)` is
+  the single creation path — replaced the old `findOrCreateFor(int
+  $brandProfileId, int $influencerProfileId)`, which no longer exists.
+  **Accept / Decline / Chat**, symmetric on both sides — whichever party
+  is reviewing a pending Application/offer (brand reviewing a
+  self-applied application via `BrandApplicationController::
+  updateStatus()`, or influencer reviewing a brand's proactive offer via
+  `ApplicationController::updateStatus()`) gets all three, via a shared
+  `status: 'accepted'|'rejected'|'chat'` PATCH. **Accept and Chat both
+  unlock messaging identically** (`Conversation::canUserSendMessage()`) —
+  Chat does NOT touch the application's status, it's purely "let's talk
+  before deciding"; the application stays `pending` until a real
+  Accept/Decline. Choosing Chat a second time is a no-op
+  (`$conversation->wasRecentlyCreated` gates the `chat_opened` event log
+  so a repeat tap never double-logs). Cancelling (existing
+  `ApplicationController::cancel()`/decline paths, no new UI) always logs
+  `offer_cancelled`/`offer_declined` and re-locks messaging regardless of
+  whether the thread was unlocked via Accept or Chat — one shared set of
+  match arms handles both, see `canUserSendMessage()` below.
+  `ApplicationController::cancel()` **hard-deletes the Application row**
+  as before, but the Conversation now survives it: `application_id` is
+  `nullOnDelete()`, not cascading — a cancelled/withdrawn thread's event
+  history stays intact and readable, just detached from the (now-gone)
+  Application. **Existing conversations/messages were wiped**, not
+  migrated, when this shipped (`2026_08_20_100000_restructure_
+  conversations_for_applications` migration) — this app's chat data was
+  entirely disposable demo/test data, so a clean start was chosen over a
+  legacy-compatibility path; don't expect any pre-2026-08-20 chat history
+  to exist.
+  **Offer display name**: `offers.name` (nullable) — optional, set at
+  offer creation/edit (`add-offer-wizard.blade.php`/`offer-edit-sheet
+  .blade.php`'s new "Offer Name" field, `OfferController::offerRules()`),
+  falls back to the campaign name via `Offer::displayName()` when blank.
+  Surfaces on the Chats list (`chat/index.blade.php` shows the other
+  party's name + this offer's name under it) and in every event-card
+  subtitle going forward. `ChatController::index()` reads it from the
+  conversation's OWN earliest event card
+  (`Conversation::firstEventMessage()`, a `HasMany` limited to the
+  oldest `event_type IS NOT NULL` row) rather than a live `Conversation
+  -> Application -> Offer` join — deliberately, since that join would
+  break the moment `application_id` gets nulled by a cancel, and
+  deliberately NOT `latestMessage()` either, since the latest message
+  stops being an event card the instant real chat messages start
+  flowing.
   **Message pagination**: `ChatController::show()` only loads the most
   recent `MESSAGES_PAGE_SIZE` (50) messages — a "Show older messages"
   button (hidden when there's nothing older) fetches earlier pages via
@@ -500,23 +627,37 @@ working pixel-perfect, even though the underlying logic is tested.
   an OpenStreetMap embed modal (`theme-source/component-action-modals
   .html`'s `#menu-maps` pattern, adapted from Google Maps); a File bubble
   triggers a real download (`download` attribute), not a new tab.
-  **Offer-lifecycle event cards** divide the thread by offer — a Message
-  with `event_type`/`event_subtitle` set (body null) renders as a
-  full-width `card-style` divider instead of a speech bubble. Written
-  through the single `Conversation::logEvent(eventType, subtitle,
-  actorUserId, note = null)` call path from five real transitions: a
-  brand sends a proactive offer (`InfluencerProfileController::invite()`,
-  `offer_sent`) or an influencer self-applies (`ApplicationController::
-  store()`, `application_sent`) — both now create the Conversation and
-  log this card IMMEDIATELY, not deferred to accept time, so "the
-  conversation always exists and can be entered" holds from the moment
-  either side acts, even before any decision — either side accepts/
-  declines (`ApplicationController`/`BrandApplicationController::
-  updateStatus()`, `offer_accepted`/`offer_declined`), either side
-  cancels/withdraws (`ApplicationController::cancel()`,
-  `offer_cancelled`). A brand declining their OWN still-pending proactive
-  offer renders as `offer_cancelled` not `offer_declined`
-  (`initiated_by === 'brand'` is the distinguishing check).
+  **Offer-lifecycle event cards** divide the thread — a Message with
+  `event_type`/`event_subtitle` set (body null) renders as a full-width
+  `card-style` divider instead of a speech bubble. Written through the
+  single `Conversation::logEvent(eventType, subtitle, actorUserId, note =
+  null, visitId = null)` call path. Under the per-application model,
+  `offer_sent`/`application_sent` **no longer exist as event types at
+  all** (removed from `Message::eventIcon()`/`eventGradientClass()`/
+  `eventTitleFor()`'s match arms — no code path can produce them anymore,
+  since a Conversation can't exist before accept/Chat) — the applicant's
+  personal message that used to ride an `offer_sent`/`application_sent`
+  card's `event_note` is still preserved (on `applications.message`
+  itself, read directly by the detail sheets), it just isn't echoed into
+  chat until a conversation actually exists. The real transitions now
+  logged: **`chat_opened`** (new — either side choosing Chat before
+  deciding, only on the conversation's first creation via
+  `wasRecentlyCreated`), `offer_accepted` (Accept, from either
+  `ApplicationController`/`BrandApplicationController::updateStatus()` —
+  always logged on accept regardless of whether the conversation already
+  existed from a prior Chat), `offer_declined`/`offer_cancelled` (decline
+  or withdraw — `initiated_by === 'brand'` on the brand's own still-
+  pending proactive offer renders as `offer_cancelled` not
+  `offer_declined`, same distinguishing check as before), plus the four
+  `visit_*` types from the visit-scheduling feature (unchanged, still
+  logged via `VisitController`/`Visit::autoScheduleIfSpecificDate()`,
+  both of which now resolve their conversation via
+  `Conversation::findOrCreateForApplication($application)` — defensive
+  only, since a Visit action requires the application to already be
+  accepted, so the conversation should always already exist by then).
+  Subtitles now always read `$offer?->displayName() ?? $campaign->name`
+  (the new offer-name feature above), not the old
+  `"{campaign} · {dateLabel}"` format.
 
   **Perspective-aware titles**: `event_title` is no longer written
   meaningfully (column kept, unused going forward — dropping it would
@@ -525,44 +666,38 @@ working pixel-perfect, even though the underlying logic is tested.
   `Message::eventTitleFor(Conversation, viewerUserId)`, entirely from
   `event_type` + whether `sender_user_id === viewer` + the conversation's
   own (never-deleted) `brandProfile`/`influencerProfile` names — e.g.
-  "Brand sent you an offer" vs. "You sent an offer to Influencer" for
-  the exact same row, depending who's looking. Every render path calls
-  it with the current viewer: `chat/messages-list.blade.php`,
+  "You started chatting" vs. "Brand started chatting" for the exact same
+  `chat_opened` row, depending who's looking. Every render path calls it
+  with the current viewer: `chat/messages-list.blade.php`,
   `ChatController::formatMessage()`/`previewText()` (JSON, so
   `chat/show.blade.php`'s `appendEventCard()` JS just prints the
   already-computed `event_title` field verbatim), and both dashboards'
   Recent Activity feed (needs `conversation.brandProfile`/
   `conversation.influencerProfile.user` eager-loaded or this N+1s).
-  **Personal notes**: `event_note` (new nullable column) carries an
-  optional freeform note attached to an `offer_sent`/`application_sent`
-  card — the brand's own note field in `offer-invite-sheet.blade.php`
-  (new) or the influencer's existing `applications.message` on a
-  self-application, both denormalized onto the Message the same way
-  `event_subtitle` already is (`cancel()` hard-deletes the Application
-  row, so the card must survive that). Rendered as a quoted line under
-  the subtitle, never as a sendable/editable message.
 
   **Messaging gate (anti-spam)**: the composer is locked — real messages
   blocked both client-side (composer hidden, replaced by a
   `messagingLockReason()` strip) and server-side (`ChatController::
   store()`/`attach()` 403 regardless of what the client shows) — until
   either side has actually engaged. `Conversation::canUserSendMessage(User)`
-  is the single source of truth: unlocked forever once ANY real message
-  has ever been sent by either party; otherwise derived from
-  `latestEventType()` (the conversation's own permanent event log, NOT a
-  live query against `applications` — `cancel()` hard-deletes that row,
-  which would otherwise make a withdrawn-but-undecided offer silently
-  look like "no application ever existed" and wrongly unlock messaging —
-  this was a real bug caught during design, not a hypothetical). Null
-  (no event yet — e.g. the brand-side public-profile "Message" button,
-  which has no offer/application prerequisite at all) stays open;
-  `offer_accepted` opens both; `offer_declined`/`offer_cancelled` stays
-  locked (no reopening on a decline); `offer_sent` opens only the
-  influencer (the brand who sent it is locked until the influencer
-  responds); `application_sent` opens only the brand, symmetrically. The
-  receiving side can always send the first message even without formally
-  accepting — doing so immediately unlocks the sender too, permanently,
-  regardless of what the application's status later becomes.
+  is the single source of truth, **re-derived from scratch** for the
+  per-application model (the old `offer_sent`/`application_sent`-gated
+  "cold, one side waiting" states can no longer occur at all — there's
+  no conversation to gate during that window anymore): unlocked forever
+  once ANY real message has ever been sent by either party; otherwise
+  `null` (defensive, shouldn't occur)/`chat_opened`/`offer_accepted` all
+  unlock both sides (Chat and Accept have identical unlock effect, by
+  design); `offer_declined`/`offer_cancelled` re-locks — this single arm
+  covers BOTH a plain decline of a never-chatted application AND a
+  cancel of one that was Chat-unlocked but still pending, since
+  `latestEventType()` is `offer_cancelled`/`offer_declined` either way
+  and there's no need to distinguish the two cases; any `visit_*` event
+  is only ever reachable post-accept, covered by the default arm (true).
+  `latestEventType()` still reads the conversation's own permanent event
+  log, NOT a live query against `applications` — `cancel()` hard-deletes
+  that row, which would otherwise make a withdrawn-but-undecided offer
+  silently look like "no application ever existed" and wrongly unlock
+  messaging.
   `poll()` carries live `can_send`/`lock_reason` so an already-open
   thread updates without a reload if the other party acts elsewhere.
   **Read receipts** (`checkmark-outline`/`checkmark-done-outline` on own
@@ -724,18 +859,20 @@ working pixel-perfect, even though the underlying logic is tested.
   in Account Settings/onboarding, reflected here automatically — no
   separate "feature on profile" step, see `InfluencerProfileController::
   show()`), stats (completed campaigns across every brand / collaboration
-  score from brands' recommend calls / avg reply time), paginated grid of
+  score from mutual visit ratings / avg reply time), paginated grid of
   completed campaigns. Brand profile: business name, location, stats
   (active campaigns / completed collaborations / avg reply time — brand's
   own reply-time stat mirrors the influencer one via a shared
   `Concerns\HasReplyTimeStat` trait), grid of active campaigns — tappable
   by an authenticated (non-self) influencer to open the same
   `campaign-detail-sheet` apply flow as Discover. Self-view (via the
-  sidebar's "My Profile" link) is read-only for both types — no Offer/
-  Message buttons on an influencer's own profile, no apply-tap on a
-  brand's own campaign cards.
-- **URL scheme** — restructured this session, dropping the `/brand`
-  prefix app-wide:
+  sidebar's "My Profile" link) is read-only for both types — no Offer
+  button on an influencer's own profile (the Message button was removed
+  entirely app-wide, see "Chat" above — not just hidden on self-view), no
+  apply-tap on a brand's own campaign cards.
+- **URL scheme** — restructured 2026-08-19, dropping the `/brand` prefix
+  app-wide; the single-chat row changed again 2026-08-20 (username →
+  conversation id, see "Chat" above):
 
   | Page | URL |
   |---|---|
@@ -746,14 +883,13 @@ working pixel-perfect, even though the underlying logic is tested.
   | Brand campaigns | `/campaigns` |
   | Campaign offers | `/campaigns/{id}/offers` |
   | Chats list | `/chats` |
-  | Single chat | `/chats/{username}` |
+  | Single chat | `/chats/{conversation}` |
   | Public profile | `/{username}` |
 
   Route *names* mostly kept their old `brand.*` prefixes even where paths
   changed (e.g. `brand.campaigns.index` → path `/campaigns`) — deliberate,
-  since most `route()` helper call sites then needed zero edits. Only
-  hardcoded JS path strings and the chat/profile identifier scheme (id →
-  username) needed touching. None of this has had a live browser pass yet.
+  since most `route()` helper call sites then needed zero edits. None of
+  this has had a live browser pass yet.
 
 ## Standing gotchas (read before touching the relevant area)
 
@@ -1153,11 +1289,12 @@ all there is.
   locations" above). Low-traffic path (proactive invites are rarer than
   self-applications) so it was left as a known gap rather than blocking
   the rest of the multi-location work on it.
-- Username editing and bio editing — Account Settings (`/account`) now
-  covers name, business name/contact person, profile picture, socials,
-  and email for both account types (see "Account Settings" above), but
-  the `username` column itself and `bio` (both on their respective
-  profile tables) still have no editing UI anywhere.
+- Username editing (after the initial onboarding choice) and bio editing
+  — Account Settings (`/account`) now covers name, business name/contact
+  person, profile picture, socials, and email for both account types (see
+  "Account Settings" above); `username` is now chosen once at onboarding
+  (see "Username system") but still has no LATER editing UI, and `bio`
+  (on the influencer profile table) has no editing UI at all.
 - Mentions/tagging feature — `@` is reserved for this, not yet built.
 - New screens (chat, profile, admin) inherit the Liquid Glass system
   automatically (global override layer) but still need their own
@@ -1185,21 +1322,46 @@ all there is.
   for hasn't happened. Safe to run any time (it only touches accepted
   applications with no Visit yet, so it won't disturb those 3 real rows)
   — just hasn't been invoked.
-- **Chat restructured to per-application conversations, created only on
-  acceptance** — decided but deliberately deferred to its own planned
-  round, not started. Full decision + known ripple points are written up
-  in this session's own memory file (`project_chat_per_application_
-  restructure.md` in the cross-session memory system, not in this repo)
-  — read that before touching `Conversation`/`ChatController`. Short
-  version: a conversation should only be created once an offer/
-  application is actually accepted (no more pre-acceptance "ask
-  questions first" chat), scoped per application/offer rather than one
-  persistent thread per brand-influencer pair, with existing chat history
-  preserved rather than deleted, and the brand public-profile "Message"
-  button (today's one contextless entry point into chat) removed
-  entirely.
+- **Chat per-application restructure + user-chosen usernames — both built
+  2026-08-20, live verification still pending.** See "Chat" and
+  "Username system" above for the full built shape. Code-verified only,
+  via `php -l`/Blade-compile-lint on every changed file plus a Tinker
+  lifecycle pass (both invite/apply directions, Chat-then-Accept,
+  Chat-then-Decline re-locking, the cancel/`nullOnDelete()` survival
+  path, full-page renders of `/chats`, a chat thread, `/offers`,
+  `/applications`, and a public profile) — per this file's own standing
+  convention, none of that substitutes for a real browser pass. Still
+  specifically needed: the new username-onboarding step's live feel
+  (debounce timing, icon toggle, Turbo navigation into the next step),
+  and the three-way Accept/Decline/Chat sheet states on both
+  `application-detail-sheet.blade.php` (brand) and `offer-detail-sheet
+  .blade.php` (influencer) — the brand-side sheet's decision row layout
+  changed shape (flat 2-column → Accept-full-width-then-Decline/Chat-
+  pair) this round and hasn't been seen live yet.
 - No "Upcoming Visits"-equivalent block was added to the brand's
   `/applications` page (only the influencer's `/offers` page got one) —
   deliberate scope call, not requested at the time, not a bug. Worth
   revisiting for symmetry if the brand side wants the same "date's here,
   go complete it" surface without opening a card first.
+- **Two-step apply/invite flow with date selection — built 2026-08-20,
+  live verification still pending.** See "Offer application (influencer)"
+  above for the full built shape (`campaign-detail-sheet.blade.php`/
+  `offer-invite-sheet.blade.php` both now Step 1 browse → Step 2 date/
+  location/message, `applications.proposed_visit_date`,
+  `Offer::isSpecificDate()`, `Visit::autoScheduleIfDateKnown()`).
+  Code-verified only, via `php -l`/Blade-compile-lint/`node --check`
+  sweeps plus a Tinker lifecycle pass covering all three scenarios
+  (specific-date self-apply, range self-apply with out-of-range
+  rejection, proactive invite with a suggested date outside the offer's
+  own window) — per this file's own standing convention, none of that
+  substitutes for a real browser pass. Still specifically needed: the
+  Step 1→Step 2 transition feel on both sheets, native
+  `<input type="date">` `min`/`max` enforcement across real browsers, and
+  the relocated pill location picker now living inside Step 2.
+  **One interpretation call made without an explicit spec, flagged to the
+  user but not yet confirmed**: the proactive-invite date picker is
+  always shown/required regardless of whether the underlying offer is
+  specific-date or a range (pre-filled with the offer's date as a
+  default when specific, freely editable otherwise) — if a specific-date
+  offer should instead lock the invite flow the same way it locks
+  self-application, this needs revisiting.

@@ -80,6 +80,7 @@ class OfferController extends Controller
 
         DB::transaction(function () use ($offer, $validated, $specificDate, $featureImagePath) {
             $offer->update([
+                'name' => $validated['name'] ?? null,
                 'location_mode' => $validated['location_mode'],
                 'collaboration_type' => $validated['collaboration_type'],
                 'brand_brief' => $validated['brand_brief'],
@@ -148,6 +149,7 @@ class OfferController extends Controller
             : ['nullable', 'integer', 'min:1'];
 
         return [
+            'name' => ['nullable', 'string', 'max:255'],
             'collaboration_type' => ['required', 'in:advertisement,review'],
             'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
             'payment_type' => ['required', 'in:cash,comped,both'],
