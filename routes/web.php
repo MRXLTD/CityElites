@@ -18,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\InfluencerOnboardingController;
 use App\Http\Controllers\ThemePreferenceController;
+use App\Http\Controllers\UsernameOnboardingController;
 use App\Http\Controllers\VisitController;
 
 Route::get('/', function () {
@@ -123,6 +124,26 @@ Route::middleware('auth')->group(function () {
             // bounced back to '/' explicitly below, same as the old combined
             // closure used to do via its own guest-view fallback.
             Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+            // The literal first step of onboarding for both account
+            // types — see UsernameOnboardingController and
+            // EnsureProfileCompleted's new username_selected_at gate,
+            // which redirects here before either the influencer or brand
+            // branch below gets a chance to run.
+            Route::get('/onboarding/username', [
+                UsernameOnboardingController::class,
+                'edit',
+            ])->name('onboarding.username.edit');
+
+            Route::get('/onboarding/username/check', [
+                UsernameOnboardingController::class,
+                'check',
+            ])->name('onboarding.username.check');
+
+            Route::post('/onboarding/username', [
+                UsernameOnboardingController::class,
+                'update',
+            ])->name('onboarding.username.update');
 
             Route::get('/profile/complete', [
                 ProfileController::class,
@@ -339,11 +360,6 @@ Route::middleware('auth')->group(function () {
                 'invite',
             ])->name('brand.influencers.invite');
 
-            Route::post('/influencers/{influencerProfile}/message', [
-                InfluencerProfileController::class,
-                'message',
-            ])->name('brand.influencers.message');
-
             Route::get('/chats', [
                 ChatController::class,
                 'index',
@@ -359,9 +375,9 @@ Route::middleware('auth')->group(function () {
                 'listUpdates',
             ])->name('chats.list-updates');
 
-            Route::get('/chats/{username}', [
+            Route::get('/chats/{conversation}', [
                 ChatController::class,
-                'showByUsername',
+                'show',
             ])->name('chats.show');
 
             Route::post('/chats/{conversation}/messages', [

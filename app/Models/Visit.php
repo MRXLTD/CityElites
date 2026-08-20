@@ -10,10 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Application — 1:1. Usually created the moment a brand (or influencer,
  * countering) first proposes a date (VisitController::propose()), OR
  * auto-created straight into 'scheduled' the moment the application is
- * accepted, with no negotiation step at all, when the Offer already pins
- * one exact date rather than a range (see autoScheduleIfSpecificDate() —
- * there's nothing to negotiate when the influencer already agreed to that
- * exact day by applying to that specific-dated offer). Lifecycle: proposed
+ * accepted, with no negotiation step at all, whenever a date is already
+ * known — either picked/suggested at application time
+ * (Application::proposed_visit_date) or, absent that, because the Offer
+ * itself pins one exact date rather than a range (see
+ * autoScheduleIfDateKnown() — there's nothing to negotiate when a date
+ * was already agreed by construction). Lifecycle: proposed
  * (date pending a response) -> scheduled (accepted, scheduled_date locked
  * in) -> completed (brand scanned the influencer's QR or matched their
  * PIN on-site) — or cancelled at any point before completed (see
@@ -78,47 +80,59 @@ class Visit extends Model
      * Called from both accept paths (BrandApplicationController::
      * updateStatus() accepting an influencer's application,
      * ApplicationController::updateStatus() accepting a brand's proactive
-     * offer) right after status flips to 'accepted'. When the Offer's own
-     * visit_window_start/end is a single exact day (not a real range),
-     * there's nothing to negotiate — the influencer already agreed to
-     * that specific date the moment they applied to (or accepted) that
-     * specific-dated offer — so this skips VisitController::propose()/
-     * accept() entirely and creates the Visit straight into 'scheduled'.
-     * A real date RANGE still needs the normal propose/accept flow, since
-     * which exact day within it is genuinely undecided. No-ops (returns
-     * null) for a range offer, or one missing dates entirely — those
-     * cases leave the application accepted with no Visit yet, same as
-     * before this method existed, so the brand's own "Propose Visit"
-     * button in application-detail-sheet.blade.php is what starts things.
+     * offer) right after status flips to 'accepted'. Auto-confirms the
+     * FIRST visit date straight to 'scheduled' whenever a date is already
+     * known and agreed by construction — no negotiation needed. Two
+     * sources, in priority order:
+     *   1. $application->proposed_visit_date — set at application/invite
+     *      time whenever a date was actually picked or suggested (a
+     *      range-offer self-apply, or ANY proactive invite regardless of
+     *      offer shape — see ApplicationController::store()/
+     *      InfluencerProfileController::invite()). Wins whenever present,
+     *      since it's the most specific record of what was actually
+     *      agreed for THIS application — a proactive invite's suggested
+     *      date can legitimately differ from the offer's own date.
+     *   2. $offer->visit_window_start, only when the offer itself pins a
+     *      single exact day (Offer::isSpecificDate()) — the original
+     *      case this method covered, for a self-applied application to a
+     *      specific-date offer, which never gets a proposed_visit_date
+     *      of its own since there was nothing to pick.
+     * Renamed from autoScheduleIfSpecificDate() — that name became
+     * misleading once this also covers the application-level-date case,
+     * which has nothing to do with the offer itself being specific-date.
+     * No-ops (returns null) if neither source has a date — that leaves
+     * the application accepted with no Visit yet, same as before, so the
+     * brand's own "Propose Visit" (VisitController::propose()) is what
+     * starts things from there. This first-date auto-schedule never
+     * invokes propose()/accept() itself — those remain available
+     * afterward only for RE-negotiating a date once one already exists.
      */
-    public static function autoScheduleIfSpecificDate(Application $application, int $actorUserId): ?self
+    public static function autoScheduleIfDateKnown(Application $application, int $actorUserId): ?self
     {
         $application->loadMissing('offer', 'campaign.brandProfile');
         $offer = $application->offer;
 
-        if (! $offer || ! $offer->visit_window_start || ! $offer->visit_window_end) {
-            return null;
-        }
+        $scheduledDate = $application->proposed_visit_date
+            ?? ($offer && $offer->isSpecificDate() ? $offer->visit_window_start : null);
 
-        if (! $offer->visit_window_start->equalTo($offer->visit_window_end)) {
+        if (! $scheduledDate) {
             return null;
         }
 
         $visit = static::create([
             'application_id' => $application->id,
             'status' => 'scheduled',
-            'scheduled_date' => $offer->visit_window_start,
+            'scheduled_date' => $scheduledDate,
             'scheduled_at' => now(),
         ]);
 
-        $conversation = Conversation::findOrCreateFor(
-            $application->campaign->brand_profile_id,
-            $application->influencer_profile_id
-        );
+        // Defensive only — this only runs right after an acceptance, so
+        // the conversation should already exist by this point.
+        $conversation = Conversation::findOrCreateForApplication($application);
 
         $conversation->logEvent(
             'visit_scheduled',
-            "{$application->campaign->name} · {$offer->visit_window_start->format('M j, Y')}",
+            "{$application->campaign->name} · {$scheduledDate->format('M j, Y')}",
             $actorUserId,
             null,
             $visit->id

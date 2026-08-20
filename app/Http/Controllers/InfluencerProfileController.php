@@ -4,11 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Campaign;
-use App\Models\Conversation;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -33,7 +31,7 @@ class InfluencerProfileController extends Controller
     {
         $user = $request->user();
         $isSelfView = $user && $user->id === $influencerProfile->user_id;
-        $canOfferOrMessage = $user && $user->account_type === 'brand' && ! $isSelfView;
+        $canOffer = $user && $user->account_type === 'brand' && ! $isSelfView;
 
         abort_unless($influencerProfile->profile_completed_at, 404);
 
@@ -49,38 +47,13 @@ class InfluencerProfileController extends Controller
         return view('brand.influencers.show', [
             'influencerProfile' => $influencerProfile,
             'isSelfView' => $isSelfView,
-            'canOfferOrMessage' => $canOfferOrMessage,
+            'canOffer' => $canOffer,
             'cities' => $influencerProfile->locations->pluck('location.name')->filter()->values(),
             'completedCount' => $influencerProfile->completedApplicationsCount(),
             'scorePercent' => $influencerProfile->collaborationScorePercent(),
             'replyTimeLabel' => $influencerProfile->averageReplyTimeLabel(),
             'completedApplications' => $completedApplications,
         ]);
-    }
-
-    /**
-     * "Message" button — finds-or-creates the conversation with this
-     * influencer (same helper the Accept-application flow uses) and
-     * sends the brand straight into it, same as tapping Accept does.
-     */
-    public function message(Request $request, InfluencerProfile $influencerProfile): RedirectResponse
-    {
-        $user = $request->user();
-
-        abort_unless($user && $user->account_type === 'brand', 403);
-
-        $brandProfile = $user->brandProfile;
-
-        abort_unless($brandProfile, 404);
-
-        // findOrCreateFor() isn't strictly needed here anymore — /chats/
-        // {username} (ChatController::showByUsername()) does its own
-        // find-or-create — but calling it explicitly still guarantees the
-        // conversation exists at the moment "Message" is clicked, not
-        // only once the redirect target is actually visited.
-        Conversation::findOrCreateFor($brandProfile->id, $influencerProfile->id);
-
-        return redirect()->route('chats.show', $influencerProfile->user->username);
     }
 
     /**
@@ -120,6 +93,9 @@ class InfluencerProfileController extends Controller
                 'offers' => $campaign->offers->map(fn (Offer $offer) => [
                     'id' => $offer->id,
                     'date_label' => $this->dateLabel($offer),
+                    'is_specific_date' => $offer->isSpecificDate(),
+                    'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
+                    'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
                     'collaboration_type' => $offer->collaboration_type,
                 ])->values(),
             ])->values(),
@@ -150,6 +126,11 @@ class InfluencerProfileController extends Controller
             'campaign_id' => ['required', 'integer', 'exists:campaigns,id'],
             'offer_id' => ['required', 'integer', 'exists:offers,id'],
             'offer_location_id' => ['nullable', 'integer', 'exists:brand_locations,id'],
+            // Always required, any value — a proactive invite can suggest
+            // any date regardless of the offer's own shape, same
+            // established precedent as VisitController::propose() having
+            // no window constraint.
+            'proposed_visit_date' => ['required', 'date'],
             'message' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -196,24 +177,17 @@ class InfluencerProfileController extends Controller
             'campaign_id' => $campaign->id,
             'offer_id' => $offer->id,
             'offer_location_id' => $offerLocationId,
+            'proposed_visit_date' => $validated['proposed_visit_date'],
             'status' => 'pending',
             'initiated_by' => 'brand',
             'message' => $validated['message'] ?? null,
         ]);
 
-        // The conversation is created NOW, not on accept — a proactive
-        // offer needs somewhere to log its own "sent" card immediately,
-        // and ApplicationController::updateStatus()'s accept/decline
-        // branches (as well as a possible later withdrawal via cancel())
-        // all reuse this same conversation rather than each creating
-        // their own.
-        Conversation::findOrCreateFor($brandProfile->id, $influencerProfile->id)
-            ->logEvent(
-                'offer_sent',
-                "{$campaign->name} · {$this->dateLabel($offer)}",
-                $user->id,
-                $validated['message'] ?? null
-            );
+        // No conversation is created here anymore — under the per-
+        // application model, a conversation only exists once the
+        // influencer accepts this offer or explicitly chooses Chat
+        // (ApplicationController::updateStatus()). The personal message
+        // above is preserved on the Application row itself either way.
 
         return response()->json([
             'success' => true,
@@ -227,7 +201,7 @@ class InfluencerProfileController extends Controller
             return '—';
         }
 
-        if ($offer->visit_window_start->equalTo($offer->visit_window_end)) {
+        if ($offer->isSpecificDate()) {
             return $offer->visit_window_start->format('M j, Y');
         }
 

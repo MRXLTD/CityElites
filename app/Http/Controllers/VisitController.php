@@ -310,10 +310,10 @@ class VisitController extends Controller
 
     private function logVisitEvent(Application $application, Visit $visit, string $eventType, int $actorUserId, ?string $dateLabel = null): void
     {
-        $conversation = Conversation::findOrCreateFor(
-            $application->campaign->brand_profile_id,
-            $application->influencer_profile_id
-        );
+        // Defensive only — a Visit action requires the application to
+        // already be accepted, so the conversation should already exist
+        // by this point.
+        $conversation = Conversation::findOrCreateForApplication($application);
 
         $subtitle = $dateLabel ? "{$application->campaign->name} · {$dateLabel}" : $application->campaign->name;
 

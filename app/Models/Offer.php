@@ -11,6 +11,7 @@ class Offer extends Model
 {
     protected $fillable = [
         'campaign_id',
+        'name',
         'location_mode',
         'collaboration_type',
         'brand_brief',
@@ -61,6 +62,16 @@ class Offer extends Model
     }
 
     /**
+     * Falls back to the campaign name when no offer-specific name was
+     * given at creation — surfaced on the offer-centric Chats list and
+     * in chat event-card subtitles.
+     */
+    public function displayName(): string
+    {
+        return $this->name ?: ($this->campaign?->name ?? '');
+    }
+
+    /**
      * The actual set of BrandLocation rows this offer can be visited at —
      * 'all' mode resolves DYNAMICALLY against the brand's current
      * location list (so an offer created before a new location was added
@@ -81,6 +92,21 @@ class Offer extends Model
             ->map(fn (OfferLocation $offerLocation) => $offerLocation->brandLocation)
             ->filter()
             ->values();
+    }
+
+    /**
+     * A single exact day (visit_window_start === visit_window_end) rather
+     * than a real range — the one shared definition, replacing what used
+     * to be several separately-duplicated inline copies of the identical
+     * equalTo() comparison across ApplicationController::dateLabel(),
+     * BrandApplicationController::dateLabel(), InfluencerProfileController::
+     * dateLabel(), and OfferController::edit().
+     */
+    public function isSpecificDate(): bool
+    {
+        return $this->visit_window_start !== null
+            && $this->visit_window_end !== null
+            && $this->visit_window_start->equalTo($this->visit_window_end);
     }
 
     /**

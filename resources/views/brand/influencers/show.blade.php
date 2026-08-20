@@ -109,16 +109,10 @@
 
         <div class="divider mb-4 mt-3"></div>
 
-        @if($canOfferOrMessage)
+        @if($canOffer)
             <div class="row mb-0 pb-4">
-                <div class="col-6">
+                <div class="col-12">
                     <a href="#" id="influencer-offer-btn" class="btn btn-m btn-full rounded-s bg-highlight font-13 font-600">Offer</a>
-                </div>
-                <div class="col-6">
-                    <form action="{{ route('brand.influencers.message', $influencerProfile) }}" method="POST">
-                        @csrf
-                        <button type="submit" class="btn btn-m btn-full rounded-s border-highlight color-highlight font-13 font-600">Message</button>
-                    </form>
                 </div>
             </div>
 
@@ -177,7 +171,7 @@
     </div>
 </div>
 
-@if($canOfferOrMessage)
+@if($canOffer)
     @include('components.offer-invite-sheet', ['influencerProfile' => $influencerProfile])
 
     <script>

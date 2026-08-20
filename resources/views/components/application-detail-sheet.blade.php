@@ -9,11 +9,18 @@
      directly in .content, since an applicant's name/photo/context needs
      more room than that fixed slot allows.
 
-     Chat is deliberately NOT one of the two main buttons — the two main
-     buttons stay a plain Accept/Decline pair. It's a small separate link
-     near the applicant's name instead, now wired to the real chat
-     feature (find-or-create the conversation with this influencer,
-     same as Accept does, then jump straight into it).
+     Accept/Decline/Chat mirrors offer-detail-sheet.blade.php's own
+     Accept (full width) + Decline/Chat (paired row) layout exactly —
+     Chat has the same unlock effect as Accept but doesn't touch the
+     application's status, it's an explicit "let's talk before deciding"
+     option. Shown only while pending AND this brand is the receiver
+     (initiated_by !== 'brand' — a brand reviewing its own still-pending
+     proactive offer only ever gets Decline, full width, no Accept/Chat,
+     since that decision belongs to the invited influencer alone). The
+     small "Chat with Applicant" link near the applicant's name is
+     separate — navigation-only, shown once a conversation already
+     exists (post-accept, or the influencer already chose Chat), same as
+     offer-detail-sheet.blade.php's own persistent chat link.
 
      The applicant's name/photo are their own link to
      brand/influencers/show.blade.php (explicit request) — a plain <a>
@@ -40,7 +47,7 @@
             </div>
         </a>
 
-        <a href="#" id="application-detail-chat-btn" class="d-inline-flex align-items-center mb-3" style="text-decoration:none;">
+        <a href="#" id="application-detail-chat-btn" class="d-inline-flex align-items-center mb-3" style="text-decoration:none; display:none;">
             <ion-icon name="chatbubbles-outline" class="color-highlight me-1" style="width:16px; height:16px;"></ion-icon>
             <span class="font-11 color-highlight">Chat with Applicant</span>
         </a>
@@ -78,13 +85,16 @@
 
         {{-- Once accepted, the visit lifecycle takes over (see
              visit-schedule/visit-complete/visit-rate-sheet.blade.php) —
-             this row only shows for a still-pending decision. --}}
-        <div class="row mb-0" id="application-detail-decision-row">
-            <div class="col-6" id="application-detail-accept-col">
-                <a href="#" id="application-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s">Accept</a>
-            </div>
-            <div class="col-6" id="application-detail-decline-col">
-                <a href="#" id="application-detail-decline-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Decline</a>
+             this block only shows for a still-pending decision. --}}
+        <div id="application-detail-decision-row">
+            <a href="#" id="application-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s mb-2">Accept</a>
+            <div class="row mb-0">
+                <div class="col-6" id="application-detail-decline-col">
+                    <a href="#" id="application-detail-decline-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Decline</a>
+                </div>
+                <div class="col-6" id="application-detail-chat-decision-col">
+                    <a href="#" id="application-detail-chat-decision-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">Chat</a>
+                </div>
             </div>
         </div>
 
@@ -127,8 +137,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const decisionRow = document.getElementById('application-detail-decision-row');
     const acceptBtn = document.getElementById('application-detail-accept-btn');
     const declineBtn = document.getElementById('application-detail-decline-btn');
-    const acceptCol = document.getElementById('application-detail-accept-col');
     const declineCol = document.getElementById('application-detail-decline-col');
+    const chatDecisionBtn = document.getElementById('application-detail-chat-decision-btn');
+    const chatDecisionCol = document.getElementById('application-detail-chat-decision-col');
     const proposeWrap = document.getElementById('application-detail-propose-wrap');
     const proposeBtn = document.getElementById('application-detail-propose-btn');
     const visitWrap = document.getElementById('application-detail-visit-wrap');
@@ -146,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // whichever element happened to come first — bail out entirely
     // rather than assume presence, matching every other sheet component
     // in this app (openOtpSheet, confirmAction, etc.).
-    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !acceptCol || !declineCol || !proposeBtn || !visitBtn) {
+    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !declineCol || !chatDecisionBtn || !chatDecisionCol || !proposeBtn || !visitBtn) {
         return;
     }
 
@@ -154,28 +165,8 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeInfluencerProfileId = null;
     let activeCampaignName = '';
     let activeInfluencerName = '';
+    let activeConversationUrl = null;
     let updating = false;
-
-    // Submits a real POST (Turbo intercepts it like any other form) to
-    // find-or-create the conversation with this influencer and land on
-    // it — shared by both the Accept button's follow-up redirect target
-    // AND the "Chat with Applicant" link, which needs to work even
-    // before an application has been accepted.
-    function goToConversationWith(influencerProfileId) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = '/influencers/' + influencerProfileId + '/message';
-        form.style.display = 'none';
-
-        const token = document.createElement('input');
-        token.type = 'hidden';
-        token.name = '_token';
-        token.value = '{{ csrf_token() }}';
-        form.appendChild(token);
-
-        document.body.appendChild(form);
-        form.submit();
-    }
 
     function escapeHtml(value) {
         const div = document.createElement('div');
@@ -214,7 +205,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 activeInfluencerProfileId = data.influencer_profile_id;
                 activeCampaignName = data.campaign_name;
                 activeInfluencerName = data.influencer_name;
+                activeConversationUrl = data.conversation_url || null;
                 profileLink.href = '/' + data.influencer_username;
+
+                // Navigation-only — covers "a conversation already
+                // exists" (post-accept, or the influencer already chose
+                // Chat) independent of which decision-row state below is
+                // currently shown.
+                chatBtn.style.display = activeConversationUrl ? '' : 'none';
 
                 contextEl.textContent = data.campaign_name + ' · ' + data.date_label;
                 nameEl.textContent = data.influencer_name;
@@ -263,15 +261,18 @@ document.addEventListener('DOMContentLoaded', function () {
                     // A brand can withdraw its own proactive offer
                     // (Decline, which the backend logs as "cancelled" —
                     // see BrandApplicationController::updateStatus()) but
-                    // can never accept one themselves; that decision
-                    // belongs to the invited influencer alone. Accept is
-                    // only ever meaningful for an influencer's own
-                    // self-submitted application.
+                    // can never accept or chat about one themselves; that
+                    // decision belongs to the invited influencer alone.
+                    // Accept/Chat are only ever meaningful for an
+                    // influencer's own self-submitted application, where
+                    // this brand is the receiver.
                     if (data.initiated_by === 'brand') {
-                        acceptCol.style.display = 'none';
+                        acceptBtn.style.display = 'none';
+                        chatDecisionCol.style.display = 'none';
                         declineCol.className = 'col-12';
                     } else {
-                        acceptCol.style.display = '';
+                        acceptBtn.style.display = '';
+                        chatDecisionCol.style.display = '';
                         declineCol.className = 'col-6';
                     }
                 } else if (data.status === 'accepted' && !data.visit_id) {
@@ -323,11 +324,11 @@ document.addEventListener('DOMContentLoaded', function () {
     chatBtn.addEventListener('click', function (event) {
         event.preventDefault();
 
-        if (!activeInfluencerProfileId) {
+        if (!activeConversationUrl) {
             return;
         }
 
-        goToConversationWith(activeInfluencerProfileId);
+        Turbo.visit(activeConversationUrl);
     });
 
     // Deliberately no explicit close of THIS sheet before opening the
@@ -424,6 +425,11 @@ document.addEventListener('DOMContentLoaded', function () {
     declineBtn.addEventListener('click', function (event) {
         event.preventDefault();
         updateStatus('rejected', declineBtn);
+    });
+
+    chatDecisionBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        updateStatus('chat', chatDecisionBtn);
     });
 
 });

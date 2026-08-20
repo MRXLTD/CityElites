@@ -34,6 +34,11 @@ class CreateNewUser implements CreatesNewUsers
 
             $user = User::create([
                 'name' => $input['name'],
+                // Throwaway placeholder only — satisfies the NOT NULL/
+                // unique DB constraint until UsernameOnboardingController::
+                // update() overwrites it with the user's own chosen
+                // username at the first step of onboarding. Never shown
+                // to the user; username_selected_at stays null until then.
                 'username' => User::generateUsernameFrom(
                     $input['account_type'] === 'brand' ? $input['business_name'] : $input['name']
                 ),

@@ -70,21 +70,6 @@
             <p class="mb-3" id="campaign-detail-brief"></p>
         </div>
 
-        {{-- Shown once an offer is selected: a single-location offer just
-             states it as plain text (no choice to make), an offer
-             available at several locations shows the same interest-check
-             pill pattern as everywhere else in this app and requires a
-             pick before Send Application enables. --}}
-        <div id="campaign-detail-visit-location-single" class="d-flex align-items-center mb-3" style="display:none;">
-            <ion-icon name="storefront" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
-            <p class="font-11 opacity-60 mb-0" id="campaign-detail-visit-location-single-text">&mdash;</p>
-        </div>
-
-        <div id="campaign-detail-visit-location-picker" class="mb-3" style="display:none;">
-            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Choose a Location</p>
-            <div id="campaign-detail-location-options"></div>
-        </div>
-
         <div id="campaign-detail-eligibility-note" class="mb-3" style="display:none;"></div>
 
         <div id="campaign-detail-applied-note" class="text-center mb-3" style="display:none;">
@@ -96,7 +81,42 @@
             I'm Interested
         </a>
 
-        <div id="campaign-detail-message-block" style="display:none;">
+        {{-- Step 2 — revealed only once "I'm Interested" is tapped: date
+             choice (nothing to pick for a specific-date offer, a required
+             in-window picker for a range offer), location choice (moved
+             here from what used to render eagerly on offer selection —
+             a single-location offer just states it as plain text, several
+             locations show the same interest-check pill pattern as
+             everywhere else in this app), and the personal message. --}}
+        <div id="campaign-detail-step2" style="display:none;">
+
+            <a href="#" id="campaign-detail-back-btn" class="d-inline-flex align-items-center mb-3" style="text-decoration:none;">
+                <ion-icon name="chevron-back" class="color-highlight me-1" style="width:16px; height:16px;"></ion-icon>
+                <span class="font-11 color-highlight">Back</span>
+            </a>
+
+            <div id="campaign-detail-date-specific" class="d-flex align-items-center mb-3" style="display:none;">
+                <ion-icon name="calendar" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
+                <p class="font-11 opacity-60 mb-0" id="campaign-detail-date-specific-text">&mdash;</p>
+            </div>
+
+            <div id="campaign-detail-date-picker" class="mb-3" style="display:none;">
+                <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Choose Your Visit Date</p>
+                <div class="input-style has-borders mb-1">
+                    <input type="date" id="campaign-detail-date-input" class="form-control">
+                    <label>Visit Date</label>
+                </div>
+            </div>
+
+            <div id="campaign-detail-visit-location-single" class="d-flex align-items-center mb-3" style="display:none;">
+                <ion-icon name="storefront" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
+                <p class="font-11 opacity-60 mb-0" id="campaign-detail-visit-location-single-text">&mdash;</p>
+            </div>
+
+            <div id="campaign-detail-visit-location-picker" class="mb-3" style="display:none;">
+                <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Choose a Location</p>
+                <div id="campaign-detail-location-options"></div>
+            </div>
 
             <div class="input-style has-borders has-icon mb-1">
                 <ion-icon name="chatbubbles"></ion-icon>
@@ -140,7 +160,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const appliedNoteEl = document.getElementById('campaign-detail-applied-note');
     const appliedTextEl = document.getElementById('campaign-detail-applied-text');
     const interestedBtn = document.getElementById('campaign-detail-interested-btn');
-    const messageBlock = document.getElementById('campaign-detail-message-block');
+    const step2El = document.getElementById('campaign-detail-step2');
+    const backBtn = document.getElementById('campaign-detail-back-btn');
+    const dateSpecificWrap = document.getElementById('campaign-detail-date-specific');
+    const dateSpecificTextEl = document.getElementById('campaign-detail-date-specific-text');
+    const datePickerWrap = document.getElementById('campaign-detail-date-picker');
+    const dateInputEl = document.getElementById('campaign-detail-date-input');
     const messageField = document.getElementById('campaign-detail-message');
     const messageCounter = document.getElementById('campaign-detail-message-counter');
     const submitBtn = document.getElementById('campaign-detail-submit-btn');
@@ -289,8 +314,31 @@ document.addEventListener('DOMContentLoaded', function () {
             briefWrap.style.display = 'none';
         }
 
-        renderLocationSection(offer);
         refreshEligibilityDisplay();
+    }
+
+    // Called only when Step 2 opens (not on offer selection) — a
+    // specific-date offer has nothing to pick, just states the date; a
+    // range offer gets a required native date picker bounded to the
+    // offer's own window via min/max.
+    function renderDateSection(offer) {
+
+        dateSpecificWrap.style.display = 'none';
+        datePickerWrap.style.display = 'none';
+        dateInputEl.value = '';
+
+        if (!offer) {
+            return;
+        }
+
+        if (offer.is_specific_date) {
+            dateSpecificTextEl.textContent = offer.date_label;
+            dateSpecificWrap.style.display = '';
+        } else {
+            dateInputEl.min = offer.visit_window_start;
+            dateInputEl.max = offer.visit_window_end;
+            datePickerWrap.style.display = '';
+        }
     }
 
     function renderOffers(offers) {
@@ -361,7 +409,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function resetMessageStage() {
-        messageBlock.style.display = 'none';
+        step2El.style.display = 'none';
+        dateInputEl.value = '';
         messageField.value = '';
         messageCounter.textContent = '0 / ' + MESSAGE_MAX;
         // Hidden here, not shown again until refreshEligibilityDisplay()
@@ -471,14 +520,24 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        if (!selectedLocationId) {
-            AppToast.warning('Please choose a location.');
-            return;
-        }
+        const offer = selectedOffer();
+
+        renderDateSection(offer);
+        renderLocationSection(offer);
 
         interestedBtn.style.display = 'none';
-        messageBlock.style.display = '';
+        step2El.style.display = '';
         messageField.focus();
+    });
+
+    // No explicit close of Step 1 content before showing Step 2 — same
+    // "just toggle visibility" convention as every other sheet transition
+    // in this app (see application-detail-sheet.blade.php's own comment
+    // on this).
+    backBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        step2El.style.display = 'none';
+        refreshEligibilityDisplay();
     });
 
     messageField.addEventListener('input', function () {
@@ -494,7 +553,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
         event.preventDefault();
 
-        if (submitting || !activeCampaignId || !selectedOfferId || !selectedLocationId) {
+        if (submitting || !activeCampaignId || !selectedOfferId) {
+            return;
+        }
+
+        const offer = selectedOffer();
+        let proposedVisitDate = null;
+
+        if (offer && !offer.is_specific_date) {
+            if (!dateInputEl.value) {
+                AppToast.warning('Please choose a visit date.');
+                return;
+            }
+            proposedVisitDate = dateInputEl.value;
+        }
+
+        if (!selectedLocationId) {
+            AppToast.warning('Please choose a location.');
             return;
         }
 
@@ -512,6 +587,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 campaign_id: activeCampaignId,
                 offer_id: selectedOfferId,
                 offer_location_id: selectedLocationId,
+                proposed_visit_date: proposedVisitDate,
                 message: messageField.value,
             }),
         })

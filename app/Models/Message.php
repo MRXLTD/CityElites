@@ -80,8 +80,7 @@ class Message extends Model
     public function eventIcon(): ?string
     {
         return match ($this->event_type) {
-            'offer_sent' => 'paper-plane',
-            'application_sent' => 'document-text',
+            'chat_opened' => 'chatbubbles',
             'offer_accepted' => 'checkmark-circle',
             'offer_declined' => 'close-circle',
             'offer_cancelled' => 'close-circle',
@@ -96,8 +95,7 @@ class Message extends Model
     public function eventGradientClass(): ?string
     {
         return match ($this->event_type) {
-            'offer_sent' => 'gradient-blue',
-            'application_sent' => 'gradient-teal',
+            'chat_opened' => 'gradient-blue',
             'offer_accepted' => 'gradient-green',
             'offer_declined' => 'gradient-red',
             'offer_cancelled' => 'gradient-gray',
@@ -160,12 +158,7 @@ class Message extends Model
         $actorName = $actorIsBrand ? $brandName : $influencerName;
 
         return match ($this->event_type) {
-            'offer_sent' => $viewerIsActor
-                ? "You sent an offer to {$influencerName}"
-                : "{$brandName} sent you an offer",
-            'application_sent' => $viewerIsActor
-                ? "You sent an application to {$brandName}"
-                : "{$influencerName} sent you an application",
+            'chat_opened' => $viewerIsActor ? 'You started chatting' : "{$actorName} started chatting",
             'offer_accepted' => $viewerIsActor ? 'You accepted the offer' : "{$actorName} accepted the offer",
             'offer_declined' => $viewerIsActor ? 'You declined the offer' : "{$actorName} declined the offer",
             'offer_cancelled' => $viewerIsActor ? 'You cancelled the offer' : "{$actorName} cancelled the offer",

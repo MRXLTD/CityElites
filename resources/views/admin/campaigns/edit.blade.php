@@ -105,6 +105,7 @@
                     <table class="table card-table table-vcenter text-nowrap">
                         <thead>
                             <tr>
+                                <th>Name</th>
                                 <th>Type</th>
                                 <th>Payment</th>
                                 <th>Visit Window</th>
@@ -115,6 +116,7 @@
                         <tbody>
                             @forelse ($campaign->offers as $offer)
                                 <tr>
+                                    <td>{{ $offer->displayName() }}</td>
                                     <td class="text-capitalize">{{ $offer->collaboration_type }}</td>
                                     <td class="text-capitalize text-secondary">{{ $offer->payment_type }}</td>
                                     <td class="text-secondary">

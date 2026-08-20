@@ -24,32 +24,62 @@
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
-        <h1 class="font-20 mb-1">Send an Offer</h1>
-        <p class="font-11 opacity-60 mb-3">Choose one of your active campaigns, then a specific offer to send.</p>
+        {{-- Step 1 — browse campaigns/offers only, nothing to fill in yet. --}}
+        <div id="offer-invite-step1">
+            <h1 class="font-20 mb-1">Send an Offer</h1>
+            <p class="font-11 opacity-60 mb-3">Choose one of your active campaigns, then a specific offer to send.</p>
 
-        {{-- Personal note — same optional field/counter pattern as an
-             influencer's own application message (campaign-detail-
-             sheet.blade.php's #campaign-detail-message), just entered
-             once here up front rather than per-offer, since sendOffer()
-             below reuses this same field's value for whichever offer the
-             brand ends up tapping. Shown to both parties as a quoted
-             note on the resulting chat thread's event card, not sendable
-             as a real message — see Conversation::logEvent()'s $note
-             param. --}}
-        <div class="input-style has-borders has-icon mb-1">
-            <ion-icon name="chatbubbles"></ion-icon>
-            <textarea class="form-control" id="offer-invite-message" rows="3" placeholder="Add a personal note for the influencer (optional)"></textarea>
-            <label for="offer-invite-message" class="color-highlight">Personal Note</label>
+            <div id="offer-invite-accordion"></div>
+
+            <p class="font-11 color-theme opacity-60 mb-0" id="offer-invite-empty" style="display:none;">
+                You don’t have any active campaigns with open offers right now.
+            </p>
         </div>
-        <p class="font-11 color-theme opacity-60 mb-3 text-end">
-            <span id="offer-invite-message-counter">0 / 500</span>
-        </p>
 
-        <div id="offer-invite-accordion"></div>
+        {{-- Step 2 — revealed once a specific offer row is tapped: a
+             suggested visit date (ALWAYS shown/required, regardless of
+             the offer's own shape — pre-filled with the offer's own
+             date when it's specific-date, but freely editable, since the
+             brand may want a different date for this influencer; same
+             "doesn't need to fall within the offer's original window"
+             precedent as VisitController::propose()) + the personal note
+             (same optional field/counter pattern as an influencer's own
+             application message, campaign-detail-sheet.blade.php's
+             #campaign-detail-message — relocated here from Step 1, now
+             tied to the specific offer chosen rather than entered once
+             up front for whichever offer ends up tapped). Shown to both
+             parties as a quoted note on the resulting chat thread's
+             event card, not sendable as a real message — see
+             Conversation::logEvent()'s $note param. --}}
+        <div id="offer-invite-step2" style="display:none;">
 
-        <p class="font-11 color-theme opacity-60 mb-0" id="offer-invite-empty" style="display:none;">
-            You don’t have any active campaigns with open offers right now.
-        </p>
+            <a href="#" id="offer-invite-back-btn" class="d-inline-flex align-items-center mb-3" style="text-decoration:none;">
+                <ion-icon name="chevron-back" class="color-highlight me-1" style="width:16px; height:16px;"></ion-icon>
+                <span class="font-11 color-highlight">Back</span>
+            </a>
+
+            <p class="font-11 text-uppercase font-600 opacity-60 mb-1">Sending Offer For</p>
+            <p class="font-14 font-600 color-theme mb-3" id="offer-invite-step2-recap">&mdash;</p>
+
+            <p class="font-11 opacity-70 mb-2">Suggest a visit date — it doesn't need to match the offer's own window.</p>
+            <div class="input-style has-borders mb-3">
+                <input type="date" id="offer-invite-date-input" class="form-control">
+                <label>Suggested Visit Date</label>
+            </div>
+
+            <div class="input-style has-borders has-icon mb-1">
+                <ion-icon name="chatbubbles"></ion-icon>
+                <textarea class="form-control" id="offer-invite-message" rows="3" placeholder="Add a personal note for the influencer (optional)"></textarea>
+                <label for="offer-invite-message" class="color-highlight">Personal Note</label>
+            </div>
+            <p class="font-11 color-theme opacity-60 mb-3 text-end">
+                <span id="offer-invite-message-counter">0 / 500</span>
+            </p>
+
+            <a href="#" id="offer-invite-send-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-3">
+                Send Offer
+            </a>
+        </div>
 
     </div>
 </div>
@@ -57,6 +87,12 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    const step1El = document.getElementById('offer-invite-step1');
+    const step2El = document.getElementById('offer-invite-step2');
+    const backBtn = document.getElementById('offer-invite-back-btn');
+    const step2RecapEl = document.getElementById('offer-invite-step2-recap');
+    const dateInputEl = document.getElementById('offer-invite-date-input');
+    const sendBtn = document.getElementById('offer-invite-send-btn');
     const accordionEl = document.getElementById('offer-invite-accordion');
     const emptyEl = document.getElementById('offer-invite-empty');
     const messageField = document.getElementById('offer-invite-message');
@@ -65,6 +101,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const MESSAGE_MAX = 500;
 
     let activeInfluencerProfileId = null;
+    let selectedCampaignId = null;
+    let selectedOfferId = null;
 
     messageField.addEventListener('input', function () {
 
@@ -94,14 +132,50 @@ document.addEventListener('DOMContentLoaded', function () {
         hider.classList.add('menu-active');
     }
 
-    function sendOffer(campaignId, offerId, button) {
-        if (!activeInfluencerProfileId) {
+    // Opens Step 2 for a specific offer — reads campaign/offer data
+    // already present in the fetched accordion payload, no extra request
+    // needed. Pre-fills the date with the offer's own date when it's
+    // specific-date (still freely editable — the brand may want a
+    // different date for this influencer).
+    function openStep2(campaignId, offer) {
+        selectedCampaignId = campaignId;
+        selectedOfferId = offer.id;
+
+        step2RecapEl.textContent = offer.date_label;
+        dateInputEl.value = offer.is_specific_date ? offer.visit_window_start : '';
+        messageField.value = '';
+        messageCounter.textContent = '0 / ' + MESSAGE_MAX;
+
+        step1El.style.display = 'none';
+        step2El.style.display = '';
+    }
+
+    function backToStep1() {
+        step2El.style.display = 'none';
+        step1El.style.display = '';
+    }
+
+    backBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        backToStep1();
+    });
+
+    sendBtn.addEventListener('click', function (event) {
+
+        event.preventDefault();
+
+        if (!activeInfluencerProfileId || !selectedCampaignId || !selectedOfferId) {
             return;
         }
 
-        const originalText = button.textContent;
-        button.textContent = '...';
-        button.classList.add('btn-disabled');
+        if (!dateInputEl.value) {
+            AppToast.warning('Please choose a visit date.');
+            return;
+        }
+
+        const originalText = sendBtn.textContent;
+        sendBtn.textContent = '...';
+        sendBtn.classList.add('btn-disabled');
 
         fetch('/influencers/' + activeInfluencerProfileId + '/invite', {
             method: 'POST',
@@ -110,7 +184,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
             },
-            body: JSON.stringify({ campaign_id: campaignId, offer_id: offerId, message: messageField.value }),
+            body: JSON.stringify({
+                campaign_id: selectedCampaignId,
+                offer_id: selectedOfferId,
+                proposed_visit_date: dateInputEl.value,
+                message: messageField.value,
+            }),
         })
             .then(function (response) {
                 return response.json().then(function (data) {
@@ -124,16 +203,16 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                button.textContent = originalText;
-                button.classList.remove('btn-disabled');
+                sendBtn.textContent = originalText;
+                sendBtn.classList.remove('btn-disabled');
                 AppToast.error(result.body.message || 'Something went wrong. Please try again.');
             })
             .catch(function () {
-                button.textContent = originalText;
-                button.classList.remove('btn-disabled');
+                sendBtn.textContent = originalText;
+                sendBtn.classList.remove('btn-disabled');
                 AppToast.error('Something went wrong. Please try again.');
             });
-    }
+    });
 
     function renderCampaigns(campaigns) {
 
@@ -205,7 +284,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 row.querySelector('.offer-invite-send-btn').addEventListener('click', function (event) {
                     event.preventDefault();
-                    sendOffer(campaign.id, offer.id, event.currentTarget);
+                    openStep2(campaign.id, offer);
                 });
 
                 list.appendChild(row);
@@ -221,6 +300,10 @@ document.addEventListener('DOMContentLoaded', function () {
     window.openOfferInviteSheet = function (influencerProfileId) {
 
         activeInfluencerProfileId = influencerProfileId;
+        selectedCampaignId = null;
+        selectedOfferId = null;
+        step2El.style.display = 'none';
+        step1El.style.display = '';
         accordionEl.innerHTML = '';
         emptyEl.style.display = 'none';
         messageField.value = '';

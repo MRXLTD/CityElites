@@ -22,6 +22,29 @@ class EnsureProfileCompleted
         if ($user && $user->account_status === 1) {
 
             /*
+             * Username selection — the literal first step of onboarding
+             * for BOTH account types, checked before either branch below.
+             * profile_completed_at alone can't distinguish "hasn't chosen
+             * a username yet" from "hasn't finished the rest of
+             * onboarding yet" (it stays null through this whole wizard),
+             * hence the separate username_selected_at field. Scoped to
+             * influencer/brand only — admin accounts (created directly
+             * via Admin\UserController::store() with a real username set
+             * up front, never onboarded, never given username_selected_at)
+             * must never be caught here, or they'd redirect-loop.
+             */
+            if (
+                in_array($user->account_type, ['influencer', 'brand'], true)
+                && ! $user->username_selected_at
+            ) {
+                if ($request->routeIs('onboarding.username.*', 'menu.main', 'chats.unread-status')) {
+                    return $next($request);
+                }
+
+                return redirect()->route('onboarding.username.edit');
+            }
+
+            /*
              * Influencer profile completion.
              */
             if (
