@@ -397,6 +397,18 @@ document.addEventListener('DOMContentLoaded', function () {
             card.dataset.visitId = message.visit_id;
             card.setAttribute('role', 'button');
         }
+        // Same accent-vs-neutral pill as messages-list.blade.php's own
+        // Blade rendering of $message->eventAction() — see that file's
+        // comment for why (mirrors influencer/offers.blade.php's
+        // "Complete Offer"/"Scheduled" badge language).
+        let actionHtml = '';
+        if (message.event_action) {
+            const pillClass = message.event_action.primary ? 'color-white bg-highlight' : 'bg-theme color-theme';
+            actionHtml = '<span class="badge rounded-s font-10 font-600 ms-auto text-nowrap d-inline-flex align-items-center ' + pillClass + '">'
+                + escapeHtml(message.event_action.label)
+                + '<ion-icon name="chevron-forward" class="ms-1" style="width:12px; height:12px;"></ion-icon></span>';
+        }
+
         card.innerHTML = '<div class="content d-flex align-items-center">'
             + '<span class="icon icon-m rounded-m ' + (message.event_gradient_class || 'gradient-blue') + ' scale-box me-3">'
             + '<ion-icon name="' + (message.event_icon || 'megaphone') + '"></ion-icon></span>'
@@ -404,7 +416,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + (message.event_subtitle ? '<p class="mb-0 opacity-60 font-11">' + escapeHtml(message.event_subtitle) + '</p>' : '')
             + (message.event_note ? '<p class="mb-0 opacity-70 font-11 mt-1 fst-italic">&ldquo;' + escapeHtml(message.event_note) + '&rdquo;</p>' : '')
             + '</div>'
-            + (message.is_clickable_event_card ? '<ion-icon name="chevron-forward" class="ms-auto opacity-40" style="width:18px; height:18px;"></ion-icon>' : '')
+            + actionHtml
             + '</div>';
 
         const time = document.createElement('p');

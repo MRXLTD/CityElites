@@ -32,7 +32,7 @@
      ============================================================ --}}
 
 {{-- Step 1: Campaign Basics (editable) --}}
-<div id="menu-edit-wizard-step-1" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-edit-wizard-step-1" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -111,7 +111,7 @@
 </div>
 
 {{-- Step 2: Content Niches (editable) --}}
-<div id="menu-edit-wizard-step-2" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-edit-wizard-step-2" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -174,7 +174,7 @@
 </div>
 
 {{-- Step 3: Capacity & Review (mode locked, slot count editable) --}}
-<div id="menu-edit-wizard-step-3" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-edit-wizard-step-3" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -233,7 +233,7 @@
 
 {{-- Crop Cover Image — same sheet/behavior as the campaign wizard's own
      step 1 (see that file for the full rationale/history of this flow). --}}
-<div id="menu-edit-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-edit-cover-crop" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" id="edit-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">

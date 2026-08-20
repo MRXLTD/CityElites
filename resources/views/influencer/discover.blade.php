@@ -103,7 +103,7 @@
     </div>
 </div>
 
-<div id="discover-results"></div>
+<div id="discover-results" class="card-grid"></div>
 
 <div id="discover-empty" class="card card-style" style="display:none;">
     <div class="content text-center">

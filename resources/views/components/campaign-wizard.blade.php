@@ -5,8 +5,11 @@
 {{-- ============================================================
      Campaign creation wizard — bottom action-sheet steps, structurally
      cloned from theme-source/page-form-wizard-2.html's "Action Sheet
-     Wizard" pattern (menu-box-bottom + menu-box-detached, a floating
-     rounded card inset from the screen edges).
+     Wizard" pattern. Plain menu-box-bottom (edge-to-edge, flush drawer,
+     same as the login/signup sheets) — menu-box-detached (a floating
+     rounded card inset from the screen edges) was dropped app-wide from
+     every wizard/detail sheet 2026-08-20, see CLAUDE.md's "Action sheets
+     redesigned as action modals / drawer-corner fix" entry.
 
      Shrunk from 4 steps to 3 in the Twenty-second-round rearchitecture
      (see CLAUDE.md) — collaboration type, payment, and reach/platform
@@ -22,7 +25,7 @@
      ============================================================ --}}
 
 {{-- Step 1: Campaign Basics --}}
-<div id="menu-wizard-step-1" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-wizard-step-1" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -133,7 +136,7 @@
 {{-- Step 2: Content Niches — the campaign's shared theme, stays
      campaign-level (unlike reach/platform requirements, which moved to
      Offer). --}}
-<div id="menu-wizard-step-2" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-wizard-step-2" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -196,7 +199,7 @@
 </div>
 
 {{-- Step 3: Capacity & Review --}}
-<div id="menu-wizard-step-3" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-wizard-step-3" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -267,7 +270,7 @@
      the same Safari compositing risk applies here too. Not part of the
      numbered step progression itself, so no Step X / N kicker or
      numbered-circle row. --}}
-<div id="menu-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-cover-crop" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         {{-- Not vendor's plain close-menu class — that just deactivates

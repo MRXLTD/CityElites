@@ -115,7 +115,7 @@ class ChatController extends Controller
         // demand, oldest-of-what's-loaded backwards, same cursor idea as
         // poll()'s own after_id but walking the other direction.
         $messages = $conversation->messages()
-            ->with('sender')
+            ->with('sender', 'visit.application.offer')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(self::MESSAGES_PAGE_SIZE)
@@ -176,7 +176,7 @@ class ChatController extends Controller
         $beforeId = (int) $request->query('before_id', 0);
 
         $messages = $conversation->messages()
-            ->with('sender')
+            ->with('sender', 'visit.application.offer')
             ->where('id', '<', $beforeId)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -381,6 +381,7 @@ class ChatController extends Controller
         $since = $request->query('since');
 
         $messages = $conversation->messages()
+            ->with('visit.application.offer')
             ->where('id', '>', $afterId)
             ->where('sender_user_id', '!=', $user->id)
             ->orderBy('created_at')
@@ -392,6 +393,7 @@ class ChatController extends Controller
 
         if ($since) {
             $updatedMessages = $conversation->messages()
+                ->with('visit.application.offer')
                 ->where('id', '<=', $afterId)
                 ->where('sender_user_id', '!=', $user->id)
                 ->where('updated_at', '>', $since)
@@ -485,6 +487,7 @@ class ChatController extends Controller
             'event_icon' => $message->eventIcon(),
             'event_gradient_class' => $message->eventGradientClass(),
             'is_clickable_event_card' => $message->isClickableEventCard(),
+            'event_action' => $message->isClickableEventCard() ? $message->eventAction($conversation, $viewerUserId) : null,
             'visit_id' => $message->visit_id,
             'edited' => $message->edited_at !== null,
             'read' => $message->read_at !== null,

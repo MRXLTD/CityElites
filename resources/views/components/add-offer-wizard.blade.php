@@ -11,15 +11,17 @@
      can genuinely differ (e.g. a restaurant's "three-course dinner +
      IG Story" offer vs. its "wine tasting + TikTok Reel" offer).
      Structurally a clone of components/campaign-wizard.blade.php's own
-     step shape (menu-box-bottom + menu-box-detached, wizard-menu-step
-     GPU-layer blur fix) — every id is prefixed `add-offer-` (fields)
+     step shape (plain menu-box-bottom drawer, wizard-menu-step GPU-layer
+     blur fix — see CLAUDE.md's "Action sheets redesigned as action
+     modals / drawer-corner fix" entry for why menu-box-detached was
+     dropped) — every id is prefixed `add-offer-` (fields)
      or `menu-add-offer-step-N` (sheets) since this component and
      campaign-wizard both ultimately get included on brand pages and
      must never collide on a bare id.
      ============================================================ --}}
 
 {{-- Step 1: Offer Basics --}}
-<div id="menu-add-offer-step-1" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-add-offer-step-1" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -122,7 +124,7 @@
 </div>
 
 {{-- Step 2: Payment & Reach --}}
-<div id="menu-add-offer-step-2" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-add-offer-step-2" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -281,7 +283,7 @@
 </div>
 
 {{-- Step 3: Timing & Capacity --}}
-<div id="menu-add-offer-step-3" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-add-offer-step-3" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -344,7 +346,7 @@
      target. Uploads through the exact same stateless endpoint
      (CampaignController::uploadCoverImage() takes no Campaign/Offer
      parameter). --}}
-<div id="menu-add-offer-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-add-offer-cover-crop" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" id="add-offer-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">

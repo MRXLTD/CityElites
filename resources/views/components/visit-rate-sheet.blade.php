@@ -3,16 +3,17 @@
      server-side; this sheet just reflects whatever the server is
      willing to reveal). A one-sided rating never counts toward either
      party's collaboration score and is never shown to the other side —
-     explicit anti-retaliation decision. --}}
-<div id="menu-visit-rate" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
-    <div class="content text-center">
-
-        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
-            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
-        </a>
-
-        <p class="font-600 color-highlight mb-n1" id="visit-rate-context">&nbsp;</p>
-        <h1 class="mb-3 font-20 color-theme">Visit Completed</h1>
+     explicit anti-retaliation decision. Rendered as an action MODAL
+     (menu-box-modal), not a bottom sheet — see CLAUDE.md's "Action
+     sheets redesigned as action modals / drawer-corner fix" entry for
+     why. --}}
+<div id="menu-visit-rate" class="menu menu-box-modal rounded-m visit-action-modal" data-menu-width="350">
+    <div class="menu-title">
+        <p class="color-highlight" id="visit-rate-context">&nbsp;</p>
+        <h1>Visit Completed</h1>
+        <a href="#" class="close-menu"><ion-icon name="close-circle"></ion-icon></a>
+    </div>
+    <div class="content text-center mt-n2">
 
         <div id="visit-rate-prompt-block" style="display:none;">
             <p class="font-13 opacity-70 mb-4" id="visit-rate-question"></p>

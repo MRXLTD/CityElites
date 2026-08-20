@@ -11,16 +11,20 @@
      app. Reachable from application-detail-sheet.blade.php/offer-detail-
      sheet.blade.php AND from a clickable visit_proposed/visit_scheduled/
      visit_cancelled chat event card (see window.openVisitSheetForId
-     below, the shared router every visit card's click handler calls). --}}
-<div id="menu-visit-schedule" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
-    <div class="content">
-
-        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
-            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
-        </a>
-
-        <p class="font-600 color-highlight mb-n1" id="visit-schedule-context">&nbsp;</p>
-        <h1 class="mb-3 font-20 color-theme" id="visit-schedule-title">&nbsp;</h1>
+     below, the shared router every visit card's click handler calls).
+     Rendered as an action MODAL (menu-box-modal), not a bottom sheet —
+     see CLAUDE.md's "Action sheets redesigned as action modals /
+     drawer-corner fix" entry for why (matches theme-source's own
+     component-action-modals.html #menu-maps pattern, same as this app's
+     existing chat/show.blade.php #menu-chat-location/#menu-chat-image
+     modals). --}}
+<div id="menu-visit-schedule" class="menu menu-box-modal rounded-m visit-action-modal" data-menu-width="350">
+    <div class="menu-title">
+        <p class="color-highlight" id="visit-schedule-context">&nbsp;</p>
+        <h1 id="visit-schedule-title">&nbsp;</h1>
+        <a href="#" class="close-menu"><ion-icon name="close-circle"></ion-icon></a>
+    </div>
+    <div class="content mt-n2">
 
         {{-- No visit yet — brand's initial proposal form. --}}
         <div id="visit-schedule-propose-block" style="display:none;">

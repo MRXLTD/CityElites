@@ -194,6 +194,92 @@ class Message extends Model
     }
 
     /**
+     * The button label shown on a clickable event card, describing what
+     * tapping it actually opens right now — not a property of this
+     * specific historical card, but of the visit's CURRENT live state
+     * (every clickable card for the same visit_id already opens the
+     * exact same fresh state via window.openVisitSheetForId(), tapping
+     * an old "proposed" card after the visit has since been scheduled
+     * opens today's scheduled-visit sheet, not a stale proposal — this
+     * label reflects that same reality rather than inventing a
+     * per-card-historical label that wouldn't match what actually
+     * opens). Mirrors the branching in visit-schedule-sheet.blade.php's
+     * own window.openVisitSheetForId router exactly — keep the two in
+     * sync if that router's logic ever changes. Returns null for a
+     * non-clickable card (nothing to label) or a visit that's gone
+     * missing (defensive only).
+     *
+     * 'primary' distinguishes a real call-to-action (something this
+     * viewer can actively do right now — respond, complete, rate,
+     * submit/review content, re-propose after a no-show) from a purely
+     * informational one (nothing left to do, or waiting on the other
+     * party) — the blade/JS render layer uses it to pick an accent vs.
+     * neutral pill, same visual language as the existing "Complete
+     * Offer" (accent) vs. "Scheduled" (neutral) badges on
+     * influencer/offers.blade.php's own Upcoming Visits card.
+     */
+    public function eventAction(Conversation $conversation, int $viewerUserId): ?array
+    {
+        if (! $this->isClickableEventCard()) {
+            return null;
+        }
+
+        $visit = $this->visit;
+
+        if (! $visit) {
+            return null;
+        }
+
+        $isBrand = $viewerUserId === (int) $conversation->brandProfile?->user_id;
+
+        return match ($visit->status) {
+            'cancelled' => ['label' => 'View Details', 'primary' => false],
+            'no_show' => ['label' => 'Propose New Date', 'primary' => true],
+            'proposed' => (int) $visit->proposed_by_user_id === $viewerUserId
+                ? ['label' => 'View Proposal', 'primary' => false]
+                : ['label' => 'Respond to Proposal', 'primary' => true],
+            'scheduled' => $visit->isVisitDateReached()
+                ? ['label' => 'Complete Offer', 'primary' => true]
+                : ['label' => 'View Visit', 'primary' => false],
+            'completed' => $this->completedEventAction($visit, $isBrand),
+            default => ['label' => 'View Visit', 'primary' => false],
+        };
+    }
+
+    /**
+     * Split out of eventAction() above purely for readability — the
+     * 'completed' branch has real sub-logic (content approval, if this
+     * offer needs it, gates rating) rather than a flat one-line match.
+     * The needsContentAction condition is a direct mirror of
+     * window.openVisitSheetForId()'s own needsContentAction check —
+     * keep both in sync.
+     */
+    private function completedEventAction(Visit $visit, bool $isBrand): array
+    {
+        if ($visit->requiresContentApproval()) {
+            $needsContentAction = $isBrand
+                ? $visit->content_status === 'pending'
+                : ! in_array($visit->content_status, ['approved', 'pending'], true);
+
+            if ($needsContentAction) {
+                $label = match (true) {
+                    $isBrand => 'Review Content',
+                    $visit->content_status === 'changes_requested' => 'Resubmit Content',
+                    default => 'Submit Content',
+                };
+
+                return ['label' => $label, 'primary' => true];
+            }
+        }
+
+        $hasRated = $isBrand ? $visit->brand_rated_influencer_at !== null : $visit->influencer_rated_brand_at !== null;
+
+        return $hasRated
+            ? ['label' => 'View Rating', 'primary' => false]
+            : ['label' => 'Rate This Visit', 'primary' => true];
+    }
+
+    /**
      * Editing is text-only (an attachment/location has nothing to
      * "edit") and time-boxed to 15 minutes after sending, matching
      * isUnsendable()'s own window — see that method for why a window

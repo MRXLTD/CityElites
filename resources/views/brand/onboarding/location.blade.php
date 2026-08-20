@@ -129,7 +129,7 @@
      reasoning on every one of these choices — this is a square, 1:1
      adaptation of the exact same interaction), pointed at its own
      upload endpoint. --}}
-<div id="menu-profile-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+<div id="menu-profile-crop" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" id="profile-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">

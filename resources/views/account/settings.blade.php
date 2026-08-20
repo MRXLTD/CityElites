@@ -442,7 +442,7 @@
      brand/onboarding/location.blade.php's own copy (see that file's
      script block for the full reasoning behind every choice here). --}}
 @if ($brandProfile || $influencerProfile)
-    <div id="menu-profile-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+    <div id="menu-profile-crop" class="menu menu-box-bottom wizard-menu-step rounded-m">
         <div class="content">
 
             <a href="#" id="profile-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">

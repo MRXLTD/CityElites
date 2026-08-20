@@ -1,3 +1,7 @@
+@php
+    $totalEditOfferSteps = 3;
+@endphp
+
 {{-- Edit Offer — converted from a full page (brand/campaigns/offers/
      edit.blade.php, deleted) to an action-sheet, per explicit request:
      everywhere else in campaign/offer management already opens as a
@@ -5,14 +9,30 @@
      Manage Campaign), and Edit Offer navigating away to a whole new page
      was the one remaining inconsistency.
 
+     Split into a 3-step wizard 2026-08-20, mirroring add-offer-wizard.
+     blade.php's own 3 steps exactly (same field grouping, same
+     numbered-circle step chrome, same data-menu Next/Back navigation —
+     vendor's own [data-menu] click delegation handles the actual
+     switching, no custom setStep() JS needed) — explicit request,
+     reversing this component's own original "deliberately single panel"
+     design note. Every field id is unchanged from the single-panel
+     version (still `edit-offer-*`, distinct from `add-offer-*`, so both
+     wizards can coexist on the same page without collision) — only the
+     wrapping chrome and which step a field lives in changed, so the
+     validation/payload-building JS at the bottom needed almost no
+     changes (see its own comments for the small number of openMenu()
+     targets that did). No new "disabled until this step's required
+     fields are filled" gating was added (unlike add-offer-wizard's own
+     addOfferStep1Filled()/refreshAddOfferStep1Gate() — deliberately
+     skipped: editing starts from an already-fully-populated offer, so
+     that gating matters far less here, and adding it wasn't part of
+     what was asked) — Next/Back are plain unconditional data-menu
+     navigation; every field is still fully validated only once, on
+     Save, exactly as before this split.
+
      Single shared sheet, populated on demand via fetch — same
      convention as components/campaign-edit-wizard.blade.php's
-     window.openEditWizardForCampaign(). Deliberately a SINGLE PANEL, not
-     a multi-step wizard (unlike add-offer-wizard.blade.php's 3 steps) —
-     matching this component's own original design decision from when it
-     was still a plain page: editing one existing offer doesn't need a
-     guided multi-step flow the way first-time creation does, only the
-     container changed.
+     window.openEditWizardForCampaign().
 
      $campaign is known server-side (this is only ever included on one
      campaign's own offers/index.blade.php), so capacity_mode's
@@ -28,15 +48,30 @@
      the one thing editing actually needs (a single date, not up to 5) —
      same "clone rather than generalize a shared component for a second
      same-page instance" call already made for the crop sheets. --}}
-<div id="menu-edit-offer" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+
+{{-- Step 1: Offer Basics --}}
+<div id="menu-edit-offer-step-1" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
-        <h1 class="pb-2">Edit Offer</h1>
+        @php $editOfferCurrentStep = 1; @endphp
+        <span class="font-600 color-highlight d-block mb-n2">Step {{ $editOfferCurrentStep }} / {{ $totalEditOfferSteps }}</span>
+        <h1 class="pb-1">Edit Offer</h1>
         <p class="font-11 color-theme opacity-60 mb-3">Part of {{ $campaign->name }}</p>
+        <div class="d-flex pb-3 mb-n4">
+            @for($i = 1; $i <= $totalEditOfferSteps; $i++)
+                <a href="#" style="width:35px; line-height:35px;"
+                   @if($i < $editOfferCurrentStep) data-menu="menu-edit-offer-step-{{ $i }}" @endif
+                   @if($i === $editOfferCurrentStep) id="edit-offer-circle-current-{{ $editOfferCurrentStep }}" @endif
+                   class="{{ $i === 1 ? 'me-auto' : ($i === $totalEditOfferSteps ? 'ms-auto' : 'm-auto') }} font-700 rounded-sm text-center {{ $i < $editOfferCurrentStep ? 'color-white gradient-highlight' : 'color-black bg-gray-light' }}">{{ $i }}</a>
+            @endfor
+        </div>
+        <div class="divider position-absolute start-0 end-0 mt-n2" style="z-index:-1;"></div>
+
+        <div class="pt-4"></div>
 
         <h5>Collaboration Type</h5>
         <div class="mb-2">
@@ -89,6 +124,37 @@
         </div>
 
         <input type="hidden" id="edit-offer-feature-image" value="">
+
+        <div class="d-flex gap-2 mt-4 mb-4">
+            <a href="#" class="close-menu btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Cancel</a>
+            <a href="#" data-menu="menu-edit-offer-step-2" id="edit-offer-step1-next" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
+        </div>
+
+    </div>
+</div>
+
+{{-- Step 2: Payment & Reach --}}
+<div id="menu-edit-offer-step-2" class="menu menu-box-bottom wizard-menu-step rounded-m">
+    <div class="content">
+
+        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
+            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
+        </a>
+
+        @php $editOfferCurrentStep = 2; @endphp
+        <span class="font-600 color-highlight d-block mb-n2">Step {{ $editOfferCurrentStep }} / {{ $totalEditOfferSteps }}</span>
+        <h1 class="pb-3">Payment &amp; Reach</h1>
+        <div class="d-flex pb-3 mb-n4">
+            @for($i = 1; $i <= $totalEditOfferSteps; $i++)
+                <a href="#" style="width:35px; line-height:35px;"
+                   @if($i < $editOfferCurrentStep) data-menu="menu-edit-offer-step-{{ $i }}" @endif
+                   @if($i === $editOfferCurrentStep) id="edit-offer-circle-current-{{ $editOfferCurrentStep }}" @endif
+                   class="{{ $i === 1 ? 'me-auto' : ($i === $totalEditOfferSteps ? 'ms-auto' : 'm-auto') }} font-700 rounded-sm text-center {{ $i < $editOfferCurrentStep ? 'color-white gradient-highlight' : 'color-black bg-gray-light' }}">{{ $i }}</a>
+            @endfor
+        </div>
+        <div class="divider position-absolute start-0 end-0 mt-n2" style="z-index:-1;"></div>
+
+        <p class="pt-4">Influencers outside these criteria will still see this offer, greyed out, unless you allow them to apply anyway.</p>
 
         <h5>Payment Type</h5>
         <div class="mb-3">
@@ -217,7 +283,36 @@
             </div>
         @endif
 
-        <div class="divider divider-margins"></div>
+        <div class="d-flex gap-2 mt-4 mb-4">
+            <a href="#" data-menu="menu-edit-offer-step-1" id="edit-offer-step2-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
+            <a href="#" data-menu="menu-edit-offer-step-3" id="edit-offer-step2-next" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Next Step</a>
+        </div>
+
+    </div>
+</div>
+
+{{-- Step 3: Timing & Capacity --}}
+<div id="menu-edit-offer-step-3" class="menu menu-box-bottom wizard-menu-step rounded-m">
+    <div class="content">
+
+        <a href="#" class="close-menu position-absolute" style="top:20px; right:20px; z-index:10;">
+            <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
+        </a>
+
+        @php $editOfferCurrentStep = 3; @endphp
+        <span class="font-600 color-highlight d-block mb-n2">Step {{ $editOfferCurrentStep }} / {{ $totalEditOfferSteps }}</span>
+        <h1 class="pb-3">Timing &amp; Capacity</h1>
+        <div class="d-flex pb-3 mb-n4">
+            @for($i = 1; $i <= $totalEditOfferSteps; $i++)
+                <a href="#" style="width:35px; line-height:35px;"
+                   @if($i < $editOfferCurrentStep) data-menu="menu-edit-offer-step-{{ $i }}" @endif
+                   @if($i === $editOfferCurrentStep) id="edit-offer-circle-current-{{ $editOfferCurrentStep }}" @endif
+                   class="{{ $i === 1 ? 'me-auto' : ($i === $totalEditOfferSteps ? 'ms-auto' : 'm-auto') }} font-700 rounded-sm text-center {{ $i < $editOfferCurrentStep ? 'color-white gradient-highlight' : 'color-black bg-gray-light' }}">{{ $i }}</a>
+            @endfor
+        </div>
+        <div class="divider position-absolute start-0 end-0 mt-n2" style="z-index:-1;"></div>
+
+        <div class="pt-4"></div>
 
         <h5>Timing</h5>
         <div class="mb-3">
@@ -281,7 +376,7 @@
         </div>
 
         <div class="d-flex gap-2 mt-4 mb-4">
-            <a href="#" class="close-menu btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Cancel</a>
+            <a href="#" data-menu="menu-edit-offer-step-2" id="edit-offer-step3-back" class="btn btn-full btn-m rounded-m border-highlight color-highlight font-700 text-uppercase">Back</a>
             <button type="button" id="edit-offer-save-btn" class="btn btn-full btn-m rounded-m bg-highlight font-700 text-uppercase">Save Changes</button>
         </div>
 
@@ -289,10 +384,10 @@
 </div>
 
 {{-- Crop Cover Image — same pattern as every other wizard's own crop
-     sheet in this app; closes back to #menu-edit-offer (the main sheet
-     above), not "the page underneath" (there's no page underneath
-     anymore, this is a sheet now too). --}}
-<div id="menu-edit-offer-cover-crop" class="menu menu-box-bottom menu-box-detached wizard-menu-step rounded-m">
+     sheet in this app; closes back to #menu-edit-offer-step-1 (Cover
+     Image lives on Step 1), not "the page underneath" (there's no page
+     underneath anymore, this is a sheet now too). --}}
+<div id="menu-edit-offer-cover-crop" class="menu menu-box-bottom wizard-menu-step rounded-m">
     <div class="content">
 
         <a href="#" id="edit-offer-crop-close-btn" class="position-absolute" style="top:20px; right:20px; z-index:10;">
@@ -322,9 +417,10 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     // Same guard as campaign-wizard.blade.php's own — see its comment for
-    // why. This component's own root menu is a reliable proxy for every
-    // other element this script touches.
-    if (!document.getElementById('menu-edit-offer')) {
+    // why. Step 1's root menu is a reliable proxy for every other element
+    // this script touches (all three steps + the crop sheet render
+    // together from this same component include).
+    if (!document.getElementById('menu-edit-offer-step-1')) {
         return;
     }
 
@@ -432,13 +528,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('edit-offer-crop-close-btn').addEventListener('click', function (event) {
         event.preventDefault();
-        openMenu('menu-edit-offer');
+        openMenu('menu-edit-offer-step-1');
     });
 
     document.addEventListener('click', function (event) {
         if (event.target.classList && event.target.classList.contains('menu-hider')
             && document.getElementById('menu-edit-offer-cover-crop').classList.contains('menu-active')) {
-            setTimeout(function () { openMenu('menu-edit-offer'); }, 0);
+            setTimeout(function () { openMenu('menu-edit-offer-step-1'); }, 0);
         }
     });
 
@@ -600,7 +696,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     coverUploadLabelText.textContent = 'Change Cover Image';
                     coverRequiredTag.classList.add('disabled');
 
-                    openMenu('menu-edit-offer');
+                    openMenu('menu-edit-offer-step-1');
                     AppToast.success('Cover image uploaded.');
 
                     return;
@@ -923,7 +1019,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.getElementById('edit-offer-guests-allowed').value = data.guests_allowed || 0;
 
-        openMenu('menu-edit-offer');
+        // Always reset to Step 1 — a fresh, predictable starting point
+        // every time this sheet opens, regardless of which step a
+        // previous edit session (possibly for a different offer) was
+        // left on.
+        openMenu('menu-edit-offer-step-1');
     }
 
     // Exposed globally — called from brand/campaigns/offers/index.blade.php's
