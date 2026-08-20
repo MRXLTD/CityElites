@@ -377,6 +377,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         + '<p class="mb-0 font-11 opacity-60 color-theme">'
                             + '<ion-icon name="' + (offer.collaboration_type === 'advertisement' ? 'megaphone' : 'star') + '" class="icon-inline-sm"></ion-icon> '
                             + (offer.collaboration_type === 'advertisement' ? 'Advertisement' : 'Review')
+                            // Informational only, same as the apply-side
+                            // sheets — a brand can still invite into a
+                            // full offer (only ACCEPTING enforces
+                            // capacity), just sees it's already full.
+                            + (offer.spots_left !== null ? (offer.is_full ? ' &middot; <span class="color-red-dark">Full</span>' : ' &middot; ' + offer.spots_left + ' spot' + (offer.spots_left === 1 ? '' : 's') + ' left') : '')
                         + '</p>'
                     + '</div>'
                     + '<a href="#" class="btn btn-s rounded-s bg-highlight font-600 font-11 offer-invite-send-btn">Offer</a>';

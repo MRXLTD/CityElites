@@ -232,12 +232,12 @@ function initDiscoverPage() {
         fadeTicking = false;
     }
 
-    window.addEventListener('scroll', function () {
+    function handleDiscoverMapScroll() {
         if (!fadeTicking) {
             fadeTicking = true;
             window.requestAnimationFrame(updateMapFade);
         }
-    }, { passive: true });
+    }
 
     // Leaflet measures its container's pixel size once, at init, and
     // caches it — it has no way to know the container later changed size
@@ -248,10 +248,26 @@ function initDiscoverPage() {
     // end up smaller than its actual visible CSS box, leaving a blank/
     // stale strip visible at the edge. The fade distance is recomputed
     // here too, for the same reason.
-    window.addEventListener('resize', function () {
+    function handleDiscoverMapResize() {
         map.invalidateSize();
         mapFadeHeight = mapEl.offsetHeight || 1;
-    });
+    }
+
+    window.addEventListener('scroll', handleDiscoverMapScroll, { passive: true });
+    window.addEventListener('resize', handleDiscoverMapResize);
+
+    // These are window-level listeners, not page-scoped ones — nothing
+    // tears them down automatically the way a Turbo body-swap tears down
+    // this page's own DOM. Same standing convention as this app's
+    // setInterval cleanup rule, extended to these: without it, every visit
+    // to /discover this session adds another leaked pair, each still
+    // firing against this (by-then-detached) map/mapEl closure forever
+    // after.
+    document.addEventListener('turbo:before-render', function cleanupDiscoverMapListeners() {
+        window.removeEventListener('scroll', handleDiscoverMapScroll);
+        window.removeEventListener('resize', handleDiscoverMapResize);
+        document.removeEventListener('turbo:before-render', cleanupDiscoverMapListeners);
+    }, { once: true });
 
     const youAreHereIcon = L.divIcon({
         className: 'discover-you-are-here-marker',
@@ -388,8 +404,14 @@ function initDiscoverPage() {
                     </div>
                 </div>
                 <div class="card-bottom p-3">
-                    <p class="color-white font-600 mb-n1 opacity-70 discover-card-business-link" data-brand-username="${item.brand_username || ''}">${escapeHtml(item.business_name || '')}</p>
+                    <p class="color-white font-600 mb-n1 opacity-70 discover-card-business-link" data-brand-username="${item.brand_username || ''}">
+                        ${escapeHtml(item.business_name || '')}
+                        ${item.brand_reputation_badge ? '<ion-icon name="' + (item.brand_reputation_badge.tier === 'gold' ? 'trophy' : 'shield-checkmark') + '" class="icon-inline-sm ms-1" title="' + escapeHtml(item.brand_reputation_badge.label) + '"></ion-icon>' : ''}
+                    </p>
                     <h1 class="color-white font-24">${escapeHtml(item.name)}</h1>
+                    ${item.all_offers_full ? `
+                    <span class="badge rounded-s color-white font-10 mt-1 bg-gray-dark">Full</span>
+                    ` : ''}
                     ${!item.is_eligible ? `
                     <span class="badge rounded-s color-white font-10 mt-1 ${item.allows_ineligible_apply ? 'bg-orange-dark' : 'bg-red-dark'}">
                         ${item.allows_ineligible_apply ? 'Criteria not met — you can still apply' : 'Criteria not met'}
@@ -568,10 +590,25 @@ function initDiscoverPage() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    // Same guard as this app's other page-specific scripts (see
+    // CLAUDE.md's Turbo Drive gotchas) — #discover-map only exists when
+    // this page actually rendered. Checking `typeof L !== 'undefined'`
+    // alone isn't enough to prove that: L stays defined globally for the
+    // rest of the session once loaded once, so a misfire on a later,
+    // unrelated page would otherwise still reach initDiscoverPage()
+    // (which itself starts by looking up #discover-map's own children).
+    if (!document.getElementById('discover-map')) {
+        return;
+    }
+
     if (typeof L !== 'undefined') {
         initDiscoverPage();
     } else {
-        document.getElementById('leaflet-js').addEventListener('load', initDiscoverPage);
+        const leafletScript = document.getElementById('leaflet-js');
+
+        if (leafletScript) {
+            leafletScript.addEventListener('load', initDiscoverPage);
+        }
     }
 });
 </script>

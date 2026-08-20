@@ -21,6 +21,42 @@
 
 <div class="page-title-clear"></div>
 
+@if($similarOffers->isNotEmpty())
+    {{-- Re-engagement — only rendered at all when the influencer actually
+         has a recent decline/expiry (see ApplicationController::
+         similarOffersFor()'s own docblock for why), so this doesn't
+         become permanent noise on an otherwise-normal visit to this page. --}}
+    <div class="card card-style" id="similar-offers-card">
+        <div class="content mb-3">
+            <p class="font-11 text-uppercase font-600 opacity-60 mb-2">You Might Also Like</p>
+            @foreach($similarOffers as $campaign)
+                <a href="#" class="d-flex mb-3 similar-offer-row" data-campaign-id="{{ $campaign->id }}" style="text-decoration:none;">
+                    <div>
+                        @if($campaign->featureImageUrl())
+                            <img src="{{ $campaign->featureImageUrl() }}" class="rounded-sm" width="70" style="height:70px; object-fit:cover;">
+                        @else
+                            <span class="icon icon-m rounded-sm gradient-highlight">
+                                <ion-icon name="gift"></ion-icon>
+                            </span>
+                        @endif
+                    </div>
+                    <div class="w-100 ms-3 pt-1">
+                        <h6 class="font-500 font-14 mb-0 text-truncate color-theme">{{ $campaign->name }}</h6>
+                        <p class="font-11 opacity-60 mb-0">{{ $campaign->brandProfile?->business_name }}</p>
+                    </div>
+                    <div class="align-self-center ms-2">
+                        <ion-icon name="chevron-forward" class="opacity-40"></ion-icon>
+                    </div>
+                </a>
+
+                @if(!$loop->last)
+                    <div class="divider mb-3"></div>
+                @endif
+            @endforeach
+        </div>
+    </div>
+@endif
+
 <div class="card card-style">
     <div class="content mb-3">
 
@@ -91,7 +127,11 @@
 @include('components.offer-detail-sheet')
 @include('components.visit-schedule-sheet')
 @include('components.visit-complete-sheet')
+@include('components.visit-content-sheet')
 @include('components.visit-rate-sheet')
+@if($similarOffers->isNotEmpty())
+    @include('components.campaign-detail-sheet')
+@endif
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -134,6 +174,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (typeof window.openVisitSheetForId === 'function') {
                 window.openVisitSheetForId(row.dataset.visitId);
+            }
+        });
+    });
+
+    document.querySelectorAll('.similar-offer-row').forEach(function (row) {
+        row.addEventListener('click', function (event) {
+            event.preventDefault();
+
+            if (typeof window.openCampaignDetail === 'function') {
+                window.openCampaignDetail(row.dataset.campaignId);
             }
         });
     });

@@ -472,6 +472,17 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    // Same guard as this app's other page-specific scripts (see
+    // CLAUDE.md's Turbo Drive gotchas) — #account-save-profile-btn always
+    // renders for both account types on this page, so it's a reliable
+    // proxy for every other element this script touches further down
+    // (saveProfileBtn/requestEmailBtn/verifyEmailBtn/cancelEmailBtn/
+    // deleteBtn/deleteConfirmBtn/fileInput, etc. — this single early
+    // check covers all of them without needing one guard per lookup).
+    if (!document.getElementById('account-save-profile-btn')) {
+        return;
+    }
+
     function openMenu(id) {
         const menu = document.getElementById(id);
         const hider = document.querySelector('.menu-hider');
@@ -945,7 +956,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             container.innerHTML = `
                 <div class="input-style has-borders has-icon mb-4">
-                    <ion-icon name="at"></ion-icon>
+                    <ion-icon name="at-outline"></ion-icon>
                     <input type="text" class="form-control account-social-username" placeholder="username" autocomplete="off" value="${existingUsername.replace(/"/g, '&quot;')}">
                     <label class="color-highlight">${platformName(platform)} Username</label>
                 </div>

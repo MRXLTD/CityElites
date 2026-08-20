@@ -262,6 +262,13 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    // Same guard as campaign-wizard.blade.php's own — see its comment for
+    // why. This component's own root step-1 menu is a reliable proxy for
+    // every other element this script touches.
+    if (!document.getElementById('menu-edit-wizard-step-1')) {
+        return;
+    }
+
     let activeEditCampaignId = null;
     let lockedCapacityMode = null;
 

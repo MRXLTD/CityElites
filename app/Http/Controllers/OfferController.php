@@ -178,6 +178,16 @@ class OfferController extends Controller
     private function authorizeLocationIds(Campaign $campaign, array $offerData): void
     {
         if (($offerData['location_mode'] ?? 'all') !== 'specific') {
+            // 'all' resolves dynamically against the brand's current
+            // locations (Offer::eligibleLocations()) — in practice a brand
+            // can never actually reach 0 locations (both deletion paths,
+            // BrandOnboardingController::destroyLocation() and
+            // Admin\UserController::destroyBrandLocation(), already
+            // enforce a floor of 1), but this offer would be silently
+            // unbookable by anyone if that invariant were ever violated,
+            // so check it directly rather than assume it forever holds.
+            abort_if($campaign->brandProfile->locations()->count() === 0, 422, 'Add at least one business location before creating an offer.');
+
             return;
         }
 
@@ -229,7 +239,12 @@ class OfferController extends Controller
             $prefix.'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:'.$prefix.'payment_type,cash,both'],
             $prefix.'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,cash,both'],
             $prefix.'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,comped'],
-            $prefix.'min_followers' => ['nullable', 'integer', 'min:0'],
+            // Floor is app-wide and admin-configurable (config('app.
+            // min_followers_threshold'), see /admin/settings) rather than
+            // hardcoded — an offer can require more than the floor, never
+            // less. Required, not nullable: this marketplace doesn't
+            // offer a "no minimum" option, by explicit product decision.
+            $prefix.'min_followers' => ['required', 'integer', 'min:'.config('app.min_followers_threshold')],
             // 'all' resolves dynamically against the brand's current
             // location list (see Offer::eligibleLocations()) — 'specific'
             // pins it to exactly the submitted location_ids. Ownership

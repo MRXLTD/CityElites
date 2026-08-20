@@ -307,6 +307,20 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
+    // This page-specific script's own DOMContentLoaded registration can
+    // still be re-invoked by app-turbo.js's redispatch mechanism after a
+    // Turbo navigation to a DIFFERENT page (the {once:true} self-removal
+    // patch is call-stack-based and can misfire in edge cases — see
+    // CLAUDE.md's Turbo Drive gotchas) — bail out entirely rather than
+    // assume any of this component's ~30 element lookups below exist.
+    // This wizard's own root step-1 menu is present in the DOM if and
+    // only if this component actually rendered on the current page, so
+    // it alone is a reliable proxy for every other element this script
+    // touches (no need to null-guard each of the ~30 individually).
+    if (!document.getElementById('menu-wizard-step-1')) {
+        return;
+    }
+
     // ---- Cover image: upload + crop ----
     // Selecting a photo opens #menu-cover-crop, a 16:9 frame the brand
     // drags/zooms the photo within. The Crop button (see .btn-disabled

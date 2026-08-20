@@ -166,6 +166,7 @@
      sheet.blade.php), same instances the Applications pages already use. --}}
 @include('components.visit-schedule-sheet')
 @include('components.visit-complete-sheet')
+@include('components.visit-content-sheet')
 @include('components.visit-rate-sheet')
 
 <script>

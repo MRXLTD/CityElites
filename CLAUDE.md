@@ -211,6 +211,27 @@ deviate without asking)
   eligibility definition (niches from Campaign, min_followers/platforms from
   Offer) — used identically by Discovery's filter and the apply-time gate,
   specifically so the two can't drift.
+- **Minimum-followers floor is app-wide and admin-configurable** (added
+  2026-08-20, fixing a real bug — see the system-sweep Artifact for the
+  original finding): `config('app.min_followers_threshold')` (`env('
+  MIN_FOLLOWER_THRESHOLD', 2000)`, editable live at `/admin/settings`,
+  no deploy needed) is the floor every offer's `min_followers` must be
+  **at or above** — `min_followers` is `required` (not nullable) in both
+  `OfferController::offerRules()` (brand) and `Admin\OfferController::
+  offerRules()`, deliberately no "no minimum" option: this marketplace's
+  premium/selective positioning means every offer sets a real bar, only
+  admin controls where that bar starts. The brand Edit Offer sheet's
+  slider (`min`/initial `value`) and the admin offer-edit form's number
+  input both read this same config value rather than a hardcoded 2000 —
+  previously hardcoded `2000` in three places (`add-offer-wizard.blade.
+  php`, `offer-edit-sheet.blade.php`'s HTML AND its JS `Math.max(2000,
+  ...)` floor) meant saving an offer in the normal Edit Offer sheet
+  silently overwrote an admin-set value back to 2,000 with no warning —
+  fixed by having all of them read `config('app.min_followers_
+  threshold')` instead. Existing offers created before this change were
+  NOT backfilled/bumped — the new floor only applies going forward, on
+  next save, so no real brand's existing offer data was silently
+  rewritten.
 - **Offer locations**: `Offer.location_mode` is `'all'` or `'specific'` —
   `'all'` resolves DYNAMICALLY against the brand's current `brand_locations`
   (so an offer created before a new location existed automatically covers
@@ -1331,22 +1352,42 @@ all there is.
 - **`Admin\CampaignController`/`Admin\OfferController`** — full oversight
   of every brand's campaigns/offers, no ownership check (unlike the
   brand-side `CampaignController`/`OfferController` these mirror the
-  field set/validation of). Campaign edit covers the same fields as the
-  brand wizard plus a direct Active/Inactive toggle and delete (cascades
-  to offers/applications at the DB level, same as the brand side); the
-  campaign edit page also lists and links to that campaign's offers.
+  field set/validation of, including the same admin-configurable
+  `min_followers` floor — see "Minimum-followers floor" above). Campaign
+  edit covers the same fields as the brand wizard plus a direct
+  Active/Inactive toggle and delete (cascades to offers/applications at
+  the DB level, same as the brand side); the campaign edit page also
+  lists and links to that campaign's offers. `Admin\CampaignController::
+  index()`'s derived `'ended'` status filter (an `offers_count`/
+  `future_offers_count` comparison, not a stored column) is expressed as
+  real `whereHas`/`whereDoesntHave` conditions before a real DB-level
+  `paginate()` (fixed 2026-08-20 alongside the identical
+  `Admin\ApplicationController::index()` fix above — previously pulled
+  every campaign into memory via `->get()` on every page load).
   Offer edit mirrors `OfferController::offerRules()` for a single-offer
   edit — no independent status on Offer itself (only Campaign has one),
   so no toggle action there. Cover-image replacement on both goes through
   `ImageCropService` (center crop, plain file input) rather than the
   brand app's interactive crop sheet — same reasoning as the avatar
   upload above.
-- **`Admin\ApplicationController`** — read-mostly oversight across every
-  brand's applications (status/search filters, mirrors
-  `BrandApplicationController`'s own derived pending/confirmed/completed/
-  rejected status logic, re-implemented locally since it's small and this
-  is the only other call site), plus a support-driven status override and
-  a real delete (spam/cleanup — this table has no soft-deletes).
+- **`Admin\ApplicationController`** — oversight across every brand's
+  applications (status/search filters, real DB-level `paginate()` with
+  the derived-status filter expressed as `where`/`whereHas` conditions
+  before pagination — fixed 2026-08-20, previously pulled every row in
+  the table into memory via `->get()` on every page load, same fix
+  applied to `Admin\CampaignController::index()` below), plus a real
+  delete (spam/cleanup — this table has no soft-deletes). **Status
+  override (`updateStatus()`) now routes through the same real pipeline
+  as `BrandApplicationController`/`ApplicationController::updateStatus()`**
+  (fixed 2026-08-20, was a bare `$application->update(['status' =>
+  ...])`) — accepting creates/finds the Conversation, logs
+  `offer_accepted`, calls `Visit::autoScheduleIfDateKnown()`, and sends
+  the notification; rejecting logs `offer_declined`/`offer_cancelled` and
+  notifies, same `initiated_by === 'brand'` distinguishing logic as the
+  real flow. Blocked entirely (422) once the application has a Visit —
+  same invariant the brand flow enforces, forcing the Visit Override
+  below (or a real `VisitController::cancel()`) instead of a blunt status
+  flip silently orphaning a scheduled/completed Visit.
 - **`Admin\SettingsController` + `App\Services\EnvFileService`** — edits
   the live `.env` file directly from `/admin/settings`. Deliberately
   high-blast-radius (a bad `DB_*`/`APP_KEY`/mail value can take the whole
@@ -1355,8 +1396,14 @@ all there is.
   the current file to `storage/app/env-backups/` before every save
   (restoring one, over SSH or via the page's own "Restore" button, is the
   actual recovery path if a change breaks booting the app enough to reach
-  this page again). Sensitive-looking keys (`PASSWORD|SECRET|KEY|TOKEN`)
-  render masked with a per-row reveal toggle. Backup filenames are
+  this page again). **Every key, including secrets, renders as a plain,
+  fully-editable, unmasked text field — by explicit user decision
+  (2026-08-20), not an oversight.** An earlier version of this file
+  claimed a mask/reveal-toggle existed here; the system-sweep audit
+  found it never did, and the user's call on being asked was to keep
+  `.env` values directly editable rather than add masking — don't
+  reintroduce a masking claim or masking UI here without being asked
+  again. Backup filenames are
   `env-{timestamp}-{uniqid}.bak` — deliberately NOT dot-prefixed
   (`Filesystem::files()` excludes dotfiles by default, which silently
   made backups invisible to the listing before this was caught) and
@@ -1607,18 +1654,24 @@ all there is.
   automatically (global override layer) but still need their own
   `theme-source`-informed layout design — check there before building
   anything new from scratch.
-- **Visit scheduling/QR-PIN completion — live verification still
-  pending.** Every part of this feature (propose/counter-propose/accept/
-  cancel, QR+PIN generate/complete, mutual rating, chat integration,
-  admin override) is code-verified only via a Tinker lifecycle pass, per
-  this file's own standing convention that a Tinker check never
-  substitutes for a live pass. Specifically still needed: a real browser
-  pass on `/offers`, `/applications`, and a chat thread (the three pages
-  `visit-schedule/complete/rate-sheet.blade.php` live on), and the QR/
-  camera scan flow can ONLY be verified on a real device — it cannot be
-  checked from code review at all. A `min-height: 220px` CSS fix (see
-  "A `.menu.menu-box-bottom.menu-box-detached` sheet needs to be at
-  least ~200px tall..." under Standing gotchas) was just applied for a
+- **Visit scheduling/QR-PIN completion (incl. no-show handling and
+  Advertisement content-approval) — live verification still pending.**
+  Every part of this feature (propose/counter-propose/accept/cancel,
+  QR+PIN generate/complete, mutual rating, no-show flagging, content
+  submit/review, chat integration, admin override) is code-verified only
+  via a Tinker lifecycle pass, per this file's own standing convention
+  that a Tinker check never substitutes for a live pass. Specifically
+  still needed: a real browser pass on `/offers`, `/applications`, and a
+  chat thread (the pages `visit-schedule/complete/content/rate-sheet.
+  blade.php` live on) — including the newest `visit-content-sheet.
+  blade.php`'s influencer submit/resubmit form, brand review, and both
+  "resolved" states, plus its two hand-off points (post-completion in
+  `visit-complete-sheet.blade.php`, and the `openVisitSheetForId` router
+  reopening a completed advertisement visit) — and the QR/camera scan
+  flow can ONLY be verified on a real device — it cannot be checked from
+  code review at all. A `min-height: 220px` CSS fix (see "A
+  `.menu.menu-box-bottom.menu-box-detached` sheet needs to be at least
+  ~200px tall..." under Standing gotchas) was just applied for a
   live-reported "sheets peeking/overlapping" bug on these same three
   sheets — not yet confirmed fixed by the user as of this note.
 - **`php artisan demo:seed-visits` has not actually been run yet.** Only
@@ -1672,3 +1725,273 @@ all there is.
   default when specific, freely editable otherwise) — if a specific-date
   offer should instead lock the invite flow the same way it locks
   self-application, this needs revisiting.
+
+## Full system sweep — audit + fix rounds (2026-08-20)
+
+Explicit user request: "a full system sweep for bugs, inconsistent designs,
+workflows, flawed logics, irrelevant/redundant or old entries and
+features," plus UI/UX streamlining and, mid-run, "think outside the box"
+for workflow/feature ideas. Executed as 7 parallel read-only research
+agents (Auth/Onboarding/Profiles, Campaigns/Offers/Discovery,
+Applications/Chat/Notifications, Visits, Account/App
+Settings/Dashboard/global JS, Admin panel, Cross-cutting architecture),
+consolidated into a published Markdown Artifact. Raw per-domain agent
+output is kept at `/root/.claude/plans/glimmering-greeting-oasis-
+findings.md`; the fix-round plan (admin round + Part A/B below) is at
+`/root/.claude/plans/gleaming-questing-piglet.md`.
+
+The user then approved fixing **everything** the audit found — every
+Bug/Security item, every Workflow flaw, all Dead/redundant code, the
+recurring bug pattern, every UI/UX inconsistency, and all 5 big-picture
+feature ideas — except `.env` masking, explicitly declined (`.env` stays
+directly editable, by design, not an oversight — see
+"Admin\SettingsController" below).
+
+**Admin-panel round — done, Tinker-verified.** `Admin\ApplicationController::
+updateStatus()` now routes through the real accept/decline pipeline
+(conversation, event log, `Visit::autoScheduleIfDateKnown()`,
+notification — was a bare status write before); admin-completed visits
+default `completed_at` to today instead of silently not counting
+anywhere; `Admin\ApplicationController`/`Admin\CampaignController::
+index()` paginate at the DB level (SQL-equivalence to the old in-memory
+filter verified against real data); the Add Admin password field is no
+longer plaintext-visible. The `min_followers` floor became an app-wide,
+admin-configurable setting rather than a per-offer "no minimum" — see
+"Minimum-followers floor" above.
+
+**Part A (10 bug/dead-code/UI-UX items) — done, verified.** `/menu/colors`
+deleted (`/menu/main` deliberately KEPT — turned out to still be
+referenced by `EnsureProfileCompleted`'s allowlist and its view still
+renders fine, unlike `/menu/colors`; the audit's "unreferenced" call was
+about client-side fetches only, missed the server-side allowlist
+reference); chat chime allowlist gap fixed
+(`app-turbo-once-patch.js`); `CampaignController::update()` now rejects
+a `capacity_mode` change server-side, matching the UI's own lock;
+`VisitController::propose()` now blocks reopening a `completed` visit
+and rejects a past date (`'no_show'` deliberately still allowed through —
+see the no-show feature below); Forgot Password is fully wired
+end-to-end (AJAX request step via `#menu-forgot` + `app-theme.js`'s
+`setupAjaxForgotPassword()`, a real standalone `resources/views/auth/
+reset-password.blade.php` for the emailed-link step — the one screen in
+this app that's deliberately NOT an action-sheet, since it's reached from
+outside the app entirely — `Fortify::requestPasswordResetLinkView()`/
+`resetPasswordView()` registered in `FortifyServiceProvider`, a custom
+`App\Http\Responses\PasswordResetResponse` binding so success uses this
+app's own `app_success` flash instead of Fortify's unused-here `status`
+key); `'all'`-mode offer creation now defensively rejects 0 brand
+locations; the unguarded-`DOMContentLoaded` null-deref pattern fixed
+across all 6 flagged files (`campaign-wizard`/`campaign-edit-wizard`/
+`add-offer-wizard`/`offer-edit-sheet`/`influencer/discover`/`account/
+settings` — each guards on its own root element, discover.blade.php also
+gets its scroll/resize map listeners cleaned up on `turbo:before-render`,
+same convention as this app's setInterval-cleanup rule); social-username
+inputs use `at-outline` consistently now; `offer-detail-sheet.blade.php`'s
+redundant explicit sheet-close before `Turbo.visit()` removed; a
+mid-onboarding brand/influencer navigating to their own `/{username}` now
+redirects into onboarding instead of 404ing (`BrandProfileController`/
+`InfluencerProfileController`/`PublicProfileController::show()` widened
+to `View|RedirectResponse`). One item reviewed and deliberately left
+alone: `applications.message` can't be populated by new applications
+(the personal-message input was intentionally removed from apply/invite
+this session) but its display blocks still degrade gracefully and
+removing them would destroy real historical data — not a fix opportunity,
+noted so it isn't mistaken for a missed item.
+
+**Part B — 5 big-picture features — all 5 DONE, all Tinker-verified.**
+Original design doc for all 5: `/root/.claude/plans/gleaming-questing-
+piglet.md` (still useful background/rationale for each; no longer needs
+reading to know what's left, since nothing is).
+
+- **B3 (real slot-capacity enforcement + re-engagement) — DONE, Tinker-
+  verified.** `Offer`/`Campaign::acceptedApplicationsCount()`/
+  `remainingSlots()`, `Offer::effectiveRemainingSlots()`/`isFull()`
+  (resolves per-offer-vs-pooled-campaign capacity automatically),
+  `Application::scopeAccepted()`. Enforced at ACCEPT time only (not
+  apply time) in both `BrandApplicationController`/
+  `ApplicationController::updateStatus()`. "Spots left"/"Full" surfaced
+  in `campaign-detail-sheet.blade.php`, Discover cards
+  (`CampaignDiscoveryController::searchCampaigns()`), and
+  `offer-invite-sheet.blade.php`. Re-engagement: `ApplicationController::
+  similarOffersFor()` — a "You Might Also Like" widget on `/offers`,
+  shown only when a real trigger exists (a rejected or derived-expired
+  application in the last 7 days), up to 3 eligible+open campaigns,
+  reusing `CampaignEligibilityService` directly. Verified: capacity
+  blocks correctly in both offer-mode and campaign-pooled mode (including
+  across two different offers under the same pooled campaign), the
+  re-engagement trigger/exclusion/eligibility logic all confirmed against
+  real fixture data. Auto-waitlist-queue (notify a waitlisted influencer
+  when a slot later frees) explicitly deferred, stated plainly in the
+  plan file, not silently dropped.
+- **B5 (collaboration score badges) — DONE, Tinker-verified.**
+  `InfluencerProfile`/`BrandProfile::mutuallyRatedVisitsCount()`/
+  `reputationBadge()` (null below 3 rated collaborations; `'silver'`/
+  "Trusted" at ≥70% with ≥3 rated; `'gold'`/"Top Rated" at ≥90% with ≥10
+  rated — reasonable defaults, easy to tune, not sacred). Finally wires
+  the previously-dead `BrandProfile::collaborationScorePercent()` in.
+  Surfaced at the 3 places that matter for a decision:
+  `application-detail-sheet.blade.php`/`offer-detail-sheet.blade.php`
+  (the OTHER party's badge, at accept/decline time), both public profile
+  hero cards, and Discover cards (memoized per-brand within one request
+  via `CampaignDiscoveryController`'s `$badgeFor` closure, since several
+  campaigns commonly share a brand). New Ionicons fetched:
+  `trophy`/`shield-checkmark`. Verified: tier transitions (null → silver
+  at 3 → gold at 10) all confirmed against real fixture data, both
+  profile pages render correctly with the badge.
+- **B4 (visit-day reminders) — DONE, Tinker-verified.**
+  First scheduler ever registered in this app —
+  `bootstrap/app.php`'s `->withSchedule()` (new import:
+  `Illuminate\Console\Scheduling\Schedule`), confirmed via `php artisan
+  schedule:list` that both jobs registered correctly
+  (`visits:send-reminders` daily 09:00, `visits:flag-no-shows` daily
+  01:00) — **still needs a real trigger in production**, either a
+  `* * * * * php artisan schedule:run` cron entry, or (simpler on this
+  Plesk-hosted VPS) two separate Plesk Scheduled Tasks invoking each
+  command directly at its own time, no polling needed — deliberately not
+  set up by Claude itself, flagged as a manual ops step. New migration
+  `2026_08_20_150000_add_reminder_columns_to_visits_table` (`visits.
+  reminder_sent_at`/`ready_notified_at`, both nullable, already run).
+  New `app/Console/Commands/SendVisitReminders.php`
+  (`visits:send-reminders`) — day-before nudge to both parties, day-of
+  "you can complete this now" nudge to the influencer only, both
+  idempotent via the new columns, neither logs a chat event card (matches
+  this app's "not every touch gets a permanent divider" precedent).
+  `AppNotification` gained type `'visit_reminder'` (`icon()`/
+  `category()`/`historyColor()` blue/`isHistoryClickable()` true — new
+  Ionicon fetched: `alarm`). Tinker-verified: day-before reminder fires
+  exactly once per visit and is idempotent on a second run in the same
+  day; the day-of "ready" nudge only fires once
+  `isVisitDateReached()` and is independently idempotent; both
+  notification rows land with the right recipient/type.
+- **B2 (no-show handling) — DONE, Tinker-verified.**
+  New `app/Console/Commands/FlagNoShowVisits.php`
+  (`visits:flag-no-shows`) — every `'scheduled'` visit whose
+  `scheduled_date` is strictly before today → `'no_show'` (no migration
+  needed, `visits.status` is already a plain unconstrained string
+  column). Deliberately does NOT reject the Application the way
+  `VisitController::cancel()` does — `VisitController::propose()`
+  explicitly still allows re-proposing from `'no_show'` (see Part A's A4
+  entry). Party-agnostic by design (completion needs both an
+  influencer-generated QR/PIN and a brand scan, so an unscanned visit
+  doesn't prove fault) — the command passes the brand's own user id as a
+  technical placeholder actor, but `Message::eventTitleFor()`'s new
+  `'visit_no_show'` arm returns a fixed neutral string regardless of
+  viewer, sidestepping `messages.sender_user_id`'s NOT NULL constraint
+  without needing a migration. `Message` also gained `'visit_no_show'` in
+  `eventIcon()`/`eventGradientClass()`/`isClickableEventCard()` (opens
+  `visit-schedule-sheet.blade.php` same as the other visit_* types — new
+  Ionicon fetched: `alert-circle`). `Conversation::canUserSendMessage()`/
+  `messagingLockReason()` re-lock on `'visit_no_show'` (with its own
+  distinct message mentioning re-proposing stays possible, not just the
+  generic declined/cancelled wording). `AppNotification` gained type
+  `'visit_no_show'` (red history color, NOT clickable in the history list
+  — treated like `visit_cancelled`, not like `offer_accepted`). Admin
+  visibility: `'no_show'` added to the Visit Override `<select>`
+  (`admin/applications/show.blade.php`) and
+  `Admin\ApplicationController::updateVisit()`'s validation, plus the
+  Applications list's status filter/badge coloring (orange) in both
+  `admin/applications/index.blade.php` and `show.blade.php` — `ucfirst()`
+  would've rendered "No_show" so both got an explicit label override.
+  **No score penalty this round** — stated as a deliberate, narrower cut
+  in the plan file (a no-show visit is simply never rated, so it has no
+  effect either direction on `collaborationScorePercent()` today).
+  Tinker-verified: status flips to `no_show` without touching the
+  Application's own status; `canUserSendMessage()` re-locks; the neutral
+  `eventTitleFor()` wording renders identically for both viewers; a
+  second run of the command is a no-op for an already-flagged visit;
+  `VisitController::propose()` (A4) correctly allows re-proposing from
+  `no_show`. One real front-end gap found and fixed during verification
+  (not caught by Tinker, which only exercises the backend): `visit-
+  schedule-sheet.blade.php`'s `renderFromVisitData()` had no branch for
+  `status === 'no_show'` — it fell through to the generic "proposed"
+  branch and would have rendered stale/wrong text (the visit's old
+  `proposed_date`/`proposed_by_user_id` from before it became
+  `scheduled`). Fixed with a dedicated `#visit-schedule-noshow-block`
+  (info text + a date input that re-uses the existing `submitPropose()`
+  path) — same fix pattern as the admin/detail-sheet `no_show` label gap
+  below. `application-detail-sheet.blade.php`/`offer-detail-sheet.
+  blade.php`'s own `visit_status` text maps were missing a `no_show`
+  entry too (fell through to `''`) — both got one.
+- **B1 (Advertisement content-approval) — DONE, Tinker-verified.** New
+  `visits` columns (`content_status`/`content_url`/`content_note`/
+  `content_submitted_at`/`content_reviewed_at`/
+  `content_reviewed_by_user_id`/`content_review_note`) — only relevant
+  when `Visit::requiresContentApproval()` (`application.offer.
+  collaboration_type === 'advertisement'`); a `'review'` offer's visit
+  flow is untouched, straight from completed to rating as before.
+  `VisitController::submitContent()` (influencer only, requires
+  `completed` + `requiresContentApproval()`, allowed from `null` or
+  `changes_requested` only — blocks a resubmit while `pending`) and
+  `::reviewContent()` (brand only, requires `content_status ===
+  'pending'`, decision `approved`/`changes_requested`) — both log a chat
+  event (`content_submitted`/`content_approved`/
+  `content_changes_requested`, all three added to `Message::eventIcon()`/
+  `eventGradientClass()`/`isClickableEventCard()`/`eventTitleFor()` with
+  normal perspective-aware You/Brand/Influencer wording — no special-
+  casing needed, unlike `visit_no_show`'s neutral wording) and notify the
+  other party (`AppNotification` gained the same three types —
+  `content_submitted`/`content_changes_requested` blue,
+  `content_approved` green, all three history-clickable). Deliberately
+  nullable `content_url`/`content_note`, either alone is a valid
+  submission (an Instagram Story has no permalink, so a note-only
+  submission — what was posted, where — has to be acceptable) — the
+  validation requires at least one of the two, not both. New
+  `components/visit-content-sheet.blade.php`, same "populated via the
+  existing `GET /visits/{id}` fetch" convention as the other three visit
+  sheets (`show()`'s JSON extended with `collaboration_type`/
+  `requires_content_approval`/`content_status`/`content_url`/
+  `content_note`/`content_review_note`) — influencer view branches on
+  no-submission-yet (form) / `pending` (waiting) / `changes_requested`
+  (brand's feedback + the same form, resubmit) / `approved`
+  (confirmation + a "Continue" button that hands off to
+  `openVisitRateSheet()`); brand view branches on nothing-submitted
+  (waiting) / `pending` (the submission + Approve/Request Changes) /
+  already-resolved (read-only summary). `@include`d on the same three
+  pages as the other visit sheets (`brand/applications/index.blade.php`,
+  `influencer/offers.blade.php`, `chat/show.blade.php`).
+  **Two integration points, both updated**: (1)
+  `visit-complete-sheet.blade.php`'s post-completion handoff — right
+  after `VisitController::complete()` succeeds, an `activeRequiresContentApproval`
+  flag (set from the visit data already fetched to open that sheet)
+  decides whether to open the content sheet first or fall straight
+  through to the rate sheet, exactly as before B1 for a `'review'`
+  offer. (2) The shared `window.openVisitSheetForId` router (in
+  `visit-schedule-sheet.blade.php`, the single dispatch point every
+  clickable event card AND both `application-detail-sheet.blade.php`/
+  `offer-detail-sheet.blade.php`'s "View Visit"/"View Rating" button
+  already call) — for a `completed` visit, it now opens the content
+  sheet instead of the rate sheet whenever THIS viewer still has a
+  content action outstanding (influencer: nothing submitted yet or
+  changes were requested; brand: a submission is pending their review),
+  otherwise falls through to rate sheet unchanged. Rating itself stays
+  fully independent of content approval, per explicit design — it's
+  about how the on-site visit went, not whether the content got
+  approved, so `VisitController::rate()` has zero content-approval
+  awareness and neither flow blocks the other.
+  **Admin**: `Admin\ApplicationController::updateVisit()`/`admin/
+  applications/show.blade.php`'s Visit Override gained the same four
+  fields (content status dropdown + link/note/review-feedback text
+  areas, shown only when the offer is `'advertisement'` or content was
+  already submitted) — same "every feature needs an admin counterpart in
+  the same round" standing rule as every other piece of this app.
+  Tinker-verified end to end: both collaboration types' `requiresContentApproval()`
+  values, every blocked case (wrong role, wrong offer type, empty
+  submission, resubmit-while-pending, double-review), the full submit →
+  changes-requested → resubmit → approve lifecycle with correct event
+  titles/notifications/colors at each step, `show()`'s JSON payload, that
+  rating succeeds independently of the content flow's current state for
+  both an advertisement and a review offer, and the admin override
+  (setting and clearing all four fields). `php -l` + Blade-compile-lint +
+  `node --check` (on a real Tinker-rendered page's extracted script,
+  plus a `getElementById` cross-check) all clean.
+
+All 5 Part B features are now done and Tinker-verified. A final full-repo
+`php -l` + Blade-compile-lint sweep (every file under `app/`, `database/`,
+`routes/`, `config/`, and all 58 `.blade.php` views, not just this
+session's changed files) came back clean. None of this substitutes for a
+live browser pass, per this file's own standing convention — see
+"Visit scheduling/QR-PIN completion" and "Chat per-application
+restructure" under "Not started yet" below for what's still specifically
+outstanding on that front (B1's three new sheet states — influencer
+submit/resubmit form, brand review, both "resolved" states — need the
+same live pass as the other three visit sheets, plus the two content
+integration points above).

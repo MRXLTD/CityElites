@@ -263,7 +263,7 @@ class Conversation extends Model
 
         return match ($latestEvent) {
             'chat_opened', 'offer_accepted' => true,
-            'offer_declined', 'offer_cancelled', 'visit_cancelled' => false,
+            'offer_declined', 'offer_cancelled', 'visit_cancelled', 'visit_no_show' => false,
             default => true,
         };
     }
@@ -280,6 +280,10 @@ class Conversation extends Model
 
         if ($this->latestEventType() === null) {
             return 'Waiting for a response — you can send another message once they accept or choose to chat.';
+        }
+
+        if ($this->latestEventType() === 'visit_no_show') {
+            return 'This visit was marked as a no-show — propose a new date to reopen messaging.';
         }
 
         return 'This offer/application was declined or cancelled, so messaging is no longer available.';

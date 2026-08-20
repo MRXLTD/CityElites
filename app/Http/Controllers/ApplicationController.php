@@ -6,11 +6,13 @@ use App\Models\Application;
 use App\Models\AppNotification;
 use App\Models\Campaign;
 use App\Models\Conversation;
+use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\Visit;
 use App\Services\CampaignEligibilityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class ApplicationController extends Controller
@@ -91,6 +93,11 @@ class ApplicationController extends Controller
                 'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
                 'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
                 'slots' => $campaign->capacity_mode === 'offer' ? $offer->slots : null,
+                // effectiveRemainingSlots() already resolves per-offer vs.
+                // pooled-across-campaign capacity depending on
+                // capacity_mode — null means unlimited, 0 means full.
+                'spots_left' => $offer->effectiveRemainingSlots(),
+                'is_full' => $offer->isFull(),
                 'guests_allowed' => $offer->guests_allowed,
                 'feature_image_url' => $offer->featureImageUrl(),
                 'collaboration_type' => $offer->collaboration_type,
@@ -201,7 +208,71 @@ class ApplicationController extends Controller
             'status' => $status,
             'sort' => $sort,
             'upcomingVisits' => $upcomingVisits,
+            'similarOffers' => $this->similarOffersFor($profile),
         ]);
+    }
+
+    /**
+     * Re-engagement — a decline/expiry used to just be a dead end even
+     * when other eligible offers exist. Only computed (and only shown)
+     * when there's an actual recent trigger, so a normal, no-news visit
+     * to this page doesn't get a permanent widget nobody asked for.
+     * "Cancelled" isn't checked here — ApplicationController::cancel()
+     * hard-deletes the row, so there's nothing left to query for that
+     * case; only "declined" (rejected) and "expired" (still-pending,
+     * window passed) leave a real row behind.
+     */
+    private function similarOffersFor(InfluencerProfile $profile): Collection
+    {
+        $since = now()->subDays(7);
+        $today = now()->toDateString();
+
+        $hasRecentSetback = $profile->applications()
+            ->where(function ($query) use ($since, $today) {
+                $query->where(function ($inner) use ($since) {
+                    $inner->where('status', 'rejected')->where('updated_at', '>=', $since);
+                })->orWhere(function ($inner) use ($since, $today) {
+                    $inner->where('status', 'pending')
+                        ->whereHas('offer', fn ($q) => $q->whereDate('visit_window_end', '>=', $since->toDateString())
+                            ->whereDate('visit_window_end', '<', $today));
+                });
+            })
+            ->exists();
+
+        if (! $hasRecentSetback) {
+            return collect();
+        }
+
+        $appliedCampaignIds = $profile->applications()->pluck('campaign_id');
+        $inputs = $this->eligibilityService->inputsFor($profile);
+
+        // Small cap on how many active campaigns get scanned for
+        // eligibility before giving up — this is a nice-to-have widget,
+        // not worth an unbounded table scan on a large campaign table.
+        $candidates = Campaign::query()
+            ->where('status', 'active')
+            ->whereNotIn('id', $appliedCampaignIds)
+            ->whereHas('offers', fn ($query) => $query->whereDate('visit_window_end', '>=', $today))
+            ->with(['brandProfile', 'niches', 'offers.platforms'])
+            ->latest()
+            ->limit(20)
+            ->get();
+
+        return $candidates
+            ->filter(function (Campaign $campaign) use ($inputs, $today) {
+                $bookableOffers = $campaign->offers->filter(
+                    fn (Offer $offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
+                );
+
+                $bookableOffers->each(fn (Offer $offer) => $offer->setRelation('campaign', $campaign));
+
+                return $bookableOffers->contains(
+                    fn (Offer $offer) => $this->eligibilityService->isEligible($campaign, $offer, $inputs)
+                        && $offer->effectiveRemainingSlots() !== 0
+                );
+            })
+            ->take(3)
+            ->values();
     }
 
     /**
@@ -382,6 +453,12 @@ class ApplicationController extends Controller
             'feature_image_url' => $application->campaign->featureImageUrl(),
             'business_name' => $application->campaign->brandProfile?->business_name,
             'brand_username' => $application->campaign->brandProfile?->user?->username,
+            // The OTHER party's trust signal, shown at the exact moment
+            // this influencer is deciding whether to work with them — see
+            // InfluencerProfile::reputationBadge()'s own docblock for the
+            // design reasoning (null below a minimum sample size, not
+            // just a low score).
+            'brand_reputation_badge' => $application->campaign->brandProfile?->reputationBadge(),
             'location_label' => $application->offerLocation?->displayLabel(),
             'location_address' => $application->offerLocation?->formatted_address,
             'date_label' => $application->date_label,
@@ -477,6 +554,20 @@ class ApplicationController extends Controller
                 'message' => 'Chat opened.',
                 'conversation_url' => route('chats.show', $conversation->id),
             ]);
+        }
+
+        if ($validated['status'] === 'accepted') {
+            // Real capacity enforcement — slots were purely decorative
+            // before (nothing anywhere counted accepted applications
+            // against them). effectiveRemainingSlots() resolves the right
+            // capacity source for this offer's campaign's capacity_mode
+            // (per-offer vs. pooled-across-campaign) so this doesn't have
+            // to branch on that itself.
+            abort_if(
+                $application->offer?->effectiveRemainingSlots() === 0,
+                422,
+                'This offer has no open slots left.'
+            );
         }
 
         $application->update(['status' => $validated['status']]);

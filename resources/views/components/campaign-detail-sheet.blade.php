@@ -411,6 +411,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 subLine += ' &middot; +' + offer.guests_allowed + ' guest' + (offer.guests_allowed === 1 ? '' : 's');
             }
 
+            // spots_left is null for an unlimited offer/campaign — only
+            // shown once a real cap exists. Informational only: applying
+            // was never slot-gated and stays that way (only accepting is),
+            // so a full offer still shows here, just labeled.
+            if (offer.spots_left !== null) {
+                subLine += offer.is_full
+                    ? ' &middot; <span class="color-red-dark">Full</span>'
+                    : ' &middot; ' + offer.spots_left + ' spot' + (offer.spots_left === 1 ? '' : 's') + ' left';
+            }
+
             row.innerHTML =
                 '<div class="me-3">' + thumbHtml + '</div>'
                 + '<div class="flex-grow-1">'

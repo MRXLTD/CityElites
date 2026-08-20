@@ -13,6 +13,14 @@ return [
 	'font_heading' => env('APP_FONT_HEADING', ''),
 	'font_body' => env('APP_FONT_BODY', ''),
 
+	/*
+	 * The floor every offer's "Minimum Reach" slider/field can't go
+	 * below, app-wide — admin-editable via /admin/settings instead of
+	 * hardcoded, since where to set the bar for "influencer" is a
+	 * business call that may change as the target audience does.
+	 */
+	'min_followers_threshold' => (int) env('MIN_FOLLOWER_THRESHOLD', 2000),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

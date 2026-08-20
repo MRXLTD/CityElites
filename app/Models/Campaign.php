@@ -60,6 +60,26 @@ class Campaign extends Model
     }
 
     /**
+     * Accepted applications across EVERY offer under this campaign —
+     * only meaningful for capacity_mode === 'campaign', where slots pool
+     * across offers rather than being capped per-offer (see Offer::
+     * remainingSlots() for that mode instead).
+     */
+    public function acceptedApplicationsCount(): int
+    {
+        return $this->applications()->accepted()->count();
+    }
+
+    public function remainingSlots(): ?int
+    {
+        if ($this->total_slots === null) {
+            return null;
+        }
+
+        return max(0, $this->total_slots - $this->acceptedApplicationsCount());
+    }
+
+    /**
      * feature_image stores either a legacy curated-stock filename (from
      * before the upload-and-crop flow existed, resolved against the
      * bundled gfx/images/pictures set) or a path this app generated

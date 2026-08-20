@@ -44,16 +44,23 @@ class CampaignController extends Controller
 
         $today = now()->toDateString();
 
+        // 'ended' is derived (an offers_count/future_offers_count
+        // comparison, not a stored column) — expressed here as real
+        // whereHas/whereDoesntHave conditions so filtering happens before
+        // pagination, letting this run as a real DB-level paginate()
+        // instead of pulling every campaign into memory on every load.
+        $hasFutureOffer = function ($query) use ($today) {
+            $query->where(function ($inner) use ($today) {
+                $inner->whereNull('visit_window_end')
+                    ->orWhereDate('visit_window_end', '>=', $today);
+            });
+        };
+
         $campaigns = Campaign::query()
             ->with('brandProfile')
             ->withCount([
                 'offers',
-                'offers as future_offers_count' => function ($query) use ($today) {
-                    $query->where(function ($inner) use ($today) {
-                        $inner->whereNull('visit_window_end')
-                            ->orWhereDate('visit_window_end', '>=', $today);
-                    });
-                },
+                'offers as future_offers_count' => $hasFutureOffer,
                 'applications',
             ])
             ->when($search !== '', function ($query) use ($search) {
@@ -63,31 +70,29 @@ class CampaignController extends Controller
                         ->orWhereHas('brandProfile', fn ($q) => $q->where('business_name', 'ilike', $like));
                 });
             })
+            ->when($status === 'ended', function ($query) use ($hasFutureOffer) {
+                $query->whereHas('offers')->whereDoesntHave('offers', $hasFutureOffer);
+            })
+            ->when(in_array($status, ['active', 'inactive'], true), function ($query) use ($status, $hasFutureOffer) {
+                $query->where('status', $status)
+                    ->where(function ($inner) use ($hasFutureOffer) {
+                        $inner->whereDoesntHave('offers')->orWhereHas('offers', $hasFutureOffer);
+                    });
+            })
             ->latest()
-            ->get()
-            ->map(function (Campaign $campaign) {
-                $campaign->derived_status = $campaign->offers_count > 0 && $campaign->future_offers_count === 0
-                    ? 'ended'
-                    : $campaign->status;
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
-                return $campaign;
-            });
+        $campaigns->getCollection()->transform(function (Campaign $campaign) {
+            $campaign->derived_status = $campaign->offers_count > 0 && $campaign->future_offers_count === 0
+                ? 'ended'
+                : $campaign->status;
 
-        if ($status !== 'all') {
-            $campaigns = $campaigns->where('derived_status', $status);
-        }
-
-        $page = (int) $request->query('page', 1);
-        $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
-            $campaigns->forPage($page, self::PER_PAGE)->values(),
-            $campaigns->count(),
-            self::PER_PAGE,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
+            return $campaign;
+        });
 
         return view('admin.campaigns.index', [
-            'campaigns' => $paginated,
+            'campaigns' => $campaigns,
             'status' => $status,
             'search' => $search,
         ]);

@@ -9,6 +9,7 @@ use App\Models\Conversation;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -29,11 +30,19 @@ use Illuminate\View\View;
  */
 class InfluencerProfileController extends Controller
 {
-    public function show(Request $request, InfluencerProfile $influencerProfile): View
+    public function show(Request $request, InfluencerProfile $influencerProfile): View|RedirectResponse
     {
         $user = $request->user();
         $isSelfView = $user && $user->id === $influencerProfile->user_id;
         $canOffer = $user && $user->account_type === 'brand' && ! $isSelfView;
+
+        // Same self-view fix as BrandProfileController::show() — see its
+        // comment. 'profile.complete' is the exact target
+        // EnsureProfileCompleted itself redirects an incomplete influencer
+        // to.
+        if ($isSelfView && ! $influencerProfile->profile_completed_at) {
+            return redirect()->route('profile.complete');
+        }
 
         abort_unless($influencerProfile->profile_completed_at, 404);
 
@@ -53,6 +62,7 @@ class InfluencerProfileController extends Controller
             'cities' => $influencerProfile->locations->pluck('location.name')->filter()->values(),
             'completedCount' => $influencerProfile->completedApplicationsCount(),
             'scorePercent' => $influencerProfile->collaborationScorePercent(),
+            'reputationBadge' => $influencerProfile->reputationBadge(),
             'replyTimeLabel' => $influencerProfile->averageReplyTimeLabel(),
             'completedApplications' => $completedApplications,
         ]);
@@ -110,6 +120,8 @@ class InfluencerProfileController extends Controller
                         'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
                         'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
                         'collaboration_type' => $offer->collaboration_type,
+                        'spots_left' => $offer->effectiveRemainingSlots(),
+                        'is_full' => $offer->isFull(),
                         'locations' => $offer->eligibleLocations()->map(fn ($loc) => [
                             'id' => $loc->id,
                             'label' => $loc->displayLabel(),

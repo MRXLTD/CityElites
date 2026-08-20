@@ -74,10 +74,6 @@ Route::get('/menu/main', function () {
     ]);
 })->name('menu.main');
 
-Route::get('/menu/colors', function () {
-    return view('components.menu-colors');
-})->name('menu.colors');
-
 Route::middleware('auth')->group(function () {
 
     Route::post('/verification/verify', [
@@ -462,6 +458,16 @@ Route::middleware('auth')->group(function () {
                 VisitController::class,
                 'rate',
             ])->name('visits.rate');
+
+            Route::post('/visits/{visit}/content/submit', [
+                VisitController::class,
+                'submitContent',
+            ])->name('visits.content.submit');
+
+            Route::post('/visits/{visit}/content/review', [
+                VisitController::class,
+                'reviewContent',
+            ])->name('visits.content.review');
 
             Route::get('/visits/{visit}', [
                 VisitController::class,

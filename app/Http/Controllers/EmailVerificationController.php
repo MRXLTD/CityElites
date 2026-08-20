@@ -21,8 +21,6 @@ class EmailVerificationController extends Controller
             $request->string('code')->toString()
         );
 
-        session()->put('profile_setup_required', true);
-
         return redirect()->route('home');
     }
 

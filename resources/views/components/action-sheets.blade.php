@@ -19,24 +19,35 @@
 
     <div class="content mt-0 mb-0">
 
-        <div class="input-style has-borders has-icon mb-4">
-            <ion-icon name="at"></ion-icon>
-            <input type="email"
-                   class="form-control"
-                   id="forgot-email"
-                   placeholder="Email"
-                   autocomplete="email">
+        {{-- AJAX, same convention as registration (see setupAjaxRegistration()
+             in app-theme.js) — Fortify's password.email endpoint already
+             returns a clean JSON-friendly response for an
+             Accept: application/json request, no separate reset-request
+             page needed. --}}
+        <form method="POST" action="{{ route('password.email') }}" class="ajax-forgot-form">
+            @csrf
 
-            <label for="forgot-email"
-                   class="color-highlight font-11 font-500">
-                Email
-            </label>
-        </div>
+            <div class="input-style has-borders has-icon mb-4">
+                <ion-icon name="at"></ion-icon>
+                <input type="email"
+                       class="form-control"
+                       id="forgot-email"
+                       name="email"
+                       placeholder="Email"
+                       autocomplete="email"
+                       required>
 
-        <button type="button"
-                class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
-            Send Recovery Email
-        </button>
+                <label for="forgot-email"
+                       class="color-highlight font-11 font-500">
+                    Email
+                </label>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-full btn-m shadow-l rounded-s bg-highlight font-600 w-100">
+                Send Recovery Email
+            </button>
+        </form>
 
     </div>
 </div>

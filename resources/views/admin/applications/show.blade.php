@@ -17,8 +17,8 @@
                 <div class="card-header">
                     <h3 class="card-title">
                         {{ $application->campaign?->name }}
-                        <span class="badge bg-{{ match($displayStatus) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'rejected' => 'red', default => 'yellow' } }}-lt ms-2">
-                            {{ ucfirst($displayStatus) }}
+                        <span class="badge bg-{{ match($displayStatus) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'no_show' => 'orange', 'rejected' => 'red', default => 'yellow' } }}-lt ms-2">
+                            {{ $displayStatus === 'no_show' ? 'No-Show' : ucfirst($displayStatus) }}
                         </span>
                     </h3>
                 </div>
@@ -121,6 +121,37 @@
                                 </div>
                             </div>
                         </div>
+                        @if ($application->offer?->collaboration_type === 'advertisement' || $application->visit->content_status)
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="text-secondary small">Content Status</div>
+                                    <div>{{ $application->visit->content_status ? ucfirst(str_replace('_', ' ', $application->visit->content_status)) : 'Not submitted yet' }}</div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="text-secondary small">Content Link</div>
+                                    <div>
+                                        @if ($application->visit->content_url)
+                                            <a href="{{ $application->visit->content_url }}" target="_blank" rel="noopener">{{ $application->visit->content_url }}</a>
+                                        @else
+                                            —
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                            @if ($application->visit->content_note)
+                                <div class="mt-2">
+                                    <div class="text-secondary small">Influencer's Note</div>
+                                    <div>{{ $application->visit->content_note }}</div>
+                                </div>
+                            @endif
+                            @if ($application->visit->content_review_note)
+                                <div class="mt-2">
+                                    <div class="text-secondary small">Brand's Review Feedback</div>
+                                    <div>{{ $application->visit->content_review_note }}</div>
+                                </div>
+                            @endif
+                        @endif
                     </div>
                 </div>
             @endif
@@ -171,6 +202,7 @@
                                 <option value="proposed" {{ $visitStatus === 'proposed' ? 'selected' : '' }}>Proposed</option>
                                 <option value="scheduled" {{ $visitStatus === 'scheduled' ? 'selected' : '' }}>Scheduled</option>
                                 <option value="completed" {{ $visitStatus === 'completed' ? 'selected' : '' }}>Completed</option>
+                                <option value="no_show" {{ $visitStatus === 'no_show' ? 'selected' : '' }}>No-Show</option>
                                 <option value="cancelled" {{ $visitStatus === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                             </select>
                         </div>
@@ -181,6 +213,7 @@
                         <div class="mb-3">
                             <label class="form-label">Completed At</label>
                             <input type="date" name="completed_at" class="form-control" value="{{ $application->visit?->completed_at?->format('Y-m-d') }}">
+                            <small class="form-hint">Defaults to today if left blank while Visit Status is "Completed" — this is what completion stats/scores actually key off, not the status dropdown alone.</small>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Brand's Rating of Influencer</label>
@@ -200,6 +233,31 @@
                                 <option value="0" {{ $influencerRated === '0' ? 'selected' : '' }}>Not recommended</option>
                             </select>
                         </div>
+                        @if ($application->offer?->collaboration_type === 'advertisement' || $application->visit?->content_status)
+                            <hr>
+                            <div class="mb-3">
+                                <label class="form-label">Content Status</label>
+                                @php $contentStatus = $application->visit?->content_status ?? ''; @endphp
+                                <select name="content_status" class="form-select">
+                                    <option value="" {{ $contentStatus === '' ? 'selected' : '' }}>Not submitted</option>
+                                    <option value="pending" {{ $contentStatus === 'pending' ? 'selected' : '' }}>Pending review</option>
+                                    <option value="approved" {{ $contentStatus === 'approved' ? 'selected' : '' }}>Approved</option>
+                                    <option value="changes_requested" {{ $contentStatus === 'changes_requested' ? 'selected' : '' }}>Changes requested</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Content Link</label>
+                                <input type="url" name="content_url" class="form-control" value="{{ $application->visit?->content_url }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Influencer's Note</label>
+                                <textarea name="content_note" class="form-control" rows="2">{{ $application->visit?->content_note }}</textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Brand's Review Feedback</label>
+                                <textarea name="content_review_note" class="form-control" rows="2">{{ $application->visit?->content_review_note }}</textarea>
+                            </div>
+                        @endif
                     </div>
                     <div class="card-footer text-end">
                         <button type="submit" class="btn btn-primary">Save Visit</button>

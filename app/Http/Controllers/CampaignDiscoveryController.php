@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BrandLocation;
+use App\Models\BrandProfile;
 use App\Models\Campaign;
 use App\Models\ContentNiche;
 use App\Models\User;
@@ -223,11 +224,32 @@ class CampaignDiscoveryController extends Controller
 
         $eligibilityInputs = $this->eligibilityService->inputsFor($user->influencerProfile);
 
+        // reputationBadge() runs a couple of small queries of its own —
+        // memoized per brand within this one request, since several
+        // campaigns in the results commonly share the same brand and
+        // would otherwise recompute an identical badge once per campaign.
+        $badgesByBrand = [];
+        $badgeFor = function (?BrandProfile $brandProfile) use (&$badgesByBrand) {
+            if (! $brandProfile) {
+                return null;
+            }
+
+            return $badgesByBrand[$brandProfile->id] ??= $brandProfile->reputationBadge();
+        };
+
         $results = $campaigns
-            ->map(function (Campaign $campaign) use ($eligibilityInputs, $today, $lat, $lng, $hasOrigin) {
+            ->map(function (Campaign $campaign) use ($eligibilityInputs, $today, $lat, $lng, $hasOrigin, $badgeFor) {
                 $bookableOffers = $campaign->offers->filter(
                     fn ($offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
                 );
+
+                // $offer->campaign is otherwise a fresh lazy-load per
+                // offer (the reverse of an eager-loaded `offers`
+                // relation isn't cached automatically) — both
+                // eligibleLocations() ('all' mode) and
+                // effectiveRemainingSlots() below read it, so this is
+                // worth setting once here rather than once per call.
+                $bookableOffers->each(fn ($offer) => $offer->setRelation('campaign', $campaign));
 
                 // The set of locations THIS campaign can actually be
                 // visited at — the union of its bookable offers' own
@@ -269,11 +291,22 @@ class CampaignDiscoveryController extends Controller
                 // aggregated the same way eligibility itself is.
                 $allowsIneligibleApply = $bookableOffers->contains(fn ($offer) => $offer->allow_ineligible_to_apply);
 
+                // Card-level summary of Offer::effectiveRemainingSlots()
+                // across every bookable offer — "full" here means every
+                // single one of this campaign's offers is, not just one.
+                // Informational only, same as campaign-detail-sheet's own
+                // per-offer spots-left text — applying itself was never
+                // slot-gated.
+                $openOffersCount = $bookableOffers
+                    ->filter(fn ($offer) => $offer->effectiveRemainingSlots() !== 0)
+                    ->count();
+
                 return [
                     'id' => $campaign->id,
                     'name' => $campaign->name,
                     'brand_username' => $campaign->brandProfile?->user?->username,
                     'business_name' => $campaign->brandProfile?->business_name,
+                    'brand_reputation_badge' => $badgeFor($campaign->brandProfile),
                     'feature_image_url' => $campaign->featureImageUrl(),
                     'is_featured' => $campaign->is_featured,
                     'city' => $location?->city,
@@ -285,6 +318,7 @@ class CampaignDiscoveryController extends Controller
                     'eligible_offers_count' => $eligibleOffersCount,
                     'is_eligible' => $eligibleOffersCount > 0,
                     'allows_ineligible_apply' => $allowsIneligibleApply,
+                    'all_offers_full' => $openOffersCount === 0,
                 ];
             })
             ->when($eligibility === 'eligible', fn ($results) => $results->where('is_eligible', true))

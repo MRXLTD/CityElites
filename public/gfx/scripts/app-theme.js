@@ -33,11 +33,12 @@ document.addEventListener('DOMContentLoaded', function () {
      * listener, since same-event listener registration order determines
      * firing order, and this script's <script> tag comes after custom.js's
      * in layouts/app.blade.php, so .menu-hider is guaranteed to already
-     * exist here). Only runs once — .menu-hider is only ever created
-     * once per real page load now that this app no longer uses Turbo
-     * Drive (see CLAUDE.md's "Eighth round" for why that was removed);
-     * the parentElement check keeps this a no-op on any later run rather
-     * than assuming that.
+     * exist here). Turbo Drive is active in this app (see CLAUDE.md's
+     * "Turbo Drive" standing gotchas) and this whole callback re-runs on
+     * every Turbo navigation via app-turbo.js's synthetic DOMContentLoaded
+     * redispatch — the parentElement check is what keeps THIS specific
+     * step a no-op on every run after the first, not a one-time-only
+     * guarantee.
      */
     const menuHider = document.querySelector('.menu-hider');
     const pageEl = document.getElementById('page');
@@ -75,14 +76,16 @@ document.addEventListener('DOMContentLoaded', function () {
      * The visible body class is always the *resolved* light/dark, since
      * 'auto' has no CSS of its own — it just means "track the system".
      *
-     * window.__appTheme/window.__appThemeGlobalsInitialized below exist to
-     * make this DOMContentLoaded callback safe to re-run multiple times
-     * per session — a leftover from when this app used Turbo Drive
-     * (removed) and this callback was redispatched on every navigation.
-     * Plain full-page loads only ever fire DOMContentLoaded once, so the
-     * guard below is vestigial now (harmless, just never re-triggers) —
-     * left in place rather than unwound, since the indirection isn't
-     * actually causing any problem and touching it isn't worth the risk.
+     * window.__appTheme/window.__appThemeGlobalsInitialized below are
+     * genuinely load-bearing, not vestigial: Turbo Drive is active in this
+     * app, and app-turbo.js redispatches a synthetic DOMContentLoaded on
+     * every navigation specifically so this callback (and every other
+     * global script's) re-runs against the fresh body. Without this guard,
+     * the 3s footer-icon poll setInterval, both MutationObservers, and
+     * every delegated click listener registered further down would
+     * re-register once per navigation, compounding for the rest of the
+     * session — exactly the class of bug CLAUDE.md's Turbo Drive gotchas
+     * warn about. Do not remove this guard.
      */
     let currentMode = body.getAttribute('data-theme-mode')
         || localStorage.getItem(modeStorageKey)
@@ -271,12 +274,12 @@ document.addEventListener('DOMContentLoaded', function () {
      * Everything in this block registers a listener meant to exist
      * exactly once for the whole session — on `document`, on the
      * prefers-color-scheme MediaQueryList, or (for the MutationObservers)
-     * on document.documentElement. The __appThemeGlobalsInitialized guard
-     * is a leftover from this app's since-removed Turbo Drive days, where
-     * this whole callback re-ran on every navigation and needed protecting
-     * from registering a duplicate listener each time — see the comment
-     * above currentMode's declaration. Harmless to leave: a plain full
-     * page load only ever runs this once regardless.
+     * on document.documentElement. Turbo Drive is active in this app and
+     * this whole callback re-runs on every navigation (see the comment
+     * above currentMode's declaration) — the __appThemeGlobalsInitialized
+     * guard is what stops every listener below from being registered
+     * again, and again, once per navigation, for the rest of the session.
+     * Do not remove.
      */
     if (!window.__appThemeGlobalsInitialized) {
         window.__appThemeGlobalsInitialized = true;
@@ -949,6 +952,77 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     setupAjaxRegistration();
+
+    /**
+     * "Send Recovery Email" (#menu-forgot, components/action-sheets.blade.php)
+     * — same AJAX convention as setupAjaxRegistration() above: Fortify's
+     * password.email endpoint already returns a clean response for an
+     * Accept: application/json request (empty 200 on success via
+     * SuccessfulPasswordResetLinkRequestResponse, 422 {message, errors} on
+     * failure), so there's no need for a separate request-reset page —
+     * submit via fetch(), toast the result, close the sheet on success.
+     */
+    function setupAjaxForgotPassword() {
+        document.querySelectorAll('form.ajax-forgot-form').forEach(function (form) {
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                const submitButton = form.querySelector('button[type="submit"]');
+                const token = form.querySelector('input[name="_token"]');
+
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': token ? token.value : '',
+                        'Accept': 'application/json',
+                    },
+                    body: new FormData(form),
+                })
+                    .then(function (response) {
+                        if (response.ok) {
+                            if (window.AppToast) {
+                                AppToast.success('If that email exists, a recovery link is on its way.');
+                            }
+
+                            form.reset();
+
+                            const closeBtn = form.closest('.menu')?.querySelector('.close-menu');
+
+                            if (closeBtn) {
+                                closeBtn.click();
+                            }
+
+                            return;
+                        }
+
+                        return response.json()
+                            .catch(function () {
+                                return {};
+                            })
+                            .then(function (data) {
+                                showRegistrationError(data);
+                            });
+                    })
+                    .catch(function () {
+                        if (window.AppToast) {
+                            AppToast.error('Something went wrong. Please try again.');
+                        }
+                    })
+                    .finally(function () {
+                        if (submitButton) {
+                            submitButton.disabled = false;
+                        }
+                    });
+            });
+        });
+    }
+
+    setupAjaxForgotPassword();
 
     /*
      * ============================================================

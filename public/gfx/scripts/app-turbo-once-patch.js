@@ -72,7 +72,7 @@
  * specific case at all.
  */
 (function () {
-    var GLOBAL_SCRIPT_FILENAMES = ['bootstrap.min.js', 'custom.js', 'app-theme.js', 'app-feedback.js'];
+    var GLOBAL_SCRIPT_FILENAMES = ['bootstrap.min.js', 'custom.js', 'app-theme.js', 'app-feedback.js', 'app-notifications.js'];
 
     function isRegisteredFromGlobalScript() {
         var stack = new Error().stack || '';

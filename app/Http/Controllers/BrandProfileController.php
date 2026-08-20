@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BrandProfile;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -22,11 +23,20 @@ use Illuminate\View\View;
  */
 class BrandProfileController extends Controller
 {
-    public function show(Request $request, BrandProfile $brandProfile): View
+    public function show(Request $request, BrandProfile $brandProfile): View|RedirectResponse
     {
         $user = $request->user();
         $isSelfView = $user && $user->id === $brandProfile->user_id;
         $canApply = $user && $user->account_type === 'influencer' && ! $isSelfView;
+
+        // A mid-onboarding brand navigating directly to their own /
+        // {username} (this route sits deliberately outside profile.
+        // completed, so nothing else catches this) used to just 404 —
+        // same redirect target EnsureProfileCompleted itself uses for an
+        // incomplete brand profile, so this doesn't invent a second path.
+        if ($isSelfView && ! $brandProfile->profile_completed_at) {
+            return redirect()->route('brand.onboarding.location');
+        }
 
         abort_unless($brandProfile->profile_completed_at, 404);
 
@@ -53,6 +63,7 @@ class BrandProfileController extends Controller
             'activeCampaignsCount' => $campaigns->count(),
             'completedCollabsCount' => $brandProfile->completedCollaborationsCount(),
             'replyTimeLabel' => $brandProfile->averageReplyTimeLabel(),
+            'reputationBadge' => $brandProfile->reputationBadge(),
             'campaigns' => $campaigns,
         ]);
     }

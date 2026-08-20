@@ -16,7 +16,7 @@
                 </div>
 
                 <select name="status" class="form-select" style="max-width: 180px;" onchange="this.form.submit()">
-                    @foreach (['all' => 'All statuses', 'pending' => 'Pending', 'accepted' => 'Accepted', 'proposed' => 'Proposed', 'scheduled' => 'Scheduled', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
+                    @foreach (['all' => 'All statuses', 'pending' => 'Pending', 'accepted' => 'Accepted', 'proposed' => 'Proposed', 'scheduled' => 'Scheduled', 'completed' => 'Completed', 'no_show' => 'No-Show', 'rejected' => 'Rejected'] as $value => $label)
                         <option value="{{ $value }}" {{ $status === $value ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
@@ -44,8 +44,8 @@
                             <td class="text-secondary">{{ $application->campaign?->name }}</td>
                             <td class="text-secondary">{{ $application->campaign?->brandProfile?->business_name }}</td>
                             <td>
-                                <span class="badge bg-{{ match($application->display_status) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'rejected' => 'red', default => 'yellow' } }}-lt">
-                                    {{ ucfirst($application->display_status) }}
+                                <span class="badge bg-{{ match($application->display_status) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'no_show' => 'orange', 'rejected' => 'red', default => 'yellow' } }}-lt">
+                                    {{ $application->display_status === 'no_show' ? 'No-Show' : ucfirst($application->display_status) }}
                                 </span>
                             </td>
                             <td class="text-secondary">{{ $application->created_at->format('M j, Y') }}</td>

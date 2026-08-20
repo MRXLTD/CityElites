@@ -150,10 +150,10 @@
 
         <h5>Minimum Reach</h5>
         <div class="text-center mb-2">
-            <span class="font-700 font-18" id="edit-offer-min-followers-display">2,000</span>
+            <span class="font-700 font-18" id="edit-offer-min-followers-display">{{ number_format(config('app.min_followers_threshold')) }}</span>
             <span class="opacity-60">followers</span>
         </div>
-        <input type="range" class="form-range mb-4" id="edit-offer-min-followers-slider" min="2000" max="1000000" step="1000" value="2000">
+        <input type="range" class="form-range mb-4" id="edit-offer-min-followers-slider" min="{{ config('app.min_followers_threshold') }}" max="1000000" step="1000" value="{{ config('app.min_followers_threshold') }}">
 
         @php
             $editOfferPlatformIcons = [
@@ -320,6 +320,13 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+
+    // Same guard as campaign-wizard.blade.php's own — see its comment for
+    // why. This component's own root menu is a reliable proxy for every
+    // other element this script touches.
+    if (!document.getElementById('menu-edit-offer')) {
+        return;
+    }
 
     let activeOfferId = null;
 
@@ -811,6 +818,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const followersSlider = document.getElementById('edit-offer-min-followers-slider');
     const followersDisplay = document.getElementById('edit-offer-min-followers-display');
+    const MIN_FOLLOWERS_FLOOR = {{ config('app.min_followers_threshold') }};
 
     function updateFollowersFill() {
         const min = Number(followersSlider.min);
@@ -879,7 +887,7 @@ document.addEventListener('DOMContentLoaded', function () {
         updateCompedIcons();
         updatePaymentFields();
 
-        const minFollowers = Math.max(2000, data.min_followers || 2000);
+        const minFollowers = Math.max(MIN_FOLLOWERS_FLOOR, data.min_followers || MIN_FOLLOWERS_FLOOR);
         followersSlider.value = minFollowers;
         followersDisplay.textContent = Number(minFollowers).toLocaleString();
         updateFollowersFill();

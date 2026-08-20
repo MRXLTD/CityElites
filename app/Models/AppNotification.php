@@ -110,6 +110,11 @@ class AppNotification extends Model
             'offer_declined' => 'close-circle',
             'offer_cancelled' => 'close-circle',
             'visit_scheduled' => 'calendar',
+            'visit_reminder' => 'alarm',
+            'visit_no_show' => 'alert-circle',
+            'content_submitted' => 'document-text',
+            'content_approved' => 'checkmark-circle',
+            'content_changes_requested' => 'alert-circle',
             default => 'notifications',
         };
     }
@@ -130,6 +135,11 @@ class AppNotification extends Model
             'offer_declined' => 'Declined',
             'offer_cancelled' => 'Cancelled',
             'visit_scheduled' => 'Visit Scheduled',
+            'visit_reminder' => 'Reminder',
+            'visit_no_show' => 'No-Show',
+            'content_submitted' => 'Content Submitted',
+            'content_approved' => 'Content Approved',
+            'content_changes_requested' => 'Changes Requested',
             default => 'Notification',
         };
     }
@@ -156,9 +166,9 @@ class AppNotification extends Model
     public function historyColor(): string
     {
         return match ($this->type) {
-            'offer_declined', 'offer_cancelled' => 'red',
-            'offer_accepted' => 'green',
-            'visit_scheduled' => 'blue',
+            'offer_declined', 'offer_cancelled', 'visit_no_show' => 'red',
+            'offer_accepted', 'content_approved' => 'green',
+            'visit_scheduled', 'visit_reminder', 'content_submitted', 'content_changes_requested' => 'blue',
             default => 'white',
         };
     }
@@ -167,11 +177,22 @@ class AppNotification extends Model
      * Whether the Notifications history page renders this card as a
      * tappable link to its conversation — explicit request named only
      * messages and acceptances as clickable; declines/cancellations and
-     * visit-scheduled cards are informational-only in that list (even
-     * though they do carry a `url`, used by the live banner instead).
+     * visit-scheduled cards are informational-only in that list. They
+     * still carry a `url` — write-only today since the live banner UI
+     * that used to read it was scrapped the same day it shipped (see
+     * CLAUDE.md's "Banner notifications scrapped" entry) — kept on the
+     * record in case a future banner-equivalent wants it again, not
+     * currently read by anything.
      */
     public function isHistoryClickable(): bool
     {
-        return in_array($this->type, ['message', 'offer_accepted'], true);
+        return in_array($this->type, [
+            'message',
+            'offer_accepted',
+            'visit_reminder',
+            'content_submitted',
+            'content_approved',
+            'content_changes_requested',
+        ], true);
     }
 }
