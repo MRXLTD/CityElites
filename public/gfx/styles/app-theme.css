@@ -372,10 +372,27 @@ ion-icon {
    column-gap/outer margin 15px matches the original side gutter) — this
    is a layout change, not a spacing change, at mobile widths. Applies to
    both `<div class="card-style">` (campaign-card.blade.php) and
-   `<a class="card-style">` (the new offer-card.blade.php) content. */
+   `<a class="card-style">` (the new offer-card.blade.php) content.
+
+   `align-items: start` (added later the same day, for the dashboard
+   screens' own use of this same class): CSS Grid's default is `stretch`
+   — every item in a row grows to match that row's tallest item. The
+   first 5 screens this class shipped on all use uniform, fixed-height
+   cards (`data-card-height`), so stretch vs. start was never visible
+   there. The dashboards (home/influencer.blade.php, home/brand.blade.php)
+   group genuinely different-height cards (a compact stat tile next to a
+   multi-line Recent Activity list) into the same grid — with the
+   default stretch, a short card would visibly grow to match its row's
+   tallest neighbor, leaving dead space inside it. `start` lets every
+   card sit at its own natural height instead; a row's overall height is
+   still set by its tallest card (uneven-looking rows are an accepted
+   trade-off of a plain grid, not a bug — true masonry wasn't asked
+   for), it just doesn't force the SHORTER cards to stretch into that
+   space too. */
 .card-grid {
     display: grid;
     grid-template-columns: 1fr;
+    align-items: start;
     column-gap: 15px;
     row-gap: 30px;
     margin: 0 15px 30px 15px;
@@ -930,6 +947,94 @@ body.theme-dark .modal-content {
        guest, gets the flush footer, so this isn't auth-scoped either. */
     .page-content {
         padding-bottom: calc(65px + (env(safe-area-inset-bottom, 0px)) * 1.1) !important;
+    }
+}
+
+/* ===== Desktop: cap action-sheet (drawer) width (2026-08-20) =====
+   Below 1024px every bottom sheet is vendor's own full-bleed `left:0;
+   right:0` (edge-to-edge, correct on a phone). Left unconstrained on a
+   real desktop screen, a sheet stretches edge-to-edge there too — a
+   1536px-wide sheet for a single form field reads as broken, not just
+   "wide". Explicit request, explicit reference point: 600px looks right
+   on a 1536×774 screen, so 600px is the number used here, flat across
+   the whole 1024px+ range (no extra widening at the existing 1440px
+   tier — this is a readability cap, not a content-density one like
+   .card-grid's own column counts, so there's no reason for it to keep
+   growing on an even wider screen).
+
+   Centered via the classic `left/right set + explicit width + auto
+   margins` technique — NOT `transform: translateX(-50%)`. Every sheet
+   in this app already relies on `transform` for its OWN show/hide
+   animation (vendor's translate3d Y-axis slide, confirmed in Standing
+   gotchas below) — a second `transform` value here would REPLACE that
+   one outright rather than combine with it (this exact class of bug is
+   already documented under Turbo Drive's own gotchas for a different
+   property), breaking the sheet's ability to open/close at all. `left`/
+   `right`/`margin` are independent properties from `transform`, so this
+   sizing has zero interaction with that animation.
+
+   Scoped to plain .menu-box-bottom, excluding .menu-box-bottom-full
+   (#menu-main only) — that one is the persistent LEFT SIDEBAR at this
+   same breakpoint (see the block above), not a content sheet, and must
+   stay full-height/fixed-260px-width, not centered/capped like this.
+   No conflict with any inline JS-set width either — confirmed by
+   reading every data-menu-width usage in this app directly: only
+   #menu-main (excluded here) and the .menu-box-modal sheets (a
+   different class entirely, this selector never matches them) ever set
+   one. */
+@media (min-width: 1024px) {
+    .menu.menu-box-bottom:not(.menu-box-bottom-full) {
+        width: 600px;
+        max-width: calc(100vw - 40px);
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* ===== Desktop: dashboard hero card + quick stats, side by side
+   (2026-08-20) =====
+   home/influencer.blade.php and home/brand.blade.php's hero "at a
+   glance" photo card and its 4 quick-stat tiles used to always stack
+   full-width, one above the other (the stats already responsive on
+   their own via .card-grid — unchanged below this breakpoint). Explicit
+   request: split the hero card and the stats into two side-by-side
+   columns at the desktop breakpoint, with the 4 stats stacked in a
+   SINGLE column next to the photo rather than spread into .card-grid's
+   own wider 2/3/4-column layout at this size. .dashboard-hero-card/
+   .dashboard-hero-stats are added alongside the existing card/card-grid
+   classes in both dashboard views — below this breakpoint both new
+   classes are inert, today's stacked mobile/tablet layout is completely
+   unchanged. */
+@media (min-width: 1024px) {
+    .dashboard-hero-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 15px;
+        align-items: stretch;
+    }
+
+    /* Overrides the data-card-height="170" JS-set inline height (vendor
+       custom.js sets this directly on the element on page load) —
+       stretched instead to match whatever height the 4 stacked stat
+       tiles naturally need, via the grid's own align-items:stretch
+       above, rather than staying a fixed 170px next to a column that's
+       usually taller than that. Vendor's own `.card{background-size:
+       cover}` (bootstrap.css) means a taller card still shows the same
+       photo correctly, not tiled or distorted. */
+    .dashboard-hero-row .dashboard-hero-card {
+        height: 100% !important;
+    }
+
+    /* Forces the stats grid to a single stacked column regardless of
+       .card-grid's own 3-column rule at this same breakpoint (that
+       class's general rule still applies everywhere else it's used —
+       Discover, Campaigns, etc. — this override only fires when nested
+       inside .dashboard-hero-row). margin:0 replaces .card-grid's own
+       side/bottom gutters and the mt-3 utility class in the markup —
+       spacing between the two columns is column-gap above instead. */
+    .dashboard-hero-row .dashboard-hero-stats {
+        grid-template-columns: 1fr !important;
+        margin: 0 !important;
     }
 }
 
