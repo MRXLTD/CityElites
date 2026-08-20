@@ -19,7 +19,7 @@
         <h3>Pick your handle</h3>
 
         <p class="color-theme opacity-60">
-            This is how brands and influencers will find and mention you across the app. You can't change it later, so choose carefully.
+            This is how brands and influencers will find and mention you across the app. You can change it later in Account Settings.
         </p>
 
         <form id="username-form" method="POST" action="{{ route('onboarding.username.update') }}" novalidate>

@@ -223,9 +223,11 @@ deviate without asking)
   client: auto-set when an offer has exactly one eligible location,
   required-and-validated-against-the-set when it has more than one (both
   `ApplicationController::store()` and `InfluencerProfileController::
-  invite()` do this same resolution — the brand-initiated invite flow
-  has no location-picker UI yet, so it 422s asking for one explicitly
-  when there's a genuine choice, rather than guessing). This is why
+  invite()` do this same resolution — both now show the same
+  location-pill picker (`offer-invite-sheet.blade.php`'s Step 2 mirrors
+  `campaign-detail-sheet.blade.php`'s `renderLocationSection()` exactly)
+  when there's a genuine choice, still 422ing with a clear message if a
+  client ever submits without one. This is why
   `BrandLocation::isInUse()` blocks deleting a location still referenced
   by either table — orphaning a live offer's availability or an
   application's stated visit site would be silently wrong, not just
@@ -253,6 +255,57 @@ deviate without asking)
   site user after any root-run command that touches `storage/`/`public/`
   — check this FIRST, before assuming a "server error" toast means a
   logic bug.
+
+## Brand identity: business name + contact name, no separate personal
+name (2026-08-20)
+
+A brand account has **no generic "Name" field anywhere** — registration,
+Account Settings, and the admin edit page all used to collect/show one
+alongside `brand_profiles.business_name` and `.contact_name`, which was
+reported as double work (two name-shaped inputs meaning the same thing
+for a brand). Removed from all three surfaces
+(`resources/views/components/action-sheets.blade.php`'s brand signup
+form, `account/settings.blade.php`'s Personal details card, `admin/
+users/edit.blade.php`'s top field). An influencer account is unaffected
+— it still has just the one personal `name`.
+
+- `users.name` stays NOT NULL at the DB level (Fortify's own default
+  migration) and still exists for a brand row, but it's now purely an
+  **internal placeholder no UI collects or displays directly** — kept in
+  sync as `contact_name ?: business_name` everywhere it can change:
+  `CreateNewUser::create()` (registration — `contact_name` doesn't exist
+  yet at this point, so it's just `business_name`),
+  `AccountSettingsController::updateProfile()`, and
+  `Admin\UserController::update()`, all three doing the exact same
+  `$validated['contact_name'] ?: $validated['business_name']`
+  computation independently (small enough not to warrant extracting a
+  shared helper). Every real DISPLAY of a brand's identity elsewhere in
+  the app already read `business_name` directly (`Conversation::
+  otherPartyName()`, the sidebar title, campaign/offer cards, chat) —
+  none of that needed touching, since `users.name` for a brand was
+  already never the thing actually shown to another party.
+- **Data migration** (`2026_08_20_120000_move_brand_names_into_contact_
+  name`, irreversible `down()` on purpose, same precedent as the
+  username-selection backfill migration) — for every EXISTING brand row,
+  moves whatever `users.name` held (originally typed in as "Full Name"
+  at registration, which was always really a contact person's name, not
+  the business's) into `contact_name`, but only where `contact_name` was
+  still null — never overwrites a real value someone already entered
+  there a different way. Then re-syncs `users.name` for every brand row
+  to match, so the two conventions agree immediately rather than only
+  going forward. Written as raw Postgres `UPDATE ... FROM` (`DB::
+  statement()`), not the query builder's join-update support — that
+  translates a joined update into a `ctid IN (subquery)` form on
+  Postgres, which leaves the joined table out of scope for the SET
+  clause entirely (hit this as a real `QueryException` while writing the
+  migration, verified the raw-SQL fix in a rolled-back transaction
+  before trusting it against the real data). This app is Postgres-only
+  (see Stack & environment above), so there's no portability concern in
+  reaching for Postgres-specific SQL here.
+- `CreateNewUser::create()`'s validation for `name` changed from
+  unconditionally required to `required_if:account_type,influencer` —
+  the brand branch derives it from `business_name` instead, same
+  fallback the pre-existing username-generation logic already used.
 
 ## Username system (added for the URL restructure, 2026-08-19; user-chosen
 since 2026-08-20)
@@ -305,8 +358,9 @@ since 2026-08-20)
   account is deliberately left null — routing it through the new step
   first is intended, not a bug. Irreversible `down()` on purpose (see the
   migration's own comment).
-- **Still not built**: editing an already-chosen username later (Account
-  Settings) — this round only covers the one-time choice at onboarding.
+- Editing an already-chosen username later is now built too — see
+  `AccountSettingsController::updateUsername()` under "Account Settings"
+  below.
 - **`/{username}` (`profiles.show`, `PublicProfileController`) must stay
   the LAST route registered in `routes/web.php`** — it's a bare single-
   segment catch-all shape, and Laravel matches in registration order. This
@@ -372,18 +426,33 @@ working pixel-perfect, even though the underlying logic is tested.
   picture + locations (reuses the SAME `BrandOnboardingController`
   endpoints directly, not duplicated — neither checks
   `profile_completed_at`, so they work identically before or after
-  onboarding), name, business name, Contact Person (name/phone, its own
-  optional fields — a business's public identity and its actual point of
-  contact aren't always the same person). Influencer: profile picture,
-  name, social accounts + follower counts (reuses `InfluencerOnboardingController::
-  updateSocials()`'s exact validation shape via its own
-  `AccountSettingsController::updateSocials()`). Both: email address —
-  see `EmailChangeService` — and a Danger Zone (delete account,
-  re-enter password required, `AccountSettingsController::destroy()`;
-  every child row cascades via its own FK's `cascadeOnDelete()`,
-  verified live via Tinker against a fully-populated account of each
-  type before shipping, not assumed). Code-verified only, no live
-  browser pass yet.
+  onboarding), business name, Contact Person (name/phone — see "Brand
+  identity: business name + contact name, no separate personal name"
+  below for why a brand account has no separate generic "Name" field at
+  all). Influencer: profile picture, name, social accounts + follower
+  counts (reuses `InfluencerOnboardingController::updateSocials()`'s
+  exact validation shape via its own `AccountSettingsController::
+  updateSocials()`). Both: username (`AccountSettingsController::
+  updateUsername()` — reuses `UsernameOnboardingController::update()`'s
+  exact rule set verbatim, and its live-availability check calls that
+  SAME `onboarding.username.check` route directly rather than
+  duplicating it, since that endpoint already excludes the current
+  user's own row; onboarding's own copy now says "You can change it
+  later in Account Settings" instead of the old "can't change it later"
+  claim), email address — see `EmailChangeService` — and a Danger Zone
+  (delete account, re-enter password required,
+  `AccountSettingsController::destroy()`; every child row cascades via
+  its own FK's `cascadeOnDelete()`, verified live via Tinker against a
+  fully-populated account of each type before shipping, not assumed).
+  Username editing added 2026-08-20, code-verified only (Tinker pass
+  covering reserved-word rejection, duplicate rejection, self-resave).
+  No live browser pass yet on anything in this section. A self-service
+  influencer bio-editing UI was prototyped this round and then scrapped
+  by explicit request before shipping — `influencer_profiles.bio` still
+  exists, is still admin-editable (`Admin\UserController`), and still
+  renders read-only on the public profile
+  (`brand/influencers/show.blade.php`), same as before this round;
+  only the brief Account-Settings self-edit attempt was removed.
 - **Liquid Glass redesign + Ionicons migration** — confirmed live across
   every screen that existed at the time; new screens since then inherit it
   automatically (it's a global override layer) but should still be checked
@@ -1281,20 +1350,6 @@ all there is.
 
 ## Not started yet
 
-- Location picker for a brand-initiated proactive offer invite
-  (`offer-invite-sheet.blade.php`/`InfluencerProfileController::
-  invite()`) — when the offer has more than one eligible location, the
-  endpoint currently 422s asking for `offer_location_id` explicitly
-  rather than letting the brand pick in the sheet itself (see "Offer
-  locations" above). Low-traffic path (proactive invites are rarer than
-  self-applications) so it was left as a known gap rather than blocking
-  the rest of the multi-location work on it.
-- Username editing (after the initial onboarding choice) and bio editing
-  — Account Settings (`/account`) now covers name, business name/contact
-  person, profile picture, socials, and email for both account types (see
-  "Account Settings" above); `username` is now chosen once at onboarding
-  (see "Username system") but still has no LATER editing UI, and `bio`
-  (on the influencer profile table) has no editing UI at all.
 - Mentions/tagging feature — `@` is reserved for this, not yet built.
 - New screens (chat, profile, admin) inherit the Liquid Glass system
   automatically (global override layer) but still need their own

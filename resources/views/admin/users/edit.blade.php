@@ -31,11 +31,18 @@
 
                     <div class="card-body">
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Name</label>
-                                <input type="text" name="name" class="form-control" value="{{ old('name', $editedUser->name) }}" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
+                            {{-- No generic "Name" field for a brand account — its
+                                 Business Name + Contact Name below already cover
+                                 the same ground; see CLAUDE.md's "Brand identity:
+                                 business name + contact name, no separate
+                                 personal name". --}}
+                            @unless ($editedUser->account_type === 'brand')
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Name</label>
+                                    <input type="text" name="name" class="form-control" value="{{ old('name', $editedUser->name) }}" required>
+                                </div>
+                            @endunless
+                            <div class="{{ $editedUser->account_type === 'brand' ? 'col-md-12' : 'col-md-6' }} mb-3">
                                 <label class="form-label">Username</label>
                                 <input type="text" name="username" class="form-control" value="{{ old('username', $editedUser->username) }}" required>
                             </div>

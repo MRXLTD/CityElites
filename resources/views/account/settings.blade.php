@@ -140,17 +140,65 @@
     </div>
 @endif
 
+{{-- Username — same live-availability check as onboarding.username.edit
+     (AccountSettingsController::updateUsername() reuses that exact rule
+     set, and this form calls that same onboarding.username.check route
+     directly rather than duplicating it), just editable afterward now
+     instead of a one-time onboarding choice. --}}
+<div class="card card-style">
+    <div class="content mb-3">
+
+        <h3>Username</h3>
+
+        <p class="color-theme opacity-60">
+            This is how brands and influencers find and mention you across the app.
+        </p>
+
+        <div class="input-style has-borders has-icon validate-field mb-1">
+            <ion-icon name="at-outline"></ion-icon>
+
+            <input
+                type="text"
+                class="form-control"
+                id="account-username"
+                value="{{ $user->username }}"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+            >
+
+            <label for="account-username" class="color-highlight">Username</label>
+
+            <ion-icon name="close" id="account-username-invalid-icon" class="disabled invalid color-red-dark"></ion-icon>
+            <ion-icon name="checkmark" id="account-username-valid-icon" class="disabled valid color-green-dark"></ion-icon>
+        </div>
+
+        <p class="font-11 opacity-60 mb-3" id="account-username-hint">Lowercase letters, numbers, and hyphens only.</p>
+
+        <a href="#" id="account-save-username-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-0">
+            Save
+        </a>
+
+    </div>
+</div>
+
 {{-- Personal details --}}
 <div class="card card-style">
     <div class="content mb-3">
 
         <h3>Personal details</h3>
 
-        <div class="input-style has-borders has-icon mb-3">
-            <ion-icon name="person"></ion-icon>
-            <input type="text" class="form-control" id="account-name" value="{{ $user->name }}" placeholder="Name">
-            <label for="account-name" class="color-highlight">Name</label>
-        </div>
+        {{-- No generic "Name" field for a brand account — its business
+             name (below) and its Contact Person's name (also below)
+             already covered the same ground, reported as double work.
+             An influencer still has just the one personal name. --}}
+        @unless ($brandProfile)
+            <div class="input-style has-borders has-icon mb-3">
+                <ion-icon name="person"></ion-icon>
+                <input type="text" class="form-control" id="account-name" value="{{ $user->name }}" placeholder="Name">
+                <label for="account-name" class="color-highlight">Name</label>
+            </div>
+        @endunless
 
         @if ($brandProfile)
             <div class="input-style has-borders has-icon mb-3">
@@ -467,7 +515,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         event.preventDefault();
 
-        const payload = { name: nameField.value };
+        const payload = {};
+
+        if (nameField) {
+            payload.name = nameField.value;
+        }
 
         if (businessNameField) {
             payload.business_name = businessNameField.value;
@@ -504,6 +556,152 @@ document.addEventListener('DOMContentLoaded', function () {
                 AppToast.error('Something went wrong. Please try again.');
             });
     });
+
+    // ---- Username ----
+    // Same debounced live-check pattern as onboarding/username.blade.php,
+    // reusing that same onboarding.username.check route directly (it
+    // already excludes the current user's own row via
+    // `where('id', '!=', $user->id)`, which is exactly what an edit
+    // needs too). Starts enabled/valid since the pre-filled value is
+    // already the user's own current username — only re-gated while
+    // actively typing a change.
+    (function () {
+        const usernameField = document.getElementById('account-username');
+        const invalidIcon = document.getElementById('account-username-invalid-icon');
+        const validIcon = document.getElementById('account-username-valid-icon');
+        const hint = document.getElementById('account-username-hint');
+        const saveBtn = document.getElementById('account-save-username-btn');
+
+        if (!usernameField || !invalidIcon || !validIcon || !hint || !saveBtn) {
+            return;
+        }
+
+        const originalUsername = usernameField.value;
+        let searchTimeout = null;
+        let requestId = 0;
+        let isAvailable = true;
+
+        function setChecking() {
+            invalidIcon.classList.add('disabled');
+            validIcon.classList.add('disabled');
+            hint.textContent = 'Lowercase letters, numbers, and hyphens only.';
+        }
+
+        function setValid() {
+            invalidIcon.classList.add('disabled');
+            validIcon.classList.remove('disabled');
+            hint.textContent = 'This username is available.';
+        }
+
+        function setInvalid(message) {
+            invalidIcon.classList.remove('disabled');
+            validIcon.classList.add('disabled');
+            hint.textContent = message || 'This username is already taken.';
+        }
+
+        function refreshGate() {
+            saveBtn.classList.toggle('btn-disabled', !isAvailable);
+        }
+
+        usernameField.addEventListener('input', function () {
+
+            const cleaned = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+
+            if (cleaned !== this.value) {
+                this.value = cleaned;
+            }
+
+            clearTimeout(searchTimeout);
+
+            const value = this.value.trim();
+
+            if (value === originalUsername) {
+                isAvailable = true;
+                setValid();
+                refreshGate();
+                return;
+            }
+
+            isAvailable = false;
+            refreshGate();
+
+            if (value.length < 2) {
+                setChecking();
+                return;
+            }
+
+            searchTimeout = setTimeout(function () {
+
+                const currentRequest = ++requestId;
+
+                fetch('{{ route('onboarding.username.check') }}?username=' + encodeURIComponent(value), {
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function (response) {
+                        return response.json();
+                    })
+                    .then(function (data) {
+
+                        if (currentRequest !== requestId) {
+                            return;
+                        }
+
+                        isAvailable = !!data.available;
+
+                        isAvailable ? setValid() : setInvalid();
+                        refreshGate();
+                    })
+                    .catch(function () {
+                        if (currentRequest !== requestId) {
+                            return;
+                        }
+
+                        isAvailable = false;
+                        setInvalid('Could not check availability. Please try again.');
+                        refreshGate();
+                    });
+
+            }, 300);
+        });
+
+        saveBtn.addEventListener('click', function (event) {
+
+            event.preventDefault();
+
+            if (saveBtn.classList.contains('btn-disabled')) {
+                return;
+            }
+
+            fetch('{{ route('account.username.update') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                },
+                body: JSON.stringify({ username: usernameField.value }),
+            })
+                .then(function (response) {
+                    return response.json().then(function (data) {
+                        return { status: response.status, body: data };
+                    });
+                })
+                .then(function (result) {
+
+                    if (result.status >= 200 && result.status < 300) {
+                        AppToast.success(result.body.message || 'Saved.');
+                        return;
+                    }
+
+                    const errors = result.body.errors;
+                    const message = errors ? Object.values(errors)[0][0] : (result.body.message || 'Something went wrong.');
+                    AppToast.error(message);
+                })
+                .catch(function () {
+                    AppToast.error('Something went wrong. Please try again.');
+                });
+        });
+    })();
 
     // ---- Cities ----
     // Same search-and-select-up-to-3 mechanics as profile/complete.

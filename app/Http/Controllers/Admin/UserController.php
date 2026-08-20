@@ -96,7 +96,6 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $rules = [
-            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'username' => [
                 'required', 'string', 'max:255',
@@ -109,6 +108,15 @@ class UserController extends Controller
             // scoped down to just admin-managing-admin.
             'password' => ['nullable', 'string', 'min:8'],
         ];
+
+        // A brand account has no dedicated "Name" field at all (see
+        // CLAUDE.md's "Brand identity: business name + contact name, no
+        // separate personal name") — edit.blade.php doesn't even render
+        // the input for one, so it's excluded from validation entirely
+        // here rather than left nullable-and-unused.
+        if ($user->account_type !== 'brand') {
+            $rules['name'] = ['required', 'string', 'max:255'];
+        }
 
         if ($user->account_type === 'brand') {
             $rules['business_name'] = ['required', 'string', 'max:255'];
@@ -124,7 +132,15 @@ class UserController extends Controller
 
         $validated = $request->validate($rules);
 
-        $user->name = $validated['name'];
+        // users.name still exists as a NOT NULL DB column for a brand,
+        // but it's an internal placeholder only — kept in sync with
+        // contact_name (falling back to business_name while no contact
+        // name has been entered) rather than taken from a submitted
+        // 'name' field, same convention as
+        // AccountSettingsController::updateProfile().
+        $user->name = $user->account_type === 'brand'
+            ? ($validated['contact_name'] ?: $validated['business_name'])
+            : $validated['name'];
         $user->email = $validated['email'];
         $user->username = strtolower($validated['username']);
 

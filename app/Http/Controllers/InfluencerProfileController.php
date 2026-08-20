@@ -79,26 +79,42 @@ class InfluencerProfileController extends Controller
             ->where('brand_profile_id', $brandProfile->id)
             ->where('status', 'active')
             ->whereHas('offers', fn ($query) => $query->whereDate('visit_window_end', '>=', $today))
-            ->with(['offers' => function ($query) use ($today) {
-                $query->whereDate('visit_window_end', '>=', $today)->orderBy('visit_window_start');
-            }])
+            ->with([
+                'brandProfile.locations',
+                'offers' => function ($query) use ($today) {
+                    $query->whereDate('visit_window_end', '>=', $today)->orderBy('visit_window_start');
+                },
+                'offers.locations.brandLocation',
+            ])
             ->orderBy('name')
             ->get();
 
         return response()->json([
-            'campaigns' => $campaigns->map(fn (Campaign $campaign) => [
-                'id' => $campaign->id,
-                'name' => $campaign->name,
-                'feature_image_url' => $campaign->featureImageUrl(),
-                'offers' => $campaign->offers->map(fn (Offer $offer) => [
-                    'id' => $offer->id,
-                    'date_label' => $this->dateLabel($offer),
-                    'is_specific_date' => $offer->isSpecificDate(),
-                    'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
-                    'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
-                    'collaboration_type' => $offer->collaboration_type,
-                ])->values(),
-            ])->values(),
+            // setRelation('campaign', ...) first — Offer::eligibleLocations()
+            // reads $this->campaign->brandProfile->locations for 'all'-mode
+            // offers, and the inverse relation isn't set automatically just
+            // because these offers arrived via Campaign::with('offers').
+            'campaigns' => $campaigns->map(function (Campaign $campaign) {
+                $campaign->offers->each(fn (Offer $offer) => $offer->setRelation('campaign', $campaign));
+
+                return [
+                    'id' => $campaign->id,
+                    'name' => $campaign->name,
+                    'feature_image_url' => $campaign->featureImageUrl(),
+                    'offers' => $campaign->offers->map(fn (Offer $offer) => [
+                        'id' => $offer->id,
+                        'date_label' => $this->dateLabel($offer),
+                        'is_specific_date' => $offer->isSpecificDate(),
+                        'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
+                        'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
+                        'collaboration_type' => $offer->collaboration_type,
+                        'locations' => $offer->eligibleLocations()->map(fn ($loc) => [
+                            'id' => $loc->id,
+                            'label' => $loc->displayLabel(),
+                        ])->values(),
+                    ])->values(),
+                ];
+            })->values(),
         ]);
     }
 
@@ -150,9 +166,10 @@ class InfluencerProfileController extends Controller
 
         // Same resolution as ApplicationController::store()'s own
         // apply-flow: auto-resolved when the offer only has one eligible
-        // location, otherwise the brand must say which one — there's no
-        // location picker in offer-invite-sheet.blade.php yet, so this
-        // fails safe with a clear message rather than guessing.
+        // location; otherwise offer-invite-sheet.blade.php's Step 2 shows
+        // the same location-pill picker the self-apply flow uses and
+        // requires a choice before it will submit — this still fails safe
+        // with a clear message rather than guessing if that's ever missing.
         $offer->setRelation('campaign', $campaign);
         $eligibleLocations = $offer->eligibleLocations();
 
