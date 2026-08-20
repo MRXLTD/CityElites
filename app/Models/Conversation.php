@@ -84,13 +84,20 @@ class Conversation extends Model
     }
 
     /**
-     * One conversation per Application, created only once the receiving
-     * party accepts or explicitly chooses "Chat" before deciding — never
-     * before. findOrCreate rather than a plain create() purely for
-     * idempotency: a repeat "Chat" tap (or the accept-after-chat
-     * sequence) resolves the existing row via its unique application_id
-     * rather than erroring or duplicating it. Every call site already
-     * has an Application in scope, so no extra lookup is needed here.
+     * One conversation per Application — created immediately at apply/
+     * invite time now (`ApplicationController::store()`/
+     * `InfluencerProfileController::invite()`), not deferred until
+     * accept/chat as before 2026-08-20's "one opening message, then
+     * lock until a decision" change (see canUserSendMessage()). Still
+     * findOrCreate rather than a plain create(), now for two reasons
+     * instead of one: idempotency for a repeat "Chat" tap or the
+     * accept-after-chat sequence (the original reason), AND because
+     * VisitController/BrandApplicationController/ApplicationController
+     * all still call this defensively assuming a conversation might not
+     * exist yet (harmless — it always will by the time any of them run,
+     * but there's no reason to strip that safety net). Every call site
+     * already has an Application in scope, so no extra lookup is needed
+     * here.
      */
     public static function findOrCreateForApplication(Application $application): self
     {
@@ -183,18 +190,6 @@ class Conversation extends Model
     }
 
     /**
-     * True once a real (non-event) message has ever been sent in this
-     * conversation — the permanent "unlocked" marker canUserSendMessage()
-     * checks first, since once real messaging has started it never
-     * re-locks regardless of what happens to the underlying Application
-     * afterward (see that method's own docblock).
-     */
-    public function hasRealMessage(): bool
-    {
-        return $this->messages()->whereNull('event_type')->exists();
-    }
-
-    /**
      * The most recent offer/application lifecycle event logged in this
      * conversation, or null if none yet (a "cold" conversation — see
      * canUserSendMessage()). Deliberately reads the permanent event log,
@@ -211,40 +206,64 @@ class Conversation extends Model
     }
 
     /**
+     * True once a real (non-event) message has ever been sent in this
+     * conversation — canUserSendMessage()'s own "exactly one opening
+     * message, then lock until a decision" rule reads this, not a
+     * permanent-unlock shortcut this time (that role was tried once,
+     * reported live as chatting never re-locking after a cancel, and
+     * removed — see canUserSendMessage()'s own docblock).
+     */
+    public function hasRealMessage(): bool
+    {
+        return $this->messages()->whereNull('event_type')->exists();
+    }
+
+    /**
      * The anti-spam gate: can $user send a plain message right now?
      *
-     * Re-derived from scratch for the per-application model — a
-     * Conversation can now only ever be CREATED via an 'offer_accepted'
-     * or 'chat_opened' event (findOrCreateForApplication() is the only
-     * creation path, called only from an accept or a Chat decision), so
-     * the old "cold, one side waiting on the other to respond" states
-     * (offer_sent/application_sent) can no longer occur at all — there's
-     * no conversation to gate during that window in the first place.
+     * Conversations are now created immediately at apply/invite time
+     * (2026-08-20 — explicit request: "navigate automatically to the
+     * conversation where the applying party can type 1 message"), not
+     * deferred until accept/chat as before. That reopened exactly the
+     * "cold, one side waiting on the other to respond" window the old
+     * per-application model had deliberately designed away — so this
+     * is now genuinely two different gates depending on whether a
+     * decision has been made yet:
      *
-     * - Once ANY real message has been sent by either party, always true
-     *   from then on — never re-locks, regardless of a later cancel.
-     * - null (defensive — shouldn't occur given the above, but a
-     *   conversation with no event yet is treated as open, not locked),
-     *   'chat_opened', and 'offer_accepted' all unlock both sides —
-     *   Chat and Accept have identical unlock effect, per design.
-     * - 'offer_declined'/'offer_cancelled' re-lock — this covers BOTH a
-     *   plain decline of a never-chatted application AND a cancel of one
-     *   that was Chat-unlocked but still pending: latestEventType() is
-     *   'offer_cancelled' either way, and this arm returns false
-     *   unconditionally for it (unless hasRealMessage() already won
-     *   above, exactly matching the accept/decline precedent).
-     * - Any visit_* event is only ever reachable post-accept, so it's
-     *   covered by the default arm (true).
+     * - No lifecycle event logged yet at all (latestEventType() null —
+     *   the conversation exists but neither side has accepted, declined,
+     *   or chosen Chat): exactly ONE real message is allowed, from
+     *   EITHER party, and it locks for BOTH the instant that message
+     *   exists (hasRealMessage()) — not just for the sender. This is
+     *   the applying/inviting party's one opening pitch; the receiving
+     *   party reads it (via the Chats list or the notification chime)
+     *   and has to actually Accept or choose Chat before anyone can
+     *   reply. Symmetric by construction (event-state-based, not
+     *   account-type-based) — works identically for an influencer's
+     *   self-application and a brand's proactive offer.
+     * - 'chat_opened'/'offer_accepted' unlock fully — Chat and Accept
+     *   have identical unlock effect, per design, same as before.
+     * - 'offer_declined'/'offer_cancelled'/'visit_cancelled' re-lock —
+     *   always, even if messages were exchanged (a decline, a
+     *   cancelled/withdrawn application, or a cancelled visit ends the
+     *   collaboration; see the 2026-08-20 correction this file's own
+     *   git history carries for why this can't be a permanent-unlock
+     *   shortcut).
+     * - 'visit_proposed'/'visit_scheduled'/'visit_completed' stay
+     *   unlocked (default arm) — an active or successfully completed
+     *   collaboration, not a terminated one.
      */
     public function canUserSendMessage(User $user): bool
     {
-        if ($this->hasRealMessage()) {
-            return true;
+        $latestEvent = $this->latestEventType();
+
+        if ($latestEvent === null) {
+            return ! $this->hasRealMessage();
         }
 
-        return match ($this->latestEventType()) {
-            null, 'chat_opened', 'offer_accepted' => true,
-            'offer_declined', 'offer_cancelled' => false,
+        return match ($latestEvent) {
+            'chat_opened', 'offer_accepted' => true,
+            'offer_declined', 'offer_cancelled', 'visit_cancelled' => false,
             default => true,
         };
     }
@@ -257,6 +276,10 @@ class Conversation extends Model
     {
         if ($this->canUserSendMessage($user)) {
             return null;
+        }
+
+        if ($this->latestEventType() === null) {
+            return 'Waiting for a response — you can send another message once they accept or choose to chat.';
         }
 
         return 'This offer/application was declined or cancelled, so messaging is no longer available.';

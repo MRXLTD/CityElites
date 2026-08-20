@@ -24,6 +24,16 @@
             <ion-icon name="close" style="width:24px; height:24px;"></ion-icon>
         </a>
 
+        {{-- Step chrome — same numbered-circle pattern as the campaign
+             creation/edit wizards and campaign-detail-sheet.blade.php's
+             own mirrored apply flow. --}}
+        <span class="font-600 color-highlight d-block mb-n2" id="offer-invite-step-label">Step 1 / 2</span>
+        <div class="d-flex pb-3 mt-3 mb-1">
+            <a href="#" id="offer-invite-circle-1" style="width:35px; line-height:35px;" class="me-auto font-700 rounded-sm text-center color-white gradient-highlight">1</a>
+            <a href="#" id="offer-invite-circle-2" style="width:35px; line-height:35px;" class="ms-auto font-700 rounded-sm text-center color-black bg-gray-light">2</a>
+        </div>
+        <div class="divider mb-3"></div>
+
         {{-- Step 1 — browse campaigns/offers only, nothing to fill in yet. --}}
         <div id="offer-invite-step1">
             <h1 class="font-20 mb-1">Send an Offer</h1>
@@ -77,15 +87,12 @@
                 <div id="offer-invite-location-options"></div>
             </div>
 
-            <div class="input-style has-borders has-icon mb-1">
-                <ion-icon name="chatbubbles"></ion-icon>
-                <textarea class="form-control" id="offer-invite-message" rows="3" placeholder="Add a personal note for the influencer (optional)"></textarea>
-                <label for="offer-invite-message" class="color-highlight">Personal Note</label>
-            </div>
-            <p class="font-11 color-theme opacity-60 mb-3 text-end">
-                <span id="offer-invite-message-counter">0 / 500</span>
-            </p>
-
+            {{-- No personal-note field here anymore — explicit request:
+                 sending the offer now navigates straight to the
+                 resulting conversation instead, where the brand can
+                 send exactly one opening message (see
+                 Conversation::canUserSendMessage()'s "one message, then
+                 locked until a decision" rule). --}}
             <a href="#" id="offer-invite-send-btn" class="btn btn-full btn-m rounded-s shadow-xl bg-highlight text-uppercase font-700 mb-3">
                 Send Offer
             </a>
@@ -100,6 +107,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const step1El = document.getElementById('offer-invite-step1');
     const step2El = document.getElementById('offer-invite-step2');
     const backBtn = document.getElementById('offer-invite-back-btn');
+    const stepLabelEl = document.getElementById('offer-invite-step-label');
+    const circle1El = document.getElementById('offer-invite-circle-1');
+    const circle2El = document.getElementById('offer-invite-circle-2');
     const step2RecapEl = document.getElementById('offer-invite-step2-recap');
     const dateInputEl = document.getElementById('offer-invite-date-input');
     const locationSingleWrap = document.getElementById('offer-invite-location-single');
@@ -109,10 +119,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const sendBtn = document.getElementById('offer-invite-send-btn');
     const accordionEl = document.getElementById('offer-invite-accordion');
     const emptyEl = document.getElementById('offer-invite-empty');
-    const messageField = document.getElementById('offer-invite-message');
-    const messageCounter = document.getElementById('offer-invite-message-counter');
-
-    const MESSAGE_MAX = 500;
 
     let activeInfluencerProfileId = null;
     let selectedCampaignId = null;
@@ -171,15 +177,6 @@ document.addEventListener('DOMContentLoaded', function () {
         locationPickerWrap.style.display = '';
     }
 
-    messageField.addEventListener('input', function () {
-
-        if (this.value.length > MESSAGE_MAX) {
-            this.value = this.value.slice(0, MESSAGE_MAX);
-        }
-
-        messageCounter.textContent = this.value.length + ' / ' + MESSAGE_MAX;
-    });
-
     function escapeHtml(value) {
         const div = document.createElement('div');
         div.textContent = value ?? '';
@@ -199,6 +196,24 @@ document.addEventListener('DOMContentLoaded', function () {
         hider.classList.add('menu-active');
     }
 
+    // Mirrors campaign-detail-sheet.blade.php's own setStep() exactly —
+    // see that file for the full reasoning.
+    function setStep(step) {
+        stepLabelEl.textContent = 'Step ' + step + ' / 2';
+
+        if (step === 2) {
+            circle1El.classList.remove('bg-gray-light', 'color-black');
+            circle1El.classList.add('gradient-highlight', 'color-white');
+            circle2El.classList.remove('bg-gray-light', 'color-black');
+            circle2El.classList.add('gradient-highlight', 'color-white');
+        } else {
+            circle1El.classList.remove('bg-gray-light', 'color-black');
+            circle1El.classList.add('gradient-highlight', 'color-white');
+            circle2El.classList.remove('gradient-highlight', 'color-white');
+            circle2El.classList.add('bg-gray-light', 'color-black');
+        }
+    }
+
     // Opens Step 2 for a specific offer — reads campaign/offer data
     // already present in the fetched accordion payload, no extra request
     // needed. Pre-fills the date with the offer's own date when it's
@@ -211,19 +226,26 @@ document.addEventListener('DOMContentLoaded', function () {
         step2RecapEl.textContent = offer.date_label;
         dateInputEl.value = offer.is_specific_date ? offer.visit_window_start : '';
         renderLocationSection(offer);
-        messageField.value = '';
-        messageCounter.textContent = '0 / ' + MESSAGE_MAX;
 
         step1El.style.display = 'none';
         step2El.style.display = '';
+        setStep(2);
     }
 
     function backToStep1() {
         step2El.style.display = 'none';
         step1El.style.display = '';
+        setStep(1);
     }
 
     backBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+        backToStep1();
+    });
+
+    // Circle 1 is only really clickable once Step 2 is showing (Step 1
+    // is already visible otherwise, so clicking it would be a no-op).
+    circle1El.addEventListener('click', function (event) {
         event.preventDefault();
         backToStep1();
     });
@@ -262,7 +284,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 offer_id: selectedOfferId,
                 offer_location_id: selectedLocationId,
                 proposed_visit_date: dateInputEl.value,
-                message: messageField.value,
             }),
         })
             .then(function (response) {
@@ -271,9 +292,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
             })
             .then(function (result) {
-                if (result.status >= 200 && result.status < 300) {
-                    AppToast.success(result.body.message || 'Offer sent!');
-                    document.querySelector('#menu-offer-invite .close-menu').click();
+                // Navigates straight to the resulting conversation
+                // instead of a toast-and-close — explicit request: the
+                // brand lands there and can send exactly one opening
+                // message (Conversation::canUserSendMessage()'s "one
+                // message, then locked until a decision" rule).
+                if (result.status >= 200 && result.status < 300 && result.body.conversation_url) {
+                    Turbo.visit(result.body.conversation_url);
                     return;
                 }
 
@@ -379,10 +404,9 @@ document.addEventListener('DOMContentLoaded', function () {
         selectedLocationId = null;
         step2El.style.display = 'none';
         step1El.style.display = '';
+        setStep(1);
         accordionEl.innerHTML = '';
         emptyEl.style.display = 'none';
-        messageField.value = '';
-        messageCounter.textContent = '0 / ' + MESSAGE_MAX;
 
         fetch('/influencers/' + influencerProfileId + '/campaigns', {
             headers: { 'Accept': 'application/json' },

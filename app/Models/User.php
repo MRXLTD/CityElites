@@ -17,7 +17,7 @@ use App\Models\InfluencerProfile;
 use App\Models\Message;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notifications_enabled', 'notification_sound_enabled'])]
+#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

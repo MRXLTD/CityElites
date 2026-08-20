@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Application;
 use App\Models\AppNotification;
 use App\Models\Campaign;
+use App\Models\Conversation;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use Illuminate\Http\JsonResponse;
@@ -148,7 +149,6 @@ class InfluencerProfileController extends Controller
             // established precedent as VisitController::propose() having
             // no window constraint.
             'proposed_visit_date' => ['required', 'date'],
-            'message' => ['nullable', 'string', 'max:500'],
         ]);
 
         $campaign = Campaign::with('brandProfile.locations')->findOrFail($validated['campaign_id']);
@@ -190,7 +190,7 @@ class InfluencerProfileController extends Controller
             ], 422);
         }
 
-        Application::create([
+        $application = Application::create([
             'influencer_profile_id' => $influencerProfile->id,
             'campaign_id' => $campaign->id,
             'offer_id' => $offer->id,
@@ -198,7 +198,6 @@ class InfluencerProfileController extends Controller
             'proposed_visit_date' => $validated['proposed_visit_date'],
             'status' => 'pending',
             'initiated_by' => 'brand',
-            'message' => $validated['message'] ?? null,
         ]);
 
         if ($influencerProfile->user) {
@@ -212,15 +211,20 @@ class InfluencerProfileController extends Controller
             );
         }
 
-        // No conversation is created here anymore — under the per-
-        // application model, a conversation only exists once the
-        // influencer accepts this offer or explicitly chooses Chat
-        // (ApplicationController::updateStatus()). The personal message
-        // above is preserved on the Application row itself either way.
+        // Conversation now created immediately, not deferred until the
+        // influencer accepts/chats — explicit request: the brand is
+        // navigated straight to it and can send exactly one opening
+        // message (replacing the old free-text "personal message" field
+        // this endpoint used to accept and store on the Application row
+        // itself); Conversation::canUserSendMessage() enforces the
+        // "one message, then locked until a decision" rule from there.
+        $application->setRelation('campaign', $campaign);
+        $conversation = Conversation::findOrCreateForApplication($application);
 
         return response()->json([
             'success' => true,
             'message' => 'Offer sent — the influencer will see it on their Offers page.',
+            'conversation_url' => route('chats.show', $conversation->id),
         ]);
     }
 

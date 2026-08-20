@@ -578,6 +578,32 @@ working pixel-perfect, even though the underlying logic is tested.
   copies of that same check across `ApplicationController`/
   `BrandApplicationController`/`InfluencerProfileController`'s own
   `dateLabel()` methods and `OfferController::edit()`.
+  **Wizard-style step chrome added 2026-08-20** — both this sheet and
+  its mirrored proactive-invite counterpart (`offer-invite-sheet.blade.
+  php`) now show the same numbered-circle "Step N / 2" header the
+  campaign creation/edit wizards use (`campaign-edit-wizard.blade.php`),
+  adapted for a single sheet with two JS-toggled sections instead of
+  that wizard's separate per-step `.menu` elements — a shared
+  `setStep(n)` function (one copy per file, not extracted into a shared
+  script, small enough not to warrant it) restyles the two circles and
+  the step label, called from the same places the sheet already
+  transitions steps (interested/offer-tap → 2, Back → 1, sheet-open
+  reset → 1). Circle 1 is clickable back to Step 1 once Step 2 is
+  showing (same "only a completed step is clickable, not a future one"
+  convention as the wizard); circle 2 is never clickable forward.
+  **`campaign-detail-sheet.blade.php`'s Step 1 content wasn't actually
+  hiding on advance** — reported live right after the step-chrome
+  landed: the circles/label were correct, but Step 1's offer list/
+  description/eligibility note stayed visible, stacked above Step 2's
+  own fields, instead of Step 2 replacing it the way the wizard's
+  separate `.menu` elements naturally do. `offer-invite-sheet.blade.php`
+  already wrapped its own Step 1 in `#offer-invite-step1` and hid it on
+  advance — `campaign-detail-sheet.blade.php` never had for one at all,
+  just the "I'm Interested" button itself hiding. Fixed by wrapping
+  Step 1 in `#campaign-detail-step1` and toggling it opposite Step 2,
+  plus a small "Applying To" recap line in Step 2 (mirroring offer-
+  invite-sheet's own "Sending Offer For" recap) so the campaign name
+  isn't lost once Step 1 is hidden.
 - **Offers page (influencer)** — `/offers`: Status (incl. derived
   "Expired" — a still-pending application whose offer's visit date has
   passed, never written back to the DB) + Sort filters. Its detail sheet
@@ -620,13 +646,32 @@ working pixel-perfect, even though the underlying logic is tested.
   otherPartyImageUrl(User $viewer)`) when they have one, falling back to
   a themed icon badge otherwise — works symmetrically for brand and
   influencer viewers now that both sides can upload a photo.
-  **A conversation is created only once the receiving party accepts, or
-  explicitly chooses Chat before deciding** — never before, and never
-  from a contextless "cold" starting point. The brand public-profile
-  "Message" button (the previous one contextless entry point) is
-  **removed entirely**, along with `InfluencerProfileController::
-  message()` and the `brand.influencers.message` route — chat is always
-  tied to a specific Application now. `conversations.application_id` is
+  **Conversation creation moved to apply/invite time, 2026-08-20**
+  (reversing the paragraph below, kept for the parts that still hold) —
+  explicit request: "navigate automatically to the conversation where
+  the applying party can type 1 message." `ApplicationController::
+  store()`/`InfluencerProfileController::invite()` both call
+  `Conversation::findOrCreateForApplication()` themselves now and
+  return `conversation_url` in their JSON response;
+  `campaign-detail-sheet.blade.php`/`offer-invite-sheet.blade.php`'s
+  Step 2 lost their free-text personal-message field entirely and
+  `Turbo.visit()` there instead of toasting-and-closing. The old "one
+  side waiting, cold" window this was deliberately designed to avoid
+  is back, but now BOUNDED instead of unbounded: `Conversation::
+  canUserSendMessage()` allows exactly one real message while
+  `latestEventType()` is still null (from EITHER party — the gate is
+  symmetric, not tied to who initiated), and `hasRealMessage()` (a real,
+  live check again, not the removed permanent-unlock shortcut a
+  same-day-earlier round tried and reverted) locks it for BOTH parties
+  the instant that one message exists, until the receiving party
+  Accepts or chooses Chat. `messagingLockReason()` now returns a
+  different string for this pending-decision lock ("Waiting for a
+  response...") than for a genuine decline/cancel. The brand
+  public-profile "Message" button (the original contextless entry
+  point, from even before the per-Application restructure) stays
+  **removed** — this new flow is still always reached through a real
+  apply/invite action, never a bare "Message" button.
+  `conversations.application_id` is
   a unique FK (nullable **permanently**, not just transiently — see
   below), 1:1 with `Application` (`Application::conversation(): HasOne`).
   A brand+influencer pair collaborating on a second campaign later gets a
@@ -644,8 +689,12 @@ working pixel-perfect, even though the underlying logic is tested.
   Chat does NOT touch the application's status, it's purely "let's talk
   before deciding"; the application stays `pending` until a real
   Accept/Decline. Choosing Chat a second time is a no-op
-  (`$conversation->wasRecentlyCreated` gates the `chat_opened` event log
-  so a repeat tap never double-logs). Cancelling (existing
+  (`$conversation->latestEventType() === null` gates the `chat_opened`
+  event log so a repeat tap never double-logs — was
+  `$conversation->wasRecentlyCreated` before conversations existed from
+  apply time onward, which stopped meaning anything once the
+  conversation ISN'T ever "recently created" by the time this runs).
+  Cancelling (existing
   `ApplicationController::cancel()`/decline paths, no new UI) always logs
   `offer_cancelled`/`offer_declined` and re-locks messaging regardless of
   whether the thread was unlocked via Accept or Chat — one shared set of
@@ -1348,8 +1397,25 @@ all there is.
   convention below) before being considered done — code-verified only,
   no live browser pass yet on any of the new screens.
 
+- **Banner notifications scrapped same day, chat chime kept** — built,
+  then reported as not working live, then explicitly scrapped rather
+  than debugged further: `components/notifications.blade.php` is now
+  just the one `<audio>` element for `chime-chat.mp3`;
+  `app-notifications.js` only ever checks `notification.type ===
+  'message'` and plays that chime (still silent on the message's own
+  open conversation thread, same as before) — no popup UI, no
+  "notification" chime for any other type. `users.notifications_enabled`
+  (the banner toggle) was dropped via migration entirely, not just
+  hidden — nothing referenced it anymore. `notification_sound_enabled`
+  (now just "the chat chime toggle") stays, on `/app-settings`. The
+  `AppNotification` model/table/`send()` creation path and the
+  Notifications history page below are UNCHANGED — every type still
+  gets recorded and still shows there with its own color/category, only
+  the LIVE popup+non-chat-chime layer was removed.
 - **In-app notifications (banners + chimes) + Notifications history page
-  + sidebar/settings restructure** (2026-08-20). New `app_notifications`
+  + sidebar/settings restructure** (2026-08-20) — **the banner half of
+  this entry was scrapped the same day, see the standing note above it**.
+  New `app_notifications`
   table/`AppNotification` model — named that, not `Notification`, since
   `notifications` is already Laravel's own `Notifiable` trait's
   relation/table name (User `use`s it for Fortify's mail notifications;
@@ -1486,6 +1552,49 @@ all there is.
   and tap-to-dismiss-and-navigate, the chime files actually playing
   (silent until uploaded to `public/gfx/sounds/`), and the relocated
   Theme/Preferences controls' live feel on `/app-settings`.
+- **Cache-busted local static assets** (2026-08-20) — every local
+  `public/gfx/scripts/*`/`public/gfx/styles/*` reference in
+  `layouts/app.blade.php` now goes through a new `asset_v()` helper
+  (`app/helpers.php`, autoloaded via `composer.json`'s `autoload.files`
+  — run `composer dump-autoload` after ever touching that file) instead
+  of the bare `asset()` — appends `?v={filemtime}` so a browser that
+  already cached an old copy of a frequently-edited file like
+  `app-theme.js` is forced to fetch the new one on next page load. This
+  app has no build step (no Mix/Vite asset versioning), so nothing was
+  cache-busting these URLs before. Root-caused from a real incident:
+  after the notification feature shipped, a live test browser kept
+  running its OLD cached `app-theme.js` for a full session — visible in
+  `storage/logs/laravel.log` as a continuous stream of 500s, one every
+  3s, from that script still polling the just-removed `/chats/
+  unread-status` (falling through to `/chats/{conversation}`'s route-
+  model binding, which then failed trying to cast the literal string
+  "unread-status" to an integer) — meaning it never once reached the
+  new poll/banner code, which read as "notifications don't work at
+  all." A hard refresh (or any navigation once this ships) picks up the
+  versioned URLs and fixes it going forward; existing open tabs from
+  before this fix still need one manual hard refresh to shed their
+  stale cached files.
+- **`Conversation::canUserSendMessage()` re-locks on ANY terminal event,
+  even after real messages were exchanged** (2026-08-20 correction) —
+  this used to have a permanent-unlock shortcut
+  (`Conversation::hasRealMessage()`, now deleted — it had no other
+  caller) that kept a thread open forever once any real message had
+  been sent, "regardless of a later cancel," by original design.
+  Reported live as chatting staying enabled after a visit was cancelled
+  or an application withdrawn — exactly the two moments a conversation
+  should actually end. Fixed by deriving purely from
+  `latestEventType()` every time, no exceptions, and adding
+  `visit_cancelled` to the locking arm alongside `offer_declined`/
+  `offer_cancelled` (`VisitController::cancel()` rejects the underlying
+  Application, same as a plain decline/withdrawal, so it needed the
+  same lock). `visit_proposed`/`visit_scheduled`/`visit_completed`
+  still stay unlocked — an active or successfully finished
+  collaboration, not a terminated one. Verified via Tinker: real
+  messages exchanged, then a visit cancel AND, separately, an
+  `ApplicationController::cancel()` withdrawal, both correctly flip
+  `canUserSendMessage()` to false and both get a real 403 from a
+  follow-up `ChatController::store()` call, not just a client-side
+  hidden composer.
 
 ## Not started yet
 
