@@ -1151,6 +1151,15 @@ body.theme-dark .modal-content {
         grid-template-columns: 1fr 1fr;
         column-gap: 15px;
         align-items: stretch;
+        /* The row owns the page gutter (same 15px/30px as .card-style)
+           and both columns sit at margin 0 inside it — previously the
+           hero kept .card-style's side margins while the stats column was
+           zeroed, so the stats ran flush past the viewport's right edge. */
+        margin: 0 15px 30px;
+    }
+
+    .dashboard-hero-row .dashboard-hero-card {
+        margin: 0 !important;
     }
 
     /* Overrides the data-card-height="170" JS-set inline height (vendor
@@ -2504,4 +2513,39 @@ body.theme-dark .chat-composer-bar input {
    ========================================================================== */
 .menu .content {
     margin-bottom: 20px !important;
+}
+
+/* ==========================================================================
+   PINNED PAGE TITLE (chat thread header)
+   The chat thread auto-scrolls to its newest message on load, so the
+   standard scroll-fade (updatePageTitleFade() in app-theme.js) left the
+   header — who you're talking to — permanently faded, with bubbles
+   sliding visibly underneath it. `.page-title-pinned` opts a title out of
+   the fade (the JS skips it) and makes it a frosted-glass bar instead,
+   matching the rest of the app's chrome. Vertical margins become padding
+   so the glass covers the whole bar while its total height — and so the
+   space .page-title-clear reserves — stays exactly the same.
+   ========================================================================== */
+.page-title-fixed.page-title-pinned {
+    opacity: 1 !important;
+    z-index: 98;
+    margin-top: 0;
+    margin-bottom: 0 !important;
+    padding-top: calc(23px + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: 12px;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border-bottom: 1px solid var(--glass-border);
+}
+
+/* Chat header row: vendor gives the 15px page gutter to `.page-title h1`
+   itself, so the avatar placed before it sat flush against the edge.
+   The gutter moves to the row; the name keeps just the avatar's me-2 gap. */
+.page-title-pinned > .d-flex {
+    padding-left: 15px;
+}
+
+.page-title-pinned h1 {
+    margin-left: 0;
 }

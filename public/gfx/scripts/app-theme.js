@@ -255,7 +255,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function updatePageTitleFade() {
         const titleEl = document.querySelector('.page-title-fixed');
 
-        if (!titleEl) {
+        // A pinned title (the chat thread header) never fades — see
+        // .page-title-pinned in app-theme.css.
+        if (!titleEl || titleEl.classList.contains('page-title-pinned')) {
             return;
         }
 

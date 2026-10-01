@@ -15,7 +15,7 @@
  * same-origin request failed / returned >= 400.
  */
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -90,14 +90,45 @@ class Session {
         watch(page);
 
         if (role !== 'guest') {
-            const email = ACCOUNTS[role];
-            if (!email) throw new Error(`Unknown role "${role}" — one of ${Object.keys(ACCOUNTS).join(', ')}, guest`);
-            await page.goto('/');
-            const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
-            const res = await page.request.post('/login', { form: { _token: token, email, password: PASSWORD }, maxRedirects: 0 });
-            if (res.status() !== 302) throw new Error(`Login as ${role} failed (HTTP ${res.status()}) — run \`bin/browse seed\`?`);
+            await this.login(ctx, page, role);
         }
         return page;
+    }
+
+    /**
+     * Logs a context in as `role`, reusing a saved session (out/.auth/
+     * <role>.json) whenever it's still valid — Fortify allows only 5
+     * logins/minute per account, so logging in fresh for every context
+     * and every run quickly trips the limiter. A login only counts as
+     * successful if /dashboard (or /admin) actually loads afterwards: a
+     * failed Fortify login is ALSO a 302 (back to '/'), so the status code
+     * alone proves nothing.
+     */
+    async login(ctx, page, role) {
+        const email = ACCOUNTS[role];
+        if (!email) throw new Error(`Unknown role "${role}" — one of ${Object.keys(ACCOUNTS).join(', ')}, guest`);
+        const home = role === 'admin' ? '/admin' : '/dashboard';
+        const authFile = join(OUT, '.auth', `${role}.json`);
+        const landed = async () => {
+            const res = await page.request.get(home, { maxRedirects: 0 });
+            return res.status() === 200;
+        };
+
+        if (existsSync(authFile)) {
+            const saved = JSON.parse(readFileSync(authFile, 'utf8'));
+            await ctx.addCookies(saved.cookies);
+            if (await landed()) return;
+            await ctx.clearCookies();
+        }
+
+        await page.goto('/');
+        const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+        await page.request.post('/login', { form: { _token: token, email, password: PASSWORD }, maxRedirects: 0 });
+        if (!(await landed())) {
+            throw new Error(`Login as ${role} failed — sandbox not seeded (\`bin/browse seed\`), or Fortify's 5-logins/minute limit was hit (wait a minute).`);
+        }
+        mkdirSync(dirname(authFile), { recursive: true });
+        writeFileSync(authFile, JSON.stringify(await ctx.storageState()));
     }
 
     async close() {

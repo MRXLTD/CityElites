@@ -83,18 +83,18 @@
 <div class="card-grid mt-4">
 
     {{-- Applications this week --}}
-    <div class="card card-style" data-card-height="150">
+    {{-- Plain flow layout (no fixed data-card-height / absolute card-center +
+         card-bottom): those overlapped the icon and the number. --}}
+    <div class="card card-style">
         <div class="content">
             <h5 class="font-14 opacity-50">Applications</h5>
             <div class="divider mb-3"></div>
-        </div>
-        <div class="card-center text-center pb-4">
+            <div class="text-center pt-1">
             <span class="icon icon-xxl rounded-m gradient-highlight scale-box">
                 <ion-icon name="people"></ion-icon>
             </span>
-        </div>
-        <div class="card-bottom text-center">
-            <div class="content pb-1">
+            </div>
+            <div class="text-center pt-3 pb-1">
                 <h1 class="mb-n1">{{ $applicationsThisWeek }}</h1>
                 <h5 class="opacity-30">This week</h5>
             </div>
