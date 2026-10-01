@@ -83,6 +83,7 @@ case "${1:-}" in
         esac
         ;;
     seed)
+        rm -rf "$ROOT/tools/browser/out/.auth"
         "${AS_SITE_USER[@]}" env "${SANDBOX_ENV[@]}" "$PHP" artisan browser:seed
         ;;
     shot|sweep|run)

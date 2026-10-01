@@ -119,6 +119,12 @@ mesa-libgbm` are installed).
 - Output in `tools/browser/out/` — look at the PNGs with the Read tool
   (they're how Claude "sees" the UI) and send them / the WEBM videos to
   the user with SendUserFile.
+- Logins are verified (a failed Fortify login is also a 302) and cached
+  per role in `out/.auth/` — Fortify allows 5 logins/minute/account;
+  `seed` clears the cache and the limiter.
+- `--full` also paints the off-screen bottom sheets (OTP etc.) into the
+  capture — to inspect something below the fold, scroll it into view in
+  a scenario instead (`el.scrollIntoView()` then `shot`).
 - Use it after every UI change, at mobile AND desktop, before handing
   back. Headless Chromium denies geolocation (Discover shows its
   "location denied" fallback — expected).
@@ -385,7 +391,11 @@ needs that pass (see "Open items").
   Reach (one max-platform follower count per distinct accepted
   influencer), pending/completed/approval rate/response time,
   applications this week, Recent Activity, Recent Applicants, Top
-  Campaign (most applications), location card. Recent Activity = chat
+  Campaign (most applications), location card. The "this week"
+  highlight cards use plain flow layout (no `data-card-height` + absolute
+  `card-center`/`card-bottom`, which overlapped). `.dashboard-hero-row`
+  owns the page gutter at desktop; both its columns sit at margin 0.
+  Recent Activity = chat
   event log for this profile's conversations (eager-load
   `conversation.brandProfile`/`influencerProfile.user` or it N+1s).
 - **Campaigns (brand)** `/campaigns` — live-verified except the latest
@@ -478,6 +488,10 @@ needs that pass (see "Open items").
     reflecting the visit's/application's CURRENT state (accent = action
     for this viewer, neutral = informational); keep it in sync with the
     router's dispatch logic — the same decision lives in both places.
+  - Thread header is `.page-title-pinned`: a frosted-glass bar that never
+    scroll-fades (`updatePageTitleFade()` skips it) — the thread auto-
+    scrolls to the newest message, so the standard fade left it hidden.
+    Use the same class for any future page that must keep its title.
   - Thread: latest 50 messages, "Show older" via `before_id`; bubble markup
     lives once in `chat/messages-list.blade.php` (JS `appendBubble()`/
     `appendEventCard()` mirror it for polled JSON). Poll every 3–4s
@@ -719,14 +733,6 @@ activate-deactivate where meaningful).
   pills; Account Settings username edit; App Settings page; admin
   screens; sheet bottom spacing (global 20px + per-sheet `mb-3` may now
   look doubled — drop one if so).
-- **UI bugs found by the first `bin/browse` sweep (2026-10-01), not yet
-  fixed**: (1) desktop dashboard — the right-hand stat column overflows the
-  viewport's right edge (no gutter, rounded corners clipped); (2) desktop
-  dashboard "Applications this week" card — the number is drawn on top of
-  its icon tile; (3) chat thread — the header (other party's avatar +
-  name) renders underneath the message list, hidden by the first bubbles
-  (clearest at desktop width; see `bin/browse shot /chats/4 --as brand
-  --width desktop --full`).
 - No "Upcoming Visits" block on the brand `/applications` page (only the
   influencer side has one) — deliberate scope call, worth revisiting.
 - Brand application cards show the campaign cover, not the applicant's

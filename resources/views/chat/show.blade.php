@@ -9,7 +9,7 @@
      the only one that also needs a small avatar beside it. Falls back to
      a themed icon badge when the other party hasn't uploaded a photo
      ($otherPartyImageUrl — see ChatController::show()). --}}
-<div class="page-title page-title-fixed">
+<div class="page-title page-title-fixed page-title-pinned">
     <div class="d-flex align-items-center">
         <div class="rounded-circle overflow-hidden gradient-highlight d-flex align-items-center justify-content-center me-2" style="width:36px; height:36px; flex-shrink:0;">
             @if($otherPartyImageUrl)
