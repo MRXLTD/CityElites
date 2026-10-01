@@ -105,7 +105,12 @@ class ChatController extends Controller
         $user = $request->user();
         $this->authorizeConversation($request, $conversation);
 
-        $conversation->load(['brandProfile', 'influencerProfile.user']);
+        // application.visit is what Message::eventAction() reads for an
+        // offer_accepted card (whether an accepted-no-visit application
+        // can still be cancelled/withdrawn right now) — eager-loaded once
+        // here rather than per-message, same reasoning as the existing
+        // visit.application.offer eager-load on the messages query below.
+        $conversation->load(['brandProfile', 'influencerProfile.user', 'application.visit']);
 
         // Only the most recent page loads with the thread itself — a
         // long-running conversation rendering its ENTIRE history on
@@ -489,6 +494,12 @@ class ChatController extends Controller
             'is_clickable_event_card' => $message->isClickableEventCard(),
             'event_action' => $message->isClickableEventCard() ? $message->eventAction($conversation, $viewerUserId) : null,
             'visit_id' => $message->visit_id,
+            // A conversation has at most one application, so this is a
+            // conversation-level fact reused across every message, not a
+            // per-message column — the offer_accepted card (no visit_id
+            // yet) reads it to open the application/offer detail sheet
+            // instead (see isClickableEventCard()/eventAction()).
+            'application_id' => $conversation->application_id,
             'edited' => $message->edited_at !== null,
             'read' => $message->read_at !== null,
         ];

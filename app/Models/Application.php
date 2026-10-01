@@ -104,4 +104,30 @@ class Application extends Model
         return $this->status === 'accepted'
             && $this->visit?->completed_at !== null;
     }
+
+    /**
+     * Still pending, but the offer's last visit day has passed — the
+     * derived "Expired" status. Never written back to the DB. Also the
+     * accept-time gate in every updateStatus(): accepting an expired
+     * application would auto-schedule a visit in the past, which
+     * visits:flag-no-shows would then flag the very next night.
+     */
+    public function isExpired(): bool
+    {
+        return $this->status === 'pending'
+            && $this->offer !== null
+            && ! $this->offer->isBookable();
+    }
+
+    /**
+     * Human label for a derived display status — ucfirst() alone renders
+     * 'no_show' as "No_show".
+     */
+    public static function displayStatusLabel(string $displayStatus): string
+    {
+        return match ($displayStatus) {
+            'no_show' => 'No-Show',
+            default => ucfirst($displayStatus),
+        };
+    }
 }

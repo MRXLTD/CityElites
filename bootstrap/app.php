@@ -44,4 +44,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Plain form posts that hit a `throttle:` limiter (e.g. the OTP
+        // sheet's Resend button) go back with the app's normal error toast
+        // instead of a bare 429 page. fetch() callers still get JSON.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if ($request->expectsJson() || $request->is('admin/*')) {
+                return null;
+            }
+
+            return back()->with('app_error', 'Too many attempts — please wait a moment and try again.');
+        });
     })->create();

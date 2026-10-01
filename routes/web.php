@@ -84,7 +84,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/verification/resend', [
         EmailVerificationController::class,
         'resend',
-    ])->name('verification.resend');
+    ])->middleware('throttle:email-code')->name('verification.resend');
 
     // Everything below requires OTP-verified email (account_status >= 1).
     // An unverified user hitting any of these is bounced back to '/',
@@ -172,7 +172,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/account/email', [
                 AccountSettingsController::class,
                 'requestEmailChange',
-            ])->name('account.email.request');
+            ])->middleware('throttle:email-code')->name('account.email.request');
 
             Route::post('/account/email/verify', [
                 AccountSettingsController::class,
@@ -227,7 +227,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/onboarding/location/search', [
                 BrandOnboardingController::class,
                 'searchLocation',
-            ])->name('brand.onboarding.location.search');
+            ])->middleware('throttle:geocode')->name('brand.onboarding.location.search');
 
             Route::post('/onboarding/location', [
                 BrandOnboardingController::class,
@@ -359,6 +359,11 @@ Route::middleware('auth')->group(function () {
                 'updateStatus',
             ])->name('brand.applications.update-status');
 
+            Route::delete('/applications/{application}', [
+                BrandApplicationController::class,
+                'cancel',
+            ])->name('brand.applications.cancel');
+
             Route::get('/influencers/{influencerProfile}/campaigns', [
                 InfluencerProfileController::class,
                 'campaigns',
@@ -444,6 +449,11 @@ Route::middleware('auth')->group(function () {
                 'cancel',
             ])->name('visits.cancel');
 
+            Route::post('/visits/{visit}/decline-reschedule', [
+                VisitController::class,
+                'declineReschedule',
+            ])->name('visits.decline-reschedule');
+
             Route::post('/visits/{visit}/generate-code', [
                 VisitController::class,
                 'generateCode',
@@ -452,7 +462,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/visits/{visit}/complete', [
                 VisitController::class,
                 'complete',
-            ])->name('visits.complete');
+            ])->middleware('throttle:visit-code')->name('visits.complete');
 
             Route::post('/visits/{visit}/rate', [
                 VisitController::class,

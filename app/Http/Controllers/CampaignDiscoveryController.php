@@ -180,7 +180,7 @@ class CampaignDiscoveryController extends Controller
         $query = Campaign::query()
             ->where('status', 'active')
             ->whereHas('offers', function ($inner) use ($today) {
-                $inner->whereDate('visit_window_end', '>=', $today);
+                $inner->bookable();
             })
             ->with(['brandProfile.locations', 'brandProfile.user', 'niches', 'offers.platforms', 'offers.locations.brandLocation'])
             ->select('campaigns.*');
@@ -240,7 +240,7 @@ class CampaignDiscoveryController extends Controller
         $results = $campaigns
             ->map(function (Campaign $campaign) use ($eligibilityInputs, $today, $lat, $lng, $hasOrigin, $badgeFor) {
                 $bookableOffers = $campaign->offers->filter(
-                    fn ($offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
+                    fn ($offer) => $offer->isBookable()
                 );
 
                 // $offer->campaign is otherwise a fresh lazy-load per

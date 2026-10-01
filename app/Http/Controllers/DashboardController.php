@@ -80,7 +80,7 @@ class DashboardController extends Controller
         // numbers never double-count the same application.
         $upcomingCount = $profile->applications()
             ->where('status', 'accepted')
-            ->whereHas('offer', fn ($query) => $query->whereDate('visit_window_end', '>=', $today))
+            ->whereHas('offer', fn ($query) => $query->bookable())
             ->count();
 
         $completedVisits = $profile->completedApplicationsCount();
@@ -129,7 +129,7 @@ class DashboardController extends Controller
     private function recommendedForInfluencer(InfluencerProfile $profile, string $today): array
     {
         $campaigns = Campaign::where('status', 'active')
-            ->whereHas('offers', fn ($query) => $query->whereDate('visit_window_end', '>=', $today))
+            ->whereHas('offers', fn ($query) => $query->bookable())
             ->with(['niches', 'offers.platforms', 'brandProfile.user'])
             ->get();
 
@@ -142,7 +142,7 @@ class DashboardController extends Controller
 
         foreach ($campaigns as $campaign) {
             $bookableOffers = $campaign->offers->filter(
-                fn ($offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
+                fn ($offer) => $offer->isBookable()
             );
 
             $eligibleBookable = $bookableOffers->filter(

@@ -38,13 +38,7 @@
     <div class="card-grid">
         @foreach($offers as $offer)
             @php
-                $dateLabel = '—';
-
-                if ($offer->visit_window_start && $offer->visit_window_end) {
-                    $dateLabel = $offer->visit_window_start->equalTo($offer->visit_window_end)
-                        ? $offer->visit_window_start->format('M j, Y')
-                        : $offer->visit_window_start->format('M j').' – '.$offer->visit_window_end->format('M j, Y');
-                }
+                $dateLabel = $offer->dateLabel();
 
                 $slots = $campaign->capacity_mode === 'offer' ? $offer->slots : null;
                 $offerIcon = $offer->collaboration_type === 'advertisement' ? 'megaphone' : 'star';

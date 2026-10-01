@@ -177,7 +177,7 @@ class BrandApplicationController extends Controller
             'location_address' => $application->offerLocation?->formatted_address,
             'date_label' => $application->visit?->scheduled_date?->format('M j, Y')
                 ?? $application->proposed_visit_date?->format('M j, Y')
-                ?? $this->dateLabel($application->offer),
+                ?? ($application->offer?->dateLabel() ?? '—'),
             // The sheet uses these two to decide which visit-status block
             // to render (Propose / Awaiting response / Scheduled+Complete /
             // Completed+Rate) — deeper visit detail (dates, QR/PIN, ratings)
@@ -272,6 +272,11 @@ class BrandApplicationController extends Controller
         );
 
         if ($validated['status'] === 'accepted') {
+            abort_if(
+                $application->isExpired(),
+                422,
+                'This offer\'s visit window has already ended.'
+            );
             // Real capacity enforcement — see ApplicationController::
             // updateStatus()'s identical check for why effectiveRemainingSlots()
             // is the right method to call here rather than branching on
@@ -348,6 +353,71 @@ class BrandApplicationController extends Controller
         ]);
     }
 
+    /**
+     * Brand-side cancel of an ALREADY-ACCEPTED application, before any
+     * Visit has been proposed — mirrors ApplicationController::cancel()'s
+     * own accepted-no-visit branch almost exactly (same hard-delete, same
+     * "once a Visit exists use VisitController::cancel() instead"
+     * boundary, for the same reason: that path preserves the Visit's
+     * history rather than destroying it via cascade). Deliberately a
+     * SEPARATE endpoint from updateStatus() above rather than reusing its
+     * 'rejected' branch — that branch logs 'offer_declined' for a
+     * self-applied application, which reads wrong here ("declined" implies
+     * never having accepted; this is withdrawing something already
+     * agreed, so it logs 'offer_cancelled' instead, same wording
+     * updateStatus() already uses for a brand withdrawing its OWN
+     * still-pending proactive offer).
+     */
+    public function cancel(Request $request, Application $application): JsonResponse
+    {
+        $this->authorizeApplication($request, $application);
+
+        $user = $request->user();
+
+        $application->loadMissing('visit');
+
+        abort_unless(
+            $application->status === 'accepted' && ! $application->visit,
+            422,
+            'This application can no longer be cancelled.'
+        );
+
+        $application->loadMissing('influencerProfile.user', 'campaign.brandProfile', 'offer', 'conversation');
+
+        $subtitle = $application->offer?->displayName() ?? $application->campaign->name;
+        $influencerUser = $application->influencerProfile?->user;
+        $brandTitle = $application->campaign->brandProfile?->business_name ?? 'The brand';
+
+        // logEvent() before delete() so the 'offer_cancelled' card (and
+        // the conversation itself, preserved via nullOnDelete() on
+        // application_id) survives the hard-delete below — always exists
+        // here, unlike the influencer's own cancel(), since an accepted
+        // application always has a conversation by this point.
+        if ($application->conversation) {
+            $application->conversation->logEvent('offer_cancelled', $subtitle, $user->id);
+        }
+
+        if ($influencerUser) {
+            AppNotification::send(
+                recipient: $influencerUser,
+                type: 'offer_cancelled',
+                title: $brandTitle,
+                body: 'Cancelled: '.$subtitle,
+                url: $application->conversation
+                    ? route('chats.show', $application->conversation->id, absolute: false)
+                    : route('offers.index', absolute: false),
+                imageUrl: $application->campaign->brandProfile?->profileImageUrl()
+            );
+        }
+
+        $application->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Offer cancelled.',
+        ]);
+    }
+
     private function authorizeApplication(Request $request, Application $application): void
     {
         $user = $request->user();
@@ -375,16 +445,4 @@ class BrandApplicationController extends Controller
         return 'pending';
     }
 
-    private function dateLabel(?Offer $offer): string
-    {
-        if (!$offer || !$offer->visit_window_start || !$offer->visit_window_end) {
-            return '—';
-        }
-
-        if ($offer->isSpecificDate()) {
-            return $offer->visit_window_start->format('M j, Y');
-        }
-
-        return $offer->visit_window_start->format('M j').' – '.$offer->visit_window_end->format('M j, Y');
-    }
 }

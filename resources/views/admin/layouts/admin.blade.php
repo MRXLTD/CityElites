@@ -16,6 +16,27 @@
 
     <title>@yield('title', 'Admin') · {{ config('app.name') }} Admin</title>
 
+    {{-- Same "unregister any stale Service Worker" cleanup layouts/app.
+         blade.php loads for the brand/influencer app — see that file's own
+         comment (and app-sw-cleanup.js itself) for the full history: a
+         Service Worker registered under this origin at ANY earlier point
+         (even from the pre-Laravel AppKit demo template era) keeps
+         controlling and silently serving stale cached responses for the
+         WHOLE origin regardless of which environment (this Tabler admin
+         area vs. the AppKit brand/influencer app) is being viewed —
+         Service Worker scope isn't aware of that split. Root-caused as
+         the "opens in dark mode until refreshed" report: a stale cached
+         copy of this exact page from before data-bs-theme="light"/the
+         color-scheme meta below existed had no light-mode fix baked in,
+         so the browser fell back to OS/UA dark styling on that stale
+         load — a manual refresh happened to bypass/evict it, masking the
+         real cause. This layout never included the cleanup script since
+         it deliberately loads none of layouts/app.blade.php's other
+         AppKit-specific JS — added standalone here since the script has
+         no dependency on anything AppKit-specific (just Service Worker/
+         Cache Storage/sessionStorage APIs). --}}
+    <script defer src="{{ asset_v('gfx/scripts/app-sw-cleanup.js') }}"></script>
+
     {{-- Entirely self-hosted, fetched once from Tabler's own CDN build
          and committed (public/vendor/tabler/) — same "no CDN at runtime"
          convention this PWA already uses for Ionicons. Deliberately NOT

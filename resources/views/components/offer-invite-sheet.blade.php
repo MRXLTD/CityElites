@@ -225,6 +225,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         step2RecapEl.textContent = offer.date_label;
         dateInputEl.value = offer.is_specific_date ? offer.visit_window_start : '';
+        // InfluencerProfileController::invite() requires today or later
+        // (no window bound — see its own validation comment).
+        dateInputEl.min = (function () { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); })();
         renderLocationSection(offer);
 
         step1El.style.display = 'none';

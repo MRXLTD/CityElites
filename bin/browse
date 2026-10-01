@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+#
+# Headless browser for UI checks — Playwright/Chromium (tools/browser/)
+# against an ISOLATED sandbox copy of the app, never the live site.
+#
+#   bin/browse seed                      reset sandbox DB + fixtures
+#   bin/browse shot /offers --as influencer --width all
+#   bin/browse sweep [--as brand] [--width mobile,desktop]
+#   bin/browse run visit-complete --video
+#   bin/browse server start|stop|status
+#
+# Sandbox = this same codebase served by `php -S` on 127.0.0.1:8765 with:
+#   DB_DATABASE=influencer_browser  (own Postgres DB, seeded by browser:seed)
+#   MAIL_MAILER=log                 (no real emails)
+#   LOCATIONIQ_KEY=                 (no metered geocoding)
+#   APP_ENV=local APP_DEBUG=true    (error pages show the exception)
+# It runs as the site user so compiled views/logs stay correctly owned.
+# Uploads still land in the shared storage/app/public — avoid upload
+# flows in scenarios, or clean up after them.
+#
+# Output: tools/browser/out/ (PNG, WEBM, report.json). Accounts and the
+# fixture world: app/Console/Commands/BrowserSeed.php.
+
+set -uo pipefail
+cd "$(dirname "$0")/.."
+ROOT="$PWD"
+
+PHP=/opt/plesk/php/8.3/bin/php
+NODE=/opt/plesk/node/24/bin/node
+PORT=8765
+# Bracketed so `pkill -f`/`pgrep -f` never match their own command line.
+SERVER_PATTERN="php -S 127.0.0.1:876[5]"
+SITE_USER="$(stat -c '%U' artisan)"
+LOG="$ROOT/storage/logs/browser-server.log"
+
+SANDBOX_ENV=(
+    DB_DATABASE=influencer_browser
+    APP_URL="http://127.0.0.1:$PORT"
+    APP_ENV=local
+    APP_DEBUG=true
+    MAIL_MAILER=log
+    LOCATIONIQ_KEY=
+    SESSION_SECURE_COOKIE=false
+    SESSION_DOMAIN=
+    PHP_CLI_SERVER_WORKERS=4
+)
+
+if [ "$(id -u)" -eq 0 ]; then AS_SITE_USER=(runuser -u "$SITE_USER" --); else AS_SITE_USER=(); fi
+
+server_up() {
+    curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/"
+}
+
+server_start() {
+    server_up && return 0
+    # Detached (setsid + every stdio redirected) so callers never wait on it.
+    # Laravel's server.php resolves index.php from the CWD → start in public/.
+    (
+        cd "$ROOT/public" || exit 1
+        setsid "${AS_SITE_USER[@]}" env "${SANDBOX_ENV[@]}" "$PHP" -S "127.0.0.1:$PORT" -t "$ROOT/public" \
+            "$ROOT/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php" \
+            </dev/null >>"$LOG" 2>&1 &
+    )
+    for _ in $(seq 1 30); do
+        server_up && { echo "sandbox: http://127.0.0.1:$PORT"; return 0; }
+        sleep 0.3
+    done
+    echo "sandbox server failed to start — see $LOG" >&2
+    return 1
+}
+
+server_stop() {
+    pkill -f "$SERVER_PATTERN"
+    echo "sandbox stopped"
+}
+
+case "${1:-}" in
+    server)
+        case "${2:-status}" in
+            start) server_start ;;
+            stop) server_stop ;;
+            *) server_up && echo "running on :$PORT" || echo "not running" ;;
+        esac
+        ;;
+    seed)
+        "${AS_SITE_USER[@]}" env "${SANDBOX_ENV[@]}" "$PHP" artisan browser:seed
+        ;;
+    shot|sweep|run)
+        server_start || exit 1
+        PLAYWRIGHT_BROWSERS_PATH="$ROOT/tools/browser/.browsers" "$NODE" "$ROOT/tools/browser/browse.mjs" "$@"
+        ;;
+    *)
+        sed -n '3,22p' "$0"
+        exit 2
+        ;;
+esac

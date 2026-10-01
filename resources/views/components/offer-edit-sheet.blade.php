@@ -105,7 +105,7 @@
             <em>(required)</em>
         </div>
         <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-            <span>Minimum 30 characters</span>
+            <span>Minimum {{ config('app.description_min_length') }} characters</span>
             <span id="edit-offer-brief-counter">0 / 500</span>
         </div>
 
@@ -194,7 +194,7 @@
                 <em>(required)</em>
             </div>
             <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-                <span>Minimum 30 characters</span>
+                <span>Minimum {{ config('app.description_min_length') }} characters</span>
                 <span id="edit-offer-cash-description-counter">0 / 200</span>
             </div>
         </div>
@@ -209,7 +209,7 @@
                 <em>(required)</em>
             </div>
             <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-                <span>Minimum 30 characters</span>
+                <span>Minimum {{ config('app.description_min_length') }} characters</span>
                 <span id="edit-offer-comped-description-counter">0 / 200</span>
             </div>
         </div>
@@ -770,35 +770,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     paymentRadios.forEach(function (r) { r.addEventListener('change', updatePaymentFields); });
 
-    // ---- Locations: "All Locations" is exclusive with picking specific
-    // ones — see add-offer-wizard.blade.php's identical block for the
-    // full reasoning.
+    // ---- Locations: "All Locations" is kept in sync with the specific
+    // pills as a master/"select all" checkbox — see add-offer-wizard.
+    // blade.php's identical block for the full reasoning.
     const editLocationAllCheck = document.getElementById('edit-offer-location-all');
     const editLocationSpecificChecks = Array.from(document.querySelectorAll('.edit-offer-location-check'))
         .filter(function (c) { return c !== editLocationAllCheck; });
 
     if (editLocationAllCheck) {
         editLocationAllCheck.addEventListener('change', function () {
-            if (editLocationAllCheck.checked) {
-                editLocationSpecificChecks.forEach(function (c) { c.checked = false; });
-            }
+            editLocationSpecificChecks.forEach(function (c) { c.checked = editLocationAllCheck.checked; });
         });
 
         editLocationSpecificChecks.forEach(function (c) {
             c.addEventListener('change', function () {
-                if (!c.checked) {
-                    return;
-                }
-
-                editLocationAllCheck.checked = false;
-
-                // See add-offer-wizard.blade.php's identical block for
-                // why manually checking every specific pill collapses to
-                // "All Locations" instead of staying a fixed snapshot.
-                if (editLocationSpecificChecks.every(function (other) { return other.checked; })) {
-                    editLocationAllCheck.checked = true;
-                    editLocationSpecificChecks.forEach(function (other) { other.checked = false; });
-                }
+                editLocationAllCheck.checked = editLocationSpecificChecks.every(function (other) { return other.checked; });
             });
         });
     }
@@ -809,8 +795,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const cashDescInvalidIcon = cashDescField.parentElement.querySelector('.invalid');
     const cashDescRequiredTag = cashDescField.parentElement.querySelector('em');
     const cashDescCounter = document.getElementById('edit-offer-cash-description-counter');
-    const CASH_DESC_MIN = 30;
-    const CASH_DESC_MAX = 200;
+    const CASH_DESC_MIN = {{ config('app.description_min_length') }};
+    const CASH_DESC_MAX = {{ config('app.description_max_length') }};
 
     function cashDescLength() { return cashDescField.value.length; }
     function cashDescInRange() {
@@ -845,8 +831,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const compedInvalidIcon = compedField.parentElement.querySelector('.invalid');
     const compedRequiredTag = compedField.parentElement.querySelector('em');
     const compedCounter = document.getElementById('edit-offer-comped-description-counter');
-    const COMPED_MIN = 30;
-    const COMPED_MAX = 200;
+    const COMPED_MIN = {{ config('app.description_min_length') }};
+    const COMPED_MAX = {{ config('app.description_max_length') }};
 
     function compedLength() { return compedField.value.length; }
     function compedInRange() {
@@ -881,8 +867,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const briefInvalidIcon = briefField.parentElement.querySelector('.invalid');
     const briefRequiredTag = briefField.parentElement.querySelector('em');
     const briefCounter = document.getElementById('edit-offer-brief-counter');
-    const BRIEF_MIN = 30;
-    const BRIEF_MAX = 500;
+    const BRIEF_MIN = {{ config('app.description_min_length') }};
+    const BRIEF_MAX = {{ config('app.description_max_length') }};
 
     function briefLength() { return briefField.value.length; }
     function briefInRange() {
@@ -928,22 +914,40 @@ document.addEventListener('DOMContentLoaded', function () {
         updateFollowersFill();
     });
 
+    // Vendor's own custom.js binds a competing +1/-1 click handler to
+    // every stepper button on each Turbo navigation and can end up bound
+    // more than once to the same buttons across certain Turbo navigations
+    // — reported live as a click incrementing by more than 1. Cloning
+    // the buttons here strips any listener already bound to them (vendor's
+    // or a stale copy of our own) so ours is the only one left and fully
+    // owns the increment/decrement itself.
     function setupStepper(inputId, min, max) {
         const input = document.getElementById(inputId);
         if (!input) { return; }
         const stepper = input.closest('.stepper');
 
-        function clamp() {
-            let value = parseInt(input.value, 10);
+        function clamp(value) {
             if (isNaN(value)) { value = min; }
-            input.value = Math.max(min, Math.min(max, value));
+            return Math.max(min, Math.min(max, value));
         }
 
         stepper.querySelectorAll('.stepper-add, .stepper-sub').forEach(function (btn) {
-            btn.addEventListener('click', clamp);
+            btn.replaceWith(btn.cloneNode(true));
         });
 
-        input.addEventListener('change', clamp);
+        stepper.querySelector('.stepper-add').addEventListener('click', function (e) {
+            e.preventDefault();
+            input.value = clamp(parseInt(input.value, 10) + 1);
+        });
+
+        stepper.querySelector('.stepper-sub').addEventListener('click', function (e) {
+            e.preventDefault();
+            input.value = clamp(parseInt(input.value, 10) - 1);
+        });
+
+        input.addEventListener('change', function () {
+            input.value = clamp(parseInt(input.value, 10));
+        });
     }
 
     setupStepper('edit-offer-guests-allowed', 0, 20);

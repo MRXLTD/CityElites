@@ -86,6 +86,8 @@ class Message extends Model
             'offer_cancelled' => 'close-circle',
             'visit_proposed' => 'calendar',
             'visit_scheduled' => 'checkmark-circle',
+            'visit_reschedule_requested' => 'sync',
+            'visit_reschedule_declined' => 'close-circle',
             'visit_cancelled' => 'close-circle',
             'visit_completed' => 'qr-code',
             'visit_no_show' => 'alert-circle',
@@ -105,6 +107,8 @@ class Message extends Model
             'offer_cancelled' => 'gradient-gray',
             'visit_proposed' => 'gradient-blue',
             'visit_scheduled' => 'gradient-teal',
+            'visit_reschedule_requested' => 'gradient-blue',
+            'visit_reschedule_declined' => 'gradient-orange',
             'visit_cancelled' => 'gradient-gray',
             'visit_completed' => 'gradient-magenta',
             'visit_no_show' => 'gradient-gray',
@@ -116,20 +120,30 @@ class Message extends Model
     }
 
     /**
-     * Every existing event type (offer/application sent/accepted/declined/
-     * cancelled) stays a static, non-tappable divider — the only exception
-     * in this app's chat is these four visit events, which open the same
-     * shared sheet (visit-schedule/visit-complete/visit-rate) reachable
-     * from the Applications pages, via $this->visit_id. Kept as its own
-     * check rather than just "visit_id is set" so a future event type that
-     * happens to reference a visit for informational purposes only doesn't
-     * silently become clickable too.
+     * Every existing event type (offer/application sent/declined/
+     * cancelled) stays a static, non-tappable divider — the exceptions in
+     * this app's chat are these visit events, which open the same shared
+     * sheet (visit-schedule/visit-complete/visit-rate) reachable from the
+     * Applications pages, via $this->visit_id (kept as its own check
+     * rather than just "visit_id is set" so a future event type that
+     * happens to reference a visit for informational purposes only
+     * doesn't silently become clickable too), and 'offer_accepted' —
+     * which has no visit yet (nothing's been proposed at that point), so
+     * it's checked separately and opens the application/offer detail
+     * sheet instead (see eventAction() below and window.
+     * openApplicationSheetForId() in chat/show.blade.php).
      */
     public function isClickableEventCard(): bool
     {
+        if ($this->event_type === 'offer_accepted') {
+            return true;
+        }
+
         return in_array($this->event_type, [
             'visit_proposed',
             'visit_scheduled',
+            'visit_reschedule_requested',
+            'visit_reschedule_declined',
             'visit_cancelled',
             'visit_completed',
             'visit_no_show',
@@ -176,6 +190,8 @@ class Message extends Model
             'offer_cancelled' => $viewerIsActor ? 'You cancelled the offer' : "{$actorName} cancelled the offer",
             'visit_proposed' => $viewerIsActor ? 'You proposed a visit date' : "{$actorName} proposed a visit date",
             'visit_scheduled' => $viewerIsActor ? 'You confirmed the visit' : "{$actorName} confirmed the visit",
+            'visit_reschedule_requested' => $viewerIsActor ? 'You requested rescheduling' : "{$actorName} requested rescheduling",
+            'visit_reschedule_declined' => $viewerIsActor ? 'You declined the reschedule' : "{$actorName} declined the reschedule",
             'visit_cancelled' => $viewerIsActor ? 'You cancelled the visit' : "{$actorName} cancelled the visit",
             'visit_completed' => 'Visit completed',
             // Party-agnostic by design, unlike every other arm above —
@@ -224,20 +240,40 @@ class Message extends Model
             return null;
         }
 
+        $isBrand = $viewerUserId === (int) $conversation->brandProfile?->user_id;
+
+        // No visit exists at this point (nothing's been proposed yet) —
+        // reads the application's OWN current state instead, via the
+        // conversation (a conversation has at most one application, so
+        // this reflects "the current live state" the same way every
+        // other arm below does for a visit, just one level up).
+        if ($this->event_type === 'offer_accepted') {
+            $application = $conversation->application;
+
+            if ($application && $application->status === 'accepted' && ! $application->visit) {
+                return ['label' => $isBrand ? 'Cancel Offer' : 'Withdraw', 'primary' => false];
+            }
+
+            return ['label' => 'View Details', 'primary' => false];
+        }
+
         $visit = $this->visit;
 
         if (! $visit) {
             return null;
         }
 
-        $isBrand = $viewerUserId === (int) $conversation->brandProfile?->user_id;
-
         return match ($visit->status) {
             'cancelled' => ['label' => 'View Details', 'primary' => false],
             'no_show' => ['label' => 'Propose New Date', 'primary' => true],
+            // A reschedule request (previous_scheduled_date set) gets its
+            // own wording, distinguishing it from a first-time proposal —
+            // window.openVisitSheetForId()'s router doesn't need an
+            // equivalent branch since it just opens the sheet either way,
+            // renderFromVisitData() itself handles the wording once open.
             'proposed' => (int) $visit->proposed_by_user_id === $viewerUserId
-                ? ['label' => 'View Proposal', 'primary' => false]
-                : ['label' => 'Respond to Proposal', 'primary' => true],
+                ? ['label' => $visit->previous_scheduled_date ? 'View Reschedule Request' : 'View Proposal', 'primary' => false]
+                : ['label' => $visit->previous_scheduled_date ? 'Respond to Reschedule' : 'Respond to Proposal', 'primary' => true],
             'scheduled' => $visit->isVisitDateReached()
                 ? ['label' => 'Complete Offer', 'primary' => true]
                 : ['label' => 'View Visit', 'primary' => false],

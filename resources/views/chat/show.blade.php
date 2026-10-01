@@ -159,15 +159,30 @@
     </div>
 </div>
 
-{{-- A visit_proposed/visit_scheduled/visit_cancelled/visit_completed
-     event card in this thread is tappable (see messages-list.blade.php)
-     — these three sheets are what it opens, via the shared
+{{-- A visit_proposed/visit_scheduled/visit_reschedule_requested/
+     visit_reschedule_declined/visit_cancelled/visit_completed event card
+     in this thread is tappable (see messages-list.blade.php) — these
+     three sheets are what it opens, via the shared
      window.openVisitSheetForId() router (defined in visit-schedule-
      sheet.blade.php), same instances the Applications pages already use. --}}
 @include('components.visit-schedule-sheet')
 @include('components.visit-complete-sheet')
 @include('components.visit-content-sheet')
 @include('components.visit-rate-sheet')
+
+{{-- An offer_accepted event card is ALSO tappable — opens the same
+     application/offer detail sheet the Applications/Offers list pages
+     use (role-conditional: a viewer is always exactly one of the two
+     account types), via window.openApplicationSheetForId() below. Both
+     are self-contained "fetch on open" sheets with no dependency on
+     anything from their usual host page. --}}
+@auth
+    @if(auth()->user()->account_type === 'brand')
+        @include('components.application-detail-sheet')
+    @elseif(auth()->user()->account_type === 'influencer')
+        @include('components.offer-detail-sheet')
+    @endif
+@endauth
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -394,7 +409,16 @@ document.addEventListener('DOMContentLoaded', function () {
         card.className = 'card card-style chat-event-card' + (message.is_clickable_event_card ? ' chat-event-card-clickable' : '');
         card.dataset.messageId = message.id;
         if (message.is_clickable_event_card) {
-            card.dataset.visitId = message.visit_id;
+            // visit_id is null for an offer_accepted card (nothing's been
+            // proposed yet) — only set the attribute when there's a real
+            // value, since a stringified "null" dataset value would still
+            // be truthy when the click delegation below checks for it.
+            if (message.visit_id) {
+                card.dataset.visitId = message.visit_id;
+            }
+            if (message.application_id) {
+                card.dataset.applicationId = message.application_id;
+            }
             card.setAttribute('role', 'button');
         }
         // Same accent-vs-neutral pill as messages-list.blade.php's own
@@ -781,14 +805,28 @@ document.addEventListener('DOMContentLoaded', function () {
         if (hider) { hider.classList.remove('menu-active'); }
     }
 
-    messagesEl.addEventListener('click', function (event) {
-        const visitCard = event.target.closest('.chat-event-card-clickable');
+    // Tries the brand sheet's own open function, then the influencer
+    // one — only one of the two is ever included on this page (see the
+    // role-conditional include block above), so this needs no explicit
+    // role check of its own.
+    window.openApplicationSheetForId = function (applicationId) {
+        if (typeof window.openApplicationDetail === 'function') {
+            window.openApplicationDetail(applicationId);
+        } else if (typeof window.openOfferDetail === 'function') {
+            window.openOfferDetail(applicationId);
+        }
+    };
 
-        if (visitCard && visitCard.dataset.visitId) {
+    messagesEl.addEventListener('click', function (event) {
+        const eventCard = event.target.closest('.chat-event-card-clickable');
+
+        if (eventCard) {
             event.preventDefault();
 
-            if (typeof window.openVisitSheetForId === 'function') {
-                window.openVisitSheetForId(visitCard.dataset.visitId);
+            if (eventCard.dataset.visitId && typeof window.openVisitSheetForId === 'function') {
+                window.openVisitSheetForId(eventCard.dataset.visitId);
+            } else if (eventCard.dataset.applicationId) {
+                window.openApplicationSheetForId(eventCard.dataset.applicationId);
             }
 
             return;

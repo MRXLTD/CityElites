@@ -110,6 +110,8 @@ class AppNotification extends Model
             'offer_declined' => 'close-circle',
             'offer_cancelled' => 'close-circle',
             'visit_scheduled' => 'calendar',
+            'visit_reschedule_requested' => 'sync',
+            'visit_reschedule_declined' => 'close-circle',
             'visit_reminder' => 'alarm',
             'visit_no_show' => 'alert-circle',
             'content_submitted' => 'document-text',
@@ -135,6 +137,8 @@ class AppNotification extends Model
             'offer_declined' => 'Declined',
             'offer_cancelled' => 'Cancelled',
             'visit_scheduled' => 'Visit Scheduled',
+            'visit_reschedule_requested' => 'Reschedule Requested',
+            'visit_reschedule_declined' => 'Reschedule Declined',
             'visit_reminder' => 'Reminder',
             'visit_no_show' => 'No-Show',
             'content_submitted' => 'Content Submitted',
@@ -166,9 +170,9 @@ class AppNotification extends Model
     public function historyColor(): string
     {
         return match ($this->type) {
-            'offer_declined', 'offer_cancelled', 'visit_no_show' => 'red',
+            'offer_declined', 'offer_cancelled', 'visit_no_show', 'visit_reschedule_declined' => 'red',
             'offer_accepted', 'content_approved' => 'green',
-            'visit_scheduled', 'visit_reminder', 'content_submitted', 'content_changes_requested' => 'blue',
+            'visit_scheduled', 'visit_reschedule_requested', 'visit_reminder', 'content_submitted', 'content_changes_requested' => 'blue',
             default => 'white',
         };
     }
@@ -189,6 +193,8 @@ class AppNotification extends Model
         return in_array($this->type, [
             'message',
             'offer_accepted',
+            'visit_reschedule_requested',
+            'visit_reschedule_declined',
             'visit_reminder',
             'content_submitted',
             'content_approved',

@@ -1,0 +1,234 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Application;
+use App\Models\BrandLocation;
+use App\Models\BrandProfile;
+use App\Models\Campaign;
+use App\Models\Conversation;
+use App\Models\InfluencerProfile;
+use App\Models\Message;
+use App\Models\Offer;
+use App\Models\User;
+use App\Models\Visit;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+
+/**
+ * Rebuilds the `influencer_browser` sandbox DB used by bin/browse (the
+ * Playwright tooling in tools/browser/) with a known, realistic fixture
+ * world. Refuses to run against any other database.
+ *
+ * Accounts (password "password" for all — sandbox-only test values):
+ *   brand@sandbox.test        "Harbour Kitchen" (2 locations)
+ *   influencer@sandbox.test   "Mia Travels" (Instagram 48k, TikTok 120k)
+ *   influencer2@sandbox.test  "Leo Eats" (Instagram 9k)
+ *   admin@sandbox.test        admin
+ *
+ * Reference tables (content_niches, audience_segments, locations) are
+ * copied read-only from the live `influencer` DB so wizards/pickers have
+ * real options; nothing is ever written to live.
+ */
+class BrowserSeed extends Command
+{
+    protected $signature = 'browser:seed';
+
+    protected $description = 'Reset and seed the influencer_browser sandbox database for bin/browse.';
+
+    public function handle(): int
+    {
+        $database = config('database.connections.'.config('database.default').'.database');
+
+        if ($database !== 'influencer_browser') {
+            $this->error("Refusing to seed [{$database}] — run with DB_DATABASE=influencer_browser (bin/browse does this).");
+
+            return self::FAILURE;
+        }
+
+        Artisan::call('migrate:fresh', ['--force' => true]);
+        $this->copyReferenceData();
+
+        $niches = DB::table('content_niches')->orderBy('sort_order')->pluck('id');
+        $covers = collect(File::files(storage_path('app/public/campaigns')))
+            ->map(fn ($f) => 'storage/campaigns/'.$f->getFilename())->sort()->values();
+        $cover = fn (int $i) => $covers->isEmpty() ? null : $covers[$i % $covers->count()];
+
+        // --- Accounts -----------------------------------------------------
+        $brandUser = $this->user('brand', 'harbour-kitchen', 'brand@sandbox.test', 'Ana Ruiz');
+        $brand = BrandProfile::forceCreate([
+            'user_id' => $brandUser->id,
+            'business_name' => 'Harbour Kitchen',
+            'contact_name' => 'Ana Ruiz',
+            'contact_phone' => '+351910000000',
+            'profile_completed_at' => now(),
+        ]);
+        $harbour = BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Rua do Porto 12, Lisbon', 'latitude' => 38.7071, 'longitude' => -9.1355]);
+        BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Avenida da Praia 3, Cascais', 'latitude' => 38.6979, 'longitude' => -9.4215]);
+
+        $mia = $this->influencer('mia-travels', 'influencer@sandbox.test', 'Mia Fernandes', 'Mia Travels',
+            [['instagram', 'miatravels', 48000], ['tiktok', 'miatravels', 120000]], $niches->take(4));
+        $leo = $this->influencer('leo-eats', 'influencer2@sandbox.test', 'Leo Martins', 'Leo Eats',
+            [['instagram', 'leoeats', 9000]], $niches->slice(2, 3));
+
+        $this->user('admin', 'admin', 'admin@sandbox.test', 'Sandbox Admin');
+
+        // --- Campaigns & offers ------------------------------------------
+        $dinner = $this->campaign($brand, 'Chef\'s Table Evenings', $niches->take(3), $cover(0));
+        $dinnerRange = $this->offer($dinner, 'Tasting menu for two', 'review', now()->addDay(), now()->addDays(30), $cover(1), ['instagram', 'tiktok']);
+        $dinnerDate = $this->offer($dinner, 'Wine pairing night', 'advertisement', now()->addDays(10), now()->addDays(10), $cover(2), ['instagram']);
+
+        $brunch = $this->campaign($brand, 'Sunday Brunch Club', $niches->slice(2, 3), $cover(3));
+        $brunchOffer = $this->offer($brunch, null, 'review', now()->subDays(3), now()->addDays(20), $cover(4), ['instagram']);
+
+        $past = $this->campaign($brand, 'Summer Rooftop Series', $niches->take(2), $cover(5));
+        $pastOffer = $this->offer($past, 'Sunset cocktails', 'review', now()->subDays(30), now()->subDays(2), $cover(6), ['instagram']);
+
+        // --- Applications in every interesting state ---------------------
+        // Pending self-application (brand decides).
+        $this->application($brunchOffer, $leo, $harbour, 'pending', 'influencer', now()->addDays(5), opening: 'Hi! Would love to feature your brunch this weekend.');
+
+        // Pending brand invite (influencer decides).
+        $this->application($dinnerDate, $mia, $harbour, 'pending', 'brand', now()->addDays(10));
+
+        // Expired pending application (window ended).
+        $this->application($pastOffer, $leo, $harbour, 'pending', 'influencer', now()->subDays(5));
+
+        // Accepted, visit scheduled TODAY — QR/PIN completion is reachable.
+        $today = $this->application($brunchOffer, $mia, $harbour, 'accepted', 'influencer', now(), opening: 'Can\'t wait to try the brunch!');
+        $todayVisit = Visit::forceCreate(['application_id' => $today->id, 'status' => 'scheduled', 'scheduled_date' => now()->toDateString(), 'scheduled_at' => now()->subDays(2)]);
+        $this->event($today, 'offer_accepted', $brandUser);
+        $this->event($today, 'visit_scheduled', $brandUser, $todayVisit, now()->format('M j, Y'));
+        $this->message($today, $brandUser, 'Great — see you at 8pm, ask for Ana at the door.');
+        $this->message($today, $mia->user, 'Perfect, thank you!');
+
+        // Accepted with a pending reschedule request.
+        $reschedule = $this->application($dinnerRange, $leo, $harbour, 'accepted', 'influencer', now()->addDays(4));
+        $rescheduleVisit = Visit::forceCreate([
+            'application_id' => $reschedule->id, 'status' => 'proposed',
+            'proposed_date' => now()->addDays(8)->toDateString(), 'proposed_by_user_id' => $leo->user_id, 'proposed_at' => now(),
+            'previous_scheduled_date' => now()->addDays(4)->toDateString(),
+        ]);
+        $this->event($reschedule, 'offer_accepted', $brandUser);
+        $this->event($reschedule, 'visit_reschedule_requested', $leo->user, $rescheduleVisit, now()->addDays(4)->format('M j, Y').' → '.now()->addDays(8)->format('M j, Y'));
+
+        $this->info('Sandbox seeded: brand@sandbox.test / influencer@sandbox.test / influencer2@sandbox.test / admin@sandbox.test (password: password).');
+
+        return self::SUCCESS;
+    }
+
+    private function copyReferenceData(): void
+    {
+        config(['database.connections.live_readonly' => array_merge(config('database.connections.pgsql'), ['database' => 'influencer'])]);
+        $live = DB::connection('live_readonly');
+
+        foreach (['content_niches', 'audience_segments', 'locations'] as $table) {
+            $live->table($table)->orderBy('id')->chunk(2000, function ($rows) use ($table) {
+                DB::table($table)->insert($rows->map(fn ($r) => (array) $r)->all());
+            });
+            DB::statement("SELECT setval(pg_get_serial_sequence('{$table}', 'id'), COALESCE((SELECT MAX(id) FROM {$table}), 1))");
+        }
+
+        DB::purge('live_readonly');
+    }
+
+    private function user(string $type, string $username, string $email, string $name): User
+    {
+        $user = new User;
+        $user->forceFill([
+            'name' => $name, 'username' => $username, 'email' => $email, 'password' => bcrypt('password'),
+            'account_type' => $type, 'account_status' => 1,
+            'username_selected_at' => $type === 'admin' ? null : now(),
+        ])->save();
+
+        return $user;
+    }
+
+    private function influencer(string $username, string $email, string $name, string $knownAs, array $socials, $nicheIds): InfluencerProfile
+    {
+        $profile = InfluencerProfile::forceCreate([
+            'user_id' => $this->user('influencer', $username, $email, $name)->id,
+            'known_as' => $knownAs,
+            'phone' => '+351920000000',
+            'bio' => 'Food & travel stories from Lisbon and beyond.',
+            'profile_completed_at' => now(),
+        ]);
+
+        foreach ($socials as [$platform, $handle, $followers]) {
+            $profile->socials()->create(['platform' => $platform, 'username' => $handle, 'following_count' => $followers]);
+        }
+        foreach ($nicheIds as $id) {
+            DB::table('influencer_content_niches')->insert(['influencer_profile_id' => $profile->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        if ($city = DB::table('locations')->where('name', 'Lisbon')->value('id')) {
+            DB::table('influencer_locations')->insert(['influencer_profile_id' => $profile->id, 'location_id' => $city, 'sort_order' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        return $profile->load('user');
+    }
+
+    private function campaign(BrandProfile $brand, string $name, $nicheIds, ?string $cover): Campaign
+    {
+        $campaign = Campaign::forceCreate([
+            'brand_profile_id' => $brand->id, 'name' => $name,
+            'description' => 'An intimate evening showcasing our seasonal menu, paired with local wines and live music.',
+            'feature_image' => $cover, 'capacity_mode' => 'offer', 'status' => 'active',
+        ]);
+        foreach ($nicheIds as $id) {
+            DB::table('campaign_niches')->insert(['campaign_id' => $campaign->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        return $campaign;
+    }
+
+    private function offer(Campaign $campaign, ?string $name, string $type, $start, $end, ?string $cover, array $platforms): Offer
+    {
+        $offer = Offer::forceCreate([
+            'campaign_id' => $campaign->id, 'name' => $name, 'collaboration_type' => $type,
+            'brand_brief' => 'Show the atmosphere, the open kitchen and at least two signature dishes.',
+            'payment_type' => 'comped', 'comped_description' => 'Full tasting menu with wine pairing for two guests.',
+            'min_followers' => 5000, 'allow_ineligible_to_apply' => false, 'slots' => 4, 'guests_allowed' => 1,
+            'location_mode' => 'all', 'feature_image' => $cover,
+            'visit_window_start' => $start->toDateString(), 'visit_window_end' => $end->toDateString(),
+        ]);
+        foreach ($platforms as $platform) {
+            DB::table('offer_platforms')->insert(['offer_id' => $offer->id, 'platform' => $platform, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        return $offer;
+    }
+
+    private function application(Offer $offer, InfluencerProfile $influencer, BrandLocation $location, string $status, string $initiatedBy, $date, ?string $opening = null): Application
+    {
+        $application = Application::forceCreate([
+            'influencer_profile_id' => $influencer->id, 'campaign_id' => $offer->campaign_id, 'offer_id' => $offer->id,
+            'offer_location_id' => $location->id, 'proposed_visit_date' => $date->toDateString(),
+            'status' => $status, 'initiated_by' => $initiatedBy,
+        ]);
+        Conversation::findOrCreateForApplication($application);
+
+        if ($opening) {
+            $this->message($application, $initiatedBy === 'brand' ? $offer->campaign->brandProfile->user : $influencer->user, $opening);
+        }
+
+        return $application;
+    }
+
+    private function event(Application $application, string $type, User $actor, ?Visit $visit = null, ?string $date = null): void
+    {
+        $name = $application->offer->displayName();
+        $application->conversation()->first()->logEvent($type, $date ? "{$name} · {$date}" : $name, $actor->id, null, $visit?->id);
+    }
+
+    private function message(Application $application, User $sender, string $body): void
+    {
+        Message::forceCreate([
+            'conversation_id' => $application->conversation()->first()->id,
+            'sender_user_id' => $sender->id,
+            'body' => $body,
+        ]);
+    }
+}

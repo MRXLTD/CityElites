@@ -165,16 +165,18 @@ return [
         Features::registration(),
         Features::resetPasswords(),
         // Features::emailVerification(),
-        Features::updateProfileInformation(),
-        Features::updatePasswords(),
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-            // 'window' => 0,
-        ]),
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]),
+        //
+        // Deliberately OFF — this app has no UI for any of them, so they
+        // were pure attack surface. updateProfileInformation in particular
+        // exposed PUT /user/profile-information, which changes users.email
+        // with NO confirmation code, bypassing EmailChangeService's OTP
+        // flow (Account Settings). Email/name/username changes go through
+        // AccountSettingsController; re-enable any of these only alongside
+        // a real UI for it.
+        // Features::updateProfileInformation(),
+        // Features::updatePasswords(),
+        // Features::twoFactorAuthentication([...]),
+        // Features::passkeys([...]),
     ],
 
 ];

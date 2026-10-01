@@ -56,7 +56,7 @@ class ApplicationController extends Controller
 
         $offers = $campaign->offers()
             ->with(['platforms', 'locations.brandLocation'])
-            ->whereDate('visit_window_end', '>=', $today)
+            ->bookable()
             ->orderBy('visit_window_start')
             ->get();
 
@@ -88,7 +88,7 @@ class ApplicationController extends Controller
             'application_status' => $existingApplication?->status,
             'offers' => $offers->map(fn (Offer $offer) => [
                 'id' => $offer->id,
-                'date_label' => $this->dateLabel($offer),
+                'date_label' => $offer->dateLabel(),
                 'is_specific_date' => $offer->isSpecificDate(),
                 'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
                 'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
@@ -252,7 +252,7 @@ class ApplicationController extends Controller
         $candidates = Campaign::query()
             ->where('status', 'active')
             ->whereNotIn('id', $appliedCampaignIds)
-            ->whereHas('offers', fn ($query) => $query->whereDate('visit_window_end', '>=', $today))
+            ->whereHas('offers', fn ($query) => $query->bookable())
             ->with(['brandProfile', 'niches', 'offers.platforms'])
             ->latest()
             ->limit(20)
@@ -261,7 +261,7 @@ class ApplicationController extends Controller
         return $candidates
             ->filter(function (Campaign $campaign) use ($inputs, $today) {
                 $bookableOffers = $campaign->offers->filter(
-                    fn (Offer $offer) => $offer->visit_window_end && $offer->visit_window_end->toDateString() >= $today
+                    fn (Offer $offer) => $offer->isBookable()
                 );
 
                 $bookableOffers->each(fn (Offer $offer) => $offer->setRelation('campaign', $campaign));
@@ -307,6 +307,7 @@ class ApplicationController extends Controller
         // Never trust a client-supplied offer_id blindly — it must
         // actually belong to the campaign being applied to.
         abort_unless($offer->campaign_id === $campaign->id, 422);
+        abort_unless($offer->isBookable(), 422, 'This offer\'s visit window has already ended.');
 
         if (Application::where('influencer_profile_id', $profile->id)->where('campaign_id', $campaign->id)->exists()) {
             return response()->json([
@@ -367,6 +368,7 @@ class ApplicationController extends Controller
 
             if (
                 $parsedDate->lt($offer->visit_window_start->copy()->startOfDay())
+                || $parsedDate->lt(now()->startOfDay())
                 || $parsedDate->gt($offer->visit_window_end->copy()->startOfDay())
             ) {
                 return response()->json([
@@ -557,6 +559,11 @@ class ApplicationController extends Controller
         }
 
         if ($validated['status'] === 'accepted') {
+            abort_if(
+                $application->isExpired(),
+                422,
+                'This offer\'s visit window has already ended.'
+            );
             // Real capacity enforcement — slots were purely decorative
             // before (nothing anywhere counted accepted applications
             // against them). effectiveRemainingSlots() resolves the right
@@ -708,11 +715,7 @@ class ApplicationController extends Controller
         // field flags "today" as already past from midnight onward,
         // expiring an offer hours before the day it's still valid for
         // actually ends.
-        if (
-            $application->status === 'pending'
-            && $application->offer?->visit_window_end
-            && $application->offer->visit_window_end->toDateString() < now()->toDateString()
-        ) {
+        if ($application->isExpired()) {
             $displayStatus = 'expired';
         }
 
@@ -726,7 +729,7 @@ class ApplicationController extends Controller
         }
 
         $application->display_status = $displayStatus;
-        $application->status_label = ucfirst($displayStatus);
+        $application->status_label = Application::displayStatusLabel($displayStatus);
         $application->badge_class = match ($displayStatus) {
             'accepted' => 'bg-green-dark',
             'pending' => 'bg-yellow-dark',
@@ -735,25 +738,13 @@ class ApplicationController extends Controller
             'proposed' => 'bg-blue-dark',
             'scheduled' => 'bg-teal-dark',
             'completed' => 'bg-green-dark',
+            'no_show' => 'bg-orange-dark',
             default => 'bg-theme color-theme',
         };
         $application->date_label = $application->visit?->scheduled_date?->format('M j, Y')
             ?? $application->proposed_visit_date?->format('M j, Y')
-            ?? ($application->offer ? $this->dateLabel($application->offer) : '—');
+            ?? ($application->offer?->dateLabel() ?? '—');
 
         return $application;
-    }
-
-    private function dateLabel(Offer $offer): string
-    {
-        if (!$offer->visit_window_start || !$offer->visit_window_end) {
-            return '—';
-        }
-
-        if ($offer->isSpecificDate()) {
-            return $offer->visit_window_start->format('M j, Y');
-        }
-
-        return $offer->visit_window_start->format('M j').' – '.$offer->visit_window_end->format('M j, Y');
     }
 }

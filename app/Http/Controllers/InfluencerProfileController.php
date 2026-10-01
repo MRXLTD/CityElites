@@ -90,11 +90,11 @@ class InfluencerProfileController extends Controller
         $campaigns = Campaign::query()
             ->where('brand_profile_id', $brandProfile->id)
             ->where('status', 'active')
-            ->whereHas('offers', fn ($query) => $query->whereDate('visit_window_end', '>=', $today))
+            ->whereHas('offers', fn ($query) => $query->bookable())
             ->with([
                 'brandProfile.locations',
                 'offers' => function ($query) use ($today) {
-                    $query->whereDate('visit_window_end', '>=', $today)->orderBy('visit_window_start');
+                    $query->bookable()->orderBy('visit_window_start');
                 },
                 'offers.locations.brandLocation',
             ])
@@ -115,7 +115,7 @@ class InfluencerProfileController extends Controller
                     'feature_image_url' => $campaign->featureImageUrl(),
                     'offers' => $campaign->offers->map(fn (Offer $offer) => [
                         'id' => $offer->id,
-                        'date_label' => $this->dateLabel($offer),
+                        'date_label' => $offer->dateLabel(),
                         'is_specific_date' => $offer->isSpecificDate(),
                         'visit_window_start' => $offer->visit_window_start?->format('Y-m-d'),
                         'visit_window_end' => $offer->visit_window_end?->format('Y-m-d'),
@@ -160,7 +160,7 @@ class InfluencerProfileController extends Controller
             // any date regardless of the offer's own shape, same
             // established precedent as VisitController::propose() having
             // no window constraint.
-            'proposed_visit_date' => ['required', 'date'],
+            'proposed_visit_date' => ['required', 'date', 'after_or_equal:today'],
         ]);
 
         $campaign = Campaign::with('brandProfile.locations')->findOrFail($validated['campaign_id']);
@@ -170,6 +170,7 @@ class InfluencerProfileController extends Controller
         $offer = Offer::findOrFail($validated['offer_id']);
 
         abort_unless($offer->campaign_id === $campaign->id, 422);
+        abort_unless($campaign->status === 'active' && $offer->isBookable(), 422, 'This offer is no longer available.');
 
         if (Application::where('influencer_profile_id', $influencerProfile->id)->where('campaign_id', $campaign->id)->exists()) {
             return response()->json([
@@ -240,16 +241,4 @@ class InfluencerProfileController extends Controller
         ]);
     }
 
-    private function dateLabel(Offer $offer): string
-    {
-        if (!$offer->visit_window_start || !$offer->visit_window_end) {
-            return '—';
-        }
-
-        if ($offer->isSpecificDate()) {
-            return $offer->visit_window_start->format('M j, Y');
-        }
-
-        return $offer->visit_window_start->format('M j').' – '.$offer->visit_window_end->format('M j, Y');
-    }
 }

@@ -126,9 +126,29 @@ document.addEventListener('DOMContentLoaded', function () {
          * later data-menu-load AJAX fetch when this comment was
          * written — that menu is now rendered directly server-side, see
          * layouts/app.blade.php, so it's present from the start too.)
+         *
+         * Deferred one frame (2026-08-25): setting `.checked` in the SAME
+         * synchronous tick as the body class swap above meant the browser
+         * had to reconcile the checkbox's own `:checked`-driven transition
+         * (transform/background-color on its ::before/::after — see
+         * app-theme.css) at the exact same moment as the theme-wide
+         * class change, which cascades through effectively every element
+         * on the page. Reported live: the app-settings.blade.php Sound
+         * Notifications switch (a plain, isolated checkbox with nothing
+         * else changing alongside it) animated correctly once app-theme.
+         * css's own transition-list bug was fixed, but THIS switch still
+         * snapped instantly even after that same fix — the one concrete
+         * difference between the two is this bundled body-class change.
+         * requestAnimationFrame lets the browser commit the body-class-
+         * driven style recalculation as its own paint step first, so the
+         * checkbox's `:checked` change lands in a later, isolated frame
+         * with a real "before" state to transition from, matching how
+         * the already-working Notifications switch naturally behaves.
          */
-        document.querySelectorAll('input[type="checkbox"][data-toggle-theme]').forEach(function (control) {
-            control.checked = resolved === 'dark';
+        requestAnimationFrame(function () {
+            document.querySelectorAll('input[type="checkbox"][data-toggle-theme]').forEach(function (control) {
+                control.checked = resolved === 'dark';
+            });
         });
     }
 

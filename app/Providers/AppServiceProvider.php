@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +22,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Applied per-route in routes/web.php as `throttle:<name>`. Keyed
+        // by user id (every one of these routes is behind `auth`), falling
+        // back to IP. A 429 comes back as JSON {message} for fetch()
+        // callers, which every caller already surfaces via AppToast.
+
+        // Anything that sends an email code (signup OTP resend, email-
+        // change request) — each code allows 5 guesses, so an unthrottled
+        // resend was both unlimited guessing and an email-spam vector.
+        RateLimiter::for('email-code', fn (Request $request) => [
+            Limit::perMinute(2)->by('email-code-m:'.($request->user()?->id ?? $request->ip())),
+            Limit::perHour(10)->by('email-code-h:'.($request->user()?->id ?? $request->ip())),
+        ]);
+
+        // Visit completion by 4-digit PIN — 10,000 combinations inside a
+        // 10-minute code lifetime is brute-forceable without a cap.
+        RateLimiter::for('visit-code', fn (Request $request) => Limit::perMinute(10)->by('visit-code:'.($request->user()?->id ?? $request->ip())));
+
+        // LocationIQ is a metered third-party API (the influencer city
+        // search is local GeoNames and deliberately unthrottled).
+        RateLimiter::for('geocode', fn (Request $request) => Limit::perMinute(40)->by('geocode:'.($request->user()?->id ?? $request->ip())));
     }
 }

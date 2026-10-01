@@ -63,7 +63,7 @@
              pending, or already-accepted regardless of origin). --}}
         <div id="offer-detail-invite-actions" class="mb-3" style="display:none;">
             <a href="#" id="offer-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s mb-2">Accept</a>
-            <div class="row mb-0">
+            <div class="row">
                 <div class="col-6">
                     <a href="#" id="offer-detail-decline-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Decline</a>
                 </div>
@@ -75,7 +75,7 @@
 
         <div class="row mb-3" id="offer-detail-actions">
             <div class="col-6" id="offer-detail-cancel-col">
-                <a href="#" id="offer-detail-cancel-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Cancel</a>
+                <a href="#" id="offer-detail-cancel-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Withdraw</a>
             </div>
             <div class="col-6" id="offer-detail-chat-col" style="display:none;">
                 <a href="#" id="offer-detail-chat-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">Chat</a>
@@ -88,7 +88,7 @@
              stays reachable alongside it. --}}
         <div id="offer-detail-visit-wrap" class="mb-3" style="display:none;">
             <p class="font-11 opacity-70 mb-3 text-center" id="offer-detail-visit-status-text"></p>
-            <div class="row mb-0">
+            <div class="row">
                 <div class="col-6">
                     <a href="#" id="offer-detail-visit-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">View Visit</a>
                 </div>
@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded', function () {
         activeApplicationId = applicationId;
         cancelling = false;
         deciding = false;
-        cancelBtn.textContent = 'Cancel';
+        cancelBtn.textContent = 'Withdraw';
         acceptBtn.textContent = 'Accept';
         declineBtn.textContent = 'Decline';
 
@@ -400,37 +400,43 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        cancelling = true;
-        cancelBtn.textContent = 'Cancelling...';
+        window.confirmAction({
+            title: 'Withdraw this application?',
+            body: 'This cannot be undone.',
+            onConfirm: function () {
+                cancelling = true;
+                cancelBtn.textContent = 'Cancelling...';
 
-        fetch('/offers/' + activeApplicationId, {
-            method: 'DELETE',
-            headers: {
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                fetch('/offers/' + activeApplicationId, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().then(function (data) {
+                            return { status: response.status, body: data };
+                        });
+                    })
+                    .then(function (result) {
+                        if (result.status >= 200 && result.status < 300) {
+                            AppToast.success(result.body.message || 'Application cancelled.');
+                            Turbo.visit(window.location.href, { action: 'replace' });
+                            return;
+                        }
+
+                        cancelling = false;
+                        cancelBtn.textContent = 'Withdraw';
+                        AppToast.error(result.body.message || 'Something went wrong. Please try again.');
+                    })
+                    .catch(function () {
+                        cancelling = false;
+                        cancelBtn.textContent = 'Withdraw';
+                        AppToast.error('Something went wrong. Please try again.');
+                    });
             },
-        })
-            .then(function (response) {
-                return response.json().then(function (data) {
-                    return { status: response.status, body: data };
-                });
-            })
-            .then(function (result) {
-                if (result.status >= 200 && result.status < 300) {
-                    AppToast.success(result.body.message || 'Application cancelled.');
-                    Turbo.visit(window.location.href, { action: 'replace' });
-                    return;
-                }
-
-                cancelling = false;
-                cancelBtn.textContent = 'Cancel';
-                AppToast.error(result.body.message || 'Something went wrong. Please try again.');
-            })
-            .catch(function () {
-                cancelling = false;
-                cancelBtn.textContent = 'Cancel';
-                AppToast.error('Something went wrong. Please try again.');
-            });
+        });
     });
 
 });
