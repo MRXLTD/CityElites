@@ -50,7 +50,7 @@ class BrandProfileController extends Controller
         // meaningful to show here either.
         $campaigns = $brandProfile->campaigns()
             ->where('status', 'active')
-            ->whereHas('offers', fn ($query) => $query->whereDate('visit_window_end', '>=', $today))
+            ->whereHas('offers', fn ($query) => $query->bookable())
             ->orderByDesc('is_featured')
             ->latest()
             ->get();

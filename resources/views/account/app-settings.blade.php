@@ -119,6 +119,19 @@
     .ios-switch-icon ion-icon:last-of-type {
         right: 9px;
     }
+
+    /* Vendor's `.ios-switch{margin-right:-32px}` (bootstrap.css) assumes
+       it's the LAST element in a `.list-menu` row, which carries its own
+       generous right padding to compensate — this page instead places the
+       switch as the trailing item in a plain `.d-flex` row inside a card's
+       `.content` (this app's only current use of .ios-switch; there's no
+       .list-menu context here to absorb that negative margin), so the
+       switch was bleeding well past the card's own right edge instead of
+       stopping at its padding. Reset to 0 so it stays inside the row like
+       every other trailing control in this app. */
+    .ios-switch {
+        margin-right: 0;
+    }
 </style>
 
 <div class="card card-style">

@@ -151,11 +151,11 @@ class OfferController extends Controller
         return [
             'name' => ['nullable', 'string', 'max:255'],
             'collaboration_type' => ['required', 'in:advertisement,review'],
-            'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
+            'brand_brief' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             'payment_type' => ['required', 'in:cash,comped,both'],
             'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:payment_type,cash,both'],
-            'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,cash,both'],
-            'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:payment_type,comped'],
+            'cash_description' => ['nullable', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length'), 'required_if:payment_type,cash,both'],
+            'comped_description' => ['nullable', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length'), 'required_if:payment_type,comped'],
             // Same app-wide, admin-configurable floor the brand-side
             // OfferController enforces (config('app.min_followers_
             // threshold'), editable at /admin/settings) — admin edits

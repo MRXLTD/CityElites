@@ -43,6 +43,7 @@
                     'proposed' => ['icon' => 'calendar-outline', 'color' => 'color-blue-dark'],
                     'scheduled' => ['icon' => 'checkmark-circle-outline', 'color' => 'color-yellow-dark'],
                     'completed' => ['icon' => 'checkmark-circle-outline', 'color' => 'color-green-dark'],
+                    'no_show' => ['icon' => 'alert-circle-outline', 'color' => 'color-orange-dark'],
                     default => ['icon' => 'flash-outline', 'color' => 'color-yellow-dark'],
                 };
 
@@ -61,8 +62,8 @@
                 'imageUrl' => $application->campaign->featureImageUrl(),
                 'icon' => 'person',
                 'headline' => $application->campaign->name,
-                'subtitle' => $application->influencerProfile->user->name,
-                'metaText' => '<ion-icon name="'.$statusMeta['icon'].'" class="icon-inline-sm '.$statusMeta['color'].'"></ion-icon> '.e(ucfirst($application->display_status)),
+                'subtitle' => $application->influencerProfile->known_as ?: $application->influencerProfile->user->name,
+                'metaText' => '<ion-icon name="'.$statusMeta['icon'].'" class="icon-inline-sm '.$statusMeta['color'].'"></ion-icon> '.e(\App\Models\Application::displayStatusLabel($application->display_status)),
                 'badges' => $applicationBadges,
                 'tapClass' => 'application-row',
                 'dataAttr' => 'data-application-id',

@@ -1,0 +1,9 @@
+{
+  "name": "influencer-browser-tools",
+  "private": true,
+  "description": "Playwright-driven browser checks/screenshots for the Influencer PWA. Dev tooling only — not part of the app runtime.",
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.55.0"
+  }
+}

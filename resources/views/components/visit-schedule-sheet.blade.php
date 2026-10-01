@@ -57,6 +57,14 @@
         <div id="visit-schedule-respond-block" style="display:none;">
             <p class="mb-3" id="visit-schedule-respond-text"></p>
             <a href="#" id="visit-schedule-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s mb-2">Accept</a>
+            {{-- Only shown for a RESCHEDULE request (previous_scheduled_date
+                 set) — a first-time proposal has no confirmed date to fall
+                 back to, so it keeps its existing accept-or-counter-
+                 propose-or-cancel-only design (see VisitController::
+                 declineReschedule()'s own docblock). Declining reverts to
+                 the date that was already confirmed, rather than ending
+                 the collaboration the way Cancel & Withdraw does. --}}
+            <a href="#" id="visit-schedule-decline-reschedule-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s mb-2" style="display:none;">Decline &mdash; Keep Original Date</a>
             <a href="#" id="visit-schedule-alternative-toggle" class="d-inline-flex align-items-center mb-3" style="text-decoration:none;">
                 <ion-icon name="calendar-outline" class="color-highlight me-1" style="width:16px; height:16px;"></ion-icon>
                 <span class="font-11 color-highlight">Propose an Alternative Date</span>
@@ -76,6 +84,23 @@
             <div class="d-flex align-items-center mb-3">
                 <ion-icon name="calendar" class="color-blue-dark me-1" style="width:18px; height:18px;"></ion-icon>
                 <p class="font-11 opacity-70 mb-0">Visit scheduled for <strong id="visit-schedule-upcoming-date"></strong></p>
+            </div>
+            {{-- Re-proposing while already 'scheduled' is what
+                 VisitController::propose() detects as a reschedule request
+                 (previous_scheduled_date gets set, event card/notification
+                 read differently) — same submitPropose() call as every
+                 other propose-a-date form in this sheet, no separate
+                 endpoint needed for the request side itself. --}}
+            <a href="#" id="visit-schedule-reschedule-toggle" class="d-inline-flex align-items-center mb-3" style="text-decoration:none;">
+                <ion-icon name="calendar-outline" class="color-highlight me-1" style="width:16px; height:16px;"></ion-icon>
+                <span class="font-11 color-highlight">Propose a Different Date</span>
+            </a>
+            <div id="visit-schedule-reschedule-form" style="display:none;">
+                <div class="input-style has-borders mb-3">
+                    <input type="date" id="visit-schedule-reschedule-date" class="form-control">
+                    <label>New Visit Date</label>
+                </div>
+                <a href="#" id="visit-schedule-reschedule-submit" class="btn btn-full btn-m bg-highlight font-600 rounded-s mb-3">Send Reschedule Request</a>
             </div>
             <a href="#" id="visit-schedule-upcoming-cancel-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Cancel &amp; Withdraw</a>
         </div>
@@ -124,6 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const respondBlock = document.getElementById('visit-schedule-respond-block');
     const respondText = document.getElementById('visit-schedule-respond-text');
     const acceptBtn = document.getElementById('visit-schedule-accept-btn');
+    const declineRescheduleBtn = document.getElementById('visit-schedule-decline-reschedule-btn');
     const alternativeToggle = document.getElementById('visit-schedule-alternative-toggle');
     const alternativeForm = document.getElementById('visit-schedule-alternative-form');
     const alternativeDate = document.getElementById('visit-schedule-alternative-date');
@@ -132,6 +158,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const upcomingBlock = document.getElementById('visit-schedule-upcoming-block');
     const upcomingDateEl = document.getElementById('visit-schedule-upcoming-date');
+    const rescheduleToggle = document.getElementById('visit-schedule-reschedule-toggle');
+    const rescheduleForm = document.getElementById('visit-schedule-reschedule-form');
+    const rescheduleDate = document.getElementById('visit-schedule-reschedule-date');
+    const rescheduleSubmit = document.getElementById('visit-schedule-reschedule-submit');
     const upcomingCancelBtn = document.getElementById('visit-schedule-upcoming-cancel-btn');
 
     const cancelledBlock = document.getElementById('visit-schedule-cancelled-block');
@@ -140,9 +170,22 @@ document.addEventListener('DOMContentLoaded', function () {
     const noshowDateInput = document.getElementById('visit-schedule-noshow-date-input');
     const noshowProposeBtn = document.getElementById('visit-schedule-noshow-propose-btn');
 
-    if (!proposeBtn || !acceptBtn || !waitingCancelBtn || !respondCancelBtn || !upcomingCancelBtn || !noshowProposeBtn) {
+    if (!proposeBtn || !acceptBtn || !declineRescheduleBtn || !waitingCancelBtn || !respondCancelBtn
+        || !rescheduleToggle || !rescheduleSubmit || !upcomingCancelBtn || !noshowProposeBtn) {
         return;
     }
+
+    // VisitController::propose() rejects past dates (after_or_equal:today)
+    // — mirror that in every picker here so a past day can't be chosen at
+    // all, instead of only failing with a toast after submitting. Local
+    // date parts, not toISOString() (UTC could be a day off).
+    (function () {
+        const now = new Date();
+        const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        document.querySelectorAll('#menu-visit-schedule input[type="date"]').forEach(function (input) {
+            input.min = today;
+        });
+    })();
 
     let activeApplicationId = null;
     let activeVisitId = null;
@@ -183,6 +226,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         reproposalForm.style.display = 'none';
         alternativeForm.style.display = 'none';
+        rescheduleForm.style.display = 'none';
 
         if (data.status === 'cancelled') {
             showOnly(cancelledBlock);
@@ -217,12 +261,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // status === 'proposed'
         const iProposed = (data.is_brand && data.proposed_by_brand) || (!data.is_brand && !data.proposed_by_brand);
+        const isReschedule = !!data.previous_scheduled_date;
+        const otherPartyName = data.is_brand ? data.influencer_name : data.business_name;
 
         if (iProposed) {
-            waitingText.textContent = 'Waiting for a response to your proposed visit date of ' + formatDate(data.proposed_date) + '.';
+            waitingText.textContent = isReschedule
+                ? 'Waiting for a response to your reschedule request — from ' + formatDate(data.previous_scheduled_date) + ' to ' + formatDate(data.proposed_date) + '.'
+                : 'Waiting for a response to your proposed visit date of ' + formatDate(data.proposed_date) + '.';
             showOnly(waitingBlock);
         } else {
-            respondText.textContent = (data.is_brand ? data.influencer_name : data.business_name) + ' proposed a visit for ' + formatDate(data.proposed_date) + '.';
+            respondText.textContent = isReschedule
+                ? otherPartyName + ' requested rescheduling — from ' + formatDate(data.previous_scheduled_date) + ' to ' + formatDate(data.proposed_date) + '.'
+                : otherPartyName + ' proposed a visit for ' + formatDate(data.proposed_date) + '.';
+            declineRescheduleBtn.style.display = isReschedule ? '' : 'none';
             showOnly(respondBlock);
         }
     }
@@ -372,6 +423,16 @@ document.addEventListener('DOMContentLoaded', function () {
         submitPropose(alternativeDate.value, alternativeSubmit);
     });
 
+    rescheduleToggle.addEventListener('click', function (event) {
+        event.preventDefault();
+        rescheduleForm.style.display = rescheduleForm.style.display === 'none' ? '' : 'none';
+    });
+
+    rescheduleSubmit.addEventListener('click', function (event) {
+        event.preventDefault();
+        submitPropose(rescheduleDate.value, rescheduleSubmit);
+    });
+
     acceptBtn.addEventListener('click', function (event) {
         event.preventDefault();
 
@@ -404,6 +465,43 @@ document.addEventListener('DOMContentLoaded', function () {
             .catch(function () {
                 busy = false;
                 acceptBtn.textContent = 'Accept';
+                AppToast.error('Something went wrong. Please try again.');
+            });
+    });
+
+    declineRescheduleBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (busy || !activeVisitId) return;
+
+        busy = true;
+        const originalText = declineRescheduleBtn.textContent;
+        declineRescheduleBtn.textContent = 'Declining...';
+
+        fetch('/visits/' + activeVisitId + '/decline-reschedule', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            },
+        })
+            .then(function (r) { return r.json().then(function (b) { return { status: r.status, body: b }; }); })
+            .then(function (result) {
+                busy = false;
+                declineRescheduleBtn.textContent = originalText;
+
+                if (result.status >= 200 && result.status < 300) {
+                    AppToast.success(result.body.message || 'Reschedule declined.');
+                    document.querySelector('#menu-visit-schedule .close-menu').click();
+                    Turbo.visit(window.location.href, { action: 'replace' });
+                    return;
+                }
+
+                AppToast.error(result.body.message || 'Something went wrong. Please try again.');
+            })
+            .catch(function () {
+                busy = false;
+                declineRescheduleBtn.textContent = originalText;
                 AppToast.error('Something went wrong. Please try again.');
             });
     });

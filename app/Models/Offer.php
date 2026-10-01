@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -154,6 +155,43 @@ class Offer extends Model
         return $this->visit_window_start !== null
             && $this->visit_window_end !== null
             && $this->visit_window_start->equalTo($this->visit_window_end);
+    }
+
+    /**
+     * "Still bookable" — the offer's last visit day is today or later.
+     * Date-string comparison, not ->isPast(), for the same reason as
+     * Application::isCompleted(): a date-only column is midnight, so
+     * ->isPast() would expire an offer on the morning of its own last day.
+     * scopeBookable() is the query-side twin — keep the two in step.
+     */
+    public function isBookable(): bool
+    {
+        return $this->visit_window_end !== null
+            && $this->visit_window_end->toDateString() >= now()->toDateString();
+    }
+
+    public function scopeBookable(Builder $query): Builder
+    {
+        return $query->whereDate('visit_window_end', '>=', now()->toDateString());
+    }
+
+    /**
+     * "Oct 3, 2026" for a specific-date offer, "Oct 3 – Oct 9, 2026" for a
+     * range — the one shared copy of what used to be three identical
+     * private dateLabel() methods (Application/BrandApplication/
+     * InfluencerProfile controllers).
+     */
+    public function dateLabel(): string
+    {
+        if (! $this->visit_window_start || ! $this->visit_window_end) {
+            return '—';
+        }
+
+        if ($this->isSpecificDate()) {
+            return $this->visit_window_start->format('M j, Y');
+        }
+
+        return $this->visit_window_start->format('M j').' – '.$this->visit_window_end->format('M j, Y');
     }
 
     /**

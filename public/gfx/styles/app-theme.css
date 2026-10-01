@@ -174,6 +174,47 @@ ion-icon {
     top: 1px;
 }
 
+/* ===== icon-check toggle: animated crossfade =====
+   Every "genuine binary toggle" in this app (Allow Ineligible To Apply,
+   capacity-mode, the follower-slider's "More than 1 million" switch —
+   see CLAUDE.md's own list) uses vendor's .icon-check pattern
+   (bootstrap.css): two stacked <ion-icon>s (icon-check-1 unchecked,
+   icon-check-2 checked, both already positioned at the exact same
+   coordinates by the rule just above), swapped via
+   `.icon-check input:checked ~ .icon-check-1/-2 { display: none/block }`.
+   `display` is not an animatable CSS property at all — no browser can
+   transition to/from `display:none` regardless of any `transition`
+   declared anywhere — so this swap always snapped instantly, reported
+   live as "toggles aren't animated." Same crossfade/scale technique
+   already used for the guest page-title sun/moon toggle further down
+   this file: keep both icons permanently `display:block` and drive
+   in/out purely via opacity+transform (both real animatable
+   properties), which vendor's own absolute-positioning already makes
+   safe to overlap. `!important` only where needed to beat vendor's own
+   `!important` display/opacity declarations on the exact same
+   selectors. */
+.icon-check .icon-check-1,
+.icon-check .icon-check-2 {
+    transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.icon-check .icon-check-2 {
+    display: block !important;
+    opacity: 0;
+    transform: scale(.5);
+}
+
+.icon-check input:checked ~ .icon-check-1 {
+    display: block !important;
+    opacity: 0 !important;
+    transform: scale(.5);
+}
+
+.icon-check input:checked ~ .icon-check-2 {
+    opacity: 1;
+    transform: scale(1);
+}
+
 /* Checkbox/radio rows (Payment Type, Slot Availability, Feature this
    campaign, etc.) should blend into the page background, not sit inside
    their own box — reported live as a solid dark pill-shaped background
@@ -542,6 +583,69 @@ ion-icon {
     flex: 0 0 100% !important;
 }
 
+/* Cap the Inactive/Ended sliders themselves to the same per-breakpoint
+   column width as the Active section's .card-grid immediately above them
+   — reported live: on a wide screen, the "one card + a peek of the next"
+   card stretched across the FULL page-content width while the Active
+   cards above it broke into 2/3/4 columns, making the peeking card look
+   badly out of place next to properly-sized ones. Root cause: .splide has
+   no margin of its own (bootstrap.css) and the .splide__list/__slide
+   override above sizes each slide to 100% of the (unconstrained) track —
+   so the "current" card was always exactly as wide as the whole content
+   area, regardless of viewport. .card-grid gets its own per-column width
+   from `margin: 0 15px 30px 15px` (a 30px outer gutter) split into N
+   columns with (N-1) 15px gaps (see that class's own comment) — the
+   margin below reproduces the same 15px side gutter (left/right only;
+   margin-top is deliberately left alone, so `.content.mb-n3 + .splide`'s
+   own +25px title-overlap fix above still applies — an ID selector would
+   otherwise outrank and silently zero it out via the `margin` shorthand),
+   and each max-width is that exact same column-width formula, just
+   solved for the slider's own box instead of a grid track — PLUS a flat
+   +70px on every breakpoint, to cancel out `.visible-slider`'s own
+   `padding-right: 70px !important` on this same element. That padding is
+   what reserves room for the next card's peek inside `.splide`'s box
+   (see the override above), but this app's global `*{box-sizing:
+   border-box}` (bootstrap.css) means `max-width` is measured on the
+   BORDER box, padding included — without the +70px compensation, the
+   visible "current" card (sized off `.splide`'s CONTENT box, i.e.
+   max-width minus that same 70px) rendered a full 70px narrower than a
+   real .card-grid column, not matching it as intended (reported live
+   immediately after the first version of this fix shipped). With the
+   compensation, the content box available to .splide__track/__list/
+   __slide (and so the visible card) is exactly colWidth again, and the
+   70px padding still does its original job of reserving the next card's
+   peek beyond it. Only the slider's outer box is sized this way —
+   .splide__list/.splide__slide above stay 100% of its content box, so
+   the "one visible card + a peek of the next" behavior itself is
+   unchanged, just correctly scaled per breakpoint. */
+#inactive-campaigns-slider,
+#ended-campaigns-slider {
+    margin-left: 15px;
+    margin-right: 15px;
+    margin-bottom: 30px;
+}
+
+@media (min-width: 768px) {
+    #inactive-campaigns-slider,
+    #ended-campaigns-slider {
+        max-width: calc((100% - 45px) / 2 + 70px);
+    }
+}
+
+@media (min-width: 1024px) {
+    #inactive-campaigns-slider,
+    #ended-campaigns-slider {
+        max-width: calc((100% - 60px) / 3 + 70px);
+    }
+}
+
+@media (min-width: 1440px) {
+    #inactive-campaigns-slider,
+    #ended-campaigns-slider {
+        max-width: calc((100% - 75px) / 4 + 70px);
+    }
+}
+
 /* Manage Campaign action-sheet (components/campaign-edit-sheet.blade.php)
    — vendor's own .content carries a left/right margin (15px each side)
    AND its .list-menu child carries its OWN right margin (25px) on top of
@@ -720,7 +824,31 @@ body[data-accent] .footer-bar-4 .active-nav strong {
    preference is still being resolved) has no styling of its own, so
    without this guard the initial theme resolution on every page load
    would itself visibly fade in from "unstyled" instead of just being
-   there, not just later toggle clicks. */
+   there, not just later toggle clicks.
+
+   `transform` is included here too (2026-08-25 addition) even though
+   this rule has nothing to do with animating transforms — the comment
+   above claims "anything more specific... keeps its own hand-tuned
+   [transition], since that always wins the cascade over a bare '*'
+   selector," but that's only true when the more specific rule actually
+   IS more specific. `.ios-switch label::before`/`::after`
+   (bootstrap.css, the sliding knob on every iOS-style toggle in this
+   app — account/app-settings.blade.php's Dark Mode and Sound
+   Notifications switches) has specificity (0,1,2) — one class + one
+   type + one pseudo-element — which EXACTLY TIES this rule's own
+   `body.theme-transitions-ready *::before`/`*::after` (one class + one
+   type("body") + one pseudo-element). On a tie, the cascade falls back
+   to source order, and this file loads AFTER bootstrap.css (see
+   layouts/app.blade.php's <head>) — so this rule's own `transition`
+   shorthand was silently replacing vendor's `transition: all 250ms
+   ease` outright (a shorthand match is all-or-nothing, not merged
+   per-property) the instant body.theme-transitions-ready is added
+   (~2 animation frames after every page load, i.e. before a user could
+   ever click one) — reported live as a toggle switch's knob snapping
+   into place with no slide, read as "not animated, state only seems to
+   catch up on refresh." Listing `transform` here too means whichever
+   rule wins, the knob still transitions; 300ms vs. vendor's own 250ms
+   is an imperceptible difference not worth chasing pixel-parity on. */
 @media (prefers-reduced-motion: no-preference) {
     body.theme-transitions-ready *,
     body.theme-transitions-ready *::before,
@@ -729,8 +857,20 @@ body[data-accent] .footer-bar-4 .active-nav strong {
             background-color 300ms ease,
             color 300ms ease,
             border-color 300ms ease,
-            box-shadow 300ms ease;
+            box-shadow 300ms ease,
+            transform 300ms ease;
     }
+}
+
+/* Vendor (bootstrap.css) only ever wrote the knob's slide as
+   `-webkit-transform: translateX(26px) !important` — no unprefixed
+   `transform` fallback at all. Modern Chrome/Safari/Firefox all still
+   alias -webkit-transform, so this was never the primary cause of the
+   iOS-switch knob-not-animating bug fixed just above, but it's a real
+   gap with no safety net if that aliasing is ever dropped — cheap to
+   close now while already in this exact rule's neighborhood. */
+.ios-input:checked ~ .custom-control-label::after {
+    transform: translateX(26px);
 }
 
 /* ===== Glass / chrome layer ===== */
@@ -2023,6 +2163,23 @@ body.theme-dark .progress {
     }
 }
 
+/* Desktop shell's persistent left sidebar (#menu-main, 260px, see the
+   "260px sidebar width" block above) was never accounted for here either
+   — vendor's `.card-fixed{left:0;right:0}` measures from the true
+   viewport edge regardless of breakpoint, so at 1024px+ the map sat
+   partly behind the sidebar instead of clearing it, same class of bug as
+   .chat-composer-bar above. Scoped to `#discover-map` (the id unique to
+   the actual position:fixed map), NOT the shared `.discover-map` class —
+   that class's OTHER user, the `.card-clear` spacer right after it in
+   the DOM, is in-flow (not position:fixed) and must keep spanning the
+   page-content column it already sits in, or it stops reserving the
+   right amount of scroll space beneath the map. */
+@media (min-width: 1024px) {
+    body[data-authenticated] #discover-map {
+        left: 260px;
+    }
+}
+
 /* "You are here" device-location marker — a plain CSS dot instead of
    Leaflet's default pin icon, so it reads as distinct from the campaign
    pins. Uses the accent color like every other "follows the user's
@@ -2205,6 +2362,23 @@ body.theme-dark .speech-bubble.speech-right {
     box-shadow: var(--glass-shadow);
 }
 
+/* Desktop shell's persistent left sidebar (#menu-main, 260px, see the
+   "260px sidebar width" block above) was never accounted for here —
+   .chat-composer-bar's `left: 12px` measures from the true viewport edge
+   regardless of breakpoint, so at 1024px+ the composer sat partly behind
+   the sidebar instead of clearing it, unlike every other fixed/positioned
+   element on this app's desktop shell (#footer-bar, .page-content, etc.).
+   Same 260px offset those use, plus the bar's own existing 12px inset so
+   it still reads as the same floating pill, just shifted right. Chat is
+   always an authenticated-only page, but scoped to
+   body[data-authenticated] anyway for consistency with every other
+   sidebar-aware rule in this file. */
+@media (min-width: 1024px) {
+    body[data-authenticated] .chat-composer-bar {
+        left: calc(260px + 12px);
+    }
+}
+
 .chat-composer-bar input {
     flex: 1 1 auto;
     border: none;
@@ -2316,4 +2490,18 @@ body.theme-dark .chat-composer-bar input {
    summing two stacked bars' footprints instead of one title bar's. */
 .chat-composer-clear {
     height: calc(75px + (env(safe-area-inset-bottom, 0px)) * 2.1 + 10px + 54px + 10px);
+}
+
+/* ==========================================================================
+   SHEET CONTENT BOTTOM SPACING
+   Vendor bootstrap.css zeroes it (`.menu .content { margin-bottom: 0px
+   !important; }`); this restores a 20px trailing gap inside every sheet.
+   Lived as a direct edit to bootstrap.css for a while, moved here so
+   vendor CSS stays untouched (delete this block to get vendor's look
+   back). Note: stacks with the per-sheet `mb-3` on each sheet's last
+   element added in commit 24be320 — if sheets look too tall at the
+   bottom, drop one of the two, not both.
+   ========================================================================== */
+.menu .content {
+    margin-bottom: 20px !important;
 }

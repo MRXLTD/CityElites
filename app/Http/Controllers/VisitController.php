@@ -73,6 +73,24 @@ class VisitController extends Controller
             'date' => ['required', 'date', 'after_or_equal:today'],
         ]);
 
+        // A re-proposal made while the visit is CURRENTLY 'scheduled' is a
+        // reschedule of an already-confirmed date, not a first-time
+        // proposal or an in-flight counter-proposal — captured before the
+        // update below overwrites scheduled_date, so declineReschedule()
+        // has something to revert to. Any other starting state (no visit
+        // yet, still 'proposed' from an earlier round of negotiation, or
+        // 'no_show') keeps today's plain "proposed" behavior/wording —
+        // there's no confirmed date being overturned in those cases.
+        $isReschedule = $existingVisit?->status === 'scheduled';
+
+        // A counter-proposal made while a reschedule is still pending keeps
+        // the SAME originally-confirmed date as its fallback — otherwise
+        // countering would silently erase it, and the requester could no
+        // longer decline back to the date both sides had agreed on.
+        $previousScheduledDate = $isReschedule
+            ? $existingVisit->scheduled_date
+            : ($existingVisit?->status === 'proposed' ? $existingVisit->previous_scheduled_date : null);
+
         $visit = Visit::updateOrCreate(
             ['application_id' => $application->id],
             [
@@ -82,8 +100,34 @@ class VisitController extends Controller
                 'proposed_at' => now(),
                 'scheduled_date' => null,
                 'scheduled_at' => null,
+                'previous_scheduled_date' => $previousScheduledDate,
+                // Any new date invalidates the old date's reminder/ready
+                // nudges (SendVisitReminders is idempotent via these two
+                // columns, so leaving them set would silently skip the new
+                // date's reminders) and any QR/PIN minted for the old date.
+                'reminder_sent_at' => null,
+                'ready_notified_at' => null,
+                'qr_token' => null,
+                'pin_code' => null,
+                'code_expires_at' => null,
             ]
         );
+
+        if ($isReschedule) {
+            $this->logVisitEvent(
+                $application,
+                $visit,
+                'visit_reschedule_requested',
+                $user,
+                $existingVisit->scheduled_date->format('M j, Y').' → '.$visit->proposed_date->format('M j, Y')
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Reschedule requested.',
+                'visit_id' => $visit->id,
+            ]);
+        }
 
         $this->logVisitEvent($application, $visit, 'visit_proposed', $user, $visit->proposed_date->format('M j, Y'));
 
@@ -115,6 +159,7 @@ class VisitController extends Controller
             'status' => 'scheduled',
             'scheduled_date' => $visit->proposed_date,
             'scheduled_at' => now(),
+            'previous_scheduled_date' => null,
         ]);
 
         $this->logVisitEvent($application, $visit, 'visit_scheduled', $user, $visit->scheduled_date->format('M j, Y'));
@@ -152,6 +197,7 @@ class VisitController extends Controller
             'proposed_date' => null,
             'proposed_by_user_id' => null,
             'proposed_at' => null,
+            'previous_scheduled_date' => null,
             'qr_token' => null,
             'pin_code' => null,
             'code_expires_at' => null,
@@ -162,6 +208,58 @@ class VisitController extends Controller
         $this->logVisitEvent($application, $visit, 'visit_cancelled', $user);
 
         return response()->json(['success' => true, 'message' => 'Visit cancelled and the application withdrawn.']);
+    }
+
+    /**
+     * The "no" response to a reschedule request specifically — declining
+     * simply reverts to the date that was already confirmed before the
+     * reschedule was requested (previous_scheduled_date, captured by
+     * propose() the moment it detected the visit was already 'scheduled'),
+     * rather than ending the collaboration the way cancel() does. Only
+     * meaningful for a reschedule: a first-time proposal (never
+     * previously scheduled) has nothing to revert to, and keeps its
+     * existing accept-or-counter-propose-or-cancel-only design — declining
+     * a date IS proposing a different one there, unchanged (see
+     * propose()'s own docblock). Same "only the party who did NOT make
+     * the pending proposal can respond to it" asymmetry as accept().
+     */
+    public function declineReschedule(Request $request, Visit $visit): JsonResponse
+    {
+        $user = $request->user();
+
+        $visit->loadMissing('application.campaign.brandProfile', 'application.influencerProfile.user');
+        $application = $visit->application;
+
+        $this->authorizeEitherParty($user, $application);
+
+        abort_unless(
+            $visit->status === 'proposed' && $visit->previous_scheduled_date !== null,
+            422,
+            'There is no pending reschedule request to decline.'
+        );
+        abort_unless($visit->proposed_by_user_id !== $user->id, 422, 'Waiting on the other party to respond to your reschedule request.');
+
+        $restoredDate = $visit->previous_scheduled_date;
+
+        abort_if(
+            $restoredDate->toDateString() < now()->toDateString(),
+            422,
+            'The original date has already passed — propose a new date instead.'
+        );
+
+        $visit->update([
+            'status' => 'scheduled',
+            'scheduled_date' => $restoredDate,
+            'scheduled_at' => now(),
+            'proposed_date' => null,
+            'proposed_by_user_id' => null,
+            'proposed_at' => null,
+            'previous_scheduled_date' => null,
+        ]);
+
+        $this->logVisitEvent($application, $visit, 'visit_reschedule_declined', $user, $restoredDate->format('M j, Y'));
+
+        return response()->json(['success' => true, 'message' => 'Reschedule declined — the original date stays.']);
     }
 
     public function generateCode(Request $request, Visit $visit): JsonResponse
@@ -391,6 +489,7 @@ class VisitController extends Controller
             'influencer_name' => $application->influencerProfile->known_as ?: $application->influencerProfile->user->name,
             'proposed_date' => $visit->proposed_date?->format('Y-m-d'),
             'proposed_by_brand' => $visit->proposed_by_user_id === $application->campaign->brandProfile->user_id,
+            'previous_scheduled_date' => $visit->previous_scheduled_date?->format('Y-m-d'),
             'scheduled_date' => $visit->scheduled_date?->format('Y-m-d'),
             'is_visit_date_reached' => $visit->isVisitDateReached(),
             'is_brand' => $isBrand,
@@ -427,23 +526,37 @@ class VisitController extends Controller
         // by this point.
         $conversation = Conversation::findOrCreateForApplication($application);
 
-        $subtitle = $dateLabel ? "{$application->campaign->name} · {$dateLabel}" : $application->campaign->name;
+        $name = $application->offer?->displayName() ?? $application->campaign->name;
+        $subtitle = $dateLabel ? "{$name} · {$dateLabel}" : $name;
 
         $conversation->logEvent($eventType, $subtitle, $actor->id, null, $visit->id);
 
-        // Only "the date is confirmed" gets a notification, per explicit
-        // request — a proposal/counter-proposal/cancel/completion isn't
-        // one of the four color categories the Notifications history
-        // page recognizes (see AppNotification::historyColor()).
-        if ($eventType === 'visit_scheduled') {
+        // "The date is confirmed" always notified, per original explicit
+        // request — a plain proposal/counter-proposal/cancel/completion
+        // isn't one of the four color categories the Notifications
+        // history page recognizes (see AppNotification::historyColor()).
+        // A reschedule request/decline is a deliberate, later exception:
+        // explicitly asked for ("the relevant notification ... appears"),
+        // since unlike a first-time proposal it's overturning (or
+        // re-confirming) a date the OTHER party already had confirmed —
+        // worth surfacing even though a plain visit_proposed still isn't.
+        $notifiableTypes = ['visit_scheduled', 'visit_reschedule_requested', 'visit_reschedule_declined'];
+
+        if (in_array($eventType, $notifiableTypes, true)) {
             $recipient = $conversation->otherUser($actor);
 
             if ($recipient) {
+                $body = match ($eventType) {
+                    'visit_reschedule_requested' => 'Reschedule requested: '.$subtitle,
+                    'visit_reschedule_declined' => 'Reschedule declined — kept: '.$subtitle,
+                    default => 'Visit scheduled: '.$subtitle,
+                };
+
                 AppNotification::send(
                     recipient: $recipient,
-                    type: 'visit_scheduled',
+                    type: $eventType,
                     title: $conversation->otherPartyName($recipient),
-                    body: 'Visit scheduled: '.$subtitle,
+                    body: $body,
                     url: route('chats.show', $conversation->id, absolute: false),
                     imageUrl: $conversation->otherPartyImageUrl($recipient)
                 );

@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+#
+# One-command verification pass — run after every change, before handing
+# work back for a live browser pass (see CLAUDE.md > Verification).
+#
+#   bin/verify            lint + full test suite
+#   bin/verify --filter X pass-through to `php artisan test`
+#   bin/verify --browser  also run the headless-browser sweep (bin/browse):
+#                         reseeds the sandbox, loads every main page per role
+#                         at mobile + desktop, fails on any JS error/bad response
+#
+# 1. `php -l` on every PHP file under app/ bootstrap/ config/ database/
+#    routes/ tests/ (Blade is covered by step 2's real page renders).
+# 2. The PHPUnit suite against the dedicated `influencer_testing` Postgres
+#    DB — includes PageRenderTest, which renders every main screen for
+#    both roles + admin and runs `node --check` on each inline <script>,
+#    checks every <ion-icon> has a vendored SVG, and catches directly
+#    dereferenced getElementById() calls with no element.
+# 3. Restores storage/ + bootstrap/cache/ ownership to the site user —
+#    running any of this as root otherwise leaves root-owned compiled
+#    views behind, which the site user can't overwrite (silent 500s the
+#    next time that template changes).
+
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+SITE_OWNER="$(stat -c '%U:%G' artisan)"
+status=0
+
+restore_ownership() {
+    if [ "$(id -u)" -eq 0 ]; then
+        chown -R "$SITE_OWNER" storage bootstrap/cache 2>/dev/null
+        [ -L public/storage ] && chown -h "$SITE_OWNER" public/storage
+    fi
+}
+trap restore_ownership EXIT
+
+echo "==> php -l"
+lint_failures=$(find app bootstrap config database routes tests -name '*.php' -not -path 'bootstrap/cache/*' -print0 \
+    | xargs -0 -n1 -P4 php -l 2>&1 | grep -v '^No syntax errors' || true)
+if [ -n "$lint_failures" ]; then
+    echo "$lint_failures"
+    status=1
+else
+    echo "    ok"
+fi
+
+BROWSER=0
+ARGS=()
+for a in "$@"; do [ "$a" = "--browser" ] && BROWSER=1 || ARGS+=("$a"); done
+
+echo "==> php artisan test"
+php artisan config:clear >/dev/null
+php artisan test --compact "${ARGS[@]}" || status=1
+
+if [ "$BROWSER" -eq 1 ]; then
+    echo "==> bin/browse sweep (screenshots: tools/browser/out/)"
+    if bin/browse seed >/dev/null; then
+        bin/browse sweep --width mobile,desktop | grep -v "^shot:"
+        [ "${PIPESTATUS[0]}" -eq 0 ] && echo "    ok" || status=1
+    else
+        status=1
+    fi
+fi
+
+exit $status

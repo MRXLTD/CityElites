@@ -125,7 +125,7 @@ class CampaignController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:5', 'max:30'],
-            'description' => ['required', 'string', 'min:30', 'max:200'],
+            'description' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             'feature_image' => ['nullable', 'string', 'regex:/^storage\/campaigns\/[0-9a-f-]{36}\.webp$/'],
             'is_featured' => ['boolean'],
             'starts_at' => ['nullable', 'date'],
@@ -323,7 +323,7 @@ class CampaignController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:5', 'max:30'],
-            'description' => ['required', 'string', 'min:30', 'max:200'],
+            'description' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             // Must be exactly the path shape uploadCoverImage() itself
             // generates — never a client-supplied arbitrary path — so this
             // rejects anything that isn't one of our own generated

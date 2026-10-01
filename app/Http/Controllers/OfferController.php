@@ -234,11 +234,11 @@ class OfferController extends Controller
             // centric Chats list and in chat event-card subtitles.
             $prefix.'name' => ['nullable', 'string', 'max:255'],
             $prefix.'collaboration_type' => ['required', 'in:advertisement,review'],
-            $prefix.'brand_brief' => ['required', 'string', 'min:30', 'max:500'],
+            $prefix.'brand_brief' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             $prefix.'payment_type' => ['required', 'in:cash,comped,both'],
             $prefix.'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:'.$prefix.'payment_type,cash,both'],
-            $prefix.'cash_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,cash,both'],
-            $prefix.'comped_description' => ['nullable', 'string', 'min:30', 'max:200', 'required_if:'.$prefix.'payment_type,comped'],
+            $prefix.'cash_description' => ['nullable', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length'), 'required_if:'.$prefix.'payment_type,cash,both'],
+            $prefix.'comped_description' => ['nullable', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length'), 'required_if:'.$prefix.'payment_type,comped'],
             // Floor is app-wide and admin-configurable (config('app.
             // min_followers_threshold'), see /admin/settings) rather than
             // hardcoded — an offer can require more than the floor, never

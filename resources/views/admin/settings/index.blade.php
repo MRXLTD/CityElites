@@ -31,29 +31,53 @@
           onsubmit="return confirm('Save changes to the live .env file? A backup will be written first, but a wrong value can break the site immediately.');">
         @csrf
 
-        @foreach ($groups as $group)
-            <div class="card mb-4 env-group">
-                <div class="card-header">
-                    <h3 class="card-title">{{ $group['title'] }}</h3>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        @foreach ($group['pairs'] as $pair)
-                            <div class="col-md-6 mb-3 env-field" data-key="{{ strtolower($pair['key']) }}">
-                                <label class="form-label"><code>{{ $pair['key'] }}</code></label>
-                                <input
-                                    type="text"
-                                    name="env[{{ $pair['key'] }}]"
-                                    class="form-control font-monospace"
-                                    value="{{ old('env.'.$pair['key'], $pair['value']) }}"
-                                    autocomplete="off"
-                                >
+        {{-- Each of EnvFileService::groupedPairs()'s own category groups (the
+             .env file's OWN blank-line-separated sections, see that method's
+             docblock) is now a collapsible accordion item instead of a flat
+             stacked card — with 56+ keys across a dozen-plus groups, an
+             all-expanded wall of fields made it hard to find any one
+             category. All start collapsed; the filter box below force-
+             expands (and un-hides) only the groups that actually contain a
+             match, and restores this default collapsed state when cleared
+             — see the script at the bottom of this file. --}}
+        <div class="accordion mb-4" id="env-accordion">
+            @foreach ($groups as $group)
+                @php $groupId = 'env-group-'.$loop->index; @endphp
+                <div class="accordion-item env-group">
+                    <h2 class="accordion-header">
+                        <button
+                            class="accordion-button collapsed"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#{{ $groupId }}-collapse"
+                            aria-expanded="false"
+                            aria-controls="{{ $groupId }}-collapse"
+                        >
+                            {{ $group['title'] }}
+                            <span class="badge bg-secondary-lt ms-2">{{ count($group['pairs']) }}</span>
+                        </button>
+                    </h2>
+                    <div id="{{ $groupId }}-collapse" class="accordion-collapse collapse" data-bs-parent="#env-accordion">
+                        <div class="accordion-body">
+                            <div class="row">
+                                @foreach ($group['pairs'] as $pair)
+                                    <div class="col-md-6 mb-3 env-field" data-key="{{ strtolower($pair['key']) }}">
+                                        <label class="form-label"><code>{{ $pair['key'] }}</code></label>
+                                        <input
+                                            type="text"
+                                            name="env[{{ $pair['key'] }}]"
+                                            class="form-control font-monospace"
+                                            value="{{ old('env.'.$pair['key'], $pair['value']) }}"
+                                            autocomplete="off"
+                                        >
+                                    </div>
+                                @endforeach
                             </div>
-                        @endforeach
+                        </div>
                     </div>
                 </div>
-            </div>
-        @endforeach
+            @endforeach
+        </div>
 
         <div class="mb-4 text-end">
             <button type="submit" class="btn btn-primary">Save Settings</button>
@@ -105,23 +129,47 @@
 <script>
     (function () {
         var filterInput = document.getElementById('env-filter');
-        if (filterInput) {
-            filterInput.addEventListener('input', function () {
-                var needle = filterInput.value.trim().toLowerCase();
+        if (!filterInput) { return; }
 
-                document.querySelectorAll('.env-group').forEach(function (group) {
-                    var visibleCount = 0;
-
-                    group.querySelectorAll('.env-field').forEach(function (field) {
-                        var matches = field.dataset.key.indexOf(needle) !== -1;
-                        field.style.display = matches ? '' : 'none';
-                        if (matches) visibleCount++;
-                    });
-
-                    group.style.display = visibleCount > 0 ? '' : 'none';
-                });
-            });
+        // Groups are collapsed by default (see the accordion markup above)
+        // — a collapsed .accordion-collapse has display:none from Bootstrap
+        // itself, so a match hidden inside one would never actually be
+        // visible without also force-expanding its accordion item. Setting
+        // .show()/removing it directly (rather than going through the
+        // Collapse JS API) keeps this independent of whichever global name
+        // Tabler's bundled Bootstrap happens to expose.
+        function setExpanded(button, collapseEl, expanded) {
+            collapseEl.classList.toggle('show', expanded);
+            button.classList.toggle('collapsed', !expanded);
+            button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
         }
+
+        filterInput.addEventListener('input', function () {
+            var needle = filterInput.value.trim().toLowerCase();
+            var filtering = needle !== '';
+
+            document.querySelectorAll('.env-group').forEach(function (group) {
+                var visibleCount = 0;
+
+                group.querySelectorAll('.env-field').forEach(function (field) {
+                    var matches = !filtering || field.dataset.key.indexOf(needle) !== -1;
+                    field.style.display = matches ? '' : 'none';
+                    if (matches) visibleCount++;
+                });
+
+                var button = group.querySelector('.accordion-button');
+                var collapseEl = group.querySelector('.accordion-collapse');
+
+                group.style.display = filtering && visibleCount === 0 ? 'none' : '';
+
+                if (filtering) {
+                    setExpanded(button, collapseEl, visibleCount > 0);
+                } else {
+                    // Filter cleared — back to the default collapsed state.
+                    setExpanded(button, collapseEl, false);
+                }
+            });
+        });
     })();
 </script>
 @endpush

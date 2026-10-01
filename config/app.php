@@ -21,6 +21,17 @@ return [
 	 */
 	'min_followers_threshold' => (int) env('MIN_FOLLOWER_THRESHOLD', 2000),
 
+	/*
+	 * Character length bounds for every free-text "description"-type
+	 * field app-wide (campaign description, offer brand brief, cash/
+	 * comped payment descriptions) — admin-editable via /admin/settings
+	 * instead of hardcoded, same rationale as min_followers_threshold
+	 * above. One shared pair rather than a setting per field, by
+	 * explicit decision.
+	 */
+	'description_min_length' => (int) env('DESCRIPTION_MIN_LENGTH', 30),
+	'description_max_length' => (int) env('DESCRIPTION_MAX_LENGTH', 500),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

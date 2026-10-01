@@ -76,7 +76,7 @@
             <em>(required)</em>
         </div>
         <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-            <span>Minimum 30 characters</span>
+            <span>Minimum {{ config('app.description_min_length') }} characters</span>
             <span id="campaign-description-counter">0 / 200</span>
         </div>
 
@@ -737,8 +737,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const descriptionInvalidIcon = descriptionField.parentElement.querySelector('.invalid');
     const descriptionRequiredTag = descriptionField.parentElement.querySelector('em');
     const descriptionCounter = document.getElementById('campaign-description-counter');
-    const DESCRIPTION_MIN = 30;
-    const DESCRIPTION_MAX = 200;
+    const DESCRIPTION_MIN = {{ config('app.description_min_length') }};
+    const DESCRIPTION_MAX = {{ config('app.description_max_length') }};
 
     function descriptionLength() {
         return descriptionField.value.length;
@@ -972,21 +972,43 @@ document.addEventListener('DOMContentLoaded', function () {
     updateCapacityFields();
 
     // ---- Stepper ----
+    // Vendor's own custom.js binds a competing +1/-1 click handler to
+    // EVERY .stepper-add/.stepper-sub on the page on each Turbo
+    // navigation's DOMContentLoaded redispatch, and can end up bound
+    // more than once to the same buttons across certain Turbo
+    // navigations (cached/restoration visits reusing DOM nodes rather
+    // than fresh ones) — reported live as a click incrementing by more
+    // than 1. Cloning the buttons here strips any listener already
+    // bound to them (vendor's or a stale copy of our own) so this is
+    // the ONLY click handler left; it fully owns the increment/
+    // decrement itself rather than relying on vendor's own +1/-1 ever
+    // firing.
     function setupStepper(inputId, min, max) {
         const input = document.getElementById(inputId);
         const stepper = input.closest('.stepper');
 
-        function clamp() {
-            let value = parseInt(input.value, 10);
+        function clamp(value) {
             if (isNaN(value)) { value = min; }
-            input.value = Math.max(min, Math.min(max, value));
+            return Math.max(min, Math.min(max, value));
         }
 
         stepper.querySelectorAll('.stepper-add, .stepper-sub').forEach(function (btn) {
-            btn.addEventListener('click', clamp);
+            btn.replaceWith(btn.cloneNode(true));
         });
 
-        input.addEventListener('change', clamp);
+        stepper.querySelector('.stepper-add').addEventListener('click', function (e) {
+            e.preventDefault();
+            input.value = clamp(parseInt(input.value, 10) + 1);
+        });
+
+        stepper.querySelector('.stepper-sub').addEventListener('click', function (e) {
+            e.preventDefault();
+            input.value = clamp(parseInt(input.value, 10) - 1);
+        });
+
+        input.addEventListener('change', function () {
+            input.value = clamp(parseInt(input.value, 10));
+        });
     }
 
     setupStepper('campaign-total-slots', 1, 999);

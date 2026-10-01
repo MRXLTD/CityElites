@@ -113,7 +113,7 @@ class CampaignController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:5', 'max:30'],
-            'description' => ['required', 'string', 'min:30', 'max:200'],
+            'description' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             'feature_image' => ['nullable', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
             'is_featured' => ['boolean'],
             'starts_at' => ['nullable', 'date'],

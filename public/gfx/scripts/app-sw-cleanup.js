@@ -23,6 +23,26 @@
  * idempotent when there's nothing to clean up.
  */
 if ('serviceWorker' in navigator) {
+    /*
+     * custom.js's own registration attempt (described above) has no
+     * .catch() on its `.register(...).then(...)` chain, so that 404 was
+     * always surfacing as a real, uncaught "Uncaught (in promise)
+     * TypeError: ServiceWorker script ... encountered an error during
+     * installation" in the console on every fresh page load — harmless
+     * in effect (nothing was ever left registered, thanks to the
+     * cleanup below), but real console noise nobody asked for. Patched
+     * here, before custom.js's own `window.addEventListener('load', ...)`
+     * callback (which is what actually calls .register()) can ever run —
+     * this file loads first, and custom.js's own call is deferred until
+     * the native `load` event, which always fires well after every
+     * script here has already executed. Returns a resolved promise
+     * carrying a harmless `update()` no-op, matching the shape custom.js
+     * expects from a real ServiceWorkerRegistration.
+     */
+    navigator.serviceWorker.register = function () {
+        return Promise.resolve({ update: function () {} });
+    };
+
     navigator.serviceWorker.getRegistrations().then(function (registrations) {
         registrations.forEach(function (registration) {
             registration.unregister();

@@ -78,7 +78,7 @@
             <em>(required)</em>
         </div>
         <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-            <span>Minimum 30 characters</span>
+            <span>Minimum {{ config('app.description_min_length') }} characters</span>
             <span id="add-offer-brief-counter">0 / 500</span>
         </div>
 
@@ -184,7 +184,7 @@
                 <em>(required)</em>
             </div>
             <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-                <span>Minimum 30 characters</span>
+                <span>Minimum {{ config('app.description_min_length') }} characters</span>
                 <span id="add-offer-cash-description-counter">0 / 200</span>
             </div>
         </div>
@@ -199,7 +199,7 @@
                 <em>(required)</em>
             </div>
             <div class="d-flex justify-content-between font-11 color-theme opacity-60 mb-4">
-                <span>Minimum 30 characters</span>
+                <span>Minimum {{ config('app.description_min_length') }} characters</span>
                 <span id="add-offer-comped-description-counter">0 / 200</span>
             </div>
         </div>
@@ -689,42 +689,33 @@ document.addEventListener('DOMContentLoaded', function () {
 
     paymentRadios.forEach(function (r) { r.addEventListener('change', updatePaymentFields); });
 
-    // ---- Locations: "All Locations" is exclusive with picking specific
-    // ones — checking it clears every specific pill, checking any
-    // specific pill un-checks "All". Only present at all once the brand
-    // has more than one location (see the conditional block above the
-    // Locations pills); on a single-location brand this whole block is a
-    // no-op (querySelectorAll finds nothing) and the submit payload below
-    // just always sends "all".
+    // ---- Locations: "All Locations" is kept in sync with the specific
+    // pills as a master/"select all" checkbox — checking it highlights
+    // every specific pill too (not a snapshot of individual ids; the
+    // submit payload below still sends location_mode "all" with no
+    // location_ids whenever locationAllCheck.checked is true, so this is
+    // purely a visual/UX sync, not a change to what gets saved), and
+    // unchecking it clears every specific pill. Manually checking every
+    // specific pill one by one auto-checks "All Locations" to match
+    // (without un-checking them — they stay highlighted); unchecking any
+    // one of them while "All Locations" was checked auto-unchecks it,
+    // since it's no longer literally "all". Only present at all once the
+    // brand has more than one location (see the conditional block above
+    // the Locations pills); on a single-location brand this whole block
+    // is a no-op (querySelectorAll finds nothing) and the submit payload
+    // below just always sends "all".
     const locationAllCheck = document.getElementById('add-offer-location-all');
     const locationSpecificChecks = Array.from(document.querySelectorAll('.add-offer-location-check'))
         .filter(function (c) { return c !== locationAllCheck; });
 
     if (locationAllCheck) {
         locationAllCheck.addEventListener('change', function () {
-            if (locationAllCheck.checked) {
-                locationSpecificChecks.forEach(function (c) { c.checked = false; });
-            }
+            locationSpecificChecks.forEach(function (c) { c.checked = locationAllCheck.checked; });
         });
 
         locationSpecificChecks.forEach(function (c) {
             c.addEventListener('change', function () {
-                if (!c.checked) {
-                    return;
-                }
-
-                locationAllCheck.checked = false;
-
-                // Manually checking every specific location one by one
-                // means the same thing as "All Locations" — collapse to
-                // that instead of leaving every pill individually
-                // checked, so the offer stays correctly "all" (and
-                // automatically covers a location added later) rather
-                // than silently becoming a fixed snapshot of today's set.
-                if (locationSpecificChecks.every(function (other) { return other.checked; })) {
-                    locationAllCheck.checked = true;
-                    locationSpecificChecks.forEach(function (other) { other.checked = false; });
-                }
+                locationAllCheck.checked = locationSpecificChecks.every(function (other) { return other.checked; });
             });
         });
     }
@@ -735,8 +726,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const briefInvalidIcon = briefField.parentElement.querySelector('.invalid');
     const briefRequiredTag = briefField.parentElement.querySelector('em');
     const briefCounter = document.getElementById('add-offer-brief-counter');
-    const BRIEF_MIN = 30;
-    const BRIEF_MAX = 500;
+    const BRIEF_MIN = {{ config('app.description_min_length') }};
+    const BRIEF_MAX = {{ config('app.description_max_length') }};
 
     function briefLength() { return briefField.value.length; }
     function briefInRange() {
@@ -773,8 +764,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const compedInvalidIcon = compedField.parentElement.querySelector('.invalid');
     const compedRequiredTag = compedField.parentElement.querySelector('em');
     const compedCounter = document.getElementById('add-offer-comped-description-counter');
-    const COMPED_MIN = 30;
-    const COMPED_MAX = 200;
+    const COMPED_MIN = {{ config('app.description_min_length') }};
+    const COMPED_MAX = {{ config('app.description_max_length') }};
 
     function compedLength() { return compedField.value.length; }
     function compedInRange() {
@@ -812,8 +803,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const cashDescInvalidIcon = cashDescField.parentElement.querySelector('.invalid');
     const cashDescRequiredTag = cashDescField.parentElement.querySelector('em');
     const cashDescCounter = document.getElementById('add-offer-cash-description-counter');
-    const CASH_DESC_MIN = 30;
-    const CASH_DESC_MAX = 200;
+    const CASH_DESC_MIN = {{ config('app.description_min_length') }};
+    const CASH_DESC_MAX = {{ config('app.description_max_length') }};
 
     function cashDescLength() { return cashDescField.value.length; }
     function cashDescInRange() {
@@ -867,22 +858,40 @@ document.addEventListener('DOMContentLoaded', function () {
     updateFollowersFill();
 
     // ---- Steppers ----
+    // Vendor's own custom.js binds a competing +1/-1 click handler to
+    // every stepper button on each Turbo navigation and can end up bound
+    // more than once to the same buttons across certain Turbo navigations
+    // — reported live as a click incrementing by more than 1. Cloning
+    // the buttons here strips any listener already bound to them (vendor's
+    // or a stale copy of our own) so ours is the only one left and fully
+    // owns the increment/decrement itself.
     function setupStepper(inputId, min, max) {
         const input = document.getElementById(inputId);
         if (!input) { return; }
         const stepper = input.closest('.stepper');
 
-        function clamp() {
-            let value = parseInt(input.value, 10);
+        function clamp(value) {
             if (isNaN(value)) { value = min; }
-            input.value = Math.max(min, Math.min(max, value));
+            return Math.max(min, Math.min(max, value));
         }
 
         stepper.querySelectorAll('.stepper-add, .stepper-sub').forEach(function (btn) {
-            btn.addEventListener('click', clamp);
+            btn.replaceWith(btn.cloneNode(true));
         });
 
-        input.addEventListener('change', clamp);
+        stepper.querySelector('.stepper-add').addEventListener('click', function (e) {
+            e.preventDefault();
+            input.value = clamp(parseInt(input.value, 10) + 1);
+        });
+
+        stepper.querySelector('.stepper-sub').addEventListener('click', function (e) {
+            e.preventDefault();
+            input.value = clamp(parseInt(input.value, 10) - 1);
+        });
+
+        input.addEventListener('change', function () {
+            input.value = clamp(parseInt(input.value, 10));
+        });
     }
 
     setupStepper('add-offer-guests-allowed', 0, 20);

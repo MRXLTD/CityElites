@@ -34,6 +34,7 @@ class Visit extends Model
         'proposed_at',
         'scheduled_date',
         'scheduled_at',
+        'previous_scheduled_date',
         'qr_token',
         'pin_code',
         'code_expires_at',
@@ -61,6 +62,7 @@ class Visit extends Model
             'proposed_at' => 'datetime',
             'scheduled_date' => 'date',
             'scheduled_at' => 'datetime',
+            'previous_scheduled_date' => 'date',
             'code_expires_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'ready_notified_at' => 'datetime',
@@ -145,7 +147,11 @@ class Visit extends Model
         $scheduledDate = $application->proposed_visit_date
             ?? ($offer && $offer->isSpecificDate() ? $offer->visit_window_start : null);
 
-        if (! $scheduledDate) {
+        // A date that's already gone (a stale proposed_visit_date on a
+        // still-open range offer) isn't auto-confirmed — the parties
+        // negotiate a fresh one via VisitController::propose() instead of
+        // landing on a visit visits:flag-no-shows flags the next night.
+        if (! $scheduledDate || $scheduledDate->toDateString() < now()->toDateString()) {
             return null;
         }
 
@@ -160,7 +166,7 @@ class Visit extends Model
         // the conversation should already exist by this point.
         $conversation = Conversation::findOrCreateForApplication($application);
 
-        $subtitle = "{$application->campaign->name} · {$scheduledDate->format('M j, Y')}";
+        $subtitle = ($offer?->displayName() ?? $application->campaign->name).' · '.$scheduledDate->format('M j, Y');
 
         $conversation->logEvent('visit_scheduled', $subtitle, $actorUserId, null, $visit->id);
 

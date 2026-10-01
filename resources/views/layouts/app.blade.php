@@ -70,6 +70,16 @@
          after the four scripts whose DOMContentLoaded redispatch it
          drives. --}}
     <script defer src="{{ asset_v('gfx/scripts/bootstrap.min.js') }}"></script>
+
+    {{-- Neuters AppKit's own bundled Swup AJAX-page-transition engine
+         (window.Swup/window.SwupPreloadPlugin, defined by bootstrap.min.js
+         above) before custom.js's own DOMContentLoaded handler gets a
+         chance to construct one — see app-swup-disable.js's own top
+         comment for the full root-cause writeup. Must load after
+         bootstrap.min.js (which defines the real classes this overwrites)
+         and before custom.js (which constructs one). --}}
+    <script defer src="{{ asset_v('gfx/scripts/app-swup-disable.js') }}"></script>
+
     <script defer src="{{ asset_v('gfx/scripts/custom.js') }}"></script>
     <script defer src="{{ asset_v('gfx/scripts/app-theme.js') }}"></script>
     <script defer src="{{ asset_v('gfx/scripts/app-feedback.js') }}"></script>

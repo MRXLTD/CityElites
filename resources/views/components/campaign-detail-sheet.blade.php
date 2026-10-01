@@ -368,7 +368,11 @@ document.addEventListener('DOMContentLoaded', function () {
             dateSpecificTextEl.textContent = offer.date_label;
             dateSpecificWrap.style.display = '';
         } else {
-            dateInputEl.min = offer.visit_window_start;
+            // Never earlier than today, even when the window opened in the
+            // past — ApplicationController::store() rejects a past date.
+            // ISO date strings compare correctly as plain strings.
+            const todayIso = (function () { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); })();
+            dateInputEl.min = offer.visit_window_start > todayIso ? offer.visit_window_start : todayIso;
             dateInputEl.max = offer.visit_window_end;
             datePickerWrap.style.display = '';
         }

@@ -24,6 +24,17 @@ class EnsureAdminConfinement
             return $next($request);
         }
 
+        // Logout stays reachable regardless of account type — same
+        // allowlist precedent as EnsureEmailVerified's own "/menu/main, so
+        // logout stays reachable" exception. Without this, an admin
+        // submitting the logout form gets redirected straight back to
+        // /admin.dashboard by the check below (this middleware runs before
+        // the logout controller ever destroys the session), so the button
+        // silently never logged them out.
+        if ($request->routeIs('logout')) {
+            return $next($request);
+        }
+
         $isAdminRoute = $request->is('admin') || $request->is('admin/*');
 
         if ($user->account_type === 'admin' && ! $isAdminRoute) {

@@ -89,7 +89,7 @@
              this block only shows for a still-pending decision. --}}
         <div id="application-detail-decision-row" class="mb-3">
             <a href="#" id="application-detail-accept-btn" class="btn btn-full btn-m bg-green-dark font-600 rounded-s mb-2">Accept</a>
-            <div class="row mb-0">
+            <div class="row">
                 <div class="col-6" id="application-detail-decline-col">
                     <a href="#" id="application-detail-decline-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Decline</a>
                 </div>
@@ -102,7 +102,8 @@
         {{-- Accepted, no visit proposed yet. --}}
         <div id="application-detail-propose-wrap" class="text-center mb-3" style="display:none;">
             <p class="font-11 opacity-70 mb-3">This application is accepted — propose a visit date to get started.</p>
-            <a href="#" id="application-detail-propose-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s">Propose Visit Date</a>
+            <a href="#" id="application-detail-propose-btn" class="btn btn-full btn-m bg-highlight font-600 rounded-s mb-2">Propose Visit Date</a>
+            <a href="#" id="application-detail-cancel-btn" class="btn btn-full btn-m bg-red-dark font-600 rounded-s">Cancel Offer</a>
         </div>
 
         {{-- Accepted, visit in progress (proposed/scheduled) or completed
@@ -144,22 +145,24 @@ document.addEventListener('DOMContentLoaded', function () {
     const chatDecisionCol = document.getElementById('application-detail-chat-decision-col');
     const proposeWrap = document.getElementById('application-detail-propose-wrap');
     const proposeBtn = document.getElementById('application-detail-propose-btn');
+    const cancelBtn = document.getElementById('application-detail-cancel-btn');
     const visitWrap = document.getElementById('application-detail-visit-wrap');
     const visitStatusText = document.getElementById('application-detail-visit-status-text');
     const visitBtn = document.getElementById('application-detail-visit-btn');
 
-    // This component only exists on brand/applications/index.blade.php,
-    // but its DOMContentLoaded listener lives on the shared `document`
+    // This component exists on brand/applications/index.blade.php and
+    // (for the offer_accepted chat event card) chat/show.blade.php, but
+    // its DOMContentLoaded listener lives on the shared `document`
     // object, not on any of these elements — so it's reachable from
     // app-turbo.js's redispatch on ANY future Turbo navigation, not just
-    // ones back to this exact page. Confirmed live: "profileLink is
-    // null" thrown from here after navigating away, meaning a stale
-    // firing landed on a page that never had this markup at all. Every
-    // .addEventListener() call below would throw the same way on
-    // whichever element happened to come first — bail out entirely
-    // rather than assume presence, matching every other sheet component
-    // in this app (openOtpSheet, confirmAction, etc.).
-    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !declineCol || !chatDecisionBtn || !chatDecisionCol || !proposeBtn || !visitBtn) {
+    // ones back to a page that actually includes it. Confirmed live:
+    // "profileLink is null" thrown from here after navigating away,
+    // meaning a stale firing landed on a page that never had this
+    // markup at all. Every .addEventListener() call below would throw
+    // the same way on whichever element happened to come first — bail
+    // out entirely rather than assume presence, matching every other
+    // sheet component in this app (openOtpSheet, confirmAction, etc.).
+    if (!profileLink || !chatBtn || !acceptBtn || !declineBtn || !declineCol || !chatDecisionBtn || !chatDecisionCol || !proposeBtn || !cancelBtn || !visitBtn) {
         return;
     }
 
@@ -169,6 +172,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeInfluencerName = '';
     let activeConversationUrl = null;
     let updating = false;
+    let cancelling = false;
 
     function escapeHtml(value) {
         const div = document.createElement('div');
@@ -359,6 +363,52 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         window.openVisitScheduleSheetForApplication(activeApplicationId, activeCampaignName, activeInfluencerName);
+    });
+
+    cancelBtn.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (cancelling || !activeApplicationId) {
+            return;
+        }
+
+        window.confirmAction({
+            title: 'Cancel this offer?',
+            body: 'This withdraws the accepted offer and notifies ' + (activeInfluencerName || 'the influencer') + '. This cannot be undone.',
+            onConfirm: function () {
+                cancelling = true;
+                cancelBtn.textContent = 'Cancelling...';
+
+                fetch('/applications/' + activeApplicationId, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().then(function (data) {
+                            return { status: response.status, body: data };
+                        });
+                    })
+                    .then(function (result) {
+                        if (result.status >= 200 && result.status < 300) {
+                            AppToast.success(result.body.message || 'Offer cancelled.');
+                            Turbo.visit(window.location.href, { action: 'replace' });
+                            return;
+                        }
+
+                        cancelling = false;
+                        cancelBtn.textContent = 'Cancel Offer';
+                        AppToast.error(result.body.message || 'Something went wrong. Please try again.');
+                    })
+                    .catch(function () {
+                        cancelling = false;
+                        cancelBtn.textContent = 'Cancel Offer';
+                        AppToast.error('Something went wrong. Please try again.');
+                    });
+            },
+        });
     });
 
     visitBtn.addEventListener('click', function (event) {
