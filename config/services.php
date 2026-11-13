@@ -39,4 +39,11 @@ return [
         'key' => env('LOCATIONIQ_KEY'),
     ],
 
+    // Web push. Blank keys = push disabled (no prompt, nothing sent).
+    'webpush' => [
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject' => env('VAPID_SUBJECT', env('APP_URL')),
+    ],
+
 ];

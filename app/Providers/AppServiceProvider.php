@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\PushSubscription;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +25,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Logging out stops push to THIS device for that account (the
+        // endpoint is remembered in the session by
+        // PushSubscriptionController::store()). Logout fires before the
+        // session is invalidated.
+        Event::listen(Logout::class, function (Logout $event) {
+            $endpoint = request()->hasSession() ? request()->session()->get('push_endpoint') : null;
+
+            if ($endpoint && $event->user) {
+                PushSubscription::where('user_id', $event->user->getAuthIdentifier())
+                    ->where('endpoint', $endpoint)
+                    ->delete();
+            }
+        });
+
         // Applied per-route in routes/web.php as `throttle:<name>`. Keyed
         // by user id (every one of these routes is behind `auth`), falling
         // back to IP. A 429 comes back as JSON {message} for fetch()

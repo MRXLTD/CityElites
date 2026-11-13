@@ -115,7 +115,11 @@ mesa-libgbm` are installed).
   `tools/browser/scenarios/` (API in its README): `login-ui` (real
   action-sheet login), `visit-complete` (influencer generates the code,
   brand enters the PIN from the chat card — runs with a fake camera, so
-  the scanner path renders too). Data-changing scenarios: reseed after.
+  the scanner path renders too), `push-optin` (dashboard prompt, App
+  Settings toggle, push worker survives the legacy-SW cleanup — headless
+  Chromium has no push service, so real delivery is tested on a device
+  via Admin → user → Send Test Notification). Data-changing scenarios:
+  reseed after.
 - Output in `tools/browser/out/` — look at the PNGs with the Read tool
   (they're how Claude "sees" the UI) and send them / the WEBM videos to
   the user with SendUserFile.
@@ -576,7 +580,8 @@ needs that pass (see "Open items").
   instead of piling up. `NotificationController::poll()`
   (`/notifications/poll`) rides the one global `app-theme.js` interval
   that also drives the footer Chats unread icon. **Live banners were
-  scrapped**; only the chat chime remains (`chime-chat.mp3`, silent on
+  scrapped** (web push replaces them when the app is closed — see
+  "Web push" below); the chat chime remains (`chime-chat.mp3`, silent on
   that conversation's own open thread; files are present in
   `public/gfx/sounds/`). History page `/notifications`: 20 most recent,
   colored per `historyColor()` (red decline/cancel/no-show/reschedule-
@@ -592,9 +597,29 @@ needs that pass (see "Open items").
   layout goes through `asset_v()` (`app/helpers.php`, autoloaded — run
   `composer dump-autoload` after editing it) → `?v={filemtime}`.
 - **Service worker cleanup**: `app-sw-cleanup.js` (both layouts, incl.
-  admin) unregisters any legacy SW + caches, and stubs
-  `navigator.serviceWorker.register` so AppKit's own registration can't
-  throw. This app has no service worker.
+  admin) unregisters every SW **except `/push-sw.js`** + clears caches,
+  and stubs `navigator.serviceWorker.register` (only `/push-sw.js` gets
+  through) so AppKit's own registration can't throw. The push worker
+  must never get a `fetch` handler or caches — a fetch-intercepting
+  worker is what once broke Turbo on iOS.
+- **Web push** (per device, opt-in): `minishlink/web-push`, VAPID keys
+  in `.env` (`VAPID_PUBLIC_KEY`/`PRIVATE_KEY`/`SUBJECT` → `config/
+  services.php` `webpush`; blank = disabled; rotating them orphans every
+  subscription). `push_subscriptions` (upsert by endpoint — one account
+  per device at a time). `AppNotification::send()` → `deliverPush()` →
+  `WebPushService::sendToUser()` (after the response via `defer()`,
+  inline from console commands; skips suspended users; deletes expired
+  endpoints). Messages share a tag per conversation. Client
+  `app-push.js` (`window.AppPush`): App Settings toggle, one-time
+  dashboard prompt `components/push-prompt-card` (only while permission
+  is "default"; "Not Now" is per device), iPhone-in-Safari shows an Add
+  to Home Screen hint instead (iOS push needs the installed app).
+  Logout deletes that device's row (session `push_endpoint` + `Logout`
+  listener in `AppServiceProvider`); re-login re-attaches it only for
+  users who opted in on that device (localStorage). Manifest is the
+  dynamic `/manifest.webmanifest` route (name from `APP_NAME`; icons are
+  still AppKit's demo icons — replace with real branding). Tests swap in
+  `Tests\Fakes\FakeWebPushService`; `phpunit.xml` blanks the keys.
 
 ## Security & ops
 
@@ -651,6 +676,10 @@ activate-deactivate where meaningful).
   address/lat/lng, influencer cities via `locationSearch()`, socials,
   niches/audience), suspend, delete, create admins. Can't suspend/delete
   self; can't delete the last admin. Account type isn't editable.
+  Push Devices card on the edit page (`Admin\PushSubscriptionController`:
+  list, Send Test Notification — synchronous, reports how many devices
+  accepted — and Remove). Admin layout also renders an `admin_error`
+  flash.
 - `Admin\CampaignController`/`OfferController`: full oversight, same
   validation as the brand side (incl. config bounds), status toggle,
   delete, center-crop cover replacement. DB-level pagination with the

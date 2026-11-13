@@ -72,6 +72,8 @@
      side instead of always stacking full-width. .card-grid's own
      align-items:start (see app-theme.css) keeps a short card at its own
      height instead of stretching it to match a taller neighbor. --}}
+@include('components.push-prompt-card')
+
 <div class="card-grid mt-4">
 
     {{-- New this week --}}

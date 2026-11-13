@@ -198,6 +198,33 @@
 
         <h3>Notifications</h3>
 
+        {{-- Web push, per device — driven entirely by app-push.js
+             (shown/hidden and checked from the browser's real state). --}}
+        <div class="d-flex align-items-center mb-3" id="pref-push-row" style="display:none !important;">
+            <div class="flex-grow-1 pe-3">
+                <h5 class="font-600 font-14 mb-0">Push Notifications</h5>
+                <p class="font-11 opacity-60 mb-0">Alerts on this device for messages, offers and visits, even when the app is closed.</p>
+            </div>
+            <div class="custom-control ios-switch ios-switch-icon">
+                <input type="checkbox" class="ios-input" id="pref-push-toggle">
+                <label class="custom-control-label" for="pref-push-toggle"></label>
+                <ion-icon name="checkmark" class="color-white"></ion-icon>
+                <ion-icon name="close" class="color-white"></ion-icon>
+            </div>
+        </div>
+
+        <div class="d-flex mb-3" id="pref-push-install-hint" style="display:none !important;">
+            <ion-icon name="share" class="color-highlight me-2 flex-shrink-0" style="width:18px; height:18px;"></ion-icon>
+            <p class="font-12 mb-0 line-height-s">
+                <strong>Push notifications:</strong> on iPhone and iPad, tap Share → <strong>Add to Home Screen</strong>,
+                open the app from your Home Screen, then turn them on here.
+            </p>
+        </div>
+
+        <p class="font-11 opacity-60 mb-3" id="pref-push-unsupported" style="display:none !important;">
+            Push notifications aren't available in this browser.
+        </p>
+
         <div class="d-flex align-items-center">
             <div class="flex-grow-1 pe-3">
                 <h5 class="font-600 font-14 mb-0">Sound Notifications</h5>

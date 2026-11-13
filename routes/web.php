@@ -19,10 +19,30 @@ use App\Http\Controllers\NotificationPreferenceController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicProfileController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\InfluencerOnboardingController;
 use App\Http\Controllers\ThemePreferenceController;
 use App\Http\Controllers\UsernameOnboardingController;
 use App\Http\Controllers\VisitController;
+
+// Web app manifest — dynamic so the installed name follows APP_NAME.
+// Needed for "Add to Home Screen", which iOS requires before web push.
+Route::get('/manifest.webmanifest', function () {
+    return response()->json([
+        'name' => config('app.name'),
+        'short_name' => config('app.name'),
+        'id' => '/',
+        'start_url' => '/dashboard',
+        'scope' => '/',
+        'display' => 'standalone',
+        'background_color' => '#eef2f1',
+        'theme_color' => '#eef2f1',
+        'icons' => [
+            ['src' => asset('gfx/app/icons/icon-192x192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
+            ['src' => asset('gfx/app/icons/icon-128x128.png'), 'sizes' => '128x128', 'type' => 'image/png'],
+        ],
+    ], 200, ['Content-Type' => 'application/manifest+json']);
+})->name('manifest');
 
 Route::get('/', function () {
     $user = auth()->user();
@@ -388,6 +408,17 @@ Route::middleware('auth')->group(function () {
                 NotificationController::class,
                 'index',
             ])->name('notifications.index');
+
+            // Web push opt-in for this device (app-push.js).
+            Route::post('/push/subscriptions', [
+                PushSubscriptionController::class,
+                'store',
+            ])->middleware('throttle:30,1')->name('push.subscriptions.store');
+
+            Route::delete('/push/subscriptions', [
+                PushSubscriptionController::class,
+                'destroy',
+            ])->middleware('throttle:30,1')->name('push.subscriptions.destroy');
 
             Route::post('/preferences/notifications', [
                 NotificationPreferenceController::class,

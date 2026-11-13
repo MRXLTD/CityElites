@@ -59,6 +59,11 @@ class User extends Authenticatable
     /**
      * Influencer profile belonging to this user.
      */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     public function influencerProfile(): HasOne
     {
         return $this->hasOne(InfluencerProfile::class);
@@ -143,6 +148,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
+        'push',
     ];
 
     /**

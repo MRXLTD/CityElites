@@ -1,5 +1,5 @@
 /*
- * Unregisters any Service Worker + clears any Cache Storage entries for
+ * Unregisters every Service Worker except the push-only /push-sw.js, and clears any Cache Storage entries for
  * this origin, unconditionally, on every page load.
  *
  * custom.js (vendor, off-limits to edit — see CLAUDE.md) unconditionally
@@ -39,13 +39,34 @@ if ('serviceWorker' in navigator) {
      * carrying a harmless `update()` no-op, matching the shape custom.js
      * expects from a real ServiceWorkerRegistration.
      */
-    navigator.serviceWorker.register = function () {
+    //
+    // Exception: the app's own push-only worker (/push-sw.js, registered
+    // by app-push.js) is allowed through and never unregistered — it has
+    // no fetch handler, so it can't cause the problem described below.
+    var PUSH_SW_PATH = '/push-sw.js';
+    var nativeRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+
+    window.APP_PUSH_SW_PATH = PUSH_SW_PATH;
+
+    navigator.serviceWorker.register = function (scriptUrl, options) {
+        if (new URL(scriptUrl, window.location.href).pathname === PUSH_SW_PATH) {
+            return nativeRegister(scriptUrl, options);
+        }
+
         return Promise.resolve({ update: function () {} });
     };
 
+    function isPushWorker(worker) {
+        return !!worker && new URL(worker.scriptURL).pathname === PUSH_SW_PATH;
+    }
+
     navigator.serviceWorker.getRegistrations().then(function (registrations) {
         registrations.forEach(function (registration) {
-            registration.unregister();
+            var worker = registration.active || registration.waiting || registration.installing;
+
+            if (!isPushWorker(worker)) {
+                registration.unregister();
+            }
         });
     }).catch(function () {
         /* Nothing to do if this fails — no worse off than not trying. */
@@ -94,7 +115,7 @@ if ('serviceWorker' in navigator) {
      * even if a controller unexpectedly survives the reload — this must
      * never become a reload loop.
      */
-    if (navigator.serviceWorker.controller && !sessionStorage.getItem('InfluencerApp-SwControlledReload')) {
+    if (navigator.serviceWorker.controller && !isPushWorker(navigator.serviceWorker.controller) && !sessionStorage.getItem('InfluencerApp-SwControlledReload')) {
         sessionStorage.setItem('InfluencerApp-SwControlledReload', '1');
         window.location.reload();
     }
