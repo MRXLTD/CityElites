@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\WebPushService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -79,17 +80,41 @@ class AppNotification extends Model
                 $latest->created_at = now();
                 $latest->save();
 
+                $latest->deliverPush($recipient);
+
                 return $latest;
             }
         }
 
-        return static::create([
+        $notification = static::create([
             'user_id' => $recipient->id,
             'type' => $type,
             'title' => $title,
             'body' => $body,
             'url' => $url,
             'image_url' => $imageUrl,
+        ]);
+
+        $notification->deliverPush($recipient);
+
+        return $notification;
+    }
+
+    /**
+     * Web push delivery of this row to every device the recipient opted
+     * in on (WebPushService — sent after the response). Messages share a
+     * tag per conversation so a burst replaces itself on the lock screen
+     * instead of stacking, mirroring the in-place row update above.
+     */
+    public function deliverPush(User $recipient): void
+    {
+        app(WebPushService::class)->sendToUser($recipient, [
+            'title' => $this->title,
+            'body' => $this->type === 'message' ? $this->body : trim($this->category().' · '.$this->body, ' ·'),
+            'url' => $this->url ?: '/notifications',
+            'icon' => $this->image_url,
+            'tag' => $this->type === 'message' ? 'chat:'.$this->url : 'n:'.$this->id,
+            'type' => $this->type,
         ]);
     }
 

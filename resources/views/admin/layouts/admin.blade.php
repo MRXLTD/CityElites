@@ -164,6 +164,13 @@
                         </div>
                     @endif
 
+                    @if (session('admin_error'))
+                        <div class="alert alert-danger alert-dismissible" role="alert">
+                            {{ session('admin_error') }}
+                            <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+                        </div>
+                    @endif
+
                     @if ($errors->any())
                         <div class="alert alert-danger alert-dismissible" role="alert">
                             <ul class="mb-0">

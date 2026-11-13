@@ -84,6 +84,7 @@
     <script defer src="{{ asset_v('gfx/scripts/app-theme.js') }}"></script>
     <script defer src="{{ asset_v('gfx/scripts/app-feedback.js') }}"></script>
     <script defer src="{{ asset_v('gfx/scripts/app-notifications.js') }}"></script>
+    <script defer src="{{ asset_v('gfx/scripts/app-push.js') }}"></script>
     <script defer src="{{ asset_v('gfx/scripts/app-turbo.js') }}"></script>
 
     {{-- Visit-completion QR generate/scan libraries (components/visit-
@@ -96,8 +97,7 @@
     <script defer src="{{ asset_v('gfx/scripts/qrcode/qrcode.js') }}"></script>
     <script defer src="{{ asset_v('gfx/scripts/jsqr/jsQR.js') }}"></script>
 
-    <link rel="manifest"
-          href="{{ asset('gfx/_manifest.json') }}">
+    <link rel="manifest" href="{{ route('manifest') }}">
 
     <link rel="apple-touch-icon"
           sizes="180x180"
@@ -143,6 +143,8 @@
           data-authenticated
           data-notifications-since="{{ now()->toIso8601String() }}"
           data-notification-sound-enabled="{{ auth()->user()->notification_sound_enabled ? 'true' : 'false' }}"
+          data-user-id="{{ auth()->id() }}"
+          data-vapid-public-key="{{ config('services.webpush.public_key') }}"
       @endauth>
 
 <div id="preloader">

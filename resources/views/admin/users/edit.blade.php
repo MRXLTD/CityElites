@@ -310,6 +310,44 @@
                 </div>
             @endif
 
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3 class="card-title">Push Devices</h3>
+                </div>
+                @php
+                    $pushDevices = $editedUser->pushSubscriptions()->latest()->get();
+                @endphp
+                <div class="card-body">
+                    @forelse ($pushDevices as $device)
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="flex-grow-1">
+                                <div>{{ $device->deviceLabel() }}</div>
+                                <div class="text-secondary small">
+                                    Added {{ $device->created_at->format('M j, Y') }}
+                                    · Last delivered {{ $device->last_used_at?->diffForHumans() ?? 'never' }}
+                                </div>
+                            </div>
+                            <form method="POST" action="{{ route('admin.users.push.destroy', [$editedUser, $device]) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </div>
+                    @empty
+                        <p class="text-secondary mb-0">Push notifications aren't turned on for any device.</p>
+                    @endforelse
+
+                    @if ($pushDevices->isNotEmpty())
+                        <form method="POST" action="{{ route('admin.users.push.test', $editedUser) }}" class="mt-3">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-primary w-100">
+                                <i class="ti ti-bell me-1"></i> Send Test Notification
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">Danger Zone</h3>
