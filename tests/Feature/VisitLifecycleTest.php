@@ -186,4 +186,33 @@ class VisitLifecycleTest extends TestCase
         $this->assertSame('rejected', $application->fresh()->status);
         $this->actingAs($influencerUser)->postJson(route('chats.messages.store', $conversation), ['body' => 'hello?'])->assertStatus(403);
     }
+
+    public function test_five_wrong_pins_burn_the_code(): void
+    {
+        [$visit, , $brandUser] = $this->scheduledVisit(now()->toDateString());
+        $visit->update(['pin_code' => '1234', 'qr_token' => 'tok', 'code_expires_at' => now()->addMinutes(10)]);
+
+        foreach (range(1, 5) as $i) {
+            $this->actingAs($brandUser)->postJson(route('visits.complete', $visit), ['pin' => '0000'])->assertStatus(422);
+        }
+
+        $this->assertNull($visit->fresh()->pin_code);
+        // The right PIN no longer works — the influencer must mint a new code.
+        $this->actingAs($brandUser)->postJson(route('visits.complete', $visit), ['pin' => '1234'])->assertStatus(422);
+        $this->assertSame('scheduled', $visit->fresh()->status);
+    }
+
+    public function test_cancel_and_proposal_notify_the_other_party(): void
+    {
+        [$visit, $application, $brandUser, $influencerUser] = $this->scheduledVisit(now()->addDays(2)->toDateString());
+
+        $visit->update(['status' => 'no_show']);
+        $this->actingAs($brandUser)
+            ->postJson(route('visits.propose', $application), ['date' => now()->addDays(4)->toDateString()])
+            ->assertOk();
+        $this->assertTrue(AppNotification::where('user_id', $influencerUser->id)->where('type', 'visit_proposed')->exists());
+
+        $this->actingAs($influencerUser)->postJson(route('visits.cancel', $visit))->assertOk();
+        $this->assertTrue(AppNotification::where('user_id', $brandUser->id)->where('type', 'visit_cancelled')->exists());
+    }
 }

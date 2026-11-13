@@ -17,8 +17,8 @@
                 <div class="card-header">
                     <h3 class="card-title">
                         {{ $application->campaign?->name }}
-                        <span class="badge bg-{{ match($displayStatus) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'no_show' => 'orange', 'rejected' => 'red', default => 'yellow' } }}-lt ms-2">
-                            {{ $displayStatus === 'no_show' ? 'No-Show' : ucfirst($displayStatus) }}
+                        <span class="badge bg-{{ match($displayStatus) { 'completed' => 'green', 'scheduled' => 'teal', 'proposed' => 'blue', 'no_show' => 'orange', 'rejected' => 'red', 'expired' => 'secondary', default => 'yellow' } }}-lt ms-2">
+                            {{ \App\Models\Application::displayStatusLabel($displayStatus) }}
                         </span>
                     </h3>
                 </div>

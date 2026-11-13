@@ -29,26 +29,10 @@ class BrandApplicationController extends Controller
     ) {}
 
     /**
-     * Every application across every one of this brand's campaigns, in
-     * one flat list — theme-source/page-tasks-dash.html's "Assigned to
-     * You" card pattern, one row per application, with a Status/Sort By
-     * filter card mirroring the influencer's own Offers page
-     * (ApplicationController::index()) exactly — same plain query-string-
-     * driven server rendering (no AJAX), same reasoning for why that's
-     * the right call here. display_status is DERIVED at read time, same
-     * "no scheduled job to keep a stored status in sync" precedent: an
-     * accepted application splits into "confirmed" (visit still ahead)
-     * vs. "completed" (visit date already passed) without ever writing
-     * either back to the database — there's no QR-scan completion flow
-     * built yet (see CLAUDE.md's "Not started yet"), so "completed" here
-     * is a best-effort inference from the date, not a real scan
-     * confirmation. Deliberately "Completed", not "Expired" (the
-     * influencer Offers page's fourth status) — the two aren't the same
-     * concept: the influencer's "Expired" is a still-PENDING application
-     * whose window passed with nothing decided, which has no brand-side
-     * equivalent worth a separate filter for (a brand simply never acted
-     * on it, still shows under Pending here); "Completed" is an ACCEPTED
-     * application whose collaboration has actually happened.
+     * Every application across this brand's campaigns: Type (who
+     * initiated), Status (Application::displayStatus(), the same derived
+     * vocabulary the influencer's /offers uses) and Sort. Filter changes
+     * re-fetch only the results partial via XHR (see the view's script).
      */
     public function index(Request $request): View
     {
@@ -60,7 +44,7 @@ class BrandApplicationController extends Controller
 
         abort_unless($brandProfile, 404);
 
-        $validStatuses = ['all', 'pending', 'accepted', 'proposed', 'scheduled', 'completed', 'rejected'];
+        $validStatuses = ['all', ...Application::DISPLAY_STATUSES];
         $validSorts = ['newest', 'oldest', 'visit'];
         // "Applications" (influencer-initiated, the default/primary view)
         // vs. "My Offers" (this brand's own proactive invites) — split
@@ -81,10 +65,10 @@ class BrandApplicationController extends Controller
 
         $applications = Application::query()
             ->whereHas('campaign', fn ($query) => $query->where('brand_profile_id', $brandProfile->id))
-            ->with(['influencerProfile.user', 'campaign', 'offer', 'offerLocation', 'visit'])
+            ->with(['influencerProfile.user', 'campaign', 'offer.campaign', 'offerLocation', 'visit'])
             ->get()
             ->map(function (Application $application) {
-                $application->display_status = $this->displayStatus($application);
+                $application->display_status = $application->displayStatus();
 
                 return $application;
             });
@@ -159,7 +143,8 @@ class BrandApplicationController extends Controller
         return response()->json([
             'id' => $application->id,
             'status' => $application->status,
-            'display_status' => $this->displayStatus($application),
+            'display_status' => $application->displayStatus(),
+            'is_expired' => $application->isExpired(),
             'influencer_profile_id' => $profile->id,
             'influencer_username' => $profile->user->username,
             'influencer_name' => $profile->user->name,
@@ -191,15 +176,13 @@ class BrandApplicationController extends Controller
     }
 
     /**
-     * Accept/Decline/Chat. Accept/decline is a single status field update,
-     * always available regardless of the application's current status
-     * (lets a brand change their mind either direction), matching this
-     * app's existing "one shared PATCH, simple validation" convention
-     * (e.g. OfferController::update()) rather than separate endpoints for
-     * what's really the same one-field write. Chat finds-or-creates the
-     * conversation and unlocks messaging identically to Accept — it does
-     * NOT change the application's status, it's an explicit "let's talk
-     * before deciding" option available alongside Accept/Decline.
+     * Accept/Decline/Chat on a still-PENDING application only — once
+     * decided, an accepted application is withdrawn via cancel() (or
+     * VisitController::cancel() once a visit exists), and a declined one
+     * stays declined. (This used to accept any status, so re-accepting an
+     * already-accepted application logged a second offer_accepted card
+     * and notification, and a declined one could be silently revived.)
+     * Chat leaves the application pending and just unlocks messaging.
      */
     public function updateStatus(Request $request, Application $application): JsonResponse
     {
@@ -208,6 +191,8 @@ class BrandApplicationController extends Controller
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:accepted,rejected,chat'],
         ]);
+
+        abort_unless($application->status === 'pending', 422, 'This application has already been decided.');
 
         // A brand can decline/withdraw its own proactive offer (handled
         // below via the $isOwnProactiveOffer branch, logged as
@@ -288,7 +273,11 @@ class BrandApplicationController extends Controller
             );
         }
 
-        $application->update(['status' => $validated['status']]);
+        if ($validated['status'] === 'accepted') {
+            $application->acceptWithinCapacity();
+        } else {
+            $application->update(['status' => 'rejected']);
+        }
 
         $conversationUrl = null;
 
@@ -428,21 +417,4 @@ class BrandApplicationController extends Controller
 
         abort_unless($application->campaign->brand_profile_id === $user->brandProfile?->id, 403);
     }
-
-    private function displayStatus(Application $application): string
-    {
-        if ($application->status === 'rejected') {
-            return 'rejected';
-        }
-
-        if ($application->status === 'accepted') {
-            // 'proposed'/'scheduled'/'completed' — matches Visit::$status
-            // directly; 'accepted' itself (no visit yet, nobody's
-            // proposed a date) when there's no Visit row at all.
-            return $application->visit?->status ?? 'accepted';
-        }
-
-        return 'pending';
-    }
-
 }

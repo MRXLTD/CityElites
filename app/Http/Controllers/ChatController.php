@@ -54,6 +54,9 @@ class ChatController extends Controller
                 'latestMessage',
                 'firstEventMessage',
             ])
+            ->withExists(['messages as has_unread' => fn ($query) => $query
+                ->where('sender_user_id', '!=', $user->id)
+                ->whereNull('read_at')])
             ->get()
             ->sortByDesc(fn (Conversation $conversation) => $conversation->latestMessage->first()?->created_at ?? $conversation->created_at)
             ->values();
@@ -383,7 +386,14 @@ class ChatController extends Controller
         $this->authorizeConversation($request, $conversation);
 
         $afterId = (int) $request->query('after_id', 0);
-        $since = $request->query('since');
+
+        // Client-echoed server timestamp; anything unparseable is ignored
+        // rather than reaching the SQL comparison (a 500 before).
+        try {
+            $since = $request->query('since') ? \Illuminate\Support\Carbon::parse((string) $request->query('since')) : null;
+        } catch (\Throwable) {
+            $since = null;
+        }
 
         $messages = $conversation->messages()
             ->with('visit.application.offer')
@@ -453,13 +463,20 @@ class ChatController extends Controller
 
         abort_unless($profile, 404);
 
-        $conversations = $profile->conversations()->with('latestMessage')->get();
+        // Polled every 3s — unread flags come from one withExists()
+        // subquery instead of a query per conversation.
+        $conversations = $profile->conversations()
+            ->with('latestMessage')
+            ->withExists(['messages as has_unread' => fn ($query) => $query
+                ->where('sender_user_id', '!=', $user->id)
+                ->whereNull('read_at')])
+            ->get();
 
         return response()->json([
             'conversations' => $conversations->map(fn (Conversation $conversation) => [
                 'id' => $conversation->id,
                 'preview' => $this->previewText($conversation->latestMessage->first(), $conversation, $user->id),
-                'has_unread' => $conversation->hasUnreadFor($user->id),
+                'has_unread' => (bool) $conversation->has_unread,
             ])->values(),
         ]);
     }

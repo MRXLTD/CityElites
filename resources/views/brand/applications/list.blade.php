@@ -23,18 +23,9 @@
 
 @else
 
-    {{-- Same big campaign-card-style design as everywhere else offers/
-         applications render (components/offer-card.blade.php) — was a
-         theme-source/page-tasks-dash.html "Assigned to You" row list
-         before 2026-08-20 (h6 influencer name, h5 campaign name, a
-         status icon on the right); the influencer name/status now live
-         as the card's subtitle/badge instead. No profile-photo upload
-         exists anywhere in this app yet (deliberately deferred, same as
-         brand logo — see CLAUDE.md), so the card always falls back to
-         the campaign's own cover image / gradient-highlight, never an
-         applicant photo — swap the icon for $application->
-         influencerProfile->user->profilePhotoUrl() or similar the day
-         that upload pipeline actually gets built. --}}
+    {{-- Shared offer-card design. The card is about WHO applied: the
+         applicant's photo (campaign cover as fallback) with their name
+         as the headline and the offer as the subtitle. --}}
     <div class="card-grid">
         @foreach($applications as $application)
             @php
@@ -44,6 +35,7 @@
                     'scheduled' => ['icon' => 'checkmark-circle-outline', 'color' => 'color-yellow-dark'],
                     'completed' => ['icon' => 'checkmark-circle-outline', 'color' => 'color-green-dark'],
                     'no_show' => ['icon' => 'alert-circle-outline', 'color' => 'color-orange-dark'],
+                    'expired' => ['icon' => 'time', 'color' => 'color-gray-dark'],
                     default => ['icon' => 'flash-outline', 'color' => 'color-yellow-dark'],
                 };
 
@@ -59,10 +51,12 @@
             @endphp
 
             @include('components.offer-card', [
-                'imageUrl' => $application->campaign->featureImageUrl(),
+                // The applicant's own photo when they have one — this list is
+                // about WHO applied; the campaign cover is the fallback.
+                'imageUrl' => $application->influencerProfile->profileImageUrl() ?? $application->campaign->featureImageUrl(),
                 'icon' => 'person',
-                'headline' => $application->campaign->name,
-                'subtitle' => $application->influencerProfile->known_as ?: $application->influencerProfile->user->name,
+                'headline' => $application->influencerProfile->known_as ?: $application->influencerProfile->user->name,
+                'subtitle' => $application->offer?->displayName() ?? $application->campaign->name,
                 'metaText' => '<ion-icon name="'.$statusMeta['icon'].'" class="icon-inline-sm '.$statusMeta['color'].'"></ion-icon> '.e(\App\Models\Application::displayStatusLabel($application->display_status)),
                 'badges' => $applicationBadges,
                 'tapClass' => 'application-row',

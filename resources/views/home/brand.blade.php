@@ -25,7 +25,7 @@
 
     <div class="card card-style dashboard-hero-card" data-card-height="170" style="background-image:url('{{ $profile?->profileImageUrl() ?? asset('gfx/images/food/regular/7.jpg') }}');">
         <div class="card-bottom ps-3 pb-3">
-            <h1 class="font-20 color-white mb-n3">Welcome Back, {{ $profile?->business_name }}</h1>
+            <h1 class="font-20 color-white mb-1 line-height-s">Welcome Back, {{ $profile?->business_name }}</h1>
             <h4 class="font-13 color-white mb-4 opacity-50">Here's how your campaigns are performing</h4>
             <div class="d-flex">
                 <div class="pe-4">

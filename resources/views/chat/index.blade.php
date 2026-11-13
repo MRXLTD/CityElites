@@ -35,7 +35,7 @@
         <div class="content mb-3">
             @foreach($conversations as $conversation)
                 @php
-                    $hasUnread = $conversation->hasUnreadFor(auth()->id());
+                    $hasUnread = (bool) $conversation->has_unread;
                 @endphp
 
                 <a href="{{ route('chats.show', $conversation->id) }}" class="d-flex mb-3" data-conversation-id="{{ $conversation->id }}">

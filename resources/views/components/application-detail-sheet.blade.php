@@ -281,7 +281,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     // Accept/Chat are only ever meaningful for an
                     // influencer's own self-submitted application, where
                     // this brand is the receiver.
-                    if (data.initiated_by === 'brand') {
+                    // Expired (window passed, never decided): accepting is
+                    // refused server-side, so only Decline is offered.
+                    if (data.initiated_by === 'brand' || data.is_expired) {
                         acceptBtn.style.display = 'none';
                         chatDecisionCol.style.display = 'none';
                         declineCol.className = 'col-12';

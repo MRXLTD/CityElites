@@ -49,4 +49,15 @@ class SecurityTest extends TestCase
         $this->actingAs($this->makeUser('influencer', ['account_status' => 0]))
             ->get('/dashboard')->assertRedirect('/');
     }
+
+    public function test_chat_poll_ignores_a_garbage_since_cursor(): void
+    {
+        $offer = $this->makeOffer($this->makeBrand());
+        $application = $this->makeApplication($offer, $this->makeInfluencer());
+        $conversation = $application->conversation()->first();
+
+        $this->actingAs($this->brandUser($offer))
+            ->getJson(route('chats.poll', $conversation).'?after_id=0&since=not-a-date')
+            ->assertOk();
+    }
 }
