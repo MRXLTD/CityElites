@@ -127,13 +127,8 @@ class ApplicationController extends Controller
      * choices on what's normally a short personal list, so a full page
      * reload per choice is simpler and costs nothing that matters.
      *
-     * "Expired" is a DERIVED status, not a stored one: an application
-     * still sitting at 'pending' once its offer's visit window has
-     * passed is shown as Expired here without ever writing that back to
-     * the database — there's no scheduled job/cron infrastructure in
-     * this app to flip statuses over time, and computing it at read time
-     * is simpler and always correct rather than needing to stay in sync
-     * with a background process.
+     * Statuses are derived per row by Application::displayStatus()
+     * (incl. "Expired" — pending past the offer's window, never stored).
      */
     public function index(Request $request): View
     {
@@ -145,7 +140,7 @@ class ApplicationController extends Controller
 
         abort_unless($profile, 404);
 
-        $validStatuses = ['all', 'pending', 'accepted', 'proposed', 'scheduled', 'completed', 'rejected', 'expired'];
+        $validStatuses = ['all', ...Application::DISPLAY_STATUSES];
         $validSorts = ['newest', 'oldest', 'visit'];
 
         // Never hard-error on a mistyped/stale query string — a filter
@@ -577,7 +572,11 @@ class ApplicationController extends Controller
             );
         }
 
-        $application->update(['status' => $validated['status']]);
+        if ($validated['status'] === 'accepted') {
+            $application->acceptWithinCapacity();
+        } else {
+            $application->update(['status' => 'rejected']);
+        }
 
         if ($validated['status'] === 'accepted') {
             // findOrCreateForApplication() resolves the existing
@@ -708,25 +707,7 @@ class ApplicationController extends Controller
 
     private function decorateApplication(Application $application): Application
     {
-        $displayStatus = $application->status;
-
-        // Date-string comparison, not ->isPast() — see Application::
-        // isCompleted()'s own comment for why: ->isPast() on a date-only
-        // field flags "today" as already past from midnight onward,
-        // expiring an offer hours before the day it's still valid for
-        // actually ends.
-        if ($application->isExpired()) {
-            $displayStatus = 'expired';
-        }
-
-        // 'proposed'/'scheduled'/'completed' once accepted and a Visit
-        // exists — matches Visit::$status directly, and
-        // BrandApplicationController::displayStatus()'s identical
-        // derivation on the other side, so both parties see the same
-        // vocabulary for the same collaboration.
-        if ($application->status === 'accepted' && $application->visit) {
-            $displayStatus = $application->visit->status;
-        }
+        $displayStatus = $application->displayStatus();
 
         $application->display_status = $displayStatus;
         $application->status_label = Application::displayStatusLabel($displayStatus);

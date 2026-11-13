@@ -225,7 +225,8 @@ depending on order) — trust a real render (i.e. the test suite).
   itself). Don't apply drawer rules to modals or vice versa.
 - **Desktop shell** (all in `app-theme.css`): breakpoints **768 / 1024 /
   1440** — reuse these exact numbers. `.card-grid` is the shared card grid
-  (1/2/3/4 columns, `align-items: start`); put bare `.card-style` cards
+  (1/2/3/4 columns, `align-items: start`; dashboard stat tiles
+  `.dashboard-hero-stats` are 2×2 on phones, 4-across on tablets); put bare `.card-style` cards
   directly in it (their margin is zeroed). At 1024px+: `#menu-main`
   becomes a persistent 260px left sidebar (same markup, CSS only; footer
   Menu tab `#footer-menu-tab` hidden), the bottom bar stays too (explicit
@@ -282,7 +283,12 @@ depending on order) — trust a real render (i.e. the test suite).
   - `Application::scopeAccepted()`, `scopeCompleted()`/`isCompleted()`
     (visit `completed_at` set — a real stored fact), `isExpired()`
     (pending + offer no longer bookable; derived, never stored),
-    `displayStatusLabel()` (handles `no_show` → "No-Show").
+    **`displayStatus()`** — the one derived status every list uses
+    (influencer `/offers`, brand `/applications`, admin; values in
+    `Application::DISPLAY_STATUSES`, incl. `expired`/`no_show`; admin
+    mirrors it as SQL for DB pagination), `displayStatusLabel()` (handles
+    `no_show` → "No-Show"), `acceptWithinCapacity()` (the only accept
+    path for users — capacity check under a campaign row lock).
   - `Visit::isMutuallyRated()`, `isVisitDateReached()`,
     `requiresContentApproval()`.
   - `Concerns\HasReplyTimeStat`, `*Profile::collaborationScorePercent()`,
@@ -439,10 +445,18 @@ needs that pass (see "Open items").
   eligible open campaigns) only after a rejection/expiry in the last 7
   days. Detail sheet `offer-detail-sheet.blade.php`.
 - **Applications (brand)** `/applications`: Type (Applications / My
-  Offers / All via `initiated_by`), Status, Sort; `application-detail-
-  sheet.blade.php` with the other party's reputation badge.
+  Offers / All via `initiated_by`), Status (same set as `/offers`, incl.
+  Expired/No-Show), Sort; cards show the applicant's photo + name
+  (campaign cover fallback), offer as subtitle; `application-detail-
+  sheet.blade.php` with the other party's reputation badge (an expired
+  application offers Decline only).
+- **Filter controls** (`.segmented-control`) scroll horizontally when
+  options don't fit; `app-theme.js` centers the active one on
+  `turbo:load`. `offer-card` image cards carry a bottom `bg-gradient`
+  scrim for legibility.
 - **Decisions — Accept / Decline / Chat**, symmetric: whoever *receives*
-  a pending application decides (brand for self-applications via
+  a pending application decides — **pending only**; a decided
+  application can't be re-decided (422) (brand for self-applications via
   `BrandApplicationController::updateStatus()`; influencer for a brand's
   invite via `ApplicationController::updateStatus()`). A brand can never
   accept/chat its own invite (403). Chat leaves the application pending
@@ -520,7 +534,9 @@ needs that pass (see "Open items").
     decline).
   - **Completion**: influencer `generateCode()` (once the date is
     reached; 48-char QR token + 4-digit PIN, 10-minute shared expiry);
-    brand `complete()` with token or PIN (`hash_equals`, throttled 10/min).
+    brand `complete()` with token or PIN (`hash_equals`, throttled 10/min
+    per user, and 5 misses burn the current code — cache-counted per
+    visit+expiry).
     QR generated/scanned client-side (`qrcode.js`, `jsQR.js`, loaded once
     in the layout `<head>`). Scan frame: square `aspect-ratio` wrapper,
     `object-fit: cover`, and `-webkit-transform: translateZ(0)` on the
@@ -553,7 +569,9 @@ needs that pass (see "Open items").
 - **Notifications** — `app_notifications` table / `AppNotification`
   (not `Notification`: Laravel's `Notifiable` owns that name).
   `AppNotification::send()` is the single creation path, called from
-  every decision/visit/content trigger above; message notifications for
+  every decision/visit/content trigger above (visits: proposed,
+  scheduled, cancelled, reschedule requested/declined — not completed,
+  which happens face to face); message notifications for
   the same conversation update the recipient's latest row in place
   instead of piling up. `NotificationController::poll()`
   (`/notifications/poll`) rides the one global `app-theme.js` interval
@@ -735,8 +753,6 @@ activate-deactivate where meaningful).
   look doubled — drop one if so).
 - No "Upcoming Visits" block on the brand `/applications` page (only the
   influencer side has one) — deliberate scope call, worth revisiting.
-- Brand application cards show the campaign cover, not the applicant's
-  photo, although influencer photos now exist — possible improvement.
 - Deferred/not started: mentions/tagging (`@` reserved), auto-waitlist
   (notify when a slot frees), no-show score penalty, follower-count
   auto-fetch (researched, parked — manual entry stays).

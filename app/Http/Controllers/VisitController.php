@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -29,6 +30,8 @@ use Illuminate\Support\Str;
 class VisitController extends Controller
 {
     private const CODE_TTL_MINUTES = 10;
+
+    private const MAX_CODE_MISSES = 5;
 
     /**
      * Either party can propose — the brand's first proposal, or either
@@ -319,7 +322,24 @@ class VisitController extends Controller
         $matched = ($token && hash_equals($visit->qr_token ?? '', $token))
             || ($pin && hash_equals($visit->pin_code ?? '', $pin));
 
-        abort_unless($matched, 422, 'That code did not match. Please try again.');
+        if (! $matched) {
+            // Per-code guess cap on top of the per-user route throttle: a
+            // 4-digit PIN must not be brute-forceable within its 10-minute
+            // life. Too many misses burn the code; the influencer simply
+            // generates a fresh one.
+            $attemptsKey = 'visit-code-misses:'.$visit->id.':'.$visit->code_expires_at?->timestamp;
+            $misses = (int) Cache::get($attemptsKey, 0) + 1;
+            Cache::put($attemptsKey, $misses, now()->addMinutes(self::CODE_TTL_MINUTES));
+
+            if ($misses >= self::MAX_CODE_MISSES) {
+                $visit->update(['qr_token' => null, 'pin_code' => null, 'code_expires_at' => null]);
+                Cache::forget($attemptsKey);
+
+                abort(422, 'Too many incorrect codes — ask the influencer to open Complete Offer again for a fresh one.');
+            }
+
+            abort(422, 'That code did not match. Please try again.');
+        }
 
         $visit->update([
             'status' => 'completed',
@@ -356,8 +376,8 @@ class VisitController extends Controller
         );
 
         $validated = $request->validate([
-            'content_url' => ['nullable', 'url'],
-            'content_note' => ['nullable', 'string'],
+            'content_url' => ['nullable', 'url', 'max:2048'],
+            'content_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
         // Both nullable — a content_url isn't always possible (e.g. an
@@ -399,7 +419,7 @@ class VisitController extends Controller
 
         $validated = $request->validate([
             'decision' => ['required', 'in:approved,changes_requested'],
-            'review_note' => ['nullable', 'string'],
+            'review_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $visit->update([
@@ -531,16 +551,11 @@ class VisitController extends Controller
 
         $conversation->logEvent($eventType, $subtitle, $actor->id, null, $visit->id);
 
-        // "The date is confirmed" always notified, per original explicit
-        // request — a plain proposal/counter-proposal/cancel/completion
-        // isn't one of the four color categories the Notifications
-        // history page recognizes (see AppNotification::historyColor()).
-        // A reschedule request/decline is a deliberate, later exception:
-        // explicitly asked for ("the relevant notification ... appears"),
-        // since unlike a first-time proposal it's overturning (or
-        // re-confirming) a date the OTHER party already had confirmed —
-        // worth surfacing even though a plain visit_proposed still isn't.
-        $notifiableTypes = ['visit_scheduled', 'visit_reschedule_requested', 'visit_reschedule_declined'];
+        // Every visit step that needs the other party to act or know is
+        // notified: a proposal awaits their answer, a cancellation ends
+        // the collaboration. (Completion happens face to face, so it
+        // isn't.)
+        $notifiableTypes = ['visit_proposed', 'visit_scheduled', 'visit_cancelled', 'visit_reschedule_requested', 'visit_reschedule_declined'];
 
         if (in_array($eventType, $notifiableTypes, true)) {
             $recipient = $conversation->otherUser($actor);
@@ -549,6 +564,8 @@ class VisitController extends Controller
                 $body = match ($eventType) {
                     'visit_reschedule_requested' => 'Reschedule requested: '.$subtitle,
                     'visit_reschedule_declined' => 'Reschedule declined — kept: '.$subtitle,
+                    'visit_proposed' => 'Proposed a visit date: '.$subtitle,
+                    'visit_cancelled' => 'Cancelled the visit: '.$subtitle,
                     default => 'Visit scheduled: '.$subtitle,
                 };
 

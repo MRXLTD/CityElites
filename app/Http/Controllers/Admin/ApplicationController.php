@@ -14,10 +14,9 @@ use Illuminate\View\View;
 /**
  * Admin-side applications oversight — read-mostly across every brand's
  * applications, plus a support-driven status override and delete for
- * spam/cleanup. displayStatus() mirrors BrandApplicationController's own
- * derived-status logic (see that class's docblock for what each state
- * means) — re-implemented locally here since it's small, read-only logic
- * and this is the only other call site.
+ * spam/cleanup. Application::displayStatus() is the shared
+ * derived-status logic; index() mirrors it as SQL so filtering can
+ * paginate at the DB level.
  */
 class ApplicationController extends Controller
 {
@@ -25,7 +24,7 @@ class ApplicationController extends Controller
 
     public function index(Request $request): View
     {
-        $validStatuses = ['all', 'pending', 'accepted', 'proposed', 'scheduled', 'completed', 'no_show', 'rejected'];
+        $validStatuses = ['all', ...Application::DISPLAY_STATUSES];
         $status = $request->query('status', 'all');
         $status = in_array($status, $validStatuses, true) ? $status : 'all';
 
@@ -47,8 +46,13 @@ class ApplicationController extends Controller
                 });
             })
             ->when($status !== 'all', function ($query) use ($status) {
-                if ($status === 'pending' || $status === 'rejected') {
-                    $query->where('status', $status);
+                if ($status === 'rejected') {
+                    $query->where('status', 'rejected');
+                } elseif ($status === 'pending') {
+                    $query->where('status', 'pending')->whereHas('offer', fn ($q) => $q->bookable());
+                } elseif ($status === 'expired') {
+                    // Application::isExpired(): pending + offer no longer bookable.
+                    $query->where('status', 'pending')->whereHas('offer', fn ($q) => $q->whereDate('visit_window_end', '<', now()->toDateString()));
                 } elseif ($status === 'accepted') {
                     $query->where('status', 'accepted')->whereDoesntHave('visit');
                 } else {
@@ -63,7 +67,7 @@ class ApplicationController extends Controller
             ->withQueryString();
 
         $applications->getCollection()->transform(function (Application $application) {
-            $application->display_status = $this->displayStatus($application);
+            $application->display_status = $application->displayStatus();
 
             return $application;
         });
@@ -81,7 +85,7 @@ class ApplicationController extends Controller
 
         return view('admin.applications.show', [
             'application' => $application,
-            'displayStatus' => $this->displayStatus($application),
+            'displayStatus' => $application->displayStatus(),
         ]);
     }
 
@@ -249,18 +253,5 @@ class ApplicationController extends Controller
         );
 
         return redirect()->route('admin.applications.show', $application)->with('admin_success', 'Visit updated.');
-    }
-
-    private function displayStatus(Application $application): string
-    {
-        if ($application->status === 'rejected') {
-            return 'rejected';
-        }
-
-        if ($application->status === 'accepted') {
-            return $application->visit?->status ?? 'accepted';
-        }
-
-        return 'pending';
     }
 }

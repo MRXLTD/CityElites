@@ -61,4 +61,10 @@
         @endforeach
     </div>
 
+    {{-- Bottom-fade scrim so the white headline/badges stay legible over
+         any cover photo (same AppKit overlay Discover's cards use). --}}
+    @if($imageUrl)
+        <div class="card-overlay bg-gradient"></div>
+    @endif
+
 </a>

@@ -31,7 +31,7 @@
 
         <p class="font-11 text-uppercase font-600 opacity-60 mb-2">Status</p>
         <div class="segmented-control mb-3" id="applications-status-control">
-            @foreach(['all' => 'All', 'pending' => 'Pending', 'accepted' => 'Accepted', 'proposed' => 'Proposed', 'scheduled' => 'Scheduled', 'completed' => 'Completed', 'rejected' => 'Rejected'] as $value => $label)
+            @foreach(['all' => 'All', 'pending' => 'Pending', 'accepted' => 'Accepted', 'proposed' => 'Proposed', 'scheduled' => 'Scheduled', 'completed' => 'Completed', 'no_show' => 'No-Show', 'rejected' => 'Rejected', 'expired' => 'Expired'] as $value => $label)
                 <a href="{{ route('brand.applications.index', ['type' => $type, 'status' => $value, 'sort' => $sort]) }}"
                    data-status="{{ $value }}"
                    class="{{ $status === $value ? 'active' : '' }}">{{ $label }}</a>

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Application extends Model
 {
@@ -118,6 +119,48 @@ class Application extends Model
             && $this->offer !== null
             && ! $this->offer->isBookable();
     }
+
+    /**
+     * Flip a pending application to accepted, enforcing capacity under a
+     * row lock on its campaign so two simultaneous accepts can't both see
+     * "1 slot left" (the campaign row covers both capacity modes — every
+     * offer's applications belong to it). Aborts 422 when full.
+     */
+    public function acceptWithinCapacity(): void
+    {
+        DB::transaction(function () {
+            Campaign::whereKey($this->campaign_id)->lockForUpdate()->first();
+
+            $offer = Offer::with('campaign')->find($this->offer_id);
+
+            abort_if($offer && $offer->effectiveRemainingSlots() === 0, 422, 'This offer has no open slots left.');
+
+            $this->update(['status' => 'accepted']);
+        });
+    }
+
+    /**
+     * The one derived status vocabulary every list shows (influencer
+     * /offers, brand /applications, admin): pending | expired | rejected |
+     * accepted (no visit yet) | proposed | scheduled | completed |
+     * cancelled | no_show (the Visit's own status once one exists).
+     * Needs `offer` and `visit` loaded to avoid lazy loads.
+     */
+    public function displayStatus(): string
+    {
+        if ($this->isExpired()) {
+            return 'expired';
+        }
+
+        if ($this->status === 'accepted') {
+            return $this->visit?->status ?? 'accepted';
+        }
+
+        return $this->status === 'rejected' ? 'rejected' : 'pending';
+    }
+
+    /** Every value displayStatus() can return, in filter-control order. */
+    public const DISPLAY_STATUSES = ['pending', 'accepted', 'proposed', 'scheduled', 'completed', 'no_show', 'rejected', 'expired'];
 
     /**
      * Human label for a derived display status — ucfirst() alone renders

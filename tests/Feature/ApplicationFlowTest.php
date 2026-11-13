@@ -178,4 +178,72 @@ class ApplicationFlowTest extends TestCase
         $this->assertSame('No-Show', Application::displayStatusLabel('no_show'));
         $this->assertSame('Scheduled', Application::displayStatusLabel('scheduled'));
     }
+
+    public function test_brand_cannot_re_decide_an_already_decided_application(): void
+    {
+        $offer = $this->makeOffer($this->makeBrand());
+        $application = $this->makeApplication($offer, $this->makeInfluencer());
+        $brandUser = $this->brandUser($offer);
+
+        $this->actingAs($brandUser)
+            ->patchJson(route('brand.applications.update-status', $application), ['status' => 'accepted'])
+            ->assertOk();
+        $acceptedCards = $application->conversation()->first()->messages()->where('event_type', 'offer_accepted')->count();
+
+        // A second accept used to log a duplicate card + notification.
+        $this->actingAs($brandUser)
+            ->patchJson(route('brand.applications.update-status', $application), ['status' => 'accepted'])
+            ->assertStatus(422);
+        $this->assertSame($acceptedCards, $application->conversation()->first()->messages()->where('event_type', 'offer_accepted')->count());
+
+        $declined = $this->makeApplication($this->makeOffer($offer->campaign->brandProfile), $this->makeInfluencer(), ['status' => 'rejected']);
+        $this->actingAs($brandUser)
+            ->patchJson(route('brand.applications.update-status', $declined), ['status' => 'accepted'])
+            ->assertStatus(422);
+        $this->assertSame('rejected', $declined->fresh()->status);
+    }
+
+    public function test_expired_application_is_shown_and_filterable_as_expired_on_both_sides(): void
+    {
+        $offer = $this->makeOffer($this->makeBrand(), [
+            'visit_window_start' => now()->subDays(10)->toDateString(),
+            'visit_window_end' => now()->subDay()->toDateString(),
+        ]);
+        $influencer = $this->makeInfluencer();
+        $application = $this->makeApplication($offer, $influencer);
+
+        $this->assertSame('expired', $application->displayStatus());
+
+        $this->actingAs($this->brandUser($offer))
+            ->getJson(route('brand.applications.show', $application))
+            ->assertOk()
+            ->assertJson(['display_status' => 'expired', 'is_expired' => true]);
+
+        $this->actingAs($this->brandUser($offer))
+            ->get(route('brand.applications.index', ['status' => 'expired']), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSee('data-application-id="'.$application->id.'"', false);
+
+        $this->actingAs($this->brandUser($offer))
+            ->get(route('brand.applications.index', ['status' => 'pending']), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertDontSee('data-application-id="'.$application->id.'"', false);
+
+        $this->actingAs($influencer->user)
+            ->get(route('offers.index', ['status' => 'expired']), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSee('data-application-id="'.$application->id.'"', false);
+    }
+
+    public function test_accept_respects_capacity(): void
+    {
+        $offer = $this->makeOffer($this->makeBrand(), ['slots' => 1]);
+        $first = $this->makeApplication($offer, $this->makeInfluencer());
+        $second = $this->makeApplication($offer, $this->makeInfluencer());
+        $brandUser = $this->brandUser($offer);
+
+        $this->actingAs($brandUser)->patchJson(route('brand.applications.update-status', $first), ['status' => 'accepted'])->assertOk();
+        $this->actingAs($brandUser)->patchJson(route('brand.applications.update-status', $second), ['status' => 'accepted'])->assertStatus(422);
+        $this->assertSame('pending', $second->fresh()->status);
+    }
 }

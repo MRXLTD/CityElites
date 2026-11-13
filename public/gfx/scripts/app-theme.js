@@ -1120,3 +1120,21 @@ document.addEventListener('touchmove', function (event) {
         event.preventDefault();
     }
 }, { passive: false });
+
+/*
+ * SEGMENTED CONTROL — keep the active option visible.
+ *
+ * .segmented-control scrolls horizontally when its options don't fit
+ * (app-theme.css), so a pre-selected option near the end (e.g.
+ * ?status=rejected) would start off-screen. Runs on every Turbo
+ * navigation (this file loads once; the listener is registered once).
+ */
+document.addEventListener('turbo:load', function () {
+    document.querySelectorAll('.segmented-control').forEach(function (control) {
+        const active = control.querySelector('a.active');
+
+        if (active && control.scrollWidth > control.clientWidth) {
+            control.scrollLeft = active.offsetLeft - (control.clientWidth - active.offsetWidth) / 2;
+        }
+    });
+});
