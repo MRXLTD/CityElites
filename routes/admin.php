@@ -63,6 +63,7 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
 
     Route::get('/collaborations', [\App\Http\Controllers\Admin\CollaborationController::class, 'index'])->name('collaborations.index');
     Route::get('/collaborations/{collaboration}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::delete('/collab-messages/{message}', [\App\Http\Controllers\Admin\CollaborationController::class, 'removeMessage'])->name('collab-messages.remove');
     Route::post('/collaborations/{collaboration}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
 
     Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');

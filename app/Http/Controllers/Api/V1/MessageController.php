@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Messaging\CollabMessage;
+use App\Domain\Messaging\ThreadService;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\ThreadMessageResource;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class MessageController extends Controller
+{
+    public function __construct(private readonly ThreadService $threads) {}
+
+    /**
+     * Inbox
+     *
+     * One row per conversation, newest activity first.
+     *
+     * @return array{data: list<array{collaboration_id: int, status: string, title: string, other: array{name: string, image_url: string|null}, last_message: string|null, last_at: string|null, unread: int}>}
+     */
+    public function inbox(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $col = $user->account_type === 'brand' ? 'brand_profile_id' : 'influencer_profile_id';
+        $profileId = $user->account_type === 'brand' ? optional($user->brandProfile)->id : optional($user->influencerProfile)->id;
+        abort_unless($profileId, 403);
+
+        $collabs = Collaboration::query()
+            ->where($col, $profileId)
+            ->with(['offer.campaign', 'brand', 'influencer.user'])
+            ->orderByDesc('updated_at')->limit(100)->get();
+        $ids = $collabs->pluck('id')->all();
+        $unread = $this->threads->unreadByCollaboration($user, $ids);
+        $last = CollabMessage::query()->whereIn('id', CollabMessage::query()->whereIn('collaboration_id', $ids)->selectRaw('max(id)')->groupBy('collaboration_id'))
+            ->get()->keyBy('collaboration_id');
+
+        $rows = $collabs->map(function (Collaboration $c) use ($user, $unread, $last) {
+            $m = $last->get($c->id);
+            $brandSide = $user->account_type === 'brand';
+            $preview = $m ? ($m->isGone() ? 'Message removed' : ($m->body ?: 'Photo')) : null;
+
+            return [
+                'collaboration_id' => (int) $c->id,
+                'status' => (string) $c->status->value,
+                'title' => $c->offer->displayName(),
+                'other' => [
+                    'name' => $brandSide ? ($c->influencer->known_as ?: $c->influencer->user->name) : $c->brand->business_name,
+                    'image_url' => $brandSide ? $c->influencer->profileImageUrl() : $c->brand->profileImageUrl(),
+                ],
+                'last_message' => $preview ? mb_strimwidth($preview, 0, 120, '…') : null,
+                'last_at' => ($m?->created_at ?? $c->created_at)->toIso8601String(),
+                'unread' => (int) ($unread[$c->id] ?? 0),
+            ];
+        })->sortByDesc('last_at')->values();
+
+        return response()->json(['data' => $rows]);
+    }
+
+    /**
+     * Unread count
+     *
+     * Cheap; the shell polls it for the navigation badge.
+     *
+     * @return array{unread: int}
+     */
+    public function summary(Request $request): JsonResponse
+    {
+        return response()->json(['unread' => $this->threads->unreadTotal($request->user())]);
+    }
+
+    /**
+     * Read a thread
+     *
+     * First call (`after=0`) returns the latest 50 messages. Later calls pass the
+     * highest message id seen as `after` and the `marker` from the previous
+     * response as `since`, and receive new messages, edited ones and the ids
+     * removed. `wait` (seconds, max 20) holds the request open until something
+     * changes: this is the realtime channel (swappable for websockets later).
+     *
+     * @return array{collaboration_id: int, status: string, title: string, other: array{name: string, image_url: string|null}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
+     */
+    public function thread(Request $request, Collaboration $collaboration): JsonResponse
+    {
+        $user = $request->user();
+        $this->authorizeParty($collaboration, $user);
+        $after = max(0, (int) $request->integer('after'));
+        $since = $request->input('since');
+        $wait = min(20, max(0, (int) $request->integer('wait')));
+
+        if ($after > 0 && $wait > 0) {
+            $start = $this->threads->fingerprint($collaboration);
+            // Release the session lock-free connection time: poll the DB cheaply.
+            $deadline = microtime(true) + $wait;
+            while (microtime(true) < $deadline && ! connection_aborted()) {
+                if ($this->threads->fingerprint($collaboration) !== $start) {
+                    break;
+                }
+                usleep(700_000);
+            }
+        }
+
+        $changes = $this->threads->changes($collaboration, $after, is_string($since) ? $since : null);
+        $live = $changes['messages']->reject(fn (CollabMessage $m) => $m->isGone());
+        $removed = $changes['messages']->filter(fn (CollabMessage $m) => $m->isGone())->pluck('id')->map(fn ($i) => (int) $i)->values();
+        $lastSeen = (int) ($live->last()?->id ?? $after);
+        if ($live->isNotEmpty()) {
+            $this->threads->markRead($collaboration, $user, $lastSeen);
+        } else {
+            $this->threads->markRead($collaboration, $user);
+        }
+
+        $collaboration->loadMissing('offer.campaign', 'brand', 'influencer.user', 'events');
+        $brandSide = $user->account_type === 'brand';
+        $otherUserId = $brandSide ? $collaboration->influencerUserId() : $collaboration->brandUserId();
+        $reason = $this->threads->lockReason($collaboration, $user);
+
+        return response()->json([
+            'collaboration_id' => (int) $collaboration->id,
+            'status' => (string) $collaboration->status->value,
+            'title' => $collaboration->offer->displayName(),
+            'other' => [
+                'name' => $brandSide ? ($collaboration->influencer->known_as ?: $collaboration->influencer->user->name) : $collaboration->brand->business_name,
+                'image_url' => $brandSide ? $collaboration->influencer->profileImageUrl() : $collaboration->brand->profileImageUrl(),
+            ],
+            'can_send' => $reason === null,
+            'lock_reason' => $reason,
+            'messages' => ThreadMessageResource::collection($live->values())->resolve($request),
+            'removed_ids' => $removed,
+            'other_read_up_to' => $this->threads->lastReadBy($collaboration, $otherUserId),
+            'marker' => $changes['marker'],
+            'events' => $collaboration->events->map(fn ($e) => ['type' => (string) $e->type, 'at' => $e->created_at->toIso8601String()])->values(),
+        ]);
+    }
+
+    /**
+     * Send a message
+     *
+     * Text, a photo (jpg, png, webp, up to 8 MB), or both. While a request is
+     * undecided each side may send one message.
+     */
+    public function store(Request $request, Collaboration $collaboration): JsonResponse
+    {
+        $this->authorizeParty($collaboration, $request->user());
+        $data = $request->validate([
+            'body' => ['nullable', 'string', 'max:2000'],
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+        ]);
+        $message = $this->threads->send($collaboration, $request->user(), $data['body'] ?? null, $request->file('photo'));
+
+        return (new ThreadMessageResource($message))->response()->setStatusCode(201);
+    }
+
+    /** Edit a message (within 15 minutes) */
+    public function update(Request $request, CollabMessage $message): ThreadMessageResource
+    {
+        $this->authorizeParty($message->collaboration, $request->user());
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+
+        return new ThreadMessageResource($this->threads->edit($message, $request->user(), $data['body']));
+    }
+
+    /** Unsend a message (within 15 minutes) */
+    public function destroy(Request $request, CollabMessage $message): JsonResponse
+    {
+        $this->authorizeParty($message->collaboration, $request->user());
+        $this->threads->unsend($message, $request->user());
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Download a photo from a thread (parties only) */
+    public function attachment(Request $request, CollabMessage $message): StreamedResponse
+    {
+        $this->authorizeParty($message->collaboration, $request->user());
+        abort_if($message->isGone() || ! $message->attachment_path, 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($message->attachment_path, null, [
+            'Content-Type' => $message->attachment_mime ?: 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function authorizeParty(Collaboration $collaboration, $user): void
+    {
+        $collaboration->loadMissing('influencer', 'brand');
+        abort_unless($collaboration->isParty($user), 404);
+    }
+}

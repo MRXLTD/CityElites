@@ -140,6 +140,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `MEMBERSHIP_OPEN_REGISTRATION=false` at cutover so joining is by request
   only (`CreateNewUser` refuses). Sandbox journey: `bin/browse run join-v2`
   (reads the invitation link from the mail log).
+- **Inbox/chat backend (2026-11-17):** `app/Domain/Messaging` (`ThreadService` decides who may write: one message per side while a request is undecided, open once confirmed, closed after cancel/decline, 14 days after completion; edit/unsend 15 min; admin remove). Tables `collab_messages`, `collab_reads`. API: `GET /inbox`, `/inbox/summary`, `/collaborations/{id}/thread?after=&since=&wait=` (long-poll up to 20s: the realtime channel, swappable for Reverb), `POST .../messages` (text + photo), `PATCH|DELETE /messages/{id}`, `GET /messages/{id}/attachment` (private disk). Admin: messages + Remove on `/admin/collaborations/{id}`. **SPA Inbox/Thread screens, nav unread badge and a browser journey are NOT built yet** (`/inbox` is still a placeholder).
 - **v2 gotchas:** the sandbox's `php -S` cannot serve SPA deep links (production
   can), so scenarios navigate inside the app; API resources read
   `request()` not the injected FormRequest clone (share data via
