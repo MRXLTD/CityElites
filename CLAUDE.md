@@ -105,6 +105,22 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `bin/browse seed` then `bin/browse run creator-v2 --width mobile|desktop`
   drives the whole creator journey (login, request, pass, brand check-in via
   the API, delivery, approval).
+- **Brand app at `/app/` (2026-11-17):** same URL space, role-aware
+  (`Role` in `apps/web/src/App.tsx`): brand login lands on the Desk. Screens
+  (`packages/features/src/house`, lazy chunk): Desk (stats, today's arrivals,
+  requests with inline accept/decline), Invitations (live/ended list, detail
+  with pause/resume and date management), Builder (one form publishes the
+  invitation, its collection and its slots), Requests (scopes incl. today/
+  delivery/past; booking detail shows creator evidence), Scan (camera QR via
+  BrowserDetector/jsQR with PIN fallback; persistent Scan action in the shell).
+  API: `/api/v1/house/*` (desk, options, invitations CRUD, cover, slots,
+  scan), guarded by `account.type:brand`. A brand invitation is still an
+  `offers` row + a `campaigns` collection created on publish; slots drive the
+  legacy window/capacity columns. **Not built:** team roles and host-only scan
+  mode, results reports, shortlists, cover upload UI (API exists), campaign
+  edit beyond pause/dates. Admin: `/admin/collaborations` lists v2 bookings
+  with history and a force-cancel override (`CollaborationMachine::adminCancel`).
+  Browser journeys: `bin/browse run creator-v2` and `brand-v2`.
 - **v2 gotchas:** the sandbox's `php -S` cannot serve SPA deep links (production
   can), so scenarios navigate inside the app; API resources read
   `request()` not the injected FormRequest clone (share data via

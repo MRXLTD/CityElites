@@ -1,0 +1,92 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { components } from '@collabhub/api';
+import { unwrap, useApi } from '../api';
+
+export type BuilderBody = components['schemas']['StoreInvitationRequest'];
+export type HouseInvitation = components['schemas']['BrandInvitationResource'];
+
+export function useDesk() {
+  const api = useApi();
+  return useQuery({ queryKey: ['house', 'desk'], queryFn: async () => unwrap(await api.GET('/house/desk')), refetchInterval: 30_000 });
+}
+
+export function useHouseOptions() {
+  const api = useApi();
+  return useQuery({ queryKey: ['house', 'options'], queryFn: async () => unwrap(await api.GET('/house/options')), staleTime: 5 * 60_000 });
+}
+
+export function useHouseInvitations(scope: 'live' | 'ended' | 'all') {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['house', 'invitations', scope],
+    queryFn: async () => unwrap(await api.GET('/house/invitations', { params: { query: { scope } } })),
+  });
+}
+
+export function useHouseInvitation(id: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['house', 'invitation', id],
+    queryFn: async () => unwrap(await api.GET('/house/invitations/{offer}', { params: { path: { offer: id } } })),
+  });
+}
+
+/** Everything that shows invitations or the desk is stale after a change. */
+function useRefresh() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: ['house'] });
+    void qc.invalidateQueries({ queryKey: ['invitations'] });
+  };
+}
+
+export function usePublish() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (body: BuilderBody) => unwrap(await api.POST('/house/invitations', { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetStatus(id: number) {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (status: 'active' | 'inactive') =>
+      unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: id } }, body: { status } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAddSlot(id: number) {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (body: { starts_at: string; capacity: number; party_size_max?: number; instant_book?: boolean }) =>
+      unwrap(await api.POST('/house/invitations/{offer}/slots', { params: { path: { offer: id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useRemoveSlot() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (slotId: number) => unwrap(await api.DELETE('/house/slots/{slot}', { params: { path: { slot: slotId } } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useScan() {
+  const api = useApi();
+  const refresh = useRefresh();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { code: string; collaboration_id?: number }) => unwrap(await api.POST('/house/scan', { body })),
+    onSuccess: () => {
+      refresh();
+      void qc.invalidateQueries({ queryKey: ['collaborations'] });
+    },
+  });
+}

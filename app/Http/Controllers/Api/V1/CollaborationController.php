@@ -29,7 +29,7 @@ class CollaborationController extends Controller
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
-        $query = Collaboration::query()->with(['offer.campaign', 'brand', 'influencer.user', 'slot', 'location']);
+        $query = Collaboration::query()->with(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
 
         match ($user->account_type) {
             'influencer' => $query->where('influencer_profile_id', optional($user->influencerProfile)->id ?? 0),
@@ -41,11 +41,15 @@ class CollaborationController extends Controller
             'requests' => [Status::Requested, Status::Waitlisted],
             'upcoming' => [Status::Confirmed],
             'delivery' => [Status::CheckedIn, Status::Delivered],
+            'today' => [Status::Confirmed],
             'past' => [Status::Completed, Status::Declined, Status::Expired, Status::Cancelled, Status::NoShow],
             default => null,
         };
         if ($statuses) {
             $query->whereIn('status', array_map(fn (Status $s) => $s->value, $statuses));
+        }
+        if ($request->string('scope')->toString() === 'today') {
+            $query->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]));
         }
 
         return CollaborationResource::collection($query->latest('id')->paginate(min(50, max(1, (int) $request->integer('per_page', 20)))));
@@ -174,7 +178,7 @@ class CollaborationController extends Controller
 
     private function present(Request $request, Collaboration $collaboration, bool $withEvents = true): CollaborationResource
     {
-        $collaboration->load(['offer.campaign', 'brand', 'influencer.user', 'slot', 'location']);
+        $collaboration->load(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
         if ($withEvents) {
             $collaboration->load('events');
         }

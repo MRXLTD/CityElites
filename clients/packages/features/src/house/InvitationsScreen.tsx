@@ -1,0 +1,65 @@
+import { t } from '@collabhub/i18n';
+import { Banner, Button, EmptyState, PageHeader, PhotoCard, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
+import { useState } from 'react';
+import { errorMessage } from '../errors';
+import { formatDay } from '../format';
+import { useHouseInvitations } from './queries';
+
+export function InvitationsScreen({ onOpen, onNew }: { onOpen: (id: number) => void; onNew: () => void }) {
+  const [scope, setScope] = useState<'live' | 'ended' | 'all'>('live');
+  const query = useHouseInvitations(scope);
+  const items = query.data?.data ?? [];
+
+  return (
+    <div className="mx-auto max-w-6xl pb-8">
+      <PageHeader
+        title={t('invitations.title')}
+        actions={
+          <Button size="sm" onClick={onNew}>
+            {t('invitations.new')}
+          </Button>
+        }
+      />
+      <div className="px-5">
+        <SegmentedControl
+          label={t('invitations.title')}
+          value={scope}
+          onValueChange={setScope}
+          options={[
+            { value: 'live', label: t('invitations.live') },
+            { value: 'ended', label: t('invitations.ended') },
+            { value: 'all', label: t('invitations.all') },
+          ]}
+        />
+      </div>
+      <div className="mt-6 grid gap-5 px-5 sm:grid-cols-2 xl:grid-cols-3">
+        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-xl" />) : null}
+        {query.isError ? <Banner className="sm:col-span-2 xl:col-span-3">{errorMessage(query.error)}</Banner> : null}
+        {items.map((inv) => (
+          <PhotoCard
+            key={inv.id}
+            src={inv.cover_url}
+            tag={inv.status !== 'active' ? t('invitations.paused') : undefined}
+            title={inv.title}
+            meta={
+              <>
+                {inv.window_start ? <span>{formatDay(inv.window_start)}</span> : null}
+                <span>{t('invitations.bookedCount', { count: inv.counts.upcoming })}</span>
+              </>
+            }
+            footer={
+              <>
+                <span>{inv.slots.length} {t('invitations.dates').toLowerCase()}</span>
+                {inv.counts.requests > 0 ? <Pill tone="accent" className="bg-fg text-bg">{t('invitations.requestsCount', { count: inv.counts.requests })}</Pill> : null}
+              </>
+            }
+            onClick={() => onOpen(inv.id)}
+          />
+        ))}
+      </div>
+      {query.isSuccess && items.length === 0 ? (
+        <EmptyState icon="star" title={t('invitations.emptyTitle')} body={t('invitations.emptyBody')} action={<Button onClick={onNew}>{t('invitations.new')}</Button>} />
+      ) : null}
+    </div>
+  );
+}

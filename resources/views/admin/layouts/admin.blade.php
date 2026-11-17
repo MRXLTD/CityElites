@@ -107,6 +107,12 @@
                                     <span class="nav-link-title">Campaigns</span>
                                 </a>
                             </li>
+                            <li class="nav-item {{ request()->routeIs('admin.collaborations.*') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.collaborations.index') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-ticket"></i></span>
+                                    <span class="nav-link-title">Bookings (v2)</span>
+                                </a>
+                            </li>
                             <li class="nav-item {{ request()->routeIs('admin.applications.*') ? 'active' : '' }}">
                                 <a class="nav-link" href="{{ route('admin.applications.index') }}">
                                     <span class="nav-link-icon"><i class="ti ti-clipboard-list"></i></span>

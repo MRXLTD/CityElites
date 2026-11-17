@@ -1,0 +1,80 @@
+// The brand side of the v2 app: desk, accept a request, publish an invitation,
+// manage dates, check a creator in by PIN, approve a delivery.
+export default async function ({ as, go, shot, step, expect }) {
+    const page = await as('guest');
+
+    step('log in as the brand and land on the desk');
+    await page.goto('/app/');
+    await page.waitForURL('**/app/login');
+    await page.getByLabel('Email').fill('brand@sandbox.test');
+    await page.getByLabel('Password').fill('password');
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
+    await shot(page, 'b-1-desk');
+
+    step('accept the waiting request from the desk');
+    await page.getByText('Leo Eats').first().waitFor();
+    await page.getByRole('button', { name: 'Accept' }).first().click();
+    await page.getByText('Leo Eats').first().waitFor({ state: 'detached' });
+
+    step('publish a new invitation with the builder');
+    await page.getByRole('link', { name: 'Invitations' }).filter({ visible: true }).first().click();
+    await page.getByRole('button', { name: 'New invitation' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Winter tasting menu');
+    await page.getByLabel('The experience').fill('A seven course tasting menu with wine pairing in our dining room.');
+    await page.getByLabel('What you need from the creator').fill('One reel and three stories, tagged to the restaurant.');
+    await page.getByLabel('What they receive').fill('Dinner for two with the full wine pairing included.');
+    await page.getByLabel('Minimum followers').fill('5000');
+    const niches = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Niches', exact: true }) });
+    await niches.getByRole('button').first().click();
+    await page.getByLabel('Date and time').fill('2026-12-05T19:30');
+    await shot(page, 'b-2-builder');
+    await page.getByRole('button', { name: 'Publish invitation' }).click();
+    await page.getByRole('heading', { name: 'Winter tasting menu' }).waitFor();
+    await shot(page, 'b-3-invitation');
+
+    step('add a second date, then remove it');
+    await page.getByLabel('Date and time').fill('2026-12-12T20:00');
+    await page.getByRole('button', { name: 'Add a date' }).click();
+    await page.getByText(/12 Dec/).first().waitFor();
+    await page.getByRole('button', { name: 'Remove' }).last().click();
+    await page.getByText(/12 Dec/).first().waitFor({ state: 'detached' });
+
+    step('the creator generates today’s pass');
+    const creator = await as('influencer');
+    await go(creator, '/dashboard');
+    const pass = await creator.evaluate(async () => {
+        await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
+        const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
+        const list = await (await fetch('/api/v1/collaborations?scope=upcoming', { credentials: 'include', headers: { Accept: 'application/json' } })).json();
+        const today = list.data.find((c) => c.available_actions.includes('pass'));
+        const r = await fetch(`/api/v1/collaborations/${today.id}/pass`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } });
+        return { id: today.id, ...(await r.json()) };
+    });
+    expect(/^\d{4}$/.test(pass.pin), 'the creator received a PIN');
+
+    step('the brand checks the creator in by PIN from the Scan screen');
+    await page.getByRole('link', { name: 'Desk' }).filter({ visible: true }).first().click();
+    await page.getByRole('button', { name: 'Scan' }).filter({ visible: true }).first().click();
+    await page.getByRole('heading', { name: 'Scan a pass' }).waitFor();
+    await page.getByText('Mia Travels').first().click();
+    await page.getByLabel('PIN').fill(pass.pin);
+    await shot(page, 'b-4-scan');
+    await page.getByRole('button', { name: 'Check in' }).click();
+    await page.getByText('Mia Travels is checked in').waitFor();
+    await shot(page, 'b-5-checked-in');
+
+    step('the creator delivers over the API; the brand approves in the app');
+    await creator.evaluate(async ({ id }) => {
+        const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
+        await fetch(`/api/v1/collaborations/${id}/delivery`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf }, body: JSON.stringify({ url: 'https://instagram.com/reel/xyz' }) });
+    }, { id: pass.id });
+    await page.getByRole('button', { name: 'Scan another' }).click();
+    await page.getByRole('button', { name: 'Back' }).click().catch(() => {});
+    await page.getByRole('link', { name: 'Requests' }).filter({ visible: true }).first().click();
+    await page.getByRole('radio', { name: 'Delivery' }).click();
+    await page.getByText('Mia Travels').first().click();
+    await page.getByRole('button', { name: 'Approve delivery' }).click();
+    await page.getByText('Completed', { exact: true }).first().waitFor();
+    await shot(page, 'b-6-approved');
+}

@@ -234,6 +234,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desk summary
+         * @description What needs the brand's attention now: requests to answer, today's
+         *     arrivals to check in, deliveries to approve.
+         */
+        get: operations["v1.house.desk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -293,6 +314,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my invitations
+         * @description Everything this brand has published, with bookings counts and slot
+         *     occupancy. `scope`: live (default), ended or all.
+         */
+        get: operations["v1.house.invitations.index"];
+        put?: never;
+        /**
+         * Publish an invitation
+         * @description Creates the invitation (and its collection, unless you pass an existing
+         *     one) together with its bookable slots, in one step. It is live at once.
+         */
+        post: operations["v1.house.invitations.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/invitations/{offer}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show an invitation */
+        get: operations["v1.house.invitations.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit an invitation or pause and resume it */
+        patch: operations["v1.house.invitations.update"];
+        trace?: never;
+    };
+    "/house/invitations/{offer}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the cover photo
+         * @description Center-cropped to 16:9 and stored as WebP.
+         */
+        post: operations["v1.house.invitations.cover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/invitations/{offer}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a bookable date */
+        post: operations["v1.house.slots.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/slots/{slot}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a date. Not possible once it has bookings, except for capacity above what is taken */
+        put: operations["v1.house.slots.update"];
+        post?: never;
+        /** Remove a date that has no bookings */
+        delete: operations["v1.house.slots.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Builder options
+         * @description Niches, the brand's own locations and the limits the builder must obey.
+         */
+        get: operations["v1.house.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -308,6 +448,28 @@ export interface paths {
         get: operations["v1.me"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check in a visitor
+         * @description Send the scanned QR token on its own: it identifies the booking. Or send
+         *     the 4-digit PIN together with the `collaboration_id` picked from today's
+         *     arrivals. Shares the check-in throttle and the burn-after-misses rule.
+         */
+        post: operations["v1.house.scan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -339,6 +501,45 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BrandInvitationResource */
+        BrandInvitationResource: {
+            id: number;
+            title: string;
+            status: string;
+            description: string;
+            brief: string;
+            collaboration_type: string;
+            cover_url: string | null;
+            payment: {
+                type: string;
+                cash_amount: number | null;
+                cash_description: string | null;
+                comped_description: string | null;
+            };
+            min_followers: number | null;
+            platforms: string[];
+            niche_ids: number[];
+            allow_ineligible_to_apply: boolean;
+            guests_allowed: number;
+            location_mode: string;
+            window_start: string | null;
+            window_end: string | null;
+            is_live: boolean;
+            slots: {
+                id: number;
+                starts_at: string;
+                capacity: number;
+                held: number;
+                pending: number;
+                party_size_max: number;
+                instant_book: boolean;
+            }[];
+            counts: {
+                requests: number;
+                upcoming: number;
+                completed: number;
+            };
+        };
         /** CollaborationResource */
         CollaborationResource: {
             id: number;
@@ -365,6 +566,8 @@ export interface components {
                 name: string | null;
                 handle: string;
                 image_url: string | null;
+                followers: number;
+                platforms: string[];
             };
             slot: {
                 id: number;
@@ -465,6 +668,65 @@ export interface components {
             party_size?: number | null;
             note?: string | null;
             location_id?: number | null;
+        };
+        /** SlotRequest */
+        SlotRequest: {
+            /** Format: date-time */
+            starts_at: string;
+            capacity: number;
+            party_size_max?: number | null;
+            /** @description Confirm eligible creators at once, without a decision from you. */
+            instant_book?: boolean | null;
+        };
+        /** StoreInvitationRequest */
+        StoreInvitationRequest: {
+            /** @description The invitation's name, shown to creators. */
+            title: string;
+            /** @description What the experience is. Stored on the collection. */
+            description: string;
+            /** @description What you need from the creator. */
+            brief: string;
+            /** @enum {string} */
+            collaboration_type: "advertisement" | "review";
+            /** @enum {string} */
+            payment_type: "comped" | "cash" | "both";
+            cash_amount?: number | null;
+            cash_description?: string | null;
+            comped_description?: string | null;
+            min_followers: number;
+            platforms: ("instagram" | "tiktok" | "youtube" | "facebook" | "x")[];
+            niche_ids: number[];
+            allow_ineligible_to_apply?: boolean | null;
+            guests_allowed?: number | null;
+            /** @enum {string} */
+            location_mode: "all" | "specific";
+            location_ids?: number[] | null;
+            /** @description Add to an existing collection instead of creating a new one. */
+            collection_id?: number | null;
+            slots: {
+                /** Format: date-time */
+                starts_at: string;
+                capacity: number;
+                party_size_max?: number | null;
+                /** @description Confirm eligible creators at once, without a decision from you. */
+                instant_book?: boolean | null;
+            }[];
+        };
+        /** UpdateInvitationRequest */
+        UpdateInvitationRequest: {
+            title?: string;
+            brief?: string;
+            cash_amount?: number | null;
+            cash_description?: string | null;
+            comped_description?: string | null;
+            min_followers?: number;
+            allow_ineligible_to_apply?: boolean;
+            guests_allowed?: number;
+            /**
+             * @description Pause or resume the invitation (its collection's status).
+             * @enum {string}
+             */
+            status?: "active" | "inactive";
         };
         /** UserResource */
         UserResource: {
@@ -654,8 +916,8 @@ export interface operations {
     "v1.collaborations.index": {
         parameters: {
             query?: {
-                /** @description `requests`, `upcoming`, `delivery`, `past`, or omit for all. */
-                scope?: "requests" | "upcoming" | "delivery" | "past" | null;
+                /** @description `requests`, `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
+                scope?: "requests" | "upcoming" | "delivery" | "past" | "today" | null;
                 page?: number | null;
                 per_page?: number | null;
             };
@@ -953,6 +1215,52 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.house.desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        business_name: string;
+                        counts: {
+                            requests: number;
+                            today: number;
+                            upcoming: number;
+                            to_approve: number;
+                            live_invitations: number;
+                        };
+                        requests: components["schemas"]["CollaborationResource"][];
+                        arrivals: components["schemas"]["CollaborationResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.health": {
         parameters: {
             query?: never;
@@ -1060,6 +1368,285 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.house.invitations.index": {
+        parameters: {
+            query?: {
+                /** @description `live` (default), `ended` (past or paused) or `all`. */
+                scope?: "live" | "ended" | "all" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BrandInvitationResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.invitations.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description `BrandInvitationResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.invitations.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer ID */
+                offer: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.house.invitations.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer ID */
+                offer: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.invitations.cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer ID */
+                offer: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 15360 kilobytes.
+                     */
+                    image: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.slots.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer ID */
+                offer: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotRequest"];
+            };
+        };
+        responses: {
+            /** @description `BrandInvitationResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.slots.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlotRequest"];
+            };
+        };
+        responses: {
+            /** @description `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.slots.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.house.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        locations: {
+                            id: number;
+                            address: string;
+                            city: string | null;
+                        }[];
+                        limits: {
+                            min_followers: number;
+                            description_min: number;
+                            description_max: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.me": {
         parameters: {
             query?: never;
@@ -1079,6 +1666,51 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.house.scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    /** @description Required with a PIN. Not needed for a QR token. */
+                    collaboration_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.session": {

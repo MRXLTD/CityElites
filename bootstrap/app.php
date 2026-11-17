@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
             'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
+            'account.type' => \App\Http\Middleware\EnsureAccountType::class,
         ]);
 
         // Runs on every request, not just /admin routes — it's the
@@ -62,7 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e->reason === 'forbidden' => 403,
                 $e->reason === 'too_many_attempts' => 429,
                 $e->reason === 'pass_locked' => 423,
-                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested'], true) => 409,
+                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested', 'slot_in_use'], true) => 409,
                 default => 422,
             };
 

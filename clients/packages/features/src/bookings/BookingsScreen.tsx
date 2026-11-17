@@ -7,22 +7,30 @@ import { useCollaborations, type Scope } from './queries';
 
 const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
 
-export function BookingsScreen({ onOpen }: { onOpen: (id: number) => void }) {
-  const [scope, setScope] = useState<Scope>('upcoming');
+export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (id: number) => void; side?: 'influencer' | 'brand' }) {
+  const [scope, setScope] = useState<Scope>(side === 'brand' ? 'requests' : 'upcoming');
   const query = useCollaborations(scope);
   const items = query.data?.data ?? [];
 
   return (
     <div className="mx-auto max-w-3xl pb-8">
-      <PageHeader title={t('bookings.title')} />
+      <PageHeader title={side === 'brand' ? t('house.requestsTitle') : t('bookings.title')} />
       <div className="overflow-x-auto px-5">
         <SegmentedControl
           label={t('bookings.title')}
           value={scope}
           onValueChange={setScope}
           options={[
-            { value: 'upcoming', label: t('bookings.scopeUpcoming') },
-            { value: 'requests', label: t('bookings.scopeRequests') },
+            ...(side === 'brand'
+              ? [
+                  { value: 'requests' as Scope, label: t('bookings.scopeRequests') },
+                  { value: 'today' as Scope, label: t('house.scopeToday') },
+                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming') },
+                ]
+              : [
+                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming') },
+                  { value: 'requests' as Scope, label: t('bookings.scopeRequests') },
+                ]),
             { value: 'delivery', label: t('bookings.scopeDelivery') },
             { value: 'past', label: t('bookings.scopePast') },
           ]}
@@ -36,8 +44,8 @@ export function BookingsScreen({ onOpen }: { onOpen: (id: number) => void }) {
             {items.map((c) => (
               <ListRow
                 key={c.id}
-                title={c.offer.title}
-                subtitle={`${c.my_role === 'brand' ? c.creator.name : c.brand.name}${c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}`}
+                title={c.my_role === 'brand' ? (c.creator.name ?? '') : c.offer.title}
+                subtitle={`${c.my_role === 'brand' ? c.offer.title : c.brand.name}${c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}`}
                 leading={<Avatar name={(c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? ''} src={(c.my_role === 'brand' ? c.creator.image_url : c.brand.image_url) ?? undefined} />}
                 trailing={
                   <>
@@ -61,4 +69,4 @@ export function BookingsScreen({ onOpen }: { onOpen: (id: number) => void }) {
 }
 
 const scopeName = (s: Scope) =>
-  ({ upcoming: t('bookings.scopeUpcoming'), requests: t('bookings.scopeRequests'), delivery: t('bookings.scopeDelivery'), past: t('bookings.scopePast') })[s].toLowerCase();
+  ({ today: t('house.scopeToday'), upcoming: t('bookings.scopeUpcoming'), requests: t('bookings.scopeRequests'), delivery: t('bookings.scopeDelivery'), past: t('bookings.scopePast') })[s].toLowerCase();

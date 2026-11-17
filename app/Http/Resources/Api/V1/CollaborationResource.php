@@ -47,6 +47,8 @@ class CollaborationResource extends JsonResource
                 'name' => $c->influencer->known_as ?: $c->influencer->user->name,
                 'handle' => $c->influencer->user->username,
                 'image_url' => $c->influencer->profileImageUrl(),
+                'followers' => (int) ($c->influencer->socials->max('following_count') ?? 0),
+                'platforms' => $c->influencer->socials->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
             ],
             'slot' => $c->slot ? [
                 'id' => $c->slot->id,
