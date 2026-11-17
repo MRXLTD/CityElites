@@ -27,6 +27,7 @@ class InvitationResource extends JsonResource
         $brand = $campaign->brandProfile;
         $inputs = $request->attributes->get('eligibility_inputs');
         $mine = $request->attributes->get('collaborations_by_offer', collect())->get($offer->id);
+        $elig = $inputs ? $this->eligibility($campaign, $offer, $inputs, $offer->allow_ineligible_to_apply) : null;
 
         return [
             'id' => $offer->id,
@@ -57,15 +58,30 @@ class InvitationResource extends JsonResource
                 'city' => $l->city,
             ])->values(),
             'slots' => $offer->bookingSlots->map(fn ($s) => [
-                'id' => $s->id,
-                'starts_at' => $s->starts_at->toIso8601String(),
+                'id' => (int) $s->id,
+                'starts_at' => (string) $s->starts_at->toIso8601String(),
                 'capacity' => (int) $s->capacity,
-                'remaining' => max(0, (int) $s->capacity - (int) ($s->held_count ?? 0)),
+                'remaining' => (int) max(0, (int) $s->capacity - (int) ($s->held_count ?? 0)),
                 'party_size_max' => (int) $s->party_size_max,
                 'instant_book' => (bool) $s->instant_book,
-            ])->values(),
-            'eligibility' => $inputs ? $this->eligibility($campaign, $offer, $inputs, $offer->allow_ineligible_to_apply) : null,
-            'my_collaboration' => $mine ? ['id' => $mine->id, 'status' => $mine->status->value] : null,
+            ])->values()->all(),
+            'eligibility' => $elig === null ? null : [
+                'eligible' => (bool) $elig['eligible'],
+                'may_request' => (bool) $elig['may_request'],
+                'reasons' => [
+                    'followers' => [
+                        'ok' => (bool) $elig['reasons']['followers']['ok'],
+                        'need' => $elig['reasons']['followers']['need'] === null ? null : (int) $elig['reasons']['followers']['need'],
+                        'have' => (int) $elig['reasons']['followers']['have'],
+                    ],
+                    'niche' => ['ok' => (bool) $elig['reasons']['niche']['ok']],
+                    'platform' => [
+                        'ok' => (bool) $elig['reasons']['platform']['ok'],
+                        'need' => array_map('strval', $elig['reasons']['platform']['need']),
+                    ],
+                ],
+            ],
+            'my_collaboration' => $mine ? ['id' => (int) $mine->id, 'status' => (string) $mine->status->value] : null,
         ];
     }
 

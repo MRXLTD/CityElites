@@ -18,7 +18,10 @@
     "@collabhub/ui": "*",
     "@fontsource-variable/plus-jakarta-sans": "^5.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "@collabhub/features": "*",
+    "@tanstack/react-query": "^5.80.0",
+    "react-router": "^7.6.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",

@@ -8,6 +8,7 @@ use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ListCollaborationsRequest;
 use App\Http\Requests\Api\V1\RequestCollaborationRequest;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\Offer;
@@ -25,7 +26,7 @@ class CollaborationController extends Controller
      * Requests, bookings and history for the signed-in creator or brand.
      * `scope`: requests, upcoming, delivery, past or all (default).
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
         $query = Collaboration::query()->with(['offer.campaign', 'brand', 'influencer.user', 'slot', 'location']);
@@ -104,13 +105,17 @@ class CollaborationController extends Controller
     /** Decline a request or invite */
     public function decline(Request $request, Collaboration $collaboration): CollaborationResource
     {
-        return $this->present($request, $this->machine->decline($this->owned($request, $collaboration), $request->user(), $request->input('reason')));
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+
+        return $this->present($request, $this->machine->decline($this->owned($request, $collaboration), $request->user(), $data['reason'] ?? null));
     }
 
     /** Cancel before the visit */
     public function cancel(Request $request, Collaboration $collaboration): CollaborationResource
     {
-        return $this->present($request, $this->machine->cancel($this->owned($request, $collaboration), $request->user(), $request->input('reason')));
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+
+        return $this->present($request, $this->machine->cancel($this->owned($request, $collaboration), $request->user(), $data['reason'] ?? null));
     }
 
     /**
@@ -167,7 +172,7 @@ class CollaborationController extends Controller
         return $collaboration;
     }
 
-    private function present(Request $request, Collaboration $collaboration, bool $withEvents = false): CollaborationResource
+    private function present(Request $request, Collaboration $collaboration, bool $withEvents = true): CollaborationResource
     {
         $collaboration->load(['offer.campaign', 'brand', 'influencer.user', 'slot', 'location']);
         if ($withEvents) {

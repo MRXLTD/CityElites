@@ -19,6 +19,16 @@ class ApiV1Test extends TestCase
             ->assertJsonPath('status', 'ok');
     }
 
+    public function test_session_answers_guests_with_null_and_users_with_themselves(): void
+    {
+        $this->getJson('/api/v1/session')->assertOk()->assertJsonPath('user', null);
+
+        $user = User::factory()->create();
+        $token = $user->createToken('t')->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer '.$token)->getJson('/api/v1/session')
+            ->assertOk()->assertJsonPath('user.id', $user->id);
+    }
+
     public function test_me_requires_authentication_and_returns_json_not_a_redirect(): void
     {
         $this->getJson('/api/v1/me')->assertUnauthorized();

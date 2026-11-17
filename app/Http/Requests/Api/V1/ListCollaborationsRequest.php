@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class ListCollaborationsRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            /** `requests`, `upcoming`, `delivery`, `past`, or omit for all. */
+            'scope' => ['nullable', 'in:requests,upcoming,delivery,past'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ];
+    }
+}

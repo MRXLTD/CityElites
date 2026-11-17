@@ -24,8 +24,8 @@ class CollaborationResource extends JsonResource
         $offer = $c->offer;
 
         return [
-            'id' => $c->id,
-            'status' => $c->status->value,
+            'id' => (int) $c->id,
+            'status' => (string) $c->status->value,
             'initiated_by' => $c->initiated_by,
             'my_role' => $c->partyOf($user),
             'party_size' => (int) $c->party_size,
@@ -59,7 +59,7 @@ class CollaborationResource extends JsonResource
             'completed_at' => $c->completed_at?->toIso8601String(),
             'delivery' => $c->delivered_at ? ['url' => $c->delivery_url, 'note' => $c->delivery_note] : null,
             /** What the signed-in user can do next. Clients must not re-derive this. */
-            'available_actions' => $c->availableActionsFor($user),
+            'available_actions' => array_map('strval', $c->availableActionsFor($user)),
             'events' => $this->whenLoaded('events', fn () => $c->events->map(fn ($e) => [
                 'type' => $e->type,
                 'at' => $e->created_at->toIso8601String(),
