@@ -57,6 +57,11 @@ class CollaborationException extends RuntimeException
         return new self('too_many_attempts', 'Too many attempts. Wait a minute and try again.');
     }
 
+    public static function slotInUse(): self
+    {
+        return new self('slot_in_use', 'That date already has bookings, so it cannot be changed or removed.');
+    }
+
     public static function missing(string $what): self
     {
         return new self('missing_'.$what, "A {$what} is required.");

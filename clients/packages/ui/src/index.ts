@@ -16,7 +16,7 @@ export { TierBadge, type Tier, type TierBadgeProps } from './components/TierBadg
 export { MemberCard, type MemberCardProps } from './components/MemberCard';
 export { Sheet, type SheetProps } from './components/Sheet';
 export { ThemeProvider, useTheme } from './components/ThemeProvider';
-export { AppShell, type AppShellProps, type NavItem } from './components/AppShell';
+export { AppShell, type AppShellProps, type NavItem, type ShellAction } from './components/AppShell';
 export { PageHeader, type PageHeaderProps } from './components/PageHeader';
 export { PhotoCard, type PhotoCardProps } from './components/PhotoCard';
 export { Banner, type BannerProps } from './components/Banner';

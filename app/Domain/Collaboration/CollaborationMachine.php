@@ -210,6 +210,36 @@ class CollaborationMachine
         return $result;
     }
 
+    /**
+     * Admin override: ends a deal from any live state (ops, abuse, disputes).
+     * Recorded like any other cancellation, with the admin as actor.
+     */
+    public function adminCancel(Collaboration $collaboration, User $admin, string $reason): Collaboration
+    {
+        $freedSlotId = null;
+
+        $result = $this->locked($collaboration, function (Collaboration $c) use ($admin, $reason, &$freedSlotId) {
+            if ($admin->account_type !== 'admin') {
+                throw CollaborationException::forbidden('admin_only');
+            }
+            $this->requireState($c, [Status::Requested, Status::Waitlisted, Status::Confirmed, Status::CheckedIn, Status::Delivered, Status::Disputed], 'cancel');
+
+            $freedSlotId = $c->status->holdsCapacity() ? $c->offer_slot_id : null;
+
+            return $this->move($c, Status::Cancelled, 'cancelled', $admin, [
+                'cancelled_at' => now(),
+                'cancelled_by' => 'admin',
+                'cancel_reason' => $reason,
+            ], ['by' => 'admin', 'reason' => $reason]);
+        });
+
+        if ($freedSlotId) {
+            $this->promoteWaitlist($freedSlotId);
+        }
+
+        return $result;
+    }
+
     /** The oldest waitlisted request becomes a normal request and the brand is told. */
     public function promoteWaitlist(int $slotId): ?Collaboration
     {

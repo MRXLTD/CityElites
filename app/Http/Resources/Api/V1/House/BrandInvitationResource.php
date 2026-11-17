@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Resources\Api\V1\House;
+
+use App\Models\Offer;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * An invitation as its brand sees it, with bookings counts and slot occupancy.
+ *
+ * @mixin Offer
+ */
+class BrandInvitationResource extends JsonResource
+{
+    public static $wrap = null;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var Offer $offer */
+        $offer = $this->resource;
+        $campaign = $offer->campaign;
+        $counts = collect(request()->attributes->get('offer_counts', collect()))->get($offer->id, []);
+
+        return [
+            'id' => (int) $offer->id,
+            'title' => (string) $offer->displayName(),
+            'status' => (string) $campaign->status,
+            'description' => (string) $campaign->description,
+            'brief' => (string) $offer->brand_brief,
+            'collaboration_type' => (string) $offer->collaboration_type,
+            'cover_url' => $offer->featureImageUrl() ?? $campaign->featureImageUrl(),
+            'payment' => [
+                'type' => (string) $offer->payment_type,
+                'cash_amount' => $offer->cash_amount !== null ? (float) $offer->cash_amount : null,
+                'cash_description' => $offer->cash_description,
+                'comped_description' => $offer->comped_description,
+            ],
+            'min_followers' => $offer->min_followers !== null ? (int) $offer->min_followers : null,
+            'platforms' => $offer->platforms->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
+            'niche_ids' => $campaign->niches->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all(),
+            'allow_ineligible_to_apply' => (bool) $offer->allow_ineligible_to_apply,
+            'guests_allowed' => (int) $offer->guests_allowed,
+            'location_mode' => (string) $offer->location_mode,
+            'window_start' => $offer->visit_window_start?->toDateString(),
+            'window_end' => $offer->visit_window_end?->toDateString(),
+            'is_live' => (bool) ($offer->isBookable() && $campaign->status === 'active'),
+            'slots' => $offer->bookingSlots->map(fn ($s) => [
+                'id' => (int) $s->id,
+                'starts_at' => (string) $s->starts_at->toIso8601String(),
+                'capacity' => (int) $s->capacity,
+                'held' => (int) ($s->held_count ?? 0),
+                'pending' => (int) ($s->pending_count ?? 0),
+                'party_size_max' => (int) $s->party_size_max,
+                'instant_book' => (bool) $s->instant_book,
+            ])->values()->all(),
+            'counts' => [
+                'requests' => (int) (($counts['requested'] ?? 0) + ($counts['waitlisted'] ?? 0)),
+                'upcoming' => (int) ($counts['confirmed'] ?? 0),
+                'completed' => (int) ($counts['completed'] ?? 0),
+            ],
+        ];
+    }
+}

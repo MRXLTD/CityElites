@@ -54,6 +54,12 @@ export type Api = ReturnType<typeof createApi>;
 export function toApiError(error: unknown, status?: number): ApiError {
   const e = (error as { error?: ApiError } | undefined)?.error;
   if (e && typeof e.code === 'string') return e;
+  // Laravel validation failure: {message, errors: {field: [messages]}}
+  const v = error as { message?: string; errors?: Record<string, string[]> } | undefined;
+  if (v?.errors) {
+    const first = Object.values(v.errors)[0]?.[0] ?? v.message ?? 'Please check the form.';
+    return { code: 'validation', message: first, context: { errors: v.errors } };
+  }
   if (status === 401) return { code: 'unauthenticated', message: 'Please sign in.' };
   if (status === 429) return { code: 'too_many_attempts', message: 'Too many attempts.' };
   return { code: 'unknown', message: 'Something went wrong.' };

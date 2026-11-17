@@ -251,7 +251,7 @@
                     {
                         "name": "scope",
                         "in": "query",
-                        "description": "`requests`, `upcoming`, `delivery`, `past`, or omit for all.",
+                        "description": "`requests`, `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all.",
                         "schema": {
                             "type": [
                                 "string",
@@ -262,6 +262,7 @@
                                 "upcoming",
                                 "delivery",
                                 "past",
+                                "today",
                                 null
                             ]
                         }
@@ -947,6 +948,103 @@
                 }
             }
         },
+        "/house/desk": {
+            "get": {
+                "operationId": "v1.house.desk",
+                "description": "What needs the brand's attention now: requests to answer, today's\narrivals to check in, deliveries to approve.",
+                "summary": "Desk summary",
+                "tags": [
+                    "Desk"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "business_name": {
+                                            "type": "string"
+                                        },
+                                        "counts": {
+                                            "type": "object",
+                                            "properties": {
+                                                "requests": {
+                                                    "type": "integer"
+                                                },
+                                                "today": {
+                                                    "type": "integer"
+                                                },
+                                                "upcoming": {
+                                                    "type": "integer"
+                                                },
+                                                "to_approve": {
+                                                    "type": "integer"
+                                                },
+                                                "live_invitations": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "requests",
+                                                "today",
+                                                "upcoming",
+                                                "to_approve",
+                                                "live_invitations"
+                                            ]
+                                        },
+                                        "requests": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CollaborationResource"
+                                            }
+                                        },
+                                        "arrivals": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CollaborationResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "business_name",
+                                        "counts",
+                                        "requests",
+                                        "arrivals"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "operationId": "v1.health",
@@ -1245,6 +1343,503 @@
                 }
             }
         },
+        "/house/invitations": {
+            "get": {
+                "operationId": "v1.house.invitations.index",
+                "description": "Everything this brand has published, with bookings counts and slot\noccupancy. `scope`: live (default), ended or all.",
+                "summary": "List my invitations",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "scope",
+                        "in": "query",
+                        "description": "`live` (default), `ended` (past or paused) or `all`.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "live",
+                                "ended",
+                                "all",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BrandInvitationResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.house.invitations.store",
+                "description": "Creates the invitation (and its collection, unless you pass an existing\none) together with its bookable slots, in one step. It is live at once.",
+                "summary": "Publish an invitation",
+                "tags": [
+                    "Invitation"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreInvitationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/house/invitations/{offer}": {
+            "get": {
+                "operationId": "v1.house.invitations.show",
+                "summary": "Show an invitation",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1.house.invitations.update",
+                "summary": "Edit an invitation or pause and resume it",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateInvitationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/house/invitations/{offer}/cover": {
+            "post": {
+                "operationId": "v1.house.invitations.cover",
+                "description": "Center-cropped to 16:9 and stored as WebP.",
+                "summary": "Set the cover photo",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "image": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 15360 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "image"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/invitations/{offer}/slots": {
+            "post": {
+                "operationId": "v1.house.slots.store",
+                "summary": "Add a bookable date",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/house/slots/{slot}": {
+            "put": {
+                "operationId": "v1.house.slots.update",
+                "summary": "Change a date. Not possible once it has bookings, except for capacity above what is taken",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SlotRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.house.slots.destroy",
+                "summary": "Remove a date that has no bookings",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/options": {
+            "get": {
+                "operationId": "v1.house.options",
+                "description": "Niches, the brand's own locations and the limits the builder must obey.",
+                "summary": "Builder options",
+                "tags": [
+                    "Lookup"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "niches": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "locations": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "address": {
+                                                        "type": "string"
+                                                    },
+                                                    "city": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "address",
+                                                    "city"
+                                                ]
+                                            }
+                                        },
+                                        "limits": {
+                                            "type": "object",
+                                            "properties": {
+                                                "min_followers": {
+                                                    "type": "integer"
+                                                },
+                                                "description_min": {
+                                                    "type": "integer"
+                                                },
+                                                "description_max": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "min_followers",
+                                                "description_min",
+                                                "description_max"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "niches",
+                                        "locations",
+                                        "limits"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/me": {
             "get": {
                 "operationId": "v1.me",
@@ -1263,6 +1858,92 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/scan": {
+            "post": {
+                "operationId": "v1.house.scan",
+                "description": "Send the scanned QR token on its own: it identifies the booking. Or send\nthe 4-digit PIN together with the `collaboration_id` picked from today's\narrivals. Shares the check-in throttle and the burn-after-misses rule.",
+                "summary": "Check in a visitor",
+                "tags": [
+                    "Scan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 64
+                                    },
+                                    "collaboration_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Required with a PIN. Not needed for a QR token."
+                                    }
+                                },
+                                "required": [
+                                    "code"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1311,6 +1992,188 @@
     },
     "components": {
         "schemas": {
+            "BrandInvitationResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "brief": {
+                        "type": "string"
+                    },
+                    "collaboration_type": {
+                        "type": "string"
+                    },
+                    "cover_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "payment": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string"
+                            },
+                            "cash_amount": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ]
+                            },
+                            "cash_description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "comped_description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "type",
+                            "cash_amount",
+                            "cash_description",
+                            "comped_description"
+                        ]
+                    },
+                    "min_followers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "platforms": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "niche_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "allow_ineligible_to_apply": {
+                        "type": "boolean"
+                    },
+                    "guests_allowed": {
+                        "type": "integer"
+                    },
+                    "location_mode": {
+                        "type": "string"
+                    },
+                    "window_start": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "window_end": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_live": {
+                        "type": "boolean"
+                    },
+                    "slots": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "starts_at": {
+                                    "type": "string"
+                                },
+                                "capacity": {
+                                    "type": "integer"
+                                },
+                                "held": {
+                                    "type": "integer"
+                                },
+                                "pending": {
+                                    "type": "integer"
+                                },
+                                "party_size_max": {
+                                    "type": "integer"
+                                },
+                                "instant_book": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "starts_at",
+                                "capacity",
+                                "held",
+                                "pending",
+                                "party_size_max",
+                                "instant_book"
+                            ]
+                        }
+                    },
+                    "counts": {
+                        "type": "object",
+                        "properties": {
+                            "requests": {
+                                "type": "integer"
+                            },
+                            "upcoming": {
+                                "type": "integer"
+                            },
+                            "completed": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "requests",
+                            "upcoming",
+                            "completed"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "status",
+                    "description",
+                    "brief",
+                    "collaboration_type",
+                    "cover_url",
+                    "payment",
+                    "min_followers",
+                    "platforms",
+                    "niche_ids",
+                    "allow_ineligible_to_apply",
+                    "guests_allowed",
+                    "location_mode",
+                    "window_start",
+                    "window_end",
+                    "is_live",
+                    "slots",
+                    "counts"
+                ],
+                "title": "BrandInvitationResource"
+            },
             "CollaborationResource": {
                 "type": "object",
                 "properties": {
@@ -1421,13 +2284,24 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "followers": {
+                                "type": "integer"
+                            },
+                            "platforms": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
                             }
                         },
                         "required": [
                             "id",
                             "name",
                             "handle",
-                            "image_url"
+                            "image_url",
+                            "followers",
+                            "platforms"
                         ]
                     },
                     "slot": {
@@ -1919,6 +2793,273 @@
                     }
                 },
                 "title": "RequestCollaborationRequest"
+            },
+            "SlotRequest": {
+                "type": "object",
+                "properties": {
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "capacity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 200
+                    },
+                    "party_size_max": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 10
+                    },
+                    "instant_book": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Confirm eligible creators at once, without a decision from you."
+                    }
+                },
+                "required": [
+                    "starts_at",
+                    "capacity"
+                ],
+                "title": "SlotRequest"
+            },
+            "StoreInvitationRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "The invitation's name, shown to creators.",
+                        "minLength": 5,
+                        "maxLength": 60
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "What the experience is. Stored on the collection.",
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "brief": {
+                        "type": "string",
+                        "description": "What you need from the creator.",
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "collaboration_type": {
+                        "type": "string",
+                        "enum": [
+                            "advertisement",
+                            "review"
+                        ]
+                    },
+                    "payment_type": {
+                        "type": "string",
+                        "enum": [
+                            "comped",
+                            "cash",
+                            "both"
+                        ]
+                    },
+                    "cash_amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 1
+                    },
+                    "cash_description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "comped_description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "min_followers": {
+                        "type": "integer",
+                        "minimum": 2000
+                    },
+                    "platforms": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "instagram",
+                                "tiktok",
+                                "youtube",
+                                "facebook",
+                                "x"
+                            ]
+                        },
+                        "minItems": 1
+                    },
+                    "niche_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1
+                    },
+                    "allow_ineligible_to_apply": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "guests_allowed": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 5
+                    },
+                    "location_mode": {
+                        "type": "string",
+                        "enum": [
+                            "all",
+                            "specific"
+                        ]
+                    },
+                    "location_ids": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "collection_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Add to an existing collection instead of creating a new one."
+                    },
+                    "slots": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "starts_at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                },
+                                "capacity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 200
+                                },
+                                "party_size_max": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "minimum": 1,
+                                    "maximum": 10
+                                },
+                                "instant_book": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ],
+                                    "description": "Confirm eligible creators at once, without a decision from you."
+                                }
+                            },
+                            "required": [
+                                "starts_at",
+                                "capacity"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 60
+                    }
+                },
+                "required": [
+                    "title",
+                    "description",
+                    "brief",
+                    "collaboration_type",
+                    "payment_type",
+                    "min_followers",
+                    "platforms",
+                    "niche_ids",
+                    "location_mode",
+                    "slots"
+                ],
+                "title": "StoreInvitationRequest"
+            },
+            "UpdateInvitationRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 60
+                    },
+                    "brief": {
+                        "type": "string",
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "cash_amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 1
+                    },
+                    "cash_description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "comped_description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "min_followers": {
+                        "type": "integer",
+                        "minimum": 2000
+                    },
+                    "allow_ineligible_to_apply": {
+                        "type": "boolean"
+                    },
+                    "guests_allowed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Pause or resume the invitation (its collection's status).",
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ]
+                    }
+                },
+                "title": "UpdateInvitationRequest"
             },
             "UserResource": {
                 "type": "object",

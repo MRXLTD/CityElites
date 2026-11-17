@@ -1,0 +1,297 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\House;
+
+use App\Domain\Collaboration\CollaborationException;
+use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Status;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\House\ListInvitationsRequest;
+use App\Http\Requests\Api\V1\House\StoreInvitationRequest;
+use App\Http\Requests\Api\V1\House\UpdateInvitationRequest;
+use App\Http\Resources\Api\V1\House\BrandInvitationResource;
+use App\Models\BrandProfile;
+use App\Models\Campaign;
+use App\Models\Offer;
+use App\Services\ImageCropService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class InvitationController extends Controller
+{
+    /**
+     * List my invitations
+     *
+     * Everything this brand has published, with bookings counts and slot
+     * occupancy. `scope`: live (default), ended or all.
+     */
+    public function index(ListInvitationsRequest $request): AnonymousResourceCollection
+    {
+        $brand = $this->brand($request);
+        $scope = $request->string('scope', 'live')->toString();
+
+        $offers = Offer::query()
+            ->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id))
+            ->when($scope === 'live', fn ($q) => $q->bookable()->whereHas('campaign', fn ($c) => $c->where('status', 'active')))
+            ->when($scope === 'ended', fn ($q) => $q->where(fn ($w) => $w->whereDate('visit_window_end', '<', now()->toDateString())->orWhereHas('campaign', fn ($c) => $c->where('status', '!=', 'active'))))
+            ->with($this->relations())
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
+        request()->attributes->set('offer_counts', $this->counts($offers->pluck('id')));
+
+        return BrandInvitationResource::collection($offers);
+    }
+
+    /** Show an invitation */
+    public function show(Request $request, Offer $offer): BrandInvitationResource
+    {
+        $this->owned($request, $offer);
+
+        return $this->present($offer);
+    }
+
+    /**
+     * Publish an invitation
+     *
+     * Creates the invitation (and its collection, unless you pass an existing
+     * one) together with its bookable slots, in one step. It is live at once.
+     */
+    public function store(StoreInvitationRequest $request): JsonResponse
+    {
+        $brand = $this->brand($request);
+        if ((int) $request->user()->account_status < 1) {
+            throw CollaborationException::forbidden('email_unverified');
+        }
+        if (! $brand->profile_completed_at) {
+            throw CollaborationException::forbidden('profile_incomplete');
+        }
+
+        $data = $request->validated();
+        $locationIds = collect($data['location_ids'] ?? []);
+        if ($data['location_mode'] === 'specific'
+            && $locationIds->diff($brand->locations()->pluck('id'))->isNotEmpty()) {
+            throw CollaborationException::notBookable('location');
+        }
+
+        $offer = DB::transaction(function () use ($data, $brand, $locationIds) {
+            $campaign = $data['collection_id'] ?? null
+                ? Campaign::query()->where('brand_profile_id', $brand->id)->findOrFail($data['collection_id'])
+                : tap(Campaign::query()->create([
+                    'brand_profile_id' => $brand->id,
+                    'name' => Str::limit($data['title'], 30, ''),
+                    'description' => $data['description'],
+                    'capacity_mode' => 'offer',
+                    'status' => 'active',
+                ]), function (Campaign $campaign) use ($data) {
+                    foreach ($data['niche_ids'] as $nicheId) {
+                        $campaign->niches()->create(['content_niche_id' => $nicheId]);
+                    }
+                });
+
+            $slots = collect($data['slots']);
+            $offer = $campaign->offers()->create([
+                'name' => $data['title'],
+                'collaboration_type' => $data['collaboration_type'],
+                'brand_brief' => $data['brief'],
+                'payment_type' => $data['payment_type'],
+                'cash_amount' => $data['cash_amount'] ?? null,
+                'cash_description' => $data['cash_description'] ?? null,
+                'comped_description' => $data['comped_description'] ?? null,
+                'min_followers' => $data['min_followers'],
+                'allow_ineligible_to_apply' => $data['allow_ineligible_to_apply'] ?? false,
+                'guests_allowed' => $data['guests_allowed'] ?? 0,
+                'location_mode' => $data['location_mode'],
+                'slots' => $slots->sum('capacity'),
+                'visit_window_start' => $slots->min(fn ($s) => substr($s['starts_at'], 0, 10)),
+                'visit_window_end' => $slots->max(fn ($s) => substr($s['starts_at'], 0, 10)),
+            ]);
+
+            foreach ($data['platforms'] as $platform) {
+                $offer->platforms()->create(['platform' => $platform]);
+            }
+            if ($data['location_mode'] === 'specific') {
+                foreach ($locationIds as $id) {
+                    $offer->locations()->create(['brand_location_id' => $id]);
+                }
+            }
+            foreach ($slots as $slot) {
+                $offer->bookingSlots()->create($this->slotAttributes($slot));
+            }
+
+            return $offer;
+        });
+
+        return $this->present($offer)->response()->setStatusCode(201);
+    }
+
+    /** Edit an invitation or pause and resume it */
+    public function update(UpdateInvitationRequest $request, Offer $offer): BrandInvitationResource
+    {
+        $this->owned($request, $offer);
+        $data = $request->validated();
+
+        DB::transaction(function () use ($data, $offer) {
+            $map = ['title' => 'name', 'brief' => 'brand_brief'];
+            $attrs = [];
+            foreach (['title', 'brief', 'cash_amount', 'cash_description', 'comped_description', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed'] as $key) {
+                if (array_key_exists($key, $data)) {
+                    $attrs[$map[$key] ?? $key] = $data[$key];
+                }
+            }
+            if ($attrs) {
+                $offer->forceFill($attrs)->save();
+            }
+            if (isset($data['status'])) {
+                $offer->campaign->forceFill(['status' => $data['status']])->save();
+            }
+        });
+
+        return $this->present($offer);
+    }
+
+    /**
+     * Set the cover photo
+     *
+     * Center-cropped to 16:9 and stored as WebP.
+     */
+    public function cover(Request $request, Offer $offer, ImageCropService $images): BrandInvitationResource
+    {
+        $this->owned($request, $offer);
+        $request->validate(['image' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360']]);
+
+        $saved = $images->saveCentered($request->file('image'), 'campaigns', 1200, 675);
+        $offer->forceFill(['feature_image' => $saved['path']])->save();
+
+        return $this->present($offer);
+    }
+
+    // ---- slots -------------------------------------------------------
+
+    /** Add a bookable date */
+    public function addSlot(\App\Http\Requests\Api\V1\House\SlotRequest $request, Offer $offer): JsonResponse
+    {
+        $this->owned($request, $offer);
+        $offer->bookingSlots()->create($this->slotAttributes($request->validated()));
+        $this->syncWindow($offer);
+
+        return $this->present($offer)->response()->setStatusCode(201);
+    }
+
+    /** Change a date. Not possible once it has bookings, except for capacity above what is taken. */
+    public function updateSlot(\App\Http\Requests\Api\V1\House\SlotRequest $request, OfferSlot $slot): BrandInvitationResource
+    {
+        $offer = $slot->offer;
+        $this->owned($request, $offer);
+        $data = $request->validated();
+
+        $active = $this->activeCount($slot);
+        $moved = ! $slot->starts_at->equalTo(\Illuminate\Support\Carbon::parse($data['starts_at']));
+        if ($active > 0 && $moved) {
+            throw CollaborationException::slotInUse();
+        }
+        if ((int) $data['capacity'] < $slot->heldCount()) {
+            throw CollaborationException::slotInUse();
+        }
+
+        $slot->forceFill($this->slotAttributes($data))->save();
+        $this->syncWindow($offer);
+
+        return $this->present($offer);
+    }
+
+    /** Remove a date that has no bookings */
+    public function removeSlot(Request $request, OfferSlot $slot): BrandInvitationResource
+    {
+        $offer = $slot->offer;
+        $this->owned($request, $offer);
+        if ($this->activeCount($slot) > 0) {
+            throw CollaborationException::slotInUse();
+        }
+        $slot->delete();
+        $this->syncWindow($offer);
+
+        return $this->present($offer);
+    }
+
+    // ---- helpers -----------------------------------------------------
+
+    private function brand(Request $request): BrandProfile
+    {
+        $brand = $request->user()?->brandProfile;
+        abort_unless($brand, 403);
+
+        return $brand;
+    }
+
+    private function owned(Request $request, Offer $offer): void
+    {
+        $offer->loadMissing('campaign');
+        abort_unless($offer->campaign->brand_profile_id === $this->brand($request)->id, 404);
+    }
+
+    /** @return array<string, mixed> */
+    private function slotAttributes(array $slot): array
+    {
+        return [
+            'starts_at' => $slot['starts_at'],
+            'capacity' => (int) $slot['capacity'],
+            'party_size_max' => (int) ($slot['party_size_max'] ?? 1),
+            'instant_book' => (bool) ($slot['instant_book'] ?? false),
+        ];
+    }
+
+    private function activeCount(OfferSlot $slot): int
+    {
+        return $slot->collaborations()->whereIn('status', array_map(fn (Status $s) => $s->value, array_filter(Status::cases(), fn (Status $s) => $s->isActive())))->count();
+    }
+
+    /** Keeps the legacy window and capacity columns in step with the slots. */
+    private function syncWindow(Offer $offer): void
+    {
+        $slots = $offer->bookingSlots()->get();
+        $offer->forceFill([
+            'slots' => $slots->sum('capacity'),
+            'visit_window_start' => $slots->min(fn ($s) => $s->starts_at->toDateString()),
+            'visit_window_end' => $slots->max(fn ($s) => $s->starts_at->toDateString()),
+        ])->save();
+    }
+
+    private function relations(): array
+    {
+        return [
+            'campaign.niches',
+            'platforms',
+            'bookingSlots' => fn ($q) => $q->withCount([
+                'collaborations as held_count' => fn ($c) => $c->whereIn('status', Status::holdingValues()),
+                'collaborations as pending_count' => fn ($c) => $c->whereIn('status', [Status::Requested->value, Status::Waitlisted->value]),
+            ])->orderBy('starts_at'),
+        ];
+    }
+
+    /** @return Collection<int, array<string, int>> */
+    private function counts($offerIds): Collection
+    {
+        // Plain rows: `status` is an enum on the model and cannot be a plucked array key.
+        return DB::table('collaborations')
+            ->whereIn('offer_id', $offerIds)
+            ->selectRaw('offer_id, status, count(*) as n')
+            ->groupBy('offer_id', 'status')
+            ->get()
+            ->groupBy('offer_id')
+            ->map(fn ($rows) => $rows->pluck('n', 'status')->map(fn ($n) => (int) $n)->all());
+    }
+
+    private function present(Offer $offer): BrandInvitationResource
+    {
+        $offer = Offer::query()->with($this->relations())->findOrFail($offer->id);
+        request()->attributes->set('offer_counts', $this->counts(collect([$offer->id])));
+
+        return new BrandInvitationResource($offer);
+    }
+}

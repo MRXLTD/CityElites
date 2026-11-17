@@ -53,6 +53,10 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::patch('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'update'])->name('campaigns.offers.update');
     Route::delete('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'destroy'])->name('campaigns.offers.destroy');
 
+    Route::get('/collaborations', [\App\Http\Controllers\Admin\CollaborationController::class, 'index'])->name('collaborations.index');
+    Route::get('/collaborations/{collaboration}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::post('/collaborations/{collaboration}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
+
     Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
     Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
     Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');

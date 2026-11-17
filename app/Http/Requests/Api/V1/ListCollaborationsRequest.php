@@ -9,8 +9,8 @@ class ListCollaborationsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** `requests`, `upcoming`, `delivery`, `past`, or omit for all. */
-            'scope' => ['nullable', 'in:requests,upcoming,delivery,past'],
+            /** `requests`, `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
+            'scope' => ['nullable', 'in:requests,upcoming,delivery,past,today'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];

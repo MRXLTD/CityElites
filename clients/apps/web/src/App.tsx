@@ -15,6 +15,12 @@ import { AppShell, Button, EmptyState, Skeleton, type NavItem } from '@collabhub
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 
+// The brand screens are a separate chunk: creators never download them.
+const DeskScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.DeskScreen })));
+const InvitationsScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.InvitationsScreen })));
+const HouseInvitationScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.HouseInvitationScreen })));
+const BuilderScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.BuilderScreen })));
+const ScanScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ScanScreen })));
 const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery })));
 
 const nav: NavItem[] = [
@@ -23,6 +29,14 @@ const nav: NavItem[] = [
   { href: '/bookings', label: t('nav.bookings'), icon: 'ticket' },
   { href: '/inbox', label: t('nav.inbox'), icon: 'chat' },
   { href: '/me', label: t('nav.me'), icon: 'user' },
+];
+
+const brandNav: NavItem[] = [
+  { href: '/', label: t('house.nav.desk'), icon: 'home' },
+  { href: '/invitations', label: t('house.nav.invitations'), icon: 'star' },
+  { href: '/requests', label: t('house.nav.requests'), icon: 'users' },
+  { href: '/inbox', label: t('house.nav.inbox'), icon: 'chat' },
+  { href: '/house', label: t('house.nav.house'), icon: 'user' },
 ];
 
 const idParam = (v: string | undefined) => Number(v ?? 0);
@@ -49,24 +63,43 @@ function BrandNotice() {
   );
 }
 
-function RequireCreator({ children }: { children: ReactNode }) {
+function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
   const location = useLocation();
   if (me.isPending) return <Splash />;
   if (!me.data) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
-  if (me.data.account_type !== 'influencer') return <BrandNotice />;
+  if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <BrandNotice />;
   return children;
 }
 
 function Shell() {
   const location = useLocation();
   const navigate = useNavigate();
-  const current = nav.find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
+  const me = useMe();
+  const isBrand = me.data?.account_type === 'brand';
+  const items = isBrand ? brandNav : nav;
+  const hideAction = ['/scan', '/invitations/new'].includes(location.pathname);
+  const current = items.find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   return (
-    <AppShell items={nav} current={current} onNavigate={(href) => navigate(href)} brand={t('app.name')} navLabel={t('nav.label')}>
-      <Outlet />
+    <AppShell
+      items={items}
+      current={current}
+      onNavigate={(href) => navigate(href)}
+      brand={t('app.name')}
+      navLabel={t('nav.label')}
+      action={isBrand && !hideAction ? { label: t('house.scan'), icon: 'scan', onClick: () => navigate('/scan') } : undefined}
+    >
+      <Suspense fallback={<Splash />}>
+        <Outlet />
+      </Suspense>
     </AppShell>
   );
+}
+
+/** One URL space, two apps: the same paths mean different things for creators and brands. */
+function Role({ creator, brand }: { creator: ReactNode; brand: ReactNode }) {
+  const me = useMe();
+  return me.data?.account_type === 'brand' ? brand : creator;
 }
 
 function Login() {
@@ -74,6 +107,18 @@ function Login() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
   return <LoginScreen onDone={() => navigate(from, { replace: true })} />;
+}
+
+function HouseInvitationRoute() {
+  const id = idParam(useParams().id);
+  const navigate = useNavigate();
+  return <HouseInvitationScreen id={id} onBack={() => navigate('/invitations')} onRequests={() => navigate('/requests')} />;
+}
+
+function RequestRoute() {
+  const id = idParam(useParams().id);
+  const navigate = useNavigate();
+  return <BookingScreen id={id} onBack={() => navigate('/requests')} onPass={() => undefined} />;
 }
 
 function InvitationRoute() {
@@ -109,18 +154,25 @@ export function App() {
       />
       <Route
         element={
-          <RequireCreator>
+          <RequireAuth>
             <Shell />
-          </RequireCreator>
+          </RequireAuth>
         }
       >
-        <Route index element={<HomeScreen onOpenBooking={(id) => navigate(`/bookings/${id}`)} onBrowse={() => navigate('/discover')} onPass={(id) => navigate(`/bookings/${id}/pass`)} />} />
+        <Route index element={<Role brand={<DeskScreen onOpenRequest={(id) => navigate(`/requests/${id}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeScreen onOpenBooking={(id) => navigate(`/bookings/${id}`)} onBrowse={() => navigate('/discover')} onPass={(id) => navigate(`/bookings/${id}/pass`)} />} />} />
         <Route path="discover" element={<DiscoverScreen onOpen={(id) => navigate(`/discover/${id}`)} />} />
         <Route path="discover/:id" element={<InvitationRoute />} />
         <Route path="bookings" element={<BookingsScreen onOpen={(id) => navigate(`/bookings/${id}`)} />} />
         <Route path="bookings/:id" element={<BookingRoute />} />
         <Route path="bookings/:id/pass" element={<PassRoute />} />
         <Route path="inbox" element={<EmptyState icon="chat" title={t('inbox.emptyTitle')} body={t('inbox.emptyBody')} />} />
+        <Route path="invitations" element={<InvitationsScreen onOpen={(id) => navigate(`/invitations/${id}`)} onNew={() => navigate('/invitations/new')} />} />
+        <Route path="invitations/new" element={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(id) => navigate(`/invitations/${id}`, { replace: true })} />} />
+        <Route path="invitations/:id" element={<HouseInvitationRoute />} />
+        <Route path="requests" element={<BookingsScreen side="brand" onOpen={(id) => navigate(`/requests/${id}`)} />} />
+        <Route path="requests/:id" element={<RequestRoute />} />
+        <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} />} />
+        <Route path="house" element={<MeScreen onLoggedOut={() => navigate('/login', { replace: true })} />} />
         <Route path="me" element={<MeScreen onLoggedOut={() => navigate('/login', { replace: true })} />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

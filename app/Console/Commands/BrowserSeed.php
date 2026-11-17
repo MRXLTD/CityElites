@@ -131,6 +131,15 @@ class BrowserSeed extends Command
             \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $v2->id, 'type' => $type, 'to_status' => $type]);
         }
 
+        // A request waiting on the brand's desk (Leo asks for the second dinner date).
+        $leoRequest = \App\Domain\Collaboration\Collaboration::query()->create([
+            'offer_id' => $dinnerRange->id, 'offer_slot_id' => \App\Domain\Collaboration\OfferSlot::query()->where('offer_id', $dinnerRange->id)->orderByDesc('starts_at')->value('id'),
+            'influencer_profile_id' => $leo->id, 'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
+            'status' => \App\Domain\Collaboration\Status::Requested, 'initiated_by' => 'influencer', 'party_size' => 1,
+            'intro_note' => 'I would love to cover your tasting menu for my food audience.',
+        ]);
+        \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $leoRequest->id, 'type' => 'requested', 'to_status' => 'requested']);
+
         $this->info('Sandbox seeded: brand@sandbox.test / influencer@sandbox.test / influencer2@sandbox.test / admin@sandbox.test (password: password).');
 
         return self::SUCCESS;

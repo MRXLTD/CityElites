@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CollaborationController;
+use App\Http\Controllers\Api\V1\House;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -39,4 +40,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('collaborations/{collaboration}/check-in', [CollaborationController::class, 'checkIn'])->name('api.v1.collaborations.check-in');
     Route::post('collaborations/{collaboration}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
     Route::post('collaborations/{collaboration}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
+
+    // The brand's side ("House").
+    Route::prefix('house')->middleware('account.type:brand')->group(function () {
+        Route::get('desk', House\DeskController::class)->name('api.v1.house.desk');
+        Route::get('options', House\LookupController::class)->name('api.v1.house.options');
+        Route::post('scan', House\ScanController::class)->name('api.v1.house.scan');
+
+        Route::get('invitations', [House\InvitationController::class, 'index'])->name('api.v1.house.invitations.index');
+        Route::post('invitations', [House\InvitationController::class, 'store'])->name('api.v1.house.invitations.store');
+        Route::get('invitations/{offer}', [House\InvitationController::class, 'show'])->name('api.v1.house.invitations.show');
+        Route::patch('invitations/{offer}', [House\InvitationController::class, 'update'])->name('api.v1.house.invitations.update');
+        Route::post('invitations/{offer}/cover', [House\InvitationController::class, 'cover'])->name('api.v1.house.invitations.cover');
+        Route::post('invitations/{offer}/slots', [House\InvitationController::class, 'addSlot'])->name('api.v1.house.slots.store');
+        Route::put('slots/{slot}', [House\InvitationController::class, 'updateSlot'])->name('api.v1.house.slots.update');
+        Route::delete('slots/{slot}', [House\InvitationController::class, 'removeSlot'])->name('api.v1.house.slots.destroy');
+    });
 });

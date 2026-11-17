@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Status;
+use App\Models\BrandProfile;
+use App\Models\ContentNiche;
+use App\Models\InfluencerProfile;
+use App\Models\Offer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\BuildsMarketplace;
+use Tests\TestCase;
+
+class HouseApiTest extends TestCase
+{
+    use BuildsMarketplace;
+    use RefreshDatabase;
+
+    private BrandProfile $brand;
+
+    private InfluencerProfile $creator;
+
+    private ContentNiche $niche;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->brand = $this->makeBrand();
+        $this->creator = $this->makeInfluencer();
+        $this->niche = ContentNiche::query()->create(['name' => 'Food', 'slug' => 'food', 'sort_order' => 1]);
+        // The creator matches what the builder publishes (niche, platform, reach).
+        $this->creator->niches()->create(['content_niche_id' => $this->niche->id]);
+    }
+
+    private function asBrand(?BrandProfile $brand = null): static
+    {
+        Sanctum::actingAs(($brand ?? $this->brand)->user);
+
+        return $this;
+    }
+
+    private function asCreator(): static
+    {
+        Sanctum::actingAs($this->creator->user);
+
+        return $this;
+    }
+
+    private function payload(array $override = []): array
+    {
+        return array_merge([
+            'title' => 'Chef tasting menu',
+            'description' => str_repeat('A seven course tasting menu. ', 3),
+            'brief' => str_repeat('One reel and three stories please. ', 2),
+            'collaboration_type' => 'review',
+            'payment_type' => 'comped',
+            'comped_description' => str_repeat('Dinner for two with wine. ', 3),
+            'min_followers' => 5000,
+            'platforms' => ['instagram'],
+            'niche_ids' => [$this->niche->id],
+            'guests_allowed' => 1,
+            'location_mode' => 'all',
+            'slots' => [
+                ['starts_at' => now()->addDays(4)->setTime(19, 30)->toDateTimeString(), 'capacity' => 2, 'party_size_max' => 2, 'instant_book' => true],
+                ['starts_at' => now()->addDays(6)->setTime(20, 0)->toDateTimeString(), 'capacity' => 1],
+            ],
+        ], $override);
+    }
+
+    private function publish(array $override = []): int
+    {
+        return $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload($override))->assertCreated()->json('id');
+    }
+
+    public function test_the_house_is_for_brands_only(): void
+    {
+        $this->asCreator()->getJson('/api/v1/house/desk')->assertForbidden()->assertJsonPath('error.code', 'forbidden');
+        $this->asCreator()->postJson('/api/v1/house/invitations', $this->payload())->assertForbidden();
+    }
+
+    public function test_guests_are_refused(): void
+    {
+        $this->getJson('/api/v1/house/desk')->assertUnauthorized();
+    }
+
+    public function test_publishing_creates_the_collection_offer_and_slots_and_creators_see_it(): void
+    {
+        $id = $this->publish();
+
+        $this->asBrand()->getJson("/api/v1/house/invitations/{$id}")
+            ->assertOk()
+            ->assertJsonPath('title', 'Chef tasting menu')
+            ->assertJsonPath('is_live', true)
+            ->assertJsonCount(2, 'slots')
+            ->assertJsonPath('window_start', now()->addDays(4)->toDateString())
+            ->assertJsonPath('window_end', now()->addDays(6)->toDateString());
+
+        $offer = Offer::query()->findOrFail($id);
+        $this->assertSame(3, (int) $offer->slots);
+        $this->assertSame('active', $offer->campaign->status);
+        $this->assertSame($this->brand->id, $offer->campaign->brand_profile_id);
+
+        $seen = collect($this->asCreator()->getJson('/api/v1/invitations')->assertOk()->json('data'))->firstWhere('id', $id);
+        $this->assertNotNull($seen);
+        $this->assertSame(2, $seen['slots'][0]['remaining']);
+        $this->assertTrue($seen['slots'][0]['instant_book']);
+    }
+
+    public function test_the_builder_enforces_the_club_limits(): void
+    {
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['min_followers' => 10]))
+            ->assertStatus(422)->assertJsonValidationErrors('min_followers');
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['payment_type' => 'cash']))
+            ->assertStatus(422)->assertJsonValidationErrors(['cash_amount', 'cash_description']);
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['slots' => []]))
+            ->assertStatus(422)->assertJsonValidationErrors('slots');
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['slots' => [['starts_at' => now()->subDay()->toDateTimeString(), 'capacity' => 1]]]))
+            ->assertStatus(422)->assertJsonValidationErrors('slots.0.starts_at');
+    }
+
+    public function test_an_unfinished_brand_cannot_publish(): void
+    {
+        $this->brand->forceFill(['profile_completed_at' => null])->save();
+
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload())
+            ->assertForbidden()->assertJsonPath('error.context.why', 'profile_incomplete');
+    }
+
+    public function test_specific_locations_must_belong_to_the_brand(): void
+    {
+        $other = $this->makeBrand();
+        $foreign = $other->locations()->first()->id;
+
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['location_mode' => 'specific', 'location_ids' => [$foreign]]))
+            ->assertStatus(422)->assertJsonPath('error.code', 'not_bookable');
+    }
+
+    public function test_pausing_hides_it_from_creators_and_resuming_brings_it_back(): void
+    {
+        $id = $this->publish();
+
+        $this->asBrand()->patchJson("/api/v1/house/invitations/{$id}", ['status' => 'inactive'])->assertOk()->assertJsonPath('is_live', false);
+        $this->assertNotContains($id, collect($this->asCreator()->getJson('/api/v1/invitations')->json('data'))->pluck('id'));
+
+        $this->asBrand()->patchJson("/api/v1/house/invitations/{$id}", ['status' => 'active', 'title' => 'Renamed menu'])->assertOk()->assertJsonPath('title', 'Renamed menu');
+        $this->assertContains($id, collect($this->asCreator()->getJson('/api/v1/invitations')->json('data'))->pluck('id'));
+    }
+
+    public function test_other_brands_cannot_see_or_change_an_invitation(): void
+    {
+        $id = $this->publish();
+        $other = $this->makeBrand();
+        $slot = OfferSlot::query()->where('offer_id', $id)->first();
+
+        $this->asBrand($other)->getJson("/api/v1/house/invitations/{$id}")->assertNotFound();
+        $this->asBrand($other)->patchJson("/api/v1/house/invitations/{$id}", ['status' => 'inactive'])->assertNotFound();
+        $this->asBrand($other)->deleteJson("/api/v1/house/slots/{$slot->id}")->assertNotFound();
+        $this->asBrand($other)->getJson('/api/v1/house/invitations')->assertJsonCount(0, 'data');
+    }
+
+    public function test_slots_can_be_added_but_not_moved_or_removed_once_booked(): void
+    {
+        $id = $this->publish();
+        $slots = OfferSlot::query()->where('offer_id', $id)->orderBy('starts_at')->get();
+
+        $this->asBrand()->postJson("/api/v1/house/invitations/{$id}/slots", ['starts_at' => now()->addDays(9)->setTime(18, 0)->toDateTimeString(), 'capacity' => 4])
+            ->assertCreated()->assertJsonCount(3, 'slots');
+        $this->assertSame(7, (int) Offer::query()->find($id)->slots);
+
+        // A booked slot is protected.
+        app(CollaborationMachine::class)->request($this->creator, Offer::query()->find($id), $slots[0]);
+        $this->asBrand()->putJson("/api/v1/house/slots/{$slots[0]->id}", ['starts_at' => now()->addDays(5)->toDateTimeString(), 'capacity' => 2])
+            ->assertStatus(409)->assertJsonPath('error.code', 'slot_in_use');
+        $this->asBrand()->deleteJson("/api/v1/house/slots/{$slots[0]->id}")->assertStatus(409);
+
+        // An empty one is free to change and remove.
+        $this->asBrand()->deleteJson("/api/v1/house/slots/{$slots[1]->id}")->assertOk()->assertJsonCount(2, 'slots');
+    }
+
+    public function test_the_desk_counts_what_needs_attention(): void
+    {
+        $id = $this->publish();
+        $offer = Offer::query()->find($id);
+        $machine = app(CollaborationMachine::class);
+        $todaySlot = OfferSlot::query()->create(['offer_id' => $id, 'starts_at' => now()->setTime(23, 59, 0), 'capacity' => 5, 'party_size_max' => 1]);
+
+        $machine->accept($machine->request($this->creator, $offer, $todaySlot), $this->brand->user);
+        $second = $this->makeInfluencer();
+        $second->niches()->create(['content_niche_id' => $this->niche->id]);
+        $machine->request($second, $offer, OfferSlot::query()->where('offer_id', $id)->orderBy('starts_at')->first());
+
+        $this->asBrand()->getJson('/api/v1/house/desk')
+            ->assertOk()
+            ->assertJsonPath('counts.requests', 1)
+            ->assertJsonPath('counts.today', 1)
+            ->assertJsonPath('counts.live_invitations', 1)
+            ->assertJsonCount(1, 'requests')
+            ->assertJsonCount(1, 'arrivals')
+            ->assertJsonPath('requests.0.creator.followers', 50000);
+    }
+
+    private function confirmedToday(): array
+    {
+        $id = $this->publish();
+        $offer = Offer::query()->find($id);
+        $machine = app(CollaborationMachine::class);
+        $slot = OfferSlot::query()->create(['offer_id' => $id, 'starts_at' => now()->setTime(23, 59, 0), 'capacity' => 5, 'party_size_max' => 1]);
+        $c = $machine->accept($machine->request($this->creator, $offer, $slot), $this->brand->user);
+        $pass = $machine->issuePass($c, $this->creator->user);
+
+        return [$c, $pass];
+    }
+
+    public function test_scanning_a_qr_token_checks_the_visitor_in_without_knowing_the_booking(): void
+    {
+        [$c, $pass] = $this->confirmedToday();
+
+        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['token']])
+            ->assertOk()->assertJsonPath('status', 'checked_in')->assertJsonPath('id', $c->id);
+    }
+
+    public function test_a_pin_needs_the_booking_and_wrong_codes_are_refused(): void
+    {
+        [$c, $pass] = $this->confirmedToday();
+
+        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['pin']])->assertStatus(422)->assertJsonPath('error.code', 'pass_invalid');
+        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => str_repeat('x', 48)])->assertStatus(422)->assertJsonPath('error.code', 'pass_invalid');
+        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['pin'], 'collaboration_id' => $c->id])->assertOk()->assertJsonPath('status', 'checked_in');
+    }
+
+    public function test_another_brand_cannot_scan_someone_elses_pass(): void
+    {
+        [$c, $pass] = $this->confirmedToday();
+
+        $this->asBrand($this->makeBrand())->postJson('/api/v1/house/scan', ['code' => $pass['token']])->assertStatus(422);
+        $this->assertSame(Status::Confirmed, Collaboration::query()->find($c->id)->status);
+    }
+
+    public function test_guessing_scan_codes_is_rate_limited(): void
+    {
+        config(['collaboration.checkin_attempts_per_minute' => 3]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->asBrand()->postJson('/api/v1/house/scan', ['code' => str_repeat('a', 48)])->assertStatus(422);
+        }
+
+        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => str_repeat('a', 48)])->assertStatus(429);
+    }
+
+    public function test_the_cover_photo_is_center_cropped_and_saved(): void
+    {
+        Storage::fake('public');
+        $id = $this->publish();
+
+        $url = $this->asBrand()->post("/api/v1/house/invitations/{$id}/cover", ['image' => UploadedFile::fake()->image('cover.jpg', 1600, 900)], ['Accept' => 'application/json'])
+            ->assertOk()->json('cover_url');
+
+        $this->assertStringContainsString('storage/campaigns/', $url);
+    }
+
+    public function test_options_list_niches_locations_and_limits(): void
+    {
+        $this->asBrand()->getJson('/api/v1/house/options')
+            ->assertOk()
+            ->assertJsonPath('niches.0.name', 'Food')
+            ->assertJsonCount(1, 'locations')
+            ->assertJsonStructure(['limits' => ['min_followers', 'description_min', 'description_max']]);
+    }
+}

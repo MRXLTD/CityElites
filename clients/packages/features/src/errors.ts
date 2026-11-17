@@ -5,6 +5,7 @@ import { ApiFailure } from './api';
 /** Turns any API failure into words the person can act on. */
 export function errorMessage(error: unknown, status?: number): string {
   const e: ApiError = error instanceof ApiFailure ? error.error : toApiError(error, status);
+  if (e.code === 'validation') return e.message;
   const why = typeof e.context?.why === 'string' ? e.context.why : undefined;
   for (const code of [why, e.code]) {
     if (code && code in en.errors) return t(`errors.${code}` as MessageKey);

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot, statusLabel } from '../format';
@@ -34,6 +34,19 @@ export function BookingScreen({ id, onBack, onPass }: { id: number; onBack: () =
           {c.location ? <Line label={t('bookings.where')} value={c.location.address} /> : null}
           <Line label={t('invitation.guests')} value={t('bookings.party', { count: c.party_size })} />
         </Card>
+
+        {c.my_role === 'brand' ? (
+          <Card tone="glass" className="flex items-center gap-4">
+            <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} size="md" />
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{c.creator.name}</p>
+              <p className="text-sm text-fg-muted">
+                {t('house.followers', { count: c.creator.followers.toLocaleString('en-GB') })} · {c.creator.platforms.map(String).join(', ')}
+              </p>
+            </div>
+          </Card>
+        ) : null}
+        {c.intro_note ? <Card padding="md" className="text-sm leading-relaxed">{c.intro_note}</Card> : null}
 
         {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
 
