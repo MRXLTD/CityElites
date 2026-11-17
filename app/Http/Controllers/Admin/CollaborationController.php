@@ -45,7 +45,9 @@ class CollaborationController extends Controller
     {
         $collaboration->load(['offer.campaign', 'brand.user', 'influencer.user', 'slot', 'location', 'events']);
 
-        return view('admin.collaborations.show', ['c' => $collaboration]);
+        $messages = \App\Domain\Messaging\CollabMessage::query()->where('collaboration_id', $collaboration->id)->with('sender')->orderBy('id')->get();
+
+        return view('admin.collaborations.show', ['c' => $collaboration, 'messages' => $messages]);
     }
 
     public function cancel(Request $request, Collaboration $collaboration, CollaborationMachine $machine): RedirectResponse
@@ -59,5 +61,12 @@ class CollaborationController extends Controller
         }
 
         return back()->with('admin_success', 'The booking was cancelled and both parties will see it.');
+    }
+
+    public function removeMessage(\App\Domain\Messaging\CollabMessage $message, \App\Domain\Messaging\ThreadService $threads): RedirectResponse
+    {
+        $threads->adminRemove($message);
+
+        return back()->with('admin_success', 'The message was removed for both parties.');
     }
 }

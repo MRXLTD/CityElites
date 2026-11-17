@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Domain\Messaging;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Status;
+use App\Models\AppNotification;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * The only place that decides who may write in a thread and how messages
+ * change. One thread per collaboration.
+ */
+class ThreadService
+{
+    public const EDIT_WINDOW_MINUTES = 15;
+
+    public const AFTER_COMPLETION_DAYS = 14;
+
+    /** Before a request is decided each side gets a single message (no spam). */
+    public const PRE_DECISION_LIMIT = 1;
+
+    /** Why this user cannot write now, or null when they can. */
+    public function lockReason(Collaboration $c, User $user): ?string
+    {
+        if (! $c->isParty($user)) {
+            return 'not_party';
+        }
+
+        return match ($c->status) {
+            Status::Requested, Status::Waitlisted => $this->sentCount($c, $user) >= self::PRE_DECISION_LIMIT ? 'awaiting_decision' : null,
+            Status::Confirmed, Status::CheckedIn, Status::Delivered, Status::Disputed => null,
+            Status::Completed => ($c->completed_at && $c->completed_at->lt(now()->subDays(self::AFTER_COMPLETION_DAYS))) ? 'closed' : null,
+            default => 'closed',
+        };
+    }
+
+    public function send(Collaboration $c, User $sender, ?string $body, ?UploadedFile $photo = null): CollabMessage
+    {
+        $body = $body !== null ? trim($body) : null;
+        if (($body === null || $body === '') && ! $photo) {
+            throw new MessagingException('empty', 'Write something or attach a photo.');
+        }
+        if ($reason = $this->lockReason($c, $sender)) {
+            throw new MessagingException($reason, 'You cannot write in this conversation right now.', 409);
+        }
+
+        $path = null;
+        $mime = null;
+        if ($photo) {
+            $path = $photo->store("chat/{$c->id}", 'local');
+            $mime = $photo->getMimeType();
+        }
+
+        $message = CollabMessage::query()->create([
+            'collaboration_id' => $c->id,
+            'sender_user_id' => $sender->id,
+            'body' => $body === '' ? null : $body,
+            'attachment_path' => $path,
+            'attachment_mime' => $mime,
+        ]);
+
+        $this->markRead($c, $sender, $message->id);
+        $this->notifyOther($c, $sender, $message);
+
+        return $message;
+    }
+
+    public function edit(CollabMessage $message, User $user, string $body): CollabMessage
+    {
+        $this->assertOwnAndFresh($message, $user);
+        $body = trim($body);
+        if ($body === '') {
+            throw new MessagingException('empty', 'A message cannot be empty.');
+        }
+        $message->forceFill(['body' => $body, 'edited_at' => now()])->save();
+
+        return $message;
+    }
+
+    public function unsend(CollabMessage $message, User $user): void
+    {
+        $this->assertOwnAndFresh($message, $user);
+        $message->forceFill(['deleted_at' => now(), 'body' => null])->save();
+        $this->dropAttachment($message);
+    }
+
+    /** Admin moderation: hides the message for both parties. */
+    public function adminRemove(CollabMessage $message): void
+    {
+        $message->forceFill(['removed_by_admin_at' => now(), 'body' => null])->save();
+        $this->dropAttachment($message);
+    }
+
+    public function markRead(Collaboration $c, User $user, ?int $upTo = null): void
+    {
+        $upTo ??= (int) CollabMessage::query()->where('collaboration_id', $c->id)->max('id');
+        DB::statement(
+            'INSERT INTO collab_reads (collaboration_id, user_id, last_read_message_id, updated_at) VALUES (?, ?, ?, now())
+             ON CONFLICT (collaboration_id, user_id) DO UPDATE SET last_read_message_id = GREATEST(collab_reads.last_read_message_id, EXCLUDED.last_read_message_id), updated_at = now()',
+            [$c->id, $user->id, $upTo],
+        );
+    }
+
+    public function lastReadBy(Collaboration $c, int $userId): int
+    {
+        return (int) DB::table('collab_reads')->where('collaboration_id', $c->id)->where('user_id', $userId)->value('last_read_message_id');
+    }
+
+    /** Total unread messages across every thread of this user. */
+    public function unreadTotal(User $user): int
+    {
+        return (int) collect($this->unreadByCollaboration($user))->sum();
+    }
+
+    /**
+     * @return array<int, int> collaboration id => unread count
+     */
+    public function unreadByCollaboration(User $user, ?array $ids = null): array
+    {
+        $profileCol = $user->account_type === 'brand' ? 'brand_profile_id' : 'influencer_profile_id';
+        $profileId = $user->account_type === 'brand' ? optional($user->brandProfile)->id : optional($user->influencerProfile)->id;
+        if (! $profileId) {
+            return [];
+        }
+
+        $q = DB::table('collab_messages as m')
+            ->join('collaborations as c', 'c.id', '=', 'm.collaboration_id')
+            ->leftJoin('collab_reads as r', fn ($j) => $j->on('r.collaboration_id', '=', 'm.collaboration_id')->where('r.user_id', '=', $user->id))
+            ->where("c.$profileCol", $profileId)
+            ->where('m.sender_user_id', '!=', $user->id)
+            ->whereNull('m.deleted_at')->whereNull('m.removed_by_admin_at')
+            ->whereRaw('m.id > COALESCE(r.last_read_message_id, 0)')
+            ->groupBy('m.collaboration_id')
+            ->selectRaw('m.collaboration_id as id, count(*) as n');
+        if ($ids !== null) {
+            $q->whereIn('m.collaboration_id', $ids);
+        }
+
+        return $q->pluck('n', 'id')->map(fn ($n) => (int) $n)->all();
+    }
+
+    /**
+     * Messages newer than `$after` plus any changed since `$since` (edits and
+     * unsends), and the highest change marker for the next poll.
+     *
+     * @return array{messages: Collection<int, CollabMessage>, marker: string}
+     */
+    public function changes(Collaboration $c, int $after, ?string $since): array
+    {
+        $q = CollabMessage::query()->where('collaboration_id', $c->id);
+        if ($after > 0) {
+            $q->where(function ($w) use ($after, $since) {
+                $w->where('id', '>', $after);
+                if ($since) {
+                    $w->orWhere('updated_at', '>', $since);
+                }
+            });
+        }
+        $messages = $after > 0
+            ? $q->orderBy('id')->limit(200)->get()
+            : $q->orderByDesc('id')->limit(50)->get()->reverse()->values();
+        $marker = CollabMessage::query()->where('collaboration_id', $c->id)->max('updated_at');
+
+        return ['messages' => $messages, 'marker' => $marker ? (string) \Illuminate\Support\Carbon::parse($marker)->format('Y-m-d H:i:s.u') : ''];
+    }
+
+    /** Cheap fingerprint the long-poll loop compares. */
+    public function fingerprint(Collaboration $c): string
+    {
+        $row = DB::table('collab_messages')->where('collaboration_id', $c->id)->selectRaw('max(id) as i, max(updated_at) as u')->first();
+
+        return ($row->i ?? 0).'|'.($row->u ?? '');
+    }
+
+    private function sentCount(Collaboration $c, User $user): int
+    {
+        return CollabMessage::query()->where('collaboration_id', $c->id)->where('sender_user_id', $user->id)->count();
+    }
+
+    private function assertOwnAndFresh(CollabMessage $message, User $user): void
+    {
+        if ($message->sender_user_id !== $user->id) {
+            throw new MessagingException('forbidden', 'You can only change your own messages.', 403);
+        }
+        if ($message->isGone()) {
+            throw new MessagingException('gone', 'This message was already removed.', 409);
+        }
+        if ($message->created_at->lt(now()->subMinutes(self::EDIT_WINDOW_MINUTES))) {
+            throw new MessagingException('edit_window', 'Messages can only be changed for '.self::EDIT_WINDOW_MINUTES.' minutes.', 409);
+        }
+    }
+
+    private function dropAttachment(CollabMessage $message): void
+    {
+        if ($message->attachment_path) {
+            Storage::disk('local')->delete($message->attachment_path);
+            $message->forceFill(['attachment_path' => null, 'attachment_mime' => null])->save();
+        }
+    }
+
+    private function notifyOther(Collaboration $c, User $sender, CollabMessage $message): void
+    {
+        $c->loadMissing('influencer.user', 'brand.user');
+        $recipient = $sender->id === $c->influencerUserId() ? $c->brand->user : $c->influencer->user;
+        $name = $sender->account_type === 'brand' ? $c->brand->business_name : ($c->influencer->known_as ?: $c->influencer->user->name);
+        AppNotification::send(
+            $recipient,
+            'message',
+            $name,
+            $message->body ? mb_strimwidth($message->body, 0, 120, '…') : 'Sent a photo',
+            "/app/inbox/{$c->id}",
+        );
+    }
+}

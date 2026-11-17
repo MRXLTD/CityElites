@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\JoinController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\SessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +46,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('collaborations/{collaboration}/check-in', [CollaborationController::class, 'checkIn'])->name('api.v1.collaborations.check-in');
     Route::post('collaborations/{collaboration}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
     Route::post('collaborations/{collaboration}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
+
+    Route::get('inbox', [MessageController::class, 'inbox'])->name('api.v1.inbox.index');
+    Route::get('inbox/summary', [MessageController::class, 'summary'])->name('api.v1.inbox.summary');
+    Route::get('collaborations/{collaboration}/thread', [MessageController::class, 'thread'])->name('api.v1.thread.show');
+    Route::post('collaborations/{collaboration}/messages', [MessageController::class, 'store'])->middleware('throttle:60,1')->name('api.v1.messages.store');
+    Route::patch('messages/{message}', [MessageController::class, 'update'])->name('api.v1.messages.update');
+    Route::delete('messages/{message}', [MessageController::class, 'destroy'])->name('api.v1.messages.destroy');
+    Route::get('messages/{message}/attachment', [MessageController::class, 'attachment'])->name('api.v1.messages.attachment');
 
     // The brand's side ("House").
     Route::prefix('house')->middleware('account.type:brand')->group(function () {

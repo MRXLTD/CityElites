@@ -61,6 +61,31 @@
                     @endforeach
                 </div>
             </div>
+            <div class="card mt-3">
+                <div class="card-header"><h3 class="card-title">Messages</h3></div>
+                <div class="list-group list-group-flush">
+                    @forelse ($messages as $m)
+                        <div class="list-group-item d-flex justify-content-between gap-3">
+                            <div>
+                                <strong>{{ $m->sender->name }}</strong>
+                                <span class="text-secondary small">{{ $m->created_at->format('M j, H:i') }}</span>
+                                <div>
+                                    @if ($m->isGone()) <em class="text-secondary">{{ $m->removed_by_admin_at ? 'Removed by admin' : 'Unsent' }}</em>
+                                    @else {{ $m->body }} @if ($m->attachment_path) <span class="badge bg-blue-lt">Photo</span> @endif @endif
+                                </div>
+                            </div>
+                            @unless ($m->isGone())
+                                <form method="POST" action="{{ route('admin.collab-messages.remove', $m) }}" onsubmit="return confirm('Remove this message for both parties?')">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                                </form>
+                            @endunless
+                        </div>
+                    @empty
+                        <div class="list-group-item text-secondary">No messages yet.</div>
+                    @endforelse
+                </div>
+            </div>
         </div>
     </div>
 
