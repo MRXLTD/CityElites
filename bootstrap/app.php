@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        apiPrefix: 'api/v1',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -26,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/');
+
+        // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
+        $middleware->statefulApi();
 
         $middleware->alias([
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,

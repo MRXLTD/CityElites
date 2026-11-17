@@ -1,0 +1,18 @@
+{
+  "name": "@collabhub/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./themes.css": "./dist/themes.css",
+    "./tailwind.css": "./dist/tailwind.css",
+    "./themes.json": "./dist/themes.json"
+  },
+  "scripts": {
+    "build": "tsx scripts/build.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
+}

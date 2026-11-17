@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -148,7 +149,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push',
+        'push', 'api', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
     ];
 
     /**

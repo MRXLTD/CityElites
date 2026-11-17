@@ -5,6 +5,11 @@
 #
 #   bin/verify            lint + full test suite
 #   bin/verify --filter X pass-through to `php artisan test`
+#   bin/verify --clients  also run the React workspace checks (clients/): lint,
+#                         type check, token contrast tests
+#   bin/verify --e2e      also run the clients' accessibility + screenshot
+#                         tests per theme (needs `npx playwright install chromium`
+#                         with PLAYWRIGHT_BROWSERS_PATH=clients/.browsers)
 #   bin/verify --browser  also run the headless-browser sweep (bin/browse):
 #                         reseeds the sandbox, loads every main page per role
 #                         at mobile + desktop, fails on any JS error/bad response
@@ -46,12 +51,36 @@ else
 fi
 
 BROWSER=0
+CLIENTS=0
+E2E=0
 ARGS=()
-for a in "$@"; do [ "$a" = "--browser" ] && BROWSER=1 || ARGS+=("$a"); done
+for a in "$@"; do
+    case "$a" in
+        --browser) BROWSER=1 ;;
+        --clients) CLIENTS=1 ;;
+        --e2e) CLIENTS=1; E2E=1 ;;
+        *) ARGS+=("$a") ;;
+    esac
+done
 
 echo "==> php artisan test"
 php artisan config:clear >/dev/null
 php artisan test --compact "${ARGS[@]}" || status=1
+
+if [ "$CLIENTS" -eq 1 ]; then
+    echo "==> clients: lint, typecheck, tests"
+    NODE_BIN=/opt/plesk/node/24/bin
+    if [ -d clients/node_modules ]; then
+        PATH="$NODE_BIN:$PATH" npm --prefix clients run check --silent || status=1
+        if [ "$E2E" -eq 1 ]; then
+            echo "==> clients: e2e (accessibility + screenshots per theme)"
+            PATH="$NODE_BIN:$PATH" PLAYWRIGHT_BROWSERS_PATH="$PWD/clients/.browsers" npm --prefix clients run e2e --silent || status=1
+        fi
+    else
+        echo "    skipped: run 'npm --prefix clients install' first"
+        status=1
+    fi
+fi
 
 if [ "$BROWSER" -eq 1 ]; then
     echo "==> bin/browse sweep (screenshots: tools/browser/out/)"

@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "composite": true, "emitDeclarationOnly": true, "noEmit": false, "outDir": "dist/types", "rootDir": "." },
+  "include": ["src", "tests"],
+  "references": [{ "path": "../tokens" }]
+}

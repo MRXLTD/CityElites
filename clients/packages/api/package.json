@@ -1,0 +1,12 @@
+{
+  "name": "@collabhub/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "generate": "openapi-typescript ../../../docs/openapi.json -o src/schema.d.ts"
+  },
+  "dependencies": { "openapi-fetch": "^0.14.0" },
+  "devDependencies": { "openapi-typescript": "^7.9.0" }
+}

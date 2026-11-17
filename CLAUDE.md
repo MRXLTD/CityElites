@@ -28,7 +28,66 @@ control). Premium/selective positioning — explicitly NOT a coupon app.
 The original product spec came from ChatGPT planning conversations and
 isn't stored in this repo — ask the user if you need it.
 
-## Stack & environment
+## Rebuild direction (decided 2026-11-17) — read before planning any UI work
+
+Everything below this section describes the **current (legacy) build**. A
+full front-end rebuild is agreed; do not invest in the AppKit/Blade UI
+beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
+
+- **Plans (private claude.ai docs):** audit
+  `https://claude.ai/artifact/ApUzMkCfiYAYMQGqr3iGbB`, blueprint (decisions,
+  modular skeleton, escrow, roadmap)
+  `https://claude.ai/artifact/4Y3n98E8YSDdBLD6ycjHVY`. Design mockups:
+  phone `.../LgmdvfutaTafccbnFeugkg`, desktop `.../F7q3FQQrs4ER1YkP5DG2uc`,
+  remaining screens `.../412bpFVtPE7GMdxJKFCr8v`.
+- **Design status:** direction is the black "Members Club" (champagne
+  accent, pearl shimmer member card) with **Plus Jakarta Sans** headlines.
+  **Not final** — the skeleton must let us reskin/redesign later.
+- **Architecture:** keep Laravel + PostgreSQL as an API-first backend
+  (`/api/v1`, OpenAPI, domain modules Identity/Offers/Bookings/Messaging/
+  Payments/Membership/Alerts). New React + TypeScript client workspace
+  (`clients/packages/{tokens,ui,api,i18n,features}`, `clients/apps/{web,
+  mobile}`). Store apps via **Capacitor** in year one; React Native stays an
+  option. Not Inertia (native apps can't use page props).
+- **Reskin rules (enforced by lint/tests):** semantic tokens only (no hex,
+  raw px or arbitrary values outside the token package); themes are token
+  files; headless a11y primitives + thin styled layer; layout patterns not
+  pixels; no strings or icons in features; component gallery + per-theme
+  screenshot tests; Phase 0 ends with two themes switching live.
+- **Product decisions:** pre-launch, test accounts only (data is
+  discardable, no migration). English only (translation-ready). Creators
+  **never pay**. Cash deals: brand pays creator via **escrow held by a
+  licensed payments provider** (Mangopay vs Stripe Connect to be tested; the
+  platform never holds funds itself) with cashout after KYC. Businesses
+  choose subscription, per-scanned-booking fee, or hybrid (plans are
+  admin data). Joining is **request to join** (admin review queue, optional
+  invite codes). Company is incorporated in Latvia (lawyer/accountant for
+  PSD2, DAC7, ad disclosure). Store listing in year one.
+- **Phase 0 built (all additive; nothing in public/ or the legacy UI changed):**
+  `clients/` npm workspace (React 19, TypeScript, Vite, Tailwind v4):
+  `packages/tokens` (3 themes: club-black, club-light, `studio` proof theme;
+  generates CSS vars + Tailwind mapping; contrast tests), `packages/ui` (16
+  components, one icon set, ThemeProvider), `packages/i18n` (English
+  catalogue, typed keys), `packages/api` (client generated from
+  `docs/openapi.json`), `apps/web` (component gallery + sample screen).
+  Backend: `/api/v1` (health, me), Sanctum tokens, Scramble OpenAPI export,
+  `docs/architecture/collaboration.md` (the v2 state machine and tables).
+  Commands: `bin/verify --clients` (lint, types, token tests), `bin/verify
+  --e2e` (adds axe accessibility + per-theme screenshot tests),
+  `npm --prefix clients run dev` (gallery), `php artisan
+  scramble:export --path=docs/openapi.json && npm --prefix clients run
+  api:generate` after any API change (a test fails if the file is stale).
+  Chromium for Playwright lives in `clients/.browsers` (gitignored); restore with
+  `PLAYWRIGHT_BROWSERS_PATH=clients/.browsers npx playwright install chromium`.
+- **Vocabulary:** Invitation (offer), Collection (campaign, optional),
+  Request (application), Booking (visit; one Collaboration state machine),
+  Thread, Tier (Member/Insider/Icon).
+- **Dropped/deferred ideas:** chat nudge and venue integrations dropped;
+  translation, access waves, Wallet pass, events, AI builder deferred.
+- Example dates in mockups follow the 2026 calendar (17 Nov 2026 is a
+  Tuesday).
+
+## Stack & environment (legacy build)
 
 - Laravel 13.25, PHP 8.3, PostgreSQL 10.23 (app is **Postgres-only**;
   Postgres-specific SQL is fine), Plesk VPS (AlmaLinux 8.10). Domain
@@ -566,8 +625,8 @@ needs that pass (see "Open items").
     both parties; day-of "ready" to the influencer; idempotent via
     `reminder_sent_at`/`ready_notified_at`) and `visits:flag-no-shows`
     daily 01:00 (scheduled + date passed → `no_show`, application stays
-    accepted, party-agnostic event title). **Not running in production —
-    see Open items.**
+    accepted, party-agnostic event title). **Running since 2026-11-17 (see Open
+    items).**
   - `php artisan demo:seed-visits` — one-off demo-data command (randomizes
     visit states for accepted applications without one). Never run yet.
 - **Notifications** — `app_notifications` table / `AppNotification`
@@ -759,15 +818,24 @@ activate-deactivate where meaningful).
 - Pagination views: Laravel defaults to Tailwind markup — pass
   `pagination::bootstrap-5` (admin) explicitly.
 
+- **Composer on this box:** `/usr/local/bin/composer` is a Plesk wrapper;
+  call `/opt/plesk/php/8.3/bin/php /usr/local/psa/var/modules/composer/composer.phar`.
+  `composer.json` is root-owned, so run as root with `COMPOSER_ALLOW_SUPERUSER=1`
+  and then `chown -R` vendor/composer.*/bootstrap/cache/storage back to the
+  site user. Run artisan as the site user: `runuser -u s2.labs.internationa_1dpxh8lcchd -- php artisan ...`.
+- **Pint** fails on legacy code; only new v2 paths are style-gated in CI.
+- `composer audit` reports 18 advisories across 8 packages (checked
+  2026-11-17); review and update before launch.
+
 ## Open items
 
-- **Scheduler isn't running.** Neither root's nor the site user's crontab
-  runs this app's `schedule:run` (the site user's only entry is for
-  collab360), so visit reminders and no-show flagging have never fired.
-  Needs either `* * * * * /opt/plesk/php/8.3/bin/php
-  /var/www/vhosts/server.woop.cc/influencer/pwa/artisan schedule:run`
-  for the site user, or two Plesk Scheduled Tasks — a user ops decision,
-  not set up by Claude.
+- **Scheduler:** running since 2026-11-17 — the site user's crontab has
+  `* * * * * /opt/plesk/php/8.3/bin/php .../influencer/pwa/artisan schedule:run`
+  (set up by Claude at the user's request). Visit reminders (09:00) and
+  no-show flagging (01:00) now fire for real; the first run flags the 2
+  scheduled visits already in the past. No queue worker yet: nothing is
+  queued. When something implements `ShouldQueue`, add a minutely
+  `queue:work --stop-when-empty` entry or a Plesk-managed worker.
 - **Needs a live browser pass** (code/test-verified only): the desktop
   shell at real widths (sidebar, flush footer, 600px sheets, grid column
   counts); offer-edit 3-step wizard; new card grids (Campaigns, Offers,

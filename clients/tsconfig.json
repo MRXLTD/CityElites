@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/tokens" },
+    { "path": "packages/ui" },
+    { "path": "packages/i18n" },
+    { "path": "packages/api" },
+    { "path": "apps/web" }
+  ]
+}
