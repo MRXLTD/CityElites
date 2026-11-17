@@ -6,6 +6,8 @@
 @utility bg-action-gradient { background-image: var(--ch-gradient-action); }
 @utility bg-member-card { background-image: var(--ch-gradient-member-card); }
 @utility bg-backdrop { background-image: var(--ch-gradient-backdrop); }
+@utility thread-height { height: calc(100dvh - 7rem); }
+@utility thread-height-lg { height: 100dvh; }
 @utility glass {
   background-color: var(--ch-color-surface-glass);
   backdrop-filter: blur(var(--ch-blur-md)) saturate(180%);

@@ -4,6 +4,9 @@ import {
   BookingsScreen,
   DiscoverScreen,
   HomeScreen,
+  InboxScreen,
+  ThreadScreen,
+  useUnread,
   InvitationScreen,
   JoinScreen,
   LoginScreen,
@@ -80,7 +83,8 @@ function Shell() {
   const navigate = useNavigate();
   const me = useMe();
   const isBrand = me.data?.account_type === 'brand';
-  const items = isBrand ? brandNav : nav;
+  const unread = useUnread();
+  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n));
   const hideAction = ['/scan', '/invitations/new'].includes(location.pathname);
   const current = items.find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   return (
@@ -122,6 +126,19 @@ function RequestRoute() {
   const id = idParam(useParams().id);
   const navigate = useNavigate();
   return <BookingScreen id={id} onBack={() => navigate('/requests')} onPass={() => undefined} />;
+}
+
+function InboxRoute() {
+  const navigate = useNavigate();
+  return <InboxScreen onOpen={(id) => navigate(`/inbox/${id}`)} />;
+}
+
+function ThreadRoute() {
+  const id = idParam(useParams().id);
+  const navigate = useNavigate();
+  const me = useMe();
+  const booking = me.data?.account_type === 'brand' ? `/requests/${id}` : `/bookings/${id}`;
+  return <ThreadScreen id={id} onBack={() => navigate('/inbox')} onOpenBooking={() => navigate(booking)} />;
 }
 
 function WelcomeRoute() {
@@ -177,7 +194,8 @@ export function App() {
         <Route path="bookings" element={<BookingsScreen onOpen={(id) => navigate(`/bookings/${id}`)} />} />
         <Route path="bookings/:id" element={<BookingRoute />} />
         <Route path="bookings/:id/pass" element={<PassRoute />} />
-        <Route path="inbox" element={<EmptyState icon="chat" title={t('inbox.emptyTitle')} body={t('inbox.emptyBody')} />} />
+        <Route path="inbox" element={<InboxRoute />} />
+        <Route path="inbox/:id" element={<ThreadRoute />} />
         <Route path="invitations" element={<InvitationsScreen onOpen={(id) => navigate(`/invitations/${id}`)} onNew={() => navigate('/invitations/new')} />} />
         <Route path="invitations/new" element={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(id) => navigate(`/invitations/${id}`, { replace: true })} />} />
         <Route path="invitations/:id" element={<HouseInvitationRoute />} />

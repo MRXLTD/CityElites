@@ -1,0 +1,130 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { unwrap, useApi } from '../api';
+
+export interface ThreadMessage {
+  id: number;
+  mine: boolean;
+  body: string | null;
+  photo_url: string | null;
+  edited: boolean;
+  created_at: string;
+  changeable: boolean;
+}
+
+export interface ThreadMeta {
+  collaboration_id: number;
+  status: string;
+  title: string;
+  other: { name: string; image_url: string | null };
+  can_send: boolean;
+  lock_reason: string | null;
+  other_read_up_to: number;
+}
+
+/** The nav badge. Cheap, refreshed every 20 seconds and whenever the window regains focus. */
+export function useUnread() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['inbox', 'summary'],
+    queryFn: async () => unwrap(await api.GET('/inbox/summary')).unread,
+    refetchInterval: 20_000,
+  });
+}
+
+export function useInbox() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['inbox', 'list'],
+    queryFn: async () => unwrap(await api.GET('/inbox')).data,
+    refetchInterval: 15_000,
+  });
+}
+
+const sortById = (list: ThreadMessage[]) => [...list].sort((a, b) => a.id - b.id);
+
+/**
+ * One conversation, kept live by long-polling: each request waits on the server
+ * until something changes. The transport is this hook only, so a websocket can
+ * replace it without touching a screen.
+ */
+export function useThread(id: number) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const [meta, setMeta] = useState<ThreadMeta | null>(null);
+  const [messages, setMessages] = useState<ThreadMessage[]>([]);
+  const [error, setError] = useState<unknown>(null);
+  const cursor = useRef({ after: 0, since: '' });
+
+  const apply = useCallback((data: Record<string, unknown>) => {
+    const incoming = (data.messages ?? []) as ThreadMessage[];
+    const removed = new Set((data.removed_ids ?? []) as number[]);
+    setMessages((prev) => {
+      const map = new Map(prev.map((m) => [m.id, m] as const));
+      removed.forEach((r) => map.delete(r));
+      incoming.forEach((m) => map.set(m.id, m));
+      return sortById([...map.values()]);
+    });
+    setMeta(data as unknown as ThreadMeta);
+    const maxId = Math.max(cursor.current.after, ...incoming.map((m) => m.id));
+    cursor.current = { after: maxId, since: String(data.marker ?? '') };
+  }, []);
+
+  useEffect(() => {
+    const stop = new AbortController();
+    cursor.current = { after: 0, since: '' };
+    setMessages([]);
+    setMeta(null);
+
+    const run = async () => {
+      let first = true;
+      while (!stop.signal.aborted) {
+        try {
+          const { after, since } = cursor.current;
+          const res = await api.GET('/collaborations/{collaboration}/thread', {
+            params: { path: { collaboration: id }, query: { after, since, wait: first || after === 0 ? 0 : 20 } as never },
+            signal: stop.signal,
+          });
+          apply(unwrap(res) as unknown as Record<string, unknown>);
+          setError(null);
+          if (first) void qc.invalidateQueries({ queryKey: ['inbox'] });
+          first = false;
+        } catch (e) {
+          if (stop.signal.aborted) return;
+          setError(e);
+          await new Promise((r) => setTimeout(r, 4000));
+        }
+      }
+    };
+    void run();
+    return () => stop.abort();
+  }, [api, id, apply, qc]);
+
+  const send = useMutation({
+    mutationFn: async (input: { body: string; photo: File | null }) => {
+      const fd = new FormData();
+      if (input.body.trim()) fd.append('body', input.body.trim());
+      if (input.photo) fd.append('photo', input.photo);
+      return unwrap(
+        await api.POST('/collaborations/{collaboration}/messages', {
+          params: { path: { collaboration: id } },
+          body: {} as never,
+          bodySerializer: () => fd,
+          headers: { 'Content-Type': null as never },
+        }),
+      ) as unknown as ThreadMessage;
+    },
+    onSuccess: (m) => {
+      setMessages((prev) => sortById([...prev.filter((x) => x.id !== m.id), m]));
+      cursor.current.after = Math.max(cursor.current.after, m.id);
+      void qc.invalidateQueries({ queryKey: ['inbox'] });
+    },
+  });
+
+  const unsend = useMutation({
+    mutationFn: async (messageId: number) => unwrap(await api.DELETE('/messages/{message}', { params: { path: { message: messageId } } })),
+    onSuccess: (_r, messageId) => setMessages((prev) => prev.filter((m) => m.id !== messageId)),
+  });
+
+  return { meta, messages, error, send, unsend };
+}
