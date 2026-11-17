@@ -107,6 +107,14 @@
                                     <span class="nav-link-title">Campaigns</span>
                                 </a>
                             </li>
+                            <li class="nav-item {{ request()->routeIs('admin.membership.*') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.membership.index') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-user-check"></i></span>
+                                    <span class="nav-link-title">Membership requests</span>
+                                    @php($pendingRequests = \App\Domain\Membership\MembershipRequest::query()->where('status', 'pending')->count())
+                                    @if ($pendingRequests > 0)<span class="badge bg-red text-red-fg ms-2">{{ $pendingRequests }}</span>@endif
+                                </a>
+                            </li>
                             <li class="nav-item {{ request()->routeIs('admin.collaborations.*') ? 'active' : '' }}">
                                 <a class="nav-link" href="{{ route('admin.collaborations.index') }}">
                                     <span class="nav-link-icon"><i class="ti ti-ticket"></i></span>

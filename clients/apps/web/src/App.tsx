@@ -5,9 +5,12 @@ import {
   DiscoverScreen,
   HomeScreen,
   InvitationScreen,
+  JoinScreen,
   LoginScreen,
   MeScreen,
   PassScreen,
+  ReceivedScreen,
+  WelcomeScreen,
   useLogout,
   useMe,
 } from '@collabhub/features';
@@ -106,7 +109,7 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
-  return <LoginScreen onDone={() => navigate(from, { replace: true })} />;
+  return <LoginScreen onDone={() => navigate(from, { replace: true })} onJoin={() => navigate('/join')} />;
 }
 
 function HouseInvitationRoute() {
@@ -119,6 +122,12 @@ function RequestRoute() {
   const id = idParam(useParams().id);
   const navigate = useNavigate();
   return <BookingScreen id={id} onBack={() => navigate('/requests')} onPass={() => undefined} />;
+}
+
+function WelcomeRoute() {
+  const token = useParams().token ?? '';
+  const navigate = useNavigate();
+  return <WelcomeScreen token={token} onDone={() => navigate('/', { replace: true })} />;
 }
 
 function InvitationRoute() {
@@ -144,6 +153,9 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/join" element={<JoinScreen onSent={() => navigate('/join/received')} onLogin={() => navigate('/login')} />} />
+      <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
+      <Route path="/welcome/:token" element={<WelcomeRoute />} />
       <Route
         path="/gallery"
         element={

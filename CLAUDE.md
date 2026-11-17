@@ -121,6 +121,25 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   edit beyond pause/dates. Admin: `/admin/collaborations` lists v2 bookings
   with history and a force-cancel override (`CollaborationMachine::adminCancel`).
   Browser journeys: `bin/browse run creator-v2` and `brand-v2`.
+- **Request to join (2026-11-17):** `app/Domain/Membership` (`MembershipService`),
+  table `membership_requests`. Public API `/api/v1/join` (options, request,
+  invitation, accept), SPA screens `/app/join`, `/app/join/received`,
+  `/app/welcome/:token` (set password). A request stores the evidence
+  (creator: handle, socials with followers, niches, optional audience
+  screenshot on the private disk; brand: business, phone, registration no.,
+  website). Always answers 202 so emails cannot be probed; one open request
+  per email; 5/hour per IP. Admin queue at `/admin/membership` (Pending/
+  Waitlisted/Approved/Declined tabs, evidence, approve / waitlist / decline
+  with reason templates in `config/membership.php`, resend invite). Approval
+  emails a one-time link (hashed token, 14 days); choosing a password creates
+  the account with `account_status` 2 and signs in. Creators arrive with a
+  complete profile (socials, niches, username); brands arrive with their
+  profile but still add locations (Desk shows a "Finish setting up" banner
+  linking to the legacy `/onboarding/location`). **Approval and decline send
+  real emails.** Legacy open registration still works; set
+  `MEMBERSHIP_OPEN_REGISTRATION=false` at cutover so joining is by request
+  only (`CreateNewUser` refuses). Sandbox journey: `bin/browse run join-v2`
+  (reads the invitation link from the mail log).
 - **v2 gotchas:** the sandbox's `php -S` cannot serve SPA deep links (production
   can), so scenarios navigate inside the app; API resources read
   `request()` not the injected FormRequest clone (share data via

@@ -1724,6 +1724,257 @@
                 }
             }
         },
+        "/join/options": {
+            "get": {
+                "operationId": "v1.join.options",
+                "description": "Niches and limits for the request form.",
+                "summary": "Join options",
+                "tags": [
+                    "Join"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "niches": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "why_min": {
+                                            "type": "integer"
+                                        },
+                                        "why_max": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "niches",
+                                        "platforms",
+                                        "why_min",
+                                        "why_max"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/join": {
+            "post": {
+                "operationId": "v1.join.store",
+                "description": "Always answers 202, whether the request was stored or the address\nalready has an account or an open request, so nobody can probe who is a\nmember. Five requests an hour per address.",
+                "summary": "Request membership",
+                "tags": [
+                    "Join"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/JoinRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 202
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/join/invitation/{token}": {
+            "get": {
+                "operationId": "v1.join.invitation",
+                "description": "Checks an approval link before showing the set-password screen.",
+                "summary": "Read an invitation",
+                "tags": [
+                    "Join"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "email": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "name",
+                                        "email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/join/accept": {
+            "post": {
+                "operationId": "v1.join.accept",
+                "description": "Chooses a password, creates the account and signs the member in.",
+                "summary": "Accept an invitation",
+                "tags": [
+                    "Join"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AcceptRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "token": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/house/options": {
             "get": {
                 "operationId": "v1.house.options",
@@ -1992,6 +2243,38 @@
     },
     "components": {
         "schemas": {
+            "AcceptRequest": {
+                "type": "object",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "description": "The token from the invitation link.",
+                        "maxLength": 100
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 8
+                    },
+                    "device_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Send from native apps to receive a bearer token instead of a session.",
+                        "maxLength": 100
+                    },
+                    "password_confirmation": {
+                        "type": "string",
+                        "minLength": 8
+                    }
+                },
+                "required": [
+                    "token",
+                    "password",
+                    "password_confirmation"
+                ],
+                "title": "AcceptRequest"
+            },
             "BrandInvitationResource": {
                 "type": "object",
                 "properties": {
@@ -2736,6 +3019,77 @@
                 ],
                 "title": "InvitationResource"
             },
+            "JoinRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "creator",
+                            "brand"
+                        ]
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 255
+                    },
+                    "city": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "why": {
+                        "type": "string",
+                        "minLength": 20,
+                        "maxLength": 500
+                    },
+                    "business_name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 32
+                    },
+                    "website": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "maxLength": 255
+                    },
+                    "registration_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 40
+                    },
+                    "address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "type",
+                    "email",
+                    "name",
+                    "city",
+                    "why",
+                    "business_name",
+                    "phone"
+                ],
+                "title": "JoinRequest"
+            },
             "LoginRequest": {
                 "type": "object",
                 "properties": {
@@ -3082,6 +3436,10 @@
                     "email_verified": {
                         "type": "boolean"
                     },
+                    "profile_complete": {
+                        "type": "boolean",
+                        "description": "Creators finish their profile when approved; brands still add locations."
+                    },
                     "theme_mode": {
                         "type": "string"
                     }
@@ -3093,6 +3451,7 @@
                     "email",
                     "account_type",
                     "email_verified",
+                    "profile_complete",
                     "theme_mode"
                 ],
                 "title": "UserResource"

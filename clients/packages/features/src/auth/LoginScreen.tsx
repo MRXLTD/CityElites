@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { useLogin } from '../session';
 
-export function LoginScreen({ onDone }: { onDone: () => void }) {
+export function LoginScreen({ onDone, onJoin }: { onDone: () => void; onJoin?: () => void }) {
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,6 +39,14 @@ export function LoginScreen({ onDone }: { onDone: () => void }) {
             {login.isPending ? t('auth.signingIn') : t('auth.submit')}
           </Button>
         </form>
+        {onJoin ? (
+          <p className="mt-6 text-center text-sm text-fg-muted">
+            {t('auth.newHere')}{' '}
+            <button type="button" onClick={onJoin} className="font-semibold text-accent outline-focus focus-visible:outline-2">
+              {t('auth.requestMembership')}
+            </button>
+          </p>
+        ) : null}
       </Card>
     </main>
   );

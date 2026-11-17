@@ -22,3 +22,4 @@ export { PhotoCard, type PhotoCardProps } from './components/PhotoCard';
 export { Banner, type BannerProps } from './components/Banner';
 export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { QrCode, type QrCodeProps } from "./components/QrCode";
+export { FileField, type FileFieldProps } from "./components/FileField";

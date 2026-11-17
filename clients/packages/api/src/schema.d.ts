@@ -413,6 +413,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/join/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Join options
+         * @description Niches and limits for the request form.
+         */
+        get: operations["v1.join.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request membership
+         * @description Always answers 202, whether the request was stored or the address
+         *     already has an account or an open request, so nobody can probe who is a
+         *     member. Five requests an hour per address.
+         */
+        post: operations["v1.join.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/join/invitation/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an invitation
+         * @description Checks an approval link before showing the set-password screen.
+         */
+        get: operations["v1.join.invitation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/join/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invitation
+         * @description Chooses a password, creates the account and signs the member in.
+         */
+        post: operations["v1.join.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/options": {
         parameters: {
             query?: never;
@@ -501,6 +583,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptRequest */
+        AcceptRequest: {
+            /** @description The token from the invitation link. */
+            token: string;
+            password: string;
+            /** @description Send from native apps to receive a bearer token instead of a session. */
+            device_name?: string | null;
+            password_confirmation: string;
+        };
         /** BrandInvitationResource */
         BrandInvitationResource: {
             id: number;
@@ -654,6 +745,22 @@ export interface components {
                 status: string;
             } | null;
         };
+        /** JoinRequest */
+        JoinRequest: {
+            /** @enum {string} */
+            type: "creator" | "brand";
+            /** Format: email */
+            email: string;
+            name: string;
+            city: string;
+            why: string;
+            business_name: string;
+            phone: string;
+            /** Format: uri */
+            website?: string | null;
+            registration_number?: string | null;
+            address?: string | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
@@ -736,6 +843,8 @@ export interface components {
             email: string;
             account_type: string;
             email_verified: boolean;
+            /** @description Creators finish their profile when approved; brands still add locations. */
+            profile_complete: boolean;
             theme_mode: string;
         };
     };
@@ -1595,6 +1704,145 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.join.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        platforms: string[];
+                        why_min: number;
+                        why_max: number;
+                    };
+                };
+            };
+        };
+    };
+    "v1.join.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.join.invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        type: string;
+                        name: string;
+                        email: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.join.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        token: string | null;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.house.options": {

@@ -1,0 +1,111 @@
+@extends('admin.layouts.admin')
+
+@section('title', 'Request from '.$r->displayName())
+@section('page_title', 'Request from '.$r->displayName())
+
+@section('content')
+
+    <div class="row row-cards">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">{{ ucfirst($r->type) }} request</h3>
+                    <div class="card-actions"><span class="badge bg-{{ match($r->status) { 'approved' => 'green', 'declined' => 'red', 'waitlisted' => 'orange', default => 'yellow' } }}-lt">{{ ucfirst($r->status) }}</span></div>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-4">Name</dt><dd class="col-8">{{ $r->name }}</dd>
+                        <dt class="col-4">Email</dt><dd class="col-8">{{ $r->email }}</dd>
+                        @if ($r->isCreator())
+                            <dt class="col-4">Handle</dt><dd class="col-8">{{ $r->handle }}</dd>
+                        @else
+                            <dt class="col-4">Business</dt><dd class="col-8">{{ $r->business_name }}</dd>
+                            <dt class="col-4">Phone</dt><dd class="col-8">{{ $r->details['phone'] ?? '—' }}</dd>
+                            <dt class="col-4">Website</dt><dd class="col-8">@if (! empty($r->details['website']))<a href="{{ $r->details['website'] }}" target="_blank" rel="noopener noreferrer">{{ $r->details['website'] }}</a>@else — @endif</dd>
+                            <dt class="col-4">Registration no.</dt><dd class="col-8">{{ $r->details['registration_number'] ?? '—' }}</dd>
+                            <dt class="col-4">Address</dt><dd class="col-8">{{ $r->details['address'] ?? '—' }}</dd>
+                        @endif
+                        <dt class="col-4">City</dt><dd class="col-8">{{ $r->details['city'] ?? '—' }}</dd>
+                        <dt class="col-4">Why</dt><dd class="col-8">{{ $r->details['why'] ?? '' }}</dd>
+                        <dt class="col-4">Sent</dt><dd class="col-8">{{ $r->created_at->format('M j, Y H:i') }} from {{ $r->ip }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            @if ($r->isCreator())
+                <div class="card mt-3">
+                    <div class="card-header"><h3 class="card-title">Reach</h3></div>
+                    <div class="table-responsive">
+                        <table class="table card-table">
+                            <thead><tr><th>Platform</th><th>Account</th><th>Followers</th></tr></thead>
+                            <tbody>
+                                @foreach ($r->details['socials'] ?? [] as $s)
+                                    <tr><td>{{ ucfirst($s['platform']) }}</td><td>{{ $s['username'] }}</td><td>{{ number_format($s['followers']) }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-body border-top">
+                        <strong>Niches:</strong> {{ $niches->implode(', ') ?: '—' }}
+                        @if ($r->proof_path)
+                            <div class="mt-3">
+                                <a href="{{ route('admin.membership.proof', $r) }}" target="_blank" rel="noopener noreferrer">
+                                    <img src="{{ route('admin.membership.proof', $r) }}" alt="Audience statistics screenshot" class="img-fluid rounded border" style="max-height: 360px;">
+                                </a>
+                            </div>
+                        @else
+                            <div class="text-secondary mt-2">No audience screenshot attached.</div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        <div class="col-lg-5">
+            @if (in_array($r->status, ['pending', 'waitlisted'], true))
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Decision</h3></div>
+                    <div class="card-body d-flex flex-column gap-3">
+                        <form method="POST" action="{{ route('admin.membership.approve', $r) }}">
+                            @csrf
+                            <button class="btn btn-success w-100" type="submit"><i class="ti ti-check"></i> Approve and send invitation</button>
+                        </form>
+
+                        <form method="POST" action="{{ route('admin.membership.waitlist', $r) }}" class="d-flex flex-column gap-2">
+                            @csrf
+                            <label class="form-label" for="wl">Waitlist with a message</label>
+                            <select id="wl" name="reason" class="form-select">
+                                @foreach ($waitlistReasons as $text)<option>{{ $text }}</option>@endforeach
+                            </select>
+                            <button class="btn btn-outline-warning" type="submit">Waitlist</button>
+                        </form>
+
+                        <form method="POST" action="{{ route('admin.membership.decline', $r) }}" class="d-flex flex-column gap-2">
+                            @csrf
+                            <label class="form-label" for="dc">Decline with a message</label>
+                            <select id="dc" name="reason" class="form-select">
+                                @foreach ($declineReasons as $text)<option>{{ $text }}</option>@endforeach
+                            </select>
+                            <button class="btn btn-outline-danger" type="submit">Decline</button>
+                        </form>
+                    </div>
+                </div>
+            @else
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Outcome</h3></div>
+                    <div class="card-body">
+                        <p class="mb-1">{{ ucfirst($r->status) }} by {{ $r->reviewer?->name ?? 'an admin' }} on {{ $r->reviewed_at?->format('M j, Y H:i') }}.</p>
+                        @if ($r->decision_reason)<p class="text-secondary">{{ $r->decision_reason }}</p>@endif
+                        @if ($r->status === 'approved' && ! $r->accepted_at)
+                            <p class="text-secondary">Invitation expires {{ $r->invite_expires_at?->format('M j, Y') }}.</p>
+                            <form method="POST" action="{{ route('admin.membership.resend', $r) }}">@csrf<button class="btn btn-outline-secondary" type="submit">Send a fresh invitation</button></form>
+                        @elseif ($r->accepted_at)
+                            <p class="text-success mb-0">Account created {{ $r->accepted_at->format('M j, Y H:i') }}.</p>
+                        @endif
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
+
+@endsection
