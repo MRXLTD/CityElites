@@ -115,6 +115,22 @@ class BrowserSeed extends Command
         $this->event($reschedule, 'offer_accepted', $brandUser);
         $this->event($reschedule, 'visit_reschedule_requested', $leo->user, $rescheduleVisit, now()->addDays(4)->format('M j, Y').' → '.now()->addDays(8)->format('M j, Y'));
 
+        // --- v2 (Collaboration) fixtures ---------------------------------
+        // Open slots for Mia to request (the first one is Instant Book).
+        \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(3)->setTime(19, 30), 'capacity' => 2, 'party_size_max' => 2, 'instant_book' => true]);
+        \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(5)->setTime(20, 0), 'capacity' => 1, 'party_size_max' => 2]);
+
+        // A booking confirmed for later today, so the pass and check-in are reachable.
+        $todaySlot = \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $brunchOffer->id, 'starts_at' => now()->setTime(23, 59, 0), 'capacity' => 3, 'party_size_max' => 2]);
+        $v2 = \App\Domain\Collaboration\Collaboration::query()->create([
+            'offer_id' => $brunchOffer->id, 'offer_slot_id' => $todaySlot->id, 'influencer_profile_id' => $mia->id,
+            'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
+            'status' => \App\Domain\Collaboration\Status::Confirmed, 'initiated_by' => 'influencer', 'party_size' => 2, 'confirmed_at' => now(),
+        ]);
+        foreach (['requested', 'confirmed'] as $type) {
+            \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $v2->id, 'type' => $type, 'to_status' => $type]);
+        }
+
         $this->info('Sandbox seeded: brand@sandbox.test / influencer@sandbox.test / influencer2@sandbox.test / admin@sandbox.test (password: password).');
 
         return self::SUCCESS;

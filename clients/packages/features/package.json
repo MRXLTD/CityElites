@@ -1,0 +1,21 @@
+{
+  "name": "@collabhub/features",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@collabhub/api": "*",
+    "@collabhub/i18n": "*",
+    "@collabhub/ui": "*",
+    "@tanstack/react-query": "^5.80.0",
+    "react-router": "^7.6.0"
+  },
+  "devDependencies": {}
+}

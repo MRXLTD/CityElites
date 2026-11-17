@@ -33,6 +33,8 @@ export const studio: Theme = {
     onPhoto: '#ffffff',
     onMemberCard: '#0b1220',
     memberCardEdge: '#9dbaff',
+    qrInk: '#000000',
+    qrPaper: '#ffffff',
   },
   gradient: {
     action: 'linear-gradient(180deg,#6f9bff,#6f9bff)',

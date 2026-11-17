@@ -247,6 +247,49 @@
                 "tags": [
                     "Collaboration"
                 ],
+                "parameters": [
+                    {
+                        "name": "scope",
+                        "in": "query",
+                        "description": "`requests`, `upcoming`, `delivery`, `past`, or omit for all.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "requests",
+                                "upcoming",
+                                "delivery",
+                                "past",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Paginated set of `CollaborationResource`",
@@ -411,6 +454,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -537,7 +583,11 @@
                                 "type": "object",
                                 "properties": {
                                     "reason": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
                                     }
                                 }
                             }
@@ -564,6 +614,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -599,7 +652,11 @@
                                 "type": "object",
                                 "properties": {
                                     "reason": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
                                     }
                                 }
                             }
@@ -626,6 +683,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -934,6 +994,70 @@
                 "tags": [
                     "Invitation"
                 ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Matches the invitation, collection or brand name.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "eligible",
+                        "in": "query",
+                        "description": "Only invitations the creator qualifies for.",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "`newest` (default) or `soonest`.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "newest",
+                                "soonest",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Paginated set of `InvitationResource`",
@@ -1076,6 +1200,9 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -1142,6 +1269,44 @@
                     }
                 }
             }
+        },
+        "/session": {
+            "get": {
+                "operationId": "v1.session",
+                "description": "Who is signed in, or `user: null` for a guest. Unlike `/me` this never\nreturns 401, so clients can ask at start-up without logging an error.",
+                "summary": "Current session",
+                "tags": [
+                    "Session"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/UserResource"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
         }
     },
     "components": {
@@ -1153,20 +1318,7 @@
                         "type": "integer"
                     },
                     "status": {
-                        "type": "string",
-                        "enum": [
-                            "requested",
-                            "waitlisted",
-                            "confirmed",
-                            "checked_in",
-                            "delivered",
-                            "completed",
-                            "declined",
-                            "expired",
-                            "cancelled",
-                            "no_show",
-                            "disputed"
-                        ]
+                        "type": "string"
                     },
                     "initiated_by": {
                         "type": "string"
@@ -1365,17 +1517,7 @@
                     "available_actions": {
                         "type": "array",
                         "description": "What the signed-in user can do next. Clients must not re-derive this.",
-                        "items": {
-                            "type": "string",
-                            "enum": [
-                                "decline",
-                                "cancel",
-                                "pass",
-                                "check_in",
-                                "deliver",
-                                "approve"
-                            ]
-                        }
+                        "items": {}
                     },
                     "events": {
                         "type": "array",
@@ -1582,7 +1724,9 @@
                                 "capacity": {
                                     "type": "integer"
                                 },
-                                "remaining": {},
+                                "remaining": {
+                                    "type": "integer"
+                                },
                                 "party_size_max": {
                                     "type": "integer"
                                 },
@@ -1607,13 +1751,69 @@
                         ],
                         "properties": {
                             "eligible": {
-                                "type": "string"
+                                "type": "boolean"
                             },
                             "may_request": {
                                 "type": "boolean"
                             },
                             "reasons": {
-                                "type": "string"
+                                "type": "object",
+                                "properties": {
+                                    "followers": {
+                                        "type": "object",
+                                        "properties": {
+                                            "ok": {
+                                                "type": "boolean"
+                                            },
+                                            "need": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "have": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "ok",
+                                            "need",
+                                            "have"
+                                        ]
+                                    },
+                                    "niche": {
+                                        "type": "object",
+                                        "properties": {
+                                            "ok": {
+                                                "type": "boolean"
+                                            }
+                                        },
+                                        "required": [
+                                            "ok"
+                                        ]
+                                    },
+                                    "platform": {
+                                        "type": "object",
+                                        "properties": {
+                                            "ok": {
+                                                "type": "boolean"
+                                            },
+                                            "need": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        },
+                                        "required": [
+                                            "ok",
+                                            "need"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "followers",
+                                    "niche",
+                                    "platform"
+                                ]
                             }
                         },
                         "required": [
@@ -1629,7 +1829,7 @@
                         ],
                         "properties": {
                             "id": {
-                                "type": "string"
+                                "type": "integer"
                             },
                             "status": {
                                 "type": "string"

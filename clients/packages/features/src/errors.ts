@@ -1,0 +1,28 @@
+import { toApiError, type ApiError } from '@collabhub/api';
+import { en, t, type MessageKey } from '@collabhub/i18n';
+import { ApiFailure } from './api';
+
+/** Turns any API failure into words the person can act on. */
+export function errorMessage(error: unknown, status?: number): string {
+  const e: ApiError = error instanceof ApiFailure ? error.error : toApiError(error, status);
+  const why = typeof e.context?.why === 'string' ? e.context.why : undefined;
+  for (const code of [why, e.code]) {
+    if (code && code in en.errors) return t(`errors.${code}` as MessageKey);
+  }
+  return t('errors.unknown');
+}
+
+/** The reasons an invitation is not a match, as short sentences. */
+export function eligibilityMessages(reasons: {
+  followers: { ok: boolean; need: number | null; have: number };
+  niche: { ok: boolean };
+  platform: { ok: boolean; need: unknown[] };
+}): string[] {
+  const out: string[] = [];
+  if (!reasons.followers.ok && reasons.followers.need !== null) {
+    out.push(t('invitation.needFollowers', { count: (reasons.followers.need - reasons.followers.have).toLocaleString('en-GB') }));
+  }
+  if (!reasons.platform.ok) out.push(t('invitation.needPlatform', { platforms: reasons.platform.need.map(String).join(", ") }));;
+  if (!reasons.niche.ok) out.push(t('invitation.needNiche'));
+  return out;
+}

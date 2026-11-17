@@ -314,6 +314,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current session
+         * @description Who is signed in, or `user: null` for a guest. Unlike `/me` this never
+         *     returns 401, so clients can ask at start-up without logging an error.
+         */
+        get: operations["v1.session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -321,8 +342,7 @@ export interface components {
         /** CollaborationResource */
         CollaborationResource: {
             id: number;
-            /** @enum {string} */
-            status: "requested" | "waitlisted" | "confirmed" | "checked_in" | "delivered" | "completed" | "declined" | "expired" | "cancelled" | "no_show" | "disputed";
+            status: string;
             initiated_by: string;
             /** @enum {string|null} */
             my_role: "influencer" | "brand" | null;
@@ -363,7 +383,7 @@ export interface components {
                 note: string | null;
             } | null;
             /** @description What the signed-in user can do next. Clients must not re-derive this. */
-            available_actions: ("decline" | "cancel" | "pass" | "check_in" | "deliver" | "approve")[];
+            available_actions: unknown[];
             events?: {
                 type: string;
                 at: string;
@@ -404,17 +424,30 @@ export interface components {
                 id: number;
                 starts_at: string;
                 capacity: number;
-                remaining: unknown;
+                remaining: number;
                 party_size_max: number;
                 instant_book: boolean;
             }[];
             eligibility: {
-                eligible: string;
+                eligible: boolean;
                 may_request: boolean;
-                reasons: string;
+                reasons: {
+                    followers: {
+                        ok: boolean;
+                        need: number | null;
+                        have: number;
+                    };
+                    niche: {
+                        ok: boolean;
+                    };
+                    platform: {
+                        ok: boolean;
+                        need: unknown[];
+                    };
+                };
             } | null;
             my_collaboration: {
-                id: string;
+                id: number;
                 status: string;
             } | null;
         };
@@ -620,7 +653,12 @@ export interface operations {
     };
     "v1.collaborations.index": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `requests`, `upcoming`, `delivery`, `past`, or omit for all. */
+                scope?: "requests" | "upcoming" | "delivery" | "past" | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -679,6 +717,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.collaborations.show": {
@@ -744,7 +783,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    reason?: string;
+                    reason?: string | null;
                 };
             };
         };
@@ -760,6 +799,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.collaborations.cancel": {
@@ -775,7 +815,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    reason?: string;
+                    reason?: string | null;
                 };
             };
         };
@@ -791,6 +831,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.collaborations.pass": {
@@ -938,7 +979,16 @@ export interface operations {
     };
     "v1.invitations.index": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Matches the invitation, collection or brand name. */
+                q?: string | null;
+                /** @description Only invitations the creator qualifies for. */
+                eligible?: boolean | null;
+                /** @description `newest` (default) or `soonest`. */
+                sort?: "newest" | "soonest" | null;
+                page?: number | null;
+                per_page?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -982,6 +1032,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.invitations.show": {
@@ -1028,6 +1079,27 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"] | null;
+                    };
+                };
+            };
         };
     };
 }

@@ -4,6 +4,7 @@
 @import '@collabhub/ui/styles.css';
 
 @source '../../../packages/ui/src';
+@source '../../../packages/features/src';
 
 @layer base {
   html { background-color: var(--ch-color-bg); }

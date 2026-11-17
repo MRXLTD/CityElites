@@ -1,0 +1,93 @@
+// The v2 React app (/app/) end to end: real login, Discover, request a spot,
+// open today's booking, show the pass, brand checks in over the API, creator
+// delivers, brand approves. Seeds: BrowserSeed.php (v2 fixtures).
+export default async function ({ as, go, shot, step, expect }) {
+    const page = await as('guest');
+
+    step('guests land on the login screen');
+    await page.goto('/app/');
+    await page.waitForURL('**/app/login');
+    await page.getByLabel('Email').waitFor();
+    await shot(page, 'v2-1-login');
+
+    step('log in through the app (cookie session + CSRF)');
+    await page.getByLabel('Email').fill('influencer@sandbox.test');
+    await page.getByLabel('Password').fill('password');
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
+    await shot(page, 'v2-2-home');
+
+    step('Discover lists invitations with the creator’s eligibility');
+    await page.getByRole('link', { name: 'Discover' }).filter({ visible: true }).first().click();
+    const card = page.getByRole('button', { name: /Tasting menu for two/ });
+    await card.waitFor();
+    await shot(page, 'v2-3-discover');
+    await card.click();
+
+    step('invitation: pick the second (non-instant) date and request');
+    await page.getByRole('button', { name: /20:00/ }).click();
+    await page.getByRole('button', { name: /Rua do Porto/ }).click();
+    await shot(page, 'v2-4-invitation');
+    await page.getByRole('button', { name: 'Request a spot' }).click();
+    await page.getByText('Requested', { exact: true }).first().waitFor();
+    await shot(page, 'v2-5-requested');
+
+    step('bookings: today’s confirmed booking shows the pass');
+    await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
+    await page.getByText('Sunday Brunch Club').first().waitFor();
+    await shot(page, 'v2-6-bookings');
+    await page.getByText('Sunday Brunch Club').first().click();
+    await page.getByRole('button', { name: 'Show pass' }).click();
+    const pin = await page.locator('[aria-label^="PIN"], p[aria-label]').first().textContent();
+    expect(/^\d{4}$/.test((pin ?? '').trim()), `a four-digit PIN is shown (got "${pin}")`);
+    await page.getByRole('img', { name: /QR code/ }).waitFor();
+    await shot(page, 'v2-7-pass');
+    const id = page.url().match(/bookings\/(\d+)\/pass/)[1];
+
+    step('the brand checks the creator in over the API');
+    const brand = await as('brand');
+    await go(brand, '/dashboard');
+    const result = await brand.evaluate(async ({ id, pin }) => {
+        const xsrf = async () => {
+            await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
+            return decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
+        };
+        const post = async (path, body) => {
+            const r = await fetch(`/api/v1/collaborations/${id}/${path}`, {
+                method: 'POST', credentials: 'include',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': await xsrf() },
+                body: JSON.stringify(body ?? {}),
+            });
+            return { status: r.status, body: await r.json() };
+        };
+        return { checkIn: await post('check-in', { code: pin }) };
+    }, { id, pin: pin.trim() });
+    expect(result.checkIn.status === 200 && result.checkIn.body.status === 'checked_in', `check-in succeeded: ${JSON.stringify(result.checkIn)}`);
+
+    step('creator sees the checked-in booking and submits proof');
+    // The sandbox's `php -S` cannot serve SPA deep links, so navigate in the app.
+    await page.goto('/app/');
+    await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
+    await page.getByRole('radio', { name: 'Delivery' }).click();
+    await page.getByText('Sunday Brunch Club').first().click();
+    await page.getByText('Checked in').first().waitFor();
+    await page.getByRole('button', { name: 'Submit delivery' }).click();
+    await page.getByLabel('Link to your post').fill('https://instagram.com/reel/abc123');
+    await page.getByRole('dialog').getByRole('button', { name: 'Submit delivery' }).click();
+    await page.getByText('Delivered', { exact: true }).first().waitFor();
+    await shot(page, 'v2-8-delivered');
+
+    step('the brand approves; the creator sees it completed');
+    const approved = await brand.evaluate(async ({ id }) => {
+        await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
+        const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
+        const r = await fetch(`/api/v1/collaborations/${id}/approve`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } });
+        return { status: r.status, body: await r.json() };
+    }, { id });
+    expect(approved.status === 200 && approved.body.status === 'completed', 'approval completed the collaboration');
+    await page.goto('/app/');
+    await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
+    await page.getByRole('radio', { name: 'Past' }).click();
+    await page.getByText('Completed', { exact: true }).first().waitFor();
+    await shot(page, 'v2-9-completed');
+}

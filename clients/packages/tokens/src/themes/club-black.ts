@@ -28,6 +28,8 @@ export const clubBlack: Theme = {
     onPhoto: '#ffffff',
     onMemberCard: '#15130c',
     memberCardEdge: '#d3def5',
+    qrInk: '#000000',
+    qrPaper: '#ffffff',
   },
   gradient: {
     action: 'linear-gradient(120deg,#f6e6bc,#dcb76f 55%,#bb8b3e)',

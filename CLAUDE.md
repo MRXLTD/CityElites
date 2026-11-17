@@ -91,6 +91,26 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `{error:{code,message,context}}` (see bootstrap/app.php). API v1 now has
   auth/login+logout, invitations (list/show), collaborations (list/show/
   request/accept/decline/cancel/pass/check-in/delivery/approve).
+- **Creator app preview is live at `/app/` (2026-11-17):** log in with any
+  existing creator account. `packages/features` holds the screens (login,
+  Discover, invitation + request, bookings, booking detail with
+  accept/decline/cancel/deliver/approve, the QR+PIN pass); `/app/gallery` is
+  the component gallery. Built by `bin/publish-app` into `public/app`
+  (gitignored), served by `SpaController` for deep links. Auth is the Sanctum
+  cookie session (SPA asks `GET /api/v1/session`, POSTs carry the CSRF token
+  from `/sanctum/csrf-cookie`). Brand screens, Inbox, membership requests and
+  payments are not built yet (Home shows a placeholder for Inbox; brands see a
+  "coming" notice).
+  The v2 data lives in the live DB, but only the sandbox has v2 demo rows:
+  `bin/browse seed` then `bin/browse run creator-v2 --width mobile|desktop`
+  drives the whole creator journey (login, request, pass, brand check-in via
+  the API, delivery, approval).
+- **v2 gotchas:** the sandbox's `php -S` cannot serve SPA deep links (production
+  can), so scenarios navigate inside the app; API resources read
+  `request()` not the injected FormRequest clone (share data via
+  `request()->attributes`); Tailwind only scans `packages/ui` and
+  `packages/features` (`apps/web/src/app.css` `@source`); Scramble infers
+  weak types from closures, so cast values in resources (`(int)`, `(bool)`).
 - **Vocabulary:** Invitation (offer), Collection (campaign, optional),
   Request (application), Booking (visit; one Collaboration state machine),
   Thread, Tier (Member/Insider/Icon).

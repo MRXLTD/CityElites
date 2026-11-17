@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\CollaborationController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\SessionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('health', HealthController::class)->name('api.v1.health');
+Route::get('session', SessionController::class)->name('api.v1.session');
 Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
 
 Route::middleware('auth:sanctum')->group(function () {

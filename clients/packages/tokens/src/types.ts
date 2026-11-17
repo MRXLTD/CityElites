@@ -26,6 +26,8 @@ export const COLOR_KEYS = [
   'onPhoto', // text on photos and scrims
   'onMemberCard', // text on the member card
   'memberCardEdge', // darkest part of the member card, for contrast checks
+  'qrInk', // QR codes must scan: fixed dark on light in every theme
+  'qrPaper',
 ] as const;
 
 export const GRADIENT_KEYS = ['action', 'memberCard', 'backdrop'] as const;

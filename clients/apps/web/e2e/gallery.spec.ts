@@ -5,7 +5,7 @@ import { themes } from '@collabhub/tokens';
 for (const theme of themes) {
   test.describe(`theme ${theme.name}`, () => {
     test('has no serious accessibility violations', async ({ page }) => {
-      await page.goto(`/?theme=${theme.name}`);
+      await page.goto(`/gallery?theme=${theme.name}`);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme.name);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
       const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
@@ -13,7 +13,7 @@ for (const theme of themes) {
     });
 
     test('matches the screenshot', async ({ page }) => {
-      await page.goto(`/?theme=${theme.name}`);
+      await page.goto(`/gallery?theme=${theme.name}`);
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`gallery-${theme.name}.png`, { fullPage: true });
     });
@@ -21,7 +21,7 @@ for (const theme of themes) {
 }
 
 test('switching theme restyles the whole page from tokens alone', async ({ page }) => {
-  await page.goto('/?theme=club-black');
+  await page.goto('/gallery?theme=club-black');
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const before = await bg();
   await page.getByRole('radio', { name: 'Club Light' }).click();

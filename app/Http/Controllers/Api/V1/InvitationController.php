@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ListInvitationsRequest;
 use App\Http\Resources\Api\V1\InvitationResource;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -22,7 +23,7 @@ class InvitationController extends Controller
      * Open invitations a creator can browse, each with the creator's own
      * eligibility (with reasons) and any collaboration they already have.
      */
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(ListInvitationsRequest $request): AnonymousResourceCollection
     {
         $creator = $this->creator($request);
         $this->prepare($request, $creator);
@@ -44,9 +45,9 @@ class InvitationController extends Controller
             : $query->orderByDesc('id');
 
         $offers = $query->limit(200)->get();
-        $inputs = $request->attributes->get('eligibility_inputs');
+        $inputs = request()->attributes->get('eligibility_inputs');
         $mine = $this->mineByOffer($creator, $offers->pluck('id'));
-        $request->attributes->set('collaborations_by_offer', $mine);
+        request()->attributes->set('collaborations_by_offer', $mine);
 
         if ($request->boolean('eligible')) {
             $offers = $offers->filter(fn (Offer $o) => $this->eligibility->isEligible($o->campaign, $o, $inputs))->values();
@@ -76,7 +77,7 @@ class InvitationController extends Controller
         abort_unless($offer->isBookable() && $offer->campaign()->where('status', 'active')->exists(), 404);
 
         $offer->load($this->relations());
-        $request->attributes->set('collaborations_by_offer', $this->mineByOffer($creator, collect([$offer->id])));
+        request()->attributes->set('collaborations_by_offer', $this->mineByOffer($creator, collect([$offer->id])));
 
         return new InvitationResource($offer);
     }
@@ -91,7 +92,8 @@ class InvitationController extends Controller
 
     private function prepare(Request $request, InfluencerProfile $creator): void
     {
-        $request->attributes->set('eligibility_inputs', $this->eligibility->inputsFor($creator));
+        // The resources read the app's current request, which is not the injected FormRequest clone.
+        request()->attributes->set('eligibility_inputs', $this->eligibility->inputsFor($creator));
     }
 
     /** @return array<int|string, mixed> */
