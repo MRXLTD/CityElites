@@ -29,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo('/');
+        $middleware->redirectGuestsTo('/classic');
 
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();

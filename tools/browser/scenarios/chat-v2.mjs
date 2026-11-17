@@ -2,7 +2,7 @@
 // opens the thread and replies, and the reply appears for the creator without a reload.
 export default async function ({ as, shot, step, expect }) {
     const mia = await as('guest');
-    await mia.goto('/app/login');
+    await mia.goto('/login');
     await mia.getByLabel('Email').fill('influencer@sandbox.test');
     await mia.getByLabel('Password').fill('password');
     await mia.getByRole('button', { name: 'Log in' }).click();
@@ -23,7 +23,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('brand sees the unread badge and the message');
     const brand = await as('brand');
-    await brand.goto('/app/');
+    await brand.goto('/');
     await brand.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
     await brand.getByText('1 unread').waitFor();
     await shot(brand, 'chat-3-brand-inbox');

@@ -155,7 +155,7 @@ class MessagingApiTest extends TestCase
         $n = AppNotification::query()->where('user_id', $this->brand->user_id)->where('type', 'message')->first();
         $this->assertNotNull($n);
         $this->assertSame('Hello there', $n->body);
-        $this->assertSame("/app/inbox/{$this->collab->id}", $n->url);
+        $this->assertSame("/inbox/{$this->collab->id}", $n->url);
     }
 
     public function test_long_poll_returns_promptly_when_nothing_changes_and_wait_is_zero(): void

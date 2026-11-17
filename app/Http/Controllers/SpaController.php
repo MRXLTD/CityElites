@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Response;
 
 /**
- * Serves the built React app's index.html for any /app/* deep link.
+ * Serves the built React app's index.html for every SPA path at the site root.
  * Asset files under public/app/assets are served directly by the web server.
  */
 class SpaController extends Controller

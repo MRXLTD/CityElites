@@ -4,8 +4,8 @@ export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');
 
     step('log in as the brand and land on the desk');
-    await page.goto('/app/');
-    await page.waitForURL('**/app/login');
+    await page.goto('/');
+    await page.waitForURL('**/login');
     await page.getByLabel('Email').fill('brand@sandbox.test');
     await page.getByLabel('Password').fill('password');
     await page.getByRole('button', { name: 'Log in' }).click();

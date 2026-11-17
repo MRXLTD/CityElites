@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const LOG = new URL('../../../storage/logs/laravel.log', import.meta.url);
 const lastInvite = () => {
-    const all = [...readFileSync(LOG, 'utf8').matchAll(/\/app\/welcome\/([A-Za-z0-9]{40})/g)];
+    const all = [...readFileSync(LOG, 'utf8').matchAll(/\/welcome\/([A-Za-z0-9]{40})/g)];
     return all.at(-1)?.[1];
 };
 
@@ -13,7 +13,7 @@ export default async function ({ as, go, shot, step, expect }) {
     const guest = await as('guest');
 
     step('a creator asks to join from the login screen');
-    await guest.goto('/app/');
+    await guest.goto('/');
     await guest.getByRole('button', { name: 'Request membership' }).click();
     await guest.getByLabel('Your name').fill('Elena Vasiljeva');
     await guest.getByLabel('Email').fill('elena@example.test');
@@ -31,7 +31,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await shot(guest, 'j-2-received');
 
     step('a brand asks to join');
-    await guest.goto('/app/');
+    await guest.goto('/');
     await guest.getByRole('button', { name: 'Request membership' }).click();
     await guest.getByRole('radio', { name: 'Brand' }).click();
     await guest.getByLabel('Contact person').fill('Laura Ozola');
@@ -58,9 +58,11 @@ export default async function ({ as, go, shot, step, expect }) {
 
         step(`${who}: open the emailed link and choose a password`);
         const member = await as('guest');
-        await member.goto('/app/');
+        await member.goto('/');
+        await member.waitForURL('**/login');
+        await member.getByLabel('Email').waitFor();
         await member.evaluate((t) => {
-            history.pushState({}, '', `/app/welcome/${t}`);
+            history.pushState({}, '', `/welcome/${t}`);
             dispatchEvent(new PopStateEvent('popstate'));
         }, token);
         await member.getByRole('heading', { name: 'Welcome to the club' }).waitFor();

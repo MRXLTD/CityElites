@@ -45,7 +45,16 @@ Route::get('/manifest.webmanifest', function () {
     ], 200, ['Content-Type' => 'application/manifest+json']);
 })->name('manifest');
 
-Route::get('/', function () {
+// v2 React app at the site root. Real asset files (public/app/assets) are served
+// directly by the web server; these paths fall back to its index.html.
+foreach (['/', '/login', '/join', '/join/{any}', '/welcome/{token}', '/explore', '/explore/{any}', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/me', '/gallery'] as $spaPath) {
+    $route = Route::get($spaPath, SpaController::class)->where('any', '.*');
+    if ($spaPath === '/login') {
+        $route->name('login');
+    }
+}
+
+Route::get('/classic', function () {
     $user = auth()->user();
 
     /*
@@ -530,7 +539,8 @@ require __DIR__.'/admin.php';
 
 // v2 React app (built into public/app by bin/publish-app). Deep links fall back to
 // its index.html; real asset files are served directly by the web server.
-Route::get('/app/{path?}', SpaController::class)->where('path', '.*')->name('app');
+// Old /app/... links keep working: send them to the same path at the root.
+Route::get('/app/{path?}', fn (?string $path = null) => redirect('/'.ltrim((string) $path, '/')))->where('path', '.*')->name('app');
 
 // Public profile pages — bare /{username}, no /u/ prefix and no @ (that's
 // reserved for a future mentions/tagging feature, not URL styling) —

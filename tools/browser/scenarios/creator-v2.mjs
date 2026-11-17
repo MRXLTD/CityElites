@@ -5,8 +5,8 @@ export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');
 
     step('guests land on the login screen');
-    await page.goto('/app/');
-    await page.waitForURL('**/app/login');
+    await page.goto('/');
+    await page.waitForURL('**/login');
     await page.getByLabel('Email').waitFor();
     await shot(page, 'v2-1-login');
 
@@ -66,7 +66,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('creator sees the checked-in booking and submits proof');
     // The sandbox's `php -S` cannot serve SPA deep links, so navigate in the app.
-    await page.goto('/app/');
+    await page.goto('/');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
     await page.getByRole('radio', { name: 'Delivery' }).click();
     await page.getByText('Sunday Brunch Club').first().click();
@@ -85,7 +85,7 @@ export default async function ({ as, go, shot, step, expect }) {
         return { status: r.status, body: await r.json() };
     }, { id });
     expect(approved.status === 200 && approved.body.status === 'completed', 'approval completed the collaboration');
-    await page.goto('/app/');
+    await page.goto('/');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
     await page.getByRole('radio', { name: 'Past' }).click();
     await page.getByText('Completed', { exact: true }).first().waitFor();

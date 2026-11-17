@@ -213,7 +213,7 @@ class ThreadService
             'message',
             $name,
             $message->body ? mb_strimwidth($message->body, 0, 120, '…') : 'Sent a photo',
-            "/app/inbox/{$c->id}",
+            "/inbox/{$c->id}",
         );
     }
 }

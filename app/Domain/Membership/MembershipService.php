@@ -156,7 +156,7 @@ class MembershipService
             'invited_at' => now(),
         ])->save();
 
-        Mail::to($request->email)->send(new MembershipInvite($request, url('/app/welcome/'.$token)));
+        Mail::to($request->email)->send(new MembershipInvite($request, url('/welcome/'.$token)));
     }
 
     private function newUser(MembershipRequest $request, string $username, string $name, string $password): User
