@@ -21,6 +21,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\InfluencerOnboardingController;
+use App\Http\Controllers\SpaController;
 use App\Http\Controllers\ThemePreferenceController;
 use App\Http\Controllers\UsernameOnboardingController;
 use App\Http\Controllers\VisitController;
@@ -526,6 +527,10 @@ Route::middleware('auth')->group(function () {
 // directions). Must be required before the /{username} catch-all below,
 // same reasoning as every other route in this file.
 require __DIR__.'/admin.php';
+
+// v2 React app (built into public/app by bin/publish-app). Deep links fall back to
+// its index.html; real asset files are served directly by the web server.
+Route::get('/app/{path?}', SpaController::class)->where('path', '.*')->name('app');
 
 // Public profile pages — bare /{username}, no /u/ prefix and no @ (that's
 // reserved for a future mentions/tagging feature, not URL styling) —

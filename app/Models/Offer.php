@@ -47,6 +47,12 @@ class Offer extends Model
         return $this->belongsTo(Campaign::class);
     }
 
+    /** Bookable time slots (v2). Not `slots`: that name is the legacy capacity column. */
+    public function bookingSlots(): HasMany
+    {
+        return $this->hasMany(\App\Domain\Collaboration\OfferSlot::class);
+    }
+
     public function platforms(): HasMany
     {
         return $this->hasMany(OfferPlatform::class);

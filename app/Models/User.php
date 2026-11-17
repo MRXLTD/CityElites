@@ -149,7 +149,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'api', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
+        'push', 'app', 'api', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
     ];
 
     /**

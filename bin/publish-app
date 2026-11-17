@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#
+# Builds the React workspace (clients/) with base path /app/ and publishes it to
+# public/app, served by SpaController at https://<domain>/app/.
+# No staging site: the platform has no real users yet, so the live domain is the
+# preview. Safe to re-run; the previous build is replaced atomically.
+#
+#   bin/publish-app
+
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="/opt/plesk/node/24/bin:$PATH"
+
+SITE_OWNER="$(stat -c '%U:%G' artisan)"
+
+npm --prefix clients run build:app --silent
+
+rm -rf public/app.new
+cp -r clients/apps/web/dist public/app.new
+if [ "$(id -u)" -eq 0 ]; then chown -R "$SITE_OWNER" public/app.new; fi
+rm -rf public/app.old
+[ -d public/app ] && mv public/app public/app.old
+mv public/app.new public/app
+rm -rf public/app.old
+
+echo "published: $(du -sh public/app | cut -f1) -> /app/"

@@ -1,0 +1,220 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Domain\Collaboration\OfferSlot;
+use App\Models\BrandProfile;
+use App\Models\InfluencerProfile;
+use App\Models\Offer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\BuildsMarketplace;
+use Tests\TestCase;
+
+class CollaborationApiTest extends TestCase
+{
+    use BuildsMarketplace;
+    use RefreshDatabase;
+
+    private BrandProfile $brand;
+
+    private Offer $offer;
+
+    private InfluencerProfile $creator;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->brand = $this->makeBrand();
+        $this->offer = $this->makeOffer($this->brand);
+        $this->creator = $this->makeInfluencer();
+    }
+
+    private function slot(array $attributes = []): OfferSlot
+    {
+        return OfferSlot::query()->create(array_merge([
+            'offer_id' => $this->offer->id,
+            'starts_at' => now()->addDays(3),
+            'capacity' => 1,
+            'party_size_max' => 2,
+        ], $attributes));
+    }
+
+    private function asCreator(?InfluencerProfile $creator = null): static
+    {
+        Sanctum::actingAs(($creator ?? $this->creator)->user);
+
+        return $this;
+    }
+
+    private function asBrand(?BrandProfile $brand = null): static
+    {
+        Sanctum::actingAs(($brand ?? $this->brand)->user);
+
+        return $this;
+    }
+
+    // ---- login -------------------------------------------------------
+
+    public function test_login_returns_a_token_for_native_apps(): void
+    {
+        $user = $this->creator->user;
+
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password', 'device_name' => 'iPhone'])
+            ->assertOk()
+            ->assertJsonPath('user.id', $user->id)
+            ->assertJsonStructure(['token']);
+    }
+
+    public function test_login_rejects_bad_credentials_and_suspended_accounts(): void
+    {
+        $user = $this->creator->user;
+
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'nope'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'invalid_credentials');
+
+        $user->forceFill(['suspended_at' => now()])->save();
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertForbidden()->assertJsonPath('error.code', 'account_suspended');
+    }
+
+    public function test_login_is_rate_limited(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/login', ['email' => 'x@example.test', 'password' => 'bad']);
+        }
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'x@example.test', 'password' => 'bad'])->assertStatus(429);
+    }
+
+    // ---- invitations -------------------------------------------------
+
+    public function test_invitations_list_shows_slots_remaining_and_eligibility_reasons(): void
+    {
+        $this->offer->forceFill(['min_followers' => 999999])->save();
+        $this->slot(['capacity' => 3]);
+
+        $this->asCreator()->getJson('/api/v1/invitations')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $this->offer->id)
+            ->assertJsonPath('data.0.slots.0.remaining', 3)
+            ->assertJsonPath('data.0.eligibility.eligible', false)
+            ->assertJsonPath('data.0.eligibility.reasons.followers.need', 999999)
+            ->assertJsonPath('data.0.my_collaboration', null);
+    }
+
+    public function test_the_eligible_filter_hides_invitations_the_creator_does_not_qualify_for(): void
+    {
+        $this->asCreator()->getJson('/api/v1/invitations?eligible=1')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_ended_and_inactive_invitations_are_hidden(): void
+    {
+        $ended = $this->makeOffer($this->brand, ['visit_window_end' => now()->subDay()->toDateString()]);
+        $paused = $this->makeOffer($this->brand, [], ['status' => 'inactive']);
+
+        $ids = collect($this->asCreator()->getJson('/api/v1/invitations')->assertOk()->json('data'))->pluck('id');
+
+        $this->assertContains($this->offer->id, $ids);
+        $this->assertNotContains($ended->id, $ids);
+        $this->assertNotContains($paused->id, $ids);
+        $this->asCreator()->getJson('/api/v1/invitations/'.$ended->id)->assertNotFound();
+    }
+
+    public function test_brands_cannot_browse_invitations_as_creators(): void
+    {
+        $this->asBrand()->getJson('/api/v1/invitations')->assertForbidden();
+    }
+
+    // ---- the whole deal over HTTP -----------------------------------
+
+    public function test_request_accept_pass_check_in_deliver_approve(): void
+    {
+        $slot = $this->slot(['starts_at' => now()->setTime(23, 59, 0), 'capacity' => 2]);
+
+        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id, 'note' => 'Hello'])
+            ->assertCreated()
+            ->assertJsonPath('status', 'requested')
+            ->assertJsonPath('my_role', 'influencer')
+            ->assertJsonPath('available_actions', ['cancel'])
+            ->json('id');
+
+        // The brand sees the same collaboration and may accept or decline.
+        $this->asBrand()->getJson("/api/v1/collaborations/{$id}")
+            ->assertOk()
+            ->assertJsonPath('available_actions', ['accept', 'decline', 'cancel'])
+            ->assertJsonPath('events.0.type', 'requested');
+
+        $this->asBrand()->postJson("/api/v1/collaborations/{$id}/accept")->assertOk()->assertJsonPath('status', 'confirmed');
+
+        $pass = $this->asCreator()->postJson("/api/v1/collaborations/{$id}/pass")->assertOk()->json();
+        $this->assertSame(48, strlen($pass['token']));
+
+        $this->asBrand()->postJson("/api/v1/collaborations/{$id}/check-in", ['code' => $pass['pin']])
+            ->assertOk()->assertJsonPath('status', 'checked_in');
+
+        $this->asCreator()->postJson("/api/v1/collaborations/{$id}/delivery", [])->assertStatus(422)->assertJsonPath('error.code', 'missing_proof');
+        $this->asCreator()->postJson("/api/v1/collaborations/{$id}/delivery", ['url' => 'https://instagram.com/reel/x'])
+            ->assertOk()->assertJsonPath('status', 'delivered')->assertJsonPath('delivery.url', 'https://instagram.com/reel/x');
+
+        $this->asBrand()->postJson("/api/v1/collaborations/{$id}/approve")->assertOk()->assertJsonPath('status', 'completed');
+    }
+
+    public function test_domain_rule_violations_are_stable_json_errors(): void
+    {
+        $slot = $this->slot(['capacity' => 1]);
+        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])->json('id');
+
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])
+            ->assertStatus(409)->assertJsonPath('error.code', 'already_requested');
+
+        $this->asCreator()->postJson("/api/v1/collaborations/{$id}/accept")
+            ->assertForbidden()->assertJsonPath('error.code', 'forbidden');
+
+        $this->asCreator()->postJson("/api/v1/collaborations/{$id}/approve")
+            ->assertForbidden();
+        $this->asBrand()->postJson("/api/v1/collaborations/{$id}/accept")->assertOk();
+        $this->asBrand()->postJson("/api/v1/collaborations/{$id}/accept")
+            ->assertStatus(409)->assertJsonPath('error.code', 'invalid_transition');
+    }
+
+    public function test_strangers_get_a_404_not_a_403_so_ids_do_not_leak(): void
+    {
+        $slot = $this->slot();
+        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])->json('id');
+
+        $otherCreator = $this->makeInfluencer();
+        $otherBrand = $this->makeBrand();
+
+        $this->asCreator($otherCreator)->getJson("/api/v1/collaborations/{$id}")->assertNotFound();
+        $this->asCreator($otherCreator)->postJson("/api/v1/collaborations/{$id}/cancel")->assertNotFound();
+        $this->asBrand($otherBrand)->getJson("/api/v1/collaborations/{$id}")->assertNotFound();
+        $this->asBrand($otherBrand)->postJson("/api/v1/collaborations/{$id}/accept")->assertNotFound();
+        $this->asBrand($otherBrand)->getJson('/api/v1/collaborations')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_unverified_or_unfinished_creators_cannot_request(): void
+    {
+        $slot = $this->slot();
+        $this->creator->user->forceFill(['account_status' => 0])->save();
+
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])
+            ->assertForbidden()->assertJsonPath('error.context.why', 'email_unverified');
+
+        $this->creator->user->forceFill(['account_status' => 1])->save();
+        $this->creator->forceFill(['profile_completed_at' => null])->save();
+        $this->creator = InfluencerProfile::query()->findOrFail($this->creator->id);
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])
+            ->assertForbidden()->assertJsonPath('error.context.why', 'profile_incomplete');
+    }
+
+    public function test_the_list_scopes_filter_by_stage(): void
+    {
+        $slot = $this->slot(['capacity' => 3]);
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])->assertCreated();
+
+        $this->asCreator()->getJson('/api/v1/collaborations?scope=requests')->assertJsonCount(1, 'data');
+        $this->asCreator()->getJson('/api/v1/collaborations?scope=upcoming')->assertJsonCount(0, 'data');
+        $this->asCreator()->getJson('/api/v1/collaborations?scope=past')->assertJsonCount(0, 'data');
+    }
+}
