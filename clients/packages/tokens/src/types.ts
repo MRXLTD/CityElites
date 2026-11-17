@@ -1,0 +1,55 @@
+/**
+ * The only place visual values are allowed to exist.
+ * Every theme must define every key below. Names are semantic (what a value
+ * is FOR), never literal (what it looks like): `action`, not `gold`.
+ */
+export const COLOR_KEYS = [
+  'bg', // app ground
+  'surface', // cards and fields
+  'surfaceRaised', // pressed, selected, segmented track
+  'surfaceGlass', // translucent chrome: nav bar, sheets
+  'border',
+  'borderStrong',
+  'fg', // primary text
+  'fgMuted', // secondary text
+  'fgSubtle', // placeholders, disabled
+  'action', // the one colour for the next step
+  'actionFg', // text on `action`
+  'accent', // accent used as text or an icon on `bg`
+  'accentSoft', // tinted accent background
+  'positive',
+  'negative',
+  'warning',
+  'focus', // keyboard focus ring
+  'overlay', // behind sheets
+  'scrim', // gradient base under text on photos
+  'onPhoto', // text on photos and scrims
+  'onMemberCard', // text on the member card
+  'memberCardEdge', // darkest part of the member card, for contrast checks
+] as const;
+
+export const GRADIENT_KEYS = ['action', 'memberCard', 'backdrop'] as const;
+export const RADIUS_KEYS = ['sm', 'md', 'lg', 'xl', 'pill'] as const;
+export const SHADOW_KEYS = ['sm', 'md', 'lg', 'glow'] as const;
+export const BLUR_KEYS = ['sm', 'md'] as const;
+
+export type ColorKey = (typeof COLOR_KEYS)[number];
+export type GradientKey = (typeof GRADIENT_KEYS)[number];
+export type RadiusKey = (typeof RADIUS_KEYS)[number];
+export type ShadowKey = (typeof SHADOW_KEYS)[number];
+export type BlurKey = (typeof BLUR_KEYS)[number];
+
+export interface Theme {
+  /** Value of the `data-theme` attribute. */
+  name: string;
+  /** Shown in the theme switcher. */
+  label: string;
+  colorScheme: 'light' | 'dark';
+  color: Record<ColorKey, string>;
+  gradient: Record<GradientKey, string>;
+  font: { display: string; body: string };
+  radius: Record<RadiusKey, string>;
+  shadow: Record<ShadowKey, string>;
+  blur: Record<BlurKey, string>;
+  motion: { fast: string; base: string; slow: string; ease: string };
+}

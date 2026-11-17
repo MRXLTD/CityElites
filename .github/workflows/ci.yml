@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: influencer
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: influencer_testing
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U influencer" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: influencer_testing
+      DB_USERNAME: influencer
+      DB_PASSWORD: secret
+      APP_KEY: base64:Zm9yLWNpLW9ubHktbm90LWEtcmVhbC1rZXktMTIzNDU2Nzg=
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, gd, mbstring, intl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      # Legacy code predates the Pint ruleset; the gate covers new v2 code only.
+      - run: vendor/bin/pint --test app/Http/Controllers/Api app/Http/Resources routes/api.php tests/Feature/Api
+      - run: php artisan test --compact
+
+  clients:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: clients/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -w @collabhub/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: clients/apps/web/test-results

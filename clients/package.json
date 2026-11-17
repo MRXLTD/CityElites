@@ -1,0 +1,36 @@
+{
+  "name": "collabhub-clients",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "tokens:build": "npm run build -w @collabhub/tokens",
+    "api:generate": "npm run generate -w @collabhub/api",
+    "dev": "npm run tokens:build && npm run dev -w @collabhub/web",
+    "build": "npm run tokens:build && npm run build -w @collabhub/web",
+    "typecheck": "npm run tokens:build && tsc -b",
+    "lint": "eslint .",
+    "test": "npm run tokens:build && vitest run",
+    "e2e": "npm run build && npm run e2e -w @collabhub/web",
+    "e2e:update": "npm run build && npm run e2e:update -w @collabhub/web",
+    "check": "npm run lint && npm run typecheck && npm run test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.0.0",
+    "eslint-plugin-jsx-a11y": "^6.10.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.40.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import '@collabhub/tokens/tailwind.css';
+@import '@collabhub/tokens/themes.css';
+@import '@collabhub/ui/styles.css';
+
+@source '../../../packages/ui/src';
+
+@layer base {
+  html { background-color: var(--ch-color-bg); }
+  body { @apply bg-bg font-sans text-fg antialiased; }
+}
