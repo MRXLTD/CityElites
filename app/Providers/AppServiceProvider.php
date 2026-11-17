@@ -60,6 +60,8 @@ class AppServiceProvider extends ServiceProvider
 
         // LocationIQ is a metered third-party API (the influencer city
         // search is local GeoNames and deliberately unthrottled).
+        // Membership requests: five an hour per address, so the form cannot be used to spam.
+        RateLimiter::for('join', fn (Request $request) => Limit::perHour(5)->by('join:'.$request->ip()));
         RateLimiter::for('geocode', fn (Request $request) => Limit::perMinute(40)->by('geocode:'.($request->user()?->id ?? $request->ip())));
     }
 }

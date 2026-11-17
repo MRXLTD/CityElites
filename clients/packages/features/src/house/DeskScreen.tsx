@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Skeleton } from '@collabhub/ui';
 import { useAction } from '../bookings/queries';
+import { useMe } from '../session';
 import { errorMessage } from '../errors';
 import { formatSlot } from '../format';
 import { useDesk } from './queries';
@@ -42,6 +43,7 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (id: number) => v
 
 export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenRequest: (id: number) => void; onSeeRequests: () => void; onScan: () => void }) {
   const desk = useDesk();
+  const me = useMe();
   if (desk.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
   if (desk.isError) return <div className="p-5"><Banner>{errorMessage(desk.error)}</Banner></div>;
   const d = desk.data;
@@ -56,6 +58,15 @@ export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenReq
     <div className="mx-auto max-w-4xl pb-8">
       <PageHeader title={t('house.deskGreeting', { name: d.business_name })} subtitle={t('house.deskSubtitle')} />
       <div className="flex flex-col gap-6 px-5">
+        {me.data && !me.data.profile_complete ? (
+          <Banner tone="accent">
+            <span className="block font-semibold">{t('setup.brandTitle')}</span>
+            <span className="block">{t('setup.brandBody')}</span>
+            <a href="/onboarding/location" className="mt-2 inline-block font-semibold underline">
+              {t('setup.brandAction')}
+            </a>
+          </Banner>
+        ) : null}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map(([label, n]) => (
             <Card key={label} padding="md" className="flex flex-col gap-1">

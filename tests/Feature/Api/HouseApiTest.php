@@ -257,7 +257,7 @@ class HouseApiTest extends TestCase
         Storage::fake('public');
         $id = $this->publish();
 
-        $url = $this->asBrand()->post("/api/v1/house/invitations/{$id}/cover", ['image' => UploadedFile::fake()->image('cover.jpg', 1600, 900)], ['Accept' => 'application/json'])
+        $url = $this->asBrand()->post("/api/v1/house/invitations/{$id}/cover", ['image' => UploadedFile::fake()->image('cover.jpg', 1200, 675)], ['Accept' => 'application/json'])
             ->assertOk()->json('cover_url');
 
         $this->assertStringContainsString('storage/campaigns/', $url);

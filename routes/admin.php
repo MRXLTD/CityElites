@@ -53,6 +53,14 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::patch('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'update'])->name('campaigns.offers.update');
     Route::delete('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'destroy'])->name('campaigns.offers.destroy');
 
+    Route::get('/membership', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'index'])->name('membership.index');
+    Route::get('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'show'])->name('membership.show');
+    Route::get('/membership/{membershipRequest}/proof', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'proof'])->name('membership.proof');
+    Route::post('/membership/{membershipRequest}/approve', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'approve'])->name('membership.approve');
+    Route::post('/membership/{membershipRequest}/waitlist', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'waitlist'])->name('membership.waitlist');
+    Route::post('/membership/{membershipRequest}/decline', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'decline'])->name('membership.decline');
+    Route::post('/membership/{membershipRequest}/resend', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'resend'])->name('membership.resend');
+
     Route::get('/collaborations', [\App\Http\Controllers\Admin\CollaborationController::class, 'index'])->name('collaborations.index');
     Route::get('/collaborations/{collaboration}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
     Route::post('/collaborations/{collaboration}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');

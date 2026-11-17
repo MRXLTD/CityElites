@@ -9,3 +9,6 @@ export { BookingScreen } from './bookings/BookingScreen';
 export { PassScreen } from './bookings/PassScreen';
 export { HomeScreen } from './shell/HomeScreen';
 export { MeScreen } from './shell/MeScreen';
+export { JoinScreen } from './join/JoinScreen';
+export { ReceivedScreen } from './join/ReceivedScreen';
+export { WelcomeScreen } from './join/WelcomeScreen';
