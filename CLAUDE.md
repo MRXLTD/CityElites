@@ -74,11 +74,23 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `docs/architecture/collaboration.md` (the v2 state machine and tables).
   Commands: `bin/verify --clients` (lint, types, token tests), `bin/verify
   --e2e` (adds axe accessibility + per-theme screenshot tests),
-  `npm --prefix clients run dev` (gallery), `php artisan
-  scramble:export --path=docs/openapi.json && npm --prefix clients run
-  api:generate` after any API change (a test fails if the file is stale).
+  `npm --prefix clients run dev` (gallery), `DB_DATABASE=influencer_testing
+  php artisan scramble:export --path=docs/openapi.json && npm --prefix clients
+  run api:generate` after any API change (the testing DB keeps the output
+  deterministic) (a test fails if the file is stale).
   Chromium for Playwright lives in `clients/.browsers` (gitignored); restore with
   `PLAYWRIGHT_BROWSERS_PATH=clients/.browsers npx playwright install chromium`.
+- **Domain core landed (2026-11-17):** `app/Domain/Collaboration/` —
+  `CollaborationMachine` is the only thing allowed to change a
+  collaboration's status (request, invite, accept, decline, cancel,
+  issuePass, checkIn, deliver, approve, sweep); `availableActionsFor()`
+  decides what each party can do next and the API forwards it. Tables:
+  `offer_slots`, `collaborations`, `collaboration_events`. `collaborations:sweep`
+  runs hourly (no-shows, expiry, auto-release). Legacy `applications`/`visits`
+  still power the old UI until cutover. Errors surface as
+  `{error:{code,message,context}}` (see bootstrap/app.php). API v1 now has
+  auth/login+logout, invitations (list/show), collaborations (list/show/
+  request/accept/decline/cancel/pass/check-in/delivery/approve).
 - **Vocabulary:** Invitation (offer), Collection (campaign, optional),
   Request (application), Booking (visit; one Collaboration state machine),
   Thread, Tier (Member/Insider/Icon).

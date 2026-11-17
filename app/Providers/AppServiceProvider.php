@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(\App\Domain\Collaboration\TierResolver::class, \App\Domain\Collaboration\BasicTierResolver::class);
+
         //
     }
 

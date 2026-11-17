@@ -78,4 +78,31 @@ class CampaignEligibilityService
 
         return $meetsFollowers && $hasNicheMatch && $hasPlatformMatch;
     }
+
+    /**
+     * Why an offer is or is not eligible, for showing the creator what they
+     * need ("You need 1,400 more followers") instead of a bare yes or no.
+     * Same three criteria as isEligible(); keep them in sync.
+     *
+     * @return array{followers: array{ok: bool, need: int|null, have: int}, niche: array{ok: bool}, platform: array{ok: bool, need: list<string>}}
+     */
+    public function explain(Campaign $campaign, Offer $offer, array $inputs): array
+    {
+        $needPlatforms = $offer->platforms->pluck('platform')->values()->all();
+
+        return [
+            'followers' => [
+                'ok' => $offer->min_followers === null || $inputs['followers'] >= $offer->min_followers,
+                'need' => $offer->min_followers,
+                'have' => $inputs['followers'],
+            ],
+            'niche' => [
+                'ok' => $campaign->niches->pluck('content_niche_id')->intersect($inputs['niche_ids'])->isNotEmpty(),
+            ],
+            'platform' => [
+                'ok' => collect($needPlatforms)->intersect($inputs['platforms'])->isNotEmpty(),
+                'need' => $needPlatforms,
+            ],
+        ];
+    }
 }

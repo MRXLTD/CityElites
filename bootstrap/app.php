@@ -25,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('visits:send-reminders')->dailyAt('09:00');
         $schedule->command('visits:flag-no-shows')->dailyAt('01:00');
+        // v2 collaborations: no-shows, expiry, auto-release (see docs/architecture/collaboration.md).
+        $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/');
@@ -49,6 +51,23 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Rule violations from the Collaboration domain become stable, translatable API errors.
+        $exceptions->render(function (\App\Domain\Collaboration\CollaborationException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            $status = match (true) {
+                $e->reason === 'forbidden' => 403,
+                $e->reason === 'too_many_attempts' => 429,
+                $e->reason === 'pass_locked' => 423,
+                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested'], true) => 409,
+                default => 422,
+            };
+
+            return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) $e->context]], $status);
+        });
 
         // Plain form posts that hit a `throttle:` limiter (e.g. the OTP
         // sheet's Resend button) go back with the app's normal error toast

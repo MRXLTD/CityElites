@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Domain\Collaboration;
+
+use App\Models\BrandLocation;
+use App\Models\BrandProfile;
+use App\Models\InfluencerProfile;
+use App\Models\Offer;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * The single source of truth for "where is this deal". Only
+ * CollaborationMachine changes `status`; never write it from a controller.
+ */
+class Collaboration extends Model
+{
+    protected $table = 'collaborations';
+
+    protected $guarded = [];
+
+    protected $hidden = ['pass_token', 'pass_pin'];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => Status::class,
+            'confirmed_at' => 'datetime',
+            'checked_in_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'pass_expires_at' => 'datetime',
+        ];
+    }
+
+    public function offer(): BelongsTo
+    {
+        return $this->belongsTo(Offer::class);
+    }
+
+    public function slot(): BelongsTo
+    {
+        return $this->belongsTo(OfferSlot::class, 'offer_slot_id');
+    }
+
+    public function influencer(): BelongsTo
+    {
+        return $this->belongsTo(InfluencerProfile::class, 'influencer_profile_id');
+    }
+
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(BrandProfile::class, 'brand_profile_id');
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(BrandLocation::class, 'brand_location_id');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(CollaborationEvent::class)->orderBy('id');
+    }
+
+    public function influencerUserId(): int
+    {
+        return (int) $this->influencer->user_id;
+    }
+
+    public function brandUserId(): int
+    {
+        return (int) $this->brand->user_id;
+    }
+
+    /** The party who must decide a pending request: the side that did not start it. */
+    public function receiverUserId(): int
+    {
+        return $this->initiated_by === 'influencer' ? $this->brandUserId() : $this->influencerUserId();
+    }
+
+    public function isParty(User $user): bool
+    {
+        return $user->id === $this->influencerUserId() || $user->id === $this->brandUserId();
+    }
+
+    public function partyOf(User $user): ?string
+    {
+        return match ($user->id) {
+            $this->influencerUserId() => 'influencer',
+            $this->brandUserId() => 'brand',
+            default => null,
+        };
+    }
+
+    /**
+     * What this user can do next. The API sends this list so clients never
+     * re-derive business rules (the one place that decides is here).
+     *
+     * @return list<string> accept, decline, cancel, pass, check_in, deliver, approve
+     */
+    public function availableActionsFor(User $user): array
+    {
+        $party = $this->partyOf($user);
+        if ($party === null) {
+            return [];
+        }
+
+        $actions = [];
+        $today = $this->slot?->starts_at?->isToday() ?? false;
+
+        if ($user->id === $this->receiverUserId() && $this->status === Status::Requested) {
+            array_push($actions, 'accept', 'decline');
+        } elseif ($user->id === $this->receiverUserId() && $this->status === Status::Waitlisted) {
+            $actions[] = 'decline';
+        }
+        if (in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
+            $actions[] = 'cancel';
+        }
+        if ($party === 'influencer' && $this->status === Status::Confirmed && $today) {
+            $actions[] = 'pass';
+        }
+        if ($party === 'brand' && $this->status === Status::Confirmed && $today) {
+            $actions[] = 'check_in';
+        }
+        if ($party === 'influencer' && $this->status === Status::CheckedIn) {
+            $actions[] = 'deliver';
+        }
+        if ($party === 'brand' && $this->status === Status::Delivered) {
+            $actions[] = 'approve';
+        }
+
+        return $actions;
+    }
+}

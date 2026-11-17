@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Domain\Collaboration;
+
+use RuntimeException;
+
+/**
+ * A rule was broken. `reason` is a stable machine code the API and clients can
+ * translate; the message is for logs. Controllers map reasons to HTTP codes.
+ */
+class CollaborationException extends RuntimeException
+{
+    /** @param array<string, mixed> $context */
+    private function __construct(public readonly string $reason, string $message, public readonly array $context = [])
+    {
+        parent::__construct($message);
+    }
+
+    public static function invalidTransition(Status $from, string $action): self
+    {
+        return new self('invalid_transition', "Cannot {$action} a collaboration that is {$from->value}.", ['from' => $from->value, 'action' => $action]);
+    }
+
+    public static function forbidden(string $why = 'not_a_party'): self
+    {
+        return new self('forbidden', 'You are not allowed to do that.', ['why' => $why]);
+    }
+
+    public static function slotFull(): self
+    {
+        return new self('slot_full', 'That slot has no places left.');
+    }
+
+    public static function alreadyRequested(): self
+    {
+        return new self('already_requested', 'You already have an active request for this invitation.');
+    }
+
+    public static function notBookable(string $why): self
+    {
+        return new self('not_bookable', 'This invitation cannot be booked.', ['why' => $why]);
+    }
+
+    /** @param array<string, mixed> $reasons */
+    public static function notEligible(array $reasons): self
+    {
+        return new self('not_eligible', 'You do not meet the requirements for this invitation.', ['reasons' => $reasons]);
+    }
+
+    public static function pass(string $why): self
+    {
+        return new self('pass_'.$why, "The visit pass cannot be used: {$why}.", ['why' => $why]);
+    }
+
+    public static function tooManyAttempts(): self
+    {
+        return new self('too_many_attempts', 'Too many attempts. Wait a minute and try again.');
+    }
+
+    public static function missing(string $what): self
+    {
+        return new self('missing_'.$what, "A {$what} is required.");
+    }
+}

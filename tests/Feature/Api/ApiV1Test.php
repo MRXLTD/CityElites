@@ -60,7 +60,7 @@ class ApiV1Test extends TestCase
         $this->assertSame(
             $generated,
             $committed,
-            'docs/openapi.json is out of date. Run `php artisan scramble:export --path=docs/openapi.json && npm --prefix clients run api:generate`.'
+            'docs/openapi.json is out of date. Run `DB_DATABASE=influencer_testing php artisan scramble:export --path=docs/openapi.json && npm --prefix clients run api:generate`.'
         );
     }
 }

@@ -12,6 +12,7 @@
     "api:generate": "npm run generate -w @collabhub/api",
     "dev": "npm run tokens:build && npm run dev -w @collabhub/web",
     "build": "npm run tokens:build && npm run build -w @collabhub/web",
+    "build:app": "npm run tokens:build && npm run build:app -w @collabhub/web",
     "typecheck": "npm run tokens:build && tsc -b",
     "lint": "eslint .",
     "test": "npm run tokens:build && vitest run",

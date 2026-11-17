@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Domain\Collaboration;
+
+enum Status: string
+{
+    case Requested = 'requested';
+    case Waitlisted = 'waitlisted';
+    case Confirmed = 'confirmed';
+    case CheckedIn = 'checked_in';
+    case Delivered = 'delivered';
+    case Completed = 'completed';
+    case Declined = 'declined';
+    case Expired = 'expired';
+    case Cancelled = 'cancelled';
+    case NoShow = 'no_show';
+    case Disputed = 'disputed';
+
+    /** States that count against a slot's capacity. */
+    public function holdsCapacity(): bool
+    {
+        return in_array($this, [self::Confirmed, self::CheckedIn, self::Delivered, self::Completed, self::Disputed], true);
+    }
+
+    /** States where the deal is still alive (mirrors the partial unique index). */
+    public function isActive(): bool
+    {
+        return in_array($this, [self::Requested, self::Waitlisted, self::Confirmed, self::CheckedIn, self::Delivered, self::Disputed], true);
+    }
+
+    public function isTerminal(): bool
+    {
+        return ! $this->isActive();
+    }
+
+    /** @return list<string> */
+    public static function holdingValues(): array
+    {
+        return array_values(array_map(fn (self $s) => $s->value, array_filter(self::cases(), fn (self $s) => $s->holdsCapacity())));
+    }
+}

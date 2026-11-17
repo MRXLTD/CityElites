@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Status;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\InvitationResource;
+use App\Models\InfluencerProfile;
+use App\Models\Offer;
+use App\Services\CampaignEligibilityService;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class InvitationController extends Controller
+{
+    public function __construct(private readonly CampaignEligibilityService $eligibility) {}
+
+    /**
+     * List invitations
+     *
+     * Open invitations a creator can browse, each with the creator's own
+     * eligibility (with reasons) and any collaboration they already have.
+     */
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $creator = $this->creator($request);
+        $this->prepare($request, $creator);
+
+        $query = Offer::query()
+            ->bookable()
+            ->whereHas('campaign', fn ($q) => $q->where('status', 'active'))
+            ->with($this->relations())
+            ->when($request->string('q')->isNotEmpty(), function ($q) use ($request) {
+                $term = '%'.$request->string('q').'%';
+                $q->where(fn ($w) => $w
+                    ->where('name', 'ilike', $term)
+                    ->orWhereHas('campaign', fn ($c) => $c->where('name', 'ilike', $term)
+                        ->orWhereHas('brandProfile', fn ($b) => $b->where('business_name', 'ilike', $term))));
+            });
+
+        $request->string('sort')->toString() === 'soonest'
+            ? $query->orderBy('visit_window_end')
+            : $query->orderByDesc('id');
+
+        $offers = $query->limit(200)->get();
+        $inputs = $request->attributes->get('eligibility_inputs');
+        $mine = $this->mineByOffer($creator, $offers->pluck('id'));
+        $request->attributes->set('collaborations_by_offer', $mine);
+
+        if ($request->boolean('eligible')) {
+            $offers = $offers->filter(fn (Offer $o) => $this->eligibility->isEligible($o->campaign, $o, $inputs))->values();
+        }
+
+        $perPage = min(50, max(1, (int) $request->integer('per_page', 20)));
+        $page = max(1, (int) $request->integer('page', 1));
+        $paged = new \Illuminate\Pagination\LengthAwarePaginator(
+            $offers->forPage($page, $perPage)->values(),
+            $offers->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url()],
+        );
+
+        return InvitationResource::collection($paged);
+    }
+
+    /**
+     * Show an invitation
+     */
+    public function show(Request $request, Offer $offer): InvitationResource
+    {
+        $creator = $this->creator($request);
+        $this->prepare($request, $creator);
+
+        abort_unless($offer->isBookable() && $offer->campaign()->where('status', 'active')->exists(), 404);
+
+        $offer->load($this->relations());
+        $request->attributes->set('collaborations_by_offer', $this->mineByOffer($creator, collect([$offer->id])));
+
+        return new InvitationResource($offer);
+    }
+
+    private function creator(Request $request): InfluencerProfile
+    {
+        $profile = $request->user()?->account_type === 'influencer' ? $request->user()->influencerProfile : null;
+        abort_unless($profile, 403, 'Only creators can browse invitations.');
+
+        return $profile;
+    }
+
+    private function prepare(Request $request, InfluencerProfile $creator): void
+    {
+        $request->attributes->set('eligibility_inputs', $this->eligibility->inputsFor($creator));
+    }
+
+    /** @return array<int|string, mixed> */
+    private function relations(): array
+    {
+        return [
+            'campaign.brandProfile.locations',
+            'campaign.niches',
+            'platforms',
+            'locations.brandLocation',
+            'bookingSlots' => fn ($q) => $q->where('is_blackout', false)
+                ->where('starts_at', '>', now())
+                ->withCount(['collaborations as held_count' => fn ($c) => $c->whereIn('status', Status::holdingValues())])
+                ->orderBy('starts_at'),
+        ];
+    }
+
+    private function mineByOffer(InfluencerProfile $creator, $offerIds)
+    {
+        return Collaboration::query()
+            ->where('influencer_profile_id', $creator->id)
+            ->whereIn('offer_id', $offerIds)
+            ->orderBy('id')
+            ->get()
+            ->keyBy('offer_id');
+    }
+}
