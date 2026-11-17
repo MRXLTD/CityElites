@@ -24,7 +24,7 @@ class CreateNewUser implements CreatesNewUsers
     {
         // Cutover switch: when joining is by request only, legacy sign-up is closed.
         if (! config('membership.open_registration')) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['email' => 'Membership is by request. Visit /app/join to ask for a place.']);
+            throw \Illuminate\Validation\ValidationException::withMessages(['email' => 'Membership is by request. Visit /join to ask for a place.']);
         }
 
         Validator::make($input, [

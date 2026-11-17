@@ -31,7 +31,7 @@ const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m
 
 const nav: NavItem[] = [
   { href: '/', label: t('nav.home'), icon: 'home' },
-  { href: '/discover', label: t('nav.discover'), icon: 'compass' },
+  { href: '/explore', label: t('nav.discover'), icon: 'compass' },
   { href: '/bookings', label: t('nav.bookings'), icon: 'ticket' },
   { href: '/inbox', label: t('nav.inbox'), icon: 'chat' },
   { href: '/me', label: t('nav.me'), icon: 'user' },
@@ -150,7 +150,7 @@ function WelcomeRoute() {
 function InvitationRoute() {
   const id = idParam(useParams().id);
   const navigate = useNavigate();
-  return <InvitationScreen id={id} onBack={() => navigate('/discover')} onBooked={(cid) => navigate(`/bookings/${cid}`)} />;
+  return <InvitationScreen id={id} onBack={() => navigate('/explore')} onBooked={(cid) => navigate(`/bookings/${cid}`)} />;
 }
 
 function BookingRoute() {
@@ -188,9 +188,9 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Role brand={<DeskScreen onOpenRequest={(id) => navigate(`/requests/${id}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeScreen onOpenBooking={(id) => navigate(`/bookings/${id}`)} onBrowse={() => navigate('/discover')} onPass={(id) => navigate(`/bookings/${id}/pass`)} />} />} />
-        <Route path="discover" element={<DiscoverScreen onOpen={(id) => navigate(`/discover/${id}`)} />} />
-        <Route path="discover/:id" element={<InvitationRoute />} />
+        <Route index element={<Role brand={<DeskScreen onOpenRequest={(id) => navigate(`/requests/${id}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeScreen onOpenBooking={(id) => navigate(`/bookings/${id}`)} onBrowse={() => navigate('/explore')} onPass={(id) => navigate(`/bookings/${id}/pass`)} />} />} />
+        <Route path="explore" element={<DiscoverScreen onOpen={(id) => navigate(`/explore/${id}`)} />} />
+        <Route path="explore/:id" element={<InvitationRoute />} />
         <Route path="bookings" element={<BookingsScreen onOpen={(id) => navigate(`/bookings/${id}`)} />} />
         <Route path="bookings/:id" element={<BookingRoute />} />
         <Route path="bookings/:id/pass" element={<PassRoute />} />

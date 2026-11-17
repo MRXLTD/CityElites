@@ -91,7 +91,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `{error:{code,message,context}}` (see bootstrap/app.php). API v1 now has
   auth/login+logout, invitations (list/show), collaborations (list/show/
   request/accept/decline/cancel/pass/check-in/delivery/approve).
-- **Creator app preview is live at `/app/` (2026-11-17):** log in with any
+- **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/explore*` (Discover), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. The legacy landing page moved to `/classic` (route name `home`; guests of legacy pages redirect there). Legacy pages keep their own URLs (`/dashboard`, `/discover` legacy, `/offers`, `/chats`, `/account`...). `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
+- **Creator app preview (was at `/app/`, now root, see above) (2026-11-17):** log in with any
   existing creator account. `packages/features` holds the screens (login,
   Discover, invitation + request, bookings, booking detail with
   accept/decline/cancel/deliver/approve, the QR+PIN pass); `/app/gallery` is

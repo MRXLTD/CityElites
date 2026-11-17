@@ -34,7 +34,7 @@ const ACCOUNTS = {
 const PASSWORD = 'password'; // sandbox-only fixture value (app/Console/Commands/BrowserSeed.php)
 
 const PAGES = {
-    guest: ['/', '/harbour-kitchen', '/mia-travels'],
+    guest: ['/classic', '/harbour-kitchen', '/mia-travels'],
     brand: ['/dashboard', '/campaigns', '/campaigns/1/offers', '/applications', '/applications?type=all&status=all',
         '/chats', '/chats/4', '/notifications', '/account', '/app-settings', '/harbour-kitchen', '/mia-travels'],
     influencer: ['/dashboard', '/discover', '/offers', '/offers?status=all', '/chats', '/chats/4', '/notifications',
@@ -121,7 +121,7 @@ class Session {
             await ctx.clearCookies();
         }
 
-        await page.goto('/');
+        await page.goto('/classic');
         const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
         await page.request.post('/login', { form: { _token: token, email, password: PASSWORD }, maxRedirects: 0 });
         if (!(await landed())) {

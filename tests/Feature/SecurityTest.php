@@ -47,7 +47,7 @@ class SecurityTest extends TestCase
     public function test_unverified_users_are_bounced_from_app_pages(): void
     {
         $this->actingAs($this->makeUser('influencer', ['account_status' => 0]))
-            ->get('/dashboard')->assertRedirect('/');
+            ->get('/dashboard')->assertRedirect('/classic');
     }
 
     public function test_chat_poll_ignores_a_garbage_since_cursor(): void
