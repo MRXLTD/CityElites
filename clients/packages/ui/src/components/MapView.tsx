@@ -45,6 +45,10 @@ export function MapView({ pins, me, activeId, onSelect, label, className }: MapV
     ro.observe(host.current);
     return () => {
       ro.disconnect();
+      // Stop any running pan/zoom first: removing a map mid-animation makes
+      // Leaflet's pending transition read the removed pane (_leaflet_pos).
+      m.stop();
+      m.off();
       m.remove();
       map.current = null;
     };
@@ -65,8 +69,8 @@ export function MapView({ pins, me, activeId, onSelect, label, className }: MapV
       L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<div class="ch-me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(g);
       points.push([me.lat, me.lng]);
     }
-    if (points.length === 1) m.setView(points[0]!, 14);
-    else if (points.length > 1) m.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15 });
+    if (points.length === 1) m.setView(points[0]!, 14, { animate: false });
+    else if (points.length > 1) m.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15, animate: false });
   }, [pins, me, activeId]);
 
   return <div ref={host} role="region" aria-label={label} className={cx('ch-map overflow-hidden', className)} />;
