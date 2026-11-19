@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\ThreadMessageResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MessageController extends Controller
@@ -194,7 +195,7 @@ class MessageController extends Controller
 
         $download = $message->attachment_name !== null;
 
-        return \Illuminate\Support\Facades\Storage::disk('local')->response($message->attachment_path, $message->attachment_name, [
+        return Storage::disk('local')->response($message->attachment_path, $message->attachment_name, [
             'Content-Type' => $message->attachment_mime ?: 'image/jpeg',
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',

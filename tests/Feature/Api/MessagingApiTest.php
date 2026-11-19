@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Api;
 
-use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Messaging\CollabMessage;
 use App\Models\AppNotification;

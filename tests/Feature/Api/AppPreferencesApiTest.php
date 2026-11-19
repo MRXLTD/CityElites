@@ -4,11 +4,11 @@ namespace Tests\Feature\Api;
 
 use App\Domain\Collaboration\OfferSlot;
 use App\Models\AppNotification;
+use App\Services\WebPushService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\Fakes\FakeWebPushService;
-use App\Services\WebPushService;
 use Tests\TestCase;
 
 class AppPreferencesApiTest extends TestCase

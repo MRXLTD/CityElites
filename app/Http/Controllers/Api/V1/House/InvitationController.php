@@ -3,20 +3,24 @@
 namespace App\Http\Controllers\Api\V1\House;
 
 use App\Domain\Collaboration\CollaborationException;
+use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\House\ListInvitationsRequest;
+use App\Http\Requests\Api\V1\House\SlotRequest;
 use App\Http\Requests\Api\V1\House\StoreInvitationRequest;
 use App\Http\Requests\Api\V1\House\UpdateInvitationRequest;
 use App\Http\Resources\Api\V1\House\BrandInvitationResource;
 use App\Models\BrandProfile;
 use App\Models\Campaign;
 use App\Models\Offer;
+use App\Models\User;
 use App\Services\ImageCropService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -180,7 +184,7 @@ class InvitationController extends Controller
      * From a creator's profile: offer them this invitation (optionally a
      * specific date). They accept or decline, as with any request.
      */
-    public function invite(Request $request, Offer $offer, \App\Domain\Collaboration\CollaborationMachine $machine): JsonResponse
+    public function invite(Request $request, Offer $offer, CollaborationMachine $machine): JsonResponse
     {
         $this->owned($request, $offer);
         $data = $request->validate([
@@ -189,11 +193,11 @@ class InvitationController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
             'location_id' => ['nullable', 'integer'],
         ]);
-        $creator = \App\Models\User::query()->where('username', strtolower($data['username']))->where('account_type', 'influencer')->firstOrFail()->influencerProfile;
+        $creator = User::query()->where('username', strtolower($data['username']))->where('account_type', 'influencer')->firstOrFail()->influencerProfile;
         abort_unless($creator, 404);
         $slot = isset($data['slot_id']) ? OfferSlot::query()->where('offer_id', $offer->id)->find($data['slot_id']) : null;
         if (isset($data['slot_id']) && ! $slot) {
-            throw \App\Domain\Collaboration\CollaborationException::notBookable('slot_mismatch');
+            throw CollaborationException::notBookable('slot_mismatch');
         }
         $c = $machine->invite($request->user(), $creator, $offer, $slot, $data['note'] ?? null, isset($data['location_id']) ? (int) $data['location_id'] : null);
 
@@ -203,7 +207,7 @@ class InvitationController extends Controller
     // ---- slots -------------------------------------------------------
 
     /** Add a bookable date */
-    public function addSlot(\App\Http\Requests\Api\V1\House\SlotRequest $request, Offer $offer): JsonResponse
+    public function addSlot(SlotRequest $request, Offer $offer): JsonResponse
     {
         $this->owned($request, $offer);
         $offer->bookingSlots()->create($this->slotAttributes($request->validated()));
@@ -213,14 +217,14 @@ class InvitationController extends Controller
     }
 
     /** Change a date. Not possible once it has bookings, except for capacity above what is taken. */
-    public function updateSlot(\App\Http\Requests\Api\V1\House\SlotRequest $request, OfferSlot $slot): BrandInvitationResource
+    public function updateSlot(SlotRequest $request, OfferSlot $slot): BrandInvitationResource
     {
         $offer = $slot->offer;
         $this->owned($request, $offer);
         $data = $request->validated();
 
         $active = $this->activeCount($slot);
-        $moved = ! $slot->starts_at->equalTo(\Illuminate\Support\Carbon::parse($data['starts_at']));
+        $moved = ! $slot->starts_at->equalTo(Carbon::parse($data['starts_at']));
         if ($active > 0 && $moved) {
             throw CollaborationException::slotInUse();
         }

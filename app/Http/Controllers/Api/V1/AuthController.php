@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\TransientToken;
 
 class AuthController extends Controller
 {
@@ -64,7 +65,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
         $token = $user?->currentAccessToken();
-        if ($token && method_exists($token, 'delete') && ! ($token instanceof \Laravel\Sanctum\TransientToken)) {
+        if ($token && method_exists($token, 'delete') && ! ($token instanceof TransientToken)) {
             $token->delete();
         } else {
             Auth::guard('web')->logout();
