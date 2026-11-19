@@ -47,10 +47,12 @@ Route::get('/manifest.webmanifest', function () {
 
 // v2 React app at the site root. Real asset files (public/app/assets) are served
 // directly by the web server; these paths fall back to its index.html.
-// Old numeric links (/bookings/12/pass, /explore/7) → public codes; old
-// /members/{username} profile links → /{username}.
+// Old numeric links (/bookings/12/pass, /discover/7) → public codes; old
+// /members/{username} profile links → /{username}; Discover's old /explore
+// address → /discover.
 Route::get('/{section}/{id}/{rest?}', [\App\Http\Controllers\LinkRedirectController::class, 'numeric'])
-    ->where(['section' => 'explore|invitations|bookings|requests|inbox', 'id' => '[0-9]+', 'rest' => 'pass']);
+    ->where(['section' => 'explore|discover|invitations|bookings|requests|inbox', 'id' => '[0-9]+', 'rest' => 'pass']);
+Route::get('/explore/{rest?}', [\App\Http\Controllers\LinkRedirectController::class, 'explore'])->where('rest', '.*');
 Route::get('/members/{username}', [\App\Http\Controllers\LinkRedirectController::class, 'member'])->where('username', '[a-z0-9-]+');
 
 // The sandbox serves its own build (SPA_BUILD_PATH), assets included.
@@ -58,7 +60,7 @@ if (config('app.spa_build')) {
     Route::get('/app-sandbox/assets/{path}', [SpaController::class, 'asset'])->where('path', '.*');
 }
 
-foreach (['/', '/login', '/join', '/join/{any}', '/welcome/{token}', '/password/forgot', '/password/reset/{token}', '/explore', '/explore/{any}', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/house/{any}', '/me', '/me/{any}', '/activity', '/settings', '/gallery'] as $spaPath) {
+foreach (['/', '/login', '/join', '/join/{any}', '/welcome/{token}', '/password/forgot', '/password/reset/{token}', '/discover', '/discover/{any}', '/card', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/house/{any}', '/me', '/me/{any}', '/activity', '/settings', '/gallery'] as $spaPath) {
     $route = Route::get($spaPath, SpaController::class)->where('any', '.*');
     if ($spaPath === '/login') {
         $route->name('login');
@@ -290,12 +292,13 @@ Route::middleware('auth')->group(function () {
                 'complete',
             ])->name('brand.onboarding.complete');
 
-            Route::get('/discover', [
+            // The legacy Discover moved aside: /discover is the React app's.
+            Route::get('/classic/discover', [
                 CampaignDiscoveryController::class,
                 'index',
             ])->name('campaigns.discover');
 
-            Route::get('/discover/search', [
+            Route::get('/classic/discover/search', [
                 CampaignDiscoveryController::class,
                 'search',
             ])->name('campaigns.search');

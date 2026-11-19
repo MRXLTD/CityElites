@@ -24,8 +24,8 @@ class RetireLegacyUi
         '#^/dashboard$#' => '/',
         '#^/profile/complete$#' => '/',
         '#^/menu/main$#' => '/',
-        '#^/discover(/.*)?$#' => '/explore',
-        '#^/campaigns/\d+/details$#' => '/explore',
+        '#^/classic/discover(/.*)?$#' => '/discover',
+        '#^/campaigns/\d+/details$#' => '/discover',
         '#^/campaigns(/.*)?$#' => '/invitations',
         '#^/offers(/.*)?$#' => '/bookings',
         '#^/applications(/.*)?$#' => '/requests',
@@ -40,7 +40,7 @@ class RetireLegacyUi
     ];
 
     /** Legacy endpoints that are not pages: 404 when retired. */
-    private const ENDPOINTS = '#^/(notifications/poll|chats/list-updates|discover/search|locations/search|applications|visits/\d+.*|offers/\d+.*|chats/\d+.*|campaigns.*|account.*|influencers/\d+/.*|onboarding/.*|preferences/theme|preferences/notifications|verification/.*)$#';
+    private const ENDPOINTS = '#^/(notifications/poll|chats/list-updates|classic/discover/search|locations/search|applications|visits/\d+.*|offers/\d+.*|chats/\d+.*|campaigns.*|account.*|influencers/\d+/.*|onboarding/.*|preferences/theme|preferences/notifications|verification/.*)$#';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -82,7 +82,7 @@ class RetireLegacyUi
 
             return $code ? "/invitations/{$code}" : '/invitations';
         }
-        if (preg_match('#^/classic/([a-z0-9-]+)$#', $path, $m)) {
+        if (preg_match('#^/classic/([a-z0-9-]+)$#', $path, $m) && $m[1] !== 'discover') {
             return '/'.$m[1];
         }
         // Reset links already emailed by the legacy flow.
