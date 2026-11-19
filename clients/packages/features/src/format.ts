@@ -42,3 +42,32 @@ export const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; ln
   const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 };
+
+/*
+ * Standing and figures in words (a user decision: members never see a score,
+ * a rate or a percentage). Counts are spelled out up to nine, digits from 10;
+ * audiences keep K/M.
+ */
+export const spelled = (n: number): string => (n >= 1 && n <= 9 ? t(`numbers.${n}` as MessageKey) : n.toLocaleString('en-GB'));
+
+export const collaborationsLine = (n: number): string =>
+  n <= 0 ? t('standing.noCollabs') : n === 1 ? t('standing.oneCollab') : t('standing.collabs', { count: spelled(n) });
+
+export const replyLine = (minutes: number | null | undefined): string => {
+  if (minutes === null || minutes === undefined) return t('standing.replyUnknown');
+  if (minutes < 60) return t('standing.replyHour');
+  if (minutes < 24 * 60) return t('standing.replyDay');
+  if (minutes < 72 * 60) return t('standing.replyDays');
+  return t('standing.replySlow');
+};
+
+/** From the reputation badge tier and how many visits were rated. */
+export const standingLine = (tier: string | null | undefined, rated: number): string =>
+  tier === 'gold' ? t('standing.highly') : tier === 'silver' ? t('standing.well') : rated < 3 ? t('standing.new') : t('standing.building');
+
+const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+export const audienceLine = (n: number): string => (n > 0 ? t('standing.audienceOf', { count: compact.format(n) }) : t('standing.noAudience'));
+
+/** The brand's share of accepted requests, in words. */
+export const welcomeLine = (rate: number | null | undefined): string =>
+  rate === null || rate === undefined ? t('standing.noDecisions') : rate >= 75 ? t('standing.welcomesMost') : rate >= 40 ? t('standing.welcomesMany') : t('standing.selective');

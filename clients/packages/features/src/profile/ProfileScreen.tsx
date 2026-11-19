@@ -1,8 +1,9 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Stat, TextArea, useToast, cx } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Statement, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
-import { formatDay, formatSlot } from '../format';
+import { collaborationsLine, formatDay, formatSlot, replyLine, standingLine } from '../format';
+import { StandingSeal } from '../standing';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
 
@@ -39,12 +40,7 @@ export function ProfileScreen({
         <div className="flex items-center gap-5">
           <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" />
           <div className="min-w-0 flex-1">
-            {s.badge ? (
-              <Pill tone="accent">
-                <Icon name="star" size="sm" className="mr-1" />
-                {s.badge.label}
-              </Pill>
-            ) : null}
+            <StandingSeal badge={s.badge} />
           </div>
           {p.is_me && onEdit ? <Button size="sm" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button> : null}
           {p.can_invite && !p.is_me ? <Button onClick={() => setInviting(true)}>{t('profile.invite')}</Button> : null}
@@ -58,10 +54,11 @@ export function ProfileScreen({
           </div>
         ) : null}
 
-        <div className="grid grid-cols-3 gap-3">
-          <Stat label={t('profile.completed')} value={s.completed} />
-          <Stat label={t('profile.score')} value={s.score === null ? '–' : `${s.score}%`} highlight={s.score !== null} />
-          <Stat label={t('profile.reply')} value={p.reply_time} />
+        {/* Standing in words: members never see a score or a percentage. */}
+        <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
+          <Statement label={t('standing.title')} value={standingLine(s.badge?.tier, s.rated)} mark={s.badge ? <Icon name="seal" size="sm" className="text-accent" /> : undefined} />
+          <Statement label={t('standing.collaborations')} value={collaborationsLine(s.completed)} />
+          <Statement label={t('standing.replies')} value={replyLine(p.reply_minutes)} />
         </div>
 
         {p.bio ? (

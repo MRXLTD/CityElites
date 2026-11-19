@@ -53,7 +53,7 @@ class CollaborationResource extends JsonResource
                 'image_url' => $c->influencer->profileImageUrl(),
                 'followers' => (int) ($c->influencer->socials->max('following_count') ?? 0),
                 'platforms' => $c->influencer->socials->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
-                /** Reputation badge (Trusted / Top Rated), shown when a brand decides. */
+                /** Reputation badge (Well regarded / Highly regarded), shown when a brand decides. */
                 'badge' => Reputation::forCreator($c->influencer)['badge'],
             ],
             'slot' => $c->slot ? [
