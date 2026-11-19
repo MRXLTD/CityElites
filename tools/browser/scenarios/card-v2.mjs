@@ -11,14 +11,32 @@ export default async function ({ as, shot, step, expect }) {
     const card = mia.getByRole('region', { name: /member card of/ });
     await card.waitFor();
     await mia.getByRole('img', { name: /Member code/ }).waitFor();
-    const number = await card.evaluate((el) => el.textContent.match(/\d{4} \d{4} \d{4}/)?.[0]);
-    expect(Boolean(number), `a 12-digit card number in groups of four (${number})`);
+    const number = await card.evaluate((el) => el.textContent.match(/(?<!\d)\d{4} \d{4}(?! ?\d)/)?.[0]);
+    expect(Boolean(number), `an 8-digit card number in two blocks of four (${number})`);
     await mia.waitForTimeout(400);
     await shot(mia, 'card-1-lime');
     const api = await mia.evaluate(async () => (await fetch('/api/v1/me/card', { headers: { Accept: 'application/json' }, credentials: 'include' })).json());
     const code = api.code;
     expect(api.url.endsWith('/' + code), `the QR holds the member link (${api.url})`);
     expect(!(await card.textContent()).includes(code), 'the card shows its number, not the member code');
+
+    step('the card follows the rotation: upright, then turned sideways');
+    const box = async () => { const b = await card.boundingBox(); return { w: Math.round(b.width), h: Math.round(b.height) }; };
+    const viewport = mia.viewportSize();
+    await mia.setViewportSize({ width: 390, height: 844 });
+    await mia.waitForTimeout(300);
+    let b = await box();
+    expect(b.h > b.w, `upright card on an upright phone (${b.w}x${b.h})`);
+    await mia.setViewportSize({ width: 844, height: 390 });
+    await mia.waitForTimeout(300);
+    b = await box();
+    expect(b.w > b.h && b.h <= 390, `landscape card on a turned phone, fitting the screen (${b.w}x${b.h})`);
+    const qr = await mia.getByRole('img', { name: /Member code/ }).boundingBox();
+    const cb = await card.boundingBox();
+    expect(qr.y + qr.height <= cb.y + cb.height + 1, 'the QR stays inside the card');
+    await shot(mia, 'card-1a-landscape-phone');
+    await mia.setViewportSize(viewport);
+    await mia.waitForTimeout(300);
 
     step('static device: the shimmer animates by itself; with a sensor it follows the tilt');
     const anim = () => card.evaluate((el) => getComputedStyle(el, '::before').animationName);
@@ -34,6 +52,7 @@ export default async function ({ as, shot, step, expect }) {
     await shot(mia, 'card-1b-tilted');
 
     step('Settings: champagne finish, holo shimmer');
+    expect(!(await mia.evaluate(() => Boolean(document.fullscreenElement))), 'no browser full-screen mode');
     // A tap anywhere puts the card away.
     await card.click();
     await card.waitFor({ state: 'detached' });

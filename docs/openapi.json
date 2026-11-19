@@ -5556,7 +5556,7 @@
                                                                         },
                                                                         "label": {
                                                                             "type": "string",
-                                                                            "const": "Top Rated"
+                                                                            "const": "Highly regarded"
                                                                         }
                                                                     },
                                                                     "required": [
@@ -5573,7 +5573,7 @@
                                                                         },
                                                                         "label": {
                                                                             "type": "string",
-                                                                            "const": "Trusted"
+                                                                            "const": "Well regarded"
                                                                         }
                                                                     },
                                                                     "required": [
@@ -5596,6 +5596,12 @@
                                                 },
                                                 "reply_time": {
                                                     "type": "string"
+                                                },
+                                                "reply_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 },
                                                 "items": {
                                                     "type": "array",
@@ -5653,6 +5659,7 @@
                                                 "socials",
                                                 "standing",
                                                 "reply_time",
+                                                "reply_minutes",
                                                 "items",
                                                 "is_me",
                                                 "can_invite"
@@ -5746,7 +5753,7 @@
                                                                         },
                                                                         "label": {
                                                                             "type": "string",
-                                                                            "const": "Top Rated"
+                                                                            "const": "Highly regarded"
                                                                         }
                                                                     },
                                                                     "required": [
@@ -5763,7 +5770,7 @@
                                                                         },
                                                                         "label": {
                                                                             "type": "string",
-                                                                            "const": "Trusted"
+                                                                            "const": "Well regarded"
                                                                         }
                                                                     },
                                                                     "required": [
@@ -5786,6 +5793,13 @@
                                                 },
                                                 "reply_time": {
                                                     "type": "string"
+                                                },
+                                                "reply_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Average reply time in minutes (null: nothing to measure yet); the app words it."
                                                 },
                                                 "items": {
                                                     "type": "array",
@@ -5843,6 +5857,7 @@
                                                 "socials",
                                                 "standing",
                                                 "reply_time",
+                                                "reply_minutes",
                                                 "items",
                                                 "is_me",
                                                 "can_invite"
@@ -6363,7 +6378,7 @@
                                 }
                             },
                             "badge": {
-                                "description": "Reputation badge (Trusted / Top Rated), shown when a brand decides.",
+                                "description": "Reputation badge (Well regarded / Highly regarded), shown when a brand decides.",
                                 "anyOf": [
                                     {
                                         "type": "object",
@@ -6374,7 +6389,7 @@
                                             },
                                             "label": {
                                                 "type": "string",
-                                                "const": "Top Rated"
+                                                "const": "Highly regarded"
                                             }
                                         },
                                         "required": [
@@ -6391,7 +6406,7 @@
                                             },
                                             "label": {
                                                 "type": "string",
-                                                "const": "Trusted"
+                                                "const": "Well regarded"
                                             }
                                         },
                                         "required": [
@@ -6735,7 +6750,7 @@
                                             },
                                             "label": {
                                                 "type": "string",
-                                                "const": "Top Rated"
+                                                "const": "Highly regarded"
                                             }
                                         },
                                         "required": [
@@ -6752,7 +6767,7 @@
                                             },
                                             "label": {
                                                 "type": "string",
-                                                "const": "Trusted"
+                                                "const": "Well regarded"
                                             }
                                         },
                                         "required": [

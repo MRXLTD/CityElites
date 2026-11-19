@@ -1305,17 +1305,17 @@ export interface components {
                 image_url: string | null;
                 followers: number;
                 platforms: string[];
-                /** @description Reputation badge (Trusted / Top Rated), shown when a brand decides. */
+                /** @description Reputation badge (Well regarded / Highly regarded), shown when a brand decides. */
                 badge: {
                     /** @constant */
                     tier: "gold";
                     /** @constant */
-                    label: "Top Rated";
+                    label: "Highly regarded";
                 } | {
                     /** @constant */
                     tier: "silver";
                     /** @constant */
-                    label: "Trusted";
+                    label: "Well regarded";
                 } | null;
             };
             slot: {
@@ -1387,12 +1387,12 @@ export interface components {
                     /** @constant */
                     tier: "gold";
                     /** @constant */
-                    label: "Top Rated";
+                    label: "Highly regarded";
                 } | {
                     /** @constant */
                     tier: "silver";
                     /** @constant */
-                    label: "Trusted";
+                    label: "Well regarded";
                 } | null;
                 image_url: string | null;
             };
@@ -4070,15 +4070,16 @@ export interface operations {
                                 /** @constant */
                                 tier: "gold";
                                 /** @constant */
-                                label: "Top Rated";
+                                label: "Highly regarded";
                             } | {
                                 /** @constant */
                                 tier: "silver";
                                 /** @constant */
-                                label: "Trusted";
+                                label: "Well regarded";
                             } | null;
                         };
                         reply_time: string;
+                        reply_minutes: number | null;
                         items: {
                             id: number;
                             code: string;
@@ -4112,15 +4113,17 @@ export interface operations {
                                 /** @constant */
                                 tier: "gold";
                                 /** @constant */
-                                label: "Top Rated";
+                                label: "Highly regarded";
                             } | {
                                 /** @constant */
                                 tier: "silver";
                                 /** @constant */
-                                label: "Trusted";
+                                label: "Well regarded";
                             } | null;
                         };
                         reply_time: string;
+                        /** @description Average reply time in minutes (null: nothing to measure yet); the app words it. */
+                        reply_minutes: number | null;
                         items: {
                             id: number;
                             code: string;
