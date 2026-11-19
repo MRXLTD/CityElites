@@ -110,7 +110,14 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Legacy `/onboarding/location*` now redirects here (no legacy page is served
   any more). Sandbox: `LOCATIONIQ_FAKE=true` returns canned Lisbon/Porto
   addresses; journey `bin/browse run locations-v2`.
-  **Still not ported** (parity audit 2026-11-20): creator city editing (GeoNames), ad content approval with
+  **Creator cities** (2026-11-20): Account → Cities, 1 to 3 in order, first =
+  home (Discover's fallback when location is off); search the local GeoNames
+  `locations` table by name prefix, largest first (`GET
+  /account/cities/search?q=`, LIKE wildcards escaped), save with `PUT
+  /account/cities {ids}`. Journey `bin/browse run cities-v2`.
+  Navigation to a new page scrolls to the top (Shell effect on routeKey,
+  skipped for POP/back).
+  **Still not ported** (parity audit 2026-11-20): ad content approval with
   change requests + resubmit (v2 approves only), collections (grouping
   invitations, collection-level edit, pooled capacity), v2 booking reminders
   (day before / day-of; `visits:send-reminders` covers legacy visits only),
