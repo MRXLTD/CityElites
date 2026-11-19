@@ -417,7 +417,7 @@ export const en = {
     contactPhone: 'Contact phone',
     phoneHint: 'Starts with + and the country code.',
     username: 'Username',
-    usernameHint: 'Lowercase letters, numbers and hyphens. Your profile lives at /members/{username}.',
+    usernameHint: 'Lowercase letters, numbers and hyphens. Your profile lives at /{username}.',
     email: 'Email',
     changeEmail: 'Change email',
     newEmail: 'New email address',
