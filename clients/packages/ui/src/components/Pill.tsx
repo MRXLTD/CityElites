@@ -2,8 +2,10 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 import { cx } from '../cx';
 
-const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-control px-2.5 py-1 text-2xs', {
+const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-control', {
   variants: {
+    /** `bar` matches the top bar's 48px buttons (status pills there). */
+    size: { sm: 'px-2.5 py-1 text-2xs', bar: 'h-12 px-4 text-xs' },
     tone: {
       neutral: 'bg-surface-raised text-fg',
       accent: 'bg-accent-soft text-accent',
@@ -12,11 +14,11 @@ const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-con
       warning: 'bg-surface-raised text-warning',
     },
   },
-  defaultVariants: { tone: 'neutral' },
+  defaultVariants: { tone: 'neutral', size: 'sm' },
 });
 
 export interface PillProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof pill> {}
 
-export function Pill({ tone, className, ...rest }: PillProps) {
-  return <span className={cx(pill({ tone }), className)} {...rest} />;
+export function Pill({ tone, size, className, ...rest }: PillProps) {
+  return <span className={cx(pill({ tone, size }), className)} {...rest} />;
 }

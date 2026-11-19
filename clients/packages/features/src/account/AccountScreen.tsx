@@ -71,7 +71,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
         title={t('account.title')}
         onBack={onBack}
         backLabel={onBack ? t('me.title') : undefined}
-        actions={onViewProfile ? <Button size="sm" variant="quiet" onClick={() => onViewProfile(a.user.username)}>{t('account.viewProfile')}</Button> : undefined}
+        actions={onViewProfile ? <Button size="bar" variant="secondary" onClick={() => onViewProfile(a.user.username)}>{t('account.viewProfile')}</Button> : undefined}
       />
       <div className="flex flex-col gap-8 px-4 md:px-8">
         <Section title={t('account.photo')} hint={t('account.photoHint')}>
