@@ -117,8 +117,16 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   /account/cities {ids}`. Journey `bin/browse run cities-v2`.
   Navigation to a new page scrolls to the top (Shell effect on routeKey,
   skipped for POP/back).
-  **Still not ported** (parity audit 2026-11-20): ad content approval with
-  change requests + resubmit (v2 approves only), collections (grouping
+  **Content review** (2026-11-20): an advertisement's delivery can be sent
+  back (`POST /collaborations/{code}/changes {note}`, brand only, action
+  `request_changes`; a review cannot, `advertisement_only`): delivered →
+  checked_in with `changes_note`/`changes_requested_at`, the creator
+  resubmits (sheet prefilled; `delivery_rounds` counts), notifications both
+  ways, note shown in the timeline and admin. Resource adds
+  `content_approval`, `changes{note,at,open}`, `delivery.rounds`; both sides
+  now see the delivered link/note. Journey `bin/browse run content-v2`
+  (Leo's delivered "Wine pairing night" fixture).
+  **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), v2 booking reminders
   (day before / day-of; `visits:send-reminders` covers legacy visits only),
   brand Desk analytics (total reach, approval rate, response time, top
