@@ -1,0 +1,69 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Messaging\ThreadService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\BuildsMarketplace;
+use Tests\TestCase;
+
+/** The Desk's figures: reach, approval rate, response time, this week, completed, top invitation. */
+class DeskInsightsApiTest extends TestCase
+{
+    use BuildsMarketplace;
+    use RefreshDatabase;
+
+    public function test_an_empty_desk_has_no_rates_to_show(): void
+    {
+        $brand = $this->makeBrand();
+        Sanctum::actingAs($brand->user);
+
+        $this->getJson('/api/v1/house/desk')->assertOk()
+            ->assertJsonPath('insights.total_reach', 0)
+            ->assertJsonPath('insights.approval_rate', null)
+            ->assertJsonPath('insights.response_minutes', null)
+            ->assertJsonPath('insights.top_invitation', null);
+    }
+
+    public function test_the_figures_come_from_the_brands_own_bookings(): void
+    {
+        $brand = $this->makeBrand();
+        $quiet = $this->makeOffer($brand);
+        $popular = $this->makeOffer($brand);
+        $slot = fn ($offer) => OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 10, 'party_size_max' => 2]);
+        $machine = app(CollaborationMachine::class);
+        $popularSlot = $slot($popular);
+
+        $big = $this->makeInfluencer(120000);
+        $small = $this->makeInfluencer(8000);
+        $declined = $this->makeInfluencer(900000);
+
+        $a = $machine->accept($machine->request($big, $popular, $popularSlot), $brand->user);
+        $machine->accept($machine->request($small, $popular, $popularSlot), $brand->user);
+        $machine->decline($machine->request($declined, $popular, $popularSlot), $brand->user);
+        $machine->request($this->makeInfluencer(), $quiet, $slot($quiet)); // undecided
+        // Another brand's bookings never count.
+        $other = $this->makeBrand();
+        $theirs = $this->makeOffer($other);
+        $machine->accept($machine->request($this->makeInfluencer(5000000), $theirs, $slot($theirs)), $other->user);
+
+        // The creator writes, the brand answers 90 minutes later.
+        $this->travelTo(now()->setTime(10, 0));
+        app(ThreadService::class)->send($a, $big->user, 'Hello!');
+        $this->travel(90)->minutes();
+        app(ThreadService::class)->send($a, $brand->user, 'Welcome!');
+
+        Sanctum::actingAs($brand->user);
+        $this->getJson('/api/v1/house/desk')->assertOk()
+            ->assertJsonPath('insights.total_reach', 128000)
+            ->assertJsonPath('insights.approval_rate', 67)
+            ->assertJsonPath('insights.response_minutes', 90)
+            ->assertJsonPath('insights.requests_this_week', 4)
+            ->assertJsonPath('insights.completed', 0)
+            ->assertJsonPath('insights.top_invitation.code', $popular->code)
+            ->assertJsonPath('insights.top_invitation.requests', 3);
+    }
+}
