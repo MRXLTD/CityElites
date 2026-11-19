@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Button, Card, Pill, Wordmark } from '@collabhub/ui';
+import { Button, Card, Pill, Wordmark, cx } from '@collabhub/ui';
+import { useEffect, useState } from 'react';
 
 const STEPS = ['1', '2', '3', '4'] as const;
 const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
@@ -10,9 +11,18 @@ const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
  * how it works, the selective positioning, and the way in.
  */
 export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => void; onJoinBrand: () => void; onLogin: () => void }) {
+  // The bar is clear over the hero and turns to glass once the page scrolls.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+
   return (
     <div className="bg-backdrop min-h-dvh text-fg">
-      <header className="glass sticky top-0 z-20 pt-safe">
+      <header className={cx('sticky top-0 z-20 border-b pt-safe transition-colors transition-base', scrolled ? 'glass border-border' : 'border-transparent')}>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
           <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
           <div className="flex items-center gap-2">
