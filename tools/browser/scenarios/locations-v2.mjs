@@ -1,0 +1,35 @@
+// Brand locations in the v2 app: House → Locations, search an address (the
+// sandbox geocoder returns canned Lisbon/Porto results), add it, see it on the
+// map, then remove it again. Changes data: reseed after.
+export default async function ({ as, shot, step, expect }) {
+    const page = await as('brand');
+    const nav = (name) => page.getByRole('link', { name, exact: true }).filter({ visible: true }).first();
+
+    step('house → locations');
+    await page.goto('/');
+    await nav('House').click();
+    await page.getByRole('button', { name: 'Locations' }).click();
+    await page.getByRole('heading', { name: 'Locations', level: 1 }).waitFor();
+    await page.getByRole('region', { name: 'Map of your locations' }).waitFor();
+    await page.waitForTimeout(800);
+    await shot(page, 'loc-1-list');
+
+    step('search an address and add it');
+    await page.getByLabel('Search an address').fill('rua augusta');
+    const result = page.getByRole('button', { name: /Rua Augusta 100/ });
+    await result.waitFor();
+    await shot(page, 'loc-2-search');
+    await result.click();
+    await page.getByText('Location added').waitFor();
+    const added = page.getByRole('button', { name: /^Remove Rua Augusta 100/ });
+    await added.waitFor();
+    expect(await page.getByLabel('Search an address').inputValue() === '', 'the search clears after adding');
+    await page.waitForTimeout(600);
+    await shot(page, 'loc-3-added');
+
+    step('remove it again');
+    await added.click();
+    await page.getByText('Location removed').waitFor();
+    await added.waitFor({ state: 'detached' });
+    await shot(page, 'loc-4-removed');
+}

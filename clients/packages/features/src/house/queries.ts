@@ -126,3 +126,44 @@ export function useStageCover() {
     },
   });
 }
+
+export function useLocations() {
+  const api = useApi();
+  return useQuery({ queryKey: ['house', 'locations'], queryFn: async () => unwrap(await api.GET('/house/locations')) });
+}
+
+/** Address search (LocationIQ, metered): callers debounce and need 3+ characters. */
+export function useLocationSearch(q: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['house', 'location-search', q],
+    queryFn: async () => unwrap(await api.GET('/house/locations/search', { params: { query: { q } } })),
+    enabled: q.trim().length >= 3,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useAddLocation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (placeId: string) => unwrap(await api.POST('/house/locations', { body: { place_id: placeId } })),
+    onSuccess: (data) => {
+      qc.setQueryData(['house', 'locations'], data);
+      void qc.invalidateQueries({ queryKey: ['house', 'options'] });
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
+export function useRemoveLocation() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => unwrap(await api.DELETE('/house/locations/{location}', { params: { path: { location: id } } })),
+    onSuccess: (data) => {
+      qc.setQueryData(['house', 'locations'], data);
+      void qc.invalidateQueries({ queryKey: ['house', 'options'] });
+    },
+  });
+}

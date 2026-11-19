@@ -41,6 +41,17 @@ class BrandProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * A brand's profile is complete once it has a photo and at least one
+     * location (same rule as the retired onboarding). Called after either changes.
+     */
+    public function completeIfReady(): void
+    {
+        if (! $this->profile_completed_at && $this->profile_image && $this->locations()->exists()) {
+            $this->forceFill(['profile_completed_at' => now()])->save();
+        }
+    }
+
     public function locations(): HasMany
     {
         return $this->hasMany(BrandLocation::class);

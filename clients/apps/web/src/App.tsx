@@ -35,6 +35,7 @@ const InvitationsScreen = lazy(() => import('@collabhub/features/house').then((m
 const HouseInvitationScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.HouseInvitationScreen })));
 const BuilderScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.BuilderScreen })));
 const ScanScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ScanScreen })));
+const LocationsScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.LocationsScreen })));
 const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery })));
 
 const nav: NavItem[] = [
@@ -284,6 +285,7 @@ function MeRoute() {
       onActivity={() => navigate('/activity')}
       onAccount={() => navigate('/me/account')}
       onProfile={(u) => navigate(`/${u}`)}
+      onLocations={() => navigate('/house/locations')}
     />
   );
 }
@@ -330,7 +332,7 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Role brand={<DeskScreen onOpenRequest={(code) => navigate(`/requests/${code}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeRoute />} />} />
+        <Route index element={<Role brand={<DeskScreen onOpenRequest={(code) => navigate(`/requests/${code}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} onSetup={() => navigate('/house/locations')} />} creator={<HomeRoute />} />} />
         <Route path="explore" element={<DiscoverScreen onOpen={(code) => navigate(`/explore/${code}`)} />} />
         <Route path="explore/:code" element={<InvitationRoute />} />
         <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} />} />
@@ -345,6 +347,7 @@ export function App() {
         <Route path="requests/:code" element={<RequestRoute />} />
         <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} />} />
         <Route path="house" element={<MeRoute />} />
+        <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />
         <Route path="me" element={<MeRoute />} />
         <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/${u}`)} />} />
                 <Route path="activity" element={<ActivityRoute />} />
