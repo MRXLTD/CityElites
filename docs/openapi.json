@@ -108,6 +108,35 @@
                                             "minItems": 5,
                                             "maxItems": 5
                                         },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -124,6 +153,8 @@
                                         "contact_phone",
                                         "socials",
                                         "platforms",
+                                        "cities",
+                                        "max_cities",
                                         "pending_email"
                                     ]
                                 }
@@ -278,6 +309,35 @@
                                             "minItems": 5,
                                             "maxItems": 5
                                         },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -294,6 +354,8 @@
                                         "contact_phone",
                                         "socials",
                                         "platforms",
+                                        "cities",
+                                        "max_cities",
                                         "pending_email"
                                     ]
                                 }
@@ -428,6 +490,35 @@
                                             "minItems": 5,
                                             "maxItems": 5
                                         },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -444,6 +535,8 @@
                                         "contact_phone",
                                         "socials",
                                         "platforms",
+                                        "cities",
+                                        "max_cities",
                                         "pending_email"
                                     ]
                                 }
@@ -624,6 +717,35 @@
                                             "minItems": 5,
                                             "maxItems": 5
                                         },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -640,6 +762,325 @@
                                         "contact_phone",
                                         "socials",
                                         "platforms",
+                                        "cities",
+                                        "max_cities",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/cities/search": {
+            "get": {
+                "operationId": "v1.account.cities.search",
+                "description": "The local city list (GeoNames), by name prefix, largest first.",
+                "summary": "Search cities (creators)",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/cities": {
+            "put": {
+                "operationId": "v1.account.cities",
+                "description": "One to three cities, in order (the first is the home city used by\nDiscover when the device location is off).",
+                "summary": "Replace cities (creators)",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 3,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "cities",
+                                        "max_cities",
                                         "pending_email"
                                     ]
                                 }
@@ -869,6 +1310,35 @@
                                             "minItems": 5,
                                             "maxItems": 5
                                         },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -885,6 +1355,8 @@
                                         "contact_phone",
                                         "socials",
                                         "platforms",
+                                        "cities",
+                                        "max_cities",
                                         "pending_email"
                                     ]
                                 }

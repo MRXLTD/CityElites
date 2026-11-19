@@ -69,6 +69,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/cities/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search cities (creators)
+         * @description The local city list (GeoNames), by name prefix, largest first.
+         */
+        get: operations["v1.account.cities.search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace cities (creators)
+         * @description One to three cities, in order (the first is the home city used by
+         *     Discover when the device location is off).
+         */
+        put: operations["v1.account.cities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/email": {
         parameters: {
             query?: never;
@@ -1570,6 +1611,13 @@ export interface operations {
                             "facebook",
                             "x"
                         ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
                         pending_email: string | null;
                     };
                 };
@@ -1621,6 +1669,13 @@ export interface operations {
                             "facebook",
                             "x"
                         ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
                         pending_email: string | null;
                     };
                 };
@@ -1672,6 +1727,13 @@ export interface operations {
                             "facebook",
                             "x"
                         ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
                         pending_email: string | null;
                     };
                 };
@@ -1736,6 +1798,138 @@ export interface operations {
                             "facebook",
                             "x"
                         ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.cities.search": {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
                         pending_email: string | null;
                     };
                 };
@@ -1840,6 +2034,13 @@ export interface operations {
                             "facebook",
                             "x"
                         ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
                         pending_email: string | null;
                     };
                 };

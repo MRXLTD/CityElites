@@ -43,6 +43,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');
+    Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');
+    Route::put('account/cities', [AccountController::class, 'cities'])->name('api.v1.account.cities');
     Route::post('account/email', [AccountController::class, 'requestEmail'])->middleware('throttle:email-code')->name('api.v1.account.email');
     Route::post('account/email/verify', [AccountController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('api.v1.account.email.verify');
     Route::post('account/delete', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('api.v1.account.destroy');
