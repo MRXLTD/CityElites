@@ -98,9 +98,19 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Brand invitation edit drawer (all fields incl. campaign description) +
   cover upload. Notifications for reschedules and revealed ratings.
   Journey: `bin/browse run restored-v2` (reseed after).
-  **Still not ported** (parity audit 2026-11-20): brand location management
-  (Desk still links to legacy `/onboarding/location`, the one legacy page
-  still served), creator city editing (GeoNames), ad content approval with
+  **Brand locations** (2026-11-20): `/house/locations` (House → Locations;
+  the Desk "Finish setting up" banner) — map, list, remove (never the last,
+  never one an invitation or open v2 booking uses: `BrandLocation::isInUse()`),
+  add by LocationIQ search. API `GET|POST /house/locations`,
+  `GET /house/locations/search?q=` (throttle `geocode`),
+  `DELETE /house/locations/{id}`; a location is added by the `place_id` of a
+  result cached server-side for that brand (30 min), so coordinates never
+  come from the client. Photo + ≥1 location completes the brand
+  (`BrandProfile::completeIfReady()`, also after an Account photo upload).
+  Legacy `/onboarding/location*` now redirects here (no legacy page is served
+  any more). Sandbox: `LOCATIONIQ_FAKE=true` returns canned Lisbon/Porto
+  addresses; journey `bin/browse run locations-v2`.
+  **Still not ported** (parity audit 2026-11-20): creator city editing (GeoNames), ad content approval with
   change requests + resubmit (v2 approves only), collections (grouping
   invitations, collection-level edit, pooled capacity), v2 booking reminders
   (day before / day-of; `visits:send-reminders` covers legacy visits only),
@@ -182,7 +192,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   request/accept/decline/cancel/pass/check-in/delivery/approve).
 - **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/explore*` (Discover), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. Guests are redirected to `/login`. `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
 - **Public codes in URLs (2026-11-20):** no numeric IDs in user-facing URLs. `App\Support\PublicCode`: 5 capital letters, prefix + 4 from `ABCDEFGHJKLMNPQRSTUVWXYZ` (no I/O). Prefixes: **B** brand, **M** creator, **A** admin (users.code), **E** invitation (offers.code), **C** collaboration (collaborations.code — one code for its booking, request AND chat: `/bookings/CXXXX`, `/requests/CXXXX`, `/inbox/CXXXX`). Trait `Models\Concerns\HasPublicCode` fills it on create; routes opt in per parameter with `{offer:code}` / `{collaboration:code}` / `{user:code}` (API v1 and admin users/offers/collaborations). Resources expose `code` next to `id`; the SPA navigates and calls the API with codes only. Still numeric (internal, not in scope): campaigns, legacy applications/conversations/visits, membership requests, locations, slots, messages, push devices. Profiles are **`/{username}`** at the root (React app, members only); `/BXXXX`/`/MXXXX` and old `/members/{username}` redirect there. Old numeric app links (`/bookings/12`, `/explore/7`, `/bookings/12/pass`) 301 to codes via `LinkRedirectController` (booking codes only to the two parties). Migration `2026_11_20_100000_add_public_codes` backfilled codes and rewrote stored `app_notifications.url`.
-- **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/discover`→`/explore`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. **Exception until ported:** brand location setup (`/onboarding/location*`, photo, complete). The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` still exists: set `MEMBERSHIP_OPEN_REGISTRATION=false` on live (not done yet).
+- **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/discover`→`/explore`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. `/onboarding/location*` → `/house/locations`. The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` still exists: set `MEMBERSHIP_OPEN_REGISTRATION=false` on live (not done yet).
 - **Creator app preview (was at `/app/`, now root, see above) (2026-11-17):** log in with any
   existing creator account. `packages/features` holds the screens (login,
   Discover, invitation + request, bookings, booking detail with
