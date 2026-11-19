@@ -168,6 +168,14 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `reply_minutes`, the shared `HasReplyTimeStat::averageReplyMinutes()`
   over legacy chats and v2 threads), "An audience of 129K" (K/M kept),
   request welcome. Shown with the ui `Statement` block; admin keeps figures.
+  **Card details** (user decisions 2026-11-20): tier as plain text; bare
+  QR in the card's ink (`QrCode bare level="L"`, URL upper-cased for
+  alphanumeric mode, a version-2 code; dark finishes give inverted codes,
+  which the in-app scanner reads). Finishes override
+  `--ch-color-on-member-card` (the built CSS reads `--ch-*` directly).
+  Glitter = 140 seeded random sparkles (`Glitter.tsx`) lit by tilt/pointer
+  via `useTiltLight(ref, on, onLight)`. A bank-card layout was tried and
+  reverted; the user will rethink the layout.
   Wording rules from the user:
   "Card number" (never "member no."), "eligible" (never "qualify").
   Journey `bin/browse run card-v2`.
@@ -186,8 +194,11 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   across the width: SegmentedControls `block`, side-by-side filter groups
   in equal grid columns, pill rows `lg:grow` (phones keep scrolling rows).
   Six phone tabs (brands) use `NavItem.shortLabel` ("Invites") and tighter
-  tracking. Me/House list Profile, Account, (Locations | Card Settings),
-  then Activity and "App Settings". App Settings has no Dark mode switch
+  tracking. Me/House list Profile, Account, (Locations for brands),
+  then Activity, (Card Settings for creators), "App Settings". Top-bar
+  text buttons use `Button size="bar"` and status pills `Pill size="bar"`
+  (48px, like `BarButton`). Counts on invitations use `countLine` ("One
+  request", "None booked"). App Settings has no Dark mode switch
   (the Auto/Light/Dark control covers it). My Card always sits on black
   (`bg-stage`). The landing header is clear at the top and glass once
   scrolled.
