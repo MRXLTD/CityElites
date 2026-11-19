@@ -98,14 +98,35 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Brand invitation edit drawer (all fields incl. campaign description) +
   cover upload. Notifications for reschedules and revealed ratings.
   Journey: `bin/browse run restored-v2` (reseed after).
-  **Still not ported:** legacy campaign "collections" management beyond
-  the builder, influencer city editing (LocationIQ/GeoNames picker),
-  brand location management (Desk still links to legacy
-  `/onboarding/location`), ad content-approval with change requests (v2
-  has approve only), admin parity for v2 ratings/reschedules.
+  **Still not ported** (parity audit 2026-11-20): brand location management
+  (Desk still links to legacy `/onboarding/location`, the one legacy page
+  still served), creator city editing (GeoNames), ad content approval with
+  change requests + resubmit (v2 approves only), collections (grouping
+  invitations, collection-level edit, pooled capacity), v2 booking reminders
+  (day before / day-of; `visits:send-reminders` covers legacy visits only),
+  brand Desk analytics (total reach, approval rate, response time, top
+  invitation, recent activity), list sort + status/type filters on
+  Bookings/Requests, "You might also like" after a decline/expiry, the
+  one-time push prompt card, camera capture in chat attachments, admin parity
+  for v2 ratings/reschedules/content/notifications (admin has view +
+  force-cancel only).
+  **Landing page** (2026-11-20): guests at `/` get `LandingScreen`
+  (`features/src/landing`; hero, feature strip, how it works, for
+  influencers/brands, positioning — the original landing's content in the
+  Rawtracks look); members at `/` get Home; `/join?as=brand` preselects
+  brand. **Builder cover** (2026-11-20): required; `CoverPicker` (features/house)
+  + `CoverCropper` (ui: drag, pinch, slider, arrow keys; 16:9) draws the crop on
+  a canvas (keeps phone EXIF orientation) and uploads the JPEG to
+  `POST /house/covers` → token (cache `house-cover:{token}`, 1 day, per brand);
+  publish requires `cover`. `POST /house/invitations/{offer}/cover` uses the
+  same picker; both accept optional `crop_x/y/width/height` (source px,
+  clamped server-side, `ImageCropService::save()`).
   Gotchas: on phones the brand's floating Scan button is hidden inside
-  `/inbox/:id` (it covered Send). The CSS minifier folds `backdrop-filter` into the `-webkit-`
-  form (Chrome then shows no blur) — `glass` sets it through a variable;
+  `/inbox/:id` (it covered Send). The CSS minifier (Lightning CSS) merges
+  `backdrop-filter`/`-webkit-backdrop-filter` with identical values and keeps
+  only the `-webkit-` one, which Chromium ignores (no blur at all): `glass`
+  feeds them from two differently named variables, and
+  `apps/web/e2e/glass.spec.ts` checks the computed blur on the built gallery;
   Leaflet markers are `role=button` with the invitation title, so scenarios
   locate cards with `locator('button').filter({ hasText })`. Mockups in
   `design/rawtracks/` (`ref/`, `shots/` gitignored); the theme zip must stay
