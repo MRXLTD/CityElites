@@ -151,7 +151,13 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   tested, list mirrored in `User::CARD_FINISHES` and checked by a test) and
   shimmers (sheen/holo/glitter/matte, CSS in ui styles.css) are saved as
   `users.card_finish`/`card_shimmer` via `PATCH /me/preferences`; picked in
-  App Settings → Member card (live preview). Wording rules from the user:
+  App Settings → Member card (live preview). Absolute full screen
+  (Fullscreen API where allowed; leaving it closes), any tap dismisses.
+  Shimmer follows the device tilt (`useTiltLight`, deviceorientation;
+  iPhone permission asked on the My Card tap) and animates by itself on
+  static devices. Card number = `users.card_number`, 12 random digits
+  (`User::cardNumber()`), shown in groups of four; never the M-code.
+  Wording rules from the user:
   "Card number" (never "member no."), "eligible" (never "qualify").
   Journey `bin/browse run card-v2`.
   **Still not ported** (parity audit 2026-11-20): collections (grouping
