@@ -1,11 +1,12 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Pill, Skeleton, Stat } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Skeleton, Stat, Statement } from '@collabhub/ui';
 import { ActivityList } from '../activity/ActivityList';
 import type { ReactNode } from 'react';
 import { useAction } from '../bookings/queries';
 import { useMe } from '../session';
 import { errorMessage } from '../errors';
-import { formatSlot } from '../format';
+import { audienceLine, collaborationsLine, formatSlot, replyLine, spelled, welcomeLine } from '../format';
+import { StandingSeal } from '../standing';
 import { useDesk } from './queries';
 
 type Collaboration = NonNullable<ReturnType<typeof useDesk>['data']>['requests'][number];
@@ -27,7 +28,7 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) =>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate font-display text-base">{c.creator.name}</span>
-            {c.creator.badge ? <Pill tone="accent">{c.creator.badge.label}</Pill> : null}
+            <StandingSeal badge={c.creator.badge} />
           </span>
           <span className="mt-0.5 block truncate text-sm text-fg-muted">{c.offer.title}{c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}</span>
           <span className="mt-1 block text-xs text-fg-muted">{creatorLine(c)}</span>
@@ -44,15 +45,6 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) =>
       </div>
     </div>
   );
-}
-
-const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
-
-/** "45 min", "3h", "2d": the brand's average reply time. */
-export function formatDuration(minutes: number): string {
-  if (minutes < 60) return t('house.durationMinutes', { count: Math.max(1, minutes) });
-  if (minutes < 48 * 60) return t('house.durationHours', { count: Math.round(minutes / 60) });
-  return t('house.durationDays', { count: Math.round(minutes / 1440) });
 }
 
 const SectionTitle = ({ children, action }: { children: string; action?: ReactNode }) => (
@@ -160,13 +152,14 @@ export function DeskScreen({
         <section className="flex flex-col gap-4" aria-labelledby="desk-insights">
           <div>
             <h2 id="desk-insights" className="font-display text-2xl ch-head tracking-tight">{t('house.insights')}</h2>
-            <p className="mt-1 text-sm text-fg-muted">{t('house.insightsWeek', { count: i.requests_this_week })}</p>
+            <p className="mt-1 text-sm text-fg-muted">{i.requests_this_week === 0 ? t('house.insightsWeekNone') : i.requests_this_week === 1 ? t('house.insightsWeekOne') : t('house.insightsWeek', { count: spelled(i.requests_this_week) })}</p>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
-            <Stat value={compact.format(i.total_reach)} label={t('house.statReach')} />
-            <Stat value={i.approval_rate === null ? t('house.noFigure') : t('house.percent', { value: i.approval_rate })} label={t('house.statApproval')} />
-            <Stat value={i.response_minutes === null ? t('house.noFigure') : formatDuration(i.response_minutes)} label={t('house.statResponse')} />
-            <Stat value={i.completed} label={t('house.statCompleted')} />
+          {/* In words, never rates or percentages (a user decision). */}
+          <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            <Statement label={t('standing.audience')} value={audienceLine(i.total_reach)} />
+            <Statement label={t('standing.welcome')} value={welcomeLine(i.approval_rate)} />
+            <Statement label={t('standing.replies')} value={replyLine(i.response_minutes)} />
+            <Statement label={t('standing.collaborations')} value={collaborationsLine(i.completed)} />
           </div>
         </section>
 
@@ -188,7 +181,7 @@ export function DeskScreen({
                 <span>
                   <span className="block font-display text-lg">{i.top_invitation.title}</span>
                   <span className="block text-sm text-accent">
-                    {i.top_invitation.requests === 1 ? t('house.topRequestsOne') : t('house.topRequests', { count: i.top_invitation.requests })}
+                    {i.top_invitation.requests === 1 ? t('house.topRequestsOne') : t('house.topRequests', { count: spelled(i.top_invitation.requests) })}
                   </span>
                 </span>
               </button>

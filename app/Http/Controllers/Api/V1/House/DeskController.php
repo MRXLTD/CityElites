@@ -12,7 +12,6 @@ use App\Models\InfluencerSocial;
 use App\Models\Offer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DeskController extends Controller
@@ -82,7 +81,7 @@ class DeskController extends Controller
         return [
             'total_reach' => $reach,
             'approval_rate' => $approvalRate,
-            'response_minutes' => $this->responseMinutes($brand),
+            'response_minutes' => ($m = $brand->averageReplyMinutes()) === null ? null : (int) round($m),
             'requests_this_week' => $mine()->where('initiated_by', 'influencer')->where('created_at', '>=', now()->subDays(7))->count(),
             'completed' => $mine()->where('status', Status::Completed->value)->count(),
             'top_invitation' => $topOffer ? [
@@ -92,37 +91,5 @@ class DeskController extends Controller
                 'requests' => (int) $top->n,
             ] : null,
         ];
-    }
-
-    /**
-     * The brand's average reply time in its threads, as the original app
-     * measured it: from a creator's message (the first of a run) to the
-     * brand's next message in that thread.
-     */
-    private function responseMinutes(BrandProfile $brand): ?int
-    {
-        $messages = DB::table('collab_messages')
-            ->whereIn('collaboration_id', Collaboration::query()->where('brand_profile_id', $brand->id)->select('id'))
-            ->whereNull('deleted_at')
-            ->orderBy('collaboration_id')->orderBy('created_at')->orderBy('id')
-            ->get(['collaboration_id', 'sender_user_id', 'created_at']);
-
-        $minutes = [];
-        foreach ($messages->groupBy('collaboration_id') as $thread) {
-            $waitingSince = null;
-            foreach ($thread as $m) {
-                $at = Carbon::parse($m->created_at);
-                if ((int) $m->sender_user_id === (int) $brand->user_id) {
-                    if ($waitingSince !== null) {
-                        $minutes[] = $waitingSince->diffInMinutes($at);
-                        $waitingSince = null;
-                    }
-                } elseif ($waitingSince === null) {
-                    $waitingSince = $at;
-                }
-            }
-        }
-
-        return $minutes === [] ? null : (int) round(array_sum($minutes) / count($minutes));
     }
 }

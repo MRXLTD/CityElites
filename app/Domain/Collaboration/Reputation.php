@@ -9,8 +9,9 @@ use App\Models\Visit;
 /**
  * Collaboration score and badge, combining the original app's rated visits
  * with v2 collaborations. Only mutually rated visits count (blind rating),
- * and the thresholds are the original ones: Trusted at 70% with 3+ rated,
- * Top Rated at 90% with 10+.
+ * and the thresholds are the original ones: Well regarded (was Trusted) at
+ * 70% with 3+ rated, Highly regarded (was Top Rated) at 90% with 10+.
+ * Members never see the percentage; the app words the standing.
  *
  * @phpstan-type Standing array{score: int|null, rated: int, completed: int, badge: array{tier: string, label: string}|null}
  */
@@ -52,7 +53,7 @@ final class Reputation
         $score = $rated ? (int) round(count(array_filter($ratings)) / $rated * 100) : null;
         $badge = null;
         if ($score !== null && $rated >= 3) {
-            $badge = $score >= 90 && $rated >= 10 ? ['tier' => 'gold', 'label' => 'Top Rated'] : ($score >= 70 ? ['tier' => 'silver', 'label' => 'Trusted'] : null);
+            $badge = $score >= 90 && $rated >= 10 ? ['tier' => 'gold', 'label' => 'Highly regarded'] : ($score >= 70 ? ['tier' => 'silver', 'label' => 'Well regarded'] : null);
         }
 
         return ['score' => $score, 'rated' => $rated, 'completed' => $completed, 'badge' => $badge];

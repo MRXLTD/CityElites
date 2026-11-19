@@ -2,7 +2,11 @@
 
 namespace App\Models\Concerns;
 
+use App\Domain\Collaboration\Collaboration;
+use App\Models\BrandProfile;
 use App\Models\Message;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Shared by InfluencerProfile and BrandProfile — "how long does this
@@ -24,44 +28,65 @@ trait HasReplyTimeStat
 {
     public function averageReplyTimeLabel(): string
     {
-        $conversationIds = $this->conversations()->pluck('id');
+        $minutes = $this->averageReplyMinutes();
 
-        if ($conversationIds->isEmpty()) {
-            return '—';
-        }
+        return $minutes === null ? '—' : $this->formatDurationMinutes($minutes);
+    }
 
-        // Event cards (offer sent/accepted/declined/cancelled) are
-        // system-generated, not a real human reply — counting them here
-        // would credit an instant automated card as a fast "reply" to
-        // whatever the other party last said, skewing this stat.
-        $messages = Message::whereIn('conversation_id', $conversationIds)
-            ->whereNull('event_type')
-            ->orderBy('conversation_id')
-            ->orderBy('created_at')
-            ->get(['conversation_id', 'sender_user_id', 'created_at']);
-
+    /**
+     * Average minutes from the other party's message (the first of a run) to
+     * this profile's next message, across the original app's chats and the
+     * v2 booking threads. Null when there is nothing to measure yet.
+     */
+    public function averageReplyMinutes(): ?float
+    {
         $replyMinutes = [];
 
-        foreach ($messages->groupBy('conversation_id') as $thread) {
-            $pendingOtherPartyMessageAt = null;
+        // Event cards (offer sent/accepted/declined/cancelled) are
+        // system-generated, not a real human reply, so they never count.
+        $conversationIds = $this->conversations()->pluck('id');
+        if ($conversationIds->isNotEmpty()) {
+            $legacy = Message::whereIn('conversation_id', $conversationIds)
+                ->whereNull('event_type')
+                ->orderBy('conversation_id')->orderBy('created_at')
+                ->get(['conversation_id', 'sender_user_id', 'created_at']);
+            $replyMinutes = $this->replyGaps($legacy->groupBy('conversation_id'));
+        }
 
+        $column = $this instanceof BrandProfile ? 'brand_profile_id' : 'influencer_profile_id';
+        $v2 = DB::table('collab_messages')
+            ->whereIn('collaboration_id', Collaboration::query()->where($column, $this->id)->select('id'))
+            ->whereNull('deleted_at')
+            ->orderBy('collaboration_id')->orderBy('created_at')->orderBy('id')
+            ->get(['collaboration_id', 'sender_user_id', 'created_at']);
+        $replyMinutes = array_merge($replyMinutes, $this->replyGaps($v2->groupBy('collaboration_id')));
+
+        return $replyMinutes === [] ? null : array_sum($replyMinutes) / count($replyMinutes);
+    }
+
+    /**
+     * @param  iterable<iterable<object>>  $threads
+     * @return list<float>
+     */
+    private function replyGaps(iterable $threads): array
+    {
+        $gaps = [];
+        foreach ($threads as $thread) {
+            $waitingSince = null;
             foreach ($thread as $message) {
+                $at = Carbon::parse($message->created_at);
                 if ((int) $message->sender_user_id === (int) $this->user_id) {
-                    if ($pendingOtherPartyMessageAt !== null) {
-                        $replyMinutes[] = $pendingOtherPartyMessageAt->diffInMinutes($message->created_at);
-                        $pendingOtherPartyMessageAt = null;
+                    if ($waitingSince !== null) {
+                        $gaps[] = (float) $waitingSince->diffInMinutes($at);
+                        $waitingSince = null;
                     }
-                } elseif ($pendingOtherPartyMessageAt === null) {
-                    $pendingOtherPartyMessageAt = $message->created_at;
+                } elseif ($waitingSince === null) {
+                    $waitingSince = $at;
                 }
             }
         }
 
-        if (empty($replyMinutes)) {
-            return '—';
-        }
-
-        return $this->formatDurationMinutes(array_sum($replyMinutes) / count($replyMinutes));
+        return $gaps;
     }
 
     /**

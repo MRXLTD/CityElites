@@ -3,6 +3,7 @@ import { Avatar, Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, 
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot, statusLabel } from '../format';
+import { StandingSeal } from '../standing';
 import { RatingCard, RescheduleCard } from './BookingExtras';
 import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
 
@@ -56,7 +57,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: s
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
                   <span className="truncate font-display text-lg">{name}</span>
-                  {badge ? <Pill tone="accent">{badge.label}</Pill> : null}
+                  <StandingSeal badge={badge} />
                 </span>
                 {brandSide ? (
                   <span className="block text-sm text-fg-muted">

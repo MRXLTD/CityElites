@@ -45,6 +45,9 @@ class ProfileController extends Controller
                 'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count])->values()->all(),
                 'standing' => Reputation::forCreator($p),
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
+                'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
+                /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
+                'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
                 'items' => $work->map(fn (Collaboration $c) => [
                     'id' => (int) $c->offer_id,
                     'code' => (string) $c->offer->code,
@@ -74,6 +77,7 @@ class ProfileController extends Controller
             'socials' => [],
             'standing' => Reputation::forBrand($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
+            'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
             'items' => $offers->map(fn (Offer $o) => [
                 'id' => (int) $o->id,
                 'code' => (string) $o->code,
