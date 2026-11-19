@@ -12,6 +12,9 @@ consolidated on 2026-08-19 (from ~4,350 lines) and again on 2026-10-01 (from
 root-cause narrative, is in git history (`git log -p CLAUDE.md`) if you
 ever need the "why" behind a rule.
 
+**Latest handover:** `docs/handover/HANDOVER-2026-11-19.md` (uncommitted
+state, live changes, next steps) and `docs/handover/CONTINUE-PROMPT.md`.
+
 ## What this is
 
 A marketplace connecting hospitality/lifestyle **Brands** with verified
@@ -40,9 +43,74 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `https://claude.ai/artifact/4Y3n98E8YSDdBLD6ycjHVY`. Design mockups:
   phone `.../LgmdvfutaTafccbnFeugkg`, desktop `.../F7q3FQQrs4ER1YkP5DG2uc`,
   remaining screens `.../412bpFVtPE7GMdxJKFCr8v`.
-- **Design status:** direction is the black "Members Club" (champagne
-  accent, pearl shimmer member card) with **Plus Jakarta Sans** headlines.
-  **Not final** — the skeleton must let us reskin/redesign later.
+- **Design status (2026-11-19):** "app-ified" Rawtracks. Default theme
+  **`rawtracks`** (dark: black, lime `#f1fc00`, Space Grotesk 300 headings,
+  Heebo body, uppercase tracked labels) + **`rawtracks-light`**; shapes are
+  iOS-like (rounded cards, pill controls). Club/studio themes kept for the
+  gallery. **Three layouts** in `AppShell` (breakpoints md 768 / lg 1024):
+  phones = floating glass pill tab bar (+ floating Scan for brands); tablets
+  = 96px icon rail; desktop = 256px sidebar with secondary items (Activity,
+  Settings) and the account card. `PageHeader` = iOS large title that hands
+  over to a compact blurred bar (back button, centred title, `BarButton`
+  actions). `Sheet` = drawer with grab handle + drag-to-dismiss (centred
+  dialog at lg), `footer` slot for the CTA. `ToastProvider`/`useToast` =
+  top banners (the feedback pattern). iOS `SegmentedControl` and `Switch`,
+  filled `TextField`, `Card tone="list"` = inset grouped list, `Stat` tiles,
+  `MapView` (Leaflet + OSM tiles, inverted in dark), `AccentPicker`.
+  **Appearance**: `ThemeProvider` mode auto/light/dark + accent swatch
+  (`packages/tokens/src/accents.ts`, 11 incl. lime default; per-scheme
+  fill/text values, contrast-tested) applied as CSS-var overrides; saved to
+  the account via `PATCH /api/v1/me/preferences` (`theme_mode`,
+  `accent_color` in `User::ACCENT_COLORS`, `notification_sound_enabled`) and
+  re-applied on login (`AccountEffects` in App.tsx). Defaults dark + lime
+  (migrations moved old 'auto'/'blue' defaults). Local cache key
+  `collabhub.appearance.v3`.
+  **Restored from the original app** (2026-11-19): Discover map + Sort (near
+  me/newest/oldest, device location → saved city fallback banner) + Show
+  (eligible/ineligible/all) + niche pills; invitation detail as a drawer over
+  Discover (`/explore/:id`); Home dashboard (stat tiles, next booking, "new
+  for you this week", recommendations, recent activity); Activity screen
+  (`/activity`, `GET /api/v1/notifications`, `POST .../read`; v2 changes notify
+  the other party via `Listeners\NotifyParties` on `CollaborationTransitioned`);
+  App Settings (`/settings`: appearance, dark toggle, accent, push toggle via
+  `/push-sw.js` + `/push/subscriptions`, message chime); Me as an iOS
+  settings list. Invitations API now has location lat/lng, niches, created_at;
+  `/me` has accent, chime, image_url, home city, push_key.
+  **Restored, round 2** (2026-11-19): Account (`/me/account`; API
+  `GET|PATCH /account`, `POST /account/photo` (500² centre crop),
+  `PUT /account/socials`, `POST /account/email` + `/email/verify`
+  (EmailChangeService OTP), `POST /account/delete` (password in body);
+  same rules as the legacy AccountSettingsController). Public profiles
+  (`/members/:username`, `GET /profiles/{username}`, members-only, hides
+  suspended) with standing from `Domain\Collaboration\Reputation` (legacy
+  rated visits + v2 ratings; Trusted ≥70%/3, Top Rated ≥90%/10), badges on
+  Desk requests, booking creator cards and Discover/brand. Brand invites a
+  creator from the profile (`POST /house/invitations/{offer}/invite`, with
+  date + location pickers). Blind mutual rating (`POST /collaborations/{id}/
+  rating`, after check-in; `rating.{mine,theirs,revealed}`) and reschedule
+  (`/reschedule`, `/reschedule/accept`, `/reschedule/decline`; proposes
+  another open slot of the same offer; actions `reschedule`,
+  `accept_reschedule`, `decline_reschedule`, `withdraw_reschedule`, `rate`
+  come from `availableActionsFor`). Chat: booking event cards between
+  messages (with an accent pill when it needs you), attach sheet (photo,
+  file pdf/office/txt/csv/zip ≤10MB stored with original name and served as
+  a download, device location as an OSM link card), message edit UI.
+  Brand invitation edit drawer (all fields incl. campaign description) +
+  cover upload. Notifications for reschedules and revealed ratings.
+  Journey: `bin/browse run restored-v2` (reseed after).
+  **Still not ported:** legacy campaign "collections" management beyond
+  the builder, influencer city editing (LocationIQ/GeoNames picker),
+  brand location management (Desk still links to legacy
+  `/onboarding/location`), ad content-approval with change requests (v2
+  has approve only), admin parity for v2 ratings/reschedules.
+  Gotchas: on phones the brand's floating Scan button is hidden inside
+  `/inbox/:id` (it covered Send). The CSS minifier folds `backdrop-filter` into the `-webkit-`
+  form (Chrome then shows no blur) — `glass` sets it through a variable;
+  Leaflet markers are `role=button` with the invitation title, so scenarios
+  locate cards with `locator('button').filter({ hasText })`. Mockups in
+  `design/rawtracks/` (`ref/`, `shots/` gitignored); the theme zip must stay
+  out of `public/`. Journey: `bin/browse run shell-v2 --width
+  mobile|tablet|desktop`. Legacy Blade pages are not restyled. Not final.
 - **Architecture:** keep Laravel + PostgreSQL as an API-first backend
   (`/api/v1`, OpenAPI, domain modules Identity/Offers/Bookings/Messaging/
   Payments/Membership/Alerts). New React + TypeScript client workspace
