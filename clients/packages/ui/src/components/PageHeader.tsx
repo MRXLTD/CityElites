@@ -25,25 +25,25 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
   useEffect(() => {
     const el = sentinel.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setScrolled(!(e?.isIntersecting ?? true)), { rootMargin: '-56px 0px 0px 0px' });
+    const io = new IntersectionObserver(([e]) => setScrolled(!(e?.isIntersecting ?? true)), { rootMargin: '-72px 0px 0px 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
   return (
     <>
-      <div className={cx('sticky top-0 z-20 pt-safe transition-colors transition-base', scrolled ? 'glass border-b border-border' : 'border-b border-transparent')}>
-        <div className="relative flex h-12 items-center gap-2 px-3 md:px-6">
+      <div className={cx('bar-bleed sticky top-0 z-20 pt-safe transition-colors transition-base', scrolled ? 'glass border-b border-border' : 'border-b border-transparent')}>
+        <div className="relative flex h-16 items-center gap-3 px-3 md:px-6">
           <div className="flex min-w-0 flex-1 items-center">
             {onBack ? (
               <button
                 type="button"
                 onClick={onBack}
                 aria-label={backLabel}
-                className="tap flex h-10 items-center gap-1 rounded-pill pl-1 pr-3 text-accent outline-focus active:opacity-60 focus-visible:outline-2"
+                className="tap flex h-12 items-center gap-1.5 rounded-pill pl-1.5 pr-4 text-accent outline-focus active:opacity-60 focus-visible:outline-2"
               >
-                <Icon name="back" />
-                <span aria-hidden="true" className="font-display text-base">
+                <Icon name="back" size="lg" />
+                <span aria-hidden="true" className="font-display text-lg">
                   {backLabel}
                 </span>
               </button>
@@ -52,7 +52,7 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
           <p
             aria-hidden="true"
             className={cx(
-              'pointer-events-none absolute inset-x-24 truncate text-center font-display text-base text-fg transition-opacity transition-base',
+              'pointer-events-none absolute inset-x-28 truncate text-center font-display text-lg text-fg transition-opacity transition-base',
               scrolled ? 'opacity-100' : 'opacity-0',
             )}
           >
@@ -78,10 +78,10 @@ export function BarButton({ icon, label, onClick, badge }: { icon: Parameters<ty
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="tap relative flex size-10 items-center justify-center rounded-pill bg-surface text-fg ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2"
+      className="tap relative flex size-12 items-center justify-center rounded-pill bg-surface text-fg ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2"
     >
-      <Icon name={icon} />
-      {badge ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-2.5 rounded-pill bg-accent ring-2 ring-bg" /> : null}
+      <Icon name={icon} size="lg" />
+      {badge ? <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-pill bg-accent ring-2 ring-bg" /> : null}
     </button>
   );
 }

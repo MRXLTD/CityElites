@@ -22,6 +22,7 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
       />
       <div className="px-5 md:px-8">
         <SegmentedControl
+          block
           label={t('invitations.title')}
           value={scope}
           onValueChange={setScope}

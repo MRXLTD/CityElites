@@ -53,6 +53,10 @@ export default async function ({ as, shot, step, expect }) {
 
     step('Settings: champagne finish, holo shimmer');
     expect(!(await mia.evaluate(() => Boolean(document.fullscreenElement))), 'no browser full-screen mode');
+    // Always on black, even in light mode.
+    await mia.emulateMedia({ colorScheme: 'light' });
+    const stage = await mia.getByRole('dialog', { name: 'My Card' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(stage === 'rgb(0, 0, 0)', `the card sits on black (${stage})`);
     // A tap anywhere puts the card away.
     await card.click();
     await card.waitFor({ state: 'detached' });

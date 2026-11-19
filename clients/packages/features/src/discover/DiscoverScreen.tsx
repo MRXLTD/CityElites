@@ -126,9 +126,10 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 
           <TextField label={t('discover.search')} hideLabel icon="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
 
-          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-4">
+          <div className="grid gap-3 md:grid-cols-2 md:gap-4">
             <Filter label={t('discover.sortLabel')}>
               <SegmentedControl
+                block
                 label={t('discover.sortLabel')}
                 value={sort}
                 onValueChange={setSort}
@@ -141,6 +142,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
             </Filter>
             <Filter label={t('discover.showLabel')}>
               <SegmentedControl
+                block
                 label={t('discover.showLabel')}
                 value={show}
                 onValueChange={setShow}
@@ -162,7 +164,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                   aria-pressed={niche === n}
                   onClick={() => setNiche(n)}
                   className={cx(
-                    'ch-caps shrink-0 rounded-pill px-4 py-2 text-2xs outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
+                    'ch-caps shrink-0 rounded-pill px-4 py-2 text-center text-2xs lg:grow outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
                     niche === n ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
                   )}
                 >

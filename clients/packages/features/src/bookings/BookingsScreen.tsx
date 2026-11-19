@@ -17,6 +17,7 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code:
       <PageHeader title={side === 'brand' ? t('house.requestsTitle') : t('bookings.title')} />
       <div className="overflow-x-auto px-5 md:px-8">
         <SegmentedControl
+          block
           label={t('bookings.title')}
           value={scope}
           onValueChange={setScope}

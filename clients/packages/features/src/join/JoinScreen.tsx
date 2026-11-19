@@ -39,7 +39,9 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
           <form onSubmit={send} className="flex flex-col gap-5">
             <div className="flex items-center gap-3">
               <span className="text-sm font-display">{t('join.iAm')}</span>
+              <div className="min-w-0 flex-1">
               <SegmentedControl
+                block
                 label={t('join.iAm')}
                 value={type}
                 onValueChange={setType}
@@ -48,6 +50,7 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                   { value: 'brand', label: t('join.brand') },
                 ]}
               />
+              </div>
             </div>
 
             <TextField label={type === 'brand' ? t('join.contactName') : t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
