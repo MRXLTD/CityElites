@@ -33,7 +33,7 @@ export function PassScreen({ id, onBack }: { id: number; onBack: () => void }) {
   return (
     <div className="mx-auto max-w-md pb-10">
       <PageHeader title={t('pass.title')} subtitle={booking.data?.offer.title} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col items-center gap-5 px-5">
+      <div className="flex flex-col items-center gap-5 px-5 md:px-8">
         {booking.data && !booking.data.available_actions.includes('pass') && !pass ? <Banner tone="accent">{t('pass.notToday')}</Banner> : null}
         {issue.isError ? <Banner className="w-full">{errorMessage(issue.error)}</Banner> : null}
         {pass ? (
@@ -42,8 +42,8 @@ export function PassScreen({ id, onBack }: { id: number; onBack: () => void }) {
             {!expired ? (
               <>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-fg-muted">{t('pass.pin')}</p>
-                  <p className="font-display text-5xl font-extrabold tracking-widest" aria-label={pass.pin.split('').join(' ')}>
+                  <p className="ch-caps text-xs text-fg-muted">{t('pass.pin')}</p>
+                  <p className="font-display text-6xl ch-head tracking-widest text-accent" aria-label={pass.pin.split('').join(' ')}>
                     {pass.pin}
                   </p>
                 </div>
@@ -52,7 +52,7 @@ export function PassScreen({ id, onBack }: { id: number; onBack: () => void }) {
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold">{t('pass.expired')}</p>
+                <p className="text-sm font-display">{t('pass.expired')}</p>
                 <Button onClick={() => issue.mutate()} disabled={issue.isPending}>
                   {t('pass.renew')}
                 </Button>

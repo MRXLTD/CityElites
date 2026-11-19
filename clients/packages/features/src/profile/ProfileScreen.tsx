@@ -1,0 +1,186 @@
+import { t } from '@collabhub/i18n';
+import { Avatar, Banner, Button, Card, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Stat, TextArea, useToast, cx } from '@collabhub/ui';
+import { useState } from 'react';
+import { errorMessage } from '../errors';
+import { formatDay, formatSlot } from '../format';
+import { useHouseInvitations } from '../house/queries';
+import { useInvite, useProfile } from './queries';
+
+/** A creator's or brand's public profile, as in the original /{username} page. */
+export function ProfileScreen({ username, onBack, onOpenItem, onEdit }: { username: string; onBack: () => void; onOpenItem?: (id: number, type: 'influencer' | 'brand') => void; onEdit?: () => void }) {
+  const q = useProfile(username);
+  const [inviting, setInviting] = useState(false);
+  if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
+  if (q.isError) return <div className="p-5"><Banner>{errorMessage(q.error)}</Banner></div>;
+  const p = q.data;
+  const s = p.standing;
+
+  return (
+    <div className="mx-auto max-w-4xl pb-10">
+      <PageHeader title={p.name} eyebrow={`@${p.username}`} subtitle={p.place ?? undefined} onBack={onBack} backLabel={t('common.back')} />
+      <div className="flex flex-col gap-8 px-4 md:px-8">
+        <div className="flex items-center gap-5">
+          <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" />
+          <div className="min-w-0 flex-1">
+            {s.badge ? (
+              <Pill tone="accent">
+                <Icon name="star" size="sm" className="mr-1" />
+                {s.badge.label}
+              </Pill>
+            ) : null}
+          </div>
+          {p.is_me && onEdit ? <Button size="sm" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button> : null}
+          {p.can_invite && !p.is_me ? <Button onClick={() => setInviting(true)}>{t('profile.invite')}</Button> : null}
+        </div>
+
+        {p.niches.length ? (
+          <div className="flex flex-wrap gap-2">
+            {p.niches.map((n) => (
+              <Pill key={n}>{n}</Pill>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-3 gap-3">
+          <Stat label={t('profile.completed')} value={s.completed} />
+          <Stat label={t('profile.score')} value={s.score === null ? '–' : `${s.score}%`} highlight={s.score !== null} />
+          <Stat label={t('profile.reply')} value={p.reply_time} />
+        </div>
+
+        {p.bio ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-display text-2xl ch-head tracking-tight">{t('profile.about')}</h2>
+            <p className="text-base leading-relaxed text-fg-muted">{p.bio}</p>
+          </section>
+        ) : null}
+
+        {p.type === 'influencer' && p.socials.length ? (
+          <section className="flex flex-col gap-3">
+            <h2 className="font-display text-2xl ch-head tracking-tight">{t('profile.socials')}</h2>
+            <Card tone="list" padding="none">
+              {(p.socials as { platform: string; username: string; followers: number }[]).map((x) => (
+                <div key={x.platform} className="flex items-center justify-between gap-4 px-4 py-3.5">
+                  <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>
+                  <span className="min-w-0 flex-1 truncate font-display">@{x.username}</span>
+                  <span className="font-display text-accent">{x.followers.toLocaleString('en-GB')}</span>
+                </div>
+              ))}
+            </Card>
+          </section>
+        ) : null}
+
+        <section className="flex flex-col gap-4">
+          <h2 className="font-display text-2xl ch-head tracking-tight">{p.type === 'brand' ? t('profile.active') : t('profile.work')}</h2>
+          {p.items.length === 0 ? <p className="text-sm text-fg-muted">{t('profile.empty')}</p> : null}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3">
+            {p.items.map((it) => (
+              <PhotoCard
+                key={`${it.id}-${it.date}`}
+                src={it.cover_url}
+                title={it.title}
+                eyebrow={it.subtitle}
+                meta={it.date ? <span>{formatDay(it.date)}</span> : undefined}
+                onClick={onOpenItem && p.type === 'brand' ? () => onOpenItem(it.id, p.type) : undefined}
+              />
+            ))}
+          </div>
+        </section>
+      </div>
+      {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
+    </div>
+  );
+}
+
+/** The original "Offer" sheet: a brand picks one of its live invitations (and a date) for this creator. */
+function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; onOpenChange: (o: boolean) => void; username: string; name: string }) {
+  const list = useHouseInvitations('live');
+  const [offer, setOffer] = useState<number | null>(null);
+  const [slot, setSlot] = useState<number | null>(null);
+  const [where, setWhere] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const invite = useInvite(offer);
+  const toast = useToast();
+  const items = list.data?.data ?? [];
+  const chosen = items.find((i) => i.id === offer);
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('profile.inviteTitle', { name })}
+      closeLabel={t('common.close')}
+      footer={
+        <Button
+          size="lg"
+          disabled={!offer || invite.isPending || ((chosen?.locations.length ?? 0) > 1 && where === null)}
+          onClick={() =>
+            invite.mutate(
+              { username, slot_id: slot ?? undefined, note: note || undefined, location_id: where ?? undefined },
+              { onSuccess: () => { onOpenChange(false); toast.show(t('profile.invited')); }, onError: (e) => toast.show(errorMessage(e), 'error') },
+            )
+          }
+        >
+          {t('profile.inviteSend')}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        {list.isSuccess && items.length === 0 ? <Banner tone="accent">{t('profile.noInvitations')}</Banner> : null}
+        <div role="radiogroup" aria-label={t('profile.inviteChoose')} className="flex flex-col gap-2">
+          <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteChoose')}</p>
+          {items.map((i) => (
+            <button
+              key={i.id}
+              type="button"
+              role="radio"
+              aria-checked={offer === i.id}
+              onClick={() => { setOffer(i.id); setSlot(null); setWhere(i.locations.length === 1 ? (i.locations[0]?.id ?? null) : null); }}
+              className={cx('tap rounded-md px-4 py-3 text-left font-display outline-focus ring-1 focus-visible:outline-2', offer === i.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+            >
+              {i.title}
+            </button>
+          ))}
+        </div>
+        {chosen && chosen.slots.length ? (
+          <div role="radiogroup" aria-label={t('profile.inviteDate')} className="flex flex-col gap-2">
+            <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteDate')}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {chosen.slots.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={slot === s.id}
+                  onClick={() => setSlot(slot === s.id ? null : s.id)}
+                  className={cx('tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus ring-1 focus-visible:outline-2', slot === s.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+                >
+                  {formatSlot(s.starts_at)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {chosen && chosen.locations.length > 1 ? (
+          <div role="radiogroup" aria-label={t('invitation.location')} className="flex flex-col gap-2">
+            <p className="ch-caps px-1 text-2xs text-fg-muted">{t('invitation.location')}</p>
+            <div className="flex flex-wrap gap-2">
+              {chosen.locations.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={where === l.id}
+                  onClick={() => setWhere(l.id)}
+                  className={cx('ch-caps tap rounded-pill px-4 py-2.5 text-2xs outline-focus ring-1 focus-visible:outline-2', where === l.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+                >
+                  {l.city ?? l.address}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        <TextArea label={t('profile.inviteNote')} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+      </div>
+    </Sheet>
+  );
+}

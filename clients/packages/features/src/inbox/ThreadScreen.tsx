@@ -1,27 +1,88 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Icon, Skeleton } from '@collabhub/ui';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Avatar, Banner, Button, Icon, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
-import { useThread, type ThreadMessage } from './queries';
+import { eventLabel, formatSlot } from '../format';
+import { useThread, type ThreadMessage, type ThreadMeta } from './queries';
 
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const NEGATIVE = ['declined', 'cancelled', 'no_show', 'expired', 'reschedule_declined'];
+const POSITIVE = ['confirmed', 'checked_in', 'completed', 'auto_released', 'rescheduled', 'ratings_revealed'];
+/** The pill on an event card when the booking needs this viewer next (as the original chat cards did). */
+const ACTION_FOR: Record<string, string[]> = {
+  requested: ['accept'],
+  reschedule_requested: ['accept_reschedule'],
+  confirmed: ['pass', 'check_in'],
+  checked_in: ['deliver', 'rate'],
+  delivered: ['approve', 'rate'],
+  completed: ['rate'],
+  ratings_revealed: [],
+};
 
-function Bubble({ m, seen, onUnsend }: { m: ThreadMessage; seen: boolean; onUnsend: () => void }) {
+type Item = { kind: 'message'; at: string; m: ThreadMessage } | { kind: 'event'; at: string; e: ThreadMeta['events'][number] };
+
+function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; actions: string[]; onOpen: () => void }) {
+  const tone = NEGATIVE.includes(e.type) ? 'text-negative' : POSITIVE.includes(e.type) ? 'text-positive' : 'text-accent';
+  const needsMe = (ACTION_FOR[e.type] ?? []).some((a) => actions.includes(a));
+  return (
+    <li className="flex justify-center">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="tap flex w-full max-w-md items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
+      >
+        <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface-raised', tone)}>
+          <Icon name={NEGATIVE.includes(e.type) ? 'close' : e.type.startsWith('reschedul') ? 'calendar' : 'check'} size="sm" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-sm text-fg">{eventLabel(e.type)}</span>
+          <span className="block truncate text-xs text-fg-muted">{e.starts_at ? formatSlot(e.starts_at) : formatSlot(e.at)}</span>
+        </span>
+        <Pill tone={needsMe ? 'accent' : 'neutral'}>{t('inbox.viewBooking')}</Pill>
+      </button>
+    </li>
+  );
+}
+
+function Bubble({ m, seen, onUnsend, onEdit }: { m: ThreadMessage; seen: boolean; onUnsend: () => void; onEdit: () => void }) {
+  const mapUrl = m.location ? `https://www.openstreetmap.org/?mlat=${m.location.lat}&mlon=${m.location.lng}#map=16/${m.location.lat}/${m.location.lng}` : null;
   return (
     <li className={m.mine ? 'flex flex-col items-end' : 'flex flex-col items-start'}>
       <div
-        className={
-          m.mine
-            ? 'max-w-xs md:max-w-md rounded-lg rounded-br-sm bg-action-gradient px-4 py-3 text-sm text-action-fg'
-            : 'max-w-xs md:max-w-md rounded-lg rounded-bl-sm bg-surface px-4 py-3 text-sm text-fg ring-1 ring-inset ring-border'
-        }
+        className={cx(
+          'max-w-xs rounded-lg px-4 py-3 text-sm md:max-w-md',
+          m.mine ? 'rounded-br-sm bg-action-gradient text-action-fg' : 'rounded-bl-sm bg-surface text-fg ring-1 ring-inset ring-border',
+        )}
       >
         {m.photo_url ? <img src={m.photo_url} alt={t('inbox.photo')} className="mb-2 max-h-72 rounded-md object-cover" /> : null}
+        {m.file ? (
+          <a href={m.file.url} className="mb-1 flex items-center gap-3 rounded-md bg-bg/10 py-1 underline-offset-4 outline-focus hover:underline focus-visible:outline-2" download={m.file.name}>
+            <Icon name="link" size="sm" />
+            <span className="min-w-0 truncate font-display">{m.file.name}</span>
+          </a>
+        ) : null}
+        {mapUrl ? (
+          <a href={mapUrl} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-3 outline-focus focus-visible:outline-2">
+            <span className="flex size-10 items-center justify-center rounded-pill bg-bg text-accent">
+              <Icon name="pin" />
+            </span>
+            <span>
+              <span className="block font-display">{t('inbox.sharedLocation')}</span>
+              <span className="block text-xs underline">{t('inbox.openMap')}</span>
+            </span>
+          </a>
+        ) : null}
         {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}</p> : null}
       </div>
       <p className="mt-1 flex items-center gap-2 text-xs text-fg-muted">
         {time.format(new Date(m.created_at))}
+        {m.edited ? <span>{t('inbox.edited')}</span> : null}
         {m.mine && seen ? <span>{t('inbox.seen')}</span> : null}
+        {m.mine && m.changeable && m.body ? (
+          <button type="button" onClick={onEdit} className="underline outline-focus focus-visible:outline-2">
+            {t('inbox.edit')}
+          </button>
+        ) : null}
         {m.mine && m.changeable ? (
           <button type="button" onClick={onUnsend} className="underline outline-focus focus-visible:outline-2">
             {t('inbox.unsend')}
@@ -33,87 +94,142 @@ function Bubble({ m, seen, onUnsend }: { m: ThreadMessage; seen: boolean; onUnse
 }
 
 export function ThreadScreen({ id, onBack, onOpenBooking }: { id: number; onBack: () => void; onOpenBooking: () => void }) {
-  const { meta, messages, error, send, unsend } = useThread(id);
+  const { meta, messages, error, send, unsend, edit } = useThread(id);
+  const toast = useToast();
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState<ThreadMessage | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  const picker = useRef<HTMLInputElement>(null);
+  const photoPicker = useRef<HTMLInputElement>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const lastId = messages[messages.length - 1]?.id;
+
+  const items = useMemo<Item[]>(() => {
+    const list: Item[] = [
+      ...messages.map((m) => ({ kind: 'message' as const, at: m.created_at, m })),
+      ...(meta?.events ?? []).map((e) => ({ kind: 'event' as const, at: e.at, e })),
+    ];
+    return list.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  }, [messages, meta?.events]);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
-  }, [lastId]);
+  }, [lastId, meta?.events?.length]);
+
+  const reset = () => {
+    setBody('');
+    setPhoto(null);
+    setFile(null);
+    setEditing(null);
+    if (photoPicker.current) photoPicker.current.value = '';
+    if (filePicker.current) filePicker.current.value = '';
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!body.trim() && !photo) return;
-    send.mutate(
-      { body, photo },
-      {
-        onSuccess: () => {
-          setBody('');
-          setPhoto(null);
-          if (picker.current) picker.current.value = '';
-        },
-      },
+    if (editing) {
+      if (body.trim()) edit.mutate({ id: editing.id, body: body.trim() }, { onSuccess: reset, onError: (er) => toast.show(errorMessage(er), 'error') });
+      return;
+    }
+    if (!body.trim() && !photo && !file) return;
+    send.mutate({ body, photo, file }, { onSuccess: reset });
+  };
+
+  const shareLocation = () => {
+    setMenu(false);
+    if (!('geolocation' in navigator)) return toast.show(t('inbox.locationFailed'), 'error');
+    toast.show(t('inbox.locating'), 'info');
+    navigator.geolocation.getCurrentPosition(
+      (p) => send.mutate({ body: '', location: { lat: p.coords.latitude, lng: p.coords.longitude } }),
+      () => toast.show(t('inbox.locationFailed'), 'error'),
+      { timeout: 10000 },
     );
   };
 
+  const attached = photo ?? file;
+
   return (
     <div className="mx-auto flex thread-height lg:thread-height-lg max-w-3xl flex-col">
-      <header className="glass flex items-center gap-3 border-b border-border px-4 py-3">
-        <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="rounded-pill p-2 outline-focus focus-visible:outline-2">
-          <Icon name="back" />
-        </button>
-        {meta ? (
-          <>
-            <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-display font-bold">{meta.other.name}</p>
-              <p className="truncate text-xs text-fg-muted">{meta.title}</p>
-            </div>
-            <Button variant="secondary" onClick={onOpenBooking}>
-              {t('inbox.openBooking')}
-            </Button>
-          </>
-        ) : (
-          <Skeleton className="h-9 flex-1 rounded-pill" />
-        )}
+      <header className="glass flex items-center gap-3 border-b border-border px-3 pb-3 pt-safe">
+        <div className="flex h-12 w-full items-center gap-3 pt-3">
+          <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap rounded-pill p-2 text-accent outline-focus focus-visible:outline-2">
+            <Icon name="back" />
+          </button>
+          {meta ? (
+            <>
+              <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display">{meta.other.name}</p>
+                <p className="truncate text-xs text-fg-muted">{meta.title}</p>
+              </div>
+              <Button size="sm" variant="secondary" onClick={onOpenBooking}>
+                {t('inbox.openBooking')}
+              </Button>
+            </>
+          ) : (
+            <Skeleton className="h-9 flex-1 rounded-pill" />
+          )}
+        </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6">
         {error && !meta ? <Banner>{t('inbox.loadError')}</Banner> : null}
         {!meta && !error ? <Skeleton className="h-24 rounded-lg" /> : null}
         <ul className="flex flex-col gap-3" aria-live="polite">
-          {messages.map((m) => (
-            <Bubble key={m.id} m={m} seen={(meta?.other_read_up_to ?? 0) >= m.id} onUnsend={() => unsend.mutate(m.id)} />
-          ))}
+          {items.map((it) =>
+            it.kind === 'message' ? (
+              <Bubble
+                key={`m${it.m.id}`}
+                m={it.m}
+                seen={(meta?.other_read_up_to ?? 0) >= it.m.id}
+                onUnsend={() => unsend.mutate(it.m.id)}
+                onEdit={() => {
+                  setEditing(it.m);
+                  setBody(it.m.body ?? '');
+                }}
+              />
+            ) : (
+              <EventCard key={`e${it.e.type}${it.at}`} e={it.e} actions={meta?.available_actions ?? []} onOpen={onOpenBooking} />
+            ),
+          )}
         </ul>
         <div ref={end} />
       </div>
 
-      <div className="px-4 pb-4">
-        {send.isError ? <Banner>{errorMessage(send.error)}</Banner> : null}
+      <div className="px-3 pb-4 md:px-4">
+        {send.isError ? <Banner className="mb-2">{errorMessage(send.error)}</Banner> : null}
+        {editing ? (
+          <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-accent-soft px-4 py-2 text-sm text-accent">
+            <span>{t('inbox.editing')}</span>
+            <button type="button" onClick={reset} className="underline outline-focus focus-visible:outline-2">{t('inbox.cancelEdit')}</button>
+          </div>
+        ) : null}
+        {attached && !editing ? (
+          <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-surface px-4 py-2 text-sm ring-1 ring-border">
+            <span className="min-w-0 truncate">{t('inbox.attached')}: {attached.name}</span>
+            <button type="button" onClick={() => { setPhoto(null); setFile(null); }} aria-label={t('inbox.removeAttachment')} className="text-fg-muted outline-focus focus-visible:outline-2">
+              <Icon name="close" size="sm" />
+            </button>
+          </div>
+        ) : null}
         {meta && !meta.can_send ? (
           <Banner>{t(`inbox.lock.${meta.lock_reason ?? 'closed'}` as MessageKey)}</Banner>
         ) : (
-          <form onSubmit={submit} className="glass flex items-end gap-2 rounded-xl p-2 ring-1 ring-border-strong">
-            <input
-              ref={picker}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              aria-label={t('inbox.attach')}
-              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-            />
-            <button
-              type="button"
-              onClick={() => picker.current?.click()}
-              aria-label={photo ? t('inbox.attached') : t('inbox.attach')}
-              className={`rounded-pill p-3 outline-focus focus-visible:outline-2 ${photo ? 'text-accent' : 'text-fg-muted'}`}
-            >
-              <Icon name="plus" />
-            </button>
+          <form onSubmit={submit} className="glass flex items-end gap-2 rounded-xl p-1.5 shadow-md ring-1 ring-border">
+            <input ref={photoPicker} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('inbox.attachPhoto')} onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); setFile(null); }} />
+            <input ref={filePicker} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" className="sr-only" aria-label={t('inbox.attachFile')} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhoto(null); }} />
+            {!editing ? (
+              <button
+                type="button"
+                onClick={() => setMenu(true)}
+                aria-label={t('inbox.attach')}
+                className={cx('tap flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-raised outline-focus active:scale-95 focus-visible:outline-2', attached ? 'text-accent' : 'text-fg')}
+              >
+                <Icon name="plus" />
+              </button>
+            ) : null}
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -127,14 +243,38 @@ export function ThreadScreen({ id, onBack, onOpenBooking }: { id: number; onBack
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              className="max-h-32 min-h-12 flex-1 resize-none bg-transparent p-3 text-base text-fg outline-none placeholder:text-fg-subtle"
+              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-fg outline-none placeholder:text-fg-subtle"
             />
-            <Button type="submit" disabled={send.isPending || (!body.trim() && !photo)}>
-              {t('inbox.send')}
-            </Button>
+            <button
+              type="submit"
+              aria-label={editing ? t('inbox.saveEdit') : t('inbox.send')}
+              disabled={send.isPending || edit.isPending || (!body.trim() && !attached)}
+              className="tap flex size-11 shrink-0 items-center justify-center rounded-pill bg-action-gradient text-action-fg outline-focus active:scale-95 focus-visible:outline-2 disabled:opacity-40"
+            >
+              <Icon name={editing ? 'check' : 'send'} />
+            </button>
           </form>
         )}
       </div>
+
+      <Sheet open={menu} onOpenChange={setMenu} title={t('inbox.attach')} closeLabel={t('common.close')}>
+        <div className="grid grid-cols-3 gap-3">
+          {(
+            [
+              ['star', t('inbox.attachPhoto'), () => { setMenu(false); photoPicker.current?.click(); }],
+              ['link', t('inbox.attachFile'), () => { setMenu(false); filePicker.current?.click(); }],
+              ['pin', t('inbox.attachLocation'), shareLocation],
+            ] as const
+          ).map(([icon, label, go]) => (
+            <button key={label} type="button" onClick={go} className="tap flex flex-col items-center gap-2 rounded-lg bg-surface py-5 ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2">
+              <span className="flex size-12 items-center justify-center rounded-pill bg-action-gradient text-action-fg">
+                <Icon name={icon} />
+              </span>
+              <span className="ch-caps text-2xs">{label}</span>
+            </button>
+          ))}
+        </div>
+      </Sheet>
     </div>
   );
 }

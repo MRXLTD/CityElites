@@ -16,9 +16,14 @@ import {
   WelcomeScreen,
   useLogout,
   useMe,
+  ActivityScreen,
+  AccountScreen,
+  ProfileScreen,
+  SettingsScreen,
+  useNotifications,
 } from '@collabhub/features';
-import { AppShell, Button, EmptyState, Skeleton, type NavItem } from '@collabhub/ui';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { AppShell, Avatar, Button, EmptyState, Skeleton, Wordmark, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 
 // The brand screens are a separate chunk: creators never download them.
@@ -45,12 +50,56 @@ const brandNav: NavItem[] = [
   { href: '/house', label: t('house.nav.house'), icon: 'user' },
 ];
 
+const secondary: NavItem[] = [
+  { href: '/activity', label: t('nav.activity'), icon: 'bell' },
+  { href: '/settings', label: t('nav.settings'), icon: 'gear' },
+];
+
+const SPA = ['/members', '/explore', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
+
+/** In-app paths navigate in place; anything else (legacy pages) is a full load. */
+function useOpenUrl() {
+  const navigate = useNavigate();
+  return (url: string) => {
+    const path = url.replace(/^https?:\/\/[^/]+/, '');
+    if (path === '/' || SPA.some((p) => path === p || path.startsWith(`${p}/`))) navigate(path);
+    else window.location.assign(url);
+  };
+}
+
+/** Applies the account's saved appearance once it loads, and chimes on new messages. */
+function AccountEffects() {
+  const me = useMe();
+  const { setMode, setAccent } = useTheme();
+  const unread = useUnread();
+  const seen = useRef<number | null>(null);
+  const applied = useRef<number | null>(null);
+
+  useEffect(() => {
+    const u = me.data;
+    if (!u || applied.current === u.id) return;
+    applied.current = u.id;
+    setMode(u.theme_mode as AppearanceMode);
+    setAccent(u.accent_color);
+  }, [me.data, setMode, setAccent]);
+
+  useEffect(() => {
+    const n = unread.data ?? 0;
+    if (seen.current !== null && n > seen.current && me.data?.notification_sound_enabled) {
+      void new Audio('/gfx/sounds/chime-chat.mp3').play().catch(() => undefined);
+    }
+    seen.current = n;
+  }, [unread.data, me.data?.notification_sound_enabled]);
+
+  return null;
+}
+
 const idParam = (v: string | undefined) => Number(v ?? 0);
 
 function Splash() {
   return (
     <div className="bg-backdrop min-h-dvh p-5">
-      <Skeleton className="mt-10 h-40 rounded-xl" />
+      <Skeleton className="mt-24 h-40 rounded-xl" />
     </div>
   );
 }
@@ -84,18 +133,28 @@ function Shell() {
   const me = useMe();
   const isBrand = me.data?.account_type === 'brand';
   const unread = useUnread();
+  const notes = useNotifications();
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n));
-  const hideAction = ['/scan', '/invitations/new'].includes(location.pathname);
-  const current = items.find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
+  const more = secondary.map((n) => (n.href === '/activity' ? { ...n, badge: (notes.data?.unread ?? 0) > 0 } : n));
+  // The floating Scan button would cover the composer in a thread.
+  const hideAction = ['/scan', '/invitations/new'].includes(location.pathname) || location.pathname.startsWith('/inbox/');
+  const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
+  // Sheets over a list keep the list's key, so opening one does not replay the page transition.
+  const routeKey = location.pathname.replace(/^\/explore\/\d+$/, '/explore');
   return (
     <AppShell
       items={items}
+      secondaryItems={more}
       current={current}
       onNavigate={(href) => navigate(href)}
-      brand={t('app.name')}
+      brand={<Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />}
+      brandMark={<Wordmark compact lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />}
       navLabel={t('nav.label')}
+      routeKey={routeKey}
+      account={me.data ? { name: me.data.name, detail: me.data.email, avatar: <Avatar name={me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : '/me' } : undefined}
       action={isBrand && !hideAction ? { label: t('house.scan'), icon: 'scan', onClick: () => navigate('/scan') } : undefined}
     >
+      <AccountEffects />
       <Suspense fallback={<Splash />}>
         <Outlet />
       </Suspense>
@@ -125,7 +184,7 @@ function HouseInvitationRoute() {
 function RequestRoute() {
   const id = idParam(useParams().id);
   const navigate = useNavigate();
-  return <BookingScreen id={id} onBack={() => navigate('/requests')} onPass={() => undefined} />;
+  return <BookingScreen id={id} onBack={() => navigate('/requests')} onPass={() => undefined} onOpenProfile={(u) => navigate(`/members/${u}`)} />;
 }
 
 function InboxRoute() {
@@ -147,16 +206,69 @@ function WelcomeRoute() {
   return <WelcomeScreen token={token} onDone={() => navigate('/', { replace: true })} />;
 }
 
+/** /explore/:id — the invitation as a drawer over Discover (the original apply sheet). */
 function InvitationRoute() {
   const id = idParam(useParams().id);
   const navigate = useNavigate();
-  return <InvitationScreen id={id} onBack={() => navigate('/explore')} onBooked={(cid) => navigate(`/bookings/${cid}`)} />;
+  return (
+    <>
+      <DiscoverScreen onOpen={(other) => navigate(`/explore/${other}`, { replace: true })} />
+      <InvitationScreen sheet id={id} onBack={() => navigate('/explore')} onBooked={(cid) => navigate(`/bookings/${cid}`)} onOpenBrand={(u) => navigate(`/members/${u}`)} />
+    </>
+  );
+}
+
+function HomeRoute() {
+  const navigate = useNavigate();
+  const open = useOpenUrl();
+  return (
+    <HomeScreen
+      onOpenBooking={(id) => navigate(`/bookings/${id}`)}
+      onBrowse={() => navigate('/explore')}
+      onPass={(id) => navigate(`/bookings/${id}/pass`)}
+      onOpenInvitation={(id) => navigate(`/explore/${id}`)}
+      onBookings={() => navigate('/bookings')}
+      onActivity={() => navigate('/activity')}
+      onOpenUrl={open}
+    />
+  );
+}
+
+function ProfileRoute() {
+  const username = useParams().username ?? '';
+  const navigate = useNavigate();
+  return (
+    <ProfileScreen
+      username={username}
+      onBack={() => navigate(-1)}
+      onOpenItem={(id) => navigate(`/explore/${id}`)}
+      onEdit={() => navigate('/me/account')}
+    />
+  );
+}
+
+function MeRoute() {
+  const navigate = useNavigate();
+  return (
+    <MeScreen
+      onLoggedOut={() => navigate('/login', { replace: true })}
+      onSettings={() => navigate('/settings')}
+      onActivity={() => navigate('/activity')}
+      onAccount={() => navigate('/me/account')}
+      onProfile={(u) => navigate(`/members/${u}`)}
+    />
+  );
+}
+
+function ActivityRoute() {
+  const open = useOpenUrl();
+  return <ActivityScreen onOpen={open} />;
 }
 
 function BookingRoute() {
   const id = idParam(useParams().id);
   const navigate = useNavigate();
-  return <BookingScreen id={id} onBack={() => navigate('/bookings')} onPass={() => navigate(`/bookings/${id}/pass`)} />;
+  return <BookingScreen id={id} onBack={() => navigate('/bookings')} onPass={() => navigate(`/bookings/${id}/pass`)} onOpenProfile={(u) => navigate(`/members/${u}`)} />;
 }
 
 function PassRoute() {
@@ -188,7 +300,7 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Role brand={<DeskScreen onOpenRequest={(id) => navigate(`/requests/${id}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeScreen onOpenBooking={(id) => navigate(`/bookings/${id}`)} onBrowse={() => navigate('/explore')} onPass={(id) => navigate(`/bookings/${id}/pass`)} />} />} />
+        <Route index element={<Role brand={<DeskScreen onOpenRequest={(id) => navigate(`/requests/${id}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeRoute />} />} />
         <Route path="explore" element={<DiscoverScreen onOpen={(id) => navigate(`/explore/${id}`)} />} />
         <Route path="explore/:id" element={<InvitationRoute />} />
         <Route path="bookings" element={<BookingsScreen onOpen={(id) => navigate(`/bookings/${id}`)} />} />
@@ -202,8 +314,12 @@ export function App() {
         <Route path="requests" element={<BookingsScreen side="brand" onOpen={(id) => navigate(`/requests/${id}`)} />} />
         <Route path="requests/:id" element={<RequestRoute />} />
         <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} />} />
-        <Route path="house" element={<MeScreen onLoggedOut={() => navigate('/login', { replace: true })} />} />
-        <Route path="me" element={<MeScreen onLoggedOut={() => navigate('/login', { replace: true })} />} />
+        <Route path="house" element={<MeRoute />} />
+        <Route path="me" element={<MeRoute />} />
+        <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/members/${u}`)} />} />
+        <Route path="members/:username" element={<ProfileRoute />} />
+        <Route path="activity" element={<ActivityRoute />} />
+        <Route path="settings" element={<SettingsScreen />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

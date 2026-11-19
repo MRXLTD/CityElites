@@ -1,10 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, PageHeader, PhotoCard, Pill, Skeleton, Switch, TextField } from '@collabhub/ui';
-import { useState } from 'react';
+import { Banner, BarButton, Button, Card, Icon, PageHeader, Pill, Skeleton, Switch, TextField, Cover, useToast } from '@collabhub/ui';
+import { useRef, useState } from 'react';
+import { EditInvitationSheet } from './EditInvitationSheet';
 import { errorMessage } from '../errors';
 import { formatSlot } from '../format';
 import { valueLabel } from '../discover/DiscoverScreen';
-import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus } from './queries';
+import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useUploadCover } from './queries';
 
 export function HouseInvitationScreen({ id, onBack, onRequests }: { id: number; onBack: () => void; onRequests: () => void }) {
   const query = useHouseInvitation(id);
@@ -14,6 +15,10 @@ export function HouseInvitationScreen({ id, onBack, onRequests }: { id: number; 
   const [when, setWhen] = useState('');
   const [capacity, setCapacity] = useState('2');
   const [instant, setInstant] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const cover = useUploadCover(id);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const toast = useToast();
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
@@ -23,12 +28,37 @@ export function HouseInvitationScreen({ id, onBack, onRequests }: { id: number; 
 
   return (
     <div className="mx-auto max-w-3xl pb-10">
-      <PageHeader title={inv.title} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>} />
-      <div className="flex flex-col gap-5 px-5">
-        <PhotoCard src={inv.cover_url} title={inv.title} meta={<span>{valueLabel(inv.payment)}</span>} className="min-h-64" />
+      <PageHeader title={inv.title} subtitle={valueLabel(inv.payment)} onBack={onBack} backLabel={t('common.back')} actions={
+          <>
+            <Pill tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>
+            <BarButton icon="gear" label={t('builder.edit')} onClick={() => setEditing(true)} />
+          </>
+        }
+      />
+      <div className="flex flex-col gap-5 px-5 md:px-8">
+        <div className="relative">
+          <Cover src={inv.cover_url} />
+          <input
+            ref={coverInput}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            aria-label={t('builder.changeCover')}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) cover.mutate(file, { onSuccess: () => toast.show(t('builder.saved')), onError: (er) => toast.show(errorMessage(er), 'error') });
+              e.target.value = '';
+            }}
+          />
+          <Button size="sm" variant="quiet" className="absolute bottom-3 right-3 shadow-md" disabled={cover.isPending} onClick={() => coverInput.current?.click()}>
+            <Icon name="plus" size="sm" />
+            {t('builder.changeCover')}
+          </Button>
+        </div>
+        {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
         <Card className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold">{t('invitations.requestsCount', { count: inv.counts.requests })}</p>
+            <p className="text-sm font-display">{t('invitations.requestsCount', { count: inv.counts.requests })}</p>
             <p className="text-xs text-fg-muted">{t('invitations.bookedCount', { count: inv.counts.upcoming })}</p>
           </div>
           <Button size="sm" variant="secondary" onClick={onRequests}>
@@ -36,19 +66,19 @@ export function HouseInvitationScreen({ id, onBack, onRequests }: { id: number; 
           </Button>
         </Card>
 
-        <div className="flex items-center gap-3 text-sm font-semibold">
+        <div className="flex items-center gap-3 text-sm font-display">
           <Switch id="live-switch" checked={live} onCheckedChange={(v) => status.mutate(v ? 'active' : 'inactive')} label={t('invitations.live')} />
           <label htmlFor="live-switch">{live ? t('invitations.live') : t('invitations.paused')}</label>
         </div>
         {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
 
         <section className="flex flex-col gap-3">
-          <h2 className="font-display text-lg font-bold">{t('invitations.dates')}</h2>
-          <Card padding="none" className="divide-y divide-border">
+          <h2 className="font-display text-lg ch-head">{t('invitations.dates')}</h2>
+          <Card tone="list" padding="none">
             {inv.slots.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-3 px-5 py-4 text-sm">
+              <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm">
                 <div>
-                  <p className="font-semibold">{formatSlot(s.starts_at)}</p>
+                  <p className="font-display">{formatSlot(s.starts_at)}</p>
                   <p className="text-xs text-fg-muted">
                     {t('invitations.taken', { held: s.held, capacity: s.capacity })}
                     {s.pending > 0 ? ` · ${t('invitations.waiting', { count: s.pending })}` : ''}
@@ -64,7 +94,7 @@ export function HouseInvitationScreen({ id, onBack, onRequests }: { id: number; 
           <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
             <TextField label={t('builder.date')} icon="calendar" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
             <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-            <div className="flex items-center gap-3 text-sm font-semibold">
+            <div className="flex items-center gap-3 text-sm font-display">
               <Switch id="instant-new" checked={instant} onCheckedChange={setInstant} label={t('builder.instantBook')} />
               <label htmlFor="instant-new">{t('builder.instantBook')}</label>
             </div>
@@ -82,6 +112,7 @@ export function HouseInvitationScreen({ id, onBack, onRequests }: { id: number; 
           </div>
         </section>
       </div>
+      <EditInvitationSheet inv={inv} open={editing} onOpenChange={setEditing} />
     </div>
   );
 }

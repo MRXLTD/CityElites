@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, FileField, SegmentedControl, Skeleton, TextArea, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, FileField, SegmentedControl, Skeleton, TextArea, TextField, Wordmark } from '@collabhub/ui';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { useJoinOptions, useSubmitJoin, type JoinForm } from './queries';
@@ -27,18 +27,18 @@ export function JoinScreen({ onSent, onLogin }: { onSent: () => void; onLogin: (
   };
 
   return (
-    <main className="bg-backdrop min-h-dvh px-5 py-10">
+    <main className="bg-backdrop min-h-dvh px-5 md:px-8 py-10 pt-safe">
       <div className="mx-auto flex max-w-xl flex-col gap-6">
         <div>
-          <p className="font-display text-lg font-extrabold">{t('app.name')}</p>
-          <h1 className="mt-6 font-display text-4xl font-extrabold leading-none tracking-tight">{t('join.title')}</h1>
+          <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+          <h1 className="mt-12 font-display text-5xl ch-head leading-none tracking-tight lg:text-6xl">{t('join.title')}</h1>
           <p className="mt-3 text-sm leading-relaxed text-fg-muted">{t('join.subtitle')}</p>
         </div>
 
-        <Card tone="glass" padding="lg">
+        <Card tone="list" padding="none" className="border-y-0">
           <form onSubmit={send} className="flex flex-col gap-5">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold">{t('join.iAm')}</span>
+              <span className="text-sm font-display">{t('join.iAm')}</span>
               <SegmentedControl
                 label={t('join.iAm')}
                 value={type}
@@ -59,7 +59,7 @@ export function JoinScreen({ onSent, onLogin }: { onSent: () => void; onLogin: (
                 <TextField label={t('join.city')} icon="pin" value={f.city} onChange={set('city')} required />
 
                 <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-1 text-xs font-semibold uppercase tracking-widest text-fg-muted">{t('join.platforms')}</legend>
+                  <legend className="mb-1 ch-caps text-xs text-fg-muted">{t('join.platforms')}</legend>
                   {socials.map((s, i) => (
                     <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
                       <div className="flex flex-wrap gap-2" role="group" aria-label={t('join.platform')}>
@@ -69,7 +69,7 @@ export function JoinScreen({ onSent, onLogin }: { onSent: () => void; onLogin: (
                             type="button"
                             aria-pressed={s.platform === p}
                             onClick={() => setSocials((l) => l.map((x, j) => (j === i ? { ...x, platform: String(p) } : x)))}
-                            className="rounded-pill bg-surface px-4 py-2 text-sm font-semibold text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                            className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                           >
                             {String(p)[0]!.toUpperCase() + String(p).slice(1)}
                           </button>
@@ -87,7 +87,7 @@ export function JoinScreen({ onSent, onLogin }: { onSent: () => void; onLogin: (
                 </fieldset>
 
                 <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-1 text-xs font-semibold uppercase tracking-widest text-fg-muted">{t('join.niches')}</legend>
+                  <legend className="mb-1 ch-caps text-xs text-fg-muted">{t('join.niches')}</legend>
                   {options.isPending ? <Skeleton className="h-10 rounded-md" /> : null}
                   <div className="flex flex-wrap gap-2">
                     {options.data?.niches.map((n) => (
@@ -96,7 +96,7 @@ export function JoinScreen({ onSent, onLogin }: { onSent: () => void; onLogin: (
                         type="button"
                         aria-pressed={niches.includes(n.id)}
                         onClick={() => setNiches((l) => (l.includes(n.id) ? l.filter((x) => x !== n.id) : [...l, n.id]))}
-                        className="rounded-pill bg-surface px-4 py-2 text-sm font-semibold text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                        className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                       >
                         {n.name}
                       </button>
@@ -127,7 +127,7 @@ export function JoinScreen({ onSent, onLogin }: { onSent: () => void; onLogin: (
 
         <p className="text-center text-sm text-fg-muted">
           {t('join.haveAccount')}{' '}
-          <button type="button" onClick={onLogin} className="font-semibold text-accent outline-focus focus-visible:outline-2">
+          <button type="button" onClick={onLogin} className="font-display text-accent outline-focus focus-visible:outline-2">
             {t('join.login')}
           </button>
         </p>

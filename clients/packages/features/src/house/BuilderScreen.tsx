@@ -16,7 +16,7 @@ function Chips<T extends string | number>({ items, selected, onToggle }: { items
           type="button"
           aria-pressed={selected.includes(it.value)}
           onClick={() => onToggle(it.value)}
-          className="rounded-pill bg-surface px-4 py-2 text-sm font-semibold text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+          className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
         >
           {it.label}
         </button>
@@ -30,7 +30,7 @@ const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x)
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xs font-semibold uppercase tracking-widest text-fg-muted">{title}</h2>
+      <h2 className="ch-caps text-xs text-fg-muted">{title}</h2>
       {children}
     </section>
   );
@@ -89,7 +89,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
     <div className="mx-auto max-w-3xl pb-12">
       <PageHeader title={t('builder.title')} onBack={onBack} backLabel={t('common.back')} />
       <form
-        className="flex flex-col gap-8 px-5"
+        className="flex flex-col gap-8 px-5 md:px-8"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -163,7 +163,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
             <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
               <TextField label={t('builder.date')} icon="calendar" type="datetime-local" value={s.starts_at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, starts_at: e.target.value } : x)))} />
               <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
-              <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+              <div className="flex items-center justify-between gap-3 text-sm font-display">
                 <span className="flex items-center gap-3">
                   <Switch id={`instant-${i}`} checked={s.instant_book} onCheckedChange={(v) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, instant_book: v } : x)))} label={t('builder.instantBook')} />
                   <label htmlFor={`instant-${i}`}>{t('builder.instantBook')}</label>
@@ -181,7 +181,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
           </Button>
         </Group>
 
-        <div className="flex items-center gap-3 text-sm font-semibold">
+        <div className="flex items-center gap-3 text-sm font-display">
           <Switch id="allow-ineligible" checked={allowIneligible} onCheckedChange={setAllowIneligible} label={t('builder.allowIneligible')} />
           <label htmlFor="allow-ineligible">{t('builder.allowIneligible')}</label>
         </div>

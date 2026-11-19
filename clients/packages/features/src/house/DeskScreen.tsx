@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Skeleton } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Pill, Skeleton, Stat } from '@collabhub/ui';
 import { useAction } from '../bookings/queries';
 import { useMe } from '../session';
 import { errorMessage } from '../errors';
@@ -23,8 +23,11 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (id: number) => v
       <button type="button" onClick={() => onOpen(c.id)} className="flex items-center gap-3 text-left outline-focus focus-visible:outline-2">
         <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{c.creator.name}</span>
-          <span className="block truncate text-xs text-fg-muted">{c.offer.title}{c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}</span>
+          <span className="flex items-center gap-2">
+            <span className="truncate font-display text-base">{c.creator.name}</span>
+            {c.creator.badge ? <Pill tone="accent">{c.creator.badge.label}</Pill> : null}
+          </span>
+          <span className="mt-0.5 block truncate text-sm text-fg-muted">{c.offer.title}{c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}</span>
           <span className="mt-1 block text-xs text-fg-muted">{creatorLine(c)}</span>
         </span>
       </button>
@@ -55,30 +58,27 @@ export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenReq
   ];
 
   return (
-    <div className="mx-auto max-w-4xl pb-8">
+    <div className="mx-auto max-w-5xl pb-8">
       <PageHeader title={t('house.deskGreeting', { name: d.business_name })} subtitle={t('house.deskSubtitle')} />
-      <div className="flex flex-col gap-6 px-5">
+      <div className="flex flex-col gap-12 px-5 md:px-8">
         {me.data && !me.data.profile_complete ? (
           <Banner tone="accent">
-            <span className="block font-semibold">{t('setup.brandTitle')}</span>
+            <span className="block font-display">{t('setup.brandTitle')}</span>
             <span className="block">{t('setup.brandBody')}</span>
             <a href="/onboarding/location" className="mt-2 inline-block font-semibold underline">
               {t('setup.brandAction')}
             </a>
           </Banner>
         ) : null}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
           {stats.map(([label, n]) => (
-            <Card key={label} padding="md" className="flex flex-col gap-1">
-              <span className="font-display text-4xl font-extrabold leading-none tracking-tight">{n}</span>
-              <span className="text-xs font-medium text-fg-muted">{label}</span>
-            </Card>
+            <Stat key={label} value={n} label={label} />
           ))}
         </div>
 
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold">{t('house.arrivalsToday')}</h2>
+            <h2 className="font-display text-2xl ch-head tracking-tight">{t('house.arrivalsToday')}</h2>
             {d.arrivals.length > 0 ? (
               <Button size="sm" onClick={onScan}>
                 {t('house.scan')}
@@ -88,7 +88,7 @@ export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenReq
           {d.arrivals.length === 0 ? (
             <p className="text-sm text-fg-muted">{t('house.noArrivals')}</p>
           ) : (
-            <Card padding="none" className="divide-y divide-border">
+            <Card tone="list" padding="none">
               {d.arrivals.map((c) => (
                 <ListRow
                   key={c.id}
@@ -104,8 +104,8 @@ export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenReq
 
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold">{t('house.requestsWaiting')}</h2>
-            <button type="button" onClick={onSeeRequests} className="text-sm font-semibold text-accent outline-focus focus-visible:outline-2">
+            <h2 className="font-display text-2xl ch-head tracking-tight">{t('house.requestsWaiting')}</h2>
+            <button type="button" onClick={onSeeRequests} className="ch-caps text-xs text-accent outline-focus focus-visible:outline-2">
               {t('house.seeAll')}
             </button>
           </div>
@@ -114,7 +114,7 @@ export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenReq
               <EmptyState icon="check" title={t('house.allClear')} body="" />
             </Card>
           ) : (
-            <Card padding="none" className="divide-y divide-border">
+            <Card tone="list" padding="none">
               {d.requests.map((c) => (
                 <RequestRow key={c.id} c={c} onOpen={onOpenRequest} />
               ))}

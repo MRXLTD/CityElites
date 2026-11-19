@@ -15,7 +15,7 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (id: n
   return (
     <div className="mx-auto max-w-3xl pb-8">
       <PageHeader title={side === 'brand' ? t('house.requestsTitle') : t('bookings.title')} />
-      <div className="overflow-x-auto px-5">
+      <div className="overflow-x-auto px-5 md:px-8">
         <SegmentedControl
           label={t('bookings.title')}
           value={scope}
@@ -36,11 +36,11 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (id: n
           ]}
         />
       </div>
-      <div className="mt-5 px-5">
+      <div className="mt-5 px-5 md:px-8">
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {items.length > 0 ? (
-          <Card padding="none" className="divide-y divide-border">
+          <Card tone="list" padding="none">
             {items.map((c) => (
               <ListRow
                 key={c.id}

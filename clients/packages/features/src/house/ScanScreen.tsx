@@ -42,10 +42,10 @@ export function ScanScreen({ onBack }: { onBack: () => void }) {
     return (
       <div className="mx-auto max-w-md pb-10">
         <PageHeader title={t('scan.title')} onBack={onBack} backLabel={t('common.back')} />
-        <div className="flex flex-col items-center gap-5 px-5 text-center">
+        <div className="flex flex-col items-center gap-5 px-5 md:px-8 text-center">
           <Card tone="glass" padding="lg" className="flex w-full flex-col items-center gap-4">
             <Avatar name={done.creator.name ?? ''} size="lg" src={done.creator.image_url ?? undefined} />
-            <p className="font-display text-2xl font-extrabold">{t('scan.checkedIn', { name: done.creator.name ?? '' })}</p>
+            <p className="font-display text-2xl ch-head">{t('scan.checkedIn', { name: done.creator.name ?? '' })}</p>
             <p className="text-sm text-fg-muted">{done.offer.title}</p>
           </Card>
           <Button
@@ -66,7 +66,7 @@ export function ScanScreen({ onBack }: { onBack: () => void }) {
   return (
     <div className="mx-auto max-w-md pb-10">
       <PageHeader title={t('scan.title')} subtitle={t('scan.hint')} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col gap-5 px-5">
+      <div className="flex flex-col gap-5 px-5 md:px-8">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-raised">
           <video ref={video} muted className="size-full object-cover" />
           {!cameraOn ? (
@@ -79,16 +79,16 @@ export function ScanScreen({ onBack }: { onBack: () => void }) {
         {scan.isError ? <Banner>{errorMessage(scan.error)}</Banner> : null}
 
         <section className="flex flex-col gap-3">
-          <h2 className="font-display text-lg font-bold">{t('scan.orPin')}</h2>
+          <h2 className="font-display text-lg ch-head">{t('scan.orPin')}</h2>
           {people.length === 0 ? <p className="text-sm text-fg-muted">{t('scan.noArrivals')}</p> : null}
-          <Card padding="none" className="divide-y divide-border">
+          <Card tone="list" padding="none">
             {people.map((c) => (
               <ListRow
                 key={c.id}
                 title={c.creator.name ?? ''}
                 subtitle={`${c.offer.title}${c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}`}
                 leading={<Avatar name={c.creator.name ?? ''} size="sm" src={c.creator.image_url ?? undefined} />}
-                trailing={picked === c.id ? <span className="text-xs font-bold text-accent">✓</span> : undefined}
+                trailing={picked === c.id ? <span className="text-xs text-accent">✓</span> : undefined}
                 onClick={() => setPicked(c.id)}
               />
             ))}

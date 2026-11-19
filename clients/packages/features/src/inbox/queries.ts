@@ -7,6 +7,8 @@ export interface ThreadMessage {
   mine: boolean;
   body: string | null;
   photo_url: string | null;
+  file: { url: string; name: string; mime: string } | null;
+  location: { lat: number; lng: number } | null;
   edited: boolean;
   created_at: string;
   changeable: boolean;
@@ -20,6 +22,8 @@ export interface ThreadMeta {
   can_send: boolean;
   lock_reason: string | null;
   other_read_up_to: number;
+  events: { type: string; at: string; mine: boolean; starts_at: string | null }[];
+  available_actions: string[];
 }
 
 /** The nav badge. Cheap, refreshed every 20 seconds and whenever the window regains focus. */
@@ -101,10 +105,15 @@ export function useThread(id: number) {
   }, [api, id, apply, qc]);
 
   const send = useMutation({
-    mutationFn: async (input: { body: string; photo: File | null }) => {
+    mutationFn: async (input: { body: string; photo?: File | null; file?: File | null; location?: { lat: number; lng: number } | null }) => {
       const fd = new FormData();
       if (input.body.trim()) fd.append('body', input.body.trim());
       if (input.photo) fd.append('photo', input.photo);
+      if (input.file) fd.append('file', input.file);
+      if (input.location) {
+        fd.append('lat', String(input.location.lat));
+        fd.append('lng', String(input.location.lng));
+      }
       return unwrap(
         await api.POST('/collaborations/{collaboration}/messages', {
           params: { path: { collaboration: id } },
@@ -126,5 +135,11 @@ export function useThread(id: number) {
     onSuccess: (_r, messageId) => setMessages((prev) => prev.filter((m) => m.id !== messageId)),
   });
 
-  return { meta, messages, error, send, unsend };
+  const edit = useMutation({
+    mutationFn: async (input: { id: number; body: string }) =>
+      unwrap(await api.PATCH('/messages/{message}', { params: { path: { message: input.id } }, body: { body: input.body } })) as unknown as ThreadMessage,
+    onSuccess: (m) => setMessages((prev) => prev.map((x) => (x.id === m.id ? m : x))),
+  });
+
+  return { meta, messages, error, send, unsend, edit };
 }
