@@ -84,11 +84,26 @@ class PublicCodesAndLinksTest extends TestCase
         $this->actingAs($this->creator->user)->get("/bookings/{$this->collab->id}/pass")->assertRedirect("/bookings/{$this->collab->code}/pass");
         $this->actingAs($this->creator->user)->get("/inbox/{$this->collab->id}")->assertRedirect("/inbox/{$this->collab->code}");
         $this->actingAs($this->brand->user)->get("/requests/{$this->collab->id}")->assertRedirect("/requests/{$this->collab->code}");
-        $this->actingAs($this->creator->user)->get("/explore/{$this->offer->id}")->assertRedirect("/explore/{$this->offer->code}");
+        $this->actingAs($this->creator->user)->get("/explore/{$this->offer->id}")->assertRedirect("/discover/{$this->offer->code}");
+        $this->actingAs($this->creator->user)->get("/discover/{$this->offer->id}")->assertRedirect("/discover/{$this->offer->code}");
         $this->actingAs($this->brand->user)->get("/invitations/{$this->offer->id}")->assertRedirect("/invitations/{$this->offer->code}");
 
         $stranger = $this->makeInfluencer();
         $this->actingAs($stranger->user)->get("/bookings/{$this->collab->id}")->assertRedirect('/bookings');
+    }
+
+    public function test_discover_moved_from_explore_and_stored_links_follow(): void
+    {
+        $this->actingAs($this->creator->user)->get('/explore')->assertStatus(301)->assertRedirect('/discover');
+        $this->actingAs($this->creator->user)->get("/explore/{$this->offer->code}")->assertStatus(301)->assertRedirect("/discover/{$this->offer->code}");
+        $this->assertContains('discover', \App\Models\User::reservedUsernames());
+        $this->assertContains('explore', \App\Models\User::reservedUsernames());
+
+        $note = \App\Models\AppNotification::query()->forceCreate(['user_id' => $this->creator->user_id, 'type' => 'x', 'title' => 'x', 'url' => "/explore/{$this->offer->code}"]);
+        $keep = \App\Models\AppNotification::query()->forceCreate(['user_id' => $this->creator->user_id, 'type' => 'x', 'title' => 'x', 'url' => '/explorers-club']);
+        (require database_path('migrations/2026_11_20_130000_move_explore_links_to_discover.php'))->up();
+        $this->assertSame("/discover/{$this->offer->code}", $note->fresh()->url);
+        $this->assertSame('/explorers-club', $keep->fresh()->url);
     }
 
     public function test_profiles_live_at_the_root_and_old_links_and_codes_lead_there(): void
@@ -103,7 +118,7 @@ class PublicCodesAndLinksTest extends TestCase
 
     public function test_deep_links_with_parameters_serve_the_app(): void
     {
-        foreach (['/password/reset/abc123?email=a%40b.c', '/welcome/sometoken', "/bookings/{$this->collab->code}", "/explore/{$this->offer->code}/x", '/me/account'] as $path) {
+        foreach (['/password/reset/abc123?email=a%40b.c', '/welcome/sometoken', "/bookings/{$this->collab->code}", "/discover/{$this->offer->code}/x", '/discover', '/me/account'] as $path) {
             $this->get($path)->assertOk()->assertSee('id="root"', false);
         }
     }
@@ -112,7 +127,7 @@ class PublicCodesAndLinksTest extends TestCase
     {
         $user = $this->creator->user;
         foreach ([
-            '/classic' => '/', '/dashboard' => '/', '/discover' => '/explore', '/offers' => '/bookings',
+            '/classic' => '/', '/dashboard' => '/', '/classic/discover' => '/discover', '/campaigns/1/details' => '/discover', '/offers' => '/bookings',
             '/offers/12' => '/bookings', '/applications' => '/requests', '/chats' => '/inbox', '/chats/123' => '/inbox',
             '/notifications' => '/activity', '/account' => '/me/account', '/app-settings' => '/settings',
             '/campaigns' => '/invitations', '/register' => '/join', '/forgot-password' => '/password/forgot',

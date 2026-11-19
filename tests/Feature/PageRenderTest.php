@@ -37,7 +37,7 @@ class PageRenderTest extends TestCase
             '/applications?status=all&type=all', '/chats', "/chats/{$conversation->id}", '/notifications',
             '/account', '/app-settings', '/classic/'.$brand->user->username, '/classic/'.$influencer->user->username];
 
-        $influencerPages = ['/dashboard', '/discover', '/offers', '/offers?status=expired', '/chats',
+        $influencerPages = ['/dashboard', '/classic/discover', '/offers', '/offers?status=expired', '/chats',
             "/chats/{$conversation->id}", '/notifications', '/account', '/app-settings',
             '/classic/'.$influencer->user->username, '/classic/'.$brand->user->username];
 

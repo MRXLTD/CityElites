@@ -37,7 +37,7 @@ const PAGES = {
     guest: ['/classic', '/harbour-kitchen', '/mia-travels'],
     brand: ['/dashboard', '/campaigns', '/campaigns/1/offers', '/applications', '/applications?type=all&status=all',
         '/chats', '/chats/4', '/notifications', '/account', '/app-settings', '/harbour-kitchen', '/mia-travels'],
-    influencer: ['/dashboard', '/discover', '/offers', '/offers?status=all', '/chats', '/chats/4', '/notifications',
+    influencer: ['/dashboard', '/classic/discover', '/offers', '/offers?status=all', '/chats', '/chats/4', '/notifications',
         '/account', '/app-settings', '/mia-travels', '/harbour-kitchen'],
     admin: ['/admin', '/admin/users', '/admin/campaigns', '/admin/applications', '/admin/applications/4', '/admin/settings'],
 };
