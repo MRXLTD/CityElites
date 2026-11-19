@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // directly at a chosen time, no polling needed either way.
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('visits:send-reminders')->dailyAt('09:00');
+        $schedule->command('collaborations:send-reminders')->dailyAt('09:00');
         $schedule->command('visits:flag-no-shows')->dailyAt('01:00');
         // v2 collaborations: no-shows, expiry, auto-release (see docs/architecture/collaboration.md).
         $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();

@@ -26,6 +26,9 @@
                         @if ($c->changes_requested_at)
                             <dt class="col-5">Changes asked</dt><dd class="col-7">{{ $c->changes_note }} <span class="text-secondary">({{ $c->changes_requested_at->format('M j, Y H:i') }})</span></dd>
                         @endif
+                        @if ($c->reminder_sent_at || $c->day_of_notified_at)
+                            <dt class="col-5">Reminders</dt><dd class="col-7">@if ($c->reminder_sent_at)Day before: {{ $c->reminder_sent_at->format('M j, H:i') }}@endif @if ($c->day_of_notified_at)<br>Day of: {{ $c->day_of_notified_at->format('M j, H:i') }}@endif</dd>
+                        @endif
                         @if ($c->cancelled_by)<dt class="col-5">Cancelled by</dt><dd class="col-7">{{ $c->cancelled_by }}: {{ $c->cancel_reason }}</dd>@endif
                     </dl>
                 </div>

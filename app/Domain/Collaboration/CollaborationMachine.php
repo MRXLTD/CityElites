@@ -411,6 +411,8 @@ class CollaborationMachine
                 'offer_slot_id' => $slot->id,
                 'proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null,
                 'pass_token' => null, 'pass_pin' => null, 'pass_expires_at' => null,
+                // A new date gets its own reminders.
+                'reminder_sent_at' => null, 'day_of_notified_at' => null,
             ])->save();
             $c->load('slot');
             $this->record($c, 'rescheduled', $actor, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String()]);
