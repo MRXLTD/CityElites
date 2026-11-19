@@ -28,6 +28,7 @@ export { QrCode, type QrCodeProps } from "./components/QrCode";
 export { FileField, type FileFieldProps } from "./components/FileField";
 export { Wordmark, type WordmarkProps } from "./components/Wordmark";
 export { Stat, type StatProps } from "./components/Stat";
+export { Statement, type StatementProps } from './components/Statement';
 export { Cover, type CoverProps } from "./components/Cover";
 export { ToastProvider, useToast } from "./components/Toast";
 export { MapView, type MapPin, type MapViewProps } from "./components/MapView";

@@ -9,8 +9,8 @@
 @utility aspect-card { aspect-ratio: 1.586; }
 @utility aspect-card-upright { aspect-ratio: 0.63; }
 /* As large as the screen allows, keeping the card's proportions. */
-@utility card-fit { width: min(100%, calc((100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.63)); }
-@utility card-fit-wide { width: min(100%, 46rem, calc((100dvh - 4rem) * 1.586)); }
+@utility card-fit { width: min(100%, 28rem, calc((100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.63)); }
+@utility card-fit-wide { width: min(100%, 46rem, calc((100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.586)); }
 @utility bg-backdrop { background-image: var(--ch-gradient-backdrop); }
 @utility thread-height { height: calc(100dvh - 7rem); }
 @utility thread-height-lg { height: 100dvh; }

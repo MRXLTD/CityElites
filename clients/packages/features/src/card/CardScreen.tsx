@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Banner, Skeleton } from '@collabhub/ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { errorMessage } from '../errors';
 import { useMe } from '../session';
@@ -23,37 +23,31 @@ function useWakeLock() {
   }, []);
 }
 
-/** Takes the whole screen (browser chrome too) where the browser allows; leaving it closes the card. */
-function useFullscreen(onLeave: () => void) {
+/** True on short screens (a phone turned sideways), where the card needs a denser layout. */
+function useShortScreen() {
+  const query = '(max-height: 32rem)';
+  const [short, setShort] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
   useEffect(() => {
-    const root = document.documentElement;
-    let entered = false;
-    const change = () => {
-      if (document.fullscreenElement) entered = true;
-      else if (entered) onLeave();
-    };
-    document.addEventListener('fullscreenchange', change);
-    if (root.requestFullscreen && !document.fullscreenElement) {
-      root.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
-    }
-    return () => {
-      document.removeEventListener('fullscreenchange', change);
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    };
-  }, [onLeave]);
+    const mq = window.matchMedia(query);
+    const on = () => setShort(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return short;
 }
 
 /**
  * My Card: the member's CollabHub card, full screen, to show at a venue like
  * a physical members card. Its QR code is the member's profile link; a brand
- * scans it (in the app or with a phone camera) to open the profile. Shown in
- * absolute full screen; a tap anywhere puts it away.
+ * scans it (in the app or with a phone camera) to open the profile. It fills
+ * the app (not the browser's full-screen mode), follows the screen's
+ * orientation, and a tap anywhere puts it away.
  */
 export function CardScreen({ onClose }: { onClose: () => void }) {
   const card = useCard();
   const me = useMe();
   useWakeLock();
-  useFullscreen(onClose);
+  const short = useShortScreen();
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -70,14 +64,14 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
         type="button"
         onClick={onClose}
         aria-label={t('card.close')}
-        className="flex size-full items-center justify-center p-4 pt-safe pb-safe outline-none md:p-8"
+        className="flex size-full items-center justify-center p-4 pt-safe pb-safe outline-none"
       >
-        {card.isPending ? <Skeleton className="card-fit aspect-card-upright rounded-xl md:card-fit-wide md:aspect-card" /> : null}
+        {card.isPending ? <Skeleton className="aspect-card-upright rounded-xl portrait:card-fit landscape:card-fit-wide landscape:aspect-card" /> : null}
         {card.isError ? <Banner>{errorMessage(card.error)}</Banner> : null}
         {c ? (
-          <span className="card-fit block md:card-fit-wide">
+          <span className="block portrait:card-fit landscape:card-fit-wide">
             {/* The finish follows App Settings at once (the account copy), the rest comes from the card. */}
-            <MemberCardView card={c} finish={me.data?.card_finish} shimmer={me.data?.card_shimmer} />
+            <MemberCardView dense={short} card={c} finish={me.data?.card_finish} shimmer={me.data?.card_shimmer} />
           </span>
         ) : null}
       </button>

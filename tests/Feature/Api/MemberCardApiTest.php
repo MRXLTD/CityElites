@@ -32,7 +32,7 @@ class MemberCardApiTest extends TestCase
             ->json();
         $this->assertStringEndsWith("/{$code}", $card['url']);
         $this->assertMatchesRegularExpression('/^M[A-HJ-NP-Z]{4}$/', $code);
-        $this->assertMatchesRegularExpression('/^[1-9]\d{11}$/', $card['number']);
+        $this->assertMatchesRegularExpression('/^[1-9]\d{7}$/', $card['number']);
         $this->getJson('/api/v1/me/card')->assertJsonPath('number', $card['number']); // kept for good
 
         // A brand scanning it: the app looks the code up, a phone camera follows the link.

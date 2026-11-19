@@ -28,11 +28,11 @@ class User extends Authenticatable
 
     public const CARD_SHIMMERS = ['sheen', 'holo', 'glitter', 'matte'];
 
-    /** 12 random digits, never starting with 0. */
+    /** 8 random digits (shown as two blocks of four), never starting with 0. */
     public static function newCardNumber(): string
     {
         $n = (string) random_int(1, 9);
-        for ($i = 0; $i < 11; $i++) {
+        for ($i = 0; $i < 7; $i++) {
             $n .= (string) random_int(0, 9);
         }
 

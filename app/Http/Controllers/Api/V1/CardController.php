@@ -30,7 +30,7 @@ class CardController extends Controller
 
         return response()->json([
             'code' => (string) $user->code,
-            /** 12 digits; shown in groups of four. */
+            /** 8 digits; shown as two blocks of four. */
             'number' => $user->cardNumber(),
             'name' => (string) ($p->known_as ?: $user->name),
             'handle' => (string) $user->username,

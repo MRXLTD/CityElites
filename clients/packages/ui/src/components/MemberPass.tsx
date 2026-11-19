@@ -24,17 +24,19 @@ export interface MemberPassProps {
   shimmer?: string;
   /** A small preview (settings): smaller type and padding, always landscape. */
   compact?: boolean;
+  /** Tighter spacing for short screens (a phone turned sideways). */
+  dense?: boolean;
   className?: string;
 }
 
 /**
  * The member's card, shown full screen at the door: the pearl gradient with a
- * moving sheen, upright on phones and landscape from tablets. On a phone the
+ * moving sheen, upright when the screen is upright and landscape when turned. On a phone the
  * shimmer follows the device's tilt like light on a real card; on a static
  * device it animates by itself, and the card leans towards the pointer (not
  * for reduced-motion users).
  */
-export function MemberPass({ brand, name, handle, photo, badge, facts, code, label, finish, shimmer = 'sheen', compact, className }: MemberPassProps) {
+export function MemberPass({ brand, name, handle, photo, badge, facts, code, label, finish, shimmer = 'sheen', compact, dense, className }: MemberPassProps) {
   // The finish replaces the card tokens on this card only (and its badge follows).
   const f = cardFinishes.find((x) => x.name === finish);
   const style = f ? ({ '--ch-gradient-member-card': f.background, '--color-on-member-card': f.ink, '--color-member-card-edge': f.edge } as CSSProperties) : undefined;
@@ -64,7 +66,8 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
       onPointerLeave={rest}
       className={cx(
         'ch-shimmer relative isolate flex w-full flex-col overflow-hidden rounded-xl bg-member-card text-left text-on-member-card shadow-lg ring-1 ring-border transition-transform transition-base',
-        compact ? 'aspect-card p-4' : 'aspect-card-upright p-6 md:aspect-card md:p-8',
+        // Upright when the screen is upright, landscape when it is turned (or wide).
+        compact ? 'aspect-card p-4' : dense ? 'aspect-card-upright p-5 landscape:aspect-card' : 'aspect-card-upright p-6 landscape:aspect-card landscape:p-8',
         className,
       )}
     >
@@ -73,12 +76,12 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
         {badge}
       </div>
 
-      <div className={cx('relative mt-auto flex justify-between', compact ? 'flex-row items-end gap-3' : 'flex-col gap-6 md:flex-row md:items-end')}>
-        <div className={cx('flex min-w-0 flex-col', compact ? 'gap-2' : 'gap-5')}>
+      <div className={cx('relative mt-auto flex justify-between', compact ? 'flex-row items-end gap-3' : 'flex-col gap-6 landscape:flex-row landscape:items-end')}>
+        <div className={cx('flex min-w-0 flex-col', compact || dense ? 'gap-2' : 'gap-5')}>
           {photo}
           <div className="min-w-0">
-            <p className={cx('truncate font-display ch-head leading-none tracking-tight', compact ? 'text-lg' : 'text-3xl md:text-4xl')}>{name}</p>
-            <p className={cx('font-semibold opacity-70', compact ? 'mt-1 text-xs' : 'mt-2 text-sm')}>@{handle}</p>
+            <p className={cx('truncate font-display ch-head leading-none tracking-tight', compact ? 'text-lg' : dense ? 'text-2xl' : 'text-3xl landscape:text-4xl')}>{name}</p>
+            <p className={cx('font-semibold opacity-70', compact || dense ? 'mt-1 text-xs' : 'mt-2 text-sm')}>@{handle}</p>
           </div>
           {compact ? null : (
             <dl className="flex gap-8">
@@ -91,7 +94,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
             </dl>
           )}
         </div>
-        <div className={compact ? 'shrink-0' : 'self-center md:self-end'}>{code}</div>
+        <div className={compact ? 'shrink-0' : 'self-center landscape:self-end'}>{code}</div>
       </div>
     </section>
   );
