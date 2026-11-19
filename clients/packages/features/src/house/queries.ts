@@ -90,3 +90,27 @@ export function useScan() {
     },
   });
 }
+
+/** Edit any invitation field (title, texts, payment, reach, guests, rules). */
+export function useUpdateInvitation(id: number) {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (body: Record<string, string | number | boolean | null>) =>
+      unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: id } }, body: body as never })),
+    onSuccess: refresh,
+  });
+}
+
+export function useUploadCover(id: number) {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const fd = new FormData();
+      fd.append('image', file);
+      return unwrap(await api.POST('/house/invitations/{offer}/cover', { params: { path: { offer: id } }, body: {} as never, bodySerializer: () => fd, headers: { 'Content-Type': null as never } }));
+    },
+    onSuccess: refresh,
+  });
+}

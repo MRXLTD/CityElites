@@ -32,6 +32,9 @@ export function useAction(id: number, action: 'accept' | 'decline' | 'cancel' | 
       qc.setQueryData(['collaboration', id], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
       void qc.invalidateQueries({ queryKey: ['invitations'] });
+      // The brand Desk lists the same requests.
+      void qc.invalidateQueries({ queryKey: ['house'] });
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 }
@@ -53,5 +56,27 @@ export function useIssuePass(id: number) {
   const api = useApi();
   return useMutation({
     mutationFn: async () => unwrap(await api.POST('/collaborations/{collaboration}/pass', { params: { path: { collaboration: id } } })),
+  });
+}
+
+/** Posts to a collaboration sub-path (rating, reschedule…) and refreshes every list that shows bookings. */
+export function useCollabPost<B extends object = Record<string, never>>(id: number, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline') {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body?: B) =>
+      unwrap(
+        // The generated client types each path separately; these share one response shape.
+        await (api.POST as unknown as (p: string, o: object) => Promise<{ data?: unknown; error?: unknown; response: Response }>)(`/collaborations/{collaboration}/${path}`, {
+          params: { path: { collaboration: id } },
+          body: body ?? {},
+        }),
+      ) as NonNullable<ReturnType<typeof useCollaboration>['data']>,
+    onSuccess: (c) => {
+      qc.setQueryData(['collaboration', id], c);
+      void qc.invalidateQueries({ queryKey: ['collaborations'] });
+      void qc.invalidateQueries({ queryKey: ['house'] });
+      void qc.invalidateQueries({ queryKey: ['thread', id] });
+    },
   });
 }

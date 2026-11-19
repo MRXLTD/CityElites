@@ -4,6 +4,129 @@
  */
 
 export interface paths {
+    "/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account details
+         * @description Everything the Account screen edits: names, contact, socials.
+         */
+        get: operations["v1.account.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update account details
+         * @description Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,
+         *     `contact_phone` (starts with +). Optional `username` for both.
+         */
+        patch: operations["v1.account.update"];
+        trace?: never;
+    };
+    "/account/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a profile photo
+         * @description Any photo; it is centre-cropped to a 500×500 square.
+         */
+        post: operations["v1.account.photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/socials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace social accounts (creators)
+         * @description The full list; handles are stored without a leading @.
+         */
+        put: operations["v1.account.socials"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request an email change
+         * @description Sends a 4-digit code to the new address; confirm it with the verify call.
+         */
+        post: operations["v1.account.email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm an email change */
+        post: operations["v1.account.email.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete the account
+         * @description Needs the current password (in the body, never the URL). Everything the
+         *     account owns is removed.
+         */
+        post: operations["v1.account.destroy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -234,6 +357,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collaborations/{collaboration}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate the other side
+         * @description Blind mutual rating: `positive` yes/no, once each, after check-in.
+         *     Each side sees the other's answer only when both have rated.
+         */
+        post: operations["v1.collaborations.rate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose another date
+         * @description `slot_id` is another open date of the same invitation (see
+         *     `reschedule_options`). The other side accepts or declines.
+         */
+        post: operations["v1.collaborations.reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/reschedule/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the proposed date */
+        post: operations["v1.collaborations.reschedule.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/reschedule/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline (or withdraw) the proposed date */
+        post: operations["v1.collaborations.reschedule.decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/desk": {
         parameters: {
             query?: never;
@@ -372,6 +571,27 @@ export interface paths {
          * @description Center-cropped to 16:9 and stored as WebP.
          */
         post: operations["v1.house.invitations.cover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/invitations/{offer}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a creator
+         * @description From a creator's profile: offer them this invitation (optionally a
+         *     specific date). They accept or decline, as with any request.
+         */
+        post: operations["v1.house.invitations.invite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -611,7 +831,8 @@ export interface paths {
         put?: never;
         /**
          * Send a message
-         * @description Text, a photo (jpg, png, webp, up to 8 MB), or both. While a request is
+         * @description Text, a photo (jpg, png, webp, up to 8 MB), a file (pdf, office, text,
+         *     zip, up to 10 MB) or a location (`lat` + `lng`). While a request is
          *     undecided each side may send one message.
          */
         post: operations["v1.messages.store"];
@@ -648,6 +869,86 @@ export interface paths {
         };
         /** Download a photo from a thread (parties only) */
         get: operations["v1.messages.attachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notifications
+         * @description The 30 most recent notifications for the signed-in account, newest first,
+         *     with the unread count.
+         */
+        get: operations["v1.notifications.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all notifications read */
+        post: operations["v1.notifications.read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update preferences
+         * @description Appearance (auto/light/dark), accent colour and the message chime.
+         *     Send only the fields that change.
+         */
+        patch: operations["v1.me.preferences"];
+        trace?: never;
+    };
+    "/profiles/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public profile
+         * @description A creator or brand by username: identity, socials, standing (score,
+         *     badge, completed, reply time) and their invitations or past work.
+         */
+        get: operations["v1.profiles.show"];
         put?: never;
         post?: never;
         delete?: never;
@@ -733,6 +1034,12 @@ export interface components {
             allow_ineligible_to_apply: boolean;
             guests_allowed: number;
             location_mode: string;
+            /** @description Where it can take place: the brand's locations this invitation uses. */
+            locations: {
+                id: number;
+                address: string;
+                city: string | null;
+            }[];
             window_start: string | null;
             window_end: string | null;
             is_live: boolean;
@@ -770,6 +1077,7 @@ export interface components {
             brand: {
                 id: number;
                 name: string;
+                username: string;
                 image_url: string | null;
             };
             creator: {
@@ -779,6 +1087,18 @@ export interface components {
                 image_url: string | null;
                 followers: number;
                 platforms: string[];
+                /** @description Reputation badge (Trusted / Top Rated), shown when a brand decides. */
+                badge: {
+                    /** @constant */
+                    tier: "gold";
+                    /** @constant */
+                    label: "Top Rated";
+                } | {
+                    /** @constant */
+                    tier: "silver";
+                    /** @constant */
+                    label: "Trusted";
+                } | null;
             };
             slot: {
                 id: number;
@@ -796,12 +1116,29 @@ export interface components {
                 url: string | null;
                 note: string | null;
             } | null;
+            rating: {
+                mine: boolean | null;
+                theirs: boolean | null;
+                revealed: boolean;
+            };
+            reschedule: {
+                slot_id: number;
+                starts_at: string;
+                by_me: boolean;
+            } | null;
+            /** @description Other open dates of the invitation, for "propose another date". */
+            reschedule_options: {
+                id: number;
+                starts_at: string;
+            }[];
             /** @description What the signed-in user can do next. Clients must not re-derive this. */
             available_actions: unknown[];
             events?: {
                 type: string;
                 at: string;
                 to_status: string | null;
+                mine: boolean;
+                starts_at: string | null;
             }[];
             created_at: string;
         };
@@ -816,6 +1153,18 @@ export interface components {
             brand: {
                 id: number;
                 name: string;
+                username: string;
+                badge: {
+                    /** @constant */
+                    tier: "gold";
+                    /** @constant */
+                    label: "Top Rated";
+                } | {
+                    /** @constant */
+                    tier: "silver";
+                    /** @constant */
+                    label: "Trusted";
+                } | null;
                 image_url: string | null;
             };
             payment: {
@@ -833,7 +1182,11 @@ export interface components {
                 id: number;
                 address: string;
                 city: string | null;
+                lat: number;
+                lng: number;
             }[];
+            niches: string[];
+            created_at: string;
             slots: {
                 id: number;
                 starts_at: string;
@@ -945,6 +1298,15 @@ export interface components {
             mine: boolean;
             body: string | null;
             photo_url: string | null;
+            file: {
+                url: string;
+                name: string;
+                mime: string;
+            } | null;
+            location: {
+                lat: number;
+                lng: number;
+            } | null;
             edited: boolean;
             created_at: string;
             /** @description Can still be edited or unsent by you. */
@@ -954,6 +1316,7 @@ export interface components {
         UpdateInvitationRequest: {
             title?: string;
             brief?: string;
+            description?: string;
             cash_amount?: number | null;
             cash_description?: string | null;
             comped_description?: string | null;
@@ -977,6 +1340,16 @@ export interface components {
             /** @description Creators finish their profile when approved; brands still add locations. */
             profile_complete: boolean;
             theme_mode: string;
+            accent_color: string;
+            notification_sound_enabled: boolean;
+            image_url: string | null;
+            /** @description Where "near me" falls back to when the device denies its location. */
+            home: {
+                city: string;
+                lat: number;
+                lng: number;
+            } | null;
+            push_key: string | null;
         };
     };
     responses: {
@@ -1028,6 +1401,370 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "v1.account.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.account.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    known_as?: string | null;
+                    business_name?: string;
+                    contact_name?: string | null;
+                    contact_phone?: string | null;
+                    username?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 15360 kilobytes.
+                     */
+                    photo: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.socials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    socials: {
+                        /** @enum {string} */
+                        platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
+                        username: string;
+                        following_count: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pending_email: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.email.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.auth.login": {
         parameters: {
             query?: never;
@@ -1455,6 +2192,120 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.collaborations.rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration ID */
+                collaboration: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    positive: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration ID */
+                collaboration: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slot_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.reschedule.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration ID */
+                collaboration: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.collaborations.reschedule.decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration ID */
+                collaboration: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.house.desk": {
         parameters: {
             query?: never;
@@ -1745,6 +2596,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.invitations.invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer ID */
+                offer: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: string;
+                    slot_id?: number | null;
+                    note?: string | null;
+                    location_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        status: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -2182,6 +3070,13 @@ export interface operations {
                      * @description Maximum file size: 8192 kilobytes.
                      */
                     photo?: string | null;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 10240 kilobytes.
+                     */
+                    file?: string | null;
+                    lat?: number | null;
+                    lng?: number | null;
                 };
             };
         };
@@ -2293,6 +3188,192 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.notifications.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            type: string;
+                            category: string;
+                            title: string;
+                            body: string | null;
+                            url: string | null;
+                            image_url: string | null;
+                            read: boolean;
+                            created_at: string;
+                        }[];
+                        unread: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.notifications.read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        unread: 0;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.me.preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    theme_mode?: "auto" | "light" | "dark";
+                    /** @enum {string} */
+                    accent_color?: "lime" | "blue" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "teal" | "indigo" | "gray";
+                    notification_sound_enabled?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.profiles.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "brand";
+                        username: string;
+                        name: string;
+                        image_url: string | null;
+                        bio: null;
+                        place: string | null;
+                        niches: string[];
+                        socials: string[];
+                        standing: {
+                            score: number | null;
+                            rated: number;
+                            completed: number;
+                            badge: {
+                                /** @constant */
+                                tier: "gold";
+                                /** @constant */
+                                label: "Top Rated";
+                            } | {
+                                /** @constant */
+                                tier: "silver";
+                                /** @constant */
+                                label: "Trusted";
+                            } | null;
+                        };
+                        reply_time: string;
+                        items: {
+                            id: number;
+                            title: string;
+                            subtitle: string;
+                            cover_url: string | null;
+                            date: string;
+                        }[];
+                        is_me: boolean;
+                        can_invite: boolean;
+                    } | {
+                        /** @constant */
+                        type: "influencer";
+                        username: string;
+                        name: string;
+                        image_url: string | null;
+                        bio: string | null;
+                        place: string | null;
+                        niches: string[];
+                        socials: {
+                            platform: string;
+                            username: string;
+                            followers: number;
+                        }[];
+                        standing: {
+                            score: number | null;
+                            rated: number;
+                            completed: number;
+                            badge: {
+                                /** @constant */
+                                tier: "gold";
+                                /** @constant */
+                                label: "Top Rated";
+                            } | {
+                                /** @constant */
+                                tier: "silver";
+                                /** @constant */
+                                label: "Trusted";
+                            } | null;
+                        };
+                        reply_time: string;
+                        items: {
+                            id: number;
+                            title: string;
+                            subtitle: string;
+                            cover_url: string | null;
+                            date: string;
+                        }[];
+                        is_me: boolean;
+                        can_invite: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.house.scan": {

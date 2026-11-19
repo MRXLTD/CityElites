@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, TextField } from '@collabhub/ui';
+import { Banner, Button, TextField, Wordmark } from '@collabhub/ui';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { useLogin } from '../session';
@@ -16,19 +16,20 @@ export function LoginScreen({ onDone, onJoin }: { onDone: () => void; onJoin?: (
   };
 
   return (
-    <main className="bg-backdrop flex min-h-dvh items-center justify-center px-5 py-10">
-      <Card tone="glass" padding="lg" className="w-full max-w-md">
-        <form onSubmit={submit} className="flex flex-col gap-5">
+    <main className="bg-backdrop flex min-h-dvh flex-col pt-safe pb-safe">
+      <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">
+        <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+      </div>
+      <div className="flex flex-1 items-center px-5 md:px-8 py-10 lg:px-10">
+        <form onSubmit={submit} className="mx-auto flex w-full max-w-md flex-col gap-8">
           <div>
-            <p className="font-display text-lg font-extrabold">{t('app.name')}</p>
-            <h1 className="mt-6 font-display text-4xl font-extrabold leading-none tracking-tight">{t('auth.title')}</h1>
-            <p className="mt-2 text-sm text-fg-muted">{t('auth.subtitle')}</p>
+            <h1 className="font-display text-5xl ch-head leading-none tracking-tight lg:text-6xl">{t('auth.title')}</h1>
+            <p className="mt-4 text-base text-fg-muted">{t('auth.subtitle')}</p>
           </div>
           {failure ? <Banner>{failure}</Banner> : null}
-          <TextField label={t('auth.email')} icon="mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <TextField label={t('auth.email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <TextField
             label={t('auth.password')}
-            icon="lock"
             type="password"
             autoComplete="current-password"
             required
@@ -38,16 +39,16 @@ export function LoginScreen({ onDone, onJoin }: { onDone: () => void; onJoin?: (
           <Button type="submit" size="lg" disabled={login.isPending}>
             {login.isPending ? t('auth.signingIn') : t('auth.submit')}
           </Button>
+          {onJoin ? (
+            <p className="text-sm text-fg-muted">
+              {t('auth.newHere')}{' '}
+              <button type="button" onClick={onJoin} className="text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+                {t('auth.requestMembership')}
+              </button>
+            </p>
+          ) : null}
         </form>
-        {onJoin ? (
-          <p className="mt-6 text-center text-sm text-fg-muted">
-            {t('auth.newHere')}{' '}
-            <button type="button" onClick={onJoin} className="font-semibold text-accent outline-focus focus-visible:outline-2">
-              {t('auth.requestMembership')}
-            </button>
-          </p>
-        ) : null}
-      </Card>
+      </div>
     </main>
   );
 }

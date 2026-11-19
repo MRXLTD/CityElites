@@ -23,3 +23,22 @@ export const eventLabel = (type: string): string => {
   const label = t(key);
   return label === key ? type : label;
 };
+
+const rel = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto', style: 'short' });
+/** "5 min ago", "yesterday", then a date. */
+export const formatRelative = (iso: string): string => {
+  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+  const abs = Math.abs(diff);
+  if (abs < 60) return rel.format(Math.round(diff), 'second');
+  if (abs < 3600) return rel.format(Math.round(diff / 60), 'minute');
+  if (abs < 86400) return rel.format(Math.round(diff / 3600), 'hour');
+  if (abs < 7 * 86400) return rel.format(Math.round(diff / 86400), 'day');
+  return formatDay(iso);
+};
+
+/** Great-circle distance in km. */
+export const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }): number => {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+};

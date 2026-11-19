@@ -20,7 +20,7 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (id: number) => v
           </Button>
         }
       />
-      <div className="px-5">
+      <div className="px-5 md:px-8">
         <SegmentedControl
           label={t('invitations.title')}
           value={scope}
@@ -32,8 +32,8 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (id: number) => v
           ]}
         />
       </div>
-      <div className="mt-6 grid gap-5 px-5 sm:grid-cols-2 xl:grid-cols-3">
-        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="h-72 rounded-xl" />) : null}
+      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 px-5 md:px-8 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
+        {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="aspect-3/4 rounded-lg" />) : null}
         {query.isError ? <Banner className="sm:col-span-2 xl:col-span-3">{errorMessage(query.error)}</Banner> : null}
         {items.map((inv) => (
           <PhotoCard

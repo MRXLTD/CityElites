@@ -11,11 +11,11 @@ export function InboxScreen({ onOpen }: { onOpen: (collaborationId: number) => v
   return (
     <div className="mx-auto max-w-3xl pb-8">
       <PageHeader title={t('inbox.title')} />
-      <div className="mt-5 px-5">
+      <div className="mt-5 px-5 md:px-8">
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {rows.length > 0 ? (
-          <Card padding="none" className="divide-y divide-border">
+          <Card tone="list" padding="none">
             {rows.map((r) => (
               <ListRow
                 key={r.collaboration_id}
