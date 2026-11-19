@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Reputation;
+use App\Domain\Collaboration\Status;
+use App\Http\Controllers\Controller;
+use App\Models\Offer;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ProfileController extends Controller
+{
+    /**
+     * Public profile
+     *
+     * A creator or brand by username: identity, socials, standing (score,
+     * badge, completed, reply time) and their invitations or past work.
+     */
+    public function show(Request $request, string $username): JsonResponse
+    {
+        $user = User::query()->where('username', strtolower($username))->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->firstOrFail();
+        $viewer = $request->user();
+
+        if ($user->account_type === 'influencer') {
+            $p = $user->influencerProfile()->with(['socials', 'locations.location', 'niches.contentNiche'])->firstOrFail();
+            $work = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)
+                ->with('offer.campaign', 'brand')->latest('completed_at')->limit(12)->get();
+
+            return response()->json([
+                'type' => 'influencer',
+                'username' => (string) $user->username,
+                'name' => (string) ($p->known_as ?: $user->name),
+                'image_url' => $p->profileImageUrl(),
+                'bio' => $p->bio === null ? null : (string) $p->bio,
+                'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
+                'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+                'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count])->values()->all(),
+                'standing' => Reputation::forCreator($p),
+                'reply_time' => (string) $p->averageReplyTimeLabel(),
+                'items' => $work->map(fn (Collaboration $c) => [
+                    'id' => (int) $c->offer_id,
+                    'title' => (string) $c->offer->displayName(),
+                    'subtitle' => (string) $c->brand->business_name,
+                    'cover_url' => $c->offer->featureImageUrl() ?? $c->offer->campaign->featureImageUrl(),
+                    'date' => (string) $c->completed_at?->toIso8601String(),
+                ])->values()->all(),
+                'is_me' => $viewer->id === $user->id,
+                'can_invite' => $viewer->account_type === 'brand',
+            ]);
+        }
+
+        $p = $user->brandProfile()->with('locations')->firstOrFail();
+        $offers = Offer::query()->bookable()->whereHas('campaign', fn ($q) => $q->where('status', 'active')->where('brand_profile_id', $p->id))
+            ->with('campaign')->latest('id')->limit(12)->get();
+
+        return response()->json([
+            'type' => 'brand',
+            'username' => (string) $user->username,
+            'name' => (string) $p->business_name,
+            'image_url' => $p->profileImageUrl(),
+            'bio' => null,
+            'place' => $p->locations->first()?->formatted_address,
+            'niches' => [],
+            'socials' => [],
+            'standing' => Reputation::forBrand($p),
+            'reply_time' => (string) $p->averageReplyTimeLabel(),
+            'items' => $offers->map(fn (Offer $o) => [
+                'id' => (int) $o->id,
+                'title' => (string) $o->displayName(),
+                'subtitle' => (string) $p->business_name,
+                'cover_url' => $o->featureImageUrl() ?? $o->campaign->featureImageUrl(),
+                'date' => (string) $o->visit_window_start?->toIso8601String(),
+            ])->values()->all(),
+            'is_me' => $viewer->id === $user->id,
+            'can_invite' => false,
+        ]);
+    }
+}

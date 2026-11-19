@@ -144,6 +144,7 @@ class WebPushTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'application/manifest+json')
             ->assertJsonPath('display', 'standalone')
+            ->assertJsonPath('start_url', '/')
             ->assertJsonPath('name', config('app.name'));
     }
 }

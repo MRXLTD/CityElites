@@ -734,6 +734,7 @@ a.font-12,
 
 /* ===== Accent colour swatches ===== */
 
+body[data-accent="lime"]   { --accent: #6B7300; --accent-dark: #F1FC00; }
 body[data-accent="blue"]   { --accent: #007AFF; --accent-dark: #0A84FF; }
 body[data-accent="purple"] { --accent: #AF52DE; --accent-dark: #BF5AF2; }
 body[data-accent="pink"]   { --accent: #FF2D55; --accent-dark: #FF375F; }

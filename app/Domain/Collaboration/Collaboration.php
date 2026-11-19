@@ -33,6 +33,11 @@ class Collaboration extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'pass_expires_at' => 'datetime',
+            'brand_rates_creator' => 'boolean',
+            'creator_rates_brand' => 'boolean',
+            'brand_rated_at' => 'datetime',
+            'creator_rated_at' => 'datetime',
+            'reschedule_at' => 'datetime',
         ];
     }
 
@@ -59,6 +64,11 @@ class Collaboration extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(BrandLocation::class, 'brand_location_id');
+    }
+
+    public function proposedSlot(): BelongsTo
+    {
+        return $this->belongsTo(OfferSlot::class, 'proposed_slot_id');
     }
 
     public function events(): HasMany
@@ -100,7 +110,7 @@ class Collaboration extends Model
      * What this user can do next. The API sends this list so clients never
      * re-derive business rules (the one place that decides is here).
      *
-     * @return list<string> accept, decline, cancel, pass, check_in, deliver, approve
+     * @return list<string> accept, decline, cancel, pass, check_in, deliver, approve, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
      */
     public function availableActionsFor(User $user): array
     {
@@ -131,6 +141,19 @@ class Collaboration extends Model
         }
         if ($party === 'brand' && $this->status === Status::Delivered) {
             $actions[] = 'approve';
+        }
+        if ($this->status === Status::Confirmed) {
+            if ($this->proposed_slot_id === null) {
+                $actions[] = 'reschedule';
+            } elseif ((int) $this->reschedule_by_user_id === $user->id) {
+                $actions[] = 'withdraw_reschedule';
+            } else {
+                array_push($actions, 'accept_reschedule', 'decline_reschedule');
+            }
+        }
+        $ratedAt = $party === 'brand' ? $this->brand_rated_at : $this->creator_rated_at;
+        if ($ratedAt === null && in_array($this->status, [Status::CheckedIn, Status::Delivered, Status::Completed], true)) {
+            $actions[] = 'rate';
         }
 
         return $actions;

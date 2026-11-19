@@ -101,7 +101,7 @@ class InvitationController extends Controller
     {
         return [
             'campaign.brandProfile.locations',
-            'campaign.niches',
+            'campaign.niches.contentNiche',
             'platforms',
             'locations.brandLocation',
             'bookingSlots' => fn ($q) => $q->where('is_blackout', false)

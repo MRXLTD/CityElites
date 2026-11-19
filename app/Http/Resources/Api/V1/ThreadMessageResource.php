@@ -25,7 +25,13 @@ class ThreadMessageResource extends JsonResource
             'id' => (int) $m->id,
             'mine' => $m->sender_user_id === $request->user()->id,
             'body' => $m->body,
-            'photo_url' => $m->attachment_path ? route('api.v1.messages.attachment', $m->id, false) : null,
+            'photo_url' => $m->attachment_path && $m->attachment_name === null ? route('api.v1.messages.attachment', $m->id, false) : null,
+            'file' => $m->attachment_path && $m->attachment_name !== null ? [
+                'url' => route('api.v1.messages.attachment', $m->id, false),
+                'name' => (string) $m->attachment_name,
+                'mime' => (string) $m->attachment_mime,
+            ] : null,
+            'location' => $m->attachment_lat !== null ? ['lat' => (float) $m->attachment_lat, 'lng' => (float) $m->attachment_lng] : null,
             'edited' => $m->edited_at !== null,
             'created_at' => $m->created_at->toIso8601String(),
             /** Can still be edited or unsent by you. */

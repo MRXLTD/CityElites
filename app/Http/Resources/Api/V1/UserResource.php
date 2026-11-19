@@ -14,7 +14,7 @@ class UserResource extends JsonResource
     public static $wrap = null;
 
     /**
-     * @return array{id: int, name: string, username: string, email: string, account_type: string, email_verified: bool, profile_complete: bool, theme_mode: string|null}
+     * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
@@ -31,7 +31,34 @@ class UserResource extends JsonResource
                 'brand' => $this->brandProfile?->profile_completed_at,
                 default => true,
             }),
-            'theme_mode' => $this->theme_mode,
+            'theme_mode' => (string) ($this->theme_mode ?: 'dark'),
+            'accent_color' => (string) ($this->accent_color ?: 'lime'),
+            'notification_sound_enabled' => (bool) $this->notification_sound_enabled,
+            'image_url' => match ($this->account_type) {
+                'influencer' => $this->influencerProfile?->profileImageUrl(),
+                'brand' => $this->brandProfile?->profileImageUrl(),
+                default => null,
+            },
+            // Where "near me" falls back to when the device denies its location.
+            'home' => $this->home(),
+            'push_key' => config('services.webpush.public_key') ? (string) config('services.webpush.public_key') : null,
         ];
+    }
+
+    /** @return array{city: string, lat: float, lng: float}|null */
+    private function home(): ?array
+    {
+        if ($this->account_type === 'influencer') {
+            $loc = $this->influencerProfile?->locations()->with('location')->first()?->location;
+
+            return $loc && $loc->latitude !== null ? ['city' => (string) $loc->name, 'lat' => (float) $loc->latitude, 'lng' => (float) $loc->longitude] : null;
+        }
+        if ($this->account_type === 'brand') {
+            $loc = $this->brandProfile?->locations()->first();
+
+            return $loc ? ['city' => (string) ($loc->city ?? $loc->formatted_address), 'lat' => (float) $loc->latitude, 'lng' => (float) $loc->longitude] : null;
+        }
+
+        return null;
     }
 }

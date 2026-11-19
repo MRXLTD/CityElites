@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Domain\Collaboration\Listeners;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationTransitioned;
+use App\Models\AppNotification;
+use App\Models\User;
+
+/**
+ * Turns collaboration changes into in-app notifications (and web push, via
+ * AppNotification::send) for the party who did NOT make the change.
+ */
+final class NotifyParties
+{
+    public function handle(CollaborationTransitioned $e): void
+    {
+        $c = $e->collaboration->loadMissing('offer.campaign', 'influencer.user', 'brand.user');
+        $type = $e->event->type;
+        $actorId = $e->event->actor_user_id;
+        $offer = $c->offer?->displayName() ?? '';
+        $brand = $c->brand?->business_name ?? '';
+        $creator = $c->influencer ? ($c->influencer->known_as ?: $c->influencer->user?->name) : '';
+
+        $toCreator = fn (string $title, ?string $body = null) => $this->send($c->influencer?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/bookings/{$c->id}", $c->brand?->profileImageUrl());
+        $toBrand = fn (string $title, ?string $body = null) => $this->send($c->brand?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/requests/{$c->id}", $c->influencer?->profileImageUrl());
+
+        match ($type) {
+            'requested', 'waitlisted' => $actorId === $c->brandUserId()
+                ? $toCreator("{$brand} invited you")
+                : $toBrand("{$creator} requested a spot"),
+            'confirmed' => $actorId === $c->influencerUserId() || $e->event->from_status === null
+                ? $toBrand("{$creator} is booked in")
+                : $toCreator("{$brand} confirmed your booking"),
+            'promoted' => $toCreator('A spot opened up for you'),
+            'declined' => $actorId === $c->brandUserId() ? $toCreator("{$brand} declined your request") : $toBrand("{$creator} declined your invitation"),
+            'cancelled' => [$toCreator("Booking cancelled"), $toBrand("Booking cancelled", "{$creator} · {$offer}")],
+            'checked_in' => $toCreator("You're checked in at {$brand}"),
+            'delivered' => $toBrand("{$creator} delivered their content"),
+            'completed', 'auto_released' => $toCreator('Collaboration completed'),
+            'no_show' => [$toCreator('Marked as a no-show'), $toBrand('No-show', "{$creator} · {$offer}")],
+            'expired' => $toCreator('Your request expired'),
+            'reschedule_requested' => $actorId === $c->brandUserId()
+                ? $toCreator("{$brand} proposed another date")
+                : $toBrand("{$creator} proposed another date"),
+            'rescheduled' => $actorId === $c->brandUserId() ? $toCreator("{$brand} accepted the new date") : $toBrand("{$creator} accepted the new date"),
+            'reschedule_declined' => $actorId === $c->brandUserId() ? $toCreator('The date stays as it was') : $toBrand('The date stays as it was', "{$creator} · {$offer}"),
+            'ratings_revealed' => [$toCreator('Ratings are in', "See how {$brand} rated your visit"), $toBrand('Ratings are in', "See how {$creator} rated the visit")],
+            default => null,
+        };
+    }
+
+    private function send(?User $to, ?int $actorId, string $type, string $title, ?string $body, string $url, ?string $image): void
+    {
+        if (! $to || $to->id === $actorId) {
+            return;
+        }
+        AppNotification::send($to, $type, $title, $body, $url, $image);
+    }
+}

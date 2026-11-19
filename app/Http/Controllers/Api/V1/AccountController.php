@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\UserResource;
+use App\Models\User;
+use App\Services\EmailChangeService;
+use App\Services\ImageCropService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Account Settings for the v2 app: the same rules as the original
+ * /account page (AccountSettingsController), as JSON.
+ */
+class AccountController extends Controller
+{
+    public const PROFILE_IMAGE_SIZE = 500;
+
+    public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'];
+
+    /**
+     * Account details
+     *
+     * Everything the Account screen edits: names, contact, socials.
+     */
+    public function show(Request $request): JsonResponse
+    {
+        return response()->json($this->payload($request->user()));
+    }
+
+    /**
+     * Update account details
+     *
+     * Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,
+     * `contact_phone` (starts with +). Optional `username` for both.
+     */
+    public function update(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $brand = $user->account_type === 'brand';
+        $request->merge(array_filter([
+            'username' => $request->has('username') ? strtolower(ltrim((string) $request->input('username'), '@')) : null,
+            'contact_phone' => $request->has('contact_phone') ? preg_replace('/\s+/', '', (string) $request->input('contact_phone')) : null,
+        ], fn ($v) => $v !== null));
+
+        $data = $request->validate([
+            'name' => [Rule::excludeIf($brand), 'sometimes', 'required', 'string', 'max:255'],
+            'known_as' => [Rule::excludeIf($brand), 'sometimes', 'nullable', 'string', 'max:255'],
+            'business_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:255'],
+            'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', 'nullable', 'string', 'max:255'],
+            'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', 'nullable', 'string', 'max:30', 'regex:/^\+[1-9][0-9().-]{6,28}$/'],
+            'username' => ['sometimes', 'required', 'string', 'max:255', 'regex:/^[a-z0-9-]+$/', Rule::unique('users', 'username')->ignore($user->id), Rule::notIn(User::reservedUsernames())],
+        ]);
+
+        if (isset($data['username'])) {
+            $user->username = $data['username'];
+        }
+        if ($brand && $user->brandProfile) {
+            $user->brandProfile->fill(array_intersect_key($data, array_flip(['business_name', 'contact_name', 'contact_phone'])))->save();
+            $user->name = $user->brandProfile->contact_name ?: $user->brandProfile->business_name;
+        } else {
+            if (isset($data['name'])) {
+                $user->name = $data['name'];
+            }
+            if (array_key_exists('known_as', $data) && $user->influencerProfile) {
+                $user->influencerProfile->update(['known_as' => $data['known_as'] ?: null]);
+            }
+        }
+        $user->save();
+
+        return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
+     * Upload a profile photo
+     *
+     * Any photo; it is centre-cropped to a 500×500 square.
+     */
+    public function photo(Request $request, ImageCropService $images): JsonResponse
+    {
+        $user = $request->user();
+        $request->validate(['photo' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360']]);
+        $profile = $user->account_type === 'brand' ? $user->brandProfile : $user->influencerProfile;
+        abort_unless($profile, 422, 'This account has no profile.');
+
+        $saved = $images->saveCentered($request->file('photo'), $user->account_type === 'brand' ? 'brands' : 'influencers', self::PROFILE_IMAGE_SIZE, self::PROFILE_IMAGE_SIZE);
+        $profile->update(['profile_image' => $saved['path']]);
+
+        return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
+     * Replace social accounts (creators)
+     *
+     * The full list; handles are stored without a leading @.
+     */
+    public function socials(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 403);
+        $request->merge(['socials' => collect((array) $request->input('socials'))->map(fn ($s) => is_array($s) ? ['username' => ltrim((string) ($s['username'] ?? ''), '@')] + $s : $s)->all()]);
+        $data = $request->validate([
+            'socials' => ['present', 'array', 'max:5'],
+            'socials.*.platform' => ['required', 'string', Rule::in(self::PLATFORMS), 'distinct'],
+            'socials.*.username' => ['required', 'string', 'max:255'],
+            'socials.*.following_count' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $profile = $user->influencerProfile;
+        $profile->socials()->delete();
+        foreach ($data['socials'] as $s) {
+            $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username'], 'following_count' => $s['following_count']]);
+        }
+
+        return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
+     * Request an email change
+     *
+     * Sends a 4-digit code to the new address; confirm it with the verify call.
+     */
+    public function requestEmail(Request $request, EmailChangeService $emails): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)]]);
+        if (strtolower($data['email']) === strtolower($user->email)) {
+            throw ValidationException::withMessages(['email' => 'That is already your email address.']);
+        }
+        $emails->requestChange($user, $data['email']);
+
+        return response()->json(['pending_email' => $data['email']]);
+    }
+
+    /**
+     * Confirm an email change
+     */
+    public function verifyEmail(Request $request, EmailChangeService $emails): JsonResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'size:4']]);
+        $emails->confirmChange($request->user(), $data['code']);
+
+        return response()->json($this->payload($request->user()->fresh()));
+    }
+
+    /**
+     * Delete the account
+     *
+     * Needs the current password (in the body, never the URL). Everything the
+     * account owns is removed.
+     */
+    public function destroy(Request $request): JsonResponse
+    {
+        $request->validate(['password' => ['required', 'string', 'current_password']]);
+        $user = $request->user();
+
+        if ($request->hasSession()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+        $user->tokens()->delete();
+        $user->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    /** @return array<string, mixed> */
+    private function payload(User $user): array
+    {
+        $creator = $user->influencerProfile;
+        $brand = $user->brandProfile;
+
+        return [
+            'user' => new UserResource($user),
+            'known_as' => $creator?->known_as,
+            'bio' => $creator?->bio,
+            'business_name' => $brand?->business_name,
+            'contact_name' => $brand?->contact_name,
+            'contact_phone' => $brand?->contact_phone,
+            'socials' => $creator ? $creator->socials()->orderBy('id')->get()->map(fn ($s) => [
+                'platform' => (string) $s->platform,
+                'username' => (string) $s->username,
+                'following_count' => (int) $s->following_count,
+            ])->values()->all() : [],
+            'platforms' => self::PLATFORMS,
+            'pending_email' => $user->pending_email ?? null,
+        ];
+    }
+}

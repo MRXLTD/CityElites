@@ -45,6 +45,8 @@ class BrandInvitationResource extends JsonResource
             'allow_ineligible_to_apply' => (bool) $offer->allow_ineligible_to_apply,
             'guests_allowed' => (int) $offer->guests_allowed,
             'location_mode' => (string) $offer->location_mode,
+            /** Where it can take place: the brand's locations this invitation uses. */
+            'locations' => $offer->eligibleLocations()->map(fn ($l) => ['id' => (int) $l->id, 'address' => (string) $l->formatted_address, 'city' => $l->city === null ? null : (string) $l->city])->values()->all(),
             'window_start' => $offer->visit_window_start?->toDateString(),
             'window_end' => $offer->visit_window_end?->toDateString(),
             'is_live' => (bool) ($offer->isBookable() && $campaign->status === 'active'),

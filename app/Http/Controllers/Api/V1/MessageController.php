@@ -132,14 +132,24 @@ class MessageController extends Controller
             'removed_ids' => $removed,
             'other_read_up_to' => $this->threads->lastReadBy($collaboration, $otherUserId),
             'marker' => $changes['marker'],
-            'events' => $collaboration->events->map(fn ($e) => ['type' => (string) $e->type, 'at' => $e->created_at->toIso8601String()])->values(),
+            /** Booking milestones, shown as cards between the messages. */
+            'events' => $collaboration->events
+                ->reject(fn ($e) => in_array($e->type, ['pass_issued', 'pass_burned', 'rated'], true))
+                ->map(fn ($e) => [
+                    'type' => (string) $e->type,
+                    'at' => $e->created_at->toIso8601String(),
+                    'mine' => (int) $e->actor_user_id === (int) $user->id,
+                    'starts_at' => is_array($e->payload) && isset($e->payload['starts_at']) ? (string) $e->payload['starts_at'] : null,
+                ])->values(),
+            'available_actions' => array_map('strval', $collaboration->availableActionsFor($user)),
         ]);
     }
 
     /**
      * Send a message
      *
-     * Text, a photo (jpg, png, webp, up to 8 MB), or both. While a request is
+     * Text, a photo (jpg, png, webp, up to 8 MB), a file (pdf, office, text,
+     * zip, up to 10 MB) or a location (`lat` + `lng`). While a request is
      * undecided each side may send one message.
      */
     public function store(Request $request, Collaboration $collaboration): JsonResponse
@@ -148,8 +158,12 @@ class MessageController extends Controller
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:2000'],
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip', 'max:10240'],
+            'lat' => ['nullable', 'required_with:lng', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'required_with:lat', 'numeric', 'between:-180,180'],
         ]);
-        $message = $this->threads->send($collaboration, $request->user(), $data['body'] ?? null, $request->file('photo'));
+        $location = isset($data['lat'], $data['lng']) ? ['lat' => (float) $data['lat'], 'lng' => (float) $data['lng']] : null;
+        $message = $this->threads->send($collaboration, $request->user(), $data['body'] ?? null, $request->file('photo'), $request->file('file'), $location);
 
         return (new ThreadMessageResource($message))->response()->setStatusCode(201);
     }
@@ -178,11 +192,13 @@ class MessageController extends Controller
         $this->authorizeParty($message->collaboration, $request->user());
         abort_if($message->isGone() || ! $message->attachment_path, 404);
 
-        return \Illuminate\Support\Facades\Storage::disk('local')->response($message->attachment_path, null, [
+        $download = $message->attachment_name !== null;
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($message->attachment_path, $message->attachment_name, [
             'Content-Type' => $message->attachment_mime ?: 'image/jpeg',
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], $download ? 'attachment' : 'inline');
     }
 
     private function authorizeParty(Collaboration $collaboration, $user): void

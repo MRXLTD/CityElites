@@ -40,6 +40,7 @@ class CollaborationResource extends JsonResource
             'brand' => [
                 'id' => $c->brand->id,
                 'name' => $c->brand->business_name,
+                'username' => (string) $c->brand->user?->username,
                 'image_url' => $c->brand->profileImageUrl(),
             ],
             'creator' => [
@@ -49,6 +50,8 @@ class CollaborationResource extends JsonResource
                 'image_url' => $c->influencer->profileImageUrl(),
                 'followers' => (int) ($c->influencer->socials->max('following_count') ?? 0),
                 'platforms' => $c->influencer->socials->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
+                /** Reputation badge (Trusted / Top Rated), shown when a brand decides. */
+                'badge' => \App\Domain\Collaboration\Reputation::forCreator($c->influencer)['badge'],
             ],
             'slot' => $c->slot ? [
                 'id' => $c->slot->id,
@@ -60,14 +63,46 @@ class CollaborationResource extends JsonResource
             'delivered_at' => $c->delivered_at?->toIso8601String(),
             'completed_at' => $c->completed_at?->toIso8601String(),
             'delivery' => $c->delivered_at ? ['url' => $c->delivery_url, 'note' => $c->delivery_note] : null,
+            'rating' => $this->rating($c, $c->partyOf($user)),
+            'reschedule' => $c->proposed_slot_id ? [
+                'slot_id' => (int) $c->proposed_slot_id,
+                'starts_at' => (string) $c->proposedSlot?->starts_at?->toIso8601String(),
+                'by_me' => (int) $c->reschedule_by_user_id === (int) $user->id,
+            ] : null,
+            /** Other open dates of the invitation, for "propose another date". */
+            'reschedule_options' => in_array('reschedule', $c->availableActionsFor($user), true)
+                ? $offer->bookingSlots()->where('is_blackout', false)->where('starts_at', '>', now())->where('id', '!=', (int) $c->offer_slot_id)->orderBy('starts_at')->get()
+                    ->reject(fn ($s) => $s->isFull())
+                    ->map(fn ($s) => ['id' => (int) $s->id, 'starts_at' => (string) $s->starts_at->toIso8601String()])->values()->all()
+                : [],
             /** What the signed-in user can do next. Clients must not re-derive this. */
             'available_actions' => array_map('strval', $c->availableActionsFor($user)),
             'events' => $this->whenLoaded('events', fn () => $c->events->map(fn ($e) => [
                 'type' => $e->type,
                 'at' => $e->created_at->toIso8601String(),
                 'to_status' => $e->to_status,
+                'mine' => (int) $e->actor_user_id === (int) $user->id,
+                'starts_at' => is_array($e->payload) && isset($e->payload['starts_at']) ? (string) $e->payload['starts_at'] : null,
             ])->values()),
             'created_at' => $c->created_at->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Blind until both have rated: you always see your own answer, theirs only once both are in.
+     *
+     * @return array{mine: bool|null, theirs: bool|null, revealed: bool}
+     */
+    private function rating(Collaboration $c, ?string $party): array
+    {
+        $revealed = $c->brand_rated_at !== null && $c->creator_rated_at !== null;
+        $mine = $party === 'brand' ? $c->brand_rates_creator : ($party === 'influencer' ? $c->creator_rates_brand : null);
+        $theirs = $party === 'brand' ? $c->creator_rates_brand : ($party === 'influencer' ? $c->brand_rates_creator : null);
+
+        return [
+            'mine' => $mine === null ? null : (bool) $mine,
+            'theirs' => $revealed && $theirs !== null ? (bool) $theirs : null,
+            'revealed' => $revealed,
         ];
     }
 }
