@@ -60,7 +60,7 @@ export function MemberCard({
         <TierBadge tier={tier} label={tierLabel} surface="card" />
       </div>
       <div className="relative flex items-end justify-between">
-        <p className="font-display text-7xl font-extrabold leading-none tracking-tighter">
+        <p className="font-display text-7xl ch-head leading-none tracking-tighter">
           {score}
           <span className="align-top text-2xl">%</span>
         </p>

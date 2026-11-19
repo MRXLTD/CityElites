@@ -16,15 +16,15 @@ export function ListRow({ title, subtitle, leading, trailing, onClick, className
     <>
       {leading}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-sm font-semibold text-fg">{title}</span>
-        {subtitle ? <span className="block truncate text-xs text-fg-muted">{subtitle}</span> : null}
+        <span className="block truncate font-display text-base text-fg">{title}</span>
+        {subtitle ? <span className="mt-0.5 block truncate text-sm text-fg-muted">{subtitle}</span> : null}
       </span>
       {trailing}
     </>
   );
-  const cls = cx('flex w-full items-center gap-3 rounded-md px-4 py-3 text-fg', className);
+  const cls = cx('flex min-h-14 w-full items-center gap-3 px-4 py-3 text-fg', className);
   return onClick ? (
-    <button type="button" onClick={onClick} className={cx(cls, 'outline-focus focus-visible:outline-2')}>
+    <button type="button" onClick={onClick} className={cx(cls, 'tap outline-focus transition-colors transition-base hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2')}>
       {body}
     </button>
   ) : (

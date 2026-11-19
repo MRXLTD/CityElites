@@ -1,0 +1,60 @@
+import type { Theme } from '../types';
+
+/**
+ * Rawtracks language (Qode Interactive music theme, purchased licence):
+ * pure black ground, one electric lime, Space Grotesk light headings,
+ * Heebo body, square controls, tracked uppercase labels, hairline borders.
+ * Mockups and rationale: design/rawtracks/.
+ */
+export const rawtracks: Theme = {
+  name: 'rawtracks',
+  label: 'Rawtracks',
+  colorScheme: 'dark',
+  color: {
+    bg: '#000000',
+    surface: '#161616',
+    surfaceRaised: '#262626',
+    surfaceGlass: 'rgba(28,28,28,0.78)',
+    border: 'rgba(255,255,255,0.09)',
+    borderStrong: 'rgba(255,255,255,0.22)',
+    fg: '#f5f5f5',
+    fgMuted: '#b4b4b4',
+    fgSubtle: '#8a8a8a',
+    action: '#f1fc00',
+    actionFg: '#000000',
+    accent: '#f1fc00',
+    accentSoft: 'rgba(241,252,0,0.14)',
+    positive: '#7ee8a4',
+    negative: '#ff5d73',
+    warning: '#ffb23f',
+    focus: '#f1fc00',
+    overlay: 'rgba(0,0,0,0.72)',
+    scrim: 'rgba(0,0,0,0.78)',
+    onPhoto: '#ffffff',
+    onMemberCard: '#000000',
+    memberCardEdge: '#d4de00',
+    qrInk: '#000000',
+    qrPaper: '#ffffff',
+  },
+  gradient: {
+    action: 'linear-gradient(#f1fc00,#f1fc00)',
+    memberCard: 'linear-gradient(125deg,#f8ff5c 0%,#f1fc00 45%,#d4de00 100%)',
+    backdrop:
+      'radial-gradient(70% 38% at 80% 0%,rgba(255,255,255,0.10),transparent 70%),radial-gradient(60% 30% at 0% 100%,rgba(241,252,0,0.07),transparent 70%)',
+  },
+  font: {
+    display: "'Space Grotesk Variable','Space Grotesk',system-ui,sans-serif",
+    body: "'Heebo','Heebo Variable',system-ui,sans-serif",
+  },
+  type: { displayWeight: '300', controlTransform: 'uppercase', controlTracking: '0.1em', controlWeight: '500' },
+  // App shapes (rounded, pill controls) carrying the Rawtracks colour and type.
+  radius: { sm: '10px', md: '14px', lg: '20px', xl: '28px', pill: '9999px', control: '9999px' },
+  shadow: {
+    sm: '0 1px 2px rgba(0,0,0,0.6)',
+    md: '0 12px 32px -12px rgba(0,0,0,0.8)',
+    lg: '0 24px 60px -20px rgba(0,0,0,0.9)',
+    glow: '0 10px 28px -12px rgba(241,252,0,0.45)',
+  },
+  blur: { sm: '12px', md: '24px' },
+  motion: { fast: '120ms', base: '250ms', slow: '420ms', ease: 'ease-out' },
+};

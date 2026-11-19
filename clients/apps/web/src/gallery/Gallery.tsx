@@ -42,7 +42,7 @@ export function Gallery() {
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-fg-muted">CollabHub UI kit</p>
-            <h1 className="font-display text-4xl font-extrabold tracking-tight">Component gallery</h1>
+            <h1 className="font-display text-4xl ch-head tracking-tight">Component gallery</h1>
           </div>
           <SegmentedControl
             label="Theme"

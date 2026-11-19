@@ -31,7 +31,7 @@ export const COLOR_KEYS = [
 ] as const;
 
 export const GRADIENT_KEYS = ['action', 'memberCard', 'backdrop'] as const;
-export const RADIUS_KEYS = ['sm', 'md', 'lg', 'xl', 'pill'] as const;
+export const RADIUS_KEYS = ['sm', 'md', 'lg', 'xl', 'pill', 'control'] as const; // control: buttons, chips, tags, nav items
 export const SHADOW_KEYS = ['sm', 'md', 'lg', 'glow'] as const;
 export const BLUR_KEYS = ['sm', 'md'] as const;
 
@@ -51,6 +51,8 @@ export interface Theme {
   gradient: Record<GradientKey, string>;
   font: { display: string; body: string };
   radius: Record<RadiusKey, string>;
+  /** Typographic character of headings and controls. */
+  type: { displayWeight: string; controlTransform: string; controlTracking: string; controlWeight: string };
   shadow: Record<ShadowKey, string>;
   blur: Record<BlurKey, string>;
   motion: { fast: string; base: string; slow: string; ease: string };

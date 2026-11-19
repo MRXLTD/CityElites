@@ -6,39 +6,38 @@ export interface PhotoCardProps {
   src?: string | null;
   /** Describes the photo; leave empty when the title already says it. */
   alt?: string;
+  /** A short line under the title, for example the brand. */
   eyebrow?: string;
   title: string;
+  /** Accent line under the title, for example the value and date. */
   meta?: ReactNode;
-  /** Top-left label, for example "You qualify". */
+  /** Top-left label on the photo, for example "You qualify". */
   tag?: string;
-  /** Bottom row, for example spots left and the value. */
+  /** Bottom row, for example spots left. */
   footer?: ReactNode;
   onClick?: () => void;
   className?: string;
 }
 
-/** The invitation card: a photograph with the words on a scrim. */
+/** The poster card: a tall photograph, the words underneath it. */
 export function PhotoCard({ src, alt = '', eyebrow, title, meta, tag, footer, onClick, className }: PhotoCardProps) {
   const body = (
     <>
-      {src ? <img src={src} alt={alt} loading="lazy" className="absolute inset-0 size-full object-cover" /> : null}
-      <div className="scrim-bottom absolute inset-0" aria-hidden="true" />
-      {tag ? (
-        <span className="absolute left-4 top-4 rounded-pill bg-fg px-3 py-1 text-xs font-bold text-bg">{tag}</span>
-      ) : null}
-      <div className="relative flex flex-1 flex-col justify-end gap-2 p-5 text-left text-on-photo">
-        {eyebrow ? <span className="text-xs font-semibold uppercase tracking-widest opacity-90">{eyebrow}</span> : null}
-        <span className="font-display text-2xl font-extrabold leading-tight tracking-tight">{title}</span>
-        {meta ? <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">{meta}</span> : null}
-        {footer ? <span className="mt-1 flex items-center justify-between gap-3 text-sm">{footer}</span> : null}
-      </div>
+      <span className="relative block aspect-4/5 w-full overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border transition-transform transition-base group-active:scale-98">
+        {src ? (
+          <img src={src} alt={alt} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform transition-slow group-hover:scale-105" />
+        ) : null}
+        {tag ? <span className="ch-caps absolute left-3 top-3 rounded-pill bg-action-gradient px-2.5 py-1 text-2xs text-action-fg shadow-sm">{tag}</span> : null}
+      </span>
+      <span className="mt-3 block font-display text-base leading-snug tracking-tight text-fg transition-colors transition-base group-hover:text-accent md:text-lg">
+        {title}
+      </span>
+      {meta ? <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-fg-muted">{meta}</span> : null}
+      {eyebrow ? <span className="mt-0.5 block truncate text-sm text-fg-muted">{eyebrow}</span> : null}
+      {footer ? <span className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm text-fg-muted">{footer}</span> : null}
     </>
   );
-  const cls = cx(
-    'relative flex min-h-72 w-full overflow-hidden rounded-xl bg-surface-raised shadow-md',
-    onClick && 'outline-focus focus-visible:outline-2 focus-visible:outline-offset-2',
-    className,
-  );
+  const cls = cx('group tap flex w-full flex-col text-left', onClick && 'outline-focus focus-visible:outline-2 focus-visible:outline-offset-4', className);
   return onClick ? (
     <button type="button" onClick={onClick} className={cls}>
       {body}

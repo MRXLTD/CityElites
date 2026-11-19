@@ -1,0 +1,73 @@
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import { useEffect, useRef } from 'react';
+import { cx } from '../cx';
+
+export interface MapPin {
+  id: number;
+  lat: number;
+  lng: number;
+  /** Shown on hover and read by screen readers. */
+  label: string;
+  /** Short text inside the pin, for example the value. */
+  short?: string;
+}
+
+export interface MapViewProps {
+  pins: readonly MapPin[];
+  /** The viewer's position (a pulsing dot). */
+  me?: { lat: number; lng: number } | null;
+  activeId?: number | null;
+  onSelect?: (id: number) => void;
+  /** Accessible name for the map region. */
+  label: string;
+  className?: string;
+}
+
+/** The Discover map: OpenStreetMap tiles, one pin per venue. */
+export function MapView({ pins, me, activeId, onSelect, label, className }: MapViewProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const layer = useRef<L.LayerGroup | null>(null);
+  const select = useRef(onSelect);
+  select.current = onSelect;
+
+  useEffect(() => {
+    if (!host.current || map.current) return;
+    const m = L.map(host.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([38.72, -9.14], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(m);
+    layer.current = L.layerGroup().addTo(m);
+    map.current = m;
+    const ro = new ResizeObserver(() => m.invalidateSize());
+    ro.observe(host.current);
+    return () => {
+      ro.disconnect();
+      m.remove();
+      map.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const m = map.current;
+    const g = layer.current;
+    if (!m || !g) return;
+    g.clearLayers();
+    const points: L.LatLngExpression[] = [];
+    for (const p of pins) {
+      const icon = L.divIcon({ className: '', html: `<div class="ch-pin${p.id === activeId ? ' is-active' : ''}">${p.short ?? ''}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+      L.marker([p.lat, p.lng], { icon, title: p.label, keyboard: true }).on('click', () => select.current?.(p.id)).addTo(g);
+      points.push([p.lat, p.lng]);
+    }
+    if (me) {
+      L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<div class="ch-me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(g);
+      points.push([me.lat, me.lng]);
+    }
+    if (points.length === 1) m.setView(points[0]!, 14);
+    else if (points.length > 1) m.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15 });
+  }, [pins, me, activeId]);
+
+  return <div ref={host} role="region" aria-label={label} className={cx('ch-map overflow-hidden', className)} />;
+}

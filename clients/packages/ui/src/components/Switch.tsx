@@ -6,18 +6,21 @@ export interface SwitchProps {
   /** Accessible name. */
   label: string;
   id?: string;
+  disabled?: boolean;
 }
 
-export function Switch({ checked, onCheckedChange, label, id }: SwitchProps) {
+/** The iOS switch. */
+export function Switch({ checked, onCheckedChange, label, id, disabled }: SwitchProps) {
   return (
     <RadixSwitch.Root
       id={id}
       aria-label={label}
       checked={checked}
       onCheckedChange={onCheckedChange}
-      className="relative h-7 w-12 shrink-0 rounded-pill bg-surface-raised outline-focus transition-colors transition-base focus-visible:outline-2 focus-visible:outline-offset-2 data-[state=checked]:bg-action-gradient"
+      disabled={disabled}
+      className="tap relative h-8 w-13 shrink-0 rounded-pill bg-surface-raised ring-1 ring-inset ring-border outline-focus disabled:opacity-50 transition-colors transition-base focus-visible:outline-2 focus-visible:outline-offset-2 data-[state=checked]:bg-action-gradient"
     >
-      <RadixSwitch.Thumb className="block size-5 translate-x-1 rounded-pill bg-fg transition-transform transition-base data-[state=checked]:translate-x-6 data-[state=checked]:bg-action-fg" />
+      <RadixSwitch.Thumb className="block size-7 translate-x-0.5 rounded-pill bg-fg shadow-md transition-transform transition-base data-[state=checked]:translate-x-5.5 data-[state=checked]:bg-action-fg" />
     </RadixSwitch.Root>
   );
 }

@@ -16,7 +16,7 @@ export function TierBadge({ tier, label, surface = 'ground', className }: TierBa
     <span
       data-tier={tier}
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-xs font-bold',
+        'inline-flex items-center gap-1.5 rounded-control px-3 py-1 text-xs font-bold',
         surface === 'card' ? 'bg-on-member-card text-member-card-edge' : 'bg-accent-soft text-accent',
         className,
       )}

@@ -18,12 +18,12 @@ export function SampleScreen() {
   return (
     <div className="bg-backdrop relative mx-auto flex w-full max-w-sm flex-col gap-5 overflow-hidden rounded-xl bg-bg p-5 pb-24 ring-1 ring-border-strong">
       <header className="flex items-center justify-between">
-        <span className="font-display text-lg font-extrabold">CollabHub</span>
+        <span className="font-display text-lg ch-head">CollabHub</span>
         <span className="flex size-10 items-center justify-center rounded-pill bg-surface text-fg ring-1 ring-border">
           <Icon name="bell" size="sm" label={t('nav.inbox')} />
         </span>
       </header>
-      <h2 className="font-display text-4xl font-extrabold leading-none tracking-tight">{t('home.greeting', { name: 'Elena' })}</h2>
+      <h2 className="font-display text-4xl ch-head leading-none tracking-tight">{t('home.greeting', { name: 'Elena' })}</h2>
       <MemberCard
         name="Elena V."
         memberNumber="No. 0412"
@@ -42,7 +42,7 @@ export function SampleScreen() {
         <Progress value={75} label="Progress to Icon" />
       </Card>
       <section className="flex flex-col gap-2">
-        <h3 className="font-display text-lg font-bold">{t('home.nextVisit')}</h3>
+        <h3 className="font-display text-lg ch-head">{t('home.nextVisit')}</h3>
         <Card tone="glass" padding="none">
           <ListRow
             title="Taste Café Riga"
@@ -54,7 +54,7 @@ export function SampleScreen() {
       </section>
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-lg font-bold">{t('home.invitations')}</h3>
+          <h3 className="font-display text-lg ch-head">{t('home.invitations')}</h3>
           <Pill tone="accent">2</Pill>
         </div>
         <Card tone="raised" padding="none">

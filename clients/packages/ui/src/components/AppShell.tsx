@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { cx } from '../cx';
 import { Icon } from './Icon';
 import type { IconName } from './icons';
@@ -18,85 +18,189 @@ export interface ShellAction {
 }
 
 export interface AppShellProps {
+  /** The tab bar / rail / sidebar destinations. */
   items: readonly NavItem[];
+  /** Extra destinations for the tablet rail and desktop sidebar (on phones they live in Me). */
+  secondaryItems?: readonly NavItem[];
   /** The href of the active item. */
   current: string;
   /** Called instead of a full page load, so a router can take over. */
   onNavigate: (href: string) => void;
-  /** Shown at the top of the desktop sidebar. */
-  brand: string;
+  /** Full logo for the desktop sidebar. */
+  brand: ReactNode;
+  /** Short logo for the tablet rail. */
+  brandMark: ReactNode;
   /** Accessible name for the navigation landmark. */
   navLabel: string;
-  /** A persistent primary action, for example Scan. Floats above the dock on phones. */
+  /** A persistent primary action, for example Scan. */
   action?: ShellAction;
+  /** The signed-in account, shown at the foot of the desktop sidebar. */
+  account?: { name: string; detail?: string; avatar: ReactNode; href: string };
+  /** Changes on every route, so each page slides in like a native push. */
+  routeKey?: string;
   children: ReactNode;
 }
 
 /**
- * One shell, two layouts: a floating bottom dock on phones and a persistent
- * sidebar from the lg breakpoint up. Pure presentation: routing is injected.
+ * Three layouts, one shell:
+ *  - phones (< md): a floating glass tab bar, the action as a floating button;
+ *  - tablets (md – lg): an icon rail on the left;
+ *  - desktop (lg +): a sidebar with labels, secondary items and the account.
+ * Pure presentation: routing is injected.
  */
-export function AppShell({ items, current, onNavigate, brand, navLabel, action, children }: AppShellProps) {
-  const link = (it: NavItem, layout: 'dock' | 'side') => {
+export function AppShell({ items, secondaryItems = [], current, onNavigate, brand, brandMark, navLabel, action, account, routeKey, children }: AppShellProps) {
+  const go = (href: string) => (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(href);
+  };
+  const dot = <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-pill bg-accent ring-2 ring-bg" />;
+
+  const side = (it: NavItem) => {
     const active = it.href === current;
     return (
       <a
         key={it.href}
         href={it.href}
+        onClick={go(it.href)}
         aria-current={active ? 'page' : undefined}
-        aria-label={layout === 'dock' ? it.label : undefined}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-          e.preventDefault();
-          onNavigate(it.href);
-        }}
         className={cx(
-          'relative flex items-center rounded-pill text-sm font-semibold outline-focus transition-colors transition-base focus-visible:outline-2',
-          layout === 'dock' ? 'h-12 flex-1 justify-center' : 'gap-3 px-4 py-3',
-          active ? 'bg-fg text-bg' : 'text-fg-muted',
+          'relative flex items-center gap-3 rounded-pill px-4 py-2.5 font-display text-base outline-focus transition-colors transition-base focus-visible:outline-2',
+          active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted hover:bg-surface-raised hover:text-fg',
         )}
       >
-        <Icon name={it.icon} />
-        {layout === 'side' ? <span>{it.label}</span> : null}
-        {it.badge ? <span aria-hidden="true" className="absolute right-3 top-2 size-2 rounded-pill bg-accent" /> : null}
+        <span className="relative">
+          <Icon name={it.icon} />
+          {it.badge ? dot : null}
+        </span>
+        {it.label}
+        {active ? <Icon name="arrowUpRight" size="sm" className="ml-auto" /> : null}
       </a>
     );
   };
 
   return (
-    <div className="bg-backdrop min-h-dvh lg:flex">
-      <aside className="glass hidden w-64 shrink-0 flex-col gap-6 border-r border-border p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh">
-        <p className="px-4 pt-2 font-display text-xl font-extrabold">{brand}</p>
+    <div className="bg-backdrop min-h-dvh">
+      {/* Tablet rail */}
+      <aside className="glass tap fixed inset-y-0 left-0 z-30 hidden w-24 flex-col items-center gap-2 border-r border-border pt-safe md:flex lg:hidden">
+        <a href="/" onClick={go('/')} className="mb-4 mt-5 outline-focus focus-visible:outline-2">
+          {brandMark}
+        </a>
         {action ? (
           <button
             type="button"
             onClick={action.onClick}
-            className="flex items-center justify-center gap-2 rounded-pill bg-action-gradient px-5 py-3 text-sm font-semibold text-action-fg shadow-glow outline-focus focus-visible:outline-2 focus-visible:outline-offset-2"
+            aria-label={action.label}
+            className="mb-2 flex size-12 items-center justify-center rounded-pill bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2"
+          >
+            <Icon name={action.icon} />
+          </button>
+        ) : null}
+        <nav aria-label={navLabel} className="flex flex-col items-center gap-1">
+          {[...items, ...secondaryItems].map((it) => {
+            const active = it.href === current;
+            return (
+              <a
+                key={it.href}
+                href={it.href}
+                onClick={go(it.href)}
+                aria-current={active ? 'page' : undefined}
+                className="ch-caps group flex w-20 flex-col items-center gap-1 py-2 text-2xs outline-focus focus-visible:outline-2"
+              >
+                <span
+                  className={cx(
+                    'relative flex h-8 w-14 items-center justify-center rounded-pill transition-colors transition-base',
+                    active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted group-hover:bg-surface-raised',
+                  )}
+                >
+                  <Icon name={it.icon} />
+                  {it.badge ? dot : null}
+                </span>
+                <span className={active ? 'text-fg' : 'text-fg-muted'}>{it.label}</span>
+              </a>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Desktop sidebar */}
+      <aside className="glass tap fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border px-4 pb-4 pt-safe lg:flex">
+        <a href="/" onClick={go('/')} className="mx-3 mb-6 mt-7 outline-focus focus-visible:outline-2">
+          {brand}
+        </a>
+        {action ? (
+          <button
+            type="button"
+            onClick={action.onClick}
+            className="ch-caps mb-5 flex h-11 items-center justify-center gap-2 rounded-pill bg-action-gradient text-xs text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2"
           >
             <Icon name={action.icon} size="sm" />
             {action.label}
           </button>
         ) : null}
-        <nav aria-label={navLabel} className="flex flex-col gap-1">
-          {items.map((it) => link(it, 'side'))}
+        <nav aria-label={navLabel} className="flex flex-1 flex-col gap-1">
+          {items.map(side)}
+          {secondaryItems.length ? <div className="my-3 h-px bg-border" /> : null}
+          {secondaryItems.map(side)}
         </nav>
+        {account ? (
+          <a
+            href={account.href}
+            onClick={go(account.href)}
+            className="flex items-center gap-3 rounded-md p-2 outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
+          >
+            {account.avatar}
+            <span className="min-w-0">
+              <span className="block truncate font-display text-sm text-fg">{account.name}</span>
+              {account.detail ? <span className="block truncate text-xs text-fg-muted">{account.detail}</span> : null}
+            </span>
+          </a>
+        ) : null}
       </aside>
-      <div className="min-w-0 flex-1 pb-28 lg:pb-0">{children}</div>
+
+      <div key={routeKey} className="ch-page-in min-w-0 pb-tabbar md:pb-10 md:pl-24 lg:pl-64">
+        {children}
+      </div>
+
+      {/* Phone action */}
       {action ? (
         <button
           type="button"
           onClick={action.onClick}
           aria-label={action.label}
-          className="fixed bottom-24 right-4 z-30 flex size-14 items-center justify-center rounded-pill bg-action-gradient text-action-fg shadow-glow outline-focus focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+          className="bottom-tabbar fixed right-4 z-30 mb-3 flex size-14 items-center justify-center rounded-pill bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2 md:hidden"
         >
           <Icon name={action.icon} size="lg" />
         </button>
       ) : null}
-      <nav
-        aria-label={navLabel}
-        className="glass fixed inset-x-3 bottom-3 z-30 flex gap-1 rounded-pill p-2 shadow-md ring-1 ring-border-strong lg:hidden"
-      >
-        {items.map((it) => link(it, 'dock'))}
+
+      {/* Phone tab bar */}
+      <nav aria-label={navLabel} className="tap bottom-safe fixed inset-x-3 z-30 md:hidden">
+        <div className="glass mx-auto flex max-w-lg rounded-pill p-1.5 shadow-lg ring-1 ring-border">
+          {items.map((it) => {
+            const active = it.href === current;
+            return (
+              <a
+                key={it.href}
+                href={it.href}
+                onClick={go(it.href)}
+                aria-current={active ? 'page' : undefined}
+                className="ch-caps flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-pill text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2"
+              >
+                <span
+                  className={cx(
+                    'relative flex h-7 w-12 items-center justify-center rounded-pill transition-colors transition-base',
+                    active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
+                  )}
+                >
+                  <Icon name={it.icon} />
+                  {it.badge ? dot : null}
+                </span>
+                <span className={active ? 'text-fg' : 'text-fg-muted'}>{it.label}</span>
+              </a>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );

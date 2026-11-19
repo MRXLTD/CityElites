@@ -26,7 +26,7 @@ export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
       role="img"
       aria-label={name}
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-pill bg-surface-raised font-display font-bold text-fg',
+        'inline-flex shrink-0 items-center justify-center rounded-pill bg-surface-raised font-display ch-head text-fg',
         sizes[size],
         className,
       )}
