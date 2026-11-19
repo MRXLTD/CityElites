@@ -151,7 +151,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   tested, list mirrored in `User::CARD_FINISHES` and checked by a test) and
   shimmers (sheen/holo/glitter/matte, CSS in ui styles.css) are saved as
   `users.card_finish`/`card_shimmer` via `PATCH /me/preferences`; picked in
-  App Settings → Member card (live preview). Absolute full screen
+  Card Settings (`/me/card`, a row on Me; live preview + Open My Card), not
+  App Settings. Absolute full screen
   (Fullscreen API where allowed; leaving it closes), any tap dismisses.
   Shimmer follows the device tilt (`useTiltLight`, deviceorientation;
   iPhone permission asked on the My Card tap) and animates by itself on
@@ -185,8 +186,11 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   across the width: SegmentedControls `block`, side-by-side filter groups
   in equal grid columns, pill rows `lg:grow` (phones keep scrolling rows).
   Six phone tabs (brands) use `NavItem.shortLabel` ("Invites") and tighter
-  tracking. Me/House list Profile first, then Account. My Card always sits
-  on black (`bg-stage`).
+  tracking. Me/House list Profile, Account, (Locations | Card Settings),
+  then Activity and "App Settings". App Settings has no Dark mode switch
+  (the Auto/Light/Dark control covers it). My Card always sits on black
+  (`bg-stage`). The landing header is clear at the top and glass once
+  scrolled.
   **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
