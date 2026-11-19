@@ -10,6 +10,7 @@ import {
   InvitationScreen,
   JoinScreen,
   LoginScreen,
+  LandingScreen,
   ForgotPasswordScreen,
   ResetPasswordScreen,
   MeScreen,
@@ -124,11 +125,24 @@ function BrandNotice() {
   );
 }
 
+function Landing() {
+  const navigate = useNavigate();
+  return <LandingScreen onJoin={() => navigate('/join')} onJoinBrand={() => navigate('/join?as=brand')} onLogin={() => navigate('/login')} />;
+}
+
+function JoinRoute() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const as = new URLSearchParams(location.search).get('as') === 'brand' ? 'brand' : 'creator';
+  return <JoinScreen key={as} initialType={as} onSent={() => navigate('/join/received')} onLogin={() => navigate('/login')} />;
+}
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
   const location = useLocation();
   if (me.isPending) return <Splash />;
-  if (!me.data) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  // Guests at the front door get the landing page; anywhere else, log in first.
+  if (!me.data) return location.pathname === '/' ? <Landing /> : <Navigate to="/login" state={{ from: location.pathname }} replace />;
   if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <BrandNotice />;
   return children;
 }
@@ -296,7 +310,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/join" element={<JoinScreen onSent={() => navigate('/join/received')} onLogin={() => navigate('/login')} />} />
+      <Route path="/join" element={<JoinRoute />} />
       <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
       <Route path="/welcome/:token" element={<WelcomeRoute />} />
       <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} />} />

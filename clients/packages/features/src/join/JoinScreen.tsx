@@ -6,10 +6,10 @@ import { useJoinOptions, useSubmitJoin, type JoinForm } from './queries';
 
 type Social = { platform: string; username: string; followers: string };
 
-export function JoinScreen({ onSent, onLogin }: { onSent: () => void; onLogin: () => void }) {
+export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSent: () => void; onLogin: () => void; initialType?: 'creator' | 'brand' }) {
   const options = useJoinOptions();
   const submit = useSubmitJoin();
-  const [type, setType] = useState<'creator' | 'brand'>('creator');
+  const [type, setType] = useState<'creator' | 'brand'>(initialType);
   const [f, setF] = useState({ name: '', email: '', city: '', why: '', handle: '', business_name: '', phone: '', website: '', registration_number: '' });
   const [socials, setSocials] = useState<Social[]>([{ platform: 'instagram', username: '', followers: '' }]);
   const [niches, setNiches] = useState<number[]>([]);

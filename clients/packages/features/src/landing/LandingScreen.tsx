@@ -1,0 +1,101 @@
+import { t } from '@collabhub/i18n';
+import { Button, Card, Pill, Wordmark } from '@collabhub/ui';
+
+const STEPS = ['1', '2', '3', '4'] as const;
+const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
+
+/**
+ * The public front door at / for guests (members land on Home). Carries the
+ * original landing page's content: what it is, for creators, for brands,
+ * how it works, the selective positioning, and the way in.
+ */
+export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => void; onJoinBrand: () => void; onLogin: () => void }) {
+  return (
+    <div className="bg-backdrop min-h-dvh text-fg">
+      <header className="glass sticky top-0 z-20 pt-safe">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
+          <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+          <div className="flex items-center gap-2">
+            <Button variant="quiet" size="sm" className="whitespace-nowrap" onClick={onLogin}>
+              {t('auth.submit')}
+            </Button>
+            <span className="hidden md:block">
+              <Button size="sm" className="whitespace-nowrap" onClick={onJoin}>
+                {t('auth.requestMembership')}
+              </Button>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 pt-16 pb-20 md:px-8 md:pt-24 lg:pt-32 lg:pb-28">
+          <Pill tone="accent" className="ch-caps">{t('landing.eyebrow')}</Pill>
+          <h1 className="font-display ch-head text-5xl leading-none tracking-tight md:text-7xl lg:text-8xl">{t('landing.title')}</h1>
+          <p className="max-w-xl text-lg text-fg-muted">{t('landing.lead')}</p>
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <Button size="lg" className="whitespace-nowrap" onClick={onJoin}>{t('auth.requestMembership')}</Button>
+            <Button size="lg" variant="secondary" className="whitespace-nowrap" arrow={false} onClick={onJoinBrand}>{t('landing.forVenues')}</Button>
+          </div>
+        </section>
+
+        <div className="border-y border-border">
+          <ul className="mx-auto flex max-w-6xl flex-wrap gap-x-8 gap-y-3 px-5 py-5 md:px-8">
+            {STRIP.map((k) => (
+              <li key={k} className="ch-caps text-xs text-fg-muted">
+                <span className="text-accent" aria-hidden="true">● </span>
+                {t(`landing.${k}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <section className="mx-auto max-w-6xl px-5 py-20 md:px-8" aria-labelledby="landing-how">
+          <h2 id="landing-how" className="font-display ch-head mb-10 text-3xl md:text-4xl">{t('landing.howTitle')}</h2>
+          <ol className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((n) => (
+              <li key={n} className="flex flex-col gap-3">
+                <span className="font-display ch-head text-4xl text-accent">0{n}</span>
+                <h3 className="font-display text-xl">{t(`landing.step${n}Title`)}</h3>
+                <p className="text-sm leading-relaxed text-fg-muted">{t(`landing.step${n}Body`)}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="mx-auto grid max-w-6xl gap-4 px-5 pb-20 md:grid-cols-2 md:px-8">
+          <Card padding="lg" className="flex flex-col items-start gap-4">
+            <span className="ch-caps text-xs text-accent">{t('landing.creatorsEyebrow')}</span>
+            <h2 className="font-display ch-head text-3xl">{t('landing.creatorsTitle')}</h2>
+            <p className="text-fg-muted">{t('landing.creatorsBody')}</p>
+            <Button variant="secondary" onClick={onJoin}>{t('landing.creatorsCta')}</Button>
+          </Card>
+          <Card padding="lg" className="flex flex-col items-start gap-4">
+            <span className="ch-caps text-xs text-accent">{t('landing.brandsEyebrow')}</span>
+            <h2 className="font-display ch-head text-3xl">{t('landing.brandsTitle')}</h2>
+            <p className="text-fg-muted">{t('landing.brandsBody')}</p>
+            <Button variant="secondary" onClick={onJoinBrand}>{t('landing.brandsCta')}</Button>
+          </Card>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pb-24 md:px-8">
+          <div className="flex flex-col items-start gap-6 border-t border-border pt-16">
+            <h2 className="font-display ch-head max-w-3xl text-3xl md:text-5xl">{t('landing.positionTitle')}</h2>
+            <p className="max-w-2xl text-lg text-fg-muted">{t('landing.positionBody')}</p>
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <Button size="lg" className="whitespace-nowrap" onClick={onJoin}>{t('auth.requestMembership')}</Button>
+              <Button size="lg" variant="quiet" className="whitespace-nowrap" arrow={false} onClick={onLogin}>{t('landing.haveAccount')}</Button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-border pb-safe">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-8">
+          <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+          <p className="text-xs text-fg-muted">{t('landing.footer')}</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

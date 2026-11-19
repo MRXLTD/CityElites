@@ -3,8 +3,11 @@
 export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');
 
-    step('log in as the brand and land on the desk');
+    step('a guest sees the landing page at /, then logs in as the brand');
     await page.goto('/');
+    await page.getByRole('heading', { name: 'Where brands meet influencers.' }).waitFor();
+    await shot(page, 'b-0-landing');
+    await page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL('**/login');
     await page.getByLabel('Email').fill('brand@sandbox.test');
     await page.getByLabel('Password').fill('password');
