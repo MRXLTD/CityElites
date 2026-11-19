@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Messaging\CollabMessage;
+use App\Domain\Messaging\ThreadService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,7 +38,7 @@ class ThreadMessageResource extends JsonResource
             /** Can still be edited or unsent by you. */
             'changeable' => $m->sender_user_id === $request->user()->id
                 && ! $m->isGone()
-                && $m->created_at->gte(now()->subMinutes(\App\Domain\Messaging\ThreadService::EDIT_WINDOW_MINUTES)),
+                && $m->created_at->gte(now()->subMinutes(ThreadService::EDIT_WINDOW_MINUTES)),
         ];
     }
 }

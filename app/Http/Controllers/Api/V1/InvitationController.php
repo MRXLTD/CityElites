@@ -12,6 +12,7 @@ use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class InvitationController extends Controller
 {
@@ -55,7 +56,7 @@ class InvitationController extends Controller
 
         $perPage = min(50, max(1, (int) $request->integer('per_page', 20)));
         $page = max(1, (int) $request->integer('page', 1));
-        $paged = new \Illuminate\Pagination\LengthAwarePaginator(
+        $paged = new LengthAwarePaginator(
             $offers->forPage($page, $perPage)->values(),
             $offers->count(),
             $perPage,

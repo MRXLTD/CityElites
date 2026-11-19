@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Reputation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -51,7 +52,7 @@ class CollaborationResource extends JsonResource
                 'followers' => (int) ($c->influencer->socials->max('following_count') ?? 0),
                 'platforms' => $c->influencer->socials->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
                 /** Reputation badge (Trusted / Top Rated), shown when a brand decides. */
-                'badge' => \App\Domain\Collaboration\Reputation::forCreator($c->influencer)['badge'],
+                'badge' => Reputation::forCreator($c->influencer)['badge'],
             ],
             'slot' => $c->slot ? [
                 'id' => $c->slot->id,

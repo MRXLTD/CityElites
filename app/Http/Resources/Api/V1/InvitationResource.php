@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Domain\Collaboration\Reputation;
 use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ class InvitationResource extends JsonResource
                 'id' => $brand->id,
                 'name' => $brand->business_name,
                 'username' => (string) $brand->user?->username,
-                'badge' => \App\Domain\Collaboration\Reputation::forBrand($brand)['badge'],
+                'badge' => Reputation::forBrand($brand)['badge'],
                 'image_url' => $brand->profileImageUrl(),
             ],
             'payment' => [
