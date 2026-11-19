@@ -46,10 +46,10 @@ export function MeScreen({ onLoggedOut, onSettings, onActivity, onAccount, onPro
           {me.data && onProfile ? row('star', t('me.profileRow'), () => onProfile(me.data!.username)) : null}
           {row('user', t('me.accountRow'), onAccount)}
           {me.data?.account_type === 'brand' ? row('pin', t('me.locationsRow'), onLocations) : null}
-          {me.data?.account_type === 'influencer' && onCardSettings ? row('card', t('me.cardRow'), onCardSettings) : null}
         </Card>
         <Card tone="list" padding="none">
           {row('bell', t('me.activity'), onActivity, unread > 0 ? <span className="flex h-6 min-w-6 items-center justify-center rounded-pill bg-action-gradient px-2 text-xs text-action-fg">{unread}</span> : undefined)}
+          {me.data?.account_type === 'influencer' && onCardSettings ? row('card', t('me.cardRow'), onCardSettings) : null}
           {row('gear', t('me.settings'), onSettings)}
         </Card>
         <Card tone="list" padding="none">

@@ -71,3 +71,7 @@ export const audienceLine = (n: number): string => (n > 0 ? t('standing.audience
 /** The brand's share of accepted requests, in words. */
 export const welcomeLine = (rate: number | null | undefined): string =>
   rate === null || rate === undefined ? t('standing.noDecisions') : rate >= 75 ? t('standing.welcomesMost') : rate >= 40 ? t('standing.welcomesMany') : t('standing.selective');
+
+/** "One request", "Three requests", "12 requests" (spelled out to nine, as everywhere). */
+export const countLine = (n: number, one: MessageKey, many: MessageKey, none?: MessageKey): string =>
+  n === 0 && none ? t(none) : n === 1 ? t(one) : t(many, { count: spelled(n) });

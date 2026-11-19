@@ -23,7 +23,7 @@ export function ActivityScreen({ onOpen, onBack }: { onOpen: (url: string) => vo
         subtitle={t('activity.subtitle')}
         onBack={onBack}
         backLabel={onBack ? t('common.back') : undefined}
-        actions={unread > 0 ? <Button size="sm" variant="quiet" onClick={() => read.mutate()}>{t('activity.markRead')}</Button> : undefined}
+        actions={unread > 0 ? <Button size="bar" variant="secondary" onClick={() => read.mutate()}>{t('activity.markRead')}</Button> : undefined}
       />
       <div className="px-4 md:px-8">
         <ActivityList onOpen={onOpen} />

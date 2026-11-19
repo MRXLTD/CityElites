@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Button, EmptyState, PageHeader, PhotoCard, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
-import { formatDay } from '../format';
+import { formatDay, countLine } from '../format';
 import { useHouseInvitations } from './queries';
 
 export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) => void; onNew: () => void }) {
@@ -15,7 +15,7 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
       <PageHeader
         title={t('invitations.title')}
         actions={
-          <Button size="sm" onClick={onNew}>
+          <Button size="bar" onClick={onNew}>
             {t('invitations.new')}
           </Button>
         }
@@ -45,13 +45,13 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
             meta={
               <>
                 {inv.window_start ? <span>{formatDay(inv.window_start)}</span> : null}
-                <span>{t('invitations.bookedCount', { count: inv.counts.upcoming })}</span>
+                <span>{countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone')}</span>
               </>
             }
             footer={
               <>
-                <span>{inv.slots.length} {t('invitations.dates').toLowerCase()}</span>
-                {inv.counts.requests > 0 ? <Pill tone="accent" className="bg-fg text-bg">{t('invitations.requestsCount', { count: inv.counts.requests })}</Pill> : null}
+                <span>{countLine(inv.slots.length, 'invitations.datesCountOne', 'invitations.datesCount')}</span>
+                {inv.counts.requests > 0 ? <Pill tone="accent" className="bg-fg text-bg">{countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount')}</Pill> : null}
               </>
             }
             onClick={() => onOpen(inv.code)}

@@ -13,7 +13,11 @@ const button = cva(
         secondary: 'bg-transparent text-fg ring-1 ring-inset ring-border-strong hover:ring-accent',
         quiet: 'bg-surface-raised text-fg',
       },
-      size: { sm: 'justify-center px-3.5 py-2 text-2xs', md: 'justify-center px-6 py-3.5 text-xs', lg: 'w-full justify-between px-6 py-4 text-xs' },
+      size: {
+        sm: 'justify-center px-3.5 py-2 text-2xs',
+        /** Top-bar buttons: the same 48px height as the bar's icon buttons. */
+        bar: 'h-12 justify-center px-5 text-xs',
+        md: 'justify-center px-6 py-3.5 text-xs', lg: 'w-full justify-between px-6 py-4 text-xs' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },

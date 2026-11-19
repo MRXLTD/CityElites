@@ -3,7 +3,7 @@ import { Banner, BarButton, Button, Card, Icon, PageHeader, Pill, Skeleton, Swit
 import { useRef, useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { errorMessage } from '../errors';
-import { formatSlot } from '../format';
+import { formatSlot, countLine } from '../format';
 import { valueLabel } from '../discover/DiscoverScreen';
 import { CoverPicker, type CoverPickerHandle } from './CoverPicker';
 import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useUploadCover } from './queries';
@@ -31,7 +31,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
     <div className="mx-auto max-w-3xl pb-10">
       <PageHeader title={inv.title} subtitle={valueLabel(inv.payment)} onBack={onBack} backLabel={t('common.back')} actions={
           <>
-            <Pill tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>
+            <Pill size="bar" tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>
             <BarButton icon="gear" label={t('builder.edit')} onClick={() => setEditing(true)} />
           </>
         }
@@ -52,8 +52,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
         {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
         <Card className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-display">{t('invitations.requestsCount', { count: inv.counts.requests })}</p>
-            <p className="text-xs text-fg-muted">{t('invitations.bookedCount', { count: inv.counts.upcoming })}</p>
+            <p className="text-sm font-display">{countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount')}</p>
+            <p className="text-xs text-fg-muted">{countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone')}</p>
           </div>
           <Button size="sm" variant="secondary" onClick={onRequests}>
             {t('house.requestsTitle')}
