@@ -57,6 +57,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   top banners (the feedback pattern). iOS `SegmentedControl` and `Switch`,
   filled `TextField`, `Card tone="list"` = inset grouped list, `Stat` tiles,
   `MapView` (Leaflet + OSM tiles, inverted in dark), `AccentPicker`.
+  `Avatar` = rounded squares (user decision 2026-11-20: bigger than before):
+  sm 48px, md 64px (list rows), lg 112px / 144px from md (profiles, Me).
   **Appearance**: `ThemeProvider` mode auto/light/dark + accent swatch
   (`packages/tokens/src/accents.ts`, 11 incl. lime default; per-scheme
   fill/text values, contrast-tested) applied as CSS-var overrides; saved to
@@ -68,7 +70,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Restored from the original app** (2026-11-19): Discover map + Sort (near
   me/newest/oldest, device location → saved city fallback banner) + Show
   (eligible/ineligible/all) + niche pills; invitation detail as a drawer over
-  Discover (`/explore/:id`); Home dashboard (stat tiles, next booking, "new
+  Discover (`/discover/:code`); Home dashboard (stat tiles, next booking, "new
   for you this week", recommendations, recent activity); Activity screen
   (`/activity`, `GET /api/v1/notifications`, `POST .../read`; v2 changes notify
   the other party via `Listeners\NotifyParties` on `CollaborationTransitioned`);
@@ -132,9 +134,28 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   ("show your pass"); once each via `reminder_sent_at`/`day_of_notified_at`
   (claimed with a conditional update), cleared when a reschedule is
   accepted; shown on the admin booking page. Type `v2_reminder`.
+  **Desk figures** (2026-11-20): `GET /house/desk` adds `insights`
+  (v2 bookings only): total reach (each booked creator once, largest
+  platform), approval rate (brand's own confirm/decline events on
+  creator requests), `response_minutes` (reply time in collab threads, the
+  legacy HasReplyTimeStat rule), requests in 7 days, completed, top
+  invitation (most collaborations). Desk shows them under "How it's going"
+  plus Top invitation and Recent activity (`ActivityList`, as on Home).
+  **My Card** (2026-11-20): creators' shell action (where brands have Scan)
+  opens `/card`, a full-screen member card (`MemberPass` in ui, rendered in
+  a portal because the page transition's transform traps `fixed`; wake
+  lock). `GET /me/card`; the QR holds `url('/'.code)` (MXXXX): the brand
+  Scan screen opens `/{code}` (`memberCodeIn`), the profile API accepts
+  codes and the SPA replaces the URL with the username; a phone camera
+  follows the link. Finishes (7, `tokens/src/cardFinishes.ts`, contrast-
+  tested, list mirrored in `User::CARD_FINISHES` and checked by a test) and
+  shimmers (sheen/holo/glitter/matte, CSS in ui styles.css) are saved as
+  `users.card_finish`/`card_shimmer` via `PATCH /me/preferences`; picked in
+  App Settings → Member card (live preview). Wording rules from the user:
+  "Card number" (never "member no."), "eligible" (never "qualify").
+  Journey `bin/browse run card-v2`.
   **Still not ported** (parity audit 2026-11-20): collections (grouping
-  invitations, collection-level edit, pooled capacity), brand Desk analytics (total reach, approval rate, response time, top
-  invitation, recent activity), list sort + status/type filters on
+  invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
   one-time push prompt card, camera capture in chat attachments, admin parity
   for v2 ratings/reschedules/content/notifications (admin has view +
@@ -209,9 +230,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `{error:{code,message,context}}` (see bootstrap/app.php). API v1 now has
   auth/login+logout, invitations (list/show), collaborations (list/show/
   request/accept/decline/cancel/pass/check-in/delivery/approve).
-- **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/explore*` (Discover), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. Guests are redirected to `/login`. `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
-- **Public codes in URLs (2026-11-20):** no numeric IDs in user-facing URLs. `App\Support\PublicCode`: 5 capital letters, prefix + 4 from `ABCDEFGHJKLMNPQRSTUVWXYZ` (no I/O). Prefixes: **B** brand, **M** creator, **A** admin (users.code), **E** invitation (offers.code), **C** collaboration (collaborations.code — one code for its booking, request AND chat: `/bookings/CXXXX`, `/requests/CXXXX`, `/inbox/CXXXX`). Trait `Models\Concerns\HasPublicCode` fills it on create; routes opt in per parameter with `{offer:code}` / `{collaboration:code}` / `{user:code}` (API v1 and admin users/offers/collaborations). Resources expose `code` next to `id`; the SPA navigates and calls the API with codes only. Still numeric (internal, not in scope): campaigns, legacy applications/conversations/visits, membership requests, locations, slots, messages, push devices. Profiles are **`/{username}`** at the root (React app, members only); `/BXXXX`/`/MXXXX` and old `/members/{username}` redirect there. Old numeric app links (`/bookings/12`, `/explore/7`, `/bookings/12/pass`) 301 to codes via `LinkRedirectController` (booking codes only to the two parties). Migration `2026_11_20_100000_add_public_codes` backfilled codes and rewrote stored `app_notifications.url`.
-- **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/discover`→`/explore`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. `/onboarding/location*` → `/house/locations`. The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` still exists: set `MEMBERSHIP_OPEN_REGISTRATION=false` on live (not done yet).
+- **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/discover*` (Discover; was `/explore` until 2026-11-20, which now 301s via `LinkRedirectController::explore`, stored notification links rewritten by migration `2026_11_20_130000`), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. Guests are redirected to `/login`. `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
+- **Public codes in URLs (2026-11-20):** no numeric IDs in user-facing URLs. `App\Support\PublicCode`: 5 capital letters, prefix + 4 from `ABCDEFGHJKLMNPQRSTUVWXYZ` (no I/O). Prefixes: **B** brand, **M** creator, **A** admin (users.code), **E** invitation (offers.code), **C** collaboration (collaborations.code — one code for its booking, request AND chat: `/bookings/CXXXX`, `/requests/CXXXX`, `/inbox/CXXXX`). Trait `Models\Concerns\HasPublicCode` fills it on create; routes opt in per parameter with `{offer:code}` / `{collaboration:code}` / `{user:code}` (API v1 and admin users/offers/collaborations). Resources expose `code` next to `id`; the SPA navigates and calls the API with codes only. Still numeric (internal, not in scope): campaigns, legacy applications/conversations/visits, membership requests, locations, slots, messages, push devices. Profiles are **`/{username}`** at the root (React app, members only); `/BXXXX`/`/MXXXX` and old `/members/{username}` redirect there. Old numeric app links (`/bookings/12`, `/discover/7` or `/explore/7`, `/bookings/12/pass`) 301 to codes via `LinkRedirectController` (booking codes only to the two parties). Migration `2026_11_20_100000_add_public_codes` backfilled codes and rewrote stored `app_notifications.url`.
+- **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/classic/discover`→`/discover`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. `/onboarding/location*` → `/house/locations`. The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}` and the legacy Discover at `/classic/discover`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` still exists: set `MEMBERSHIP_OPEN_REGISTRATION=false` on live (not done yet).
 - **Creator app preview (was at `/app/`, now root, see above) (2026-11-17):** log in with any
   existing creator account. `packages/features` holds the screens (login,
   Discover, invitation + request, bookings, booking detail with
@@ -604,7 +625,7 @@ depending on order) — trust a real render (i.e. the test suite).
   or suspended members); a public code there (`/BXXXX`) redirects to the
   username. It **must stay the last route in `routes/web.php`** (catch-all).
   The retired Blade profile is at `/classic/{username}` (LEGACY_UI only).
-- URL map (React app): `/`, `/explore[/EXXXX]`, `/bookings[/CXXXX[/pass]]`,
+- URL map (React app): `/`, `/discover[/EXXXX]`, `/bookings[/CXXXX[/pass]]`,
   `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`, `/inbox[/CXXXX]`, `/scan`,
   `/me[/account]`, `/house`, `/activity`, `/settings`, `/login`, `/join*`,
   `/welcome/:token`, `/password/*`, `/admin/*`, `/{username}`. The legacy URL
