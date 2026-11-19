@@ -10,11 +10,14 @@
 @utility thread-height-lg { height: 100dvh; }
 @utility glass {
   background-color: var(--ch-color-surface-glass);
-  /* Through a variable so the CSS minifier cannot fold the standard property
-     into the -webkit- one (Chrome then rendered no blur at all). */
+  /* Two differently named variables: with identical values the CSS minifier
+     merges the pair and keeps only -webkit-backdrop-filter, which Chrome,
+     Edge and Android ignore (no blur). Checked in the built CSS by
+     apps/web/e2e/glass.spec.ts. */
   --ch-glass-filter: blur(var(--ch-blur-md)) saturate(180%);
+  --ch-glass-filter-webkit: blur(var(--ch-blur-md)) saturate(180%);
+  -webkit-backdrop-filter: var(--ch-glass-filter-webkit);
   backdrop-filter: var(--ch-glass-filter);
-  -webkit-backdrop-filter: var(--ch-glass-filter);
 }
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
