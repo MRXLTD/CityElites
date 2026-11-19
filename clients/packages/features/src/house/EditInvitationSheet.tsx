@@ -9,7 +9,7 @@ type Inv = NonNullable<ReturnType<typeof useHouseInvitation>['data']>;
 
 /** The original edit-offer wizard as one drawer: every field the brand set when publishing. */
 export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const save = useUpdateInvitation(inv.id);
+  const save = useUpdateInvitation(inv.code);
   const options = useHouseOptions();
   const toast = useToast();
   const [f, setF] = useState<Record<string, string>>({});

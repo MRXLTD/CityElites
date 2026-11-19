@@ -43,11 +43,11 @@ class RestoredFeaturesApiTest extends TestCase
         return OfferSlot::query()->create(array_merge(['offer_id' => $this->offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 2, 'party_size_max' => 2], $a));
     }
 
-    private function confirmed(?OfferSlot $slot = null): int
+    private function confirmed(?OfferSlot $slot = null): string
     {
         $slot ??= $this->slot();
         Sanctum::actingAs($this->creator->user);
-        $id = $this->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])->assertCreated()->json('id');
+        $id = $this->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->assertCreated()->json('code');
         Sanctum::actingAs($this->brand->user);
         $this->postJson("/api/v1/collaborations/{$id}/accept")->assertOk();
 
@@ -60,7 +60,7 @@ class RestoredFeaturesApiTest extends TestCase
         Sanctum::actingAs($this->creator->user);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => true])->assertStatus(409);
 
-        Collaboration::query()->whereKey($id)->update(['status' => 'checked_in', 'checked_in_at' => now()]);
+        Collaboration::query()->where('code', $id)->update(['status' => 'checked_in', 'checked_in_at' => now()]);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => true])->assertOk()
             ->assertJsonPath('rating.mine', true)->assertJsonPath('rating.theirs', null)->assertJsonPath('rating.revealed', false);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => false])->assertStatus(422)->assertJsonPath('error.code', 'already_rated');
@@ -179,12 +179,12 @@ class RestoredFeaturesApiTest extends TestCase
     {
         $slot = $this->slot();
         Sanctum::actingAs($this->brand->user);
-        $id = $this->postJson("/api/v1/house/invitations/{$this->offer->id}/invite", ['username' => $this->creator->user->username, 'slot_id' => $slot->id])
-            ->assertCreated()->assertJsonPath('status', 'requested')->json('id');
+        $id = $this->postJson("/api/v1/house/invitations/{$this->offer->code}/invite", ['username' => $this->creator->user->username, 'slot_id' => $slot->id])
+            ->assertCreated()->assertJsonPath('status', 'requested')->json('code');
 
         $other = $this->makeBrand();
         Sanctum::actingAs($other->user);
-        $this->postJson("/api/v1/house/invitations/{$this->offer->id}/invite", ['username' => $this->creator->user->username])->assertNotFound();
+        $this->postJson("/api/v1/house/invitations/{$this->offer->code}/invite", ['username' => $this->creator->user->username])->assertNotFound();
 
         Sanctum::actingAs($this->creator->user);
         $this->getJson("/api/v1/collaborations/{$id}")->assertJsonPath('available_actions', fn ($a) => in_array('accept', $a, true));

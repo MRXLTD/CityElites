@@ -27,6 +27,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Password reset links open the React app's reset screen.
+        \Illuminate\Auth\Notifications\ResetPassword::createUrlUsing(
+            fn ($user, string $token) => url('/password/reset/'.$token).'?email='.urlencode($user->getEmailForPasswordReset()),
+        );
+
         // Logging out stops push to THIS device for that account (the
         // endpoint is remembered in the session by
         // PushSubscriptionController::store()). Logout fires before the

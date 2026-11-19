@@ -21,7 +21,7 @@ class MessageController extends Controller
      *
      * One row per conversation, newest activity first.
      *
-     * @return array{data: list<array{collaboration_id: int, status: string, title: string, other: array{name: string, image_url: string|null}, last_message: string|null, last_at: string|null, unread: int}>}
+     * @return array{data: list<array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null}, last_message: string|null, last_at: string|null, unread: int}>}
      */
     public function inbox(Request $request): JsonResponse
     {
@@ -46,6 +46,7 @@ class MessageController extends Controller
 
             return [
                 'collaboration_id' => (int) $c->id,
+                'code' => (string) $c->code,
                 'status' => (string) $c->status->value,
                 'title' => $c->offer->displayName(),
                 'other' => [
@@ -82,7 +83,7 @@ class MessageController extends Controller
      * removed. `wait` (seconds, max 20) holds the request open until something
      * changes: this is the realtime channel (swappable for websockets later).
      *
-     * @return array{collaboration_id: int, status: string, title: string, other: array{name: string, image_url: string|null}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
+     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
      */
     public function thread(Request $request, Collaboration $collaboration): JsonResponse
     {
@@ -121,6 +122,7 @@ class MessageController extends Controller
 
         return response()->json([
             'collaboration_id' => (int) $collaboration->id,
+            'code' => (string) $collaboration->code,
             'status' => (string) $collaboration->status->value,
             'title' => $collaboration->offer->displayName(),
             'other' => [

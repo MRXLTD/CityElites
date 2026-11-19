@@ -27,6 +27,7 @@ class BrandInvitationResource extends JsonResource
 
         return [
             'id' => (int) $offer->id,
+            'code' => (string) $offer->code,
             'title' => (string) $offer->displayName(),
             'status' => (string) $campaign->status,
             'description' => (string) $campaign->description,

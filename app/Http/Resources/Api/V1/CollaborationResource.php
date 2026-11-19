@@ -26,6 +26,7 @@ class CollaborationResource extends JsonResource
 
         return [
             'id' => (int) $c->id,
+            'code' => (string) $c->code,
             'status' => (string) $c->status->value,
             'initiated_by' => $c->initiated_by,
             'my_role' => $c->partyOf($user),
@@ -33,6 +34,7 @@ class CollaborationResource extends JsonResource
             'intro_note' => $c->intro_note,
             'offer' => [
                 'id' => $offer->id,
+                'code' => (string) $offer->code,
                 'title' => $offer->displayName(),
                 'collaboration_type' => $offer->collaboration_type,
                 'payment_type' => $offer->payment_type,

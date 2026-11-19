@@ -32,6 +32,7 @@ class ProfileController extends Controller
             return response()->json([
                 'type' => 'influencer',
                 'username' => (string) $user->username,
+                'code' => (string) $user->code,
                 'name' => (string) ($p->known_as ?: $user->name),
                 'image_url' => $p->profileImageUrl(),
                 'bio' => $p->bio === null ? null : (string) $p->bio,
@@ -42,6 +43,7 @@ class ProfileController extends Controller
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 'items' => $work->map(fn (Collaboration $c) => [
                     'id' => (int) $c->offer_id,
+                    'code' => (string) $c->offer->code,
                     'title' => (string) $c->offer->displayName(),
                     'subtitle' => (string) $c->brand->business_name,
                     'cover_url' => $c->offer->featureImageUrl() ?? $c->offer->campaign->featureImageUrl(),
@@ -59,6 +61,7 @@ class ProfileController extends Controller
         return response()->json([
             'type' => 'brand',
             'username' => (string) $user->username,
+            'code' => (string) $user->code,
             'name' => (string) $p->business_name,
             'image_url' => $p->profileImageUrl(),
             'bio' => null,
@@ -69,6 +72,7 @@ class ProfileController extends Controller
             'reply_time' => (string) $p->averageReplyTimeLabel(),
             'items' => $offers->map(fn (Offer $o) => [
                 'id' => (int) $o->id,
+                'code' => (string) $o->code,
                 'title' => (string) $o->displayName(),
                 'subtitle' => (string) $p->business_name,
                 'cover_url' => $o->featureImageUrl() ?? $o->campaign->featureImageUrl(),

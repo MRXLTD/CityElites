@@ -11,25 +11,25 @@ export function useCollaborations(scope: Scope | undefined) {
   });
 }
 
-export function useCollaboration(id: number) {
+export function useCollaboration(code: string) {
   const api = useApi();
   return useQuery({
-    queryKey: ['collaboration', id],
-    queryFn: async () => unwrap(await api.GET('/collaborations/{collaboration}', { params: { path: { collaboration: id } } })),
+    queryKey: ['collaboration', code],
+    queryFn: async () => unwrap(await api.GET('/collaborations/{collaboration}', { params: { path: { collaboration: code } } })),
   });
 }
 
 /** Runs one of the simple actions (accept, decline, cancel, approve) and refreshes everything that shows bookings. */
-export function useAction(id: number, action: 'accept' | 'decline' | 'cancel' | 'approve') {
+export function useAction(code: string, action: 'accept' | 'decline' | 'cancel' | 'approve') {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
       const path = `/collaborations/{collaboration}/${action}` as const;
-      return unwrap(await api.POST(path, { params: { path: { collaboration: id } }, body: {} as never }));
+      return unwrap(await api.POST(path, { params: { path: { collaboration: code } }, body: {} as never }));
     },
     onSuccess: (c) => {
-      qc.setQueryData(['collaboration', id], c);
+      qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
       void qc.invalidateQueries({ queryKey: ['invitations'] });
       // The brand Desk lists the same requests.
@@ -39,28 +39,28 @@ export function useAction(id: number, action: 'accept' | 'decline' | 'cancel' | 
   });
 }
 
-export function useDeliver(id: number) {
+export function useDeliver(code: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: { url?: string; note?: string }) =>
-      unwrap(await api.POST('/collaborations/{collaboration}/delivery', { params: { path: { collaboration: id } }, body })),
+      unwrap(await api.POST('/collaborations/{collaboration}/delivery', { params: { path: { collaboration: code } }, body })),
     onSuccess: (c) => {
-      qc.setQueryData(['collaboration', id], c);
+      qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
     },
   });
 }
 
-export function useIssuePass(id: number) {
+export function useIssuePass(code: string) {
   const api = useApi();
   return useMutation({
-    mutationFn: async () => unwrap(await api.POST('/collaborations/{collaboration}/pass', { params: { path: { collaboration: id } } })),
+    mutationFn: async () => unwrap(await api.POST('/collaborations/{collaboration}/pass', { params: { path: { collaboration: code } } })),
   });
 }
 
 /** Posts to a collaboration sub-path (rating, reschedule…) and refreshes every list that shows bookings. */
-export function useCollabPost<B extends object = Record<string, never>>(id: number, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline') {
+export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline') {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
@@ -68,15 +68,15 @@ export function useCollabPost<B extends object = Record<string, never>>(id: numb
       unwrap(
         // The generated client types each path separately; these share one response shape.
         await (api.POST as unknown as (p: string, o: object) => Promise<{ data?: unknown; error?: unknown; response: Response }>)(`/collaborations/{collaboration}/${path}`, {
-          params: { path: { collaboration: id } },
+          params: { path: { collaboration: code } },
           body: body ?? {},
         }),
       ) as NonNullable<ReturnType<typeof useCollaboration>['data']>,
     onSuccess: (c) => {
-      qc.setQueryData(['collaboration', id], c);
+      qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
       void qc.invalidateQueries({ queryKey: ['house'] });
-      void qc.invalidateQueries({ queryKey: ['thread', id] });
+      void qc.invalidateQueries({ queryKey: ['thread', code] });
     },
   });
 }

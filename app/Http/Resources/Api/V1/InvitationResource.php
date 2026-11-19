@@ -32,6 +32,7 @@ class InvitationResource extends JsonResource
 
         return [
             'id' => $offer->id,
+            'code' => (string) $offer->code,
             'title' => $offer->displayName(),
             'description' => $campaign->description,
             'brief' => $offer->brand_brief,
@@ -88,7 +89,7 @@ class InvitationResource extends JsonResource
                     ],
                 ],
             ],
-            'my_collaboration' => $mine ? ['id' => (int) $mine->id, 'status' => (string) $mine->status->value] : null,
+            'my_collaboration' => $mine ? ['id' => (int) $mine->id, 'code' => (string) $mine->code, 'status' => (string) $mine->status->value] : null,
         ];
     }
 

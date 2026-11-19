@@ -19,7 +19,7 @@ const WEEK = 7 * 86400_000;
  * the content niche. Phones and tablets put the map on top; desktop splits
  * the list and a sticky map side by side.
  */
-export function DiscoverScreen({ onOpen }: { onOpen: (id: number) => void }) {
+export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const me = useMe();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('near');
@@ -97,7 +97,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (id: number) => void }) {
       label={t('discover.map')}
       pins={pins}
       me={where}
-      onSelect={onOpen}
+      onSelect={(id) => { const hit = items.find(({ inv }) => inv.id === id); if (hit) onOpen(hit.inv.code); }}
       className="size-full"
     />
   );
@@ -199,7 +199,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (id: number) => void }) {
                     {inv.brand.badge ? <span className="text-accent">{inv.brand.badge.label}</span> : null}
                   </>
                 }
-                onClick={() => onOpen(inv.id)}
+                onClick={() => onOpen(inv.code)}
               />
             );
           })}

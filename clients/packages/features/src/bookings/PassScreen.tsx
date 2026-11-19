@@ -6,9 +6,9 @@ import { formatCountdown } from '../format';
 import { useCollaboration, useIssuePass } from './queries';
 
 /** The creator's visit pass: a QR code, a PIN and a countdown. A new pass is one tap away. */
-export function PassScreen({ id, onBack }: { id: number; onBack: () => void }) {
-  const booking = useCollaboration(id);
-  const issue = useIssuePass(id);
+export function PassScreen({ code, onBack }: { code: string; onBack: () => void }) {
+  const booking = useCollaboration(code);
+  const issue = useIssuePass(code);
   const [left, setLeft] = useState(0);
   const pass = issue.data;
 

@@ -14,10 +14,10 @@ export function useInvitations(params: { q?: string; eligible?: boolean }) {
   });
 }
 
-export function useInvitation(id: number) {
+export function useInvitation(code: string) {
   const api = useApi();
   return useQuery({
-    queryKey: ['invitation', id],
-    queryFn: async () => unwrap(await api.GET('/invitations/{offer}', { params: { path: { offer: id } } })),
+    queryKey: ['invitation', code],
+    queryFn: async () => unwrap(await api.GET('/invitations/{offer}', { params: { path: { offer: code } } })),
   });
 }

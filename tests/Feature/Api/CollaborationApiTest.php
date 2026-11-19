@@ -118,7 +118,7 @@ class CollaborationApiTest extends TestCase
         $this->assertContains($this->offer->id, $ids);
         $this->assertNotContains($ended->id, $ids);
         $this->assertNotContains($paused->id, $ids);
-        $this->asCreator()->getJson('/api/v1/invitations/'.$ended->id)->assertNotFound();
+        $this->asCreator()->getJson('/api/v1/invitations/'.$ended->code)->assertNotFound();
     }
 
     public function test_brands_cannot_browse_invitations_as_creators(): void
@@ -132,12 +132,12 @@ class CollaborationApiTest extends TestCase
     {
         $slot = $this->slot(['starts_at' => now()->setTime(23, 59, 0), 'capacity' => 2]);
 
-        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id, 'note' => 'Hello'])
+        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id, 'note' => 'Hello'])
             ->assertCreated()
             ->assertJsonPath('status', 'requested')
             ->assertJsonPath('my_role', 'influencer')
             ->assertJsonPath('available_actions', ['cancel'])
-            ->json('id');
+            ->json('code');
 
         // The brand sees the same collaboration and may accept or decline.
         $this->asBrand()->getJson("/api/v1/collaborations/{$id}")
@@ -163,9 +163,9 @@ class CollaborationApiTest extends TestCase
     public function test_domain_rule_violations_are_stable_json_errors(): void
     {
         $slot = $this->slot(['capacity' => 1]);
-        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])->json('id');
+        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->json('code');
 
-        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])
             ->assertStatus(409)->assertJsonPath('error.code', 'already_requested');
 
         $this->asCreator()->postJson("/api/v1/collaborations/{$id}/accept")
@@ -181,7 +181,7 @@ class CollaborationApiTest extends TestCase
     public function test_strangers_get_a_404_not_a_403_so_ids_do_not_leak(): void
     {
         $slot = $this->slot();
-        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])->json('id');
+        $id = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->json('code');
 
         $otherCreator = $this->makeInfluencer();
         $otherBrand = $this->makeBrand();
@@ -198,20 +198,20 @@ class CollaborationApiTest extends TestCase
         $slot = $this->slot();
         $this->creator->user->forceFill(['account_status' => 0])->save();
 
-        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])
             ->assertForbidden()->assertJsonPath('error.context.why', 'email_unverified');
 
         $this->creator->user->forceFill(['account_status' => 1])->save();
         $this->creator->forceFill(['profile_completed_at' => null])->save();
         $this->creator = InfluencerProfile::query()->findOrFail($this->creator->id);
-        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])
             ->assertForbidden()->assertJsonPath('error.context.why', 'profile_incomplete');
     }
 
     public function test_the_list_scopes_filter_by_stage(): void
     {
         $slot = $this->slot(['capacity' => 3]);
-        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->id}/requests", ['slot_id' => $slot->id])->assertCreated();
+        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->assertCreated();
 
         $this->asCreator()->getJson('/api/v1/collaborations?scope=requests')->assertJsonCount(1, 'data');
         $this->asCreator()->getJson('/api/v1/collaborations?scope=upcoming')->assertJsonCount(0, 'data');

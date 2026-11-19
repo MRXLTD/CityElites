@@ -47,7 +47,18 @@ Route::get('/manifest.webmanifest', function () {
 
 // v2 React app at the site root. Real asset files (public/app/assets) are served
 // directly by the web server; these paths fall back to its index.html.
-foreach (['/', '/login', '/join', '/join/{any}', '/welcome/{token}', '/explore', '/explore/{any}', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/me', '/me/{any}', '/members/{any}', '/activity', '/settings', '/gallery'] as $spaPath) {
+// Old numeric links (/bookings/12/pass, /explore/7) → public codes; old
+// /members/{username} profile links → /{username}.
+Route::get('/{section}/{id}/{rest?}', [\App\Http\Controllers\LinkRedirectController::class, 'numeric'])
+    ->where(['section' => 'explore|invitations|bookings|requests|inbox', 'id' => '[0-9]+', 'rest' => 'pass']);
+Route::get('/members/{username}', [\App\Http\Controllers\LinkRedirectController::class, 'member'])->where('username', '[a-z0-9-]+');
+
+// The sandbox serves its own build (SPA_BUILD_PATH), assets included.
+if (config('app.spa_build')) {
+    Route::get('/app-sandbox/assets/{path}', [SpaController::class, 'asset'])->where('path', '.*');
+}
+
+foreach (['/', '/login', '/join', '/join/{any}', '/welcome/{token}', '/password/forgot', '/password/reset/{token}', '/explore', '/explore/{any}', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/me', '/me/{any}', '/activity', '/settings', '/gallery'] as $spaPath) {
     $route = Route::get($spaPath, SpaController::class)->where('any', '.*');
     if ($spaPath === '/login') {
         $route->name('login');
@@ -563,6 +574,8 @@ Route::get('/app/{path?}', fn (?string $path = null) => redirect('/'.ltrim((stri
 // pre-existing username predating this list) from ever shadowing a real
 // route, even though the list is what should prevent the collision from
 // ever being generated to begin with.
+Route::get('/classic/{username}', [PublicProfileController::class, 'legacy'])->name('profiles.legacy');
+
 Route::get('/{username}', [
     PublicProfileController::class,
     'show',

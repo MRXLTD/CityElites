@@ -5,7 +5,7 @@ import { errorMessage } from '../errors';
 import { formatDay } from '../format';
 import { useHouseInvitations } from './queries';
 
-export function InvitationsScreen({ onOpen, onNew }: { onOpen: (id: number) => void; onNew: () => void }) {
+export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) => void; onNew: () => void }) {
   const [scope, setScope] = useState<'live' | 'ended' | 'all'>('live');
   const query = useHouseInvitations(scope);
   const items = query.data?.data ?? [];
@@ -53,7 +53,7 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (id: number) => v
                 {inv.counts.requests > 0 ? <Pill tone="accent" className="bg-fg text-bg">{t('invitations.requestsCount', { count: inv.counts.requests })}</Pill> : null}
               </>
             }
-            onClick={() => onOpen(inv.id)}
+            onClick={() => onOpen(inv.code)}
           />
         ))}
       </div>

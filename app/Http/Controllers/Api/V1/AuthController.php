@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
@@ -10,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\TransientToken;
@@ -76,5 +78,52 @@ class AuthController extends Controller
         }
 
         return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Forgot password
+     *
+     * Emails a reset link (to /password/reset/{token}). Always answers 202, so
+     * the response never reveals whether an account exists.
+     *
+     * @unauthenticated
+     */
+    public function forgot(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        $user = User::query()->where('email', $data['email'])->first();
+        if ($user && ! $user->isSuspended()) {
+            Password::broker()->sendResetLink(['email' => $data['email']]);
+        }
+
+        return response()->json(['status' => 'sent'], 202);
+    }
+
+    /**
+     * Reset password
+     *
+     * Sets a new password with the emailed token. Same password rules as
+     * registration.
+     *
+     * @unauthenticated
+     */
+    public function reset(Request $request, ResetUserPassword $action): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+            'password_confirmation' => ['required', 'string'],
+        ]);
+
+        $status = Password::broker()->reset($data, function (User $user, string $password) use ($action, $data) {
+            $action->reset($user, ['password' => $password, 'password_confirmation' => $data['password_confirmation']]);
+        });
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json(['error' => ['code' => 'invalid_reset_link', 'message' => 'This reset link is invalid or has expired. Ask for a new one.']], 422);
+        }
+
+        return response()->json(['status' => 'reset']);
     }
 }

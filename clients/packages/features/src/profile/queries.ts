@@ -9,12 +9,12 @@ export function useProfile(username: string) {
   });
 }
 
-export function useInvite(offerId: number | null) {
+export function useInvite(offerCode: string | null) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: { username: string; slot_id?: number; note?: string; location_id?: number }) =>
-      unwrap(await api.POST('/house/invitations/{offer}/invite', { params: { path: { offer: offerId ?? 0 } }, body })),
+      unwrap(await api.POST('/house/invitations/{offer}/invite', { params: { path: { offer: offerCode ?? '' } }, body })),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['house'] }),
   });
 }

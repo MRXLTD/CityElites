@@ -29,7 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo('/classic');
+        $middleware->redirectGuestsTo('/login');
+
+        // Legacy Blade screens redirect into the React app (LEGACY_UI=true keeps them).
+        $middleware->append(\App\Http\Middleware\RetireLegacyUi::class);
 
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();

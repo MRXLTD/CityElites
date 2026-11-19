@@ -7,7 +7,7 @@ import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
 
 /** A creator's or brand's public profile, as in the original /{username} page. */
-export function ProfileScreen({ username, onBack, onOpenItem, onEdit }: { username: string; onBack: () => void; onOpenItem?: (id: number, type: 'influencer' | 'brand') => void; onEdit?: () => void }) {
+export function ProfileScreen({ username, onBack, onOpenItem, onEdit }: { username: string; onBack: () => void; onOpenItem?: (code: string, type: 'influencer' | 'brand') => void; onEdit?: () => void }) {
   const q = useProfile(username);
   const [inviting, setInviting] = useState(false);
   if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
@@ -80,7 +80,7 @@ export function ProfileScreen({ username, onBack, onOpenItem, onEdit }: { userna
                 title={it.title}
                 eyebrow={it.subtitle}
                 meta={it.date ? <span>{formatDay(it.date)}</span> : undefined}
-                onClick={onOpenItem && p.type === 'brand' ? () => onOpenItem(it.id, p.type) : undefined}
+                onClick={onOpenItem && p.type === 'brand' ? () => onOpenItem(it.code, p.type) : undefined}
               />
             ))}
           </div>
@@ -98,10 +98,10 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
   const [slot, setSlot] = useState<number | null>(null);
   const [where, setWhere] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const invite = useInvite(offer);
   const toast = useToast();
   const items = list.data?.data ?? [];
   const chosen = items.find((i) => i.id === offer);
+  const invite = useInvite(chosen?.code ?? null);
 
   return (
     <Sheet

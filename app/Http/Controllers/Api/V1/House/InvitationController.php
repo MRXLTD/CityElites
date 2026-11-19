@@ -201,7 +201,7 @@ class InvitationController extends Controller
         }
         $c = $machine->invite($request->user(), $creator, $offer, $slot, $data['note'] ?? null, isset($data['location_id']) ? (int) $data['location_id'] : null);
 
-        return response()->json(['id' => (int) $c->id, 'status' => (string) $c->status->value], 201);
+        return response()->json(['id' => (int) $c->id, 'code' => (string) $c->code, 'status' => (string) $c->status->value], 201);
     }
 
     // ---- slots -------------------------------------------------------

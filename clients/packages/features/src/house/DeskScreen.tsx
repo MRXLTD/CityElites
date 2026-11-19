@@ -14,13 +14,13 @@ export function creatorLine(c: Collaboration): string {
   return parts.join(' ');
 }
 
-function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (id: number) => void }) {
-  const accept = useAction(c.id, 'accept');
-  const decline = useAction(c.id, 'decline');
+function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) => void }) {
+  const accept = useAction(c.code, 'accept');
+  const decline = useAction(c.code, 'decline');
   const failure = accept.error ?? decline.error;
   return (
     <div className="flex flex-col gap-3 px-4 py-4">
-      <button type="button" onClick={() => onOpen(c.id)} className="flex items-center gap-3 text-left outline-focus focus-visible:outline-2">
+      <button type="button" onClick={() => onOpen(c.code)} className="flex items-center gap-3 text-left outline-focus focus-visible:outline-2">
         <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
@@ -44,7 +44,7 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (id: number) => v
   );
 }
 
-export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenRequest: (id: number) => void; onSeeRequests: () => void; onScan: () => void }) {
+export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenRequest: (code: string) => void; onSeeRequests: () => void; onScan: () => void }) {
   const desk = useDesk();
   const me = useMe();
   if (desk.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
@@ -95,7 +95,7 @@ export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenReq
                   title={c.creator.name ?? ''}
                   subtitle={`${c.offer.title} · ${c.slot ? formatSlot(c.slot.starts_at) : ''}`}
                   leading={<Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} />}
-                  onClick={() => onOpenRequest(c.id)}
+                  onClick={() => onOpenRequest(c.code)}
                 />
               ))}
             </Card>
