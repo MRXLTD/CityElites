@@ -159,7 +159,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `{error:{code,message,context}}` (see bootstrap/app.php). API v1 now has
   auth/login+logout, invitations (list/show), collaborations (list/show/
   request/accept/decline/cancel/pass/check-in/delivery/approve).
-- **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/explore*` (Discover), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. The legacy landing page moved to `/classic` (route name `home`; guests of legacy pages redirect there). Legacy pages keep their own URLs (`/dashboard`, `/discover` legacy, `/offers`, `/chats`, `/account`...). `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
+- **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/explore*` (Discover), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. Guests are redirected to `/login`. `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
+- **Public codes in URLs (2026-11-20):** no numeric IDs in user-facing URLs. `App\Support\PublicCode`: 5 capital letters, prefix + 4 from `ABCDEFGHJKLMNPQRSTUVWXYZ` (no I/O). Prefixes: **B** brand, **M** creator, **A** admin (users.code), **E** invitation (offers.code), **C** collaboration (collaborations.code — one code for its booking, request AND chat: `/bookings/CXXXX`, `/requests/CXXXX`, `/inbox/CXXXX`). Trait `Models\Concerns\HasPublicCode` fills it on create; routes opt in per parameter with `{offer:code}` / `{collaboration:code}` / `{user:code}` (API v1 and admin users/offers/collaborations). Resources expose `code` next to `id`; the SPA navigates and calls the API with codes only. Still numeric (internal, not in scope): campaigns, legacy applications/conversations/visits, membership requests, locations, slots, messages, push devices. Profiles are **`/{username}`** at the root (React app, members only); `/BXXXX`/`/MXXXX` and old `/members/{username}` redirect there. Old numeric app links (`/bookings/12`, `/explore/7`, `/bookings/12/pass`) 301 to codes via `LinkRedirectController` (booking codes only to the two parties). Migration `2026_11_20_100000_add_public_codes` backfilled codes and rewrote stored `app_notifications.url`.
+- **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/discover`→`/explore`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. **Exception until ported:** brand location setup (`/onboarding/location*`, photo, complete). The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` still exists: set `MEMBERSHIP_OPEN_REGISTRATION=false` on live (not done yet).
 - **Creator app preview (was at `/app/`, now root, see above) (2026-11-17):** log in with any
   existing creator account. `packages/features` holds the screens (login,
   Discover, invitation + request, bookings, booking detail with
@@ -210,7 +212,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   only (`CreateNewUser` refuses). Sandbox journey: `bin/browse run join-v2`
   (reads the invitation link from the mail log).
 - **Inbox/chat backend (2026-11-17):** `app/Domain/Messaging` (`ThreadService` decides who may write: one message per side while a request is undecided, open once confirmed, closed after cancel/decline, 14 days after completion; edit/unsend 15 min; admin remove). Tables `collab_messages`, `collab_reads`. API: `GET /inbox`, `/inbox/summary`, `/collaborations/{id}/thread?after=&since=&wait=` (long-poll up to 20s: the realtime channel, swappable for Reverb), `POST .../messages` (text + photo), `PATCH|DELETE /messages/{id}`, `GET /messages/{id}/attachment` (private disk). Admin: messages + Remove on `/admin/collaborations/{id}`. SPA: `/app/inbox` (list with unread pills) and `/app/inbox/:id` (thread: bubbles, photo attach, unsend, seen, lock banner) in `packages/features/src/inbox`; `useThread` is the only realtime transport (long-poll loop); nav badge via `useUnread` (20s). Journey: `bin/browse run chat-v2`. Not built: message edit UI (API exists), typing indicator, event cards in the thread.
-- **v2 gotchas:** the sandbox's `php -S` cannot serve SPA deep links (production
+- **v2 gotchas:** `SpaController::__invoke()` takes no arguments — Laravel passes route parameters (`{any}`, `{token}`) positionally, so use `page($status)` for a non-200; the sandbox's `php -S` cannot serve SPA deep links (production
   can), so scenarios navigate inside the app; API resources read
   `request()` not the injected FormRequest clone (share data via
   `request()->attributes`); Tailwind only scans `packages/ui` and
@@ -295,6 +297,13 @@ influencer_browser`, `MAIL_MAILER=log`, `LOCATIONIQ_KEY=` blank,
 playwright install chromium`; system libs `alsa-lib at-spi2-atk
 mesa-libgbm` are installed).
 
+- `bin/browse build` — builds the React app for the sandbox into
+  `storage/browser-app` (served at `/app-sandbox/assets` only when
+  `SPA_BUILD_PATH` is set). The sandbox never uses the live `public/app`, so
+  UI changes are verified **before** `bin/publish-app`. Rebuild after every
+  client change; `run`/`shot`/`sweep` refuse to start without a build. The
+  sandbox runs with `LEGACY_UI=true` (legacy reference), so the legacy
+  redirects are covered by PHPUnit, not the browser.
 - `bin/browse seed` — reset the sandbox (`php artisan browser:seed`,
   refuses any DB but `influencer_browser`). Fixture world + accounts
   (`brand@` / `influencer@` / `influencer2@` / `admin@sandbox.test`,
@@ -540,18 +549,17 @@ depending on order) — trust a real render (i.e. the test suite).
 - `EnsureProfileCompleted` checks `username_selected_at` first (influencer/
   brand only — admins never have it), then each type's
   `profile_completed_at`.
-- Public profile = bare **`/{username}`** (`profiles.show`,
-  `PublicProfileController`, guest-viewable, outside auth middleware). It
-  **must stay the last route in `routes/web.php`** (catch-all). Profile
-  controllers are guest-safe (`$request->user()` may be null; gate
-  affordances on `$user && $user->account_type === ...`). A
-  mid-onboarding user visiting their own profile is redirected into
-  onboarding.
-- URL map: `/dashboard`, `/discover`, `/offers` (influencer), `/applications`
-  (brand), `/campaigns`, `/campaigns/{id}/offers`, `/chats`,
-  `/chats/{conversation-id}`, `/notifications`, `/account`, `/app-settings`,
-  `/onboarding/*` (one shared path set for both types — sub-paths never
-  overlap), `/admin/*`, `/{username}`. Route *names* kept legacy prefixes
+- Profile = bare **`/{username}`** (`profiles.show`,
+  `PublicProfileController`): serves the React app (404 status for unknown
+  or suspended members); a public code there (`/BXXXX`) redirects to the
+  username. It **must stay the last route in `routes/web.php`** (catch-all).
+  The retired Blade profile is at `/classic/{username}` (LEGACY_UI only).
+- URL map (React app): `/`, `/explore[/EXXXX]`, `/bookings[/CXXXX[/pass]]`,
+  `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`, `/inbox[/CXXXX]`, `/scan`,
+  `/me[/account]`, `/house`, `/activity`, `/settings`, `/login`, `/join*`,
+  `/welcome/:token`, `/password/*`, `/admin/*`, `/{username}`. The legacy URL
+  set (`/dashboard`, `/offers`, `/chats/{id}`...) only redirects (see "Legacy
+  UI retired"). Route *names* kept legacy prefixes
   (`brand.campaigns.index` → `/campaigns`, `brand.onboarding.*`,
   `influencer.onboarding.*`) so `route()` callers didn't change.
 
