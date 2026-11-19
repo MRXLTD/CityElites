@@ -37,6 +37,8 @@ return [
 
     'locationiq' => [
         'key' => env('LOCATIONIQ_KEY'),
+        // Sandbox only: canned results instead of the metered API (bin/browse).
+        'fake' => (bool) env('LOCATIONIQ_FAKE', false),
     ],
 
     // Web push. Blank keys = push disabled (no prompt, nothing sent).

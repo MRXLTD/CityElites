@@ -13,7 +13,7 @@
 # Sandbox = this same codebase served by `php -S` on 127.0.0.1:8765 with:
 #   DB_DATABASE=influencer_browser  (own Postgres DB, seeded by browser:seed)
 #   MAIL_MAILER=log                 (no real emails)
-#   LOCATIONIQ_KEY=                 (no metered geocoding)
+#   LOCATIONIQ_KEY= LOCATIONIQ_FAKE=true  (canned addresses, no metered geocoding)
 #   APP_ENV=local APP_DEBUG=true    (error pages show the exception)
 #   SPA_BUILD_PATH=storage/browser-app  (its own React build, from `build`;
 #                                    the live public/app is never used)
@@ -44,6 +44,7 @@ SANDBOX_ENV=(
     APP_DEBUG=true
     MAIL_MAILER=log
     LOCATIONIQ_KEY=
+    LOCATIONIQ_FAKE=true
     SESSION_SECURE_COOKIE=false
     SESSION_DOMAIN=
     PHP_CLI_SERVER_WORKERS=4

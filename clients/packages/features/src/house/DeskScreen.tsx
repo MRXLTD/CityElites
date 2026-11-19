@@ -44,7 +44,7 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) =>
   );
 }
 
-export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenRequest: (code: string) => void; onSeeRequests: () => void; onScan: () => void }) {
+export function DeskScreen({ onOpenRequest, onSeeRequests, onScan, onSetup }: { onOpenRequest: (code: string) => void; onSeeRequests: () => void; onScan: () => void; onSetup: () => void }) {
   const desk = useDesk();
   const me = useMe();
   if (desk.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
@@ -65,9 +65,9 @@ export function DeskScreen({ onOpenRequest, onSeeRequests, onScan }: { onOpenReq
           <Banner tone="accent">
             <span className="block font-display">{t('setup.brandTitle')}</span>
             <span className="block">{t('setup.brandBody')}</span>
-            <a href="/onboarding/location" className="mt-2 inline-block font-semibold underline">
+            <button type="button" onClick={onSetup} className="mt-2 inline-block font-semibold underline outline-focus focus-visible:outline-2">
               {t('setup.brandAction')}
-            </a>
+            </button>
           </Banner>
         ) : null}
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">

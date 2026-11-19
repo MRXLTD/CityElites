@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
+use App\Models\BrandProfile;
 use App\Models\User;
 use App\Services\EmailChangeService;
 use App\Services\ImageCropService;
@@ -90,6 +91,9 @@ class AccountController extends Controller
 
         $saved = $images->saveCentered($request->file('photo'), $user->account_type === 'brand' ? 'brands' : 'influencers', self::PROFILE_IMAGE_SIZE, self::PROFILE_IMAGE_SIZE);
         $profile->update(['profile_image' => $saved['path']]);
+        if ($profile instanceof BrandProfile) {
+            $profile->completeIfReady();
+        }
 
         return response()->json($this->payload($user->fresh()));
     }

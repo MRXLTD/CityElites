@@ -13,9 +13,6 @@ use Symfony\Component\HttpFoundation\Response;
  * links) redirect to the matching place in the new app; their form/AJAX
  * endpoints answer 404. The code stays in the repo for reference and is
  * reachable only where LEGACY_UI=true (the bin/browse sandbox, the tests).
- *
- * Still served until the new app has them: brand location setup
- * (/onboarding/location, linked from the Desk) and its photo/complete steps.
  */
 class RetireLegacyUi
 {
@@ -38,11 +35,12 @@ class RetireLegacyUi
         '#^/account(/.*)?$#' => '/me/account',
         '#^/app-settings$#' => '/settings',
         '#^/influencers/\d+/.*$#' => '/',
+        '#^/onboarding/(location|profile-image|complete)(/.*)?$#' => '/house/locations',
         '#^/onboarding/(username|about-you|socials|content|photo)(/.*)?$#' => '/',
     ];
 
     /** Legacy endpoints that are not pages: 404 when retired. */
-    private const ENDPOINTS = '#^/(notifications/poll|chats/list-updates|discover/search|locations/search|applications|visits/\d+.*|offers/\d+.*|chats/\d+.*|campaigns.*|account.*|influencers/\d+/.*|onboarding/(username|about-you|socials|content|photo).*|preferences/theme|preferences/notifications|verification/.*)$#';
+    private const ENDPOINTS = '#^/(notifications/poll|chats/list-updates|discover/search|locations/search|applications|visits/\d+.*|offers/\d+.*|chats/\d+.*|campaigns.*|account.*|influencers/\d+/.*|onboarding/.*|preferences/theme|preferences/notifications|verification/.*)$#';
 
     public function handle(Request $request, Closure $next): Response
     {

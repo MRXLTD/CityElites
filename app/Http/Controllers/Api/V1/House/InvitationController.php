@@ -16,15 +16,16 @@ use App\Models\BrandProfile;
 use App\Models\Campaign;
 use App\Models\Offer;
 use App\Models\User;
-use Illuminate\Support\Facades\Cache;
 use App\Services\ImageCropService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class InvitationController extends Controller
 {
@@ -87,7 +88,7 @@ class InvitationController extends Controller
         // The cover was cropped and uploaded first (POST /house/covers); it must be this brand's.
         $cover = Cache::get(self::coverKey($data['cover']));
         if (! is_array($cover) || (int) $cover['brand'] !== (int) $brand->id) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['cover' => 'Add a cover photo.']);
+            throw ValidationException::withMessages(['cover' => 'Add a cover photo.']);
         }
 
         $offer = DB::transaction(function () use ($data, $brand, $locationIds, $cover) {

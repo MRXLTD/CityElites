@@ -124,10 +124,12 @@ class PublicCodesAndLinksTest extends TestCase
         $this->get('/classic/'.$this->brand->user->username)->assertRedirect('/'.$this->brand->user->username);
         $this->get('/reset-password/tok123?email=a%40b.c')->assertRedirect('/password/reset/tok123?email=a%40b.c');
 
-        // Legacy endpoints are gone; brand location setup stays until the new app has it.
+        // Legacy endpoints are gone; brand location setup moved into the app.
         $this->actingAs($user)->postJson('/applications', [])->assertNotFound();
         $this->actingAs($user)->getJson('/notifications/poll')->assertNotFound();
-        $this->actingAs($this->brand->user)->get('/onboarding/location')->assertOk();
+        $this->actingAs($this->brand->user)->get('/onboarding/location')->assertRedirect('/house/locations');
+        $this->actingAs($this->brand->user)->postJson('/onboarding/location', [])->assertNotFound();
+        $this->actingAs($this->brand->user)->get('/house/locations')->assertOk()->assertSee('id="root"', false);
     }
 
     public function test_the_legacy_ui_still_renders_where_it_is_kept_for_reference(): void
