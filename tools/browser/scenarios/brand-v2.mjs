@@ -48,8 +48,8 @@ export default async function ({ as, go, shot, step, expect }) {
         const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
         const list = await (await fetch('/api/v1/collaborations?scope=upcoming', { credentials: 'include', headers: { Accept: 'application/json' } })).json();
         const today = list.data.find((c) => c.available_actions.includes('pass'));
-        const r = await fetch(`/api/v1/collaborations/${today.id}/pass`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } });
-        return { id: today.id, ...(await r.json()) };
+        const r = await fetch(`/api/v1/collaborations/${today.code}/pass`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } });
+        return { id: today.code, ...(await r.json()) };
     });
     expect(/^\d{4}$/.test(pass.pin), 'the creator received a PIN');
 
