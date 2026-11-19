@@ -25,7 +25,7 @@ const clamp = (v: number) => Math.max(-1, Math.min(1, v));
  * the element keeps its automatic animation; with reduced motion, nothing moves.
  * Sets data-motion="tilt" and --ch-tilt-x/-y (−1…1) on the element.
  */
-export function useTiltLight(ref: RefObject<HTMLElement | null>, enabled = true) {
+export function useTiltLight(ref: RefObject<HTMLElement | null>, enabled = true, onLight?: (x: number, y: number) => void) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled || typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return;
@@ -53,9 +53,7 @@ export function useTiltLight(ref: RefObject<HTMLElement | null>, enabled = true)
         el.dataset.motion = 'tilt';
         el.style.setProperty('--ch-tilt-x', last.x.toFixed(3));
         el.style.setProperty('--ch-tilt-y', last.y.toFixed(3));
-        // Glitter catches the light at different angles: two sets of sparkles.
-        el.style.setProperty('--ch-glint-a', (0.1 + 0.85 * Math.abs(Math.sin((last.x * 2.2 + last.y * 1.3) * Math.PI))).toFixed(3));
-        el.style.setProperty('--ch-glint-b', (0.1 + 0.85 * Math.abs(Math.cos((last.x * 1.4 - last.y * 2.1) * Math.PI))).toFixed(3));
+        onLight?.(last.x, last.y);
       });
     };
 
@@ -65,5 +63,5 @@ export function useTiltLight(ref: RefObject<HTMLElement | null>, enabled = true)
       cancelAnimationFrame(frame);
       delete el.dataset.motion;
     };
-  }, [ref, enabled]);
+  }, [ref, enabled, onLight]);
 }

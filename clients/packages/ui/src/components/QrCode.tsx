@@ -6,6 +6,10 @@ export interface QrCodeProps {
   value: string;
   /** Accessible name; the code itself is not readable by screen readers. */
   label: string;
+  /** Error correction: M (default) or L, which draws fewer, larger modules. */
+  level?: 'L' | 'M';
+  /** No paper behind it: drawn in the current text colour on whatever it sits on. */
+  bare?: boolean;
   className?: string;
 }
 
@@ -13,9 +17,9 @@ export interface QrCodeProps {
  * A QR code drawn as one SVG path. Colours come from the fixed `qr-ink` and
  * `qr-paper` tokens, which stay dark-on-light in every theme so cameras can read it.
  */
-export function QrCode({ value, label, className }: QrCodeProps) {
+export function QrCode({ value, label, level = 'M', bare, className }: QrCodeProps) {
   const { size, path } = useMemo(() => {
-    const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });
+    const qr = QRCode.create(value, { errorCorrectionLevel: level });
     const n = qr.modules.size;
     const data = qr.modules.data as unknown as ArrayLike<number>;
     let d = '';
@@ -25,7 +29,7 @@ export function QrCode({ value, label, className }: QrCodeProps) {
       }
     }
     return { size: n, path: d };
-  }, [value]);
+  }, [value, level]);
 
   return (
     <svg
@@ -33,7 +37,7 @@ export function QrCode({ value, label, className }: QrCodeProps) {
       aria-label={label}
       viewBox={`0 0 ${size + 2} ${size + 2}`}
       shapeRendering="crispEdges"
-      className={cx('bg-qr-paper text-qr-ink', className)}
+      className={cx(!bare && 'bg-qr-paper text-qr-ink', className)}
     >
       <path d={path} fill="currentColor" />
     </svg>

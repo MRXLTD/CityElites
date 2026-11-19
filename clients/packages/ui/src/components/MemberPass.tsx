@@ -1,6 +1,7 @@
-import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { cardFinishes } from '@collabhub/tokens';
 import { cx } from '../cx';
+import { Glitter, type GlitterHandle } from './Glitter';
 import { useTiltLight } from './tiltLight';
 
 export interface MemberPassProps {
@@ -39,10 +40,12 @@ export interface MemberPassProps {
 export function MemberPass({ brand, name, handle, photo, badge, facts, code, label, finish, shimmer = 'sheen', compact, dense, className }: MemberPassProps) {
   // The finish replaces the card tokens on this card only (and its badge follows).
   const f = cardFinishes.find((x) => x.name === finish);
-  const style = f ? ({ '--ch-gradient-member-card': f.background, '--color-on-member-card': f.ink, '--color-member-card-edge': f.edge } as CSSProperties) : undefined;
+  const style = f ? ({ '--ch-gradient-member-card': f.background, '--ch-color-on-member-card': f.ink, '--ch-color-member-card-edge': f.edge } as CSSProperties) : undefined;
   const ref = useRef<HTMLDivElement>(null);
   // On phones the shimmer follows the device's tilt; elsewhere it animates on its own.
-  useTiltLight(ref, shimmer !== 'matte');
+  const glitter = useRef<GlitterHandle>(null);
+  const catchLight = useCallback((x: number, y: number) => glitter.current?.catchLight(x, y), []);
+  useTiltLight(ref, shimmer !== 'matte', catchLight);
   const still = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const tilt = (e: PointerEvent<HTMLDivElement>) => {
     const el = ref.current;
@@ -51,6 +54,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
     const x = (e.clientX - b.left) / b.width - 0.5;
     const y = (e.clientY - b.top) / b.height - 0.5;
     el.style.transform = `perspective(1200px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`;
+    glitter.current?.catchLight(x * 2, y * 2);
   };
   const rest = () => {
     if (ref.current) ref.current.style.transform = '';
@@ -71,6 +75,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
         className,
       )}
     >
+      {shimmer === 'glitter' ? <Glitter ref={glitter} seed={handle} /> : null}
       <div className="relative flex items-start justify-between gap-4">
         <span className={cx('font-display font-bold uppercase leading-none tracking-tighter', compact ? 'text-sm' : 'text-xl')}>{brand}</span>
         {badge}
