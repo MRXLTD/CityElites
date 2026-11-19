@@ -12,7 +12,7 @@ export function FileField({ label, hint, className, ...rest }: FileFieldProps) {
   const hintId = `${id}-hint`;
   return (
     <div className={cx('flex flex-col gap-2', className)}>
-      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-widest text-fg-muted">
+      <label htmlFor={id} className="ch-caps px-1 text-2xs text-fg-muted">
         {label}
       </label>
       <input
@@ -23,7 +23,7 @@ export function FileField({ label, hint, className, ...rest }: FileFieldProps) {
         {...rest}
       />
       {hint ? (
-        <p id={hintId} className="text-xs text-fg-muted">
+        <p id={hintId} className="px-1 text-xs text-fg-muted">
           {hint}
         </p>
       ) : null}

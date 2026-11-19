@@ -25,7 +25,7 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }: T
         {...rest}
       />
       {message ? (
-        <p id={hintId} className={cx('mt-1 text-xs', error ? 'text-negative' : 'text-fg-muted')}>
+        <p id={hintId} className={cx('mt-1 px-1 text-xs', error ? 'text-negative' : 'text-fg-muted')}>
           {message}
         </p>
       ) : null}

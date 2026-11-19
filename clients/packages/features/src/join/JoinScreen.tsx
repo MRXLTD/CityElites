@@ -35,11 +35,10 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
           <p className="mt-3 text-sm leading-relaxed text-fg-muted">{t('join.subtitle')}</p>
         </div>
 
-        <Card tone="list" padding="none" className="border-y-0">
+        <Card padding="md" className="md:p-8">
           <form onSubmit={send} className="flex flex-col gap-5">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-display">{t('join.iAm')}</span>
-              <div className="min-w-0 flex-1">
+            <div className="flex flex-col gap-2">
+              <span className="ch-caps px-1 text-2xs text-fg-muted">{t('join.iAm')}</span>
               <SegmentedControl
                 block
                 label={t('join.iAm')}
@@ -50,7 +49,6 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                   { value: 'brand', label: t('join.brand') },
                 ]}
               />
-              </div>
             </div>
 
             <TextField label={type === 'brand' ? t('join.contactName') : t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
@@ -62,9 +60,9 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                 <TextField label={t('join.city')} icon="pin" value={f.city} onChange={set('city')} required />
 
                 <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-1 ch-caps text-xs text-fg-muted">{t('join.platforms')}</legend>
+                  <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.platforms')}</legend>
                   {socials.map((s, i) => (
-                    <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
+                    <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface-raised p-4 ring-1 ring-border">
                       <div className="flex flex-wrap gap-2" role="group" aria-label={t('join.platform')}>
                         {(options.data?.platforms ?? ['instagram', 'tiktok', 'youtube']).map((p) => (
                           <button
@@ -72,7 +70,7 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                             type="button"
                             aria-pressed={s.platform === p}
                             onClick={() => setSocials((l) => l.map((x, j) => (j === i ? { ...x, platform: String(p) } : x)))}
-                            className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                            className="ch-caps grow rounded-control bg-transparent px-4 py-2.5 text-center text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                           >
                             {String(p)[0]!.toUpperCase() + String(p).slice(1)}
                           </button>
@@ -90,7 +88,7 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                 </fieldset>
 
                 <fieldset className="flex flex-col gap-3">
-                  <legend className="mb-1 ch-caps text-xs text-fg-muted">{t('join.niches')}</legend>
+                  <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.niches')}</legend>
                   {options.isPending ? <Skeleton className="h-10 rounded-md" /> : null}
                   <div className="flex flex-wrap gap-2">
                     {options.data?.niches.map((n) => (
@@ -99,7 +97,7 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                         type="button"
                         aria-pressed={niches.includes(n.id)}
                         onClick={() => setNiches((l) => (l.includes(n.id) ? l.filter((x) => x !== n.id) : [...l, n.id]))}
-                        className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                        className="ch-caps grow rounded-control bg-transparent px-4 py-2.5 text-center text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                       >
                         {n.name}
                       </button>
