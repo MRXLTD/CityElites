@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Icon, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Icon, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot } from '../format';
@@ -154,20 +154,25 @@ export function ThreadScreen({ code, onBack, onOpenBooking }: { code: string; on
   return (
     <div className="mx-auto flex thread-height lg:thread-height-lg max-w-3xl flex-col">
       <header className="glass flex items-center gap-3 border-b border-border px-3 pb-3 pt-safe">
-        <div className="flex h-12 w-full items-center gap-3 pt-3">
-          <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap rounded-pill p-2 text-accent outline-focus focus-visible:outline-2">
-            <Icon name="back" />
+        <div className="flex h-16 w-full items-center gap-3 pt-3">
+          <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-pill text-accent outline-focus focus-visible:outline-2">
+            <Icon name="back" size="lg" />
           </button>
           {meta ? (
             <>
               <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-display">{meta.other.name}</p>
-                <p className="truncate text-xs text-fg-muted">{meta.title}</p>
+                <p className="truncate font-display text-lg leading-tight">{meta.other.name}</p>
+                <p className="truncate text-sm text-fg-muted">{meta.title}</p>
               </div>
-              <Button size="sm" variant="secondary" onClick={onOpenBooking}>
-                {t('inbox.openBooking')}
-              </Button>
+              <span className="md:hidden">
+                <BarButton icon="ticket" label={t('inbox.openBooking')} onClick={onOpenBooking} />
+              </span>
+              <span className="hidden md:block">
+                <Button variant="secondary" onClick={onOpenBooking}>
+                  {t('inbox.openBooking')}
+                </Button>
+              </span>
             </>
           ) : (
             <Skeleton className="h-9 flex-1 rounded-pill" />

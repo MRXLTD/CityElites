@@ -6,6 +6,8 @@ import type { IconName } from './icons';
 export interface NavItem {
   href: string;
   label: string;
+  /** A shorter label for the phone tab bar, where six tabs share the width. */
+  shortLabel?: string;
   icon: IconName;
   /** A small dot for something new. */
   badge?: boolean;
@@ -158,7 +160,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
         ) : null}
       </aside>
 
-      <div key={routeKey} className="ch-page-in min-w-0 pb-tabbar md:pb-10 md:pl-24 lg:pl-64">
+      <div key={routeKey} className="ch-page-in @container min-w-0 pb-tabbar md:pb-10 md:pl-24 lg:pl-64">
         {children}
       </div>
 
@@ -185,7 +187,12 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
                 href={it.href}
                 onClick={go(it.href)}
                 aria-current={active ? 'page' : undefined}
-                className="ch-caps flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-pill text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2"
+                aria-label={it.shortLabel ? it.label : undefined}
+                className={cx(
+                  'ch-caps flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-pill text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
+                  // Six tabs: tighter tracking so every label keeps its own space.
+                  items.length > 5 && 'tracking-normal',
+                )}
               >
                 <span
                   className={cx(
@@ -196,7 +203,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
                   <Icon name={it.icon} />
                   {it.badge ? dot : null}
                 </span>
-                <span className={active ? 'text-fg' : 'text-fg-muted'}>{it.label}</span>
+                <span className={cx('max-w-full truncate px-0.5', active ? 'text-fg' : 'text-fg-muted')}>{it.shortLabel ?? it.label}</span>
               </a>
             );
           })}

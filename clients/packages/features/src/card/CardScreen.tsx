@@ -59,7 +59,7 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
   // A portal: the page transition's transform would otherwise trap `fixed` inside the page.
   // The whole screen is one button: any tap puts the card away.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 bg-bg">
+    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 bg-stage">
       <button
         type="button"
         onClick={onClose}

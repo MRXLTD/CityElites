@@ -6,6 +6,11 @@
 @utility bg-action-gradient { background-image: var(--ch-gradient-action); }
 @utility bg-member-card { background-image: var(--ch-gradient-member-card); }
 /* An ID-1 card (85.6 × 54 mm), and the same card stood upright on phones. */
+/* The member card is always shown on black, in every theme and mode. */
+@utility bg-stage { background-color: black; }
+/* The sticky top bar spans the whole page area (the shell is a container)
+   while its contents keep to the page's own column. */
+@utility bar-bleed { margin-inline: calc(50% - 50cqw); padding-inline: calc(50cqw - 50%); }
 @utility aspect-card { aspect-ratio: 1.586; }
 @utility aspect-card-upright { aspect-ratio: 0.63; }
 /* As large as the screen allows, keeping the card's proportions. */
