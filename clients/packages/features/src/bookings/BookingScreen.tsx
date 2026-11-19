@@ -1,10 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot, statusLabel } from '../format';
 import { RatingCard, RescheduleCard } from './BookingExtras';
-import { useAction, useCollaboration, useDeliver } from './queries';
+import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
 
 export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void }) {
   const query = useCollaboration(code);
@@ -13,10 +13,14 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: s
   const decline = useAction(code, 'decline');
   const approve = useAction(code, 'approve');
   const deliver = useDeliver(code);
+  const requestChanges = useCollabPost<{ note: string }>(code, 'changes');
+  const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [delivering, setDelivering] = useState(false);
+  const [sendingBack, setSendingBack] = useState(false);
   const [url, setUrl] = useState('');
   const [note, setNote] = useState('');
+  const [changes, setChanges] = useState('');
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
@@ -24,7 +28,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: s
   const c = query.data;
   const actions = c.available_actions as string[];
   const other = (c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? '';
-  const failure = [cancel, accept, decline, approve, deliver].find((m) => m.isError)?.error;
+  const failure = [cancel, accept, decline, approve].find((m) => m.isError)?.error;
 
   return (
     <div className="mx-auto max-w-3xl pb-10">
@@ -70,12 +74,55 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: s
 
         {c.reschedule ? <RescheduleCard c={c} /> : null}
 
+        {c.changes?.open ? (
+          <Banner tone="accent">
+            <span className="block font-display">{c.my_role === 'brand' ? t('bookings.changesSent') : t('bookings.changesAsked', { brand: c.brand.name ?? '' })}</span>
+            <span className="block whitespace-pre-line">{c.changes.note}</span>
+          </Banner>
+        ) : null}
+
+        {c.delivery ? (
+          <section aria-labelledby="booking-delivery" className="flex flex-col gap-3">
+            <h2 id="booking-delivery" className="ch-caps text-xs text-fg-muted">
+              {c.changes?.open ? t('bookings.deliveryPrevious') : t('bookings.delivery')}
+              {c.delivery.rounds > 1 ? ` · ${t('bookings.deliveryRound', { count: c.delivery.rounds })}` : ''}
+            </h2>
+            <Card padding="md" className="flex flex-col gap-2 text-sm">
+              {c.delivery.url ? (
+                <a href={c.delivery.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-display break-all text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+                  <Icon name="link" size="sm" />
+                  {c.delivery.url}
+                </a>
+              ) : null}
+              {c.delivery.note ? <p className="whitespace-pre-line leading-relaxed">{c.delivery.note}</p> : null}
+              {c.my_role === 'brand' && actions.includes('approve') ? (
+                <p className="text-xs text-fg-muted">{c.content_approval ? t('bookings.reviewAd') : t('bookings.reviewReview')}</p>
+              ) : null}
+            </Card>
+          </section>
+        ) : null}
+
         <div className="flex flex-wrap gap-3">
           {actions.includes('pass') ? <Button onClick={onPass}>{t('bookings.showPass')}</Button> : null}
           {actions.includes('accept') ? <Button onClick={() => accept.mutate()} disabled={accept.isPending}>{t('bookings.accept')}</Button> : null}
           {actions.includes('decline') ? <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>{t('bookings.decline')}</Button> : null}
-          {actions.includes('deliver') ? <Button onClick={() => setDelivering(true)}>{t('bookings.deliver')}</Button> : null}
+          {actions.includes('deliver') ? (
+            <Button
+              onClick={() => {
+                setUrl(c.delivery?.url ?? '');
+                setNote(c.delivery?.note ?? '');
+                setDelivering(true);
+              }}
+            >
+              {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
+            </Button>
+          ) : null}
           {actions.includes('approve') ? <Button onClick={() => approve.mutate()} disabled={approve.isPending}>{t('bookings.approve')}</Button> : null}
+          {actions.includes('request_changes') ? (
+            <Button variant="secondary" onClick={() => setSendingBack(true)}>
+              {t('bookings.requestChanges')}
+            </Button>
+          ) : null}
           {!c.reschedule ? <RescheduleCard c={c} /> : null}
           {actions.includes('cancel') ? <Button variant="quiet" onClick={() => setConfirm(true)}>{t('bookings.cancel')}</Button> : null}
         </div>
@@ -90,6 +137,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: s
                 <li key={i} className="relative text-sm">
                   <span aria-hidden="true" className="absolute -left-6.5 top-1.5 size-2 rounded-pill bg-accent" />
                   <p className="font-display">{eventLabel(e.type)}</p>
+                  {e.note ? <p className="mt-0.5 whitespace-pre-line text-fg-muted">“{e.note}”</p> : null}
                   <p className="text-xs text-fg-muted">{e.starts_at ? `${formatSlot(e.starts_at)} · ` : ''}{formatSlot(e.at)}</p>
                 </li>
               ))}
@@ -105,12 +153,54 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: s
         </div>
       </Sheet>
 
-      <Sheet open={delivering} onOpenChange={setDelivering} title={t('bookings.deliver')} closeLabel={t('common.close')}>
+      <Sheet open={delivering} onOpenChange={setDelivering} title={c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')} closeLabel={t('common.close')}>
         <div className="flex flex-col gap-4">
+          {c.changes?.open ? <Banner tone="accent">{c.changes.note}</Banner> : null}
           <TextField label={t('bookings.deliverUrl')} icon="link" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
           <TextArea label={t('bookings.deliverNote')} value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-          <Button size="lg" disabled={deliver.isPending} onClick={() => deliver.mutate({ url: url || undefined, note: note || undefined }, { onSuccess: () => setDelivering(false) })}>
-            {t('bookings.deliver')}
+          {deliver.isError ? <Banner>{errorMessage(deliver.error)}</Banner> : null}
+          <Button
+            size="lg"
+            disabled={deliver.isPending}
+            onClick={() =>
+              deliver.mutate(
+                { url: url || undefined, note: note || undefined },
+                {
+                  onSuccess: () => {
+                    setDelivering(false);
+                    toast.show(t('bookings.delivered'));
+                  },
+                },
+              )
+            }
+          >
+            {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
+          </Button>
+        </div>
+      </Sheet>
+
+      <Sheet open={sendingBack} onOpenChange={setSendingBack} title={t('bookings.requestChanges')} closeLabel={t('common.close')}>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-fg-muted">{t('bookings.requestChangesBody', { creator: c.creator.name ?? '' })}</p>
+          <TextArea label={t('bookings.requestChangesNote')} value={changes} onChange={(e) => setChanges(e.target.value)} rows={4} maxLength={1000} />
+          {requestChanges.isError ? <Banner>{errorMessage(requestChanges.error)}</Banner> : null}
+          <Button
+            size="lg"
+            disabled={requestChanges.isPending || changes.trim().length < 3}
+            onClick={() =>
+              requestChanges.mutate(
+                { note: changes.trim() },
+                {
+                  onSuccess: () => {
+                    setSendingBack(false);
+                    setChanges('');
+                    toast.show(t('bookings.changesSentToast'));
+                  },
+                },
+              )
+            }
+          >
+            {t('bookings.requestChangesSend')}
           </Button>
         </div>
       </Sheet>

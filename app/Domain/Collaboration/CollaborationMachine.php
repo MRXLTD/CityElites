@@ -456,11 +456,14 @@ class CollaborationMachine
                 throw CollaborationException::missing('proof');
             }
 
+            $resubmitted = $c->changes_requested_at !== null;
+
             return $this->move($c, Status::Delivered, 'delivered', $actor, [
                 'delivered_at' => now(),
                 'delivery_url' => $url,
                 'delivery_note' => $note,
-            ]);
+                'delivery_rounds' => (int) $c->delivery_rounds + 1,
+            ], $resubmitted ? ['resubmitted' => true] : []);
         });
     }
 
@@ -473,6 +476,29 @@ class CollaborationMachine
             $this->requireState($c, [Status::Delivered], 'approve');
 
             return $this->move($c, Status::Completed, 'completed', $actor, ['completed_at' => now()]);
+        });
+    }
+
+    /**
+     * Advertisement only (the brand scripted it; a review is the creator's
+     * call): the brand sends the delivery back with what to change. The
+     * booking returns to checked_in so the creator can resubmit.
+     */
+    public function requestChanges(Collaboration $collaboration, User $actor, string $note): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $note) {
+            if ($actor->id !== $c->brandUserId()) {
+                throw CollaborationException::forbidden('brand_only');
+            }
+            $this->requireState($c, [Status::Delivered], 'request changes for');
+            if (! $c->requiresContentApproval()) {
+                throw CollaborationException::advertisementOnly();
+            }
+
+            return $this->move($c, Status::CheckedIn, 'changes_requested', $actor, [
+                'changes_note' => $note,
+                'changes_requested_at' => now(),
+            ], ['note' => $note]);
         });
     }
 

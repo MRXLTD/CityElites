@@ -65,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('collaborations/{collaboration:code}/check-in', [CollaborationController::class, 'checkIn'])->name('api.v1.collaborations.check-in');
     Route::post('collaborations/{collaboration:code}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
     Route::post('collaborations/{collaboration:code}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
+    Route::post('collaborations/{collaboration:code}/changes', [CollaborationController::class, 'requestChanges'])->name('api.v1.collaborations.changes');
     Route::post('collaborations/{collaboration:code}/rating', [CollaborationController::class, 'rate'])->name('api.v1.collaborations.rate');
     Route::post('collaborations/{collaboration:code}/reschedule', [CollaborationController::class, 'reschedule'])->name('api.v1.collaborations.reschedule');
     Route::post('collaborations/{collaboration:code}/reschedule/accept', [CollaborationController::class, 'acceptReschedule'])->name('api.v1.collaborations.reschedule.accept');

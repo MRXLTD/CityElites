@@ -67,6 +67,11 @@ class CollaborationException extends RuntimeException
         return new self('slot_in_use', 'That date already has bookings, so it cannot be changed or removed.');
     }
 
+    public static function advertisementOnly(): self
+    {
+        return new self('advertisement_only', 'Only advertisement content can be sent back for changes; a review is the creator\'s call.');
+    }
+
     public static function missing(string $what): self
     {
         return new self('missing_'.$what, "A {$what} is required.");

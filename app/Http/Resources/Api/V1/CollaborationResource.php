@@ -65,7 +65,15 @@ class CollaborationResource extends JsonResource
             'checked_in_at' => $c->checked_in_at?->toIso8601String(),
             'delivered_at' => $c->delivered_at?->toIso8601String(),
             'completed_at' => $c->completed_at?->toIso8601String(),
-            'delivery' => $c->delivered_at ? ['url' => $c->delivery_url, 'note' => $c->delivery_note] : null,
+            'delivery' => $c->delivered_at ? ['url' => $c->delivery_url, 'note' => $c->delivery_note, 'rounds' => (int) $c->delivery_rounds] : null,
+            /** Advertisement content is signed off by the brand, who may send it back. */
+            'content_approval' => (bool) $c->requiresContentApproval(),
+            /** The brand's latest "request changes" (open while the status is checked_in). */
+            'changes' => $c->changes_requested_at ? [
+                'note' => (string) $c->changes_note,
+                'at' => (string) $c->changes_requested_at->toIso8601String(),
+                'open' => $c->status->value === 'checked_in',
+            ] : null,
             'rating' => $this->rating($c, $c->partyOf($user)),
             'reschedule' => $c->proposed_slot_id ? [
                 'slot_id' => (int) $c->proposed_slot_id,
@@ -86,6 +94,7 @@ class CollaborationResource extends JsonResource
                 'to_status' => $e->to_status,
                 'mine' => (int) $e->actor_user_id === (int) $user->id,
                 'starts_at' => is_array($e->payload) && isset($e->payload['starts_at']) ? (string) $e->payload['starts_at'] : null,
+                'note' => is_array($e->payload) && isset($e->payload['note']) ? (string) $e->payload['note'] : null,
             ])->values()),
             'created_at' => $c->created_at->toIso8601String(),
         ];

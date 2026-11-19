@@ -48,6 +48,7 @@ export function useDeliver(code: string) {
     onSuccess: (c) => {
       qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
+      void qc.invalidateQueries({ queryKey: ['thread', code] });
     },
   });
 }
@@ -60,7 +61,7 @@ export function useIssuePass(code: string) {
 }
 
 /** Posts to a collaboration sub-path (rating, reschedule…) and refreshes every list that shows bookings. */
-export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline') {
+export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline' | 'changes') {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({

@@ -46,6 +46,7 @@ class Collaboration extends Model
             'brand_rated_at' => 'datetime',
             'creator_rated_at' => 'datetime',
             'reschedule_at' => 'datetime',
+            'changes_requested_at' => 'datetime',
         ];
     }
 
@@ -114,11 +115,17 @@ class Collaboration extends Model
         };
     }
 
+    /** Advertisement content needs the brand's sign-off and may be sent back (a review is the creator's call). */
+    public function requiresContentApproval(): bool
+    {
+        return $this->offer?->collaboration_type === 'advertisement';
+    }
+
     /**
      * What this user can do next. The API sends this list so clients never
      * re-derive business rules (the one place that decides is here).
      *
-     * @return list<string> accept, decline, cancel, pass, check_in, deliver, approve, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
+     * @return list<string> accept, decline, cancel, pass, check_in, deliver, approve, request_changes, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
      */
     public function availableActionsFor(User $user): array
     {
@@ -149,6 +156,9 @@ class Collaboration extends Model
         }
         if ($party === 'brand' && $this->status === Status::Delivered) {
             $actions[] = 'approve';
+            if ($this->requiresContentApproval()) {
+                $actions[] = 'request_changes';
+            }
         }
         if ($this->status === Status::Confirmed) {
             if ($this->proposed_slot_id === null) {

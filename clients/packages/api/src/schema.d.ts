@@ -440,6 +440,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collaborations/{collaboration}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request changes to a delivery
+         * @description Advertisement only. Sends the delivery back to the creator with a note;
+         *     the booking returns to `checked_in` and the creator resubmits.
+         */
+        post: operations["v1.collaborations.changes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collaborations/{collaboration}/rating": {
         parameters: {
             query?: never;
@@ -1287,6 +1308,15 @@ export interface components {
             delivery: {
                 url: string | null;
                 note: string | null;
+                rounds: number;
+            } | null;
+            /** @description Advertisement content is signed off by the brand, who may send it back. */
+            content_approval: boolean;
+            /** @description The brand's latest "request changes" (open while the status is checked_in). */
+            changes: {
+                note: string;
+                at: string;
+                open: boolean;
             } | null;
             rating: {
                 mine: boolean | null;
@@ -1311,6 +1341,7 @@ export interface components {
                 to_status: string | null;
                 mine: boolean;
                 starts_at: string | null;
+                note: string | null;
             }[];
             created_at: string;
         };
@@ -2614,6 +2645,38 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.collaborations.changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.collaborations.rate": {

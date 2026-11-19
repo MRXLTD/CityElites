@@ -168,6 +168,19 @@ class CollaborationController extends Controller
     }
 
     /**
+     * Request changes to a delivery
+     *
+     * Advertisement only. Sends the delivery back to the creator with a note;
+     * the booking returns to `checked_in` and the creator resubmits.
+     */
+    public function requestChanges(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'min:3', 'max:1000']]);
+
+        return $this->present($request, $this->machine->requestChanges($this->owned($request, $collaboration), $request->user(), trim($data['note'])));
+    }
+
+    /**
      * Rate the other side
      *
      * Blind mutual rating: `positive` yes/no, once each, after check-in.

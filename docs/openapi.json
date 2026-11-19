@@ -2561,6 +2561,78 @@
                 }
             }
         },
+        "/collaborations/{collaboration}/changes": {
+            "post": {
+                "operationId": "v1.collaborations.changes",
+                "description": "Advertisement only. Sends the delivery back to the creator with a note;\nthe booking returns to `checked_in` and the creator resubmits.",
+                "summary": "Request changes to a delivery",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "note": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 1000
+                                    }
+                                },
+                                "required": [
+                                    "note"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/collaborations/{collaboration}/rating": {
             "post": {
                 "operationId": "v1.collaborations.rate",
@@ -6218,11 +6290,42 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "rounds": {
+                                "type": "integer"
                             }
                         },
                         "required": [
                             "url",
-                            "note"
+                            "note",
+                            "rounds"
+                        ]
+                    },
+                    "content_approval": {
+                        "type": "boolean",
+                        "description": "Advertisement content is signed off by the brand, who may send it back."
+                    },
+                    "changes": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The brand's latest \"request changes\" (open while the status is checked_in).",
+                        "properties": {
+                            "note": {
+                                "type": "string"
+                            },
+                            "at": {
+                                "type": "string"
+                            },
+                            "open": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "note",
+                            "at",
+                            "open"
                         ]
                     },
                     "rating": {
@@ -6321,6 +6424,12 @@
                                         "string",
                                         "null"
                                     ]
+                                },
+                                "note": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 }
                             },
                             "required": [
@@ -6328,7 +6437,8 @@
                                 "at",
                                 "to_status",
                                 "mine",
-                                "starts_at"
+                                "starts_at",
+                                "note"
                             ]
                         }
                     },
@@ -6354,6 +6464,8 @@
                     "delivered_at",
                     "completed_at",
                     "delivery",
+                    "content_approval",
+                    "changes",
                     "rating",
                     "reschedule",
                     "reschedule_options",
