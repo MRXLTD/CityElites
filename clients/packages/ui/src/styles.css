@@ -92,27 +92,18 @@
   background: linear-gradient(105deg, transparent 22%, hsl(320 100% 78% / 0.5) 36%, hsl(48 100% 72% / 0.5) 44%, hsl(150 100% 72% / 0.5) 52%, hsl(205 100% 76% / 0.5) 60%, hsl(270 100% 80% / 0.45) 68%, transparent 80%);
   animation-duration: 7s;
 }
-.ch-shimmer[data-shimmer='glitter']::before {
-  inset: 0;
-  transform: none;
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1px, transparent 1.6px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.75) 0 0.8px, transparent 1.4px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 1.2px, transparent 1.8px);
-  background-size: 29px 31px, 17px 19px, 43px 41px;
-  background-position: 0 0, 7px 11px, 19px 5px;
-  animation: ch-twinkle 2.6s ease-in-out infinite alternate;
-}
-.ch-shimmer[data-shimmer='glitter']::after {
-  content: '';
+/* Glitter is its own layer of random sparkles (Glitter.tsx), not a pattern. */
+.ch-shimmer[data-shimmer='glitter']::before { display: none; }
+.ch-glint {
   position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 1px, transparent 1.6px);
-  background-size: 37px 23px;
-  background-position: 13px 3px;
-  animation: ch-twinkle 3.4s ease-in-out infinite alternate-reverse;
-  pointer-events: none;
+  border-radius: 9999px;
+  background: white;
+  box-shadow: 0 0 3px 0.5px rgba(255, 255, 255, 0.8);
+  opacity: 0.1;
+  animation: ch-twinkle ease-in-out infinite alternate;
+  transition: opacity 120ms linear;
 }
+.ch-glitter[data-lit='true'] .ch-glint { animation: none; }
 .ch-shimmer[data-shimmer='matte']::before { display: none; }
 
 /* With a motion sensor the light follows the device instead of animating (tiltLight.ts). */
@@ -124,13 +115,11 @@
 .ch-shimmer[data-motion='tilt'][data-shimmer='holo']::before {
   filter: hue-rotate(calc(var(--ch-tilt-x, 0) * 70deg + var(--ch-tilt-y, 0) * 50deg));
 }
-.ch-shimmer[data-motion='tilt'][data-shimmer='glitter']::before { opacity: var(--ch-glint-a, 0.5); }
-.ch-shimmer[data-motion='tilt'][data-shimmer='glitter']::after { opacity: var(--ch-glint-b, 0.5); }
 @keyframes ch-twinkle { from { opacity: 0.15; } to { opacity: 0.85; } }
 
 @media (prefers-reduced-motion: reduce) {
   .ch-sheet[data-state='open'], .ch-overlay[data-state='open'], .ch-menu[data-state='open'], .ch-page-in { animation: none; }
-  .ch-shimmer::before, .ch-shimmer::after { animation: none; }
+  .ch-shimmer::before, .ch-shimmer::after, .ch-glint { animation: none; }
 }
 
 /* Leaflet map (Discover). Dark themes invert the light OSM tiles. */

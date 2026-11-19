@@ -8,7 +8,8 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
     await shot(mia, 'card-0-home-action');
     await mia.getByRole('button', { name: 'My Card' }).filter({ visible: true }).first().click();
-    const card = mia.getByRole('region', { name: /member card of/ });
+    // The full-screen card (Card Settings also shows a small preview).
+    const card = mia.getByRole('dialog', { name: 'My Card' }).getByRole('region', { name: /member card of/ });
     await card.waitFor();
     await mia.getByRole('img', { name: /Member code/ }).waitFor();
     const number = await card.evaluate((el) => el.textContent.match(/(?<!\d)\d{4} \d{4}(?! ?\d)/)?.[0]);
@@ -79,6 +80,36 @@ export default async function ({ as, shot, step, expect }) {
     expect((await card.getAttribute('data-shimmer')) === 'holo', 'holo shimmer applied');
     await mia.waitForTimeout(400);
     await shot(mia, 'card-3-champagne');
+
+    step('glitter: random sparkles that catch the light as the phone tilts');
+    await card.click(); // a tap puts the card away
+    await card.waitFor({ state: 'detached' });
+    await mia.goto('/me');
+    await mia.getByText('Card Settings').click();
+    await mia.getByRole('radio', { name: 'Glitter' }).click();
+    await mia.waitForTimeout(600);
+    await mia.getByRole('button', { name: 'Open My Card' }).click();
+    await card.waitFor();
+    const sparks = card.locator('.ch-glint');
+    expect((await sparks.count()) === 140, `140 sparkles (${await sparks.count()})`);
+    const spots = await sparks.evaluateAll((els) => els.map((e) => `${e.style.left},${e.style.top}`));
+    expect(new Set(spots).size === spots.length, 'every sparkle has its own spot (no tiled pattern)');
+    expect((await sparks.first().evaluate((e) => getComputedStyle(e).animationName)) === 'ch-twinkle', 'twinkling by itself before any tilt');
+    const glow = async (beta, gamma) => {
+        await mia.evaluate(([b, g]) => {
+            for (const [bb, gg] of [[40, 0], [40, 0], [b, g]]) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: bb, gamma: gg, alpha: 0 }));
+        }, [beta, gamma]);
+        await mia.waitForTimeout(250);
+        return sparks.evaluateAll((els) => els.map((e) => parseFloat(e.style.opacity || '0')));
+    };
+    const right = await glow(40, 25);
+    const bright = right.filter((o) => o > 0.5).length;
+    const dim = right.filter((o) => o < 0.2).length;
+    expect(bright > 5 && dim > 40, `tilted: some sparkles light up, most stay dim (${bright} bright, ${dim} dim)`);
+    await shot(mia, 'card-3b-glitter');
+    const left = await glow(40, -25);
+    const changed = right.filter((o, i) => Math.abs(o - left[i]) > 0.3).length;
+    expect(changed > 10, `tilting the other way lights different sparkles (${changed} changed)`);
 
     step('a brand scanning the card lands on Mia’s profile');
     const brand = await as('brand');
