@@ -16,6 +16,7 @@ export { TierBadge, type Tier, type TierBadgeProps } from './components/TierBadg
 export { MemberCard, type MemberCardProps } from './components/MemberCard';
 export { MemberPass, type MemberPassProps } from './components/MemberPass';
 export { CardFinishPicker } from './components/CardFinishPicker';
+export { requestTiltPermission, tiltNeedsPermission } from './components/tiltLight';
 export { Sheet, type SheetProps } from './components/Sheet';
 export { ThemeProvider, useTheme, type AppearanceMode } from './components/ThemeProvider';
 export { AppShell, type AppShellProps, type NavItem, type ShellAction } from './components/AppShell';

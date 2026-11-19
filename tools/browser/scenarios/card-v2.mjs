@@ -11,14 +11,32 @@ export default async function ({ as, shot, step, expect }) {
     const card = mia.getByRole('region', { name: /member card of/ });
     await card.waitFor();
     await mia.getByRole('img', { name: /Member code/ }).waitFor();
+    const number = await card.evaluate((el) => el.textContent.match(/\d{4} \d{4} \d{4}/)?.[0]);
+    expect(Boolean(number), `a 12-digit card number in groups of four (${number})`);
     await mia.waitForTimeout(400);
     await shot(mia, 'card-1-lime');
-    const code = (await card.textContent()).match(/M[A-HJ-NP-Z]{4}/)[0];
-    const url = await mia.evaluate(async () => (await (await fetch('/api/v1/me/card', { headers: { Accept: 'application/json' }, credentials: 'include' })).json()).url);
-    expect(url.endsWith('/' + code), `the QR holds the member link (${url})`);
+    const api = await mia.evaluate(async () => (await fetch('/api/v1/me/card', { headers: { Accept: 'application/json' }, credentials: 'include' })).json());
+    const code = api.code;
+    expect(api.url.endsWith('/' + code), `the QR holds the member link (${api.url})`);
+    expect(!(await card.textContent()).includes(code), 'the card shows its number, not the member code');
+
+    step('static device: the shimmer animates by itself; with a sensor it follows the tilt');
+    const anim = () => card.evaluate((el) => getComputedStyle(el, '::before').animationName);
+    expect((await anim()) === 'ch-shimmer', `automatic shimmer without a sensor (${await anim()})`);
+    await mia.evaluate(() => {
+        for (const [beta, gamma] of [[40, 0], [40, 0], [48, 18]]) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma, alpha: 0 }));
+    });
+    await mia.waitForTimeout(200);
+    expect((await card.getAttribute('data-motion')) === 'tilt', 'the card switched to following the tilt');
+    expect((await anim()) === 'none', 'the automatic animation stops while the device leads');
+    const x = await card.evaluate((el) => parseFloat(el.style.getPropertyValue('--ch-tilt-x')));
+    expect(x > 0.5, `tilting right moves the light right (x=${x})`);
+    await shot(mia, 'card-1b-tilted');
 
     step('Settings: champagne finish, holo shimmer');
-    await mia.getByRole('button', { name: 'Close' }).first().click();
+    // A tap anywhere puts the card away.
+    await card.click();
+    await card.waitFor({ state: 'detached' });
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
     await mia.goto('/settings');
     await mia.getByRole('radio', { name: 'Champagne' }).click();

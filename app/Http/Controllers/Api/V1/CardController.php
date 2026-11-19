@@ -17,7 +17,7 @@ class CardController extends Controller
      * code holds `url` (the member's public code link): scanned by a brand,
      * in the app or with a phone camera, it opens the member's profile.
      *
-     * @response array{code: string, name: string, handle: string, image_url: string|null, member_since: string, tier: string, badge: array{tier: string, label: string}|null, completed: int, finish: string, shimmer: string, url: string}
+     * @response array{code: string, number: string, name: string, handle: string, image_url: string|null, member_since: string, tier: string, badge: array{tier: string, label: string}|null, completed: int, finish: string, shimmer: string, url: string}
      */
     public function __invoke(Request $request, TierResolver $tiers): JsonResponse
     {
@@ -30,6 +30,8 @@ class CardController extends Controller
 
         return response()->json([
             'code' => (string) $user->code,
+            /** 12 digits; shown in groups of four. */
+            'number' => $user->cardNumber(),
             'name' => (string) ($p->known_as ?: $user->name),
             'handle' => (string) $user->username,
             'image_url' => $p->profileImageUrl(),

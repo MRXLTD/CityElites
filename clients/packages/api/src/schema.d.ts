@@ -2343,6 +2343,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         code: string;
+                        number: string;
                         name: string;
                         handle: string;
                         image_url: string | null;

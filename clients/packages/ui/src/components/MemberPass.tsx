@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { cardFinishes } from '@collabhub/tokens';
 import { cx } from '../cx';
+import { useTiltLight } from './tiltLight';
 
 export interface MemberPassProps {
   /** The house name, set in the card's own ink (the accent would vanish on it). */
@@ -28,14 +29,18 @@ export interface MemberPassProps {
 
 /**
  * The member's card, shown full screen at the door: the pearl gradient with a
- * moving sheen, upright on phones and landscape from tablets. It leans a
- * little towards the pointer (not for reduced-motion users).
+ * moving sheen, upright on phones and landscape from tablets. On a phone the
+ * shimmer follows the device's tilt like light on a real card; on a static
+ * device it animates by itself, and the card leans towards the pointer (not
+ * for reduced-motion users).
  */
 export function MemberPass({ brand, name, handle, photo, badge, facts, code, label, finish, shimmer = 'sheen', compact, className }: MemberPassProps) {
   // The finish replaces the card tokens on this card only (and its badge follows).
   const f = cardFinishes.find((x) => x.name === finish);
   const style = f ? ({ '--ch-gradient-member-card': f.background, '--color-on-member-card': f.ink, '--color-member-card-edge': f.edge } as CSSProperties) : undefined;
   const ref = useRef<HTMLDivElement>(null);
+  // On phones the shimmer follows the device's tilt; elsewhere it animates on its own.
+  useTiltLight(ref, shimmer !== 'matte');
   const still = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const tilt = (e: PointerEvent<HTMLDivElement>) => {
     const el = ref.current;
@@ -58,7 +63,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
       onPointerMove={tilt}
       onPointerLeave={rest}
       className={cx(
-        'ch-shimmer relative isolate flex w-full flex-col overflow-hidden rounded-xl bg-member-card text-on-member-card shadow-lg ring-1 ring-border transition-transform transition-base',
+        'ch-shimmer relative isolate flex w-full flex-col overflow-hidden rounded-xl bg-member-card text-left text-on-member-card shadow-lg ring-1 ring-border transition-transform transition-base',
         compact ? 'aspect-card p-4' : 'aspect-card-upright p-6 md:aspect-card md:p-8',
         className,
       )}

@@ -28,6 +28,30 @@ class User extends Authenticatable
 
     public const CARD_SHIMMERS = ['sheen', 'holo', 'glitter', 'matte'];
 
+    /** 12 random digits, never starting with 0. */
+    public static function newCardNumber(): string
+    {
+        $n = (string) random_int(1, 9);
+        for ($i = 0; $i < 11; $i++) {
+            $n .= (string) random_int(0, 9);
+        }
+
+        return $n;
+    }
+
+    /** The member card's number, assigned on first use and kept for good. */
+    public function cardNumber(): string
+    {
+        while ($this->card_number === null) {
+            $n = self::newCardNumber();
+            if (! self::query()->where('card_number', $n)->exists()) {
+                $this->forceFill(['card_number' => $n])->save();
+            }
+        }
+
+        return (string) $this->card_number;
+    }
+
     public const ACCENT_COLORS = ['lime', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'indigo', 'gray'];
 
     /** @use HasFactory<UserFactory> */
