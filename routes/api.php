@@ -83,6 +83,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('scan', House\ScanController::class)->name('api.v1.house.scan');
 
         Route::get('invitations', [House\InvitationController::class, 'index'])->name('api.v1.house.invitations.index');
+        Route::post('covers', [House\InvitationController::class, 'stageCover'])->middleware('throttle:30,1')->name('api.v1.house.covers.store');
         Route::post('invitations', [House\InvitationController::class, 'store'])->name('api.v1.house.invitations.store');
         Route::get('invitations/{offer:code}', [House\InvitationController::class, 'show'])->name('api.v1.house.invitations.show');
         Route::patch('invitations/{offer:code}', [House\InvitationController::class, 'update'])->name('api.v1.house.invitations.update');

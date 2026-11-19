@@ -28,6 +28,26 @@ export default async function ({ as, go, shot, step, expect }) {
     const niches = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Niches', exact: true }) });
     await niches.getByRole('button').first().click();
     await page.getByLabel('Date and time').fill('2026-12-05T19:30');
+    await page.getByRole('button', { name: 'Publish invitation' }).click();
+    await page.getByText('Add a cover photo before publishing.').waitFor();
+
+    step('add a cover photo and frame it 16:9');
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: /Add a cover photo/ }).click();
+    await (await chooser).setFiles('public/gfx/images/pictures/10.jpg');
+    const frame = page.getByRole('application', { name: /Cover photo framing/ });
+    await frame.waitFor();
+    await page.getByRole('button', { name: 'Use this photo' }).waitFor();
+    await page.waitForTimeout(600); // let the sheet finish sliding in before a raw mouse drag
+    await page.getByRole('slider', { name: 'Zoom' }).fill('1.6');
+    const box = await frame.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 + 20, { steps: 6 });
+    await page.mouse.up();
+    await shot(page, 'b-2a-crop');
+    await page.getByRole('button', { name: 'Use this photo' }).click();
+    await page.getByRole('img', { name: 'Cover photo' }).waitFor();
     await shot(page, 'b-2-builder');
     await page.getByRole('button', { name: 'Publish invitation' }).click();
     await page.getByRole('heading', { name: 'Winter tasting menu' }).waitFor();

@@ -23,12 +23,35 @@ class ImageCropService
      */
     public function saveCentered(UploadedFile $file, string $publicSubdir, int $width, int $height): array
     {
+        return $this->save($file, $publicSubdir, $width, $height, null);
+    }
+
+    /**
+     * Crops to the given rectangle (source pixels, chosen in an interactive
+     * cropper) — or centred to the target ratio when none is given — and
+     * saves a WebP. The rectangle is clamped inside the decoded image: client
+     * geometry is never trusted as is.
+     *
+     * @param  array{x: float|int, y: float|int, width: float|int, height: float|int}|null  $rect
+     * @return array{path: string, url: string}
+     */
+    public function save(UploadedFile $file, string $publicSubdir, int $width, int $height, ?array $rect): array
+    {
         $sourceImage = @imagecreatefromstring(file_get_contents($file->getRealPath()));
 
         abort_unless((bool) $sourceImage, 422, 'That image could not be processed. Please choose a JPEG, PNG, or WEBP photo.');
 
         $sourceWidth = imagesx($sourceImage);
         $sourceHeight = imagesy($sourceImage);
+
+        if ($rect !== null) {
+            $cropX = (int) max(0, min((int) $rect['x'], $sourceWidth - 1));
+            $cropY = (int) max(0, min((int) $rect['y'], $sourceHeight - 1));
+            $cropWidth = (int) max(1, min((int) $rect['width'], $sourceWidth - $cropX));
+            $cropHeight = (int) max(1, min((int) $rect['height'], $sourceHeight - $cropY));
+
+            return $this->write($sourceImage, $publicSubdir, $width, $height, $cropX, $cropY, $cropWidth, $cropHeight);
+        }
 
         $targetRatio = $width / $height;
         $sourceRatio = $sourceWidth / $sourceHeight;
@@ -47,6 +70,15 @@ class ImageCropService
             $cropY = (int) round(($sourceHeight - $cropHeight) / 2);
         }
 
+        return $this->write($sourceImage, $publicSubdir, $width, $height, $cropX, $cropY, $cropWidth, $cropHeight);
+    }
+
+    /**
+     * @param  \GdImage  $sourceImage
+     * @return array{path: string, url: string}
+     */
+    private function write($sourceImage, string $publicSubdir, int $width, int $height, int $cropX, int $cropY, int $cropWidth, int $cropHeight): array
+    {
         $output = imagecreatetruecolor($width, $height);
 
         imagecopyresampled(

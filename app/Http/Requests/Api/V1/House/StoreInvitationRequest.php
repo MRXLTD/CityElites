@@ -12,6 +12,8 @@ class StoreInvitationRequest extends FormRequest
         $max = (int) config('app.description_max_length');
 
         return array_merge([
+            /** Token from POST /house/covers (the cropped cover photo). */
+            'cover' => ['required', 'string', 'max:64'],
             /** The invitation's name, shown to creators. */
             'title' => ['required', 'string', 'min:5', 'max:60'],
             /** What the experience is. Stored on the collection. */
