@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, accents, rawtracks, rawtracksLight, themes } from '../src/index';
+import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, accents, cardFinishes, rawtracks, rawtracksLight, themes } from '../src/index';
 
 type Rgba = [number, number, number, number];
 
@@ -94,5 +94,16 @@ describe.each(accents.map((a) => [a.name, a] as const))('accent %s', (_name, a) 
     expect(ratio(parse(v.onFill), parse(v.fill)), 'label on fill').toBeGreaterThanOrEqual(4.5);
     expect(ratio(parse(v.text), bg), 'accent text on ground').toBeGreaterThanOrEqual(4.5);
     expect(ratio(parse(v.text), over(parse(theme.color.surface), bg)), 'accent text on cards').toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe.each(cardFinishes.map((f) => [f.name, f] as const))('card finish %s', (_name, f) => {
+  it('keeps the ink readable on every part of the card', () => {
+    const stops = f.background.match(/#[0-9a-f]{6}/gi) ?? [];
+    expect(stops.length).toBeGreaterThan(1);
+    for (const stop of stops) expect(ratio(parse(f.ink), parse(stop)), `ink on ${stop}`).toBeGreaterThanOrEqual(4.5);
+  });
+  it('keeps the badge readable', () => {
+    expect(ratio(parse(f.edge), parse(f.ink))).toBeGreaterThanOrEqual(4.5);
   });
 });

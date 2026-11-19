@@ -1769,6 +1769,119 @@
                 }
             }
         },
+        "/me/card": {
+            "get": {
+                "operationId": "v1.me.card",
+                "description": "The creator's CollabHub card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.",
+                "summary": "My member card",
+                "tags": [
+                    "Card"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "handle": {
+                                            "type": "string"
+                                        },
+                                        "image_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "member_since": {
+                                            "type": "string"
+                                        },
+                                        "tier": {
+                                            "type": "string"
+                                        },
+                                        "badge": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "tier": {
+                                                    "type": "string"
+                                                },
+                                                "label": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tier",
+                                                "label"
+                                            ]
+                                        },
+                                        "completed": {
+                                            "type": "integer"
+                                        },
+                                        "finish": {
+                                            "type": "string"
+                                        },
+                                        "shimmer": {
+                                            "type": "string"
+                                        },
+                                        "url": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "code",
+                                        "name",
+                                        "handle",
+                                        "image_url",
+                                        "member_since",
+                                        "tier",
+                                        "badge",
+                                        "completed",
+                                        "finish",
+                                        "shimmer",
+                                        "url"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/invitations/{offer}/requests": {
             "post": {
                 "operationId": "v1.collaborations.store",
@@ -2872,7 +2985,7 @@
         "/house/desk": {
             "get": {
                 "operationId": "v1.house.desk",
-                "description": "What needs the brand's attention now: requests to answer, today's\narrivals to check in, deliveries to approve.",
+                "description": "What needs the brand's attention now: requests to answer, today's\narrivals to check in, deliveries to approve; plus how the brand is\ndoing (the original dashboard's figures).",
                 "summary": "Desk summary",
                 "tags": [
                     "Desk"
@@ -2915,6 +3028,69 @@
                                                 "live_invitations"
                                             ]
                                         },
+                                        "insights": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total_reach": {
+                                                    "type": "integer"
+                                                },
+                                                "approval_rate": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "response_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "requests_this_week": {
+                                                    "type": "integer"
+                                                },
+                                                "completed": {
+                                                    "type": "integer"
+                                                },
+                                                "top_invitation": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "code": {
+                                                            "type": "string"
+                                                        },
+                                                        "title": {
+                                                            "type": "string"
+                                                        },
+                                                        "cover_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "requests": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "code",
+                                                        "title",
+                                                        "cover_url",
+                                                        "requests"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "total_reach",
+                                                "approval_rate",
+                                                "response_minutes",
+                                                "requests_this_week",
+                                                "completed",
+                                                "top_invitation"
+                                            ]
+                                        },
                                         "requests": {
                                             "type": "array",
                                             "items": {
@@ -2931,6 +3107,7 @@
                                     "required": [
                                         "business_name",
                                         "counts",
+                                        "insights",
                                         "requests",
                                         "arrivals"
                                     ]
@@ -5193,7 +5370,7 @@
         "/me/preferences": {
             "patch": {
                 "operationId": "v1.me.preferences",
-                "description": "Appearance (auto/light/dark), accent colour and the message chime.\nSend only the fields that change.",
+                "description": "Appearance (auto/light/dark), accent colour, the message chime and the\nmember card's finish and shimmer.\nSend only the fields that change.",
                 "summary": "Update preferences",
                 "tags": [
                     "Preferences"
@@ -5230,6 +5407,27 @@
                                     },
                                     "notification_sound_enabled": {
                                         "type": "boolean"
+                                    },
+                                    "card_finish": {
+                                        "type": "string",
+                                        "enum": [
+                                            "lime",
+                                            "noir",
+                                            "pearl",
+                                            "champagne",
+                                            "chrome",
+                                            "rose",
+                                            "midnight"
+                                        ]
+                                    },
+                                    "card_shimmer": {
+                                        "type": "string",
+                                        "enum": [
+                                            "sheen",
+                                            "holo",
+                                            "glitter",
+                                            "matte"
+                                        ]
                                     }
                                 }
                             }
@@ -5259,7 +5457,7 @@
         "/profiles/{username}": {
             "get": {
                 "operationId": "v1.profiles.show",
-                "description": "A creator or brand by username: identity, socials, standing (score,\nbadge, completed, reply time) and their invitations or past work.",
+                "description": "A creator or brand by username, or by public code (a scanned member\ncard holds `/MXXXX`): identity, socials, standing (score, badge,\ncompleted, reply time) and their invitations or past work.",
                 "summary": "Public profile",
                 "tags": [
                     "Profile"
@@ -7368,6 +7566,12 @@
                     "notification_sound_enabled": {
                         "type": "boolean"
                     },
+                    "card_finish": {
+                        "type": "string"
+                    },
+                    "card_shimmer": {
+                        "type": "string"
+                    },
                     "image_url": {
                         "type": [
                             "string",
@@ -7416,6 +7620,8 @@
                     "theme_mode",
                     "accent_color",
                     "notification_sound_enabled",
+                    "card_finish",
+                    "card_shimmer",
                     "image_url",
                     "home",
                     "push_key"

@@ -35,6 +35,8 @@ class UserResource extends JsonResource
             'theme_mode' => (string) ($this->theme_mode ?: 'dark'),
             'accent_color' => (string) ($this->accent_color ?: 'lime'),
             'notification_sound_enabled' => (bool) $this->notification_sound_enabled,
+            'card_finish' => (string) ($this->card_finish ?: 'lime'),
+            'card_shimmer' => (string) ($this->card_shimmer ?: 'sheen'),
             'image_url' => match ($this->account_type) {
                 'influencer' => $this->influencerProfile?->profileImageUrl(),
                 'brand' => $this->brandProfile?->profileImageUrl(),

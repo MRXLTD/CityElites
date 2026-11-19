@@ -252,6 +252,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My member card
+         * @description The creator's CollabHub card, shown full screen at the door. Its QR
+         *     code holds `url` (the member's public code link): scanned by a brand,
+         *     in the app or with a phone camera, it opens the member's profile.
+         */
+        get: operations["v1.me.card"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/{offer}/requests": {
         parameters: {
             query?: never;
@@ -547,7 +569,8 @@ export interface paths {
         /**
          * Desk summary
          * @description What needs the brand's attention now: requests to answer, today's
-         *     arrivals to check in, deliveries to approve.
+         *     arrivals to check in, deliveries to approve; plus how the brand is
+         *     doing (the original dashboard's figures).
          */
         get: operations["v1.house.desk"];
         put?: never;
@@ -1120,7 +1143,8 @@ export interface paths {
         head?: never;
         /**
          * Update preferences
-         * @description Appearance (auto/light/dark), accent colour and the message chime.
+         * @description Appearance (auto/light/dark), accent colour, the message chime and the
+         *     member card's finish and shimmer.
          *     Send only the fields that change.
          */
         patch: operations["v1.me.preferences"];
@@ -1135,8 +1159,9 @@ export interface paths {
         };
         /**
          * Public profile
-         * @description A creator or brand by username: identity, socials, standing (score,
-         *     badge, completed, reply time) and their invitations or past work.
+         * @description A creator or brand by username, or by public code (a scanned member
+         *     card holds `/MXXXX`): identity, socials, standing (score, badge,
+         *     completed, reply time) and their invitations or past work.
          */
         get: operations["v1.profiles.show"];
         put?: never;
@@ -1550,6 +1575,8 @@ export interface components {
             theme_mode: string;
             accent_color: string;
             notification_sound_enabled: boolean;
+            card_finish: string;
+            card_shimmer: string;
             image_url: string | null;
             /** @description Where "near me" falls back to when the device denies its location. */
             home: {
@@ -2300,6 +2327,56 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.me.card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        name: string;
+                        handle: string;
+                        image_url: string | null;
+                        member_since: string;
+                        tier: string;
+                        badge: {
+                            tier: string;
+                            label: string;
+                        } | null;
+                        completed: number;
+                        finish: string;
+                        shimmer: string;
+                        url: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.collaborations.store": {
         parameters: {
             query?: never;
@@ -2815,6 +2892,19 @@ export interface operations {
                             upcoming: number;
                             to_approve: number;
                             live_invitations: number;
+                        };
+                        insights: {
+                            total_reach: number;
+                            approval_rate: number | null;
+                            response_minutes: number | null;
+                            requests_this_week: number;
+                            completed: number;
+                            top_invitation: {
+                                code: string;
+                                title: string;
+                                cover_url: string | null;
+                                requests: number;
+                            } | null;
                         };
                         requests: components["schemas"]["CollaborationResource"][];
                         arrivals: components["schemas"]["CollaborationResource"][];
@@ -3923,6 +4013,10 @@ export interface operations {
                     /** @enum {string} */
                     accent_color?: "lime" | "blue" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "teal" | "indigo" | "gray";
                     notification_sound_enabled?: boolean;
+                    /** @enum {string} */
+                    card_finish?: "lime" | "noir" | "pearl" | "champagne" | "chrome" | "rose" | "midnight";
+                    /** @enum {string} */
+                    card_shimmer?: "sheen" | "holo" | "glitter" | "matte";
                 };
             };
         };

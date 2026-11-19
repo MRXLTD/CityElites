@@ -18,11 +18,16 @@ use App\Models\InfluencerProfile;
 use App\Models\Message;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled'])]
+#[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled', 'card_finish', 'card_shimmer'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** Accent swatches (App Settings). lime is the Rawtracks default; the rest are the original iOS set. */
+    /** Member card finishes and shimmers: names match clients/packages/tokens/src/cardFinishes.ts. */
+    public const CARD_FINISHES = ['lime', 'noir', 'pearl', 'champagne', 'chrome', 'rose', 'midnight'];
+
+    public const CARD_SHIMMERS = ['sheen', 'holo', 'glitter', 'matte'];
+
     public const ACCENT_COLORS = ['lime', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'indigo', 'gray'];
 
     /** @use HasFactory<UserFactory> */
@@ -163,7 +168,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
+        'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
     ];
 
     /**

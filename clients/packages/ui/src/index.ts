@@ -14,6 +14,8 @@ export { Skeleton } from './components/Skeleton';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState';
 export { TierBadge, type Tier, type TierBadgeProps } from './components/TierBadge';
 export { MemberCard, type MemberCardProps } from './components/MemberCard';
+export { MemberPass, type MemberPassProps } from './components/MemberPass';
+export { CardFinishPicker } from './components/CardFinishPicker';
 export { Sheet, type SheetProps } from './components/Sheet';
 export { ThemeProvider, useTheme, type AppearanceMode } from './components/ThemeProvider';
 export { AppShell, type AppShellProps, type NavItem, type ShellAction } from './components/AppShell';
