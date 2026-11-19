@@ -572,7 +572,7 @@ export const en = {
     accepted: 'Booking moved',
     declined: 'Date kept',
   },
-  me: { title: 'Me', theme: 'Appearance', settings: 'App settings', activity: 'Activity', accountRow: 'Account', locationsRow: 'Locations', profileRow: 'My public profile', signedInAs: 'Signed in as', version: 'CollabHub' },
+  me: { title: 'Me', theme: 'Appearance', settings: 'App settings', activity: 'Activity', accountRow: 'Account', locationsRow: 'Locations', profileRow: 'Profile', signedInAs: 'Signed in as', version: 'CollabHub' },
   settings: {
     title: 'Settings',
     appearance: 'Appearance',
