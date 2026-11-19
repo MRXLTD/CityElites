@@ -192,7 +192,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
+        'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
     ];
 
     /**

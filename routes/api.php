@@ -85,6 +85,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('house')->middleware('account.type:brand')->group(function () {
         Route::get('desk', House\DeskController::class)->name('api.v1.house.desk');
         Route::get('options', House\LookupController::class)->name('api.v1.house.options');
+        Route::get('club', House\ClubController::class)->name('api.v1.house.club');
         Route::get('locations', [House\LocationController::class, 'index'])->name('api.v1.house.locations.index');
         Route::get('locations/search', [House\LocationController::class, 'search'])->middleware('throttle:geocode')->name('api.v1.house.locations.search');
         Route::post('locations', [House\LocationController::class, 'store'])->name('api.v1.house.locations.store');

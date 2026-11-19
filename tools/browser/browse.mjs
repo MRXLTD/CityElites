@@ -107,11 +107,13 @@ class Session {
     async login(ctx, page, role) {
         const email = ACCOUNTS[role];
         if (!email) throw new Error(`Unknown role "${role}" — one of ${Object.keys(ACCOUNTS).join(', ')}, guest`);
-        const home = role === 'admin' ? '/admin' : '/dashboard';
         const authFile = join(OUT, '.auth', `${role}.json`);
+        // Signed in = the app's session endpoint knows this account (the legacy
+        // /dashboard turns away approved members, so it can't be the check).
         const landed = async () => {
-            const res = await page.request.get(home, { maxRedirects: 0 });
-            return res.status() === 200;
+            if (role === 'admin') return (await page.request.get('/admin', { maxRedirects: 0 })).status() === 200;
+            const res = await page.request.get('/api/v1/session', { headers: { Accept: 'application/json', Referer: page.url() || 'http://127.0.0.1:8765/' } });
+            return res.ok() && (await res.json()).user?.email === email;
         };
 
         if (existsSync(authFile)) {

@@ -274,6 +274,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/club": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Club
+         * @description The creators a brand can meet and invite: approved members with a
+         *     complete profile, never suspended ones. Search by name or handle;
+         *     filter by niche, home city (name prefix), platform and audience size.
+         *     Each member carries their standing, audience and city; their profile
+         *     (`/{username}`) has the Invite button.
+         */
+        get: operations["v1.house.club"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invitations/{offer}/requests": {
         parameters: {
             query?: never;
@@ -2378,6 +2402,59 @@ export interface operations {
             };
         };
     };
+    "v1.house.club": {
+        parameters: {
+            query?: {
+                q?: string | null;
+                niche?: number | null;
+                city?: string | null;
+                platform?: "instagram" | "tiktok" | "youtube" | "x" | "facebook" | null;
+                min_audience?: number | null;
+                sort?: "audience" | "newest" | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            city: string | null;
+                            niches: string[];
+                            platforms: string[];
+                            audience: number;
+                            standing: {
+                                badge: {
+                                    tier: string;
+                                    label: string;
+                                } | null;
+                                rated: number;
+                                completed: number;
+                            };
+                        }[];
+                        meta: {
+                            total: number;
+                            page: number;
+                            last_page: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.collaborations.store": {
         parameters: {
             query?: never;
@@ -3634,6 +3711,7 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
+                        platforms: string[];
                         locations: {
                             id: number;
                             address: string;
