@@ -8,6 +8,8 @@ const card = cva('rounded-lg', {
       solid: 'bg-surface text-fg shadow-sm ring-1 ring-border',
       glass: 'glass text-fg ring-1 ring-border',
       raised: 'bg-surface-raised text-fg',
+      /** iOS inset grouped list: rows on hairlines inside one rounded panel. */
+      list: 'divide-y divide-border overflow-hidden bg-surface text-fg ring-1 ring-border',
     },
     padding: { none: '', md: 'p-5', lg: 'p-6' },
   },

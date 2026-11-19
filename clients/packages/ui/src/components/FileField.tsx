@@ -19,7 +19,7 @@ export function FileField({ label, hint, className, ...rest }: FileFieldProps) {
         id={id}
         type="file"
         aria-describedby={hint ? hintId : undefined}
-        className="w-full rounded-md bg-surface p-3 text-sm text-fg ring-1 ring-inset ring-border-strong file:mr-4 file:rounded-pill file:border-0 file:bg-surface-raised file:px-4 file:py-2 file:text-sm file:font-semibold file:text-fg focus-visible:outline-2 focus-visible:outline-focus"
+        className="w-full rounded-md bg-surface p-3 text-sm text-fg ring-1 ring-inset ring-border-strong file:mr-4 file:rounded-control file:border-0 file:bg-surface-raised file:px-4 file:py-2 file:text-sm file:font-semibold file:text-fg focus-visible:outline-2 focus-visible:outline-focus"
         {...rest}
       />
       {hint ? (

@@ -8,5 +8,5 @@
 
 @layer base {
   html { background-color: var(--ch-color-bg); }
-  body { @apply bg-bg font-sans text-fg antialiased; }
+  body { @apply bg-bg font-sans text-fg antialiased; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 }

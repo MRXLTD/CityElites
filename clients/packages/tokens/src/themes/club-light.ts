@@ -42,7 +42,8 @@ export const clubLight: Theme = {
     display: "'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif",
     body: "'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif",
   },
-  radius: { sm: '10px', md: '16px', lg: '24px', xl: '32px', pill: '9999px' },
+  type: { displayWeight: '800', controlTransform: 'none', controlTracking: '0', controlWeight: '600' },
+  radius: { sm: '10px', md: '16px', lg: '24px', xl: '32px', pill: '9999px', control: '9999px' },
   shadow: {
     sm: '0 1px 2px rgba(20,22,40,0.05),0 16px 36px -20px rgba(30,30,60,0.24)',
     md: '0 20px 40px -22px rgba(30,30,60,0.3)',

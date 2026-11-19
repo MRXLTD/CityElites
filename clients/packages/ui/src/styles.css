@@ -10,8 +10,40 @@
 @utility thread-height-lg { height: 100dvh; }
 @utility glass {
   background-color: var(--ch-color-surface-glass);
-  backdrop-filter: blur(var(--ch-blur-md)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--ch-blur-md)) saturate(180%);
+  /* Through a variable so the CSS minifier cannot fold the standard property
+     into the -webkit- one (Chrome then rendered no blur at all). */
+  --ch-glass-filter: blur(var(--ch-blur-md)) saturate(180%);
+  backdrop-filter: var(--ch-glass-filter);
+  -webkit-backdrop-filter: var(--ch-glass-filter);
+}
+@utility ch-caps {
+  text-transform: var(--ch-type-control-transform);
+  letter-spacing: var(--ch-type-control-tracking);
+  font-weight: var(--ch-type-control-weight);
+}
+@utility text-2xs { font-size: 0.6875rem; line-height: 1rem; }
+/* Native-app chrome: safe areas, a tab bar height everyone can reserve, no tap flash. */
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@utility pb-tabbar { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+@utility bottom-tabbar { bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+@utility bottom-safe { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+@utility max-h-sheet { max-height: calc(100dvh - 3rem - env(safe-area-inset-top)); }
+@utility h-map { height: 42dvh; }
+@utility h-map-lg { height: calc(100dvh - 2.5rem); }
+@utility tap {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+@utility ch-head { font-weight: var(--ch-type-display-weight); }
+@layer base {
+  h1, h2, h3, h4 { font-weight: var(--ch-type-display-weight); }
+}
+@utility transition-slow {
+  transition-duration: var(--ch-motion-slow);
+  transition-timing-function: var(--ch-motion-ease);
 }
 @utility transition-base {
   transition-duration: var(--ch-motion-base);
@@ -21,10 +53,14 @@
   background-image: linear-gradient(to top, var(--ch-color-scrim), transparent 60%);
 }
 
+@keyframes ch-page-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+@keyframes ch-menu-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ch-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes ch-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ch-shimmer { 0%, 15% { transform: translateX(-45%); } 65%, 100% { transform: translateX(45%); } }
 
+.ch-page-in { animation: ch-page-in var(--ch-motion-base) var(--ch-motion-ease) both; }
+.ch-menu[data-state='open'] { animation: ch-menu-in var(--ch-motion-base) var(--ch-motion-ease); }
 .ch-sheet[data-state='open'] { animation: ch-sheet-in var(--ch-motion-base) var(--ch-motion-ease); }
 .ch-overlay[data-state='open'] { animation: ch-fade-in var(--ch-motion-base) var(--ch-motion-ease); }
 .ch-shimmer::before {
@@ -38,6 +74,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ch-sheet[data-state='open'], .ch-overlay[data-state='open'] { animation: none; }
+  .ch-sheet[data-state='open'], .ch-overlay[data-state='open'], .ch-menu[data-state='open'], .ch-page-in { animation: none; }
   .ch-shimmer::before { animation: none; }
 }
+
+/* Leaflet map (Discover). Dark themes invert the light OSM tiles. */
+.ch-map { isolation: isolate; background: var(--ch-color-surface-raised); }
+.ch-map .leaflet-container { background: var(--ch-color-surface-raised); font-family: var(--ch-font-body); }
+[data-scheme='dark'] .ch-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4); }
+.ch-map .leaflet-control-attribution { background: var(--ch-color-surface-glass); color: var(--ch-color-fg-muted); font-size: 0.625rem; }
+.ch-map .leaflet-control-attribution a { color: var(--ch-color-fg-muted); }
+.ch-map .leaflet-control-zoom { border: 0; box-shadow: var(--ch-shadow-md); }
+.ch-map .leaflet-control-zoom a { background: var(--ch-color-surface-glass); color: var(--ch-color-fg); border-color: var(--ch-color-border); }
+.ch-pin { width: 1.75rem; height: 1.75rem; border-radius: 9999px; background: var(--ch-color-action); border: 3px solid var(--ch-color-bg); box-shadow: var(--ch-shadow-md); display: flex; align-items: center; justify-content: center; color: var(--ch-color-action-fg); font: 600 0.6875rem/1 var(--ch-font-display); }
+.ch-pin.is-active { transform: scale(1.25); }
+.ch-me { width: 1rem; height: 1rem; border-radius: 9999px; background: var(--ch-color-fg); border: 3px solid var(--ch-color-bg); box-shadow: 0 0 0 6px var(--ch-color-accent-soft); }
+
+/* Toasts slide from the top, like iOS banners. */
+@keyframes ch-toast-in { from { opacity: 0; transform: translateY(-1rem) scale(0.98); } to { opacity: 1; transform: none; } }
+.ch-toast { animation: ch-toast-in var(--ch-motion-base) var(--ch-motion-ease); }
+@media (prefers-reduced-motion: reduce) { .ch-toast { animation: none; } }

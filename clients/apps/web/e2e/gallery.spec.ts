@@ -14,6 +14,7 @@ for (const theme of themes) {
 
     test('matches the screenshot', async ({ page }) => {
       await page.goto(`/gallery?theme=${theme.name}`);
+      await expect(page.getByRole('heading', { name: 'Component gallery' })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`gallery-${theme.name}.png`, { fullPage: true });
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, themes } from '../src/index';
+import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, accents, rawtracks, rawtracksLight, themes } from '../src/index';
 
 type Rgba = [number, number, number, number];
 
@@ -82,5 +82,17 @@ describe.each(themes.map((t) => [t.name, t] as const))('theme %s', (_name, t) =>
 
   it('keeps member card text readable on its darkest edge', () => {
     expect(ratio(parse(t.color.onMemberCard), parse(t.color.memberCardEdge))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe.each(accents.map((a) => [a.name, a] as const))('accent %s', (_name, a) => {
+  it.each([
+    ['dark', rawtracks, a.dark],
+    ['light', rawtracksLight, a.light],
+  ] as const)('stays readable in %s mode', (_mode, theme, v) => {
+    const bg = parse(theme.color.bg);
+    expect(ratio(parse(v.onFill), parse(v.fill)), 'label on fill').toBeGreaterThanOrEqual(4.5);
+    expect(ratio(parse(v.text), bg), 'accent text on ground').toBeGreaterThanOrEqual(4.5);
+    expect(ratio(parse(v.text), over(parse(theme.color.surface), bg)), 'accent text on cards').toBeGreaterThanOrEqual(4.5);
   });
 });

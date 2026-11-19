@@ -1,35 +1,87 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { cx } from '../cx';
 import { Icon } from './Icon';
 
 export interface PageHeaderProps {
   title: string;
   subtitle?: string;
-  /** Shows a back button when provided. */
+  /** A short accent line above the title, for example the brand or section. */
+  eyebrow?: string;
+  /** Shows a back button in the bar when provided. */
   onBack?: () => void;
   backLabel?: string;
+  /** Buttons on the right of the bar (icon buttons, a status pill). */
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, subtitle, onBack, backLabel, actions }: PageHeaderProps) {
+/**
+ * The iOS navigation bar: a large title that scrolls away and hands over to a
+ * compact, blurred bar with the title centred, a back button and actions.
+ */
+export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions }: PageHeaderProps) {
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setScrolled(!(e?.isIntersecting ?? true)), { rootMargin: '-56px 0px 0px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <header className="flex items-start justify-between gap-4 px-5 pb-4 pt-6">
-      <div className="flex min-w-0 items-start gap-3">
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={backLabel}
-            className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-pill bg-surface text-fg ring-1 ring-border outline-focus focus-visible:outline-2"
+    <>
+      <div className={cx('sticky top-0 z-20 pt-safe transition-colors transition-base', scrolled ? 'glass border-b border-border' : 'border-b border-transparent')}>
+        <div className="relative flex h-12 items-center gap-2 px-3 md:px-6">
+          <div className="flex min-w-0 flex-1 items-center">
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label={backLabel}
+                className="tap flex h-10 items-center gap-1 rounded-pill pl-1 pr-3 text-accent outline-focus active:opacity-60 focus-visible:outline-2"
+              >
+                <Icon name="back" />
+                <span aria-hidden="true" className="font-display text-base">
+                  {backLabel}
+                </span>
+              </button>
+            ) : null}
+          </div>
+          <p
+            aria-hidden="true"
+            className={cx(
+              'pointer-events-none absolute inset-x-24 truncate text-center font-display text-base text-fg transition-opacity transition-base',
+              scrolled ? 'opacity-100' : 'opacity-0',
+            )}
           >
-            <Icon name="back" size="sm" />
-          </button>
-        ) : null}
-        <div className="min-w-0">
-          <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight">{title}</h1>
-          {subtitle ? <p className="mt-1 text-sm text-fg-muted">{subtitle}</p> : null}
+            {title}
+          </p>
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
         </div>
       </div>
-      {actions}
-    </header>
+      <header className="px-5 pb-5 pt-1 md:px-8 lg:pt-6">
+        {eyebrow ? <p className="ch-caps mb-2 text-xs text-accent">{eyebrow}</p> : null}
+        <h1 className="font-display text-4xl ch-head leading-tight tracking-tight text-fg md:text-5xl">{title}</h1>
+        <div ref={sentinel} aria-hidden="true" />
+        {subtitle ? <p className="mt-2 text-base text-fg-muted">{subtitle}</p> : null}
+      </header>
+    </>
+  );
+}
+
+/** A round icon button for the navigation bar. */
+export function BarButton({ icon, label, onClick, badge }: { icon: Parameters<typeof Icon>[0]['name']; label: string; onClick: () => void; badge?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="tap relative flex size-10 items-center justify-center rounded-pill bg-surface text-fg ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2"
+    >
+      <Icon name={icon} />
+      {badge ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-2.5 rounded-pill bg-accent ring-2 ring-bg" /> : null}
+    </button>
   );
 }

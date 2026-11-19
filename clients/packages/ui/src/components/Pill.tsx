@@ -2,7 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 import { cx } from '../cx';
 
-const pill = cva('inline-flex items-center rounded-pill px-3 py-1 text-xs font-semibold', {
+const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-control px-2.5 py-1 text-2xs', {
   variants: {
     tone: {
       neutral: 'bg-surface-raised text-fg',

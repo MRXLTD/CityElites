@@ -12,8 +12,8 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }: T
   const hintId = `${id}-hint`;
   const message = error ?? hint;
   return (
-    <div className={cx('flex flex-col gap-2', className)}>
-      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-widest text-fg-muted">
+    <div className={cx('flex flex-col gap-1.5', className)}>
+      <label htmlFor={id} className="ch-caps px-1 text-2xs text-fg-muted">
         {label}
       </label>
       <textarea
@@ -21,11 +21,11 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }: T
         rows={rows}
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? hintId : undefined}
-        className="w-full resize-none rounded-md bg-surface p-4 text-base text-fg ring-1 ring-inset ring-border-strong outline-none placeholder:text-fg-subtle focus:ring-2 focus:ring-focus"
+        className="w-full resize-none rounded-md bg-surface p-4 text-base text-fg ring-1 ring-inset ring-border outline-none transition-colors transition-base placeholder:text-fg-subtle focus:ring-2 focus:ring-focus"
         {...rest}
       />
       {message ? (
-        <p id={hintId} className={cx('text-xs', error ? 'text-negative' : 'text-fg-muted')}>
+        <p id={hintId} className={cx('mt-1 text-xs', error ? 'text-negative' : 'text-fg-muted')}>
           {message}
         </p>
       ) : null}
