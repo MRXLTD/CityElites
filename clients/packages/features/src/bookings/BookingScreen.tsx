@@ -6,13 +6,13 @@ import { eventLabel, formatSlot, statusLabel } from '../format';
 import { RatingCard, RescheduleCard } from './BookingExtras';
 import { useAction, useCollaboration, useDeliver } from './queries';
 
-export function BookingScreen({ id, onBack, onPass, onOpenProfile }: { id: number; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void }) {
-  const query = useCollaboration(id);
-  const cancel = useAction(id, 'cancel');
-  const accept = useAction(id, 'accept');
-  const decline = useAction(id, 'decline');
-  const approve = useAction(id, 'approve');
-  const deliver = useDeliver(id);
+export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void }) {
+  const query = useCollaboration(code);
+  const cancel = useAction(code, 'cancel');
+  const accept = useAction(code, 'accept');
+  const decline = useAction(code, 'decline');
+  const approve = useAction(code, 'approve');
+  const deliver = useDeliver(code);
   const [confirm, setConfirm] = useState(false);
   const [delivering, setDelivering] = useState(false);
   const [url, setUrl] = useState('');

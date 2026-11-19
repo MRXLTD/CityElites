@@ -12,11 +12,11 @@ import { useInvitation } from './queries';
  * One invitation and the request form. `sheet` renders it as the drawer that
  * opens over Discover/Home (the original apply sheet); otherwise a page.
  */
-export function InvitationScreen({ id, onBack, onBooked, sheet, onOpenBrand }: { id: number; onBack: () => void; onBooked: (collaborationId: number) => void; sheet?: boolean; onOpenBrand?: (username: string) => void }) {
+export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }: { code: string; onBack: () => void; onBooked: (collaborationCode: string) => void; sheet?: boolean; onOpenBrand?: (username: string) => void }) {
   const api = useApi();
   const toast = useToast();
   const qc = useQueryClient();
-  const query = useInvitation(id);
+  const query = useInvitation(code);
   const [slotId, setSlotId] = useState<number | null>(null);
   const [party, setParty] = useState(1);
   const [locationId, setLocationId] = useState<number | null>(null);
@@ -26,16 +26,16 @@ export function InvitationScreen({ id, onBack, onBooked, sheet, onOpenBrand }: {
     mutationFn: async () =>
       unwrap(
         await api.POST('/invitations/{offer}/requests', {
-          params: { path: { offer: id } },
+          params: { path: { offer: code } },
           body: { slot_id: slotId ?? undefined, party_size: party, note: note || undefined, location_id: locationId ?? undefined },
         }),
       ),
     onSuccess: (c) => {
       void qc.invalidateQueries({ queryKey: ['invitations'] });
-      void qc.invalidateQueries({ queryKey: ['invitation', id] });
+      void qc.invalidateQueries({ queryKey: ['invitation', code] });
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
       toast.show(t('invitation.requested'));
-      onBooked(c.id);
+      onBooked(c.code);
     },
   });
 
@@ -111,7 +111,7 @@ export function InvitationScreen({ id, onBack, onBooked, sheet, onOpenBrand }: {
                 {statusLabel(inv.my_collaboration.status)}
               </Pill>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => onBooked(inv.my_collaboration!.id)}>
+            <Button variant="secondary" size="sm" onClick={() => onBooked(inv.my_collaboration!.code)}>
               {t('invitation.viewBooking')}
             </Button>
           </Card>

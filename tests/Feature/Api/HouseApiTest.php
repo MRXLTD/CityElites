@@ -93,7 +93,7 @@ class HouseApiTest extends TestCase
     {
         $id = $this->publish();
 
-        $this->asBrand()->getJson("/api/v1/house/invitations/{$id}")
+        $this->asBrand()->getJson('/api/v1/house/invitations/'.Offer::query()->find($id)->code)
             ->assertOk()
             ->assertJsonPath('title', 'Chef tasting menu')
             ->assertJsonPath('is_live', true)
@@ -145,10 +145,10 @@ class HouseApiTest extends TestCase
     {
         $id = $this->publish();
 
-        $this->asBrand()->patchJson("/api/v1/house/invitations/{$id}", ['status' => 'inactive'])->assertOk()->assertJsonPath('is_live', false);
+        $this->asBrand()->patchJson('/api/v1/house/invitations/'.Offer::query()->find($id)->code, ['status' => 'inactive'])->assertOk()->assertJsonPath('is_live', false);
         $this->assertNotContains($id, collect($this->asCreator()->getJson('/api/v1/invitations')->json('data'))->pluck('id'));
 
-        $this->asBrand()->patchJson("/api/v1/house/invitations/{$id}", ['status' => 'active', 'title' => 'Renamed menu'])->assertOk()->assertJsonPath('title', 'Renamed menu');
+        $this->asBrand()->patchJson('/api/v1/house/invitations/'.Offer::query()->find($id)->code, ['status' => 'active', 'title' => 'Renamed menu'])->assertOk()->assertJsonPath('title', 'Renamed menu');
         $this->assertContains($id, collect($this->asCreator()->getJson('/api/v1/invitations')->json('data'))->pluck('id'));
     }
 
@@ -158,8 +158,8 @@ class HouseApiTest extends TestCase
         $other = $this->makeBrand();
         $slot = OfferSlot::query()->where('offer_id', $id)->first();
 
-        $this->asBrand($other)->getJson("/api/v1/house/invitations/{$id}")->assertNotFound();
-        $this->asBrand($other)->patchJson("/api/v1/house/invitations/{$id}", ['status' => 'inactive'])->assertNotFound();
+        $this->asBrand($other)->getJson('/api/v1/house/invitations/'.Offer::query()->find($id)->code)->assertNotFound();
+        $this->asBrand($other)->patchJson('/api/v1/house/invitations/'.Offer::query()->find($id)->code, ['status' => 'inactive'])->assertNotFound();
         $this->asBrand($other)->deleteJson("/api/v1/house/slots/{$slot->id}")->assertNotFound();
         $this->asBrand($other)->getJson('/api/v1/house/invitations')->assertJsonCount(0, 'data');
     }
@@ -169,7 +169,7 @@ class HouseApiTest extends TestCase
         $id = $this->publish();
         $slots = OfferSlot::query()->where('offer_id', $id)->orderBy('starts_at')->get();
 
-        $this->asBrand()->postJson("/api/v1/house/invitations/{$id}/slots", ['starts_at' => now()->addDays(9)->setTime(18, 0)->toDateTimeString(), 'capacity' => 4])
+        $this->asBrand()->postJson('/api/v1/house/invitations/'.Offer::query()->find($id)->code.'/slots', ['starts_at' => now()->addDays(9)->setTime(18, 0)->toDateTimeString(), 'capacity' => 4])
             ->assertCreated()->assertJsonCount(3, 'slots');
         $this->assertSame(7, (int) Offer::query()->find($id)->slots);
 
@@ -257,7 +257,7 @@ class HouseApiTest extends TestCase
         Storage::fake('public');
         $id = $this->publish();
 
-        $url = $this->asBrand()->post("/api/v1/house/invitations/{$id}/cover", ['image' => UploadedFile::fake()->image('cover.jpg', 1200, 675)], ['Accept' => 'application/json'])
+        $url = $this->asBrand()->post('/api/v1/house/invitations/'.Offer::query()->find($id)->code.'/cover', ['image' => UploadedFile::fake()->image('cover.jpg', 1200, 675)], ['Accept' => 'application/json'])
             ->assertOk()->json('cover_url');
 
         $this->assertStringContainsString('storage/campaigns/', $url);

@@ -32,6 +32,8 @@ Route::post('join', [JoinController::class, 'store'])->middleware('throttle:join
 Route::get('join/invitation/{token}', [JoinController::class, 'invitation'])->middleware('throttle:30,1')->name('api.v1.join.invitation');
 Route::post('join/accept', [JoinController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.join.accept');
 Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
+Route::post('auth/forgot-password', [AuthController::class, 'forgot'])->middleware('throttle:email-code')->name('api.v1.auth.forgot');
+Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware('throttle:10,1')->name('api.v1.auth.reset');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
@@ -49,27 +51,27 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('api.v1.notifications.read');
 
     Route::get('invitations', [InvitationController::class, 'index'])->name('api.v1.invitations.index');
-    Route::get('invitations/{offer}', [InvitationController::class, 'show'])->name('api.v1.invitations.show');
-    Route::post('invitations/{offer}/requests', [CollaborationController::class, 'store'])->name('api.v1.collaborations.store');
+    Route::get('invitations/{offer:code}', [InvitationController::class, 'show'])->name('api.v1.invitations.show');
+    Route::post('invitations/{offer:code}/requests', [CollaborationController::class, 'store'])->name('api.v1.collaborations.store');
 
     Route::get('collaborations', [CollaborationController::class, 'index'])->name('api.v1.collaborations.index');
-    Route::get('collaborations/{collaboration}', [CollaborationController::class, 'show'])->name('api.v1.collaborations.show');
-    Route::post('collaborations/{collaboration}/accept', [CollaborationController::class, 'accept'])->name('api.v1.collaborations.accept');
-    Route::post('collaborations/{collaboration}/decline', [CollaborationController::class, 'decline'])->name('api.v1.collaborations.decline');
-    Route::post('collaborations/{collaboration}/cancel', [CollaborationController::class, 'cancel'])->name('api.v1.collaborations.cancel');
-    Route::post('collaborations/{collaboration}/pass', [CollaborationController::class, 'pass'])->name('api.v1.collaborations.pass');
-    Route::post('collaborations/{collaboration}/check-in', [CollaborationController::class, 'checkIn'])->name('api.v1.collaborations.check-in');
-    Route::post('collaborations/{collaboration}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
-    Route::post('collaborations/{collaboration}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
-    Route::post('collaborations/{collaboration}/rating', [CollaborationController::class, 'rate'])->name('api.v1.collaborations.rate');
-    Route::post('collaborations/{collaboration}/reschedule', [CollaborationController::class, 'reschedule'])->name('api.v1.collaborations.reschedule');
-    Route::post('collaborations/{collaboration}/reschedule/accept', [CollaborationController::class, 'acceptReschedule'])->name('api.v1.collaborations.reschedule.accept');
-    Route::post('collaborations/{collaboration}/reschedule/decline', [CollaborationController::class, 'declineReschedule'])->name('api.v1.collaborations.reschedule.decline');
+    Route::get('collaborations/{collaboration:code}', [CollaborationController::class, 'show'])->name('api.v1.collaborations.show');
+    Route::post('collaborations/{collaboration:code}/accept', [CollaborationController::class, 'accept'])->name('api.v1.collaborations.accept');
+    Route::post('collaborations/{collaboration:code}/decline', [CollaborationController::class, 'decline'])->name('api.v1.collaborations.decline');
+    Route::post('collaborations/{collaboration:code}/cancel', [CollaborationController::class, 'cancel'])->name('api.v1.collaborations.cancel');
+    Route::post('collaborations/{collaboration:code}/pass', [CollaborationController::class, 'pass'])->name('api.v1.collaborations.pass');
+    Route::post('collaborations/{collaboration:code}/check-in', [CollaborationController::class, 'checkIn'])->name('api.v1.collaborations.check-in');
+    Route::post('collaborations/{collaboration:code}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
+    Route::post('collaborations/{collaboration:code}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
+    Route::post('collaborations/{collaboration:code}/rating', [CollaborationController::class, 'rate'])->name('api.v1.collaborations.rate');
+    Route::post('collaborations/{collaboration:code}/reschedule', [CollaborationController::class, 'reschedule'])->name('api.v1.collaborations.reschedule');
+    Route::post('collaborations/{collaboration:code}/reschedule/accept', [CollaborationController::class, 'acceptReschedule'])->name('api.v1.collaborations.reschedule.accept');
+    Route::post('collaborations/{collaboration:code}/reschedule/decline', [CollaborationController::class, 'declineReschedule'])->name('api.v1.collaborations.reschedule.decline');
 
     Route::get('inbox', [MessageController::class, 'inbox'])->name('api.v1.inbox.index');
     Route::get('inbox/summary', [MessageController::class, 'summary'])->name('api.v1.inbox.summary');
-    Route::get('collaborations/{collaboration}/thread', [MessageController::class, 'thread'])->name('api.v1.thread.show');
-    Route::post('collaborations/{collaboration}/messages', [MessageController::class, 'store'])->middleware('throttle:60,1')->name('api.v1.messages.store');
+    Route::get('collaborations/{collaboration:code}/thread', [MessageController::class, 'thread'])->name('api.v1.thread.show');
+    Route::post('collaborations/{collaboration:code}/messages', [MessageController::class, 'store'])->middleware('throttle:60,1')->name('api.v1.messages.store');
     Route::patch('messages/{message}', [MessageController::class, 'update'])->name('api.v1.messages.update');
     Route::delete('messages/{message}', [MessageController::class, 'destroy'])->name('api.v1.messages.destroy');
     Route::get('messages/{message}/attachment', [MessageController::class, 'attachment'])->name('api.v1.messages.attachment');
@@ -82,11 +84,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('invitations', [House\InvitationController::class, 'index'])->name('api.v1.house.invitations.index');
         Route::post('invitations', [House\InvitationController::class, 'store'])->name('api.v1.house.invitations.store');
-        Route::get('invitations/{offer}', [House\InvitationController::class, 'show'])->name('api.v1.house.invitations.show');
-        Route::patch('invitations/{offer}', [House\InvitationController::class, 'update'])->name('api.v1.house.invitations.update');
-        Route::post('invitations/{offer}/cover', [House\InvitationController::class, 'cover'])->name('api.v1.house.invitations.cover');
-        Route::post('invitations/{offer}/invite', [House\InvitationController::class, 'invite'])->name('api.v1.house.invitations.invite');
-        Route::post('invitations/{offer}/slots', [House\InvitationController::class, 'addSlot'])->name('api.v1.house.slots.store');
+        Route::get('invitations/{offer:code}', [House\InvitationController::class, 'show'])->name('api.v1.house.invitations.show');
+        Route::patch('invitations/{offer:code}', [House\InvitationController::class, 'update'])->name('api.v1.house.invitations.update');
+        Route::post('invitations/{offer:code}/cover', [House\InvitationController::class, 'cover'])->name('api.v1.house.invitations.cover');
+        Route::post('invitations/{offer:code}/invite', [House\InvitationController::class, 'invite'])->name('api.v1.house.invitations.invite');
+        Route::post('invitations/{offer:code}/slots', [House\InvitationController::class, 'addSlot'])->name('api.v1.house.slots.store');
         Route::put('slots/{slot}', [House\InvitationController::class, 'updateSlot'])->name('api.v1.house.slots.update');
         Route::delete('slots/{slot}', [House\InvitationController::class, 'removeSlot'])->name('api.v1.house.slots.destroy');
     });

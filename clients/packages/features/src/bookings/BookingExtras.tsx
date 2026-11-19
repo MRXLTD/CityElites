@@ -9,7 +9,7 @@ type C = NonNullable<ReturnType<typeof useCollaboration>['data']>;
 
 /** Blind mutual rating, as in the original app's rate sheet. */
 export function RatingCard({ c }: { c: C }) {
-  const rate = useCollabPost<{ positive: boolean }>(c.id, 'rating');
+  const rate = useCollabPost<{ positive: boolean }>(c.code, 'rating');
   const toast = useToast();
   const actions = c.available_actions as string[];
   const other = (c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? '';
@@ -54,9 +54,9 @@ export function RatingCard({ c }: { c: C }) {
 /** Propose / answer another date (the original reschedule flow), within the invitation's open dates. */
 export function RescheduleCard({ c }: { c: C }) {
   const toast = useToast();
-  const propose = useCollabPost<{ slot_id: number }>(c.id, 'reschedule');
-  const accept = useCollabPost(c.id, 'reschedule/accept');
-  const decline = useCollabPost(c.id, 'reschedule/decline');
+  const propose = useCollabPost<{ slot_id: number }>(c.code, 'reschedule');
+  const accept = useCollabPost(c.code, 'reschedule/accept');
+  const decline = useCollabPost(c.code, 'reschedule/decline');
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
   const actions = c.available_actions as string[];

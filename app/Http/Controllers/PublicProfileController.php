@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\PublicCode;
+use Illuminate\Http\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,8 +22,27 @@ use Illuminate\View\View;
  */
 class PublicProfileController extends Controller
 {
-    public function show(Request $request, string $username): View|RedirectResponse
+    public function show(Request $request, string $username): View|RedirectResponse|Response
     {
+        // /BXXXX and /MXXXX: an account code leads to the profile.
+        if (PublicCode::isCode($username)) {
+            $owner = User::query()->where('code', $username)->whereIn('account_type', ['brand', 'influencer'])->firstOrFail();
+
+            return redirect('/'.$owner->username, 301);
+        }
+
+        // Profiles live in the React app (members only: guests are sent to log
+        // in and come back).
+        $exists = User::query()->where('username', $username)->whereIn('account_type', ['brand', 'influencer'])->whereNull('suspended_at')->exists();
+
+        return app(SpaController::class)->page($exists ? 200 : 404);
+    }
+
+    /** The retired Blade profile, at /classic/{username} where LEGACY_UI is on (reference only). */
+    public function legacy(Request $request, string $username): View|RedirectResponse
+    {
+        abort_unless(config('app.legacy_ui'), 404);
+
         $user = User::where('username', $username)->firstOrFail();
 
         if ($user->account_type === 'brand') {

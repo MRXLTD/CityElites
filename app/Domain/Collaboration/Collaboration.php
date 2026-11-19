@@ -17,6 +17,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Collaboration extends Model
 {
+    use \App\Models\Concerns\HasPublicCode;
+
+    /** One C-code per collaboration: its booking, request and chat pages. */
+    public function publicCodePrefix(): string
+    {
+        return 'C';
+    }
+
     protected $table = 'collaborations';
 
     protected $guarded = [];

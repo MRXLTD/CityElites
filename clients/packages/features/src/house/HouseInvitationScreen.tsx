@@ -7,16 +7,16 @@ import { formatSlot } from '../format';
 import { valueLabel } from '../discover/DiscoverScreen';
 import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useUploadCover } from './queries';
 
-export function HouseInvitationScreen({ id, onBack, onRequests }: { id: number; onBack: () => void; onRequests: () => void }) {
-  const query = useHouseInvitation(id);
-  const status = useSetStatus(id);
-  const add = useAddSlot(id);
+export function HouseInvitationScreen({ code, onBack, onRequests }: { code: string; onBack: () => void; onRequests: () => void }) {
+  const query = useHouseInvitation(code);
+  const status = useSetStatus(code);
+  const add = useAddSlot(code);
   const remove = useRemoveSlot();
   const [when, setWhen] = useState('');
   const [capacity, setCapacity] = useState('2');
   const [instant, setInstant] = useState(false);
   const [editing, setEditing] = useState(false);
-  const cover = useUploadCover(id);
+  const cover = useUploadCover(code);
   const coverInput = useRef<HTMLInputElement>(null);
   const toast = useToast();
 

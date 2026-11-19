@@ -149,6 +149,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot password
+         * @description Emails a reset link (to /password/reset/{token}). Always answers 202, so
+         *     the response never reveals whether an account exists.
+         */
+        post: operations["v1.auth.forgot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset password
+         * @description Sets a new password with the emailed token. Same password rules as
+         *     registration.
+         */
+        post: operations["v1.auth.reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -1016,6 +1058,7 @@ export interface components {
         /** BrandInvitationResource */
         BrandInvitationResource: {
             id: number;
+            code: string;
             title: string;
             status: string;
             description: string;
@@ -1061,6 +1104,7 @@ export interface components {
         /** CollaborationResource */
         CollaborationResource: {
             id: number;
+            code: string;
             status: string;
             initiated_by: string;
             /** @enum {string|null} */
@@ -1069,6 +1113,7 @@ export interface components {
             intro_note: string | null;
             offer: {
                 id: number;
+                code: string;
                 title: string;
                 collaboration_type: string | null;
                 payment_type: string | null;
@@ -1145,6 +1190,7 @@ export interface components {
         /** InvitationResource */
         InvitationResource: {
             id: number;
+            code: string;
             title: string;
             description: string | null;
             brief: string | null;
@@ -1215,6 +1261,7 @@ export interface components {
             } | null;
             my_collaboration: {
                 id: number;
+                code: string;
                 status: string;
             } | null;
         };
@@ -1332,6 +1379,7 @@ export interface components {
         /** UserResource */
         UserResource: {
             id: number;
+            code: string;
             name: string;
             username: string;
             email: string;
@@ -1822,6 +1870,93 @@ export interface operations {
             };
         };
     };
+    "v1.auth.forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "sent";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    /** Format: email */
+                    email: string;
+                    password: string;
+                    password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "reset";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.auth.logout": {
         parameters: {
             query?: never;
@@ -1850,8 +1985,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The offer ID */
-                offer: number;
+                /** @description The offer code */
+                offer: string;
             };
             cookie?: never;
         };
@@ -1964,8 +2099,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -1989,8 +2124,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2014,8 +2149,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2046,8 +2181,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2078,8 +2213,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2106,8 +2241,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2138,8 +2273,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2172,8 +2307,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2197,8 +2332,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2229,8 +2364,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2261,8 +2396,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2286,8 +2421,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -2439,8 +2574,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The offer ID */
-                offer: number;
+                /** @description The offer code */
+                offer: string;
             };
             cookie?: never;
         };
@@ -2517,8 +2652,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The offer ID */
-                offer: number;
+                /** @description The offer code */
+                offer: string;
             };
             cookie?: never;
         };
@@ -2542,8 +2677,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The offer ID */
-                offer: number;
+                /** @description The offer code */
+                offer: string;
             };
             cookie?: never;
         };
@@ -2572,8 +2707,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The offer ID */
-                offer: number;
+                /** @description The offer code */
+                offer: string;
             };
             cookie?: never;
         };
@@ -2608,8 +2743,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The offer ID */
-                offer: number;
+                /** @description The offer code */
+                offer: string;
             };
             cookie?: never;
         };
@@ -2631,6 +2766,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         id: number;
+                        code: string;
                         status: string;
                     };
                 };
@@ -2645,8 +2781,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The offer ID */
-                offer: number;
+                /** @description The offer code */
+                offer: string;
             };
             cookie?: never;
         };
@@ -2952,6 +3088,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             collaboration_id: number;
+                            code: string;
                             status: string;
                             title: string;
                             other: {
@@ -3012,8 +3149,8 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -3026,6 +3163,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         collaboration_id: number;
+                        code: string;
                         status: string;
                         title: string;
                         other: {
@@ -3056,8 +3194,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The collaboration ID */
-                collaboration: number;
+                /** @description The collaboration code */
+                collaboration: string;
             };
             cookie?: never;
         };
@@ -3298,6 +3436,7 @@ export interface operations {
                         /** @constant */
                         type: "brand";
                         username: string;
+                        code: string;
                         name: string;
                         image_url: string | null;
                         bio: null;
@@ -3323,6 +3462,7 @@ export interface operations {
                         reply_time: string;
                         items: {
                             id: number;
+                            code: string;
                             title: string;
                             subtitle: string;
                             cover_url: string | null;
@@ -3334,6 +3474,7 @@ export interface operations {
                         /** @constant */
                         type: "influencer";
                         username: string;
+                        code: string;
                         name: string;
                         image_url: string | null;
                         bio: string | null;
@@ -3363,6 +3504,7 @@ export interface operations {
                         reply_time: string;
                         items: {
                             id: number;
+                            code: string;
                             title: string;
                             subtitle: string;
                             cover_url: string | null;

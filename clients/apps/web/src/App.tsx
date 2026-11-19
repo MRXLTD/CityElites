@@ -10,6 +10,8 @@ import {
   InvitationScreen,
   JoinScreen,
   LoginScreen,
+  ForgotPasswordScreen,
+  ResetPasswordScreen,
   MeScreen,
   PassScreen,
   ReceivedScreen,
@@ -55,14 +57,17 @@ const secondary: NavItem[] = [
   { href: '/settings', label: t('nav.settings'), icon: 'gear' },
 ];
 
-const SPA = ['/members', '/explore', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
+const SPA = ['/explore', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
 
 /** In-app paths navigate in place; anything else (legacy pages) is a full load. */
 function useOpenUrl() {
   const navigate = useNavigate();
   return (url: string) => {
     const path = url.replace(/^https?:\/\/[^/]+/, '');
-    if (path === '/' || SPA.some((p) => path === p || path.startsWith(`${p}/`))) navigate(path);
+    // Old numeric links (/bookings/12) go through the server, which redirects them to codes.
+    const numeric = /\/\d+(\/|$|\?)/.test(path);
+    const member = /^\/[a-z0-9-]+$/.test(path);
+    if (!numeric && (path === '/' || member || SPA.some((p) => path === p || path.startsWith(`${p}/`)))) navigate(path);
     else window.location.assign(url);
   };
 }
@@ -94,7 +99,8 @@ function AccountEffects() {
   return null;
 }
 
-const idParam = (v: string | undefined) => Number(v ?? 0);
+/** Public codes in URLs: five capital letters (see App\\Support\\PublicCode). */
+const codeParam = (v: string | undefined) => (v ?? '').toUpperCase();
 
 function Splash() {
   return (
@@ -140,7 +146,7 @@ function Shell() {
   const hideAction = ['/scan', '/invitations/new'].includes(location.pathname) || location.pathname.startsWith('/inbox/');
   const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
-  const routeKey = location.pathname.replace(/^\/explore\/\d+$/, '/explore');
+  const routeKey = location.pathname.replace(/^\/explore\/[A-Z]{5}$/, '/explore');
   return (
     <AppShell
       items={items}
@@ -172,32 +178,40 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
-  return <LoginScreen onDone={() => navigate(from, { replace: true })} onJoin={() => navigate('/join')} />;
+  return <LoginScreen onDone={() => navigate(from, { replace: true })} onJoin={() => navigate('/join')} onForgot={() => navigate('/password/forgot')} />;
 }
 
 function HouseInvitationRoute() {
-  const id = idParam(useParams().id);
+  const code = codeParam(useParams().code);
   const navigate = useNavigate();
-  return <HouseInvitationScreen id={id} onBack={() => navigate('/invitations')} onRequests={() => navigate('/requests')} />;
+  return <HouseInvitationScreen code={code} onBack={() => navigate('/invitations')} onRequests={() => navigate('/requests')} />;
 }
 
 function RequestRoute() {
-  const id = idParam(useParams().id);
+  const code = codeParam(useParams().code);
   const navigate = useNavigate();
-  return <BookingScreen id={id} onBack={() => navigate('/requests')} onPass={() => undefined} onOpenProfile={(u) => navigate(`/members/${u}`)} />;
+  return <BookingScreen code={code} onBack={() => navigate('/requests')} onPass={() => undefined} onOpenProfile={(u) => navigate(`/${u}`)} />;
 }
 
 function InboxRoute() {
   const navigate = useNavigate();
-  return <InboxScreen onOpen={(id) => navigate(`/inbox/${id}`)} />;
+  return <InboxScreen onOpen={(code) => navigate(`/inbox/${code}`)} />;
 }
 
 function ThreadRoute() {
-  const id = idParam(useParams().id);
+  const code = codeParam(useParams().code);
   const navigate = useNavigate();
   const me = useMe();
-  const booking = me.data?.account_type === 'brand' ? `/requests/${id}` : `/bookings/${id}`;
-  return <ThreadScreen id={id} onBack={() => navigate('/inbox')} onOpenBooking={() => navigate(booking)} />;
+  const booking = me.data?.account_type === 'brand' ? `/requests/${code}` : `/bookings/${code}`;
+  return <ThreadScreen code={code} onBack={() => navigate('/inbox')} onOpenBooking={() => navigate(booking)} />;
+}
+
+function ResetRoute() {
+  const token = useParams().token ?? '';
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = new URLSearchParams(location.search).get('email') ?? '';
+  return <ResetPasswordScreen token={token} email={email} onDone={() => navigate('/login', { replace: true })} onForgot={() => navigate('/password/forgot')} />;
 }
 
 function WelcomeRoute() {
@@ -206,14 +220,14 @@ function WelcomeRoute() {
   return <WelcomeScreen token={token} onDone={() => navigate('/', { replace: true })} />;
 }
 
-/** /explore/:id — the invitation as a drawer over Discover (the original apply sheet). */
+/** /explore/:code — the invitation as a drawer over Discover (the original apply sheet). */
 function InvitationRoute() {
-  const id = idParam(useParams().id);
+  const code = codeParam(useParams().code);
   const navigate = useNavigate();
   return (
     <>
       <DiscoverScreen onOpen={(other) => navigate(`/explore/${other}`, { replace: true })} />
-      <InvitationScreen sheet id={id} onBack={() => navigate('/explore')} onBooked={(cid) => navigate(`/bookings/${cid}`)} onOpenBrand={(u) => navigate(`/members/${u}`)} />
+      <InvitationScreen sheet code={code} onBack={() => navigate('/explore')} onBooked={(c) => navigate(`/bookings/${c}`)} onOpenBrand={(u) => navigate(`/${u}`)} />
     </>
   );
 }
@@ -223,10 +237,10 @@ function HomeRoute() {
   const open = useOpenUrl();
   return (
     <HomeScreen
-      onOpenBooking={(id) => navigate(`/bookings/${id}`)}
+      onOpenBooking={(code) => navigate(`/bookings/${code}`)}
       onBrowse={() => navigate('/explore')}
-      onPass={(id) => navigate(`/bookings/${id}/pass`)}
-      onOpenInvitation={(id) => navigate(`/explore/${id}`)}
+      onPass={(c) => navigate(`/bookings/${c}/pass`)}
+      onOpenInvitation={(code) => navigate(`/explore/${code}`)}
       onBookings={() => navigate('/bookings')}
       onActivity={() => navigate('/activity')}
       onOpenUrl={open}
@@ -241,7 +255,7 @@ function ProfileRoute() {
     <ProfileScreen
       username={username}
       onBack={() => navigate(-1)}
-      onOpenItem={(id) => navigate(`/explore/${id}`)}
+      onOpenItem={(code) => navigate(`/explore/${code}`)}
       onEdit={() => navigate('/me/account')}
     />
   );
@@ -255,7 +269,7 @@ function MeRoute() {
       onSettings={() => navigate('/settings')}
       onActivity={() => navigate('/activity')}
       onAccount={() => navigate('/me/account')}
-      onProfile={(u) => navigate(`/members/${u}`)}
+      onProfile={(u) => navigate(`/${u}`)}
     />
   );
 }
@@ -266,15 +280,15 @@ function ActivityRoute() {
 }
 
 function BookingRoute() {
-  const id = idParam(useParams().id);
+  const code = codeParam(useParams().code);
   const navigate = useNavigate();
-  return <BookingScreen id={id} onBack={() => navigate('/bookings')} onPass={() => navigate(`/bookings/${id}/pass`)} onOpenProfile={(u) => navigate(`/members/${u}`)} />;
+  return <BookingScreen code={code} onBack={() => navigate('/bookings')} onPass={() => navigate(`/bookings/${code}/pass`)} onOpenProfile={(u) => navigate(`/${u}`)} />;
 }
 
 function PassRoute() {
-  const id = idParam(useParams().id);
+  const code = codeParam(useParams().code);
   const navigate = useNavigate();
-  return <PassScreen id={id} onBack={() => navigate(`/bookings/${id}`)} />;
+  return <PassScreen code={code} onBack={() => navigate(`/bookings/${code}`)} />;
 }
 
 export function App() {
@@ -285,6 +299,8 @@ export function App() {
       <Route path="/join" element={<JoinScreen onSent={() => navigate('/join/received')} onLogin={() => navigate('/login')} />} />
       <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
       <Route path="/welcome/:token" element={<WelcomeRoute />} />
+      <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} />} />
+      <Route path="/password/reset/:token" element={<ResetRoute />} />
       <Route
         path="/gallery"
         element={
@@ -300,26 +316,27 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Role brand={<DeskScreen onOpenRequest={(id) => navigate(`/requests/${id}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeRoute />} />} />
-        <Route path="explore" element={<DiscoverScreen onOpen={(id) => navigate(`/explore/${id}`)} />} />
-        <Route path="explore/:id" element={<InvitationRoute />} />
-        <Route path="bookings" element={<BookingsScreen onOpen={(id) => navigate(`/bookings/${id}`)} />} />
-        <Route path="bookings/:id" element={<BookingRoute />} />
-        <Route path="bookings/:id/pass" element={<PassRoute />} />
+        <Route index element={<Role brand={<DeskScreen onOpenRequest={(code) => navigate(`/requests/${code}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} />} creator={<HomeRoute />} />} />
+        <Route path="explore" element={<DiscoverScreen onOpen={(code) => navigate(`/explore/${code}`)} />} />
+        <Route path="explore/:code" element={<InvitationRoute />} />
+        <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} />} />
+        <Route path="bookings/:code" element={<BookingRoute />} />
+        <Route path="bookings/:code/pass" element={<PassRoute />} />
         <Route path="inbox" element={<InboxRoute />} />
-        <Route path="inbox/:id" element={<ThreadRoute />} />
-        <Route path="invitations" element={<InvitationsScreen onOpen={(id) => navigate(`/invitations/${id}`)} onNew={() => navigate('/invitations/new')} />} />
-        <Route path="invitations/new" element={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(id) => navigate(`/invitations/${id}`, { replace: true })} />} />
-        <Route path="invitations/:id" element={<HouseInvitationRoute />} />
-        <Route path="requests" element={<BookingsScreen side="brand" onOpen={(id) => navigate(`/requests/${id}`)} />} />
-        <Route path="requests/:id" element={<RequestRoute />} />
+        <Route path="inbox/:code" element={<ThreadRoute />} />
+        <Route path="invitations" element={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} />} />
+        <Route path="invitations/new" element={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />} />
+        <Route path="invitations/:code" element={<HouseInvitationRoute />} />
+        <Route path="requests" element={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} />
+        <Route path="requests/:code" element={<RequestRoute />} />
         <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} />} />
         <Route path="house" element={<MeRoute />} />
         <Route path="me" element={<MeRoute />} />
-        <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/members/${u}`)} />} />
-        <Route path="members/:username" element={<ProfileRoute />} />
-        <Route path="activity" element={<ActivityRoute />} />
+        <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/${u}`)} />} />
+                <Route path="activity" element={<ActivityRoute />} />
         <Route path="settings" element={<SettingsScreen />} />
+        {/* Members live at the root: /marex. Static paths above always win. */}
+        <Route path=":username" element={<ProfileRoute />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

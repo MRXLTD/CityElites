@@ -16,6 +16,7 @@ export interface ThreadMessage {
 
 export interface ThreadMeta {
   collaboration_id: number;
+  code: string;
   status: string;
   title: string;
   other: { name: string; image_url: string | null };
@@ -52,7 +53,7 @@ const sortById = (list: ThreadMessage[]) => [...list].sort((a, b) => a.id - b.id
  * until something changes. The transport is this hook only, so a websocket can
  * replace it without touching a screen.
  */
-export function useThread(id: number) {
+export function useThread(code: string) {
   const api = useApi();
   const qc = useQueryClient();
   const [meta, setMeta] = useState<ThreadMeta | null>(null);
@@ -86,7 +87,7 @@ export function useThread(id: number) {
         try {
           const { after, since } = cursor.current;
           const res = await api.GET('/collaborations/{collaboration}/thread', {
-            params: { path: { collaboration: id }, query: { after, since, wait: first || after === 0 ? 0 : 20 } as never },
+            params: { path: { collaboration: code }, query: { after, since, wait: first || after === 0 ? 0 : 20 } as never },
             signal: stop.signal,
           });
           apply(unwrap(res) as unknown as Record<string, unknown>);
@@ -102,7 +103,7 @@ export function useThread(id: number) {
     };
     void run();
     return () => stop.abort();
-  }, [api, id, apply, qc]);
+  }, [api, code, apply, qc]);
 
   const send = useMutation({
     mutationFn: async (input: { body: string; photo?: File | null; file?: File | null; location?: { lat: number; lng: number } | null }) => {
@@ -116,7 +117,7 @@ export function useThread(id: number) {
       }
       return unwrap(
         await api.POST('/collaborations/{collaboration}/messages', {
-          params: { path: { collaboration: id } },
+          params: { path: { collaboration: code } },
           body: {} as never,
           bodySerializer: () => fd,
           headers: { 'Content-Type': null as never },

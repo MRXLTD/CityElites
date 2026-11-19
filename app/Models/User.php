@@ -27,6 +27,17 @@ class User extends Authenticatable
 
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+    use \App\Models\Concerns\HasPublicCode;
+
+    /** B brand, A admin, M creator (member). */
+    public function publicCodePrefix(): string
+    {
+        return match ($this->account_type) {
+            'brand' => 'B',
+            'admin' => 'A',
+            default => 'M',
+        };
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -151,7 +162,7 @@ class User extends Authenticatable
         'chats', 'visits', 'menu', 'profile', 'brand', 'influencer', 'influencers',
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
-        'reset-password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
+        'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
         'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
     ];
 

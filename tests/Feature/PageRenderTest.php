@@ -35,11 +35,11 @@ class PageRenderTest extends TestCase
 
         $brandPages = ['/dashboard', '/campaigns', "/campaigns/{$offer->campaign_id}/offers", '/applications',
             '/applications?status=all&type=all', '/chats', "/chats/{$conversation->id}", '/notifications',
-            '/account', '/app-settings', '/'.$brand->user->username, '/'.$influencer->user->username];
+            '/account', '/app-settings', '/classic/'.$brand->user->username, '/classic/'.$influencer->user->username];
 
         $influencerPages = ['/dashboard', '/discover', '/offers', '/offers?status=expired', '/chats',
             "/chats/{$conversation->id}", '/notifications', '/account', '/app-settings',
-            '/'.$influencer->user->username, '/'.$brand->user->username];
+            '/classic/'.$influencer->user->username, '/classic/'.$brand->user->username];
 
         foreach ($brandPages as $path) {
             $this->assertPageHealthy($this->actingAs($brand->user)->get($path)->assertOk()->getContent(), "brand {$path}");
@@ -102,7 +102,7 @@ class PageRenderTest extends TestCase
         $brand = $this->makeBrand();
 
         $this->get('/')->assertOk();
-        $this->get('/'.$brand->user->username)->assertOk();
+        $this->get('/classic/'.$brand->user->username)->assertOk();
     }
 
     public function test_admin_pages_render(): void
@@ -113,7 +113,7 @@ class PageRenderTest extends TestCase
 
         foreach (['/admin', '/admin/users', '/admin/campaigns', '/admin/applications',
             "/admin/applications/{$application->id}", "/admin/campaigns/{$offer->campaign_id}/edit",
-            "/admin/users/{$application->influencerProfile->user_id}/edit", '/admin/settings'] as $path) {
+            "/admin/users/{$application->influencerProfile->user->code}/edit", '/admin/settings'] as $path) {
             $this->actingAs($admin)->get($path)->assertOk();
         }
     }

@@ -4,7 +4,7 @@ import { errorMessage } from '../errors';
 import { formatDay } from '../format';
 import { useInbox } from './queries';
 
-export function InboxScreen({ onOpen }: { onOpen: (collaborationId: number) => void }) {
+export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const query = useInbox();
   const rows = query.data ?? [];
 
@@ -28,7 +28,7 @@ export function InboxScreen({ onOpen }: { onOpen: (collaborationId: number) => v
                     <span className="text-xs text-fg-muted">{r.last_at ? formatDay(r.last_at) : ''}</span>
                   </>
                 }
-                onClick={() => onOpen(r.collaboration_id)}
+                onClick={() => onOpen(r.code)}
               />
             ))}
           </Card>

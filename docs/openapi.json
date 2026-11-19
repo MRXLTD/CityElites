@@ -1104,6 +1104,165 @@
                 "security": []
             }
         },
+        "/auth/forgot-password": {
+            "post": {
+                "operationId": "v1.auth.forgot",
+                "description": "Emails a reset link (to /password/reset/{token}). Always answers 202, so\nthe response never reveals whether an account exists.",
+                "summary": "Forgot password",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "sent"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/auth/reset-password": {
+            "post": {
+                "operationId": "v1.auth.reset",
+                "description": "Sets a new password with the emailed token. Same password rules as\nregistration.",
+                "summary": "Reset password",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "token",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "reset"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/auth/logout": {
             "post": {
                 "operationId": "v1.auth.logout",
@@ -1151,9 +1310,9 @@
                         "name": "offer",
                         "in": "path",
                         "required": true,
-                        "description": "The offer ID",
+                        "description": "The offer code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1457,9 +1616,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1505,9 +1664,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1553,9 +1712,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1622,9 +1781,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1692,9 +1851,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1747,9 +1906,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1817,9 +1976,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1894,9 +2053,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -1943,9 +2102,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2013,9 +2172,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2082,9 +2241,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2130,9 +2289,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2535,9 +2694,9 @@
                         "name": "offer",
                         "in": "path",
                         "required": true,
-                        "description": "The offer ID",
+                        "description": "The offer code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2667,9 +2826,9 @@
                         "name": "offer",
                         "in": "path",
                         "required": true,
-                        "description": "The offer ID",
+                        "description": "The offer code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2703,9 +2862,9 @@
                         "name": "offer",
                         "in": "path",
                         "required": true,
-                        "description": "The offer ID",
+                        "description": "The offer code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2754,9 +2913,9 @@
                         "name": "offer",
                         "in": "path",
                         "required": true,
-                        "description": "The offer ID",
+                        "description": "The offer code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2817,9 +2976,9 @@
                         "name": "offer",
                         "in": "path",
                         "required": true,
-                        "description": "The offer ID",
+                        "description": "The offer code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -2872,12 +3031,16 @@
                                         "id": {
                                             "type": "integer"
                                         },
+                                        "code": {
+                                            "type": "string"
+                                        },
                                         "status": {
                                             "type": "string"
                                         }
                                     },
                                     "required": [
                                         "id",
+                                        "code",
                                         "status"
                                     ]
                                 }
@@ -2908,9 +3071,9 @@
                         "name": "offer",
                         "in": "path",
                         "required": true,
-                        "description": "The offer ID",
+                        "description": "The offer code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -3450,6 +3613,9 @@
                                                     "collaboration_id": {
                                                         "type": "integer"
                                                     },
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
                                                     "status": {
                                                         "type": "string"
                                                     },
@@ -3492,6 +3658,7 @@
                                                 },
                                                 "required": [
                                                     "collaboration_id",
+                                                    "code",
                                                     "status",
                                                     "title",
                                                     "other",
@@ -3583,9 +3750,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     },
                     {
@@ -3606,6 +3773,9 @@
                                     "properties": {
                                         "collaboration_id": {
                                             "type": "integer"
+                                        },
+                                        "code": {
+                                            "type": "string"
                                         },
                                         "status": {
                                             "type": "string"
@@ -3680,6 +3850,7 @@
                                     },
                                     "required": [
                                         "collaboration_id",
+                                        "code",
                                         "status",
                                         "title",
                                         "other",
@@ -3717,9 +3888,9 @@
                         "name": "collaboration",
                         "in": "path",
                         "required": true,
-                        "description": "The collaboration ID",
+                        "description": "The collaboration code",
                         "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -4194,6 +4365,9 @@
                                                 "username": {
                                                     "type": "string"
                                                 },
+                                                "code": {
+                                                    "type": "string"
+                                                },
                                                 "name": {
                                                     "type": "string"
                                                 },
@@ -4303,6 +4477,9 @@
                                                             "id": {
                                                                 "type": "integer"
                                                             },
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
                                                             "title": {
                                                                 "type": "string"
                                                             },
@@ -4321,6 +4498,7 @@
                                                         },
                                                         "required": [
                                                             "id",
+                                                            "code",
                                                             "title",
                                                             "subtitle",
                                                             "cover_url",
@@ -4338,6 +4516,7 @@
                                             "required": [
                                                 "type",
                                                 "username",
+                                                "code",
                                                 "name",
                                                 "image_url",
                                                 "bio",
@@ -4359,6 +4538,9 @@
                                                     "const": "influencer"
                                                 },
                                                 "username": {
+                                                    "type": "string"
+                                                },
+                                                "code": {
                                                     "type": "string"
                                                 },
                                                 "name": {
@@ -4485,6 +4667,9 @@
                                                             "id": {
                                                                 "type": "integer"
                                                             },
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
                                                             "title": {
                                                                 "type": "string"
                                                             },
@@ -4503,6 +4688,7 @@
                                                         },
                                                         "required": [
                                                             "id",
+                                                            "code",
                                                             "title",
                                                             "subtitle",
                                                             "cover_url",
@@ -4520,6 +4706,7 @@
                                             "required": [
                                                 "type",
                                                 "username",
+                                                "code",
                                                 "name",
                                                 "image_url",
                                                 "bio",
@@ -4709,6 +4896,9 @@
                     "id": {
                         "type": "integer"
                     },
+                    "code": {
+                        "type": "string"
+                    },
                     "title": {
                         "type": "string"
                     },
@@ -4890,6 +5080,7 @@
                 },
                 "required": [
                     "id",
+                    "code",
                     "title",
                     "status",
                     "description",
@@ -4917,6 +5108,9 @@
                 "properties": {
                     "id": {
                         "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
                     },
                     "status": {
                         "type": "string"
@@ -4950,6 +5144,9 @@
                             "id": {
                                 "type": "integer"
                             },
+                            "code": {
+                                "type": "string"
+                            },
                             "title": {
                                 "type": "string"
                             },
@@ -4974,6 +5171,7 @@
                         },
                         "required": [
                             "id",
+                            "code",
                             "title",
                             "collaboration_type",
                             "payment_type",
@@ -5286,6 +5484,7 @@
                 },
                 "required": [
                     "id",
+                    "code",
                     "status",
                     "initiated_by",
                     "my_role",
@@ -5314,6 +5513,9 @@
                 "properties": {
                     "id": {
                         "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
                     },
                     "title": {
                         "type": "string"
@@ -5633,18 +5835,23 @@
                             "id": {
                                 "type": "integer"
                             },
+                            "code": {
+                                "type": "string"
+                            },
                             "status": {
                                 "type": "string"
                             }
                         },
                         "required": [
                             "id",
+                            "code",
                             "status"
                         ]
                     }
                 },
                 "required": [
                     "id",
+                    "code",
                     "title",
                     "description",
                     "brief",
@@ -6158,6 +6365,9 @@
                     "id": {
                         "type": "integer"
                     },
+                    "code": {
+                        "type": "string"
+                    },
                     "name": {
                         "type": "string"
                     },
@@ -6224,6 +6434,7 @@
                 },
                 "required": [
                     "id",
+                    "code",
                     "name",
                     "username",
                     "email",

@@ -36,7 +36,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onPublished: (id: number) => void }) {
+export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onPublished: (code: string) => void }) {
   const options = useHouseOptions();
   const publish = usePublish();
   const [title, setTitle] = useState('');
@@ -82,7 +82,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
       location_ids: allowAll ? undefined : locationIds,
       slots: slots.filter((s) => s.starts_at).map((s) => ({ starts_at: s.starts_at, capacity: s.capacity, party_size_max: guests + 1, instant_book: s.instant_book })),
     };
-    publish.mutate(body, { onSuccess: (inv) => onPublished(inv.id) });
+    publish.mutate(body, { onSuccess: (inv) => onPublished(inv.code) });
   };
 
   return (

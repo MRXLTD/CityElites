@@ -7,7 +7,7 @@ import { useCollaborations, type Scope } from './queries';
 
 const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
 
-export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (id: number) => void; side?: 'influencer' | 'brand' }) {
+export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code: string) => void; side?: 'influencer' | 'brand' }) {
   const [scope, setScope] = useState<Scope>(side === 'brand' ? 'requests' : 'upcoming');
   const query = useCollaborations(scope);
   const items = query.data?.data ?? [];
@@ -53,7 +53,7 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (id: n
                     <Icon name="chevron" size="sm" className="text-fg-muted" />
                   </>
                 }
-                onClick={() => onOpen(c.id)}
+                onClick={() => onOpen(c.code)}
               />
             ))}
           </Card>

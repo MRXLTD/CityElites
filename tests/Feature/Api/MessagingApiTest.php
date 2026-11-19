@@ -55,7 +55,7 @@ class MessagingApiTest extends TestCase
 
     public function test_before_a_decision_each_side_gets_one_message(): void
     {
-        $url = "/api/v1/collaborations/{$this->collab->id}/messages";
+        $url = "/api/v1/collaborations/{$this->collab->code}/messages";
 
         $this->as($this->creator)->postJson($url, ['body' => 'Hi, excited!'])->assertCreated();
         $this->as($this->creator)->postJson($url, ['body' => 'Another'])->assertStatus(409)->assertJsonPath('error.code', 'awaiting_decision');
@@ -66,21 +66,21 @@ class MessagingApiTest extends TestCase
     public function test_after_confirmation_chat_is_open_and_after_decline_it_is_closed(): void
     {
         $this->confirm();
-        $url = "/api/v1/collaborations/{$this->collab->id}/messages";
+        $url = "/api/v1/collaborations/{$this->collab->code}/messages";
         foreach (['a', 'b', 'c'] as $b) {
             $this->as($this->creator)->postJson($url, ['body' => $b])->assertCreated();
         }
 
         app(CollaborationMachine::class)->cancel($this->collab->fresh(), $this->brand->user, null);
         $this->as($this->creator)->postJson($url, ['body' => 'd'])->assertStatus(409)->assertJsonPath('error.code', 'closed');
-        $this->as($this->creator)->getJson("/api/v1/collaborations/{$this->collab->id}/thread")->assertOk()->assertJsonPath('can_send', false)->assertJsonCount(3, 'messages');
+        $this->as($this->creator)->getJson("/api/v1/collaborations/{$this->collab->code}/thread")->assertOk()->assertJsonPath('can_send', false)->assertJsonCount(3, 'messages');
     }
 
     public function test_outsiders_cannot_read_or_write(): void
     {
         $other = $this->makeInfluencer();
-        $this->as($other)->getJson("/api/v1/collaborations/{$this->collab->id}/thread")->assertNotFound();
-        $this->as($other)->postJson("/api/v1/collaborations/{$this->collab->id}/messages", ['body' => 'x'])->assertNotFound();
+        $this->as($other)->getJson("/api/v1/collaborations/{$this->collab->code}/thread")->assertNotFound();
+        $this->as($other)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'x'])->assertNotFound();
         $m = CollabMessage::query()->create(['collaboration_id' => $this->collab->id, 'sender_user_id' => $this->creator->user_id, 'body' => 'x']);
         $this->as($other)->patchJson("/api/v1/messages/{$m->id}", ['body' => 'y'])->assertNotFound();
         $this->as($other)->getJson("/api/v1/messages/{$m->id}/attachment")->assertNotFound();
@@ -89,7 +89,7 @@ class MessagingApiTest extends TestCase
     public function test_unread_counts_badges_and_reading_clears_them(): void
     {
         $this->confirm();
-        $url = "/api/v1/collaborations/{$this->collab->id}/messages";
+        $url = "/api/v1/collaborations/{$this->collab->code}/messages";
         $this->as($this->creator)->postJson($url, ['body' => 'one'])->assertCreated();
         $this->as($this->creator)->postJson($url, ['body' => 'two'])->assertCreated();
 
@@ -97,17 +97,17 @@ class MessagingApiTest extends TestCase
         $this->as($this->brand)->getJson('/api/v1/inbox')->assertOk()->assertJsonPath('data.0.unread', 2)->assertJsonPath('data.0.last_message', 'two');
         $this->as($this->creator)->getJson('/api/v1/inbox/summary')->assertJsonPath('unread', 0);
 
-        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->id}/thread")->assertOk();
+        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread")->assertOk();
         $this->as($this->brand)->getJson('/api/v1/inbox/summary')->assertJsonPath('unread', 0);
     }
 
     public function test_polling_returns_only_new_edited_and_removed(): void
     {
         $this->confirm();
-        $url = "/api/v1/collaborations/{$this->collab->id}/messages";
+        $url = "/api/v1/collaborations/{$this->collab->code}/messages";
         $first = $this->as($this->creator)->postJson($url, ['body' => 'first'])->json('id');
 
-        $snap = $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->id}/thread")->assertOk()->json();
+        $snap = $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread")->assertOk()->json();
         $this->assertSame([$first], collect($snap['messages'])->pluck('id')->all());
 
         $second = $this->as($this->creator)->postJson($url, ['body' => 'second'])->json('id');
@@ -115,18 +115,18 @@ class MessagingApiTest extends TestCase
         $this->as($this->creator)->patchJson("/api/v1/messages/{$first}", ['body' => 'first (edited)'])->assertOk();
         $this->travel(2)->seconds();
 
-        $poll = $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->id}/thread?after={$first}&since=".urlencode($snap['marker']))->assertOk()->json();
+        $poll = $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread?after={$first}&since=".urlencode($snap['marker']))->assertOk()->json();
         $this->assertEqualsCanonicalizing([$first, $second], collect($poll['messages'])->pluck('id')->all());
 
         $this->as($this->creator)->deleteJson("/api/v1/messages/{$second}")->assertOk();
-        $poll2 = $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->id}/thread?after={$second}&since=".urlencode($poll['marker']))->json();
+        $poll2 = $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread?after={$second}&since=".urlencode($poll['marker']))->json();
         $this->assertSame([$second], $poll2['removed_ids']);
     }
 
     public function test_only_the_author_can_change_a_message_and_only_for_fifteen_minutes(): void
     {
         $this->confirm();
-        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->id}/messages", ['body' => 'hi'])->json('id');
+        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'hi'])->json('id');
 
         $this->as($this->brand)->patchJson("/api/v1/messages/{$id}", ['body' => 'hacked'])->assertForbidden();
         $this->travel(16)->minutes();
@@ -137,46 +137,46 @@ class MessagingApiTest extends TestCase
     public function test_photos_are_stored_privately_and_served_to_parties_only(): void
     {
         $this->confirm();
-        $res = $this->as($this->creator)->post("/api/v1/collaborations/{$this->collab->id}/messages", ['photo' => UploadedFile::fake()->image('a.jpg', 200, 200)], ['Accept' => 'application/json'])->assertCreated();
+        $res = $this->as($this->creator)->post("/api/v1/collaborations/{$this->collab->code}/messages", ['photo' => UploadedFile::fake()->image('a.jpg', 200, 200)], ['Accept' => 'application/json'])->assertCreated();
         $id = $res->json('id');
         $this->assertNotNull($res->json('photo_url'));
 
         $this->as($this->brand)->get("/api/v1/messages/{$id}/attachment")->assertOk();
         $this->as($this->makeBrand())->get("/api/v1/messages/{$id}/attachment")->assertNotFound();
-        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->id}/messages", [])->assertStatus(422);
+        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", [])->assertStatus(422);
 
-        $this->as($this->creator)->post("/api/v1/collaborations/{$this->collab->id}/messages", ['photo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->as($this->creator)->post("/api/v1/collaborations/{$this->collab->code}/messages", ['photo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertStatus(422);
     }
 
     public function test_a_message_notifies_the_other_party(): void
     {
-        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->id}/messages", ['body' => 'Hello there'])->assertCreated();
+        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'Hello there'])->assertCreated();
 
         $n = AppNotification::query()->where('user_id', $this->brand->user_id)->where('type', 'message')->first();
         $this->assertNotNull($n);
         $this->assertSame('Hello there', $n->body);
-        $this->assertSame("/inbox/{$this->collab->id}", $n->url);
+        $this->assertSame("/inbox/{$this->collab->code}", $n->url);
     }
 
     public function test_long_poll_returns_promptly_when_nothing_changes_and_wait_is_zero(): void
     {
         $this->confirm();
-        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->id}/messages", ['body' => 'x'])->json('id');
+        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'x'])->json('id');
         $t = microtime(true);
-        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->id}/thread?after={$id}&wait=0")->assertOk()->assertJsonCount(0, 'messages');
+        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread?after={$id}&wait=0")->assertOk()->assertJsonCount(0, 'messages');
         $this->assertLessThan(2, microtime(true) - $t);
     }
 
     public function test_admin_sees_and_removes_messages(): void
     {
         $this->confirm();
-        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->id}/messages", ['body' => 'secret words'])->json('id');
+        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'secret words'])->json('id');
         $admin = $this->makeUser('admin');
 
         $this->actingAs($admin)->get(route('admin.collaborations.show', $this->collab))->assertOk()->assertSee('secret words');
         $this->actingAs($admin)->delete(route('admin.collab-messages.remove', $id))->assertRedirect();
         $this->actingAs($admin)->get(route('admin.collaborations.show', $this->collab))->assertDontSee('secret words')->assertSee('Removed by admin');
 
-        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->id}/thread?after=0")->assertJsonCount(0, 'messages');
+        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread?after=0")->assertJsonCount(0, 'messages');
     }
 }

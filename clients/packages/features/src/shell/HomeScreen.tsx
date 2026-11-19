@@ -20,10 +20,10 @@ export function HomeScreen({
   onActivity,
   onOpenUrl,
 }: {
-  onOpenBooking: (id: number) => void;
+  onOpenBooking: (code: string) => void;
   onBrowse: () => void;
-  onPass: (id: number) => void;
-  onOpenInvitation?: (id: number) => void;
+  onPass: (code: string) => void;
+  onOpenInvitation?: (code: string) => void;
   onBookings?: () => void;
   onActivity?: () => void;
   onOpenUrl?: (url: string) => void;
@@ -67,7 +67,7 @@ export function HomeScreen({
                 subtitle={`${next.brand.name}${next.slot ? ` · ${formatSlot(next.slot.starts_at)}` : ''}`}
                 leading={<Avatar name={next.brand.name} src={next.brand.image_url ?? undefined} />}
                 trailing={next.available_actions.includes('pass') ? <Pill tone="accent">{t('home.showPass')}</Pill> : <Icon name="chevron" size="sm" className="text-fg-muted" />}
-                onClick={() => (next.available_actions.includes('pass') ? onPass(next.id) : onOpenBooking(next.id))}
+                onClick={() => (next.available_actions.includes('pass') ? onPass(next.code) : onOpenBooking(next.code))}
               />
             </Card>
           ) : null}
@@ -118,7 +118,7 @@ export function HomeScreen({
                     </>
                   }
                   eyebrow={inv.brand.name}
-                  onClick={() => (onOpenInvitation ? onOpenInvitation(inv.id) : onBrowse())}
+                  onClick={() => (onOpenInvitation ? onOpenInvitation(inv.code) : onBrowse())}
                 />
               ))}
             </div>

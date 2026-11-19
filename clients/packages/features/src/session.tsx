@@ -23,6 +23,21 @@ export function useLogin() {
   });
 }
 
+export function useForgotPassword() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (body: { email: string }) => unwrap(await api.POST('/auth/forgot-password', { body })),
+  });
+}
+
+export function useResetPassword() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (body: { token: string; email: string; password: string; password_confirmation: string }) =>
+      unwrap(await api.POST('/auth/reset-password', { body })),
+  });
+}
+
 export function useLogout() {
   const api = useApi();
   const qc = useQueryClient();

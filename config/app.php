@@ -59,6 +59,20 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | Legacy Blade/AppKit UI. Retired: off everywhere except the bin/browse
+    | sandbox and the test suite, where it stays as a reference
+    | (App\Http\Middleware\RetireLegacyUi).
+    */
+    'legacy_ui' => (bool) env('LEGACY_UI', false),
+
+    /*
+    | Where the React build lives. Null = public/app (the live build). The
+    | bin/browse sandbox points this at its own build so tests never need a
+    | live publish.
+    */
+    'spa_build' => env('SPA_BUILD_PATH'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

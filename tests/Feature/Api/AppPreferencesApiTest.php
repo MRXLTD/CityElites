@@ -57,7 +57,7 @@ class AppPreferencesApiTest extends TestCase
         $offer = $this->makeOffer($brand);
         Sanctum::actingAs($this->makeInfluencer()->user);
 
-        $inv = $this->getJson("/api/v1/invitations/{$offer->id}")->assertOk()->json();
+        $inv = $this->getJson("/api/v1/invitations/{$offer->code}")->assertOk()->json();
         $this->assertNotEmpty($inv['locations']);
         $this->assertIsFloat($inv['locations'][0]['lat']);
         $this->assertIsFloat($inv['locations'][0]['lng']);
@@ -73,7 +73,7 @@ class AppPreferencesApiTest extends TestCase
         $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 1, 'party_size_max' => 2]);
 
         Sanctum::actingAs($creator->user);
-        $id = $this->postJson("/api/v1/invitations/{$offer->id}/requests", ['slot_id' => $slot->id])->assertCreated()->json('id');
+        $id = $this->postJson("/api/v1/invitations/{$offer->code}/requests", ['slot_id' => $slot->id])->assertCreated()->json('code');
 
         $this->assertSame(1, AppNotification::where('user_id', $brand->user_id)->where('url', "/requests/{$id}")->count());
         $this->assertSame(0, AppNotification::where('user_id', $creator->user_id)->count(), 'the actor is never notified');

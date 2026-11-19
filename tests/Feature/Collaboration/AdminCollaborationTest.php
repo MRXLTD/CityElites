@@ -28,15 +28,15 @@ class AdminCollaborationTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/collaborations')->assertOk()->assertSee('Bookings (v2)')->assertSee($brand->business_name);
         $this->actingAs($admin)->get('/admin/collaborations?status=confirmed')->assertOk()->assertSee($first->influencer->user->name);
-        $this->actingAs($admin)->get("/admin/collaborations/{$first->id}")->assertOk()->assertSee('Cancel booking');
+        $this->actingAs($admin)->get("/admin/collaborations/{$first->code}")->assertOk()->assertSee('Cancel booking');
 
-        $this->actingAs($admin)->post("/admin/collaborations/{$first->id}/cancel", ['reason' => 'Venue closed'])
+        $this->actingAs($admin)->post("/admin/collaborations/{$first->code}/cancel", ['reason' => 'Venue closed'])
             ->assertRedirect()->assertSessionHas('admin_success');
 
         $this->assertSame(Status::Cancelled, $first->fresh()->status);
         $this->assertSame('admin', $first->fresh()->cancelled_by);
         $this->assertSame(Status::Requested, $waiting->fresh()->status);
-        $this->actingAs($admin)->get("/admin/collaborations/{$first->id}")->assertOk()->assertSee('Venue closed')->assertDontSee('Cancel booking</button>', false);
+        $this->actingAs($admin)->get("/admin/collaborations/{$first->code}")->assertOk()->assertSee('Venue closed')->assertDontSee('Cancel booking</button>', false);
     }
 
     public function test_only_admins_reach_the_pages_and_only_admins_can_override(): void
@@ -47,7 +47,7 @@ class AdminCollaborationTest extends TestCase
         $c = app(CollaborationMachine::class)->request($creator, $offer, OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 2, 'party_size_max' => 1]));
 
         $this->actingAs($brand->user)->get('/admin/collaborations')->assertNotFound();
-        $this->actingAs($creator->user)->post("/admin/collaborations/{$c->id}/cancel", ['reason' => 'x y z'])->assertNotFound();
+        $this->actingAs($creator->user)->post("/admin/collaborations/{$c->code}/cancel", ['reason' => 'x y z'])->assertNotFound();
 
         $this->expectException(\App\Domain\Collaboration\CollaborationException::class);
         app(CollaborationMachine::class)->adminCancel($c, $brand->user, 'nope');

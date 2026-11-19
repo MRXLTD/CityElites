@@ -10,6 +10,14 @@ use Illuminate\Support\Collection;
 
 class Offer extends Model
 {
+    use Concerns\HasPublicCode;
+
+    /** Invitations are E-codes in URLs. */
+    public function publicCodePrefix(): string
+    {
+        return 'E';
+    }
+
     protected $fillable = [
         'campaign_id',
         'name',

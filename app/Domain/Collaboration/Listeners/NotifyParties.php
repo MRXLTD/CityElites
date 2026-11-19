@@ -22,8 +22,8 @@ final class NotifyParties
         $brand = $c->brand?->business_name ?? '';
         $creator = $c->influencer ? ($c->influencer->known_as ?: $c->influencer->user?->name) : '';
 
-        $toCreator = fn (string $title, ?string $body = null) => $this->send($c->influencer?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/bookings/{$c->id}", $c->brand?->profileImageUrl());
-        $toBrand = fn (string $title, ?string $body = null) => $this->send($c->brand?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/requests/{$c->id}", $c->influencer?->profileImageUrl());
+        $toCreator = fn (string $title, ?string $body = null) => $this->send($c->influencer?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/bookings/{$c->code}", $c->brand?->profileImageUrl());
+        $toBrand = fn (string $title, ?string $body = null) => $this->send($c->brand?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/requests/{$c->code}", $c->influencer?->profileImageUrl());
 
         match ($type) {
             'requested', 'waitlisted' => $actorId === $c->brandUserId()

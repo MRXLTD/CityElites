@@ -22,26 +22,26 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
-    Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
-    Route::patch('/users/{user}', [UserController::class, 'update'])->name('users.update');
-    Route::post('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
-    Route::post('/users/{user}/push/test', [PushSubscriptionController::class, 'test'])->name('users.push.test');
-    Route::delete('/users/{user}/push/{pushSubscription}', [PushSubscriptionController::class, 'destroy'])->name('users.push.destroy');
-    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::get('/users/{user:code}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::patch('/users/{user:code}', [UserController::class, 'update'])->name('users.update');
+    Route::post('/users/{user:code}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
+    Route::post('/users/{user:code}/push/test', [PushSubscriptionController::class, 'test'])->name('users.push.test');
+    Route::delete('/users/{user:code}/push/{pushSubscription}', [PushSubscriptionController::class, 'destroy'])->name('users.push.destroy');
+    Route::delete('/users/{user:code}', [UserController::class, 'destroy'])->name('users.destroy');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
 
-    Route::post('/users/{user}/avatar', [UserController::class, 'uploadAvatar'])->name('users.avatar');
+    Route::post('/users/{user:code}/avatar', [UserController::class, 'uploadAvatar'])->name('users.avatar');
 
     Route::get('/locations/search', [UserController::class, 'locationSearch'])->name('locations.search');
 
-    Route::post('/users/{user}/brand-locations', [UserController::class, 'storeBrandLocation'])->name('users.brand-locations.store');
-    Route::delete('/users/{user}/brand-locations/{brandLocation}', [UserController::class, 'destroyBrandLocation'])->name('users.brand-locations.destroy');
+    Route::post('/users/{user:code}/brand-locations', [UserController::class, 'storeBrandLocation'])->name('users.brand-locations.store');
+    Route::delete('/users/{user:code}/brand-locations/{brandLocation}', [UserController::class, 'destroyBrandLocation'])->name('users.brand-locations.destroy');
 
-    Route::post('/users/{user}/influencer-locations', [UserController::class, 'storeInfluencerLocation'])->name('users.influencer-locations.store');
-    Route::delete('/users/{user}/influencer-locations/{influencerLocation}', [UserController::class, 'destroyInfluencerLocation'])->name('users.influencer-locations.destroy');
+    Route::post('/users/{user:code}/influencer-locations', [UserController::class, 'storeInfluencerLocation'])->name('users.influencer-locations.store');
+    Route::delete('/users/{user:code}/influencer-locations/{influencerLocation}', [UserController::class, 'destroyInfluencerLocation'])->name('users.influencer-locations.destroy');
 
-    Route::post('/users/{user}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
-    Route::post('/users/{user}/content', [UserController::class, 'updateContent'])->name('users.content.update');
+    Route::post('/users/{user:code}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
+    Route::post('/users/{user:code}/content', [UserController::class, 'updateContent'])->name('users.content.update');
 
     Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
     Route::get('/campaigns/{campaign}/edit', [CampaignController::class, 'edit'])->name('campaigns.edit');
@@ -49,9 +49,9 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::post('/campaigns/{campaign}/toggle-status', [CampaignController::class, 'toggleStatus'])->name('campaigns.toggle-status');
     Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
 
-    Route::get('/campaigns/{campaign}/offers/{offer}/edit', [OfferController::class, 'edit'])->name('campaigns.offers.edit');
-    Route::patch('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'update'])->name('campaigns.offers.update');
-    Route::delete('/campaigns/{campaign}/offers/{offer}', [OfferController::class, 'destroy'])->name('campaigns.offers.destroy');
+    Route::get('/campaigns/{campaign}/offers/{offer:code}/edit', [OfferController::class, 'edit'])->name('campaigns.offers.edit');
+    Route::patch('/campaigns/{campaign}/offers/{offer:code}', [OfferController::class, 'update'])->name('campaigns.offers.update');
+    Route::delete('/campaigns/{campaign}/offers/{offer:code}', [OfferController::class, 'destroy'])->name('campaigns.offers.destroy');
 
     Route::get('/membership', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'index'])->name('membership.index');
     Route::get('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'show'])->name('membership.show');
@@ -62,9 +62,9 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::post('/membership/{membershipRequest}/resend', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'resend'])->name('membership.resend');
 
     Route::get('/collaborations', [\App\Http\Controllers\Admin\CollaborationController::class, 'index'])->name('collaborations.index');
-    Route::get('/collaborations/{collaboration}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::get('/collaborations/{collaboration:code}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
     Route::delete('/collab-messages/{message}', [\App\Http\Controllers\Admin\CollaborationController::class, 'removeMessage'])->name('collab-messages.remove');
-    Route::post('/collaborations/{collaboration}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
+    Route::post('/collaborations/{collaboration:code}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
 
     Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
     Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');

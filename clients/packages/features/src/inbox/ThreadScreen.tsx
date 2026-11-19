@@ -93,8 +93,8 @@ function Bubble({ m, seen, onUnsend, onEdit }: { m: ThreadMessage; seen: boolean
   );
 }
 
-export function ThreadScreen({ id, onBack, onOpenBooking }: { id: number; onBack: () => void; onOpenBooking: () => void }) {
-  const { meta, messages, error, send, unsend, edit } = useThread(id);
+export function ThreadScreen({ code, onBack, onOpenBooking }: { code: string; onBack: () => void; onOpenBooking: () => void }) {
+  const { meta, messages, error, send, unsend, edit } = useThread(code);
   const toast = useToast();
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);

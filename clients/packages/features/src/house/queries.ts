@@ -23,11 +23,11 @@ export function useHouseInvitations(scope: 'live' | 'ended' | 'all') {
   });
 }
 
-export function useHouseInvitation(id: number) {
+export function useHouseInvitation(code: string) {
   const api = useApi();
   return useQuery({
-    queryKey: ['house', 'invitation', id],
-    queryFn: async () => unwrap(await api.GET('/house/invitations/{offer}', { params: { path: { offer: id } } })),
+    queryKey: ['house', 'invitation', code],
+    queryFn: async () => unwrap(await api.GET('/house/invitations/{offer}', { params: { path: { offer: code } } })),
   });
 }
 
@@ -49,22 +49,22 @@ export function usePublish() {
   });
 }
 
-export function useSetStatus(id: number) {
+export function useSetStatus(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (status: 'active' | 'inactive') =>
-      unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: id } }, body: { status } })),
+      unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: code } }, body: { status } })),
     onSuccess: refresh,
   });
 }
 
-export function useAddSlot(id: number) {
+export function useAddSlot(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (body: { starts_at: string; capacity: number; party_size_max?: number; instant_book?: boolean }) =>
-      unwrap(await api.POST('/house/invitations/{offer}/slots', { params: { path: { offer: id } }, body })),
+      unwrap(await api.POST('/house/invitations/{offer}/slots', { params: { path: { offer: code } }, body })),
     onSuccess: refresh,
   });
 }
@@ -92,24 +92,24 @@ export function useScan() {
 }
 
 /** Edit any invitation field (title, texts, payment, reach, guests, rules). */
-export function useUpdateInvitation(id: number) {
+export function useUpdateInvitation(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (body: Record<string, string | number | boolean | null>) =>
-      unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: id } }, body: body as never })),
+      unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: code } }, body: body as never })),
     onSuccess: refresh,
   });
 }
 
-export function useUploadCover(id: number) {
+export function useUploadCover(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (file: File) => {
       const fd = new FormData();
       fd.append('image', file);
-      return unwrap(await api.POST('/house/invitations/{offer}/cover', { params: { path: { offer: id } }, body: {} as never, bodySerializer: () => fd, headers: { 'Content-Type': null as never } }));
+      return unwrap(await api.POST('/house/invitations/{offer}/cover', { params: { path: { offer: code } }, body: {} as never, bodySerializer: () => fd, headers: { 'Content-Type': null as never } }));
     },
     onSuccess: refresh,
   });
