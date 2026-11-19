@@ -48,8 +48,9 @@ export default async function ({ as, shot, step, expect }) {
     const loc = mia.getByRole('dialog').getByRole('button', { name: /Rua do Porto/ });
     if (await loc.count()) await loc.click();
     await mia.getByRole('dialog').getByRole('button', { name: 'Request a spot' }).click();
-    await mia.waitForURL(/\/bookings\/\d+$/);
-    const id = Number(mia.url().match(/bookings\/(\d+)/)[1]);
+    await mia.waitForURL(/\/bookings\/[A-Z]{5}$/);
+    const code = mia.url().match(/bookings\/([A-Z]{5})/)[1];
+    expect(/^C[A-HJ-NP-Z]{4}$/.test(code), `the booking URL uses a C-code (${code})`);
     await mia.getByRole('button', { name: 'Change date' }).click();
     await mia.getByRole('dialog').getByRole('radio', { name: /20:00/ }).click();
     await mia.getByRole('dialog').getByRole('button', { name: 'Propose date' }).click();
@@ -92,8 +93,8 @@ export default async function ({ as, shot, step, expect }) {
     step('blind rating: check in today\'s brunch over the API, then both sides rate');
     const list = await api(mia, 'GET', '/collaborations?scope=upcoming');
     const brunch = list.body.data.find((c) => c.offer.title === 'Sunday Brunch Club');
-    const pass = await api(mia, 'POST', `/collaborations/${brunch.id}/pass`);
-    const checked = await api(brand, 'POST', `/collaborations/${brunch.id}/check-in`, { code: pass.body.pin });
+    const pass = await api(mia, 'POST', `/collaborations/${brunch.code}/pass`);
+    const checked = await api(brand, 'POST', `/collaborations/${brunch.code}/check-in`, { code: pass.body.pin });
     expect(checked.status === 200, `checked in (${checked.status})`);
     await mia.goto('/');
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
@@ -104,7 +105,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('button', { name: 'Yes', exact: true }).click();
     await mia.getByText(/Ratings stay hidden/).first().waitFor();
     await shot(mia, 'r-7-rated-blind');
-    const rated = await api(brand, 'POST', `/collaborations/${brunch.id}/rating`, { positive: true });
+    const rated = await api(brand, 'POST', `/collaborations/${brunch.code}/rating`, { positive: true });
     expect(rated.status === 200 && rated.body.rating.revealed === true, 'both rated: revealed');
 
     step('brand edits its invitation');

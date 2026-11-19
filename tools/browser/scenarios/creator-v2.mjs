@@ -42,7 +42,7 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(/^\d{4}$/.test((pin ?? '').trim()), `a four-digit PIN is shown (got "${pin}")`);
     await page.getByRole('img', { name: /QR code/ }).waitFor();
     await shot(page, 'v2-7-pass');
-    const id = page.url().match(/bookings\/(\d+)\/pass/)[1];
+    const id = page.url().match(/bookings\/([A-Z]{5})\/pass/)[1];
 
     step('the brand checks the creator in over the API');
     const brand = await as('brand');
