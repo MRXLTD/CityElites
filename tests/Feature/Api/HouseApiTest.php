@@ -12,6 +12,7 @@ use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
@@ -32,6 +33,8 @@ class HouseApiTest extends TestCase
     {
         parent::setUp();
         $this->brand = $this->makeBrand();
+        // A cover as POST /house/covers leaves it (that flow has its own test).
+        Cache::put('house-cover:test-cover', ['brand' => $this->brand->id, 'path' => 'storage/campaigns/test-cover.webp'], now()->addDay());
         $this->creator = $this->makeInfluencer();
         $this->niche = ContentNiche::query()->create(['name' => 'Food', 'slug' => 'food', 'sort_order' => 1]);
         // The creator matches what the builder publishes (niche, platform, reach).
@@ -55,6 +58,7 @@ class HouseApiTest extends TestCase
     private function payload(array $override = []): array
     {
         return array_merge([
+            'cover' => 'test-cover',
             'title' => 'Chef tasting menu',
             'description' => str_repeat('A seven course tasting menu. ', 3),
             'brief' => str_repeat('One reel and three stories please. ', 2),
@@ -250,6 +254,34 @@ class HouseApiTest extends TestCase
         }
 
         $this->asBrand()->postJson('/api/v1/house/scan', ['code' => str_repeat('a', 48)])->assertStatus(429);
+    }
+
+    public function test_a_new_invitation_needs_its_own_cropped_cover(): void
+    {
+        Storage::fake('public');
+
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['cover' => null]))->assertStatus(422);
+
+        // The cropper's rectangle (source pixels) decides the 16:9 crop.
+        $staged = $this->asBrand()->post('/api/v1/house/covers', [
+            'image' => UploadedFile::fake()->image('wide.jpg', 3000, 2000),
+            'crop_x' => 400, 'crop_y' => 200, 'crop_width' => 1600, 'crop_height' => 900,
+        ], ['Accept' => 'application/json'])->assertOk()->json();
+        $file = 'campaigns/'.$staged['cover'].'.webp';
+        Storage::disk('public')->assertExists($file);
+        [$w, $h] = getimagesize(Storage::disk('public')->path($file));
+        $this->assertSame([1200, 675], [$w, $h]);
+
+        // Another brand cannot publish with it.
+        $other = $this->makeBrand();
+        $this->asBrand($other)->postJson('/api/v1/house/invitations', $this->payload(['cover' => $staged['cover']]))->assertStatus(422);
+
+        $id = $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['cover' => $staged['cover']]))->assertCreated()->json('id');
+        $offer = Offer::query()->with('campaign')->find($id);
+        $this->assertSame('storage/'.$file, $offer->feature_image);
+        $this->assertSame('storage/'.$file, $offer->campaign->feature_image);
+
+        $this->asCreator()->post('/api/v1/house/covers', ['image' => UploadedFile::fake()->image('x.jpg', 800, 450)], ['Accept' => 'application/json'])->assertForbidden();
     }
 
     public function test_the_cover_photo_is_center_cropped_and_saved(): void

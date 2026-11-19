@@ -16,6 +16,7 @@ use App\Models\BrandProfile;
 use App\Models\Campaign;
 use App\Models\Offer;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use App\Services\ImageCropService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -83,7 +84,13 @@ class InvitationController extends Controller
             throw CollaborationException::notBookable('location');
         }
 
-        $offer = DB::transaction(function () use ($data, $brand, $locationIds) {
+        // The cover was cropped and uploaded first (POST /house/covers); it must be this brand's.
+        $cover = Cache::get(self::coverKey($data['cover']));
+        if (! is_array($cover) || (int) $cover['brand'] !== (int) $brand->id) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['cover' => 'Add a cover photo.']);
+        }
+
+        $offer = DB::transaction(function () use ($data, $brand, $locationIds, $cover) {
             $campaign = $data['collection_id'] ?? null
                 ? Campaign::query()->where('brand_profile_id', $brand->id)->findOrFail($data['collection_id'])
                 : tap(Campaign::query()->create([
@@ -92,6 +99,7 @@ class InvitationController extends Controller
                     'description' => $data['description'],
                     'capacity_mode' => 'offer',
                     'status' => 'active',
+                    'feature_image' => $cover['path'],
                 ]), function (Campaign $campaign) use ($data) {
                     foreach ($data['niche_ids'] as $nicheId) {
                         $campaign->niches()->create(['content_niche_id' => $nicheId]);
@@ -101,6 +109,7 @@ class InvitationController extends Controller
             $slots = collect($data['slots']);
             $offer = $campaign->offers()->create([
                 'name' => $data['title'],
+                'feature_image' => $cover['path'],
                 'collaboration_type' => $data['collaboration_type'],
                 'brand_brief' => $data['brief'],
                 'payment_type' => $data['payment_type'],
@@ -163,19 +172,59 @@ class InvitationController extends Controller
     }
 
     /**
+     * Upload a cover for a new invitation
+     *
+     * Before publishing: crops the photo to 16:9 (1200×675 WebP) using the
+     * rectangle chosen in the cropper (source pixels; centred when omitted)
+     * and returns a `cover` token to send with the publish request. Tokens
+     * last a day.
+     *
+     * @return array{cover: string, url: string}
+     */
+    public function stageCover(Request $request, ImageCropService $images): array
+    {
+        $brand = $this->brand($request);
+        $saved = $images->save($request->file('image'), 'campaigns', 1200, 675, $this->cropRect($request));
+        $token = pathinfo($saved['path'], PATHINFO_FILENAME);
+        Cache::put(self::coverKey($token), ['brand' => $brand->id, 'path' => $saved['path']], now()->addDay());
+
+        return ['cover' => (string) $token, 'url' => (string) $saved['url']];
+    }
+
+    /**
      * Set the cover photo
      *
-     * Center-cropped to 16:9 and stored as WebP.
+     * Crops to 16:9 with the cropper's rectangle (centred when omitted) and
+     * stores it as WebP.
      */
     public function cover(Request $request, Offer $offer, ImageCropService $images): BrandInvitationResource
     {
         $this->owned($request, $offer);
-        $request->validate(['image' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360']]);
-
-        $saved = $images->saveCentered($request->file('image'), 'campaigns', 1200, 675);
+        $saved = $images->save($request->file('image'), 'campaigns', 1200, 675, $this->cropRect($request));
         $offer->forceFill(['feature_image' => $saved['path']])->save();
 
         return $this->present($offer);
+    }
+
+    /** @return array{x: float, y: float, width: float, height: float}|null */
+    private function cropRect(Request $request): ?array
+    {
+        $data = $request->validate([
+            'image' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
+            'crop_x' => ['nullable', 'numeric', 'min:0', 'required_with:crop_width'],
+            'crop_y' => ['nullable', 'numeric', 'min:0', 'required_with:crop_width'],
+            'crop_width' => ['nullable', 'numeric', 'min:1'],
+            'crop_height' => ['nullable', 'numeric', 'min:1', 'required_with:crop_width'],
+        ]);
+
+        return isset($data['crop_width'])
+            ? ['x' => (float) $data['crop_x'], 'y' => (float) $data['crop_y'], 'width' => (float) $data['crop_width'], 'height' => (float) $data['crop_height']]
+            : null;
+    }
+
+    private static function coverKey(string $token): string
+    {
+        return 'house-cover:'.$token;
     }
 
     /**

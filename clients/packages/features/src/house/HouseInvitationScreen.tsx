@@ -5,6 +5,7 @@ import { EditInvitationSheet } from './EditInvitationSheet';
 import { errorMessage } from '../errors';
 import { formatSlot } from '../format';
 import { valueLabel } from '../discover/DiscoverScreen';
+import { CoverPicker, type CoverPickerHandle } from './CoverPicker';
 import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useUploadCover } from './queries';
 
 export function HouseInvitationScreen({ code, onBack, onRequests }: { code: string; onBack: () => void; onRequests: () => void }) {
@@ -17,7 +18,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const [instant, setInstant] = useState(false);
   const [editing, setEditing] = useState(false);
   const cover = useUploadCover(code);
-  const coverInput = useRef<HTMLInputElement>(null);
+  const coverPicker = useRef<CoverPickerHandle>(null);
   const toast = useToast();
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
@@ -38,19 +39,12 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <div className="relative">
           <Cover src={inv.cover_url} />
-          <input
-            ref={coverInput}
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            aria-label={t('builder.changeCover')}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) cover.mutate(file, { onSuccess: () => toast.show(t('builder.saved')), onError: (er) => toast.show(errorMessage(er), 'error') });
-              e.target.value = '';
-            }}
+          <CoverPicker
+            ref={coverPicker}
+            busy={cover.isPending}
+            onCropped={(file) => cover.mutateAsync(file).then(() => toast.show(t('builder.saved')))}
           />
-          <Button size="sm" variant="quiet" className="absolute bottom-3 right-3 shadow-md" disabled={cover.isPending} onClick={() => coverInput.current?.click()}>
+          <Button size="sm" variant="quiet" className="absolute bottom-3 right-3 shadow-md" disabled={cover.isPending} onClick={() => coverPicker.current?.open()}>
             <Icon name="plus" size="sm" />
             {t('builder.changeCover')}
           </Button>

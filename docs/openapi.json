@@ -2814,6 +2814,62 @@
                 }
             }
         },
+        "/house/covers": {
+            "post": {
+                "operationId": "v1.house.covers.store",
+                "description": "Before publishing: crops the photo to 16:9 (1200\u00d7675 WebP) using the\nrectangle chosen in the cropper (source pixels; centred when omitted)\nand returns a `cover` token to send with the publish request. Tokens\nlast a day.",
+                "summary": "Upload a cover for a new invitation",
+                "tags": [
+                    "Invitation"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "cover": {
+                                            "type": "string"
+                                        },
+                                        "url": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "cover",
+                                        "url"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/house/invitations/{offer}": {
             "get": {
                 "operationId": "v1.house.invitations.show",
@@ -2903,7 +2959,7 @@
         "/house/invitations/{offer}/cover": {
             "post": {
                 "operationId": "v1.house.invitations.cover",
-                "description": "Center-cropped to 16:9 and stored as WebP.",
+                "description": "Crops to 16:9 with the cropper's rectangle (centred when omitted) and\nstores it as WebP.",
                 "summary": "Set the cover photo",
                 "tags": [
                     "Invitation"
@@ -2919,27 +2975,6 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "image": {
-                                        "type": "string",
-                                        "format": "binary",
-                                        "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 15360 kilobytes."
-                                    }
-                                },
-                                "required": [
-                                    "image"
-                                ]
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "`BrandInvitationResource`",
@@ -2950,9 +2985,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -6039,6 +6071,11 @@
             "StoreInvitationRequest": {
                 "type": "object",
                 "properties": {
+                    "cover": {
+                        "type": "string",
+                        "description": "Token from POST /house/covers (the cropped cover photo).",
+                        "maxLength": 64
+                    },
                     "title": {
                         "type": "string",
                         "description": "The invitation's name, shown to creators.",
@@ -6197,6 +6234,7 @@
                     }
                 },
                 "required": [
+                    "cover",
                     "title",
                     "description",
                     "brief",

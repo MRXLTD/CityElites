@@ -114,3 +114,15 @@ export function useUploadCover(code: string) {
     onSuccess: refresh,
   });
 }
+
+/** Uploads a new invitation's cover before publishing; returns the token publish needs. */
+export function useStageCover() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const fd = new FormData();
+      fd.append('image', file);
+      return unwrap(await api.POST('/house/covers', { body: {} as never, bodySerializer: () => fd, headers: { 'Content-Type': null as never } }));
+    },
+  });
+}

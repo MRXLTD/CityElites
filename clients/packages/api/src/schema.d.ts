@@ -581,6 +581,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/covers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a cover for a new invitation
+         * @description Before publishing: crops the photo to 16:9 (1200×675 WebP) using the
+         *     rectangle chosen in the cropper (source pixels; centred when omitted)
+         *     and returns a `cover` token to send with the publish request. Tokens
+         *     last a day.
+         */
+        post: operations["v1.house.covers.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/invitations/{offer}": {
         parameters: {
             query?: never;
@@ -610,7 +633,8 @@ export interface paths {
         put?: never;
         /**
          * Set the cover photo
-         * @description Center-cropped to 16:9 and stored as WebP.
+         * @description Crops to 16:9 with the cropper's rectangle (centred when omitted) and
+         *     stores it as WebP.
          */
         post: operations["v1.house.invitations.cover"];
         delete?: never;
@@ -1307,6 +1331,8 @@ export interface components {
         };
         /** StoreInvitationRequest */
         StoreInvitationRequest: {
+            /** @description Token from POST /house/covers (the cropped cover photo). */
+            cover: string;
             /** @description The invitation's name, shown to creators. */
             title: string;
             /** @description What the experience is. Stored on the collection. */
@@ -2647,6 +2673,41 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.house.covers.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cover: string;
+                        url: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.house.invitations.show": {
         parameters: {
             query?: never;
@@ -2712,17 +2773,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description Maximum file size: 15360 kilobytes.
-                     */
-                    image: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description `BrandInvitationResource` */
             200: {
@@ -2735,7 +2786,6 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
-            422: components["responses"]["ValidationException"];
         };
     };
     "v1.house.invitations.invite": {
