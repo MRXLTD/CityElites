@@ -27,7 +27,7 @@ import {
 } from '@collabhub/features';
 import { AppShell, Avatar, Button, EmptyState, Skeleton, Wordmark, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 
 // The brand screens are a separate chunk: creators never download them.
 const DeskScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.DeskScreen })));
@@ -162,6 +162,11 @@ function Shell() {
   const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
   const routeKey = location.pathname.replace(/^\/explore\/[A-Z]{5}$/, '/explore');
+  // A new page starts at the top; Back (POP) keeps the browser's own position.
+  const navType = useNavigationType();
+  useEffect(() => {
+    if (navType !== 'POP') window.scrollTo(0, 0);
+  }, [routeKey, navType]);
   return (
     <AppShell
       items={items}
