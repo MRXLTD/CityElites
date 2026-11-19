@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { components } from '@collabhub/api';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { components, paths } from '@collabhub/api';
 import { unwrap, useApi } from '../api';
 
 export type BuilderBody = components['schemas']['StoreInvitationRequest'];
@@ -165,5 +165,18 @@ export function useRemoveLocation() {
       qc.setQueryData(['house', 'locations'], data);
       void qc.invalidateQueries({ queryKey: ['house', 'options'] });
     },
+  });
+}
+
+export type ClubFilters = Omit<NonNullable<paths['/house/club']['get']['parameters']['query']>, 'page'>;
+
+/** The Club, page by page ("Show more"). */
+export function useClub(filters: ClubFilters) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: ['house', 'club', filters],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => unwrap(await api.GET('/house/club', { params: { query: { ...filters, page: pageParam } } })),
+    getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
   });
 }

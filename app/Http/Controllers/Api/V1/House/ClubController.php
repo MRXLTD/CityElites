@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\House;
+
+use App\Domain\Collaboration\Reputation;
+use App\Http\Controllers\Controller;
+use App\Models\InfluencerProfile;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class ClubController extends Controller
+{
+    public const PER_PAGE = 24;
+
+    public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'x', 'facebook'];
+
+    /**
+     * The Club
+     *
+     * The creators a brand can meet and invite: approved members with a
+     * complete profile, never suspended ones. Search by name or handle;
+     * filter by niche, home city (name prefix), platform and audience size.
+     * Each member carries their standing, audience and city; their profile
+     * (`/{username}`) has the Invite button.
+     *
+     * @response array{data: array<int, array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, standing: array{badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, meta: array{total: int, page: int, last_page: int}}
+     */
+    public function __invoke(Request $request): JsonResponse
+    {
+        $f = $request->validate([
+            'q' => ['nullable', 'string', 'max:60'],
+            'niche' => ['nullable', 'integer'],
+            'city' => ['nullable', 'string', 'max:60'],
+            'platform' => ['nullable', 'string', Rule::in(self::PLATFORMS)],
+            'min_audience' => ['nullable', 'integer', 'min:0'],
+            'sort' => ['nullable', 'string', Rule::in(['audience', 'newest'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $like = fn (string $s) => str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $s);
+
+        // Each creator's audience: their largest platform.
+        $audience = DB::table('influencer_social_accounts')->select('influencer_profile_id', DB::raw('MAX(following_count) as audience'))->groupBy('influencer_profile_id');
+
+        $query = InfluencerProfile::query()
+            ->select('influencer_profiles.*', DB::raw('COALESCE(aud.audience, 0) as audience'))
+            ->leftJoinSub($audience, 'aud', 'aud.influencer_profile_id', '=', 'influencer_profiles.id')
+            ->whereNotNull('influencer_profiles.profile_completed_at')
+            ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at'))
+            ->when($f['q'] ?? null, function (Builder $q, string $term) use ($like) {
+                $t = '%'.$like(trim($term)).'%';
+                $q->where(fn (Builder $w) => $w->where('influencer_profiles.known_as', 'ilike', $t)
+                    ->orWhereHas('user', fn (Builder $u) => $u->where('name', 'ilike', $t)->orWhere('username', 'ilike', $t)));
+            })
+            ->when($f['niche'] ?? null, fn (Builder $q, int $id) => $q->whereHas('niches', fn (Builder $n) => $n->where('content_niche_id', $id)))
+            ->when($f['city'] ?? null, fn (Builder $q, string $city) => $q->whereHas('locations.location', fn (Builder $l) => $l->where('name', 'ilike', $like(trim($city)).'%')))
+            ->when($f['platform'] ?? null, fn (Builder $q, string $p) => $q->whereHas('socials', fn (Builder $s) => $s->where('platform', $p)))
+            ->when($f['min_audience'] ?? null, fn (Builder $q, int $n) => $q->where(DB::raw('COALESCE(aud.audience, 0)'), '>=', $n))
+            ->with(['user', 'socials', 'niches.contentNiche', 'locations' => fn ($l) => $l->with('location')->orderBy('sort_order')]);
+
+        ($f['sort'] ?? 'audience') === 'newest'
+            ? $query->orderByDesc('influencer_profiles.id')
+            : $query->orderByDesc('audience')->orderByDesc('influencer_profiles.id');
+
+        $page = $query->paginate(self::PER_PAGE, ['*'], 'page', (int) ($f['page'] ?? 1));
+
+        return response()->json([
+            'data' => $page->getCollection()->map(function (InfluencerProfile $p) {
+                $standing = Reputation::forCreator($p);
+
+                return [
+                    'code' => (string) $p->user->code,
+                    'username' => (string) $p->user->username,
+                    'name' => (string) ($p->known_as ?: $p->user->name),
+                    'image_url' => $p->profileImageUrl(),
+                    'city' => $p->locations->first()?->location?->name,
+                    'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+                    'platforms' => $p->socials->pluck('platform')->map(fn ($s) => (string) $s)->unique()->values()->all(),
+                    'audience' => (int) $p->getAttribute('audience'),
+                    'standing' => [
+                        'badge' => $standing['badge'] ? ['tier' => (string) $standing['badge']['tier'], 'label' => (string) $standing['badge']['label']] : null,
+                        'rated' => (int) $standing['rated'],
+                        'completed' => (int) $standing['completed'],
+                    ],
+                ];
+            })->values()->all(),
+            'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()],
+        ]);
+    }
+}

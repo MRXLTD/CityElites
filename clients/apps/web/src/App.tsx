@@ -36,6 +36,7 @@ const InvitationsScreen = lazy(() => import('@collabhub/features/house').then((m
 const HouseInvitationScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.HouseInvitationScreen })));
 const BuilderScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.BuilderScreen })));
 const ScanScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ScanScreen })));
+const ClubScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.ClubScreen })));
 const LocationsScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.LocationsScreen })));
 const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m.Gallery })));
 
@@ -49,7 +50,8 @@ const nav: NavItem[] = [
 
 const brandNav: NavItem[] = [
   { href: '/', label: t('house.nav.desk'), icon: 'home' },
-  { href: '/invitations', label: t('house.nav.invitations'), icon: 'star' },
+  { href: '/club', label: t('club.nav'), icon: 'gem' },
+  { href: '/invitations', label: t('house.nav.invitations'), shortLabel: t('house.nav.invitationsShort'), icon: 'star' },
   { href: '/requests', label: t('house.nav.requests'), icon: 'users' },
   { href: '/inbox', label: t('house.nav.inbox'), icon: 'chat' },
   { href: '/house', label: t('house.nav.house'), icon: 'user' },
@@ -60,7 +62,7 @@ const secondary: NavItem[] = [
   { href: '/settings', label: t('nav.settings'), icon: 'gear' },
 ];
 
-const SPA = ['/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
+const SPA = ['/club', '/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
 
 /** In-app paths navigate in place; anything else (legacy pages) is a full load. */
 function useOpenUrl() {
@@ -383,6 +385,7 @@ export function App() {
         <Route path="requests" element={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} />
         <Route path="requests/:code" element={<RequestRoute />} />
         <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} />
+        <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />
         <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
         <Route path="house" element={<MeRoute />} />
         <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />

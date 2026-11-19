@@ -1,0 +1,36 @@
+// The Club: a brand meets the members (creators), searches and filters,
+// opens a member's profile and reaches Invite.
+export default async function ({ as, shot, step, expect }) {
+    step('the brand opens the Club tab');
+    const brand = await as('brand');
+    await brand.goto('/');
+    await brand.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
+    await shot(brand, 'club-0-desk-tabs');
+    await brand.getByRole('link', { name: 'Club' }).filter({ visible: true }).first().click();
+    await brand.getByRole('heading', { name: 'The Club' }).waitFor();
+    const mia = brand.getByRole('button').filter({ hasText: 'Mia Travels' });
+    const leo = brand.getByRole('button').filter({ hasText: 'Leo Eats' });
+    await mia.waitFor();
+    await leo.waitFor();
+    expect(await brand.getByText('An audience of 120K').isVisible(), 'audiences in words with K');
+    await brand.waitForTimeout(300);
+    await shot(brand, 'club-1-members');
+
+    step('search and filters narrow the members');
+    await brand.getByRole('searchbox', { name: 'Name or handle' }).fill('leo');
+    await mia.waitFor({ state: 'detached' });
+    await leo.waitFor();
+    await brand.getByRole('searchbox', { name: 'Name or handle' }).fill('');
+    await mia.waitFor();
+    await brand.getByRole('radio', { name: '50K+' }).click();
+    await leo.waitFor({ state: 'detached' });
+    await shot(brand, 'club-2-filtered');
+    await brand.getByRole('radio', { name: 'Any' }).click();
+    await leo.waitFor();
+
+    step('a member opens to their profile with Invite');
+    await leo.click();
+    await brand.getByRole('heading', { name: 'Leo Eats' }).waitFor();
+    await brand.getByRole('button', { name: 'Invite' }).waitFor();
+    await shot(brand, 'club-3-profile');
+}
