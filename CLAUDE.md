@@ -170,6 +170,23 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Wording rules from the user:
   "Card number" (never "member no."), "eligible" (never "qualify").
   Journey `bin/browse run card-v2`.
+  **The Club** (2026-11-20, brands; tab "Club", gem icon, `/club`): the
+  creators a brand can meet. `GET /house/club` (q name/handle, niche, city
+  name prefix, platform, min_audience, sort audience|newest, 24 per page):
+  only approved (`account_status` ≥ 2), profile-complete, unsuspended
+  creators; standing per item via Reputation (N queries per page, fine at
+  this size). Cards open `/{username}` (Invite there). Sandbox creators are
+  seeded approved; `bin/browse` login checks `/api/v1/session` (the legacy
+  /dashboard turns away status 2). Journey `bin/browse run club-v2`.
+  **Layout rules (user decisions 2026-11-20):** top bar 64px with 48px
+  buttons; the sticky bar spans the whole page area (`bar-bleed` against
+  the shell's `@container`) while Back/title keep to the page column; chat
+  header uses an icon button for Open booking on phones. Controls spread
+  across the width: SegmentedControls `block`, side-by-side filter groups
+  in equal grid columns, pill rows `lg:grow` (phones keep scrolling rows).
+  Six phone tabs (brands) use `NavItem.shortLabel` ("Invites") and tighter
+  tracking. Me/House list Profile first, then Account. My Card always sits
+  on black (`bg-stage`).
   **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
