@@ -26,7 +26,7 @@ import {
   SettingsScreen,
   useNotifications,
 } from '@collabhub/features';
-import { AppShell, Avatar, Button, EmptyState, Skeleton, Wordmark, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { AppShell, Avatar, Button, EmptyState, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 
@@ -184,7 +184,15 @@ function Shell() {
           ? undefined
           : isBrand
             ? { label: t('house.scan'), icon: 'scan', onClick: () => navigate('/scan') }
-            : { label: t('card.nav'), icon: 'card', onClick: () => navigate('/card') }
+            : {
+                label: t('card.nav'),
+                icon: 'card',
+                // iPhone shares motion (the card's shimmer follows the phone) only when asked from a tap.
+                onClick: () => {
+                  void requestTiltPermission();
+                  navigate('/card');
+                },
+              }
       }
     >
       <AccountEffects />

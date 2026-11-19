@@ -231,6 +231,7 @@ export const en = {
   card: {
     nav: 'My Card',
     title: 'My Card',
+    close: 'Put the card away',
     brand: 'CollabHub',
     cardLabel: 'CollabHub member card of {name}',
     number: 'Card number',
