@@ -29,6 +29,10 @@ use Illuminate\Support\Str;
  *   influencer2@sandbox.test  "Leo Eats" (Instagram 9k)
  *   admin@sandbox.test        admin
  *
+ * v2 bookings: Mia confirmed for Sunday Brunch today (pass + check-in),
+ * Leo's request for the tasting menu, and Leo's delivered "Wine pairing
+ * night" advertisement awaiting the brand's sign-off (content-v2).
+ *
  * Reference tables (content_niches, audience_segments, locations) are
  * copied read-only from the live `influencer` DB so wizards/pickers have
  * real options; nothing is ever written to live.
@@ -139,6 +143,20 @@ class BrowserSeed extends Command
             'intro_note' => 'I would love to cover your tasting menu for my food audience.',
         ]);
         \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $leoRequest->id, 'type' => 'requested', 'to_status' => 'requested']);
+
+        // An advertisement Leo visited yesterday and delivered: waiting on the
+        // brand's sign-off (approve, or send back for changes).
+        $adSlot = \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerDate->id, 'starts_at' => now()->subDay()->setTime(19, 0), 'capacity' => 2, 'party_size_max' => 2]);
+        $ad = \App\Domain\Collaboration\Collaboration::query()->create([
+            'offer_id' => $dinnerDate->id, 'offer_slot_id' => $adSlot->id, 'influencer_profile_id' => $leo->id,
+            'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
+            'status' => \App\Domain\Collaboration\Status::Delivered, 'initiated_by' => 'brand', 'party_size' => 1,
+            'confirmed_at' => now()->subDays(3), 'checked_in_at' => now()->subDay(), 'delivered_at' => now()->subHours(2),
+            'delivery_url' => 'https://instagram.com/p/winepairing', 'delivery_note' => 'Reel with the sommelier, posted at 18:00.', 'delivery_rounds' => 1,
+        ]);
+        foreach (['requested', 'confirmed', 'checked_in', 'delivered'] as $type) {
+            \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $ad->id, 'type' => $type, 'to_status' => $type]);
+        }
 
         $this->info('Sandbox seeded: brand@sandbox.test / influencer@sandbox.test / influencer2@sandbox.test / admin@sandbox.test (password: password).');
 

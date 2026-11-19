@@ -14,7 +14,8 @@ const ACTION_FOR: Record<string, string[]> = {
   reschedule_requested: ['accept_reschedule'],
   confirmed: ['pass', 'check_in'],
   checked_in: ['deliver', 'rate'],
-  delivered: ['approve', 'rate'],
+  delivered: ['approve', 'request_changes', 'rate'],
+  changes_requested: ['deliver'],
   completed: ['rate'],
   ratings_revealed: [],
 };

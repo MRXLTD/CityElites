@@ -25,6 +25,8 @@ requested --accept--> confirmed --check_in--> checked_in --deliver--> delivered 
     |   waitlist          |   no_show                 dispute --> (admin decision)
     |                     cancel
     decline | expire | withdraw           (all exits keep the row)
+
+delivered --request_changes (advertisement only, brand, note)--> checked_in --deliver--> delivered
 ```
 
 Stored states: `requested`, `waitlisted`, `confirmed`, `checked_in`,

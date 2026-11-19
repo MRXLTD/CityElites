@@ -21,7 +21,10 @@
                         <dt class="col-5">Started by</dt><dd class="col-7">{{ ucfirst($c->initiated_by) }}</dd>
                         @if ($c->intro_note)<dt class="col-5">Note</dt><dd class="col-7">{{ $c->intro_note }}</dd>@endif
                         @if ($c->delivery_url || $c->delivery_note)
-                            <dt class="col-5">Delivery</dt><dd class="col-7">{{ $c->delivery_url }} {{ $c->delivery_note }}</dd>
+                            <dt class="col-5">Delivery</dt><dd class="col-7">{{ $c->delivery_url }} {{ $c->delivery_note }}@if ($c->delivery_rounds > 1) <span class="text-secondary">(round {{ $c->delivery_rounds }})</span>@endif</dd>
+                        @endif
+                        @if ($c->changes_requested_at)
+                            <dt class="col-5">Changes asked</dt><dd class="col-7">{{ $c->changes_note }} <span class="text-secondary">({{ $c->changes_requested_at->format('M j, Y H:i') }})</span></dd>
                         @endif
                         @if ($c->cancelled_by)<dt class="col-5">Cancelled by</dt><dd class="col-7">{{ $c->cancelled_by }}: {{ $c->cancel_reason }}</dd>@endif
                     </dl>
@@ -56,6 +59,7 @@
                             <div class="text-secondary small">
                                 @if ($e->from_status) {{ $e->from_status }} &rarr; @endif {{ $e->to_status }}
                                 @if (! empty($e->payload['reason'])) &middot; {{ $e->payload['reason'] }} @endif
+                                @if (! empty($e->payload['note'])) &middot; {{ $e->payload['note'] }} @endif
                             </div>
                         </div>
                     @endforeach
