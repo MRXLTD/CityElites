@@ -126,10 +126,14 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `content_approval`, `changes{note,at,open}`, `delivery.rounds`; both sides
   now see the delivered link/note. Journey `bin/browse run content-v2`
   (Leo's delivered "Wine pairing night" fixture).
+  **Booking reminders** (2026-11-20): `collaborations:send-reminders`
+  daily 09:00 (next to the legacy `visits:send-reminders`): confirmed
+  bookings whose slot is tomorrow notify both sides, today the creator
+  ("show your pass"); once each via `reminder_sent_at`/`day_of_notified_at`
+  (claimed with a conditional update), cleared when a reschedule is
+  accepted; shown on the admin booking page. Type `v2_reminder`.
   **Still not ported** (parity audit 2026-11-20): collections (grouping
-  invitations, collection-level edit, pooled capacity), v2 booking reminders
-  (day before / day-of; `visits:send-reminders` covers legacy visits only),
-  brand Desk analytics (total reach, approval rate, response time, top
+  invitations, collection-level edit, pooled capacity), brand Desk analytics (total reach, approval rate, response time, top
   invitation, recent activity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
   one-time push prompt card, camera capture in chat attachments, admin parity
