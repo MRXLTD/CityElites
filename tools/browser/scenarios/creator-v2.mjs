@@ -19,7 +19,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('Discover lists invitations with the creator’s eligibility');
     await page.getByRole('link', { name: 'Discover' }).filter({ visible: true }).first().click();
-    const card = page.getByRole('button', { name: /Tasting menu for two/ });
+    const card = page.locator('button').filter({ hasText: 'Tasting menu for two' });
     await card.waitFor();
     await shot(page, 'v2-3-discover');
     await card.click();
