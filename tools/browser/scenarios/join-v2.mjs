@@ -14,7 +14,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('a creator asks to join from the login screen');
     await guest.goto('/');
-    await guest.getByRole('button', { name: 'Request membership' }).click();
+    await guest.getByRole('button', { name: 'Request membership' }).first().click(); // from the landing page
     await guest.getByLabel('Your name').fill('Elena Vasiljeva');
     await guest.getByLabel('Email').fill('elena@example.test');
     await guest.getByLabel('Username').fill('elena-v');
@@ -32,7 +32,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('a brand asks to join');
     await guest.goto('/');
-    await guest.getByRole('button', { name: 'Request membership' }).click();
+    await guest.getByRole('button', { name: 'Request membership' }).first().click();
     await guest.getByRole('radio', { name: 'Brand' }).click();
     await guest.getByLabel('Contact person').fill('Laura Ozola');
     await guest.getByLabel('Email').fill('laura@example.test');
@@ -58,7 +58,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
         step(`${who}: open the emailed link and choose a password`);
         const member = await as('guest');
-        await member.goto('/');
+        await member.goto('/me');
         await member.waitForURL('**/login');
         await member.getByLabel('Email').waitFor();
         await member.evaluate((t) => {

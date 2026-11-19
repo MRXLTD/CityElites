@@ -2,6 +2,7 @@ export { ApiProvider, ApiFailure, useApi, unwrap } from './api';
 export { useMe, useLogin, useLogout } from './session';
 export { errorMessage } from './errors';
 export { LoginScreen } from './auth/LoginScreen';
+export { LandingScreen } from './landing/LandingScreen';
 export { ForgotPasswordScreen, ResetPasswordScreen } from './auth/PasswordScreens';
 export { DiscoverScreen } from './discover/DiscoverScreen';
 export { InvitationScreen } from './discover/InvitationScreen';

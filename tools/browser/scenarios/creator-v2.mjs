@@ -5,7 +5,7 @@ export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');
 
     step('guests land on the login screen');
-    await page.goto('/');
+    await page.goto('/login');
     await page.waitForURL('**/login');
     await page.getByLabel('Email').waitFor();
     await shot(page, 'v2-1-login');
