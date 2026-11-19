@@ -47,6 +47,8 @@ class Collaboration extends Model
             'creator_rated_at' => 'datetime',
             'reschedule_at' => 'datetime',
             'changes_requested_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
+            'day_of_notified_at' => 'datetime',
         ];
     }
 
