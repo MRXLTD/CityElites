@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
 import {
   BookingScreen,
+  CardScreen,
   BookingsScreen,
   DiscoverScreen,
   HomeScreen,
@@ -40,7 +41,7 @@ const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m
 
 const nav: NavItem[] = [
   { href: '/', label: t('nav.home'), icon: 'home' },
-  { href: '/explore', label: t('nav.discover'), icon: 'compass' },
+  { href: '/discover', label: t('nav.discover'), icon: 'compass' },
   { href: '/bookings', label: t('nav.bookings'), icon: 'ticket' },
   { href: '/inbox', label: t('nav.inbox'), icon: 'chat' },
   { href: '/me', label: t('nav.me'), icon: 'user' },
@@ -59,7 +60,7 @@ const secondary: NavItem[] = [
   { href: '/settings', label: t('nav.settings'), icon: 'gear' },
 ];
 
-const SPA = ['/explore', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
+const SPA = ['/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
 
 /** In-app paths navigate in place; anything else (legacy pages) is a full load. */
 function useOpenUrl() {
@@ -158,10 +159,10 @@ function Shell() {
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n));
   const more = secondary.map((n) => (n.href === '/activity' ? { ...n, badge: (notes.data?.unread ?? 0) > 0 } : n));
   // The floating Scan button would cover the composer in a thread.
-  const hideAction = ['/scan', '/invitations/new'].includes(location.pathname) || location.pathname.startsWith('/inbox/');
+  const hideAction = ['/scan', '/card', '/invitations/new'].includes(location.pathname) || location.pathname.startsWith('/inbox/');
   const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
-  const routeKey = location.pathname.replace(/^\/explore\/[A-Z]{5}$/, '/explore');
+  const routeKey = location.pathname.replace(/^\/discover\/[A-Z]{5}$/, '/discover');
   // A new page starts at the top; Back (POP) keeps the browser's own position.
   const navType = useNavigationType();
   useEffect(() => {
@@ -178,7 +179,13 @@ function Shell() {
       navLabel={t('nav.label')}
       routeKey={routeKey}
       account={me.data ? { name: me.data.name, detail: me.data.email, avatar: <Avatar name={me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : '/me' } : undefined}
-      action={isBrand && !hideAction ? { label: t('house.scan'), icon: 'scan', onClick: () => navigate('/scan') } : undefined}
+      action={
+        hideAction || !me.data
+          ? undefined
+          : isBrand
+            ? { label: t('house.scan'), icon: 'scan', onClick: () => navigate('/scan') }
+            : { label: t('card.nav'), icon: 'card', onClick: () => navigate('/card') }
+      }
     >
       <AccountEffects />
       <Suspense fallback={<Splash />}>
@@ -240,15 +247,31 @@ function WelcomeRoute() {
   return <WelcomeScreen token={token} onDone={() => navigate('/', { replace: true })} />;
 }
 
-/** /explore/:code — the invitation as a drawer over Discover (the original apply sheet). */
+/** /discover/:code — the invitation as a drawer over Discover (the original apply sheet). */
 function InvitationRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
   return (
     <>
-      <DiscoverScreen onOpen={(other) => navigate(`/explore/${other}`, { replace: true })} />
-      <InvitationScreen sheet code={code} onBack={() => navigate('/explore')} onBooked={(c) => navigate(`/bookings/${c}`)} onOpenBrand={(u) => navigate(`/${u}`)} />
+      <DiscoverScreen onOpen={(other) => navigate(`/discover/${other}`, { replace: true })} />
+      <InvitationScreen sheet code={code} onBack={() => navigate('/discover')} onBooked={(c) => navigate(`/bookings/${c}`)} onOpenBrand={(u) => navigate(`/${u}`)} />
     </>
+  );
+}
+
+function DeskRoute() {
+  const navigate = useNavigate();
+  const open = useOpenUrl();
+  return (
+    <DeskScreen
+      onOpenRequest={(code) => navigate(`/requests/${code}`)}
+      onSeeRequests={() => navigate('/requests')}
+      onScan={() => navigate('/scan')}
+      onSetup={() => navigate('/house/locations')}
+      onOpenInvitation={(code) => navigate(`/invitations/${code}`)}
+      onActivity={() => navigate('/activity')}
+      onOpenUrl={open}
+    />
   );
 }
 
@@ -258,9 +281,9 @@ function HomeRoute() {
   return (
     <HomeScreen
       onOpenBooking={(code) => navigate(`/bookings/${code}`)}
-      onBrowse={() => navigate('/explore')}
+      onBrowse={() => navigate('/discover')}
       onPass={(c) => navigate(`/bookings/${c}/pass`)}
-      onOpenInvitation={(code) => navigate(`/explore/${code}`)}
+      onOpenInvitation={(code) => navigate(`/discover/${code}`)}
       onBookings={() => navigate('/bookings')}
       onActivity={() => navigate('/activity')}
       onOpenUrl={open}
@@ -275,8 +298,9 @@ function ProfileRoute() {
     <ProfileScreen
       username={username}
       onBack={() => navigate(-1)}
-      onOpenItem={(code) => navigate(`/explore/${code}`)}
+      onOpenItem={(code) => navigate(`/discover/${code}`)}
       onEdit={() => navigate('/me/account')}
+      onResolved={(u) => navigate(`/${u}`, { replace: true })}
     />
   );
 }
@@ -337,9 +361,9 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<Role brand={<DeskScreen onOpenRequest={(code) => navigate(`/requests/${code}`)} onSeeRequests={() => navigate('/requests')} onScan={() => navigate('/scan')} onSetup={() => navigate('/house/locations')} />} creator={<HomeRoute />} />} />
-        <Route path="explore" element={<DiscoverScreen onOpen={(code) => navigate(`/explore/${code}`)} />} />
-        <Route path="explore/:code" element={<InvitationRoute />} />
+        <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
+        <Route path="discover" element={<DiscoverScreen onOpen={(code) => navigate(`/discover/${code}`)} />} />
+        <Route path="discover/:code" element={<InvitationRoute />} />
         <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} />} />
         <Route path="bookings/:code" element={<BookingRoute />} />
         <Route path="bookings/:code/pass" element={<PassRoute />} />
@@ -350,7 +374,8 @@ export function App() {
         <Route path="invitations/:code" element={<HouseInvitationRoute />} />
         <Route path="requests" element={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} />
         <Route path="requests/:code" element={<RequestRoute />} />
-        <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} />} />
+        <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} />
+        <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
         <Route path="house" element={<MeRoute />} />
         <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />
         <Route path="me" element={<MeRoute />} />

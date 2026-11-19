@@ -1,15 +1,32 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Stat, TextArea, useToast, cx } from '@collabhub/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, formatSlot } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
 
 /** A creator's or brand's public profile, as in the original /{username} page. */
-export function ProfileScreen({ username, onBack, onOpenItem, onEdit }: { username: string; onBack: () => void; onOpenItem?: (code: string, type: 'influencer' | 'brand') => void; onEdit?: () => void }) {
+export function ProfileScreen({
+  username,
+  onBack,
+  onOpenItem,
+  onEdit,
+  onResolved,
+}: {
+  username: string;
+  onBack: () => void;
+  onOpenItem?: (code: string, type: 'influencer' | 'brand') => void;
+  onEdit?: () => void;
+  /** Opened by a member code (a scanned card): called with the real username so the address can show it. */
+  onResolved?: (username: string) => void;
+}) {
   const q = useProfile(username);
   const [inviting, setInviting] = useState(false);
+  const resolved = q.data?.username;
+  useEffect(() => {
+    if (resolved && resolved !== username && onResolved) onResolved(resolved);
+  }, [resolved, username, onResolved]);
   if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
   if (q.isError) return <div className="p-5"><Banner>{errorMessage(q.error)}</Banner></div>;
   const p = q.data;

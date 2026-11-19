@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CardController;
 use App\Http\Controllers\Api\V1\CollaborationController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\House;
@@ -38,6 +39,7 @@ Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('me', MeController::class)->name('api.v1.me');
+    Route::get('me/card', CardController::class)->name('api.v1.me.card');
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
     Route::get('account', [AccountController::class, 'show'])->name('api.v1.account.show');
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');

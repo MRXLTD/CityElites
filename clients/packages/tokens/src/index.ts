@@ -8,6 +8,7 @@ import type { Theme } from './types';
 export * from './types';
 export { clubBlack, clubLight, rawtracks, rawtracksLight, studio };
 export * from './accents';
+export * from './cardFinishes';
 
 /** Every theme the app can load. The first one is the default. */
 export const themes: readonly Theme[] = [rawtracks, rawtracksLight, clubBlack, clubLight, studio];

@@ -1,5 +1,7 @@
 import { t } from '@collabhub/i18n';
-import { AccentPicker, Card, PageHeader, SegmentedControl, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
+import { AccentPicker, Card, CardFinishPicker, PageHeader, SegmentedControl, Skeleton, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
+import { MemberCardView } from '../card/MemberCardView';
+import { useCard } from '../card/queries';
 import { useMe } from '../session';
 import { usePush } from './push';
 import { useSavePreferences } from './queries';
@@ -25,7 +27,44 @@ function Row({ title, hint, control }: { title: string; hint?: string; control: 
   );
 }
 
-/** App Settings, as in the original app: appearance, accent colour, notifications. */
+type Shimmer = 'sheen' | 'holo' | 'glitter' | 'matte';
+
+/** The member card's finish and shimmer, with a live preview. */
+function CardSection({ finish, shimmer, onSave }: { finish: string; shimmer: string; onSave: (body: { card_finish?: string; card_shimmer?: Shimmer }) => void }) {
+  const card = useCard();
+  return (
+    <Section title={t('settings.card')}>
+      <Card tone="list" padding="none">
+        <div className="flex flex-col gap-5 p-4">
+          <div className="mx-auto w-full max-w-xs">
+            {card.data ? <MemberCardView compact card={card.data} finish={finish} shimmer={shimmer} /> : <Skeleton className="aspect-card w-full rounded-xl" />}
+          </div>
+          <div>
+            <p className="mb-3 font-display text-base">{t('settings.cardFinish')}</p>
+            <CardFinishPicker label={t('settings.cardFinish')} value={finish} onChange={(name) => onSave({ card_finish: name })} />
+          </div>
+          <div>
+            <p className="mb-3 font-display text-base">{t('settings.cardShimmer')}</p>
+            <SegmentedControl<Shimmer>
+              block
+              label={t('settings.cardShimmer')}
+              value={shimmer as Shimmer}
+              onValueChange={(v) => onSave({ card_shimmer: v })}
+              options={[
+                { value: 'sheen', label: t('settings.shimmerSheen') },
+                { value: 'holo', label: t('settings.shimmerHolo') },
+                { value: 'glitter', label: t('settings.shimmerGlitter') },
+                { value: 'matte', label: t('settings.shimmerMatte') },
+              ]}
+            />
+          </div>
+        </div>
+      </Card>
+    </Section>
+  );
+}
+
+/** App Settings, as in the original app: appearance, accent colour, member card, notifications. */
 export function SettingsScreen({ onBack }: { onBack?: () => void }) {
   const me = useMe();
   const save = useSavePreferences();
@@ -76,6 +115,8 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
             </div>
           </Card>
         </Section>
+
+        {me.data?.account_type === 'influencer' ? <CardSection finish={me.data.card_finish} shimmer={me.data.card_shimmer} onSave={(body) => save.mutate(body, saved)} /> : null}
 
         <Section title={t('settings.notifications')}>
           <Card tone="list" padding="none">

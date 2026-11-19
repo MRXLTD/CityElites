@@ -7,8 +7,14 @@ import { formatSlot } from '../format';
 import { useScan } from './queries';
 import { startScanner } from './scanner';
 
-/** Checks visitors in: camera QR first, PIN as the fallback. Host mode will reuse this screen. */
-export function ScanScreen({ onBack }: { onBack: () => void }) {
+/** A member card's QR holds the member's profile link: …/MXXXX. */
+export const memberCodeIn = (text: string): string | null => text.trim().match(/(?:^|\/)(M[A-HJ-NP-Z]{4})(?:[/?#]|$)/)?.[1] ?? null;
+
+/**
+ * Checks visitors in: camera QR first, PIN as the fallback. A member card's
+ * QR opens that member's profile instead. Host mode will reuse this screen.
+ */
+export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOpenProfile?: (code: string) => void }) {
   const scan = useScan();
   const arrivals = useCollaborations('today');
   const video = useRef<HTMLVideoElement>(null);
@@ -24,14 +30,22 @@ export function ScanScreen({ onBack }: { onBack: () => void }) {
   const start = useCallback(async () => {
     if (!video.current) return;
     try {
-      const handle = await startScanner(video.current, (code) => submit(code));
+      const handle = await startScanner(video.current, (code) => {
+        const member = memberCodeIn(code);
+        if (member && onOpenProfile) {
+          stop.current?.();
+          onOpenProfile(member);
+        } else {
+          submit(code);
+        }
+      });
       stop.current = handle.stop;
       setCameraOn(true);
       setCameraError(false);
     } catch {
       setCameraError(true);
     }
-  }, [submit]);
+  }, [submit, onOpenProfile]);
 
   useEffect(() => () => stop.current?.(), []);
 

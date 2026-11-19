@@ -9,7 +9,7 @@ export function useSavePreferences() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: Omit<Preferences, 'accent_color'> & { accent_color?: string }) => unwrap(await api.PATCH('/me/preferences', { body: body as Preferences })),
+    mutationFn: async (body: Omit<Preferences, 'accent_color' | 'card_finish'> & { accent_color?: string; card_finish?: string }) => unwrap(await api.PATCH('/me/preferences', { body: body as Preferences })),
     onSuccess: (user) => qc.setQueryData(['me'], user),
   });
 }

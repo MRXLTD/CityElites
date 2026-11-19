@@ -8,6 +8,7 @@ use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
 use App\Models\Offer;
 use App\Models\User;
+use App\Support\PublicCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,12 +17,15 @@ class ProfileController extends Controller
     /**
      * Public profile
      *
-     * A creator or brand by username: identity, socials, standing (score,
-     * badge, completed, reply time) and their invitations or past work.
+     * A creator or brand by username, or by public code (a scanned member
+     * card holds `/MXXXX`): identity, socials, standing (score, badge,
+     * completed, reply time) and their invitations or past work.
      */
     public function show(Request $request, string $username): JsonResponse
     {
-        $user = User::query()->where('username', strtolower($username))->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->firstOrFail();
+        $user = User::query()
+            ->when(PublicCode::isCode($username), fn ($q) => $q->where('code', $username), fn ($q) => $q->where('username', strtolower($username)))
+            ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->firstOrFail();
         $viewer = $request->user();
 
         if ($user->account_type === 'influencer') {
