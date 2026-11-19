@@ -39,10 +39,13 @@ class ThreadService
         };
     }
 
-    public function send(Collaboration $c, User $sender, ?string $body, ?UploadedFile $photo = null): CollabMessage
+    /**
+     * @param  array{lat: float, lng: float}|null  $location
+     */
+    public function send(Collaboration $c, User $sender, ?string $body, ?UploadedFile $photo = null, ?UploadedFile $file = null, ?array $location = null): CollabMessage
     {
         $body = $body !== null ? trim($body) : null;
-        if (($body === null || $body === '') && ! $photo) {
+        if (($body === null || $body === '') && ! $photo && ! $file && ! $location) {
             throw new MessagingException('empty', 'Write something or attach a photo.');
         }
         if ($reason = $this->lockReason($c, $sender)) {
@@ -51,9 +54,13 @@ class ThreadService
 
         $path = null;
         $mime = null;
-        if ($photo) {
-            $path = $photo->store("chat/{$c->id}", 'local');
-            $mime = $photo->getMimeType();
+        $name = null;
+        $upload = $photo ?? $file;
+        if ($upload) {
+            // The stored extension comes from the content, never the client's name.
+            $path = $upload->store("chat/{$c->id}", 'local');
+            $mime = $upload->getMimeType();
+            $name = $file ? mb_substr(basename($file->getClientOriginalName()), 0, 255) : null;
         }
 
         $message = CollabMessage::query()->create([
@@ -62,6 +69,9 @@ class ThreadService
             'body' => $body === '' ? null : $body,
             'attachment_path' => $path,
             'attachment_mime' => $mime,
+            'attachment_name' => $name,
+            'attachment_lat' => $location['lat'] ?? null,
+            'attachment_lng' => $location['lng'] ?? null,
         ]);
 
         $this->markRead($c, $sender, $message->id);
@@ -199,7 +209,7 @@ class ThreadService
     {
         if ($message->attachment_path) {
             Storage::disk('local')->delete($message->attachment_path);
-            $message->forceFill(['attachment_path' => null, 'attachment_mime' => null])->save();
+            $message->forceFill(['attachment_path' => null, 'attachment_mime' => null, 'attachment_name' => null, 'attachment_lat' => null, 'attachment_lng' => null])->save();
         }
     }
 
@@ -212,7 +222,7 @@ class ThreadService
             $recipient,
             'message',
             $name,
-            $message->body ? mb_strimwidth($message->body, 0, 120, '…') : 'Sent a photo',
+            $message->body ? mb_strimwidth($message->body, 0, 120, '…') : ($message->attachment_lat !== null ? 'Shared a location' : ($message->attachment_name ? 'Sent a file' : 'Sent a photo')),
             "/inbox/{$c->id}",
         );
     }

@@ -167,6 +167,48 @@ class CollaborationController extends Controller
         return $this->present($request, $this->machine->approve($this->owned($request, $collaboration), $request->user()));
     }
 
+    /**
+     * Rate the other side
+     *
+     * Blind mutual rating: `positive` yes/no, once each, after check-in.
+     * Each side sees the other's answer only when both have rated.
+     */
+    public function rate(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['positive' => ['required', 'boolean']]);
+
+        return $this->present($request, $this->machine->rate($this->owned($request, $collaboration), $request->user(), (bool) $data['positive']));
+    }
+
+    /**
+     * Propose another date
+     *
+     * `slot_id` is another open date of the same invitation (see
+     * `reschedule_options`). The other side accepts or declines.
+     */
+    public function reschedule(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['slot_id' => ['required', 'integer']]);
+
+        return $this->present($request, $this->machine->proposeReschedule($this->owned($request, $collaboration), $request->user(), (int) $data['slot_id']));
+    }
+
+    /**
+     * Accept the proposed date
+     */
+    public function acceptReschedule(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        return $this->present($request, $this->machine->acceptReschedule($this->owned($request, $collaboration), $request->user()));
+    }
+
+    /**
+     * Decline (or withdraw) the proposed date
+     */
+    public function declineReschedule(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        return $this->present($request, $this->machine->declineReschedule($this->owned($request, $collaboration), $request->user()));
+    }
+
     /** A collaboration is invisible (404) to anyone who is not one of its two parties. */
     private function owned(Request $request, Collaboration $collaboration): Collaboration
     {

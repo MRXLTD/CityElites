@@ -14,6 +14,7 @@ class UpdateInvitationRequest extends FormRequest
         return [
             'title' => ['sometimes', 'string', 'min:5', 'max:60'],
             'brief' => ['sometimes', 'string', "min:$min", "max:$max"],
+            'description' => ['sometimes', 'string', "min:$min", "max:$max"],
             'cash_amount' => ['sometimes', 'nullable', 'numeric', 'min:1'],
             'cash_description' => ['sometimes', 'nullable', 'string', "min:$min", "max:$max"],
             'comped_description' => ['sometimes', 'nullable', 'string', "min:$min", "max:$max"],

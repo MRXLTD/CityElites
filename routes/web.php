@@ -33,11 +33,11 @@ Route::get('/manifest.webmanifest', function () {
         'name' => config('app.name'),
         'short_name' => config('app.name'),
         'id' => '/',
-        'start_url' => '/dashboard',
+        'start_url' => '/',
         'scope' => '/',
         'display' => 'standalone',
-        'background_color' => '#eef2f1',
-        'theme_color' => '#eef2f1',
+        'background_color' => '#000000',
+        'theme_color' => '#000000',
         'icons' => [
             ['src' => asset('gfx/app/icons/icon-192x192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
             ['src' => asset('gfx/app/icons/icon-128x128.png'), 'sizes' => '128x128', 'type' => 'image/png'],
@@ -47,7 +47,7 @@ Route::get('/manifest.webmanifest', function () {
 
 // v2 React app at the site root. Real asset files (public/app/assets) are served
 // directly by the web server; these paths fall back to its index.html.
-foreach (['/', '/login', '/join', '/join/{any}', '/welcome/{token}', '/explore', '/explore/{any}', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/me', '/gallery'] as $spaPath) {
+foreach (['/', '/login', '/join', '/join/{any}', '/welcome/{token}', '/explore', '/explore/{any}', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/me', '/me/{any}', '/members/{any}', '/activity', '/settings', '/gallery'] as $spaPath) {
     $route = Route::get($spaPath, SpaController::class)->where('any', '.*');
     if ($spaPath === '/login') {
         $route->name('login');

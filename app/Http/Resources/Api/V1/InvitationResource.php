@@ -39,6 +39,8 @@ class InvitationResource extends JsonResource
             'brand' => [
                 'id' => $brand->id,
                 'name' => $brand->business_name,
+                'username' => (string) $brand->user?->username,
+                'badge' => \App\Domain\Collaboration\Reputation::forBrand($brand)['badge'],
                 'image_url' => $brand->profileImageUrl(),
             ],
             'payment' => [
@@ -56,7 +58,11 @@ class InvitationResource extends JsonResource
                 'id' => $l->id,
                 'address' => $l->formatted_address,
                 'city' => $l->city,
+                'lat' => (float) $l->latitude,
+                'lng' => (float) $l->longitude,
             ])->values(),
+            'niches' => $campaign->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+            'created_at' => (string) $offer->created_at?->toIso8601String(),
             'slots' => $offer->bookingSlots->map(fn ($s) => [
                 'id' => (int) $s->id,
                 'starts_at' => (string) $s->starts_at->toIso8601String(),

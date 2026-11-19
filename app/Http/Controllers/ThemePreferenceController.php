@@ -10,11 +10,7 @@ class ThemePreferenceController extends Controller
     {
         $validated = $request->validate([
             'theme_mode' => ['required', 'string', 'in:auto,light,dark'],
-            'accent_color' => [
-                'required',
-                'string',
-                'in:blue,purple,pink,red,orange,yellow,green,teal,indigo,gray',
-            ],
+            'accent_color' => ['required', 'string', \Illuminate\Validation\Rule::in(\App\Models\User::ACCENT_COLORS)],
         ]);
 
         $request->user()->update($validated);

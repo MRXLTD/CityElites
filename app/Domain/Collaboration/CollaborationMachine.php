@@ -352,6 +352,96 @@ class CollaborationMachine
 
     // ------------------------------------------------------------------
     // Delivery
+    /**
+     * Blind mutual rating, as in the original app: each side says yes/no once
+     * after the visit; neither sees the other's until both have rated.
+     */
+    public function rate(Collaboration $collaboration, User $actor, bool $positive): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $positive) {
+            $party = $c->partyOf($actor) ?? throw CollaborationException::forbidden();
+            $this->requireState($c, [Status::CheckedIn, Status::Delivered, Status::Completed], 'rate');
+            [$col, $at] = $party === 'brand' ? ['brand_rates_creator', 'brand_rated_at'] : ['creator_rates_brand', 'creator_rated_at'];
+            if ($c->{$at} !== null) {
+                throw CollaborationException::alreadyRated();
+            }
+            $c->forceFill([$col => $positive, $at => now()])->save();
+            $this->record($c, 'rated', $actor, $c->status, $c->status);
+            if ($c->brand_rated_at !== null && $c->creator_rated_at !== null) {
+                $this->record($c, 'ratings_revealed', null, $c->status, $c->status);
+            }
+
+            return $c;
+        });
+    }
+
+    /** Either side proposes another date (slot) of the same invitation; the other decides. */
+    public function proposeReschedule(Collaboration $collaboration, User $actor, int $slotId): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $slotId) {
+            $c->partyOf($actor) ?? throw CollaborationException::forbidden();
+            $this->requireState($c, [Status::Confirmed], 'reschedule');
+            $slot = OfferSlot::query()->whereKey($slotId)->lockForUpdate()->first();
+            if (! $slot || (int) $slot->offer_id !== (int) $c->offer_id || $slot->is_blackout || $slot->starts_at->isPast() || (int) $slot->id === (int) $c->offer_slot_id) {
+                throw CollaborationException::notBookable('slot');
+            }
+            if ($slot->isFull()) {
+                throw CollaborationException::slotFull();
+            }
+            $c->forceFill(['proposed_slot_id' => $slot->id, 'reschedule_by_user_id' => $actor->id, 'reschedule_at' => now()])->save();
+            $this->record($c, 'reschedule_requested', $actor, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String()]);
+
+            return $c;
+        });
+    }
+
+    /** The other side accepts the proposed date: the booking moves, any pass is voided. */
+    public function acceptReschedule(Collaboration $collaboration, User $actor): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor) {
+            $this->requirePendingReschedule($c, $actor, true);
+            $slot = OfferSlot::query()->whereKey($c->proposed_slot_id)->lockForUpdate()->first();
+            if (! $slot || $slot->starts_at->isPast()) {
+                throw CollaborationException::notBookable('slot');
+            }
+            if ($slot->isFull($c->id)) {
+                throw CollaborationException::slotFull();
+            }
+            $c->forceFill([
+                'offer_slot_id' => $slot->id,
+                'proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null,
+                'pass_token' => null, 'pass_pin' => null, 'pass_expires_at' => null,
+            ])->save();
+            $c->load('slot');
+            $this->record($c, 'rescheduled', $actor, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String()]);
+
+            return $c;
+        });
+    }
+
+    /** The other side declines, or the proposer withdraws: the original date stands. */
+    public function declineReschedule(Collaboration $collaboration, User $actor): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor) {
+            $this->requirePendingReschedule($c, $actor, false);
+            $c->forceFill(['proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null])->save();
+            $this->record($c, 'reschedule_declined', $actor, $c->status, $c->status);
+
+            return $c;
+        });
+    }
+
+    private function requirePendingReschedule(Collaboration $c, User $actor, bool $otherSideOnly): void
+    {
+        $c->partyOf($actor) ?? throw CollaborationException::forbidden();
+        if ($c->proposed_slot_id === null) {
+            throw CollaborationException::invalidTransition($c->status, 'answer a reschedule for');
+        }
+        if ($otherSideOnly && (int) $c->reschedule_by_user_id === $actor->id) {
+            throw CollaborationException::forbidden('other_party_only');
+        }
+    }
+
     // ------------------------------------------------------------------
 
     public function deliver(Collaboration $collaboration, User $actor, ?string $url = null, ?string $note = null): Collaboration

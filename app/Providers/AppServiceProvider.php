@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
         // endpoint is remembered in the session by
         // PushSubscriptionController::store()). Logout fires before the
         // session is invalidated.
+        Event::listen(\App\Domain\Collaboration\CollaborationTransitioned::class, \App\Domain\Collaboration\Listeners\NotifyParties::class);
+
         Event::listen(Logout::class, function (Logout $event) {
             $endpoint = request()->hasSession() ? request()->session()->get('push_endpoint') : null;
 

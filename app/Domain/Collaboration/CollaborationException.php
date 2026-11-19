@@ -52,6 +52,11 @@ class CollaborationException extends RuntimeException
         return new self('pass_'.$why, "The visit pass cannot be used: {$why}.", ['why' => $why]);
     }
 
+    public static function alreadyRated(): self
+    {
+        return new self('already_rated', 'You have already rated this collaboration.');
+    }
+
     public static function tooManyAttempts(): self
     {
         return new self('too_many_attempts', 'Too many attempts. Wait a minute and try again.');

@@ -22,6 +22,9 @@ use Illuminate\Support\Str;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    /** Accent swatches (App Settings). lime is the Rawtracks default; the rest are the original iOS set. */
+    public const ACCENT_COLORS = ['lime', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'indigo', 'gray'];
+
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -149,7 +152,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'gallery', 'classic', 'explore', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
+        'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'docs', 'sanctum', 'up', 'manifest.webmanifest',
     ];
 
     /**

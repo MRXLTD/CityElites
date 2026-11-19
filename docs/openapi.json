@@ -10,6 +10,988 @@
         }
     ],
     "paths": {
+        "/account": {
+            "get": {
+                "operationId": "v1.account.show",
+                "description": "Everything the Account screen edits: names, contact, socials.",
+                "summary": "Account details",
+                "tags": [
+                    "Account"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1.account.update",
+                "description": "Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,\n`contact_phone` (starts with +). Optional `username` for both.",
+                "summary": "Update account details",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "known_as": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "business_name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "contact_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "contact_phone": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^\\+[1-9][0-9().-]{6,28}$",
+                                        "maxLength": 30
+                                    },
+                                    "username": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9-]+$",
+                                        "maxLength": 255
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/photo": {
+            "post": {
+                "operationId": "v1.account.photo",
+                "description": "Any photo; it is centre-cropped to a 500\u00d7500 square.",
+                "summary": "Upload a profile photo",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "photo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 15360 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "photo"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/socials": {
+            "put": {
+                "operationId": "v1.account.socials",
+                "description": "The full list; handles are stored without a leading @.",
+                "summary": "Replace social accounts (creators)",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "socials": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "platform": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "instagram",
+                                                        "tiktok",
+                                                        "youtube",
+                                                        "facebook",
+                                                        "x"
+                                                    ]
+                                                },
+                                                "username": {
+                                                    "type": "string",
+                                                    "maxLength": 255
+                                                },
+                                                "following_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "platform",
+                                                "username",
+                                                "following_count"
+                                            ]
+                                        },
+                                        "maxItems": 5,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "socials"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/email": {
+            "post": {
+                "operationId": "v1.account.email",
+                "description": "Sends a 4-digit code to the new address; confirm it with the verify call.",
+                "summary": "Request an email change",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "pending_email": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/email/verify": {
+            "post": {
+                "operationId": "v1.account.email.verify",
+                "summary": "Confirm an email change",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "minLength": 4,
+                                        "maxLength": 4
+                                    }
+                                },
+                                "required": [
+                                    "code"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/delete": {
+            "post": {
+                "operationId": "v1.account.destroy",
+                "description": "Needs the current password (in the body, never the URL). Everything the\naccount owns is removed.",
+                "summary": "Delete the account",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "deleted": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "deleted"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "operationId": "v1.auth.login",
@@ -948,6 +1930,242 @@
                 }
             }
         },
+        "/collaborations/{collaboration}/rating": {
+            "post": {
+                "operationId": "v1.collaborations.rate",
+                "description": "Blind mutual rating: `positive` yes/no, once each, after check-in.\nEach side sees the other's answer only when both have rated.",
+                "summary": "Rate the other side",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "positive": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "positive"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/reschedule": {
+            "post": {
+                "operationId": "v1.collaborations.reschedule",
+                "description": "`slot_id` is another open date of the same invitation (see\n`reschedule_options`). The other side accepts or declines.",
+                "summary": "Propose another date",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "slot_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "slot_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/reschedule/accept": {
+            "post": {
+                "operationId": "v1.collaborations.reschedule.accept",
+                "summary": "Accept the proposed date",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/reschedule/decline": {
+            "post": {
+                "operationId": "v1.collaborations.reschedule.decline",
+                "summary": "Decline (or withdraw) the proposed date",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/house/desk": {
             "get": {
                 "operationId": "v1.house.desk",
@@ -1570,6 +2788,98 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/invitations/{offer}/invite": {
+            "post": {
+                "operationId": "v1.house.invitations.invite",
+                "description": "From a creator's profile: offer them this invitation (optionally a\nspecific date). They accept or decline, as with any request.",
+                "summary": "Invite a creator",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "slot_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500
+                                    },
+                                    "location_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "username"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "status": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "status"
+                                    ]
                                 }
                             }
                         }
@@ -2397,7 +3707,7 @@
         "/collaborations/{collaboration}/messages": {
             "post": {
                 "operationId": "v1.messages.store",
-                "description": "Text, a photo (jpg, png, webp, up to 8 MB), or both. While a request is\nundecided each side may send one message.",
+                "description": "Text, a photo (jpg, png, webp, up to 8 MB), a file (pdf, office, text,\nzip, up to 10 MB) or a location (`lat` + `lng`). While a request is\nundecided each side may send one message.",
                 "summary": "Send a message",
                 "tags": [
                     "Message"
@@ -2434,6 +3744,31 @@
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                         "description": "Maximum file size: 8192 kilobytes."
+                                    },
+                                    "file": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    },
+                                    "lat": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -90,
+                                        "maximum": 90
+                                    },
+                                    "lng": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": -180,
+                                        "maximum": 180
                                     }
                                 }
                             }
@@ -2629,6 +3964,579 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/notifications": {
+            "get": {
+                "operationId": "v1.notifications.index",
+                "description": "The 30 most recent notifications for the signed-in account, newest first,\nwith the unread count.",
+                "summary": "Notifications",
+                "tags": [
+                    "Notification"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "type": {
+                                                        "type": "string"
+                                                    },
+                                                    "category": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "body": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "read": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "created_at": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "type",
+                                                    "category",
+                                                    "title",
+                                                    "body",
+                                                    "url",
+                                                    "image_url",
+                                                    "read",
+                                                    "created_at"
+                                                ]
+                                            }
+                                        },
+                                        "unread": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "unread"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/notifications/read": {
+            "post": {
+                "operationId": "v1.notifications.read",
+                "summary": "Mark all notifications read",
+                "tags": [
+                    "Notification"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "unread": {
+                                            "type": "integer",
+                                            "const": 0
+                                        }
+                                    },
+                                    "required": [
+                                        "unread"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/preferences": {
+            "patch": {
+                "operationId": "v1.me.preferences",
+                "description": "Appearance (auto/light/dark), accent colour and the message chime.\nSend only the fields that change.",
+                "summary": "Update preferences",
+                "tags": [
+                    "Preferences"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "theme_mode": {
+                                        "type": "string",
+                                        "enum": [
+                                            "auto",
+                                            "light",
+                                            "dark"
+                                        ]
+                                    },
+                                    "accent_color": {
+                                        "type": "string",
+                                        "enum": [
+                                            "lime",
+                                            "blue",
+                                            "purple",
+                                            "pink",
+                                            "red",
+                                            "orange",
+                                            "yellow",
+                                            "green",
+                                            "teal",
+                                            "indigo",
+                                            "gray"
+                                        ]
+                                    },
+                                    "notification_sound_enabled": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/profiles/{username}": {
+            "get": {
+                "operationId": "v1.profiles.show",
+                "description": "A creator or brand by username: identity, socials, standing (score,\nbadge, completed, reply time) and their invitations or past work.",
+                "summary": "Public profile",
+                "tags": [
+                    "Profile"
+                ],
+                "parameters": [
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "const": "brand"
+                                                },
+                                                "username": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "image_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bio": {
+                                                    "type": "null"
+                                                },
+                                                "place": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "niches": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0
+                                                },
+                                                "socials": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0
+                                                },
+                                                "standing": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "score": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "rated": {
+                                                            "type": "integer"
+                                                        },
+                                                        "completed": {
+                                                            "type": "integer"
+                                                        },
+                                                        "badge": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "tier": {
+                                                                            "type": "string",
+                                                                            "const": "gold"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Top Rated"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "tier",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "tier": {
+                                                                            "type": "string",
+                                                                            "const": "silver"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Trusted"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "tier",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "null"
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "score",
+                                                        "rated",
+                                                        "completed",
+                                                        "badge"
+                                                    ]
+                                                },
+                                                "reply_time": {
+                                                    "type": "string"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "subtitle": {
+                                                                "type": "string"
+                                                            },
+                                                            "cover_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "date": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "title",
+                                                            "subtitle",
+                                                            "cover_url",
+                                                            "date"
+                                                        ]
+                                                    }
+                                                },
+                                                "is_me": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_invite": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "username",
+                                                "name",
+                                                "image_url",
+                                                "bio",
+                                                "place",
+                                                "niches",
+                                                "socials",
+                                                "standing",
+                                                "reply_time",
+                                                "items",
+                                                "is_me",
+                                                "can_invite"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "const": "influencer"
+                                                },
+                                                "username": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "image_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "bio": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "place": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "niches": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "socials": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "platform": {
+                                                                "type": "string"
+                                                            },
+                                                            "username": {
+                                                                "type": "string"
+                                                            },
+                                                            "followers": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "platform",
+                                                            "username",
+                                                            "followers"
+                                                        ]
+                                                    }
+                                                },
+                                                "standing": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "score": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "rated": {
+                                                            "type": "integer"
+                                                        },
+                                                        "completed": {
+                                                            "type": "integer"
+                                                        },
+                                                        "badge": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "tier": {
+                                                                            "type": "string",
+                                                                            "const": "gold"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Top Rated"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "tier",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "tier": {
+                                                                            "type": "string",
+                                                                            "const": "silver"
+                                                                        },
+                                                                        "label": {
+                                                                            "type": "string",
+                                                                            "const": "Trusted"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "tier",
+                                                                        "label"
+                                                                    ]
+                                                                },
+                                                                {
+                                                                    "type": "null"
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "score",
+                                                        "rated",
+                                                        "completed",
+                                                        "badge"
+                                                    ]
+                                                },
+                                                "reply_time": {
+                                                    "type": "string"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "subtitle": {
+                                                                "type": "string"
+                                                            },
+                                                            "cover_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "date": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "title",
+                                                            "subtitle",
+                                                            "cover_url",
+                                                            "date"
+                                                        ]
+                                                    }
+                                                },
+                                                "is_me": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_invite": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "username",
+                                                "name",
+                                                "image_url",
+                                                "bio",
+                                                "place",
+                                                "niches",
+                                                "socials",
+                                                "standing",
+                                                "reply_time",
+                                                "items",
+                                                "is_me",
+                                                "can_invite"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -2881,6 +4789,32 @@
                     "location_mode": {
                         "type": "string"
                     },
+                    "locations": {
+                        "type": "array",
+                        "description": "Where it can take place: the brand's locations this invitation uses.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "address": {
+                                    "type": "string"
+                                },
+                                "city": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "address",
+                                "city"
+                            ]
+                        }
+                    },
                     "window_start": {
                         "type": [
                             "string",
@@ -2969,6 +4903,7 @@
                     "allow_ineligible_to_apply",
                     "guests_allowed",
                     "location_mode",
+                    "locations",
                     "window_start",
                     "window_end",
                     "is_live",
@@ -3054,6 +4989,9 @@
                             "name": {
                                 "type": "string"
                             },
+                            "username": {
+                                "type": "string"
+                            },
                             "image_url": {
                                 "type": [
                                     "string",
@@ -3064,6 +5002,7 @@
                         "required": [
                             "id",
                             "name",
+                            "username",
                             "image_url"
                         ]
                     },
@@ -3096,6 +5035,48 @@
                                 "items": {
                                     "type": "string"
                                 }
+                            },
+                            "badge": {
+                                "description": "Reputation badge (Trusted / Top Rated), shown when a brand decides.",
+                                "anyOf": [
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "tier": {
+                                                "type": "string",
+                                                "const": "gold"
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "const": "Top Rated"
+                                            }
+                                        },
+                                        "required": [
+                                            "tier",
+                                            "label"
+                                        ]
+                                    },
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "tier": {
+                                                "type": "string",
+                                                "const": "silver"
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "const": "Trusted"
+                                            }
+                                        },
+                                        "required": [
+                                            "tier",
+                                            "label"
+                                        ]
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
                             }
                         },
                         "required": [
@@ -3104,7 +5085,8 @@
                             "handle",
                             "image_url",
                             "followers",
-                            "platforms"
+                            "platforms",
+                            "badge"
                         ]
                     },
                     "slot": {
@@ -3191,6 +5173,72 @@
                             "note"
                         ]
                     },
+                    "rating": {
+                        "type": "object",
+                        "properties": {
+                            "mine": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "theirs": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "revealed": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "mine",
+                            "theirs",
+                            "revealed"
+                        ]
+                    },
+                    "reschedule": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "slot_id": {
+                                "type": "integer"
+                            },
+                            "starts_at": {
+                                "type": "string"
+                            },
+                            "by_me": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "slot_id",
+                            "starts_at",
+                            "by_me"
+                        ]
+                    },
+                    "reschedule_options": {
+                        "type": "array",
+                        "description": "Other open dates of the invitation, for \"propose another date\".",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "starts_at": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "starts_at"
+                            ]
+                        }
+                    },
                     "available_actions": {
                         "type": "array",
                         "description": "What the signed-in user can do next. Clients must not re-derive this.",
@@ -3212,12 +5260,23 @@
                                         "string",
                                         "null"
                                     ]
+                                },
+                                "mine": {
+                                    "type": "boolean"
+                                },
+                                "starts_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 }
                             },
                             "required": [
                                 "type",
                                 "at",
-                                "to_status"
+                                "to_status",
+                                "mine",
+                                "starts_at"
                             ]
                         }
                     },
@@ -3242,6 +5301,9 @@
                     "delivered_at",
                     "completed_at",
                     "delivery",
+                    "rating",
+                    "reschedule",
+                    "reschedule_options",
                     "available_actions",
                     "created_at"
                 ],
@@ -3289,6 +5351,50 @@
                             "name": {
                                 "type": "string"
                             },
+                            "username": {
+                                "type": "string"
+                            },
+                            "badge": {
+                                "anyOf": [
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "tier": {
+                                                "type": "string",
+                                                "const": "gold"
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "const": "Top Rated"
+                                            }
+                                        },
+                                        "required": [
+                                            "tier",
+                                            "label"
+                                        ]
+                                    },
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "tier": {
+                                                "type": "string",
+                                                "const": "silver"
+                                            },
+                                            "label": {
+                                                "type": "string",
+                                                "const": "Trusted"
+                                            }
+                                        },
+                                        "required": [
+                                            "tier",
+                                            "label"
+                                        ]
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
                             "image_url": {
                                 "type": [
                                     "string",
@@ -3299,6 +5405,8 @@
                         "required": [
                             "id",
                             "name",
+                            "username",
+                            "badge",
                             "image_url"
                         ]
                     },
@@ -3378,14 +5486,31 @@
                                         "string",
                                         "null"
                                     ]
+                                },
+                                "lat": {
+                                    "type": "number"
+                                },
+                                "lng": {
+                                    "type": "number"
                                 }
                             },
                             "required": [
                                 "id",
                                 "address",
-                                "city"
+                                "city",
+                                "lat",
+                                "lng"
                             ]
                         }
+                    },
+                    "niches": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string"
                     },
                     "slots": {
                         "type": "array",
@@ -3533,6 +5658,8 @@
                     "window_end",
                     "guests_allowed",
                     "locations",
+                    "niches",
+                    "created_at",
                     "slots",
                     "eligibility",
                     "my_collaboration"
@@ -3897,6 +6024,46 @@
                             "null"
                         ]
                     },
+                    "file": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "mime": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "name",
+                            "mime"
+                        ]
+                    },
+                    "location": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "lat": {
+                                "type": "number"
+                            },
+                            "lng": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "lat",
+                            "lng"
+                        ]
+                    },
                     "edited": {
                         "type": "boolean"
                     },
@@ -3913,6 +6080,8 @@
                     "mine",
                     "body",
                     "photo_url",
+                    "file",
+                    "location",
                     "edited",
                     "created_at",
                     "changeable"
@@ -3928,6 +6097,11 @@
                         "maxLength": 60
                     },
                     "brief": {
+                        "type": "string",
+                        "minLength": 20,
+                        "maxLength": 300
+                    },
+                    "description": {
                         "type": "string",
                         "minLength": 20,
                         "maxLength": 300
@@ -4005,6 +6179,47 @@
                     },
                     "theme_mode": {
                         "type": "string"
+                    },
+                    "accent_color": {
+                        "type": "string"
+                    },
+                    "notification_sound_enabled": {
+                        "type": "boolean"
+                    },
+                    "image_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "home": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Where \"near me\" falls back to when the device denies its location.",
+                        "properties": {
+                            "city": {
+                                "type": "string"
+                            },
+                            "lat": {
+                                "type": "number"
+                            },
+                            "lng": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "city",
+                            "lat",
+                            "lng"
+                        ]
+                    },
+                    "push_key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -4015,7 +6230,12 @@
                     "account_type",
                     "email_verified",
                     "profile_complete",
-                    "theme_mode"
+                    "theme_mode",
+                    "accent_color",
+                    "notification_sound_enabled",
+                    "image_url",
+                    "home",
+                    "push_key"
                 ],
                 "title": "UserResource"
             }

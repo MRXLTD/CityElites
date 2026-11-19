@@ -150,6 +150,9 @@ class InvitationController extends Controller
             if (isset($data['status'])) {
                 $offer->campaign->forceFill(['status' => $data['status']])->save();
             }
+            if (isset($data['description'])) {
+                $offer->campaign->forceFill(['description' => $data['description']])->save();
+            }
         });
 
         return $this->present($offer);
@@ -169,6 +172,32 @@ class InvitationController extends Controller
         $offer->forceFill(['feature_image' => $saved['path']])->save();
 
         return $this->present($offer);
+    }
+
+    /**
+     * Invite a creator
+     *
+     * From a creator's profile: offer them this invitation (optionally a
+     * specific date). They accept or decline, as with any request.
+     */
+    public function invite(Request $request, Offer $offer, \App\Domain\Collaboration\CollaborationMachine $machine): JsonResponse
+    {
+        $this->owned($request, $offer);
+        $data = $request->validate([
+            'username' => ['required', 'string', 'max:255'],
+            'slot_id' => ['nullable', 'integer'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'location_id' => ['nullable', 'integer'],
+        ]);
+        $creator = \App\Models\User::query()->where('username', strtolower($data['username']))->where('account_type', 'influencer')->firstOrFail()->influencerProfile;
+        abort_unless($creator, 404);
+        $slot = isset($data['slot_id']) ? OfferSlot::query()->where('offer_id', $offer->id)->find($data['slot_id']) : null;
+        if (isset($data['slot_id']) && ! $slot) {
+            throw \App\Domain\Collaboration\CollaborationException::notBookable('slot_mismatch');
+        }
+        $c = $machine->invite($request->user(), $creator, $offer, $slot, $data['note'] ?? null, isset($data['location_id']) ? (int) $data['location_id'] : null);
+
+        return response()->json(['id' => (int) $c->id, 'status' => (string) $c->status->value], 201);
     }
 
     // ---- slots -------------------------------------------------------
