@@ -10,6 +10,7 @@ export { BookingsScreen } from './bookings/BookingsScreen';
 export { BookingScreen } from './bookings/BookingScreen';
 export { PassScreen } from './bookings/PassScreen';
 export { CardScreen } from './card/CardScreen';
+export { CardSettingsScreen } from './card/CardSettingsScreen';
 export { useCard } from './card/queries';
 export { HomeScreen } from './shell/HomeScreen';
 export { MeScreen } from './shell/MeScreen';

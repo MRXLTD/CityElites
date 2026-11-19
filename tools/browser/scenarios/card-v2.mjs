@@ -61,16 +61,18 @@ export default async function ({ as, shot, step, expect }) {
     await card.click();
     await card.waitFor({ state: 'detached' });
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
-    await mia.goto('/settings');
+    // Card Settings lives on Me.
+    await mia.goto('/me');
+    await mia.getByText('Card Settings').click();
+    await mia.getByRole('heading', { name: 'Card Settings' }).waitFor();
     await mia.getByRole('radio', { name: 'Champagne' }).click();
     await mia.getByText('Saved').first().waitFor();
     await mia.getByRole('radio', { name: 'Holo' }).click();
     await mia.waitForTimeout(800);
-    await mia.getByText('Member card', { exact: true }).scrollIntoViewIfNeeded();
     await shot(mia, 'card-2-settings');
 
     step('the card shows the new finish');
-    await mia.getByRole('button', { name: 'My Card' }).filter({ visible: true }).first().click();
+    await mia.getByRole('button', { name: 'Open My Card' }).click();
     await card.waitFor();
     const style = await card.getAttribute('style');
     expect(/f7e8c3/.test(style ?? ''), `champagne finish applied (${style})`);

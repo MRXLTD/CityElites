@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import {
   BookingScreen,
   CardScreen,
+  CardSettingsScreen,
   BookingsScreen,
   DiscoverScreen,
   HomeScreen,
@@ -325,6 +326,7 @@ function MeRoute() {
       onAccount={() => navigate('/me/account')}
       onProfile={(u) => navigate(`/${u}`)}
       onLocations={() => navigate('/house/locations')}
+      onCardSettings={() => navigate('/me/card')}
     />
   );
 }
@@ -390,6 +392,7 @@ export function App() {
         <Route path="house" element={<MeRoute />} />
         <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />
         <Route path="me" element={<MeRoute />} />
+        <Route path="me/card" element={<Role brand={<Navigate to="/house" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
         <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/${u}`)} />} />
                 <Route path="activity" element={<ActivityRoute />} />
         <Route path="settings" element={<SettingsScreen />} />
