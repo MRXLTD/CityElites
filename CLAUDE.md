@@ -155,8 +155,18 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (Fullscreen API where allowed; leaving it closes), any tap dismisses.
   Shimmer follows the device tilt (`useTiltLight`, deviceorientation;
   iPhone permission asked on the My Card tap) and animates by itself on
-  static devices. Card number = `users.card_number`, 12 random digits
-  (`User::cardNumber()`), shown in groups of four; never the M-code.
+  static devices. Card number = `users.card_number`, 8 random digits
+  (`User::cardNumber()`), shown as two blocks of four; never the M-code.
+  Card follows the screen orientation (`portrait:`/`landscape:`; denser on
+  short screens) and fills the app, never the browser's full-screen mode.
+  **Standing in words** (user decision 2026-11-20): members never see a
+  score, rate or "%". `features/src/format.ts` words them: standing
+  (New to the house / Building their standing / Well regarded / Highly
+  regarded, from the Reputation badge tier; seal icon via `StandingSeal`),
+  collaborations (spelled out one to nine, digits from 10), replies (from
+  `reply_minutes`, the shared `HasReplyTimeStat::averageReplyMinutes()`
+  over legacy chats and v2 threads), "An audience of 129K" (K/M kept),
+  request welcome. Shown with the ui `Statement` block; admin keeps figures.
   Wording rules from the user:
   "Card number" (never "member no."), "eligible" (never "qualify").
   Journey `bin/browse run card-v2`.
