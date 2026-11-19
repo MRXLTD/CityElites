@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
+import { CitiesSection } from './CitiesSection';
 import { useAccount, useDeleteAccount, useRequestEmail, useUpdateAccount, useUpdateSocials, useUploadPhoto, useVerifyEmail } from './queries';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -14,7 +15,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-/** Account Settings, as in the original app: photo, details, username, email, socials, delete. */
+/** Account Settings, as in the original app: photo, details, username, email, cities, socials, delete. */
 export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: () => void; onDeleted: () => void; onViewProfile?: (username: string) => void }) {
   const q = useAccount();
   const toast = useToast();
@@ -124,6 +125,12 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
             <Button variant="secondary" size="sm" onClick={() => setEmailOpen(true)}>{t('account.changeEmail')}</Button>
           </div>
         </Section>
+
+        {!brand ? (
+          <Section title={t('account.cities')} hint={t('account.citiesHint', { max: a.max_cities })}>
+            <CitiesSection initial={a.cities} max={a.max_cities} />
+          </Section>
+        ) : null}
 
         {!brand ? (
           <Section title={t('account.socials')} hint={t('account.socialsHint')}>

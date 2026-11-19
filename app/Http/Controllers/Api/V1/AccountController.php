@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\BrandProfile;
+use App\Models\Location;
 use App\Models\User;
 use App\Services\EmailChangeService;
 use App\Services\ImageCropService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -20,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AccountController extends Controller
 {
+    private const MAX_CITIES = 3;
+
     public const PROFILE_IMAGE_SIZE = 500;
 
     public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'];
@@ -125,6 +129,50 @@ class AccountController extends Controller
     }
 
     /**
+     * Search cities (creators)
+     *
+     * The local city list (GeoNames), by name prefix, largest first.
+     *
+     * @return array{data: list<array{id: int, name: string, country: string|null}>}
+     */
+    public function searchCities(Request $request): array
+    {
+        abort_unless($request->user()->account_type === 'influencer', 403);
+        $q = trim((string) $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']])['q']);
+
+        return ['data' => Location::query()->where('name', 'ilike', addcslashes($q, '%_\\').'%')
+            ->orderByDesc('population')->limit(10)->get(['id', 'name', 'country'])
+            ->map(fn (Location $l) => ['id' => (int) $l->id, 'name' => (string) $l->name, 'country' => $l->country === null ? null : (string) $l->country])
+            ->all()];
+    }
+
+    /**
+     * Replace cities (creators)
+     *
+     * One to three cities, in order (the first is the home city used by
+     * Discover when the device location is off).
+     */
+    public function cities(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 403);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:'.self::MAX_CITIES],
+            'ids.*' => ['integer', 'distinct', 'exists:locations,id'],
+        ]);
+
+        $profile = $user->influencerProfile;
+        DB::transaction(function () use ($profile, $data) {
+            $profile->locations()->delete();
+            foreach (array_values($data['ids']) as $i => $id) {
+                $profile->locations()->create(['location_id' => $id, 'sort_order' => $i + 1]);
+            }
+        });
+
+        return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
      * Request an email change
      *
      * Sends a 4-digit code to the new address; confirm it with the verify call.
@@ -193,6 +241,13 @@ class AccountController extends Controller
                 'following_count' => (int) $s->following_count,
             ])->values()->all() : [],
             'platforms' => self::PLATFORMS,
+            'cities' => $creator ? $creator->locations()->with('location')->orderBy('sort_order')->get()
+                ->filter(fn ($l) => $l->location)->map(fn ($l) => [
+                    'id' => (int) $l->location->id,
+                    'name' => (string) $l->location->name,
+                    'country' => $l->location->country === null ? null : (string) $l->location->country,
+                ])->values()->all() : [],
+            'max_cities' => self::MAX_CITIES,
             'pending_email' => $user->pending_email ?? null,
         ];
     }
