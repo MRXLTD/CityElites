@@ -42,6 +42,17 @@ class InfluencerProfile extends Model
         return $this->hasMany(InfluencerSocial::class);
     }
 
+    /**
+     * The creator's audience: the sum of their followers on every platform
+     * (user decision 2026-11-20). The one definition for profiles, the Club,
+     * Desk figures and booking cards; SQL callers use SUM(following_count).
+     * Eligibility ("min followers") is a separate, per-platform rule.
+     */
+    public function audience(): int
+    {
+        return (int) $this->socials->sum('following_count');
+    }
+
     public function niches(): HasMany
     {
         return $this->hasMany(InfluencerNiche::class);

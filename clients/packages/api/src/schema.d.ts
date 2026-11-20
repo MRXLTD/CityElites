@@ -1399,6 +1399,7 @@ export interface components {
                 name: string | null;
                 handle: string;
                 image_url: string | null;
+                /** @description Their audience: followers on every platform together. */
                 followers: number;
                 platforms: string[];
                 /** @description Reputation badge (Well regarded / Highly regarded), shown when a brand decides. */
@@ -4330,7 +4331,7 @@ export interface operations {
                             username: string;
                             followers: number;
                         }[];
-                        /** @description Their largest platform, as in the Club and the Desk. */
+                        /** @description Followers on all their platforms together, as in the Club and the Desk. */
                         audience: number;
                         locations: null;
                         open_invitations: null;

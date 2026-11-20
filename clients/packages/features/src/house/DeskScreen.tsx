@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useAction } from '../bookings/queries';
 import { useMe } from '../session';
 import { errorMessage } from '../errors';
-import { audienceLine, collaborationsLine, formatSlot, replyLine, spelled, welcomeLine } from '../format';
+import { audienceLine, collaborationsLine, formatSlot, platformName, replyLine, spelled, welcomeLine } from '../format';
 import { StandingSeal } from '../standing';
 import { useDesk } from './queries';
 
@@ -13,7 +13,7 @@ type Collaboration = NonNullable<ReturnType<typeof useDesk>['data']>['requests']
 
 export function creatorLine(c: Collaboration): string {
   const parts = [t('house.followers', { count: c.creator.followers.toLocaleString('en-GB') })];
-  if (c.creator.platforms.length) parts.push(t('house.onPlatforms', { platforms: c.creator.platforms.map(String).join(', ') }));
+  if (c.creator.platforms.length) parts.push(t('house.onPlatforms', { platforms: c.creator.platforms.map((x) => platformName(String(x))).join(', ') }));
   return parts.join(' ');
 }
 

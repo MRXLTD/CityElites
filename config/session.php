@@ -127,10 +127,11 @@ return [
     |
     */
 
-    'cookie' => env(
-        'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
-    ),
+    // A fixed name, never derived from APP_NAME: renaming the app in Admin →
+    // Settings used to rename this cookie and sign every member out at once.
+    // ('city-elites-session' is the name APP_NAME="City Elites" gave it, so
+    // current sessions survive.) Change it only on purpose, via SESSION_COOKIE.
+    'cookie' => env('SESSION_COOKIE', 'city-elites-session'),
 
     /*
     |--------------------------------------------------------------------------

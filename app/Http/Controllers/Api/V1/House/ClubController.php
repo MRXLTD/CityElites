@@ -41,8 +41,8 @@ class ClubController extends Controller
         ]);
         $like = fn (string $s) => str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $s);
 
-        // Each creator's audience: their largest platform.
-        $audience = DB::table('influencer_social_accounts')->select('influencer_profile_id', DB::raw('MAX(following_count) as audience'))->groupBy('influencer_profile_id');
+        // Each creator's audience: every platform added up (InfluencerProfile::audience()).
+        $audience = DB::table('influencer_social_accounts')->select('influencer_profile_id', DB::raw('SUM(following_count) as audience'))->groupBy('influencer_profile_id');
 
         $query = InfluencerProfile::query()
             ->select('influencer_profiles.*', DB::raw('COALESCE(aud.audience, 0) as audience'))

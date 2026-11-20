@@ -46,6 +46,12 @@ class ClubApiTest extends TestCase
             ->assertJsonPath('data.1.name', 'Leo Eats');
         $this->getJson('/api/v1/house/club?sort=newest')->assertJsonPath('data.0.name', 'Leo Eats');
         $this->assertNotNull($pending);
+
+        // The audience is every platform added up: Leo's three mid-size accounts outrank one big one.
+        $leo->socials()->create(['platform' => 'tiktok', 'username' => 'leo', 'following_count' => 70000]);
+        $leo->socials()->create(['platform' => 'youtube', 'username' => 'leo', 'following_count' => 60000]);
+        $this->getJson('/api/v1/house/club')->assertJsonPath('data.0.name', 'Leo Eats')->assertJsonPath('data.0.audience', 139000);
+        $this->getJson('/api/v1/house/club?min_audience=130000')->assertJsonPath('meta.total', 1);
     }
 
     public function test_search_and_filters(): void

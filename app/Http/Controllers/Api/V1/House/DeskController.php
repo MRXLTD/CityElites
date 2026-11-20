@@ -61,11 +61,9 @@ class DeskController extends Controller
     {
         $mine = fn () => Collaboration::query()->where('brand_profile_id', $brand->id);
 
-        // Reach actually booked: each confirmed creator once, at their largest platform.
+        // Reach actually booked: each confirmed creator once, with their whole audience (every platform).
         $creators = $mine()->whereIn('status', Status::holdingValues())->distinct()->pluck('influencer_profile_id');
-        $reach = $creators->isEmpty() ? 0 : (int) InfluencerSocial::query()->whereIn('influencer_profile_id', $creators)
-            ->select('influencer_profile_id', DB::raw('MAX(following_count) as max_followers'))
-            ->groupBy('influencer_profile_id')->get()->sum('max_followers');
+        $reach = $creators->isEmpty() ? 0 : (int) InfluencerSocial::query()->whereIn('influencer_profile_id', $creators)->sum('following_count');
 
         // Of the requests the brand itself decided, how many it accepted.
         $decisions = CollaborationEvent::query()

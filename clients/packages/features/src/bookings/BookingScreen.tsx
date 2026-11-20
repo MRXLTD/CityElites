@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
-import { eventLabel, formatSlot, statusLabel } from '../format';
+import { eventLabel, formatSlot, isPlatform, platformName, statusLabel } from '../format';
 import { StandingSeal } from '../standing';
 import { RatingCard, RescheduleCard } from './BookingExtras';
 import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
@@ -61,7 +61,10 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                 </span>
                 {brandSide ? (
                   <span className="block text-sm text-fg-muted">
-                    {t('house.followers', { count: c.creator.followers.toLocaleString('en-GB') })} · {c.creator.platforms.map(String).join(', ')}
+                    {t('house.followers', { count: c.creator.followers.toLocaleString('en-GB') })}
+                    {c.creator.platforms.map((x) => String(x)).filter(isPlatform).map((x) => (
+                      <Icon key={x} name={x} size="sm" label={platformName(x)} className="ml-2 inline-block align-middle" />
+                    ))}
                   </span>
                 ) : username ? <span className="block text-sm text-fg-muted">@{username}</span> : null}
               </span>

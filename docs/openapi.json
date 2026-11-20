@@ -1,7 +1,7 @@
 {
     "openapi": "3.1.2",
     "info": {
-        "title": "CityElites",
+        "title": "City Elites",
         "version": "0.0.1"
     },
     "servers": [
@@ -6100,7 +6100,7 @@
                                                 },
                                                 "audience": {
                                                     "type": "integer",
-                                                    "description": "Their largest platform, as in the Club and the Desk."
+                                                    "description": "Followers on all their platforms together, as in the Club and the Desk."
                                                 },
                                                 "locations": {
                                                     "type": "null"
@@ -6896,7 +6896,8 @@
                                 ]
                             },
                             "followers": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "Their audience: followers on every platform together."
                             },
                             "platforms": {
                                 "type": "array",

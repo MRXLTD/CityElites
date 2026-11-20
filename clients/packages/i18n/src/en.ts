@@ -678,7 +678,6 @@ export const en = {
       closed: 'This conversation is closed.',
     },
   },
-  brandNotice: { title: 'Brand tools are on the way', body: 'This preview covers the creator experience. Brand screens arrive in the next phase.' },
   errors: {
     unknown: 'Something went wrong. Please try again.',
     unauthenticated: 'Please log in.',

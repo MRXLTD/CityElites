@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Statement, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
-import { audienceLine, collaborationsLine, countLine, formatDay, formatSlot, replyLine, shortCount, standingLine } from '../format';
+import { audienceLine, collaborationsLine, countLine, formatDay, formatSlot, replyLine, isPlatform, platformName, shortCount, standingLine } from '../format';
 import { StandingSeal } from '../standing';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
@@ -62,9 +62,14 @@ export function ProfileScreen({
                   <div className="mt-2">
                     <p className="font-display text-base text-fg md:text-lg">{audienceLine(p.audience)}</p>
                     {p.socials.length ? (
-                      <p className="ch-caps mt-0.5 text-2xs text-fg-muted">
-                        {(p.socials as { platform: string; followers: number }[]).map((x) => `${x.platform} ${shortCount(x.followers)}`).join(' · ')}
-                      </p>
+                      <ul className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
+                        {(p.socials as { platform: string; followers: number }[]).map((x) => (
+                          <li key={x.platform} className="flex items-center gap-1.5">
+                            {isPlatform(x.platform) ? <Icon name={x.platform} size="sm" label={platformName(x.platform)} /> : <span>{x.platform}</span>}
+                            <span className="font-display">{shortCount(x.followers)}</span>
+                          </li>
+                        ))}
+                      </ul>
                     ) : null}
                   </div>
                 ) : null}
@@ -116,7 +121,7 @@ export function ProfileScreen({
             <Card tone="list" padding="none">
               {(p.socials as { platform: string; username: string; followers: number }[]).map((x) => (
                 <div key={x.platform} className="flex items-center justify-between gap-4 px-4 py-3.5">
-                  <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>
+                  {isPlatform(x.platform) ? <Icon name={x.platform} label={platformName(x.platform)} className="text-fg-muted" /> : <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>}
                   <span className="min-w-0 flex-1 truncate font-display">@{x.username}</span>
                   <span className="font-display text-accent">{x.followers.toLocaleString('en-GB')}</span>
                 </div>

@@ -1,8 +1,9 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, FileField, SegmentedControl, Skeleton, TextArea, TextField } from '@collabhub/ui';
+import { Banner, Button, FileField, Icon, SegmentedControl, Skeleton, TextArea, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
+import { isPlatform, platformName, type Platform } from '../format';
 import { useJoinOptions, useSubmitJoin, type JoinForm } from './queries';
 
 type Social = { platform: string; username: string; followers: string };
@@ -66,9 +67,10 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                             type="button"
                             aria-pressed={s.platform === p}
                             onClick={() => setSocials((l) => l.map((x, j) => (j === i ? { ...x, platform: String(p) } : x)))}
-                            className="ch-caps grow rounded-control bg-transparent px-4 py-2.5 text-center text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                            className="ch-caps flex grow items-center justify-center gap-2 rounded-control bg-transparent px-4 py-2.5 text-center text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                           >
-                            {String(p)[0]!.toUpperCase() + String(p).slice(1)}
+                            {isPlatform(String(p)) ? <Icon name={String(p) as Platform} size="sm" /> : null}
+                            {platformName(String(p))}
                           </button>
                         ))}
                       </div>

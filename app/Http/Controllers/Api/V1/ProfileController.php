@@ -43,8 +43,8 @@ class ProfileController extends Controller
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
                 'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
                 'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count])->values()->all(),
-                /** Their largest platform, as in the Club and the Desk. */
-                'audience' => (int) $p->socials->max('following_count'),
+                /** Followers on all their platforms together, as in the Club and the Desk. */
+                'audience' => $p->audience(),
                 'locations' => null,
                 'open_invitations' => null,
                 'standing' => Reputation::forCreator($p),
