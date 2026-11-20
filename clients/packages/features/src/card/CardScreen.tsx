@@ -37,7 +37,7 @@ function useShortScreen() {
 }
 
 /**
- * My Card: the member's City Elites card, full screen, to show at a venue like
+ * My Card: the member's CityElites card, full screen, to show at a venue like
  * a physical members card. Its QR code is the member's profile link; a brand
  * scans it (in the app or with a phone camera) to open the profile. It fills
  * the app (not the browser's full-screen mode), follows the screen's

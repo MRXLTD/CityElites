@@ -261,7 +261,7 @@ export interface paths {
         };
         /**
          * My member card
-         * @description The creator's City Elites card, shown full screen at the door. Its QR
+         * @description The creator's CityElites card, shown full screen at the door. Its QR
          *     code holds `url` (the member's public code link): scanned by a brand,
          *     in the app or with a phone camera, it opens the member's profile.
          */
