@@ -50,7 +50,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   2026-11-20**: Rawtracks radius tokens sm..xl, pill and control are 0
   (old values in a comment beside them); circles (icon buttons, dots,
   accent swatches) use the `round` radius token, round in every theme but
-  studio. The member card (`MemberPass`, its skeletons) uses `member`, always
+  studio. The phone tab bar (and its active tab) also uses `round`: always a
+  rounded glass pill (user decision 2026-11-20). The member card (`MemberPass`, its skeletons) uses `member`, always
   rounded like a real card (user decision 2026-11-20). Club/studio themes kept for the
   gallery. **Three layouts** in `AppShell` (breakpoints md 768 / lg 1024):
   phones = floating glass pill tab bar (+ floating Scan for brands); tablets
