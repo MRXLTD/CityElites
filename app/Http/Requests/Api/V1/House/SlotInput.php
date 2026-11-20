@@ -5,11 +5,18 @@ namespace App\Http\Requests\Api\V1\House;
 /** Shared rules for a bookable slot, used by the builder and the slot endpoints. */
 final class SlotInput
 {
-    /** @return array<string, array<int, string>> */
+    /** @return array<string, array<int, mixed>> */
     public static function rules(string $prefix = ''): array
     {
         return [
-            $prefix.'starts_at' => ['required', 'date', 'after:now'],
+            /** With a time: an ISO 8601 moment with its offset, in the future. With any_time: the calendar day (YYYY-MM-DD), today or later. */
+            $prefix.'starts_at' => ['required', 'date', function (string $attribute, mixed $value, \Closure $fail) {
+                $anyTime = filter_var(request()->input(preg_replace('/starts_at$/', 'any_time', $attribute)), FILTER_VALIDATE_BOOLEAN);
+                $at = \Illuminate\Support\Carbon::parse((string) $value);
+                if ($anyTime ? $at->copy()->startOfDay()->lt(today()) : $at->lte(now())) {
+                    $fail('Choose a date in the future.');
+                }
+            }],
             /** No time of day: the date is shown as "Any time". */
             $prefix.'any_time' => ['nullable', 'boolean'],
             $prefix.'capacity' => ['required', 'integer', 'min:1', 'max:200'],

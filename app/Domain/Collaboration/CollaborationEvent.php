@@ -22,4 +22,10 @@ class CollaborationEvent extends Model
     {
         return $this->belongsTo(Collaboration::class);
     }
+
+    /** Who did it (null for the system: sweeps, reminders). */
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'actor_user_id');
+    }
 }

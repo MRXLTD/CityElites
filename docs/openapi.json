@@ -2392,23 +2392,49 @@
                             }
                         }
                     },
-                    "403": {
-                        "description": "An error",
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/counts": {
+            "get": {
+                "operationId": "v1.collaborations.counts",
+                "description": "For the badges on the list tabs (past is history, so it is not counted).",
+                "summary": "Count my collaborations per scope",
+                "tags": [
+                    "Collaboration"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                ""
-                                            ]
+                                        "requests": {
+                                            "type": "integer"
+                                        },
+                                        "today": {
+                                            "type": "integer"
+                                        },
+                                        "upcoming": {
+                                            "type": "integer"
+                                        },
+                                        "delivery": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
-                                        "message"
+                                        "requests",
+                                        "today",
+                                        "upcoming",
+                                        "delivery"
                                     ]
                                 }
                             }
@@ -2416,9 +2442,6 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2661,8 +2684,8 @@
         "/collaborations/{collaboration}/pass": {
             "post": {
                 "operationId": "v1.collaborations.pass",
-                "description": "Creator only, on the day. The pass lasts a few minutes; show the QR code\n(the token) and the PIN.",
-                "summary": "Generate the visit pass",
+                "description": "Creator only, on the day. The Member card is the pass; this PIN is the\nfallback when the card cannot be scanned. It lasts a few minutes and\nworks for this booking only.",
+                "summary": "Create a check-in PIN",
                 "tags": [
                     "Collaboration"
                 ],
@@ -2685,9 +2708,6 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "token": {
-                                            "type": "string"
-                                        },
                                         "pin": {
                                             "type": "string"
                                         },
@@ -2696,7 +2716,6 @@
                                         }
                                     },
                                     "required": [
-                                        "token",
                                         "pin",
                                         "expires_at"
                                     ]
@@ -2716,7 +2735,7 @@
         "/collaborations/{collaboration}/check-in": {
             "post": {
                 "operationId": "v1.collaborations.check-in",
-                "description": "Brand only. Send the scanned QR token or the typed PIN.",
+                "description": "Brand only, by PIN: send the creator's PIN for this booking (`code`). To check in by Member card, use the Scan endpoints.",
                 "summary": "Check in a visitor",
                 "tags": [
                     "Collaboration"
@@ -6239,10 +6258,121 @@
                 }
             }
         },
+        "/house/scan/{member}": {
+            "get": {
+                "operationId": "v1.house.scan.card",
+                "description": "`member` is the code in the card's QR (MXXXX). Returns who it belongs to\nand their bookings with you that can be checked in today. Nothing changes\nuntil you confirm with POST /house/scan.",
+                "summary": "Look up a scanned Member card",
+                "tags": [
+                    "Scan"
+                ],
+                "parameters": [
+                    {
+                        "name": "member",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "member": {
+                                            "type": "object",
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "username": {
+                                                    "type": "string"
+                                                },
+                                                "image_url": {
+                                                    "type": "string"
+                                                },
+                                                "badge": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "tier": {
+                                                            "type": "string"
+                                                        },
+                                                        "label": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tier",
+                                                        "label"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "code",
+                                                "name",
+                                                "username",
+                                                "image_url",
+                                                "badge"
+                                            ]
+                                        },
+                                        "bookings": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CollaborationResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "member",
+                                        "bookings"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/house/scan": {
             "post": {
                 "operationId": "v1.house.scan",
-                "description": "Send the scanned QR token on its own: it identifies the booking. Or send\nthe 4-digit PIN together with the `collaboration_id` picked from today's\narrivals. Shares the check-in throttle and the burn-after-misses rule.",
+                "description": "Send the booking (`collaboration_id`, one of today's) with either the\nscanned card's member code (`card`, after comparing the photo) or the\ncreator's 4-digit PIN for that booking (`code`). Throttled; repeated\nwrong PINs lock the PIN.",
                 "summary": "Check in a visitor",
                 "tags": [
                     "Scan"
@@ -6254,20 +6384,28 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "code": {
-                                        "type": "string",
-                                        "maxLength": 64
-                                    },
                                     "collaboration_id": {
+                                        "type": "integer"
+                                    },
+                                    "card": {
                                         "type": [
-                                            "integer",
+                                            "string",
                                             "null"
                                         ],
-                                        "description": "Required with a PIN. Not needed for a QR token."
+                                        "description": "The member code from the scanned card (MXXXX).",
+                                        "maxLength": 16
+                                    },
+                                    "code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The creator's PIN for this booking.",
+                                        "maxLength": 16
                                     }
                                 },
                                 "required": [
-                                    "code"
+                                    "collaboration_id"
                                 ]
                             }
                         }
@@ -7607,7 +7745,8 @@
                 "properties": {
                     "starts_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "description": "With a time: an ISO 8601 moment with its offset, in the future. With any_time: the calendar day (YYYY-MM-DD), today or later."
                     },
                     "any_time": {
                         "type": [
@@ -7794,7 +7933,8 @@
                             "properties": {
                                 "starts_at": {
                                     "type": "string",
-                                    "format": "date-time"
+                                    "format": "date-time",
+                                    "description": "With a time: an ISO 8601 moment with its offset, in the future. With any_time: the calendar day (YYYY-MM-DD), today or later."
                                 },
                                 "any_time": {
                                     "type": [

@@ -135,8 +135,10 @@ class InvitationController extends Controller
                 }
             }
             foreach ($slots as $slot) {
-                $offer->bookingSlots()->create($this->slotAttributes($slot));
+                $offer->bookingSlots()->create(OfferSlot::attributesFrom($slot));
             }
+            // The window from the stored (UTC) dates, not the raw input.
+            $offer->syncWindowFromSlots();
 
             return $offer;
         });
@@ -294,8 +296,8 @@ class InvitationController extends Controller
     public function addSlot(SlotRequest $request, Offer $offer): JsonResponse
     {
         $this->owned($request, $offer);
-        $offer->bookingSlots()->create($this->slotAttributes($request->validated()));
-        $this->syncWindow($offer);
+        $offer->bookingSlots()->create(OfferSlot::attributesFrom($request->validated()));
+        $offer->syncWindowFromSlots();
 
         return $this->present($offer)->response()->setStatusCode(201);
     }
@@ -307,8 +309,8 @@ class InvitationController extends Controller
         $this->owned($request, $offer);
         $data = $request->validated();
 
-        $active = $this->activeCount($slot);
-        $moved = ! $slot->starts_at->equalTo(Carbon::parse($this->slotAttributes($data)['starts_at']));
+        $active = $slot->activeCount();
+        $moved = ! $slot->starts_at->equalTo(Carbon::parse(OfferSlot::attributesFrom($data)['starts_at']));
         if ($active > 0 && $moved) {
             throw CollaborationException::slotInUse();
         }
@@ -316,8 +318,8 @@ class InvitationController extends Controller
             throw CollaborationException::slotInUse();
         }
 
-        $slot->forceFill($this->slotAttributes($data))->save();
-        $this->syncWindow($offer);
+        $slot->forceFill(OfferSlot::attributesFrom($data))->save();
+        $offer->syncWindowFromSlots();
 
         return $this->present($offer);
     }
@@ -327,11 +329,11 @@ class InvitationController extends Controller
     {
         $offer = $slot->offer;
         $this->owned($request, $offer);
-        if ($this->activeCount($slot) > 0) {
+        if ($slot->activeCount() > 0) {
             throw CollaborationException::slotInUse();
         }
         $slot->delete();
-        $this->syncWindow($offer);
+        $offer->syncWindowFromSlots();
 
         return $this->present($offer);
     }
@@ -350,34 +352,6 @@ class InvitationController extends Controller
     {
         $offer->loadMissing('campaign');
         abort_unless($offer->campaign->brand_profile_id === $this->brand($request)->id, 404);
-    }
-
-    /** @return array<string, mixed> */
-    private function slotAttributes(array $slot): array
-    {
-        return [
-            'starts_at' => ! empty($slot['any_time']) ? Carbon::parse($slot['starts_at'])->setTime(23, 59) : $slot['starts_at'],
-            'any_time' => (bool) ($slot['any_time'] ?? false),
-            'capacity' => (int) $slot['capacity'],
-            'party_size_max' => (int) ($slot['party_size_max'] ?? 1),
-            'instant_book' => (bool) ($slot['instant_book'] ?? false),
-        ];
-    }
-
-    private function activeCount(OfferSlot $slot): int
-    {
-        return $slot->collaborations()->whereIn('status', array_map(fn (Status $s) => $s->value, array_filter(Status::cases(), fn (Status $s) => $s->isActive())))->count();
-    }
-
-    /** Keeps the legacy window and capacity columns in step with the slots. */
-    private function syncWindow(Offer $offer): void
-    {
-        $slots = $offer->bookingSlots()->get();
-        $offer->forceFill([
-            'slots' => $slots->sum('capacity'),
-            'visit_window_start' => $slots->min(fn ($s) => $s->starts_at->toDateString()),
-            'visit_window_end' => $slots->max(fn ($s) => $s->starts_at->toDateString()),
-        ])->save();
     }
 
     private function relations(): array

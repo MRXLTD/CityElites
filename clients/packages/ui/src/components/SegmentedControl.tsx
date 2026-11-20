@@ -7,6 +7,10 @@ export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: IconName;
+  /** Shown as a round bubble when above zero. */
+  count?: number;
+  /** Accessible wording of the count, e.g. "3 waiting". */
+  countLabel?: string;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -34,12 +38,20 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           key={o.value}
           value={o.value}
           className={cx(
-            'ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-4 py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
+            'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-4 py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
             block && 'flex-1',
           )}
         >
           {o.icon ? <Icon name={o.icon} size="sm" /> : null}
           {o.label}
+          {o.count && o.count > 0 ? (
+            <span
+              aria-label={o.countLabel}
+              className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round bg-action-gradient px-1.5 text-2xs leading-none tracking-normal text-action-fg group-data-[state=on]:bg-none group-data-[state=on]:bg-action-fg group-data-[state=on]:text-action"
+            >
+              {o.count > 99 ? '99+' : o.count}
+            </span>
+          ) : null}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

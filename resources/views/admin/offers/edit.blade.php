@@ -141,6 +141,13 @@
                     </div>
                 </div>
 
+                @if ($hasSlots)
+                    {{-- A v2 invitation: its dates (below) drive the window and capacity, so they are not edited here. --}}
+                    <div class="mb-3">
+                        <label class="form-label">Guests Allowed</label>
+                        <input type="number" name="guests_allowed" min="0" class="form-control" value="{{ old('guests_allowed', $offer->guests_allowed) }}">
+                    </div>
+                @else
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Slots</label>
@@ -175,6 +182,7 @@
                     <label class="form-label">Visit Date</label>
                     <input type="date" name="dates[]" class="form-control" value="{{ old('dates.0', $prefillDate) }}">
                 </div>
+                @endif
             </div>
 
             <div class="card-footer text-end">
@@ -182,6 +190,49 @@
             </div>
         </form>
     </div>
+
+    @if ($hasSlots)
+        <div class="card mt-3">
+            <div class="card-header"><h3 class="card-title">Dates ({{ $slots->count() }})</h3></div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead><tr><th>When</th><th>Places</th><th>Booked</th><th>Instant Book</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach ($slots as $slot)
+                            <tr>
+                                <td>@include('admin.partials.slot-time', ['slot' => $slot])</td>
+                                <td>{{ $slot->capacity }}</td>
+                                <td>{{ $slot->held_count }} held @if ($slot->active_count > $slot->held_count)<span class="text-secondary">· {{ $slot->active_count - $slot->held_count }} waiting</span>@endif</td>
+                                <td>{{ $slot->instant_book ? 'Yes' : 'No' }}</td>
+                                <td class="text-end">
+                                    @if ($slot->active_count === 0)
+                                        <form method="POST" action="{{ route('admin.offer-slots.destroy', $slot) }}" onsubmit="return confirm('Remove this date?');">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                                        </form>
+                                    @else
+                                        <span class="text-secondary small">Has bookings</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body border-top">
+                <form method="POST" action="{{ route('admin.campaigns.offers.slots.store', [$campaign, $offer]) }}" class="row g-2 align-items-end" data-local-time-form>
+                    @csrf
+                    <input type="hidden" name="tz" value="UTC">
+                    <div class="col-md-3"><label class="form-label">Date</label><input type="date" name="day" class="form-control" required></div>
+                    <div class="col-md-2"><label class="form-label">Time <span class="text-secondary">(optional)</span></label><input type="time" name="time" class="form-control"></div>
+                    <div class="col-md-2"><label class="form-label">Places</label><input type="number" name="capacity" min="1" max="200" value="2" class="form-control" required></div>
+                    <div class="col-md-2"><label class="form-check mb-2"><input type="checkbox" name="instant_book" value="1" class="form-check-input"> <span class="form-check-label">Instant Book</span></label></div>
+                    <div class="col-md-3 text-end"><button class="btn btn-primary" type="submit">Add date</button></div>
+                    <div class="col-12 form-hint">Times are in your browser's time zone. Leave Time empty for "Any time".</div>
+                </form>
+            </div>
+        </div>
+    @endif
 
 @endsection
 

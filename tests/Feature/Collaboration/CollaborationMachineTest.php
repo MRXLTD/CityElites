@@ -267,16 +267,16 @@ class CollaborationMachineTest extends TestCase
         return $this->machine->accept($this->machine->request($creator, $this->offer, $slot), $this->brandUser());
     }
 
-    public function test_check_in_with_the_qr_token_then_delivery_and_approval(): void
+    public function test_check_in_with_the_member_card_then_delivery_and_approval(): void
     {
         $c = $this->confirmedToday();
-        $pass = $this->machine->issuePass($c, $this->creator->user);
+        $card = $this->creator->user->code;
 
-        $this->assertSame('forbidden', $this->reason(fn () => $this->machine->checkIn($c, $this->makeBrand()->user, $pass['token'])));
+        $this->assertSame('forbidden', $this->reason(fn () => $this->machine->checkInByCard($c, $this->makeBrand()->user, $card)));
+        $this->assertSame('pass_wrong_card', $this->reason(fn () => $this->machine->checkInByCard($c, $this->brandUser(), $this->makeInfluencer()->user->code)));
 
-        $c = $this->machine->checkIn($c, $this->brandUser(), $pass['token']);
+        $c = $this->machine->checkInByCard($c, $this->brandUser(), strtolower($card));
         $this->assertSame(Status::CheckedIn, $c->status);
-        $this->assertNull($c->pass_token);
 
         $this->assertSame('missing_proof', $this->reason(fn () => $this->machine->deliver($c, $this->creator->user)));
         $this->assertSame('forbidden', $this->reason(fn () => $this->machine->deliver($c, $this->brandUser(), 'https://x.test')));
@@ -289,7 +289,7 @@ class CollaborationMachineTest extends TestCase
 
         $this->assertSame(Status::Completed, $c->status);
         $this->assertSame(
-            ['requested', 'confirmed', 'pass_issued', 'checked_in', 'delivered', 'completed'],
+            ['requested', 'confirmed', 'checked_in', 'delivered', 'completed'],
             $c->events->pluck('type')->all(),
         );
     }
@@ -358,14 +358,14 @@ class CollaborationMachineTest extends TestCase
 
         $counts = $this->machine->sweep(now()->addDays(2)->addHours(3));
 
-        $this->assertSame(['no_show' => 1, 'expired' => 1, 'auto_released' => 1], $counts);
+        $this->assertSame(['no_show' => 1, 'expired' => 1, 'reschedules_lapsed' => 0, 'auto_released' => 1], $counts);
         $this->assertSame(Status::NoShow, $noShow->fresh()->status);
         $this->assertSame(Status::Expired, $stale->fresh()->status);
         $this->assertSame(Status::Completed, $quiet->fresh()->status);
         $this->assertContains('auto_released', $quiet->fresh()->events->pluck('type')->all());
 
         // Idempotent: a second sweep changes nothing.
-        $this->assertSame(['no_show' => 0, 'expired' => 0, 'auto_released' => 0], $this->machine->sweep(now()->addDays(2)->addHours(3)));
+        $this->assertSame(['no_show' => 0, 'expired' => 0, 'reschedules_lapsed' => 0, 'auto_released' => 0], $this->machine->sweep(now()->addDays(2)->addHours(3)));
     }
 
     public function test_the_database_refuses_two_active_requests_even_if_the_check_is_bypassed(): void
@@ -381,5 +381,47 @@ class CollaborationMachineTest extends TestCase
             'brand_profile_id' => $this->brand->id,
             'status' => Status::Requested,
         ]);
+    }
+
+    public function test_every_booking_needs_a_date(): void
+    {
+        $this->assertSame('not_bookable', $this->reason(fn () => $this->machine->request($this->creator, $this->offer, null)));
+        $this->assertSame('not_bookable', $this->reason(fn () => $this->machine->invite($this->brandUser(), $this->creator, $this->offer, null)));
+    }
+
+    public function test_a_brand_cannot_invite_into_a_full_date(): void
+    {
+        $slot = $this->slot(['capacity' => 1]);
+        $this->machine->accept($this->request($slot), $this->brandUser());
+
+        // A creator asking for a full date joins the waitlist...
+        $this->assertSame(Status::Waitlisted, $this->request($slot, $this->makeInfluencer())->status);
+        // ...but a brand invite there would be a waitlist place the creator could never accept.
+        $this->assertSame('slot_full', $this->reason(fn () => $this->machine->invite($this->brandUser(), $this->makeInfluencer(), $this->offer, $slot)));
+    }
+
+    public function test_a_request_whose_date_has_started_cannot_be_accepted(): void
+    {
+        $slot = $this->slot(['starts_at' => now()->addHour()]);
+        $c = $this->request($slot);
+        $slot->forceFill(['starts_at' => now()->subMinute()])->save();
+
+        $this->assertSame('not_bookable', $this->reason(fn () => $this->machine->accept($c->fresh(), $this->brandUser())));
+    }
+
+    public function test_the_sweep_drops_a_reschedule_whose_date_has_started(): void
+    {
+        $c = $this->machine->accept($this->request($this->slot(['starts_at' => now()->addDays(5)])), $this->brandUser());
+        $proposed = $this->slot(['starts_at' => now()->addDays(2)]);
+        $this->machine->proposeReschedule($c, $this->creator->user, $proposed->id);
+
+        $counts = $this->machine->sweep(now()->addDays(2)->addMinute());
+
+        $this->assertSame(1, $counts['reschedules_lapsed']);
+        $c->refresh();
+        $this->assertNull($c->proposed_slot_id);
+        $this->assertSame(Status::Confirmed, $c->status);
+        $this->assertContains('reschedule_lapsed', $c->events->pluck('type')->all());
+        $this->assertNotContains('accept_reschedule', $c->availableActionsFor($this->brandUser()));
     }
 }

@@ -11,6 +11,16 @@ export function useCollaborations(scope: Scope | undefined) {
   });
 }
 
+/** How many items each list tab holds (past is not counted), for the tab bubbles. Refreshed with every booking change. */
+export function useCollaborationCounts() {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['collaborations', 'counts'],
+    queryFn: async () => unwrap(await api.GET('/collaborations/counts')),
+    refetchInterval: 60_000,
+  });
+}
+
 export function useCollaboration(code: string) {
   const api = useApi();
   return useQuery({

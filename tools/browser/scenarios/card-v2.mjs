@@ -120,4 +120,9 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('heading', { name: 'Mia Travels' }).waitFor();
     await brand.waitForURL('**/mia-travels');
     await shot(brand, 'card-4-brand-profile');
+
+    step('the Scan screen looks the card up: whose it is and today’s bookings with this brand');
+    const found = await brand.evaluate(async (c) => (await fetch(`/api/v1/house/scan/${c}`, { credentials: 'include', headers: { Accept: 'application/json' } })).json(), code);
+    expect(found.member?.code === code && found.member.username === 'mia-travels', `the card belongs to Mia (${JSON.stringify(found.member)})`);
+    expect(Array.isArray(found.bookings), 'the lookup lists today’s bookings');
 }

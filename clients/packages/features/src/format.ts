@@ -1,17 +1,20 @@
 const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+// An "any time" slot is a calendar day the server keeps at 23:59 UTC: read its day in UTC, never shifted into the viewer's zone.
+const utcDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /** "Sat, 5 Dec · 19:30", or "Sat, 5 Dec · Any time" when the date has no time of day. */
 export const formatSlot = (iso: string, anyTime?: boolean): string => {
   const d = new Date(iso);
-  return `${date.format(d)} · ${anyTime ? t('common.anyTime') : time.format(d)}`;
+  return anyTime ? `${utcDate.format(d)} · ${t('common.anyTime')}` : `${date.format(d)} · ${time.format(d)}`;
 };
 
-/** A date field plus an optional time field → the slot's API fields. */
-export const slotFields = (day: string, at: string): { starts_at: string; any_time: boolean } => ({
-  starts_at: `${day}T${at || '00:00'}`,
-  any_time: !at,
-});
+/**
+ * A date field plus an optional time field → the slot's API fields. A time is the
+ * brand's local time, sent with its offset; no time sends the bare calendar day.
+ */
+export const slotFields = (day: string, at: string): { starts_at: string; any_time: boolean } =>
+  at ? { starts_at: new Date(`${day}T${at}`).toISOString(), any_time: false } : { starts_at: day, any_time: true };
 
 export const formatDay = (iso: string): string => date.format(new Date(iso));
 

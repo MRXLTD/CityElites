@@ -158,6 +158,8 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
   const items = list.data?.data ?? [];
   const chosen = items.find((i) => i.id === offer);
   const invite = useInvite(chosen?.code ?? null);
+  // Only dates still ahead with a place left: a full date would put the invite on a waitlist the creator cannot accept.
+  const openDates = (chosen?.slots ?? []).filter((s) => new Date(s.starts_at).getTime() > Date.now() && s.held < s.capacity);
 
   return (
     <Sheet
@@ -168,7 +170,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
       footer={
         <Button
           size="lg"
-          disabled={!offer || invite.isPending || ((chosen?.locations.length ?? 0) > 1 && where === null)}
+          disabled={!offer || slot === null || invite.isPending || ((chosen?.locations.length ?? 0) > 1 && where === null)}
           onClick={() =>
             invite.mutate(
               { username, slot_id: slot ?? undefined, note: note || undefined, location_id: where ?? undefined },
@@ -197,17 +199,18 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
             </button>
           ))}
         </div>
-        {chosen && chosen.slots.length ? (
+        {chosen && openDates.length === 0 ? <p className="text-sm text-fg-muted">{t('invitation.noSlots')}</p> : null}
+        {chosen && openDates.length ? (
           <div role="radiogroup" aria-label={t('profile.inviteDate')} className="flex flex-col gap-2">
             <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteDate')}</p>
             <div className="grid gap-2 sm:grid-cols-2">
-              {chosen.slots.map((s) => (
+              {openDates.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   role="radio"
                   aria-checked={slot === s.id}
-                  onClick={() => setSlot(slot === s.id ? null : s.id)}
+                  onClick={() => setSlot(s.id)}
                   className={cx('tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus ring-1 focus-visible:outline-2', slot === s.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
                 >
                   {formatSlot(s.starts_at, s.any_time)}

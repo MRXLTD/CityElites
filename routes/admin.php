@@ -41,6 +41,7 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::delete('/users/{user:code}/influencer-locations/{influencerLocation}', [UserController::class, 'destroyInfluencerLocation'])->name('users.influencer-locations.destroy');
 
     Route::post('/users/{user:code}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
+    Route::post('/users/{user:code}/card', [UserController::class, 'updateCard'])->name('users.card.update');
     Route::post('/users/{user:code}/content', [UserController::class, 'updateContent'])->name('users.content.update');
 
     Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
@@ -52,6 +53,8 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::get('/campaigns/{campaign}/offers/{offer:code}/edit', [OfferController::class, 'edit'])->name('campaigns.offers.edit');
     Route::patch('/campaigns/{campaign}/offers/{offer:code}', [OfferController::class, 'update'])->name('campaigns.offers.update');
     Route::delete('/campaigns/{campaign}/offers/{offer:code}', [OfferController::class, 'destroy'])->name('campaigns.offers.destroy');
+    Route::post('/campaigns/{campaign}/offers/{offer:code}/slots', [OfferController::class, 'storeSlot'])->name('campaigns.offers.slots.store');
+    Route::delete('/offer-slots/{slot}', [OfferController::class, 'destroySlot'])->name('offer-slots.destroy');
 
     Route::get('/membership', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'index'])->name('membership.index');
     Route::get('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'show'])->name('membership.show');
@@ -65,6 +68,10 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::get('/collaborations/{collaboration:code}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
     Route::delete('/collab-messages/{message}', [\App\Http\Controllers\Admin\CollaborationController::class, 'removeMessage'])->name('collab-messages.remove');
     Route::post('/collaborations/{collaboration:code}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
+    Route::post('/collaborations/{collaboration:code}/move', [\App\Http\Controllers\Admin\CollaborationController::class, 'move'])->name('collaborations.move');
+    Route::post('/collaborations/{collaboration:code}/attended', [\App\Http\Controllers\Admin\CollaborationController::class, 'attended'])->name('collaborations.attended');
+    Route::post('/collaborations/{collaboration:code}/complete', [\App\Http\Controllers\Admin\CollaborationController::class, 'complete'])->name('collaborations.complete');
+    Route::get('/collab-messages/{message}/attachment', [\App\Http\Controllers\Admin\CollaborationController::class, 'attachment'])->name('collab-messages.attachment');
 
     Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
     Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');

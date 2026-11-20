@@ -30,7 +30,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByLabel('Minimum followers').fill('5000');
     const niches = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Niches', exact: true }) });
     await niches.getByRole('button').first().click();
-    await page.getByLabel('Date and time').fill('2026-12-05T19:30');
+    await page.getByLabel('Date', { exact: true }).fill('2026-12-05');
+    await page.getByLabel('Time', { exact: true }).fill('19:30');
     await page.getByRole('button', { name: 'Publish invitation' }).click();
     await page.getByText('Add a cover photo before publishing.').waitFor();
 
@@ -56,10 +57,10 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('heading', { name: 'Winter tasting menu' }).waitFor();
     await shot(page, 'b-3-invitation');
 
-    step('add a second date, then remove it');
-    await page.getByLabel('Date and time').fill('2026-12-12T20:00');
+    step('add a second date without a time ("Any time"), then remove it');
+    await page.getByLabel('Date', { exact: true }).fill('2026-12-12');
     await page.getByRole('button', { name: 'Add a date' }).click();
-    await page.getByText(/12 Dec/).first().waitFor();
+    await page.getByText(/12 Dec · Any time/).first().waitFor();
     await page.getByRole('button', { name: 'Remove' }).last().click();
     await page.getByText(/12 Dec/).first().waitFor({ state: 'detached' });
 
@@ -79,7 +80,7 @@ export default async function ({ as, go, shot, step, expect }) {
     step('the brand checks the creator in by PIN from the Scan screen');
     await page.getByRole('link', { name: 'Desk' }).filter({ visible: true }).first().click();
     await page.getByRole('button', { name: 'Scan' }).filter({ visible: true }).first().click();
-    await page.getByRole('heading', { name: 'Scan a pass' }).waitFor();
+    await page.getByRole('heading', { name: 'Scan a card' }).waitFor();
     await page.getByText('Mia Travels').first().click();
     await page.getByLabel('PIN').fill(pass.pin);
     await shot(page, 'b-4-scan');

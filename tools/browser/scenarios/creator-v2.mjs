@@ -32,17 +32,21 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByText('Requested', { exact: true }).first().waitFor();
     await shot(page, 'v2-5-requested');
 
-    step('bookings: today’s confirmed booking shows the pass');
+    step('bookings: today’s confirmed booking shows the card, with a PIN on request');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
     await page.getByText('Sunday Brunch Club').first().waitFor();
     await shot(page, 'v2-6-bookings');
     await page.getByText('Sunday Brunch Club').first().click();
-    await page.getByRole('button', { name: 'Show pass' }).click();
-    const pin = await page.locator('[aria-label^="PIN"], p[aria-label]').first().textContent();
+    await page.waitForURL(/bookings\/[A-Z]{5}$/);
+    const id = page.url().match(/bookings\/([A-Z]{5})$/)[1];
+    await page.getByRole('button', { name: 'Show card' }).click();
+    const myCard = page.getByRole('dialog', { name: 'My Card' });
+    await myCard.getByRole('img', { name: /Member code/ }).waitFor();
+    // The card is the pass; the PIN is the fallback, one per check-in.
+    await myCard.getByRole('button', { name: 'Show PIN' }).first().click();
+    const pin = await myCard.locator('[aria-label^="PIN "]').first().textContent();
     expect(/^\d{4}$/.test((pin ?? '').trim()), `a four-digit PIN is shown (got "${pin}")`);
-    await page.getByRole('img', { name: /QR code/ }).waitFor();
-    await shot(page, 'v2-7-pass');
-    const id = page.url().match(/bookings\/([A-Z]{5})\/pass/)[1];
+    await shot(page, 'v2-7-card');
 
     step('the brand checks the creator in over the API');
     const brand = await as('brand');

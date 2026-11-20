@@ -310,6 +310,62 @@
                 </div>
             @endif
 
+            @if ($editedUser->account_type !== 'admin')
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">{{ $editedUser->account_type === 'influencer' ? 'Member Card & Standing' : 'Standing' }}</h3></div>
+                    <div class="card-body">
+                        <dl class="row mb-3">
+                            <dt class="col-6">Code</dt><dd class="col-6"><code>{{ $editedUser->code }}</code></dd>
+                            @if ($editedUser->account_type === 'influencer')
+                                <dt class="col-6">Card number</dt><dd class="col-6">{{ trim(chunk_split($editedUser->cardNumber(), 4, ' ')) }}</dd>
+                                <dt class="col-6">Tier</dt><dd class="col-6">{{ ucfirst((string) $tier) }}</dd>
+                            @endif
+                            @if ($standing)
+                                <dt class="col-6">Standing</dt><dd class="col-6">{{ $standing['badge']['label'] ?? 'No badge yet' }}</dd>
+                                <dt class="col-6">Score</dt><dd class="col-6">{{ $standing['score'] === null ? '—' : $standing['score'].'%' }} <span class="text-secondary small">({{ $standing['rated'] }} rated, {{ $standing['completed'] }} completed)</span></dd>
+                            @endif
+                            <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
+                            <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
+                        </dl>
+                        @if ($editedUser->account_type === 'influencer')
+                            <form method="POST" action="{{ route('admin.users.card.update', $editedUser) }}" class="d-flex flex-column gap-2">
+                                @csrf
+                                <label class="form-label mb-0">Card finish</label>
+                                <select name="card_finish" class="form-select">
+                                    @foreach (\App\Models\User::CARD_FINISHES as $finish)
+                                        <option value="{{ $finish }}" {{ $editedUser->card_finish === $finish ? 'selected' : '' }}>{{ ucfirst($finish) }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label mb-0">Shimmer</label>
+                                <select name="card_shimmer" class="form-select">
+                                    @foreach (\App\Models\User::CARD_SHIMMERS as $shimmer)
+                                        <option value="{{ $shimmer }}" {{ $editedUser->card_shimmer === $shimmer ? 'selected' : '' }}>{{ ucfirst($shimmer) }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="btn btn-outline-primary">Save card</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">Recent Notifications</h3></div>
+                    <div class="list-group list-group-flush">
+                        @forelse ($notifications as $n)
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span class="{{ $n->read_at ? 'text-secondary' : 'fw-bold' }}">{{ $n->title }}</span>
+                                    <span class="text-secondary small text-nowrap"><time data-local datetime="{{ $n->created_at->toIso8601String() }}">{{ $n->created_at->format('M j, H:i') }} UTC</time></span>
+                                </div>
+                                @if ($n->body)<div class="text-secondary small">{{ \Illuminate\Support\Str::limit($n->body, 90) }}</div>@endif
+                            </div>
+                        @empty
+                            <div class="list-group-item text-secondary">No notifications yet.</div>
+                        @endforelse
+                    </div>
+                </div>
+            @endif
+
             <div class="card mb-3">
                 <div class="card-header">
                     <h3 class="card-title">Push Devices</h3>

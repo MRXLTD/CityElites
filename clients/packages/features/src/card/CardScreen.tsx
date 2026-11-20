@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { errorMessage } from '../errors';
 import { useMe } from '../session';
+import { TodayPins } from '../bookings/TodayPins';
 import { MemberCardView } from './MemberCardView';
 import { useCard } from './queries';
 
@@ -38,8 +39,10 @@ function useShortScreen() {
 
 /**
  * My Card: the member's CityElites card, full screen, to show at a venue like
- * a physical members card. Its QR code is the member's profile link; a brand
- * scans it (in the app or with a phone camera) to open the profile. It fills
+ * a physical members card. It is the visit pass: the brand scans its QR (the
+ * member's profile link) and checks today's booking in after comparing the
+ * photo; a phone camera opens the profile. On a visit day a PIN per booking is
+ * offered underneath as the fallback. It fills
  * the app (not the browser's full-screen mode), follows the screen's
  * orientation, and a tap anywhere puts it away.
  */
@@ -59,12 +62,12 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
   // A portal: the page transition's transform would otherwise trap `fixed` inside the page.
   // The whole screen is one button: any tap puts the card away.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 bg-stage">
+    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage pb-safe">
       <button
         type="button"
         onClick={onClose}
         aria-label={t('card.close')}
-        className="flex size-full items-center justify-center p-4 pt-safe pb-safe outline-none"
+        className="flex min-h-0 w-full flex-1 items-center justify-center p-4 pt-safe outline-none"
       >
         {card.isPending ? <Skeleton className="aspect-card-upright rounded-member portrait:card-fit landscape:card-fit-wide landscape:aspect-card" /> : null}
         {card.isError ? <Banner>{errorMessage(card.error)}</Banner> : null}
@@ -75,6 +78,10 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
           </span>
         ) : null}
       </button>
+      {/* Outside the dismiss button: asking for a PIN must not put the card away. */}
+      <div className="w-full max-w-md shrink-0 px-4 pb-4 empty:hidden">
+        <TodayPins />
+      </div>
     </div>,
     document.body,
   );

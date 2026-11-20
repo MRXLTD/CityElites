@@ -63,6 +63,23 @@ class Offer extends Model
         return $this->hasMany(\App\Domain\Collaboration\OfferSlot::class);
     }
 
+    /** A v2 invitation: its dates are offer_slots and the window/slots columns only mirror them. */
+    public function hasBookingSlots(): bool
+    {
+        return $this->bookingSlots()->exists();
+    }
+
+    /** Keeps the legacy window and capacity columns (which isBookable() reads) in step with the slots. */
+    public function syncWindowFromSlots(): void
+    {
+        $slots = $this->bookingSlots()->get();
+        $this->forceFill([
+            'slots' => $slots->sum('capacity'),
+            'visit_window_start' => $slots->min(fn ($s) => $s->starts_at->toDateString()),
+            'visit_window_end' => $slots->max(fn ($s) => $s->starts_at->toDateString()),
+        ])->save();
+    }
+
     public function platforms(): HasMany
     {
         return $this->hasMany(OfferPlatform::class);
@@ -71,6 +88,12 @@ class Offer extends Model
     public function locations(): HasMany
     {
         return $this->hasMany(OfferLocation::class);
+    }
+
+    /** v2 bookings (requests, bookings and their history). Deleting the offer deletes them (cascade). */
+    public function collaborations(): HasMany
+    {
+        return $this->hasMany(\App\Domain\Collaboration\Collaboration::class);
     }
 
     public function applications(): HasMany

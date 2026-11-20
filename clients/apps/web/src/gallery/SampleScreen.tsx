@@ -48,7 +48,7 @@ export function SampleScreen() {
             title="Taste Café Riga"
             subtitle="Dinner for two"
             leading={<Avatar name="Taste Cafe" size="sm" />}
-            trailing={<Button size="sm">{t('home.showPass')}</Button>}
+            trailing={<Button size="sm">{t('home.showCard')}</Button>}
           />
         </Card>
       </section>

@@ -128,6 +128,8 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('button', { name: 'Invite' }).click();
     const inv = brand.getByRole('dialog');
     await inv.getByRole('radio', { name: 'Sunday Brunch Club' }).click();
+    // A date is required; only dates still ahead with a place left are offered.
+    await inv.getByRole('radiogroup', { name: 'Date' }).getByRole('radio').first().click();
     const place = inv.getByRole('radio', { name: /Rua do Porto/ });
     if (await place.count()) await place.click();
     await shot(brand, 'r-9-invite');

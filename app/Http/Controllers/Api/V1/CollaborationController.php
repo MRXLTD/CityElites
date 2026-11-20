@@ -28,8 +28,34 @@ class CollaborationController extends Controller
      */
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
+        $query = $this->mine($request)->with(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
+        $this->scoped($query, $request->string('scope')->toString());
+
+        return CollaborationResource::collection($query->latest('id')->paginate(min(50, max(1, (int) $request->integer('per_page', 20)))));
+    }
+
+    /**
+     * Count my collaborations per scope
+     *
+     * For the badges on the list tabs (past is history, so it is not counted).
+     *
+     * @response array{requests: int, today: int, upcoming: int, delivery: int}
+     */
+    public function counts(Request $request): JsonResponse
+    {
+        $counts = [];
+        foreach (['requests', 'today', 'upcoming', 'delivery'] as $scope) {
+            $counts[$scope] = (int) $this->scoped($this->mine($request), $scope)->count();
+        }
+
+        return response()->json($counts);
+    }
+
+    /** The signed-in member's own collaborations. */
+    private function mine(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
         $user = $request->user();
-        $query = Collaboration::query()->with(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
+        $query = Collaboration::query();
 
         match ($user->account_type) {
             'influencer' => $query->where('influencer_profile_id', optional($user->influencerProfile)->id ?? 0),
@@ -37,7 +63,13 @@ class CollaborationController extends Controller
             default => abort(403),
         };
 
-        $statuses = match ($request->string('scope')->toString()) {
+        return $query;
+    }
+
+    /** The one definition of each list scope, shared by the list and its counts. */
+    private function scoped(\Illuminate\Database\Eloquent\Builder $query, string $scope): \Illuminate\Database\Eloquent\Builder
+    {
+        $statuses = match ($scope) {
             'requests' => [Status::Requested, Status::Waitlisted],
             'upcoming' => [Status::Confirmed],
             'delivery' => [Status::CheckedIn, Status::Delivered],
@@ -48,11 +80,11 @@ class CollaborationController extends Controller
         if ($statuses) {
             $query->whereIn('status', array_map(fn (Status $s) => $s->value, $statuses));
         }
-        if ($request->string('scope')->toString() === 'today') {
+        if ($scope === 'today') {
             $query->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]));
         }
 
-        return CollaborationResource::collection($query->latest('id')->paginate(min(50, max(1, (int) $request->integer('per_page', 20)))));
+        return $query;
     }
 
     /**
@@ -123,19 +155,19 @@ class CollaborationController extends Controller
     }
 
     /**
-     * Generate the visit pass
+     * Create a check-in PIN
      *
-     * Creator only, on the day. The pass lasts a few minutes; show the QR code
-     * (the token) and the PIN.
+     * Creator only, on the day. The Member card is the pass; this PIN is the
+     * fallback when the card cannot be scanned. It lasts a few minutes and
+     * works for this booking only.
      *
-     * @return array{token: string, pin: string, expires_at: string}
+     * @return array{pin: string, expires_at: string}
      */
     public function pass(Request $request, Collaboration $collaboration): JsonResponse
     {
         $pass = $this->machine->issuePass($this->owned($request, $collaboration), $request->user());
 
         return response()->json([
-            'token' => $pass['token'],
             'pin' => $pass['pin'],
             'expires_at' => $pass['expires_at']->toIso8601String(),
         ]);
@@ -144,7 +176,7 @@ class CollaborationController extends Controller
     /**
      * Check in a visitor
      *
-     * Brand only. Send the scanned QR token or the typed PIN.
+     * Brand only, by PIN: send the creator's PIN for this booking (`code`). To check in by Member card, use the Scan endpoints.
      */
     public function checkIn(Request $request, Collaboration $collaboration): CollaborationResource
     {

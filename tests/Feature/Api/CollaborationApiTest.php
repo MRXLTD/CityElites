@@ -148,7 +148,8 @@ class CollaborationApiTest extends TestCase
         $this->asBrand()->postJson("/api/v1/collaborations/{$id}/accept")->assertOk()->assertJsonPath('status', 'confirmed');
 
         $pass = $this->asCreator()->postJson("/api/v1/collaborations/{$id}/pass")->assertOk()->json();
-        $this->assertSame(48, strlen($pass['token']));
+        $this->assertMatchesRegularExpression('/^\d{4}$/', $pass['pin']);
+        $this->assertArrayNotHasKey('token', $pass);
 
         $this->asBrand()->postJson("/api/v1/collaborations/{$id}/check-in", ['code' => $pass['pin']])
             ->assertOk()->assertJsonPath('status', 'checked_in');
@@ -216,5 +217,21 @@ class CollaborationApiTest extends TestCase
         $this->asCreator()->getJson('/api/v1/collaborations?scope=requests')->assertJsonCount(1, 'data');
         $this->asCreator()->getJson('/api/v1/collaborations?scope=upcoming')->assertJsonCount(0, 'data');
         $this->asCreator()->getJson('/api/v1/collaborations?scope=past')->assertJsonCount(0, 'data');
+    }
+
+    public function test_counts_per_list_tab_follow_the_list_scopes(): void
+    {
+        $slot = $this->slot(['starts_at' => now()->setTime(23, 59, 0), 'capacity' => 2]);
+        $code = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->json('code');
+
+        $this->asBrand()->getJson('/api/v1/collaborations/counts')
+            ->assertOk()->assertExactJson(['requests' => 1, 'today' => 0, 'upcoming' => 0, 'delivery' => 0]);
+
+        $this->asBrand()->postJson("/api/v1/collaborations/{$code}/accept")->assertOk();
+
+        // Booked for today: it is in Today and in Upcoming, as the lists are.
+        $this->asCreator()->getJson('/api/v1/collaborations/counts')
+            ->assertOk()->assertExactJson(['requests' => 0, 'today' => 1, 'upcoming' => 1, 'delivery' => 0]);
+        $this->assertCount(1, $this->asCreator()->getJson('/api/v1/collaborations?scope=today')->json('data'));
     }
 }
