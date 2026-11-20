@@ -74,11 +74,13 @@ export function RescheduleCard({ c }: { c: C }) {
         <div className="flex flex-wrap gap-2">
           {actions.includes('accept_reschedule') ? (
             <Button disabled={accept.isPending} onClick={() => accept.mutate(undefined, { onSuccess: () => toast.show(t('reschedule.accepted')), onError: failed })}>
+              <Icon name="check" size="sm" />
               {t('reschedule.accept')}
             </Button>
           ) : null}
           {actions.includes('decline_reschedule') || actions.includes('withdraw_reschedule') ? (
             <Button variant="secondary" disabled={decline.isPending} onClick={() => decline.mutate(undefined, { onSuccess: () => toast.show(t('reschedule.declined'), 'info'), onError: failed })}>
+              <Icon name="close" size="sm" />
               {actions.includes('withdraw_reschedule') ? t('reschedule.withdraw') : t('reschedule.decline')}
             </Button>
           ) : null}

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot, statusLabel } from '../format';
@@ -33,24 +33,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
   return (
     <div className="mx-auto max-w-3xl pb-10">
-      <PageHeader title={c.offer.title} subtitle={other} onBack={onBack} backLabel={t('common.back')} actions={
-          <>
-            <Pill tone="accent" size="bar">{statusLabel(c.status)}</Pill>
-            {onConversation ? (
-              <>
-                <span className="md:hidden">
-                  <BarButton icon="chat" label={t('bookings.conversation')} onClick={onConversation} />
-                </span>
-                <span className="hidden md:block">
-                  <Button size="bar" variant="secondary" onClick={onConversation}>
-                    {t('bookings.conversation')}
-                  </Button>
-                </span>
-              </>
-            ) : null}
-          </>
-        }
-      />
+      <PageHeader title={c.offer.title} subtitle={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="accent" size="bar">{statusLabel(c.status)}</Pill>} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <Card tone="list" padding="none" className="text-sm">
           <Line label={t('bookings.when')} value={c.slot ? formatSlot(c.slot.starts_at) : t('bookings.tbc')} />
@@ -121,9 +104,30 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         ) : null}
 
         <div className="flex flex-wrap gap-3">
-          {actions.includes('pass') ? <Button onClick={onPass}>{t('bookings.showPass')}</Button> : null}
-          {actions.includes('accept') ? <Button onClick={() => accept.mutate()} disabled={accept.isPending}>{t('bookings.accept')}</Button> : null}
-          {actions.includes('decline') ? <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>{t('bookings.decline')}</Button> : null}
+          {actions.includes('pass') ? (
+            <Button onClick={onPass}>
+              <Icon name="ticket" size="sm" />
+              {t('bookings.showPass')}
+            </Button>
+          ) : null}
+          {onConversation ? (
+            <Button variant="secondary" onClick={onConversation}>
+              <Icon name="chat" size="sm" />
+              {t('bookings.conversation')}
+            </Button>
+          ) : null}
+          {actions.includes('accept') ? (
+            <Button onClick={() => accept.mutate()} disabled={accept.isPending}>
+              <Icon name="check" size="sm" />
+              {t('bookings.accept')}
+            </Button>
+          ) : null}
+          {actions.includes('decline') ? (
+            <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>
+              <Icon name="close" size="sm" />
+              {t('bookings.decline')}
+            </Button>
+          ) : null}
           {actions.includes('deliver') ? (
             <Button
               onClick={() => {
@@ -132,17 +136,29 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                 setDelivering(true);
               }}
             >
+              <Icon name="send" size="sm" />
               {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
             </Button>
           ) : null}
-          {actions.includes('approve') ? <Button onClick={() => approve.mutate()} disabled={approve.isPending}>{t('bookings.approve')}</Button> : null}
+          {actions.includes('approve') ? (
+            <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
+              <Icon name="check" size="sm" />
+              {t('bookings.approve')}
+            </Button>
+          ) : null}
           {actions.includes('request_changes') ? (
             <Button variant="secondary" onClick={() => setSendingBack(true)}>
+              <Icon name="pencil" size="sm" />
               {t('bookings.requestChanges')}
             </Button>
           ) : null}
           {!c.reschedule ? <RescheduleCard c={c} /> : null}
-          {actions.includes('cancel') ? <Button variant="quiet" onClick={() => setConfirm(true)}>{t('bookings.cancel')}</Button> : null}
+          {actions.includes('cancel') ? (
+            <Button variant="quiet" onClick={() => setConfirm(true)}>
+              <Icon name="close" size="sm" />
+              {t('bookings.cancel')}
+            </Button>
+          ) : null}
         </div>
 
         <RatingCard c={c} />

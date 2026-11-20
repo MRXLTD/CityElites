@@ -182,7 +182,7 @@ function Shell() {
       brandMark={<Wordmark compact lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: me.data.name, detail: me.data.email, avatar: <Avatar name={me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : '/me' } : undefined}
+      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : '/me' } : undefined}
       action={
         hideAction || !me.data
           ? undefined

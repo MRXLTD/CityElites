@@ -22,6 +22,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'code' => (string) $this->code,
             'name' => $this->name,
+            /** How others see the account: a brand's business name, a creator's "known as" or name. */
+            'display_name' => (string) $this->resource->displayName(),
             'username' => $this->username,
             'email' => $this->email,
             'account_type' => $this->account_type,

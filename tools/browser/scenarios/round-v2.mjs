@@ -58,13 +58,13 @@ export default async function ({ as, shot, step, expect }) {
 
     step('booking has Conversation; Back returns to the thread');
     await mia.getByRole('button', { name: 'Open booking' }).filter({ visible: true }).first().click();
-    await mia.getByRole('button', { name: 'Conversation' }).filter({ visible: true }).first().waitFor();
+    await mia.getByRole('button', { name: 'Conversation' }).waitFor();
     await shot(mia, 'round-5-booking');
     await mia.getByRole('button', { name: 'Back' }).first().click();
     await mia.getByLabel('Write a message').waitFor();
     expect(mia.url() === threadUrl, `Back went to ${mia.url()}`);
     await mia.getByRole('button', { name: 'Open booking' }).filter({ visible: true }).first().click();
-    await mia.getByRole('button', { name: 'Conversation' }).filter({ visible: true }).first().click();
+    await mia.getByRole('button', { name: 'Conversation' }).click();
     await mia.getByLabel('Write a message').waitFor();
 
     step('profile: name and niches beside the photo on a blurred backdrop');
