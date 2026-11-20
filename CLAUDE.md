@@ -171,8 +171,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (claimed with a conditional update), cleared when a reschedule is
   accepted; shown on the admin booking page. Type `v2_reminder`.
   **Desk figures** (2026-11-20): `GET /house/desk` adds `insights`
-  (v2 bookings only): total reach (each booked creator once, largest
-  platform), approval rate (brand's own confirm/decline events on
+  (v2 bookings only): total reach (each booked creator once, their whole
+  audience), approval rate (brand's own confirm/decline events on
   creator requests), `response_minutes` (reply time in collab threads, the
   legacy HasReplyTimeStat rule), requests in 7 days, completed, top
   invitation (most collaborations). Desk shows them under "How it's going"
@@ -270,8 +270,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   "Tasting menu for two" has four photos.
   **Profile hero** (2026-11-21): `PageHeader hero` replaces the large title
   with the page's own block; profiles show photo left and, right of it, name
-  then @handle, place, then creators' audience (largest platform,
-  `audienceLine`) with each platform in short (48K), or brands' open
+  then @handle, place, then creators' audience (`audienceLine`) with each
+  platform's logo and count in short (48K), or brands' open
   invitations (`countLine`), their location count when more than one and
   the niches of their open invitations; then seal and niches. "House" means
   a brand's own space, never the platform ("New to the club"). All on the member's photo blurred (`blur-lg`, a token: the
@@ -302,6 +302,18 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Bookings/Requests, "You might also like" after a decline/expiry, the
   one-time push prompt card, camera capture in chat attachments, admin
   editing of v2 ratings (admin sees them, cannot change them).
+  **Audience = every platform added up** (user decision 2026-11-20):
+  `InfluencerProfile::audience()` (SQL: `SUM(following_count)`) for profiles,
+  the Club (sort, `min_audience`), Desk reach and the `creator.followers` on
+  bookings. Invitation eligibility ("min followers") stays per platform.
+  **Platform logos:** outline icons `instagram|tiktok|youtube|facebook|x` in
+  ui `icons.ts` (keys = API platform names); `isPlatform`/`platformName` in
+  `features/src/format.ts`. Used on profiles, Account, Join and the brand's
+  booking card.
+  **Admins in the app:** an admin signed in through `/login` (or on any app
+  page) is handed to `/admin` by a full page load (`AdminHandoff` in
+  App.tsx); the old "Brand tools are on the way" notice is gone. Journey
+  `bin/browse run admin-login-v2`.
   **Landing page** (2026-11-20): guests at `/` get `LandingScreen`
   (`features/src/landing`; hero, feature strip, how it works, for
   influencers/brands, positioning — the original landing's content in the
@@ -1194,6 +1206,11 @@ activate-deactivate where meaningful).
     `custom.js`) replaces `window.Swup`/`SwupPreloadPlugin` with no-ops:
     AppKit's bundled Swup router was hijacking the same link clicks as
     Turbo and throwing on the missing `#preloader`. Keep the load order.
+- **Session cookie name is fixed** (`config/session.php`,
+  `city-elites-session`): it used to derive from `APP_NAME`, so renaming
+  the app in Admin → Settings signed everyone out and lost the "saved"
+  flash (looked like nothing saved). Admin Settings warns under the keys
+  that still do this (APP_KEY, SESSION_*). Test `AdminSettingsSessionTest`.
 - **Blade**: never mix `@php(...)` and `@php … @endphp` in one file; never
   write a literal `@word` in any comment in a `.blade.php` file (Blade
   compiles it).

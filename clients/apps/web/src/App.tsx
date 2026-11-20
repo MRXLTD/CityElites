@@ -18,7 +18,6 @@ import {
   MeScreen,
   ReceivedScreen,
   WelcomeScreen,
-  useLogout,
   useMe,
   ActivityScreen,
   AccountScreen,
@@ -26,7 +25,7 @@ import {
   SettingsScreen,
   useNotifications,
 } from '@collabhub/features';
-import { AppShell, Avatar, Button, EmptyState, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { AppShell, Avatar, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
 
@@ -115,18 +114,12 @@ function Splash() {
   );
 }
 
-function BrandNotice() {
-  const logout = useLogout();
-  return (
-    <main className="bg-backdrop flex min-h-dvh items-center justify-center p-5">
-      <EmptyState
-        icon="star"
-        title={t('brandNotice.title')}
-        body={t('brandNotice.body')}
-        action={<Button variant="secondary" onClick={() => logout.mutate()}>{t('auth.logout')}</Button>}
-      />
-    </main>
-  );
+/** Admins have their own app at /admin (server-rendered): a full page load hands them over, as a reload would. */
+function AdminHandoff() {
+  useEffect(() => {
+    window.location.replace('/admin');
+  }, []);
+  return <Splash />;
 }
 
 function Landing() {
@@ -147,7 +140,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (me.isPending) return <Splash />;
   // Guests at the front door get the landing page; anywhere else, log in first.
   if (!me.data) return location.pathname === '/' ? <Landing /> : <Navigate to="/login" state={{ from: location.pathname }} replace />;
-  if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <BrandNotice />;
+  if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
   return children;
 }
 

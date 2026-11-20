@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
+import { isPlatform, platformName } from '../format';
 import { CitiesSection } from './CitiesSection';
 import { useAccount, useDeleteAccount, useRequestEmail, useUpdateAccount, useUpdateSocials, useUploadPhoto, useVerifyEmail } from './queries';
 
@@ -144,9 +145,10 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
                       role="radio"
                       aria-checked={r.platform === p}
                       onClick={() => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, platform: p } : x)))}
-                      className={`ch-caps shrink-0 rounded-pill px-3 py-1.5 text-2xs ring-1 outline-focus focus-visible:outline-2 ${r.platform === p ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface-raised text-fg ring-border'}`}
+                      className={`ch-caps flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 text-2xs ring-1 outline-focus focus-visible:outline-2 ${r.platform === p ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface-raised text-fg ring-border'}`}
                     >
-                      {p}
+                      {isPlatform(p) ? <Icon name={p} size="sm" /> : null}
+                      {platformName(p)}
                     </button>
                   ))}
                 </div>

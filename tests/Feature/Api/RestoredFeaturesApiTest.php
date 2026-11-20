@@ -138,11 +138,11 @@ class RestoredFeaturesApiTest extends TestCase
             ->assertJsonPath('open_invitations', 1)
             ->assertJsonPath('audience', null);
 
-        // A creator's card shows their audience: the largest platform.
+        // A creator's card shows their audience: every platform added up.
         $this->creator->socials()->delete();
         $this->creator->socials()->create(['platform' => 'instagram', 'username' => 'me', 'following_count' => 48000]);
         $this->creator->socials()->create(['platform' => 'tiktok', 'username' => 'me', 'following_count' => 120000]);
-        $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertOk()->assertJsonPath('audience', 120000)->assertJsonPath('locations', null);
+        $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertOk()->assertJsonPath('audience', 168000)->assertJsonPath('locations', null);
     }
 
     public function test_email_change_sends_a_code_and_delete_needs_the_password(): void

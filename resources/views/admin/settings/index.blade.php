@@ -70,6 +70,9 @@
                                             value="{{ old('env.'.$pair['key'], $pair['value']) }}"
                                             autocomplete="off"
                                         >
+                                        @if (in_array($pair['key'], ['APP_KEY', 'SESSION_COOKIE', 'SESSION_DRIVER', 'SESSION_DOMAIN', 'SESSION_PATH', 'SESSION_SECURE_COOKIE', 'SESSION_ENCRYPT'], true))
+                                            <div class="form-hint text-warning">Changing this signs every member out, you included.</div>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>

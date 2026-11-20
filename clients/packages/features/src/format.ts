@@ -86,3 +86,10 @@ export const welcomeLine = (rate: number | null | undefined): string =>
 /** "One request", "Three requests", "12 requests" (spelled out to nine, as everywhere). */
 export const countLine = (n: number, one: MessageKey, many: MessageKey, none?: MessageKey): string =>
   n === 0 && none ? t(none) : n === 1 ? t(one) : t(many, { count: spelled(n) });
+
+/** The social platforms the club knows; each has its logo in the icon set under the same name. */
+export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'] as const;
+export type Platform = (typeof PLATFORMS)[number];
+export const isPlatform = (p: string): p is Platform => (PLATFORMS as readonly string[]).includes(p);
+/** "Instagram", "TikTok", "X"… (the platform's own spelling). */
+export const platformName = (p: string): string => (isPlatform(p) ? t(`club.platforms.${p}`) : p);

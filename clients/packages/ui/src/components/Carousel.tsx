@@ -57,9 +57,10 @@ export function Carousel({ images, label, prevLabel, nextLabel, muted, imageClas
       </div>
       {many ? (
         <>
+          {/* Dots are circles; the current one stretches into a rounded bar. */}
           <span className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5" aria-hidden="true">
             {images.map((_, i) => (
-              <span key={i} className={cx('h-1.5 rounded-pill bg-on-photo shadow-sm transition-all transition-base', i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60')} />
+              <span key={i} className={cx('h-1.5 rounded-round bg-on-photo shadow-sm transition-all transition-base', i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60')} />
             ))}
           </span>
           {prevLabel && nextLabel ? (
