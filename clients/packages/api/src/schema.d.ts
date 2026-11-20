@@ -4209,8 +4209,15 @@ export interface operations {
                         image_url: string | null;
                         bio: null;
                         place: string | null;
+                        /** @description What their open invitations are about. */
                         niches: string[];
                         socials: string[];
+                        audience: null;
+                        locations: {
+                            count: number;
+                            cities: string[];
+                        };
+                        open_invitations: number;
                         standing: {
                             score: number | null;
                             rated: number;
@@ -4254,6 +4261,10 @@ export interface operations {
                             username: string;
                             followers: number;
                         }[];
+                        /** @description Their largest platform, as in the Club and the Desk. */
+                        audience: number;
+                        locations: null;
+                        open_invitations: null;
                         standing: {
                             score: number | null;
                             rated: number;

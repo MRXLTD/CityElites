@@ -5842,11 +5842,10 @@
                                                 },
                                                 "niches": {
                                                     "type": "array",
+                                                    "description": "What their open invitations are about.",
                                                     "items": {
                                                         "type": "string"
-                                                    },
-                                                    "minItems": 0,
-                                                    "maxItems": 0
+                                                    }
                                                 },
                                                 "socials": {
                                                     "type": "array",
@@ -5855,6 +5854,30 @@
                                                     },
                                                     "minItems": 0,
                                                     "maxItems": 0
+                                                },
+                                                "audience": {
+                                                    "type": "null"
+                                                },
+                                                "locations": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "count": {
+                                                            "type": "integer"
+                                                        },
+                                                        "cities": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "count",
+                                                        "cities"
+                                                    ]
+                                                },
+                                                "open_invitations": {
+                                                    "type": "integer"
                                                 },
                                                 "standing": {
                                                     "type": "object",
@@ -5983,6 +6006,9 @@
                                                 "place",
                                                 "niches",
                                                 "socials",
+                                                "audience",
+                                                "locations",
+                                                "open_invitations",
                                                 "standing",
                                                 "reply_time",
                                                 "reply_minutes",
@@ -6052,6 +6078,16 @@
                                                             "followers"
                                                         ]
                                                     }
+                                                },
+                                                "audience": {
+                                                    "type": "integer",
+                                                    "description": "Their largest platform, as in the Club and the Desk."
+                                                },
+                                                "locations": {
+                                                    "type": "null"
+                                                },
+                                                "open_invitations": {
+                                                    "type": "null"
                                                 },
                                                 "standing": {
                                                     "type": "object",
@@ -6181,6 +6217,9 @@
                                                 "place",
                                                 "niches",
                                                 "socials",
+                                                "audience",
+                                                "locations",
+                                                "open_invitations",
                                                 "standing",
                                                 "reply_time",
                                                 "reply_minutes",

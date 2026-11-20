@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Statement, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
-import { collaborationsLine, formatDay, formatSlot, replyLine, standingLine } from '../format';
+import { audienceLine, collaborationsLine, countLine, formatDay, formatSlot, replyLine, shortCount, standingLine } from '../format';
 import { StandingSeal } from '../standing';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
@@ -54,9 +54,30 @@ export function ProfileScreen({
             <div className="relative flex items-start gap-4 p-4 md:gap-6 md:p-6">
               <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" className="shadow-lg" />
               <div className="min-w-0 flex-1">
-                <p className="ch-caps truncate text-xs text-accent">@{p.username}</p>
-                <h1 className="mt-1 font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
-                {p.place ? <p className="mt-1 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
+                <h1 className="font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
+                <p className="ch-caps mt-1 truncate text-xs text-accent">@{p.username}</p>
+                {p.place ? <p className="mt-2 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
+                {/* Creators: their audience and where it is. Brands: their places and what is open now. */}
+                {p.type === 'influencer' && p.audience ? (
+                  <div className="mt-2">
+                    <p className="font-display text-base text-fg md:text-lg">{audienceLine(p.audience)}</p>
+                    {p.socials.length ? (
+                      <p className="ch-caps mt-0.5 text-2xs text-fg-muted">
+                        {(p.socials as { platform: string; followers: number }[]).map((x) => `${x.platform} ${shortCount(x.followers)}`).join(' · ')}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+                {p.type === 'brand' ? (
+                  <div className="mt-2">
+                    <p className="font-display text-base text-fg md:text-lg">
+                      {countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}
+                    </p>
+                    {p.locations && p.locations.count > 1 ? (
+                      <p className="ch-caps mt-0.5 text-2xs text-fg-muted">{countLine(p.locations.count, 'profile.locationsOne', 'profile.locationsMany')}</p>
+                    ) : null}
+                  </div>
+                ) : null}
                 {s.badge ? (
                   <span className="mt-2 inline-flex">
                     <StandingSeal badge={s.badge} />

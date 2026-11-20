@@ -169,7 +169,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   short screens) and fills the app, never the browser's full-screen mode.
   **Standing in words** (user decision 2026-11-20): members never see a
   score, rate or "%". `features/src/format.ts` words them: standing
-  (New to the house / Building their standing / Well regarded / Highly
+  (New to the club / Building their standing / Well regarded / Highly
   regarded, from the Reputation badge tier; seal icon via `StandingSeal`),
   collaborations (spelled out one to nine, digits from 10), replies (from
   `reply_minutes`, the shared `HasReplyTimeStat::averageReplyMinutes()`
@@ -226,8 +226,12 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   gallery (remove ticks, add photos, max 4 besides the cover). Sandbox:
   "Tasting menu for two" has four photos.
   **Profile hero** (2026-11-21): `PageHeader hero` replaces the large title
-  with the page's own block; profiles show photo left, @handle/name/place/
-  seal/niches right, on the member's photo blurred (`blur-lg`, a token: the
+  with the page's own block; profiles show photo left and, right of it, name
+  then @handle, place, then creators' audience (largest platform,
+  `audienceLine`) with each platform in short (48K), or brands' open
+  invitations (`countLine`), their location count when more than one and
+  the niches of their open invitations; then seal and niches. "House" means
+  a brand's own space, never the platform ("New to the club"). All on the member's photo blurred (`blur-lg`, a token: the
   token package replaces Tailwind's blur scale, so only `blur-sm|md|lg`
   exist) under a `bg-bg/65` tint; Edit profile / Invite sit in the bar.
   **Navigation** (2026-11-21): booking/request detail has Conversation
@@ -235,7 +239,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   invitation pages returns to the previous page (`useBack(fallback)` in
   App.tsx: history when `location.key !== 'default'`, else the list). The
   inbox thread is full width (bar and scroll area to the edges, content in
-  the column) and one screen tall from tablets up. The brand's Scan action
+  the column) and one screen tall from tablets up. The active tab highlight covers the
+  whole tab (icon and label) on the phone bar and tablet rail. The brand's Scan action
   stays on `/scan` and closes the scanner. Home "New for you this week" says
   "N invitations". The thread bar's name/photo opens the other party's
   profile (`other.username`). Brands' `/house` is titled House.

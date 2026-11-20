@@ -43,6 +43,10 @@ class ProfileController extends Controller
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
                 'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
                 'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count])->values()->all(),
+                /** Their largest platform, as in the Club and the Desk. */
+                'audience' => (int) $p->socials->max('following_count'),
+                'locations' => null,
+                'open_invitations' => null,
                 'standing' => Reputation::forCreator($p),
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
@@ -62,8 +66,9 @@ class ProfileController extends Controller
         }
 
         $p = $user->brandProfile()->with('locations')->firstOrFail();
-        $offers = Offer::query()->bookable()->whereHas('campaign', fn ($q) => $q->where('status', 'active')->where('brand_profile_id', $p->id))
-            ->with('campaign')->latest('id')->limit(12)->get();
+        $open = Offer::query()->bookable()->whereHas('campaign', fn ($q) => $q->where('status', 'active')->where('brand_profile_id', $p->id));
+        $offers = (clone $open)->with('campaign.niches.contentNiche')->latest('id')->limit(12)->get();
+        $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
 
         return response()->json([
             'type' => 'brand',
@@ -72,9 +77,13 @@ class ProfileController extends Controller
             'name' => (string) $p->business_name,
             'image_url' => $p->profileImageUrl(),
             'bio' => null,
-            'place' => $p->locations->first()?->formatted_address,
-            'niches' => [],
+            'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
+            /** What their open invitations are about. */
+            'niches' => $offers->flatMap(fn (Offer $o) => $o->campaign->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
             'socials' => [],
+            'audience' => null,
+            'locations' => ['count' => (int) $p->locations->count(), 'cities' => $cities],
+            'open_invitations' => (int) $open->count(),
             'standing' => Reputation::forBrand($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
             'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
