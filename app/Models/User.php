@@ -108,6 +108,26 @@ class User extends Authenticatable
         return $this->hasMany(PushSubscription::class);
     }
 
+    /** How the member is named to others: a brand's business, a creator's "known as" or name. */
+    public function displayName(): string
+    {
+        return match ($this->account_type) {
+            'brand' => (string) ($this->brandProfile?->business_name ?: $this->name),
+            'influencer' => (string) ($this->influencerProfile?->known_as ?: $this->name),
+            default => (string) $this->name,
+        };
+    }
+
+    /** The member's current profile photo, if any. */
+    public function profileImageUrl(): ?string
+    {
+        return match ($this->account_type) {
+            'brand' => $this->brandProfile?->profileImageUrl(),
+            'influencer' => $this->influencerProfile?->profileImageUrl(),
+            default => null,
+        };
+    }
+
     public function influencerProfile(): HasOne
     {
         return $this->hasOne(InfluencerProfile::class);

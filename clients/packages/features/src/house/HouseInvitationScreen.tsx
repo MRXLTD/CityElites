@@ -1,12 +1,12 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, Card, Icon, PageHeader, Pill, Skeleton, Switch, TextField, Cover, useToast } from '@collabhub/ui';
-import { useRef, useState } from 'react';
+import { Banner, BarButton, Button, Card, PageHeader, Pill, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
+import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { errorMessage } from '../errors';
 import { formatSlot, countLine } from '../format';
 import { valueLabel } from '../discover/DiscoverScreen';
-import { CoverPicker, type CoverPickerHandle } from './CoverPicker';
-import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useUploadCover } from './queries';
+import { GalleryEditor } from './GalleryEditor';
+import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages } from './queries';
 
 export function HouseInvitationScreen({ code, onBack, onRequests }: { code: string; onBack: () => void; onRequests: () => void }) {
   const query = useHouseInvitation(code);
@@ -17,8 +17,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const [capacity, setCapacity] = useState('2');
   const [instant, setInstant] = useState(false);
   const [editing, setEditing] = useState(false);
-  const cover = useUploadCover(code);
-  const coverPicker = useRef<CoverPickerHandle>(null);
+  const images = useSetImages(code);
   const toast = useToast();
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
@@ -32,23 +31,21 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
       <PageHeader title={inv.title} subtitle={valueLabel(inv.payment)} onBack={onBack} backLabel={t('common.back')} actions={
           <>
             <Pill size="bar" tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>
-            <BarButton icon="gear" label={t('builder.edit')} onClick={() => setEditing(true)} />
+            <BarButton icon="pencil" label={t('builder.edit')} onClick={() => setEditing(true)} />
           </>
         }
       />
       <div className="flex flex-col gap-5 px-5 md:px-8">
-        <div className="relative">
-          <Cover src={inv.cover_url} />
-          <CoverPicker
-            ref={coverPicker}
-            busy={cover.isPending}
-            onCropped={(file) => cover.mutateAsync(file).then(() => toast.show(t('builder.saved')))}
-          />
-          <Button size="sm" variant="quiet" className="absolute bottom-3 right-3 shadow-md" disabled={cover.isPending} onClick={() => coverPicker.current?.open()}>
-            <Icon name="plus" size="sm" />
-            {t('builder.changeCover')}
-          </Button>
-        </div>
+        <GalleryEditor
+          items={inv.images}
+          busy={images.isPending}
+          onChange={(next) =>
+            images.mutate(
+              next.map((p) => p.key),
+              { onSuccess: () => toast.show(t('builder.saved')), onError: (e) => toast.show(errorMessage(e), 'error') },
+            )
+          }
+        />
         {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
         <Card className="flex items-center justify-between gap-4">
           <div>

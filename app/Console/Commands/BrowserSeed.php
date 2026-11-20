@@ -84,6 +84,8 @@ class BrowserSeed extends Command
         $dinner = $this->campaign($brand, 'Chef\'s Table Evenings', $niches->take(3), $cover(0));
         $dinnerRange = $this->offer($dinner, 'Tasting menu for two', 'review', now()->addDay(), now()->addDays(30), $cover(1), ['instagram', 'tiktok']);
         $dinnerDate = $this->offer($dinner, 'Wine pairing night', 'advertisement', now()->addDays(10), now()->addDays(10), $cover(2), ['instagram']);
+        // A gallery to swipe through (cover first, then three more).
+        $dinnerRange->forceFill(['gallery' => array_values(array_filter([$cover(3), $cover(4), $cover(5)])) ?: null])->save();
 
         $brunch = $this->campaign($brand, 'Sunday Brunch Club', $niches->slice(2, 3), $cover(3));
         $brunchOffer = $this->offer($brunch, null, 'review', now()->subDays(3), now()->addDays(20), $cover(4), ['instagram']);

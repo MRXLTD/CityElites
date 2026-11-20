@@ -19,7 +19,7 @@ export interface ThreadMeta {
   code: string;
   status: string;
   title: string;
-  other: { name: string; image_url: string | null };
+  other: { name: string; image_url: string | null; username?: string };
   can_send: boolean;
   lock_reason: string | null;
   other_read_up_to: number;

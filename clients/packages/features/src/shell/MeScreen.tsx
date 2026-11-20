@@ -30,7 +30,7 @@ export function MeScreen({ onLoggedOut, onSettings, onActivity, onAccount, onPro
 
   return (
     <div className="mx-auto max-w-2xl pb-10">
-      <PageHeader title={t('me.title')} />
+      <PageHeader title={me.data?.account_type === 'brand' ? t('house.nav.house') : t('me.title')} />
       <div className="flex flex-col gap-6 px-4 md:px-8">
         {me.data ? (
           <Card className="flex items-center gap-4">

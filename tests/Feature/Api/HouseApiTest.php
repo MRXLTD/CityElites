@@ -295,6 +295,55 @@ class HouseApiTest extends TestCase
         $this->assertStringContainsString('storage/campaigns/', $url);
     }
 
+    private function stage(string $key, ?BrandProfile $brand = null): string
+    {
+        Cache::put("house-cover:$key", ['brand' => ($brand ?? $this->brand)->id, 'path' => "storage/campaigns/$key.webp"], now()->addDay());
+
+        return $key;
+    }
+
+    public function test_an_invitation_holds_a_gallery_of_one_to_five_photos(): void
+    {
+        foreach (['g1', 'g2', 'g3', 'g4', 'g5', 'g6'] as $k) {
+            $this->stage($k);
+        }
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['cover' => null, 'images' => []]))->assertStatus(422);
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['cover' => null, 'images' => ['g1', 'g2', 'g3', 'g4', 'g5', 'g6']]))->assertStatus(422);
+
+        $id = $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['cover' => null, 'images' => ['g1', 'g2', 'g3']]))
+            ->assertCreated()->assertJsonPath('images.0.key', 'g1')->assertJsonCount(3, 'images')->json('id');
+        $offer = Offer::query()->find($id);
+        $this->assertSame('storage/campaigns/g1.webp', $offer->feature_image);
+        $this->assertSame(['storage/campaigns/g2.webp', 'storage/campaigns/g3.webp'], $offer->gallery);
+
+        // Creators see them in order, cover first.
+        $images = $this->asCreator()->getJson("/api/v1/invitations/{$offer->code}")->assertOk()->json('images');
+        $this->assertCount(3, $images);
+        $this->assertStringEndsWith('g1.webp', $images[0]);
+
+        // Reorder, remove and add in one go: g3 becomes the cover, g1 goes.
+        $this->asBrand()->putJson("/api/v1/house/invitations/{$offer->code}/images", ['images' => ['g3', 'g2', 'g4']])
+            ->assertOk()->assertJsonPath('images.0.key', 'g3')->assertJsonPath('images.2.key', 'g4');
+        $offer->refresh();
+        $this->assertSame('storage/campaigns/g3.webp', $offer->feature_image);
+        $this->assertSame(['storage/campaigns/g2.webp', 'storage/campaigns/g4.webp'], $offer->gallery);
+
+        // Never empty, never more than five, never a photo that is not theirs.
+        $this->asBrand()->putJson("/api/v1/house/invitations/{$offer->code}/images", ['images' => []])->assertStatus(422);
+        $this->asBrand()->putJson("/api/v1/house/invitations/{$offer->code}/images", ['images' => ['g3', 'g2', 'g4', 'g5', 'g6', 'g1']])->assertStatus(422);
+        $this->asBrand()->putJson("/api/v1/house/invitations/{$offer->code}/images", ['images' => ['g3', 'made-up']])->assertStatus(422);
+        $other = $this->makeBrand();
+        $this->stage('theirs', $other);
+        $this->asBrand()->putJson("/api/v1/house/invitations/{$offer->code}/images", ['images' => ['g3', 'theirs']])->assertStatus(422);
+        $this->asBrand($other)->putJson("/api/v1/house/invitations/{$offer->code}/images", ['images' => ['theirs']])->assertNotFound();
+        $this->assertSame('storage/campaigns/g3.webp', $offer->refresh()->feature_image);
+
+        // Replacing the cover keeps the rest of the gallery.
+        Storage::fake('public');
+        $this->asBrand()->post("/api/v1/house/invitations/{$offer->code}/cover", ['image' => UploadedFile::fake()->image('c.jpg', 1200, 675)], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonCount(3, 'images');
+    }
+
     public function test_options_list_niches_locations_and_limits(): void
     {
         $this->asBrand()->getJson('/api/v1/house/options')

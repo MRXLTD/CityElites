@@ -31,6 +31,7 @@ class Offer extends Model
         'min_followers',
         'allow_ineligible_to_apply',
         'feature_image',
+        'gallery',
         'slots',
         'guests_allowed',
         'visit_window_start',
@@ -47,6 +48,7 @@ class Offer extends Model
             'guests_allowed' => 'integer',
             'visit_window_start' => 'date',
             'visit_window_end' => 'date',
+            'gallery' => 'array',
         ];
     }
 
@@ -221,14 +223,43 @@ class Offer extends Model
      */
     public function featureImageUrl(): ?string
     {
-        if (! $this->feature_image) {
-            return null;
-        }
+        return $this->feature_image ? self::imageUrl($this->feature_image) : null;
+    }
 
-        if (str_starts_with($this->feature_image, 'storage/campaigns/')) {
-            return asset($this->feature_image);
-        }
+    /** Photos an invitation can show: the cover plus up to four more. */
+    public const MAX_IMAGES = 5;
 
-        return asset('gfx/images/pictures/'.$this->feature_image);
+    /**
+     * The photos in order: the cover (feature_image) first, then the gallery.
+     *
+     * @return list<string>
+     */
+    public function imagePaths(): array
+    {
+        return array_values(array_filter([$this->feature_image, ...($this->gallery ?? [])], fn ($p) => is_string($p) && $p !== ''));
+    }
+
+    /**
+     * URLs of the photos in order; the collection's cover when the
+     * invitation has none of its own.
+     *
+     * @return list<string>
+     */
+    public function imageUrls(): array
+    {
+        $urls = array_map(fn (string $p) => self::imageUrl($p), $this->imagePaths());
+
+        return $urls ?: array_values(array_filter([$this->campaign?->featureImageUrl()]));
+    }
+
+    /** A photo's key: its file name without the extension (also what POST /house/covers returns as the token). */
+    public static function imageKey(string $path): string
+    {
+        return pathinfo($path, PATHINFO_FILENAME);
+    }
+
+    public static function imageUrl(string $path): string
+    {
+        return str_starts_with($path, 'storage/campaigns/') ? asset($path) : asset('gfx/images/pictures/'.$path);
     }
 }

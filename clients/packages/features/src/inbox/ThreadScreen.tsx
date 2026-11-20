@@ -94,7 +94,7 @@ function Bubble({ m, seen, onUnsend, onEdit }: { m: ThreadMessage; seen: boolean
   );
 }
 
-export function ThreadScreen({ code, onBack, onOpenBooking }: { code: string; onBack: () => void; onOpenBooking: () => void }) {
+export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { code: string; onBack: () => void; onOpenBooking: () => void; onOpenProfile?: (username: string) => void }) {
   const { meta, messages, error, send, unsend, edit } = useThread(code);
   const toast = useToast();
   const [body, setBody] = useState('');
@@ -152,19 +152,30 @@ export function ThreadScreen({ code, onBack, onOpenBooking }: { code: string; on
   const attached = photo ?? file;
 
   return (
-    <div className="mx-auto flex thread-height lg:thread-height-lg max-w-3xl flex-col">
-      <header className="glass flex items-center gap-3 border-b border-border px-3 pb-3 pt-safe">
-        <div className="flex h-16 w-full items-center gap-3 pt-3">
+    // Full width (the bar and the scroll area reach the edges), content kept to the column;
+    // exactly one screen tall from tablets up (cancels the shell's bottom padding).
+    <div className="flex thread-height flex-col md:-mb-10 md:h-dvh">
+      <header className="glass border-b border-border px-3 pb-3 pt-safe">
+        <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-3 pt-3">
           <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-pill text-accent outline-focus focus-visible:outline-2">
             <Icon name="back" size="lg" />
           </button>
           {meta ? (
             <>
-              <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-lg leading-tight">{meta.other.name}</p>
-                <p className="truncate text-sm text-fg-muted">{meta.title}</p>
-              </div>
+              {/* Their name and photo open their profile. */}
+              <button
+                type="button"
+                disabled={!onOpenProfile || !meta.other.username}
+                onClick={() => meta.other.username && onOpenProfile?.(meta.other.username)}
+                aria-label={t('inbox.openProfile', { name: meta.other.name })}
+                className="tap flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-focus active:opacity-70 focus-visible:outline-2 disabled:cursor-default"
+              >
+                <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-lg leading-tight">{meta.other.name}</span>
+                  <span className="block truncate text-sm text-fg-muted">{meta.title}</span>
+                </span>
+              </button>
               <span className="md:hidden">
                 <BarButton icon="ticket" label={t('inbox.openBooking')} onClick={onOpenBooking} />
               </span>
@@ -181,6 +192,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking }: { code: string; on
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6">
+        <div className="mx-auto w-full max-w-3xl">
         {error && !meta ? <Banner>{t('inbox.loadError')}</Banner> : null}
         {!meta && !error ? <Skeleton className="h-24 rounded-lg" /> : null}
         <ul className="flex flex-col gap-3" aria-live="polite">
@@ -202,9 +214,10 @@ export function ThreadScreen({ code, onBack, onOpenBooking }: { code: string; on
           )}
         </ul>
         <div ref={end} />
+        </div>
       </div>
 
-      <div className="px-3 pb-4 md:px-4">
+      <div className="mx-auto w-full max-w-3xl px-3 pb-4 md:px-4">
         {send.isError ? <Banner className="mb-2">{errorMessage(send.error)}</Banner> : null}
         {editing ? (
           <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-accent-soft px-4 py-2 text-sm text-accent">

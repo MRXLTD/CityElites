@@ -56,6 +56,7 @@ export const rawtracks: Theme = {
     // Follows the accent swatch (ThemeProvider overrides --ch-color-action).
     glow: '0 10px 28px -12px color-mix(in srgb,var(--ch-color-action) 45%,transparent)',
   },
-  blur: { sm: '12px', md: '24px' },
+  // lg: a photo turned into a soft colour wash (the profile card's backdrop).
+  blur: { sm: '12px', md: '24px', lg: '64px' },
   motion: { fast: '120ms', base: '250ms', slow: '420ms', ease: 'ease-out' },
 };

@@ -115,6 +115,17 @@ export function useUploadCover(code: string) {
   });
 }
 
+/** Saves the photos in order (keys of photos it has, or staged tokens); the first is the cover. */
+export function useSetImages(code: string) {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (images: string[]) =>
+      unwrap(await api.PUT('/house/invitations/{offer}/images', { params: { path: { offer: code } }, body: { images } })),
+    onSuccess: refresh,
+  });
+}
+
 /** Uploads a new invitation's cover before publishing; returns the token publish needs. */
 export function useStageCover() {
   const api = useApi();

@@ -74,11 +74,22 @@ class OfferController extends Controller
             )['path'];
         }
 
+        // Gallery: up to four photos after the cover; tick to remove, add more below.
+        $removed = $validated['remove_gallery'] ?? [];
+        $gallery = array_values(array_filter($offer->gallery ?? [], fn (string $p) => ! in_array(Offer::imageKey($p), $removed, true)));
+        $adding = $request->file('gallery_images', []);
+        if (count($gallery) + count($adding) > Offer::MAX_IMAGES - 1) {
+            return back()->withInput()->withErrors(['gallery_images' => 'An invitation holds up to '.(Offer::MAX_IMAGES - 1).' photos besides the cover.']);
+        }
+        foreach ($adding as $file) {
+            $gallery[] = $this->imageCropService->saveCentered($file, 'campaigns', self::COVER_IMAGE_WIDTH, self::COVER_IMAGE_HEIGHT)['path'];
+        }
+
         $specificDate = $validated['timing_mode'] === 'specific'
             ? ($validated['dates'][0] ?? null)
             : null;
 
-        DB::transaction(function () use ($offer, $validated, $specificDate, $featureImagePath) {
+        DB::transaction(function () use ($offer, $validated, $specificDate, $featureImagePath, $gallery) {
             $offer->update([
                 'name' => $validated['name'] ?? null,
                 'location_mode' => $validated['location_mode'],
@@ -91,6 +102,7 @@ class OfferController extends Controller
                 'min_followers' => $validated['min_followers'] ?? null,
                 'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
                 'feature_image' => $featureImagePath,
+                'gallery' => $gallery ?: null,
                 'slots' => $validated['slots'] ?? null,
                 'guests_allowed' => $validated['guests_allowed'] ?? 0,
                 'visit_window_start' => $specificDate ?? $validated['visit_window_start'] ?? null,
@@ -166,6 +178,10 @@ class OfferController extends Controller
             'location_ids.*' => ['integer', 'exists:brand_locations,id'],
             'allow_ineligible_to_apply' => ['boolean'],
             'feature_image' => ['nullable', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
+            'gallery_images' => ['nullable', 'array', 'max:'.(Offer::MAX_IMAGES - 1)],
+            'gallery_images.*' => ['image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
+            'remove_gallery' => ['nullable', 'array'],
+            'remove_gallery.*' => ['string', 'max:64'],
             'platforms' => ['required', 'array', 'min:1'],
             'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
             'slots' => $slotsRule,

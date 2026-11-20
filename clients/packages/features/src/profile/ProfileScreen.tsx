@@ -35,25 +35,46 @@ export function ProfileScreen({
 
   return (
     <div className="mx-auto max-w-4xl pb-10">
-      <PageHeader title={p.name} eyebrow={`@${p.username}`} subtitle={p.place ?? undefined} onBack={onBack} backLabel={t('common.back')} />
-      <div className="flex flex-col gap-8 px-4 md:px-8">
-        <div className="flex items-center gap-5">
-          <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" />
-          <div className="min-w-0 flex-1">
-            <StandingSeal badge={s.badge} />
+      <PageHeader
+        title={p.name}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        actions={
+          p.is_me && onEdit ? (
+            <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
+          ) : p.can_invite && !p.is_me ? (
+            <Button size="bar" onClick={() => setInviting(true)}>{t('profile.invite')}</Button>
+          ) : undefined
+        }
+        hero={
+          // The member's own photo, blurred, sets the profile card apart from the rest of the page.
+          <div className="relative mx-4 overflow-hidden rounded-xl ring-1 ring-border md:mx-8">
+            {p.image_url ? <img src={p.image_url} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-150 object-cover opacity-80 blur-lg" /> : null}
+            <div className="absolute inset-0 bg-bg/65" aria-hidden="true" />
+            <div className="relative flex items-start gap-4 p-4 md:gap-6 md:p-6">
+              <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" className="shadow-lg" />
+              <div className="min-w-0 flex-1">
+                <p className="ch-caps truncate text-xs text-accent">@{p.username}</p>
+                <h1 className="mt-1 font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
+                {p.place ? <p className="mt-1 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
+                {s.badge ? (
+                  <span className="mt-2 inline-flex">
+                    <StandingSeal badge={s.badge} />
+                  </span>
+                ) : null}
+                {p.niches.length ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5 md:gap-2">
+                    {p.niches.map((n) => (
+                      <Pill key={n}>{n}</Pill>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </div>
-          {p.is_me && onEdit ? <Button size="sm" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button> : null}
-          {p.can_invite && !p.is_me ? <Button onClick={() => setInviting(true)}>{t('profile.invite')}</Button> : null}
-        </div>
-
-        {p.niches.length ? (
-          <div className="flex flex-wrap gap-2">
-            {p.niches.map((n) => (
-              <Pill key={n}>{n}</Pill>
-            ))}
-          </div>
-        ) : null}
-
+        }
+      />
+      <div className="mt-8 flex flex-col gap-8 px-4 md:px-8">
         {/* Standing in words: members never see a score or a percentage. */}
         <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
           <Statement label={t('standing.title')} value={standingLine(s.badge?.tier, s.rated)} mark={s.badge ? <Icon name="seal" size="sm" className="text-accent" /> : undefined} />

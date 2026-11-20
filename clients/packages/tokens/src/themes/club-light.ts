@@ -50,6 +50,7 @@ export const clubLight: Theme = {
     lg: '0 44px 80px -40px rgba(60,50,30,0.42)',
     glow: '0 12px 26px -14px rgba(196,149,76,0.7)',
   },
-  blur: { sm: '12px', md: '24px' },
+  // lg: a photo turned into a soft colour wash (the profile card's backdrop).
+  blur: { sm: '12px', md: '24px', lg: '64px' },
   motion: { fast: '120ms', base: '220ms', slow: '420ms', ease: 'cubic-bezier(0.2,0.7,0.2,1)' },
 };

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot, statusLabel } from '../format';
@@ -7,7 +7,7 @@ import { StandingSeal } from '../standing';
 import { RatingCard, RescheduleCard } from './BookingExtras';
 import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
 
-export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void }) {
+export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversation }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void; onConversation?: () => void }) {
   const query = useCollaboration(code);
   const cancel = useAction(code, 'cancel');
   const accept = useAction(code, 'accept');
@@ -33,7 +33,24 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile }: { code: s
 
   return (
     <div className="mx-auto max-w-3xl pb-10">
-      <PageHeader title={c.offer.title} subtitle={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="accent" size="bar">{statusLabel(c.status)}</Pill>} />
+      <PageHeader title={c.offer.title} subtitle={other} onBack={onBack} backLabel={t('common.back')} actions={
+          <>
+            <Pill tone="accent" size="bar">{statusLabel(c.status)}</Pill>
+            {onConversation ? (
+              <>
+                <span className="md:hidden">
+                  <BarButton icon="chat" label={t('bookings.conversation')} onClick={onConversation} />
+                </span>
+                <span className="hidden md:block">
+                  <Button size="bar" variant="secondary" onClick={onConversation}>
+                    {t('bookings.conversation')}
+                  </Button>
+                </span>
+              </>
+            ) : null}
+          </>
+        }
+      />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <Card tone="list" padding="none" className="text-sm">
           <Line label={t('bookings.when')} value={c.slot ? formatSlot(c.slot.starts_at) : t('bookings.tbc')} />

@@ -34,6 +34,8 @@ class BrandInvitationResource extends JsonResource
             'brief' => (string) $offer->brand_brief,
             'collaboration_type' => (string) $offer->collaboration_type,
             'cover_url' => $offer->featureImageUrl() ?? $campaign->featureImageUrl(),
+            /** The cover first, then up to four more; send the keys back to PUT .../images to reorder or remove. */
+            'images' => collect($offer->imagePaths())->map(fn ($p) => ['key' => (string) Offer::imageKey((string) $p), 'url' => (string) Offer::imageUrl((string) $p)])->values()->all(),
             'payment' => [
                 'type' => (string) $offer->payment_type,
                 'cash_amount' => $offer->cash_amount !== null ? (float) $offer->cash_amount : null,

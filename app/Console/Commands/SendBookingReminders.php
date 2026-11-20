@@ -39,8 +39,8 @@ class SendBookingReminders extends Command
             }
             $offer = $c->offer->displayName();
             $creator = $c->influencer->known_as ?: $c->influencer->user->name;
-            AppNotification::send($c->influencer->user, 'v2_reminder', $c->brand->business_name ?: 'Visit reminder', "Visit tomorrow: {$offer}", "/bookings/{$c->code}", $c->brand->profileImageUrl());
-            AppNotification::send($c->brand->user, 'v2_reminder', $creator, "Visit tomorrow: {$offer}", "/requests/{$c->code}", $c->influencer->profileImageUrl());
+            AppNotification::send($c->influencer->user, 'v2_reminder', $c->brand->business_name ?: 'Visit reminder', "Visit tomorrow: {$offer}", "/bookings/{$c->code}", $c->brand->profileImageUrl(), $c->brand->user);
+            AppNotification::send($c->brand->user, 'v2_reminder', $creator, "Visit tomorrow: {$offer}", "/requests/{$c->code}", $c->influencer->profileImageUrl(), $c->influencer->user);
             $sent++;
         }
 
@@ -61,6 +61,7 @@ class SendBookingReminders extends Command
                 'Your visit is today. Open the booking to show your pass.',
                 "/bookings/{$c->code}",
                 $c->brand->profileImageUrl(),
+                $c->brand->user,
             );
             $sent++;
         }

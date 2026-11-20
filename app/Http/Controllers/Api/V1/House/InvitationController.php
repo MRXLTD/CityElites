@@ -85,13 +85,12 @@ class InvitationController extends Controller
             throw CollaborationException::notBookable('location');
         }
 
-        // The cover was cropped and uploaded first (POST /house/covers); it must be this brand's.
-        $cover = Cache::get(self::coverKey($data['cover']));
-        if (! is_array($cover) || (int) $cover['brand'] !== (int) $brand->id) {
-            throw ValidationException::withMessages(['cover' => 'Add a cover photo.']);
-        }
+        // The photos were cropped and uploaded first (POST /house/covers); they must be this brand's.
+        $paths = array_map(fn (string $token) => $this->stagedPath($token, $brand) ?? throw ValidationException::withMessages(['cover' => 'Add a cover photo.']), $data['images'] ?? [$data['cover']]);
+        $cover = ['path' => $paths[0]];
+        $gallery = array_slice($paths, 1);
 
-        $offer = DB::transaction(function () use ($data, $brand, $locationIds, $cover) {
+        $offer = DB::transaction(function () use ($data, $brand, $locationIds, $cover, $gallery) {
             $campaign = $data['collection_id'] ?? null
                 ? Campaign::query()->where('brand_profile_id', $brand->id)->findOrFail($data['collection_id'])
                 : tap(Campaign::query()->create([
@@ -111,6 +110,7 @@ class InvitationController extends Controller
             $offer = $campaign->offers()->create([
                 'name' => $data['title'],
                 'feature_image' => $cover['path'],
+                'gallery' => $gallery ?: null,
                 'collaboration_type' => $data['collaboration_type'],
                 'brand_brief' => $data['brief'],
                 'payment_type' => $data['payment_type'],
@@ -205,6 +205,40 @@ class InvitationController extends Controller
         $offer->forceFill(['feature_image' => $saved['path']])->save();
 
         return $this->present($offer);
+    }
+
+    /**
+     * Arrange the photos
+     *
+     * The whole gallery in order, 1 to 5 keys: each is a photo the invitation
+     * already has (its `images[].key`) or a token from POST /house/covers.
+     * The first becomes the cover; photos left out are removed.
+     */
+    public function images(Request $request, Offer $offer): BrandInvitationResource
+    {
+        $this->owned($request, $offer);
+        $brand = $this->brand($request);
+        $data = $request->validate([
+            'images' => ['required', 'array', 'min:1', 'max:'.Offer::MAX_IMAGES],
+            'images.*' => ['required', 'string', 'max:64', 'distinct'],
+        ]);
+        $current = collect($offer->imagePaths())->keyBy(fn (string $p) => Offer::imageKey($p));
+        $paths = [];
+        foreach ($data['images'] as $i => $key) {
+            $paths[] = $current->get($key) ?? $this->stagedPath($key, $brand)
+                ?? throw ValidationException::withMessages(["images.$i" => 'That photo is no longer available. Add it again.']);
+        }
+        $offer->forceFill(['feature_image' => $paths[0], 'gallery' => array_slice($paths, 1) ?: null])->save();
+
+        return $this->present($offer);
+    }
+
+    /** The stored path of a photo this brand staged with POST /house/covers. */
+    private function stagedPath(string $token, BrandProfile $brand): ?string
+    {
+        $staged = Cache::get(self::coverKey($token));
+
+        return is_array($staged) && (int) $staged['brand'] === (int) $brand->id ? (string) $staged['path'] : null;
     }
 
     /** @return array{x: float, y: float, width: float, height: float}|null */

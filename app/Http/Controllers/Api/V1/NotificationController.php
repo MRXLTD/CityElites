@@ -18,17 +18,20 @@ class NotificationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $rows = AppNotification::query()->where('user_id', $user->id)->latest('id')->limit(30)->get();
+        $rows = AppNotification::query()->where('user_id', $user->id)->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(30)->get();
 
         return response()->json([
             'data' => $rows->map(fn (AppNotification $n) => [
                 'id' => (int) $n->id,
                 'type' => (string) $n->type,
                 'category' => (string) $n->category(),
-                'title' => (string) $n->title,
+                // Names and photos are the member's current ones, never what they were when it was sent.
+                'title' => (string) $n->currentTitle(),
                 'body' => $n->body === null ? null : (string) $n->body,
                 'url' => $n->url === null ? null : (string) $n->url,
-                'image_url' => $n->image_url === null ? null : (string) $n->image_url,
+                'image_url' => ($img = $n->currentImageUrl()) === null ? null : (string) $img,
+                /** The member it is about (initials when they have no photo), or null for system rows. */
+                'subject' => $n->subject ? ['name' => (string) $n->subject->displayName(), 'username' => (string) $n->subject->username] : null,
                 'read' => $n->read_at !== null,
                 'created_at' => (string) $n->created_at?->toIso8601String(),
             ])->values()->all(),

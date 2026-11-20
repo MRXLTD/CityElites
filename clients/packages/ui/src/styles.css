@@ -18,7 +18,6 @@
 @utility card-fit-wide { width: min(100%, 46rem, calc((100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.586)); }
 @utility bg-backdrop { background-image: var(--ch-gradient-backdrop); }
 @utility thread-height { height: calc(100dvh - 7rem); }
-@utility thread-height-lg { height: 100dvh; }
 @utility glass {
   background-color: var(--ch-color-surface-glass);
   /* Two differently named variables: with identical values the CSS minifier
@@ -44,7 +43,6 @@
 @utility bottom-safe { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
 @utility max-h-sheet { max-height: calc(100dvh - 3rem - env(safe-area-inset-top)); }
 @utility h-map { height: 42dvh; }
-@utility h-map-lg { height: calc(100dvh - 2.5rem); }
 @utility tap {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -138,3 +136,8 @@
 @keyframes ch-toast-in { from { opacity: 0; transform: translateY(-1rem) scale(0.98); } to { opacity: 1; transform: none; } }
 .ch-toast { animation: ch-toast-in var(--ch-motion-base) var(--ch-motion-ease); }
 @media (prefers-reduced-motion: reduce) { .ch-toast { animation: none; } }
+/* Swipeable rows without a visible scrollbar (they still scroll). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
