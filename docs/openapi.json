@@ -7930,6 +7930,10 @@
                     "name": {
                         "type": "string"
                     },
+                    "display_name": {
+                        "type": "string",
+                        "description": "How others see the account: a brand's business name, a creator's \"known as\" or name."
+                    },
                     "username": {
                         "type": "string"
                     },
@@ -8001,6 +8005,7 @@
                     "id",
                     "code",
                     "name",
+                    "display_name",
                     "username",
                     "email",
                     "account_type",

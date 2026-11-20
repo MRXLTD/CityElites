@@ -1621,6 +1621,8 @@ export interface components {
             id: number;
             code: string;
             name: string;
+            /** @description How others see the account: a brand's business name, a creator's "known as" or name. */
+            display_name: string;
             username: string;
             email: string;
             account_type: string;

@@ -28,15 +28,18 @@ export function MeScreen({ onLoggedOut, onSettings, onActivity, onAccount, onPro
       />
     ) : null;
 
+  // Brands are known by their business; creators see their own name.
+  const shownName = me.data?.account_type === 'brand' ? me.data.display_name : (me.data?.name ?? '');
+
   return (
     <div className="mx-auto max-w-2xl pb-10">
       <PageHeader title={me.data?.account_type === 'brand' ? t('house.nav.house') : t('me.title')} />
       <div className="flex flex-col gap-6 px-4 md:px-8">
         {me.data ? (
           <Card className="flex items-center gap-4">
-            <Avatar name={me.data.name} src={me.data.image_url ?? undefined} size="lg" />
+            <Avatar name={shownName} src={me.data.image_url ?? undefined} size="lg" />
             <div className="min-w-0">
-              <p className="truncate font-display text-2xl ch-head">{me.data.name}</p>
+              <p className="truncate font-display text-2xl ch-head">{shownName}</p>
               <p className="truncate text-sm text-fg-muted">@{me.data.username}</p>
               <p className="truncate text-sm text-fg-muted">{me.data.email}</p>
             </div>

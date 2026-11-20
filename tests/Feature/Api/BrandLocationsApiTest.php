@@ -88,7 +88,9 @@ class BrandLocationsApiTest extends TestCase
     {
         $this->brand->locations()->delete();
         $this->brand->forceFill(['profile_completed_at' => null, 'profile_image' => 'storage/brands/x.webp'])->save();
-        $this->getJson('/api/v1/me')->assertJsonPath('profile_complete', false);
+        // The House card shows the business, not the contact person.
+        $this->getJson('/api/v1/me')->assertJsonPath('profile_complete', false)
+            ->assertJsonPath('display_name', $this->brand->business_name);
 
         $this->getJson('/api/v1/house/locations/search?q=rua');
         $this->postJson('/api/v1/house/locations', ['place_id' => '111'])->assertOk()->assertJsonPath('profile_complete', true);
