@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, TextField, cx, type MapPin } from '@collabhub/ui';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm, formatDay, standingLine } from '../format';
 import { useMe } from '../session';
@@ -16,8 +16,9 @@ const WEEK = 7 * 86400_000;
 /**
  * Discover, as in the original app: a map of every venue, then search,
  * Sort (near me / newest / oldest), Show (eligible / ineligible / all) and
- * the content niche. Phones and tablets put the map on top; desktop splits
- * the list and a sticky map side by side.
+ * the content niche. Phones and tablets keep the map pinned at the top while
+ * the list slides up over it, fading the map out as you scroll (and back in
+ * on the way up); desktop splits the list and a sticky map side by side.
  */
 export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const me = useMe();
@@ -28,6 +29,8 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const [where, setWhere] = useState<Where>(null);
   const [located, setLocated] = useState<Located>('asking');
   const deferred = useDeferredValue(q);
+  const mapBox = useRef<HTMLDivElement>(null);
+  useMapFade(mapBox);
   const query = useInvitations({ q: deferred });
   const all = useMemo(() => query.data?.data ?? [], [query.data]);
   const home = me.data?.home ?? null;
@@ -104,8 +107,8 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 
   return (
     <div className="lg:flex lg:gap-8 lg:px-8 lg:pt-6">
-      {/* Map: on top for phones/tablets, sticky beside the list on desktop */}
-      <div className="h-map relative md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:sticky lg:top-6 lg:order-2 lg:mx-0 lg:mt-0 lg:h-map-lg lg:w-2/5 lg:shrink-0">
+      {/* Map: pinned on top for phones/tablets (fades as the list covers it), sticky beside the list on desktop */}
+      <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:top-6 lg:order-2 lg:mx-0 lg:mt-0 lg:h-map-lg lg:w-2/5 lg:shrink-0">
         {map}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-400 flex justify-end p-3 pt-safe md:pt-3">
           <div className="pointer-events-auto mt-2">
@@ -114,7 +117,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
         </div>
       </div>
 
-      <div className="relative z-10 -mt-6 min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-0 md:rounded-none md:bg-transparent lg:order-1 lg:pt-0">
+      <div className="relative z-10 -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:min-h-0 lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-0">
         <div className="flex flex-col gap-4 px-5 md:px-8 lg:px-0">
           <div>
             {locationLine ? <p className="ch-caps mb-2 text-2xs text-accent">{locationLine}</p> : null}
@@ -210,6 +213,39 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Below desktop, the map's opacity follows the scroll position 1:1 over its
+ * own height: gone by the time the list has covered it, back on the way up.
+ * Written straight to the element each frame (no re-render, no transition).
+ */
+function useMapFade(ref: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const fade = desktop.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / (el.offsetHeight || 1)));
+      el.style.opacity = String(1 - fade);
+      el.style.visibility = fade >= 1 ? 'hidden' : '';
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    paint();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    desktop.addEventListener('change', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      desktop.removeEventListener('change', onScroll);
+    };
+  }, [ref]);
 }
 
 function Filter({ label, children }: { label: string; children: React.ReactNode }) {
