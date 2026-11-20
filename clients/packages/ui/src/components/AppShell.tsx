@@ -177,7 +177,8 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
 
       {/* Phone tab bar */}
       <nav aria-label={navLabel} className="tap bottom-safe fixed inset-x-3 z-30 md:hidden">
-        <div className="glass mx-auto flex max-w-lg rounded-pill p-1.5 shadow-lg ring-1 ring-border">
+        {/* Always a rounded glass pill, whatever the theme's corners (user decision 2026-11-20). */}
+        <div className="glass mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border">
           {items.map((it) => {
             const active = it.href === current;
             return (
@@ -188,7 +189,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
                 aria-current={active ? 'page' : undefined}
                 aria-label={it.shortLabel ? it.label : undefined}
                 className={cx(
-                  'ch-caps flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-pill text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
+                  'ch-caps flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-round text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
                   // The whole tab carries the active highlight, icon and label together.
                   active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
                   // Six tabs: tighter tracking so every label keeps its own space.
