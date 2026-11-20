@@ -36,7 +36,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       <PageHeader title={c.offer.title} subtitle={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="accent" size="bar">{statusLabel(c.status)}</Pill>} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <Card tone="list" padding="none" className="text-sm">
-          <Line label={t('bookings.when')} value={c.slot ? formatSlot(c.slot.starts_at) : t('bookings.tbc')} />
+          <Line label={t('bookings.when')} value={c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : t('bookings.tbc')} />
           {c.location ? <Line label={t('bookings.where')} value={c.location.address} /> : null}
           <Line label={t('invitation.guests')} value={t('bookings.party', { count: c.party_size })} />
         </Card>
@@ -103,7 +103,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           </section>
         ) : null}
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:justify-center">
           {actions.includes('pass') ? (
             <Button onClick={onPass}>
               <Icon name="ticket" size="sm" />
@@ -172,7 +172,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                   <span aria-hidden="true" className="absolute -left-6.5 top-1.5 size-2 rounded-round bg-accent" />
                   <p className="font-display">{eventLabel(e.type)}</p>
                   {e.note ? <p className="mt-0.5 whitespace-pre-line text-fg-muted">“{e.note}”</p> : null}
-                  <p className="text-xs text-fg-muted">{e.starts_at ? `${formatSlot(e.starts_at)} · ` : ''}{formatSlot(e.at)}</p>
+                  <p className="text-xs text-fg-muted">{e.starts_at ? `${formatSlot(e.starts_at, e.any_time)} · ` : ''}{formatSlot(e.at)}</p>
                 </li>
               ))}
             </ol>

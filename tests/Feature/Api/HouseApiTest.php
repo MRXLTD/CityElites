@@ -352,4 +352,18 @@ class HouseApiTest extends TestCase
             ->assertJsonCount(1, 'locations')
             ->assertJsonStructure(['limits' => ['min_followers', 'description_min', 'description_max']]);
     }
+
+    public function test_a_date_without_a_time_is_stored_as_any_time(): void
+    {
+        $brand = $this->makeBrand();
+        $offer = $this->makeOffer($brand);
+        $day = now()->addDays(4)->toDateString();
+
+        $this->actingAs($brand->user)
+            ->postJson("/api/v1/house/invitations/{$offer->code}/slots", ['starts_at' => $day.'T00:00', 'any_time' => true, 'capacity' => 2])
+            ->assertCreated();
+
+        $slot = $offer->bookingSlots()->where('any_time', true)->firstOrFail();
+        $this->assertSame($day.' 23:59', $slot->starts_at->format('Y-m-d H:i'));
+    }
 }

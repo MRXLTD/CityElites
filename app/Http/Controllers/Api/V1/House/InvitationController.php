@@ -308,7 +308,7 @@ class InvitationController extends Controller
         $data = $request->validated();
 
         $active = $this->activeCount($slot);
-        $moved = ! $slot->starts_at->equalTo(Carbon::parse($data['starts_at']));
+        $moved = ! $slot->starts_at->equalTo(Carbon::parse($this->slotAttributes($data)['starts_at']));
         if ($active > 0 && $moved) {
             throw CollaborationException::slotInUse();
         }
@@ -356,7 +356,8 @@ class InvitationController extends Controller
     private function slotAttributes(array $slot): array
     {
         return [
-            'starts_at' => $slot['starts_at'],
+            'starts_at' => ! empty($slot['any_time']) ? Carbon::parse($slot['starts_at'])->setTime(23, 59) : $slot['starts_at'],
+            'any_time' => (bool) ($slot['any_time'] ?? false),
             'capacity' => (int) $slot['capacity'],
             'party_size_max' => (int) ($slot['party_size_max'] ?? 1),
             'instant_book' => (bool) ($slot['instant_book'] ?? false),

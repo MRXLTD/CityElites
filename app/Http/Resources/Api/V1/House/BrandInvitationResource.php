@@ -56,6 +56,7 @@ class BrandInvitationResource extends JsonResource
             'slots' => $offer->bookingSlots->map(fn ($s) => [
                 'id' => (int) $s->id,
                 'starts_at' => (string) $s->starts_at->toIso8601String(),
+                'any_time' => (bool) $s->any_time,
                 'capacity' => (int) $s->capacity,
                 'held' => (int) ($s->held_count ?? 0),
                 'pending' => (int) ($s->pending_count ?? 0),

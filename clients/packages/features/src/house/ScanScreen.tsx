@@ -100,7 +100,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
               <ListRow
                 key={c.id}
                 title={c.creator.name ?? ''}
-                subtitle={`${c.offer.title}${c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}`}
+                subtitle={`${c.offer.title}${c.slot ? ` · ${formatSlot(c.slot.starts_at, c.slot.any_time)}` : ''}`}
                 leading={<Avatar name={c.creator.name ?? ''} size="sm" src={c.creator.image_url ?? undefined} />}
                 trailing={picked === c.id ? <span className="text-xs text-accent">✓</span> : undefined}
                 onClick={() => setPicked(c.id)}

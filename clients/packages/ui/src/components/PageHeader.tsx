@@ -27,10 +27,10 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
   useEffect(() => {
     const el = sentinel.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setScrolled(!(e?.isIntersecting ?? true)), { rootMargin: '-72px 0px 0px 0px' });
+    const io = new IntersectionObserver(([e]) => setScrolled(!(e?.isIntersecting ?? true)), { rootMargin: hero ? '-160px 0px 0px 0px' : '-72px 0px 0px 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [hero]);
 
   return (
     <>
@@ -65,8 +65,9 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
       </div>
       {hero ? (
         <header>
-          {hero}
+          {/* At the hero's top, not its bottom: the bar takes over after a short scroll however tall the hero is. */}
           <div ref={sentinel} aria-hidden="true" />
+          {hero}
         </header>
       ) : (
       <header className="px-5 pb-5 pt-1 md:px-8 lg:pt-6">

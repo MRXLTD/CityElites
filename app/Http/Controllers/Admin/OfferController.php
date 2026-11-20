@@ -162,7 +162,7 @@ class OfferController extends Controller
 
         return [
             'name' => ['nullable', 'string', 'max:255'],
-            'collaboration_type' => ['required', 'in:advertisement,review'],
+            'collaboration_type' => ['required', 'in:advertisement,review,attendance'],
             'brand_brief' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             'payment_type' => ['required', 'in:cash,comped,both'],
             'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:payment_type,cash,both'],

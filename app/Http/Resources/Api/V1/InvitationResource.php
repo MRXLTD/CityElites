@@ -70,6 +70,7 @@ class InvitationResource extends JsonResource
             'slots' => $offer->bookingSlots->map(fn ($s) => [
                 'id' => (int) $s->id,
                 'starts_at' => (string) $s->starts_at->toIso8601String(),
+                'any_time' => (bool) $s->any_time,
                 'capacity' => (int) $s->capacity,
                 'remaining' => (int) max(0, (int) $s->capacity - (int) ($s->held_count ?? 0)),
                 'party_size_max' => (int) $s->party_size_max,

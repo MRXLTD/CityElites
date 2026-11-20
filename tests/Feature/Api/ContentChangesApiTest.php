@@ -111,4 +111,21 @@ class ContentChangesApiTest extends TestCase
         $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => 'Again'])
             ->assertStatus(409)->assertJsonPath('error.code', 'invalid_transition');
     }
+
+    public function test_attendance_completes_at_check_in_with_no_delivery_step(): void
+    {
+        $offer = $this->makeOffer($this->brand);
+        $offer->forceFill(['collaboration_type' => 'attendance'])->save();
+        $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->setTime(23, 59), 'capacity' => 1, 'party_size_max' => 2]);
+        $machine = app(CollaborationMachine::class);
+        $c = $machine->request($this->creator, $offer, $slot);
+        $machine->accept($c, $this->brand->user);
+        $pass = $machine->issuePass($c, $this->creator->user);
+        $c = $machine->checkIn($c, $this->brand->user, $pass['pin']);
+
+        $this->assertSame('completed', $c->status->value);
+        $this->assertNotNull($c->completed_at);
+        $this->assertNotContains('deliver', $c->availableActionsFor($this->creator->user));
+        $this->assertContains('rate', $c->availableActionsFor($this->creator->user));
+    }
 }

@@ -162,7 +162,7 @@ function Shell() {
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n));
   const more = secondary.map((n) => (n.href === '/activity' ? { ...n, badge: (notes.data?.unread ?? 0) > 0 } : n));
   // The floating Scan button would cover the composer in a thread. On /scan it stays (no jump) and closes the scanner.
-  const hideAction = ['/card', '/invitations/new'].includes(location.pathname) || location.pathname.startsWith('/inbox/');
+  const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/');
   const scanning = location.pathname === '/scan';
   const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.

@@ -29,6 +29,7 @@
                         <select name="collaboration_type" class="form-select">
                             <option value="advertisement" {{ old('collaboration_type', $offer->collaboration_type) === 'advertisement' ? 'selected' : '' }}>Advertisement</option>
                             <option value="review" {{ old('collaboration_type', $offer->collaboration_type) === 'review' ? 'selected' : '' }}>Review</option>
+                            <option value="attendance" {{ old('collaboration_type', $offer->collaboration_type) === 'attendance' ? 'selected' : '' }}>Attendance</option>
                         </select>
                     </div>
                     <div class="col-md-6 mb-3">

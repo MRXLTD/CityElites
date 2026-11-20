@@ -233,7 +233,7 @@ class OfferController extends Controller
             // displayName()) when left blank. Surfaced on the offer-
             // centric Chats list and in chat event-card subtitles.
             $prefix.'name' => ['nullable', 'string', 'max:255'],
-            $prefix.'collaboration_type' => ['required', 'in:advertisement,review'],
+            $prefix.'collaboration_type' => ['required', 'in:advertisement,review,attendance'],
             $prefix.'brand_brief' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             $prefix.'payment_type' => ['required', 'in:cash,comped,both'],
             $prefix.'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:'.$prefix.'payment_type,cash,both'],

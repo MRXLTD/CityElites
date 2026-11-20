@@ -134,7 +134,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
                     }}
                     className="rounded-md bg-transparent px-4 py-3 text-left font-display text-sm text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-50 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                   >
-                    <span className="block">{formatSlot(s.starts_at)}</span>
+                    <span className="block">{formatSlot(s.starts_at, s.any_time)}</span>
                     <span className="block text-xs font-medium opacity-80">
                       {s.remaining > 0 ? t('discover.spotsLeft', { count: s.remaining }) : t('discover.full')}
                       {s.instant_book ? ` · ${t('discover.instantBook')}` : ''}

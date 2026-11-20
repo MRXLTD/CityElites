@@ -64,7 +64,7 @@ export function HomeScreen({
             <Card tone="list" padding="none">
               <ListRow
                 title={next.offer.title}
-                subtitle={`${next.brand.name}${next.slot ? ` · ${formatSlot(next.slot.starts_at)}` : ''}`}
+                subtitle={`${next.brand.name}${next.slot ? ` · ${formatSlot(next.slot.starts_at, next.slot.any_time)}` : ''}`}
                 leading={<Avatar name={next.brand.name} src={next.brand.image_url ?? undefined} />}
                 trailing={next.available_actions.includes('pass') ? <Pill tone="accent">{t('home.showPass')}</Pill> : <Icon name="chevron" size="sm" className="text-fg-muted" />}
                 onClick={() => (next.available_actions.includes('pass') ? onPass(next.code) : onOpenBooking(next.code))}

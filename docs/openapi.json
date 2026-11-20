@@ -6558,6 +6558,9 @@
                                 "starts_at": {
                                     "type": "string"
                                 },
+                                "any_time": {
+                                    "type": "boolean"
+                                },
                                 "capacity": {
                                     "type": "integer"
                                 },
@@ -6577,6 +6580,7 @@
                             "required": [
                                 "id",
                                 "starts_at",
+                                "any_time",
                                 "capacity",
                                 "held",
                                 "pending",
@@ -6826,11 +6830,15 @@
                             },
                             "starts_at": {
                                 "type": "string"
+                            },
+                            "any_time": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "id",
-                            "starts_at"
+                            "starts_at",
+                            "any_time"
                         ]
                     },
                     "location": {
@@ -6967,6 +6975,9 @@
                             "starts_at": {
                                 "type": "string"
                             },
+                            "any_time": {
+                                "type": "boolean"
+                            },
                             "by_me": {
                                 "type": "boolean"
                             }
@@ -6974,6 +6985,7 @@
                         "required": [
                             "slot_id",
                             "starts_at",
+                            "any_time",
                             "by_me"
                         ]
                     },
@@ -6988,11 +7000,15 @@
                                 },
                                 "starts_at": {
                                     "type": "string"
+                                },
+                                "any_time": {
+                                    "type": "boolean"
                                 }
                             },
                             "required": [
                                 "id",
-                                "starts_at"
+                                "starts_at",
+                                "any_time"
                             ]
                         }
                     },
@@ -7027,6 +7043,9 @@
                                         "null"
                                     ]
                                 },
+                                "any_time": {
+                                    "type": "boolean"
+                                },
                                 "note": {
                                     "type": [
                                         "string",
@@ -7040,6 +7059,7 @@
                                 "to_status",
                                 "mine",
                                 "starts_at",
+                                "any_time",
                                 "note"
                             ]
                         }
@@ -7300,6 +7320,9 @@
                                 "starts_at": {
                                     "type": "string"
                                 },
+                                "any_time": {
+                                    "type": "boolean"
+                                },
                                 "capacity": {
                                     "type": "integer"
                                 },
@@ -7316,6 +7339,7 @@
                             "required": [
                                 "id",
                                 "starts_at",
+                                "any_time",
                                 "capacity",
                                 "remaining",
                                 "party_size_max",
@@ -7585,6 +7609,13 @@
                         "type": "string",
                         "format": "date-time"
                     },
+                    "any_time": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "No time of day: the date is shown as \"Any time\"."
+                    },
                     "capacity": {
                         "type": "integer",
                         "minimum": 1,
@@ -7659,7 +7690,8 @@
                         "type": "string",
                         "enum": [
                             "advertisement",
-                            "review"
+                            "review",
+                            "attendance"
                         ]
                     },
                     "payment_type": {
@@ -7763,6 +7795,13 @@
                                 "starts_at": {
                                     "type": "string",
                                     "format": "date-time"
+                                },
+                                "any_time": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ],
+                                    "description": "No time of day: the date is shown as \"Any time\"."
                                 },
                                 "capacity": {
                                     "type": "integer",

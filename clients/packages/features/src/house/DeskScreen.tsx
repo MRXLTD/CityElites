@@ -30,7 +30,7 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) =>
             <span className="truncate font-display text-base">{c.creator.name}</span>
             <StandingSeal badge={c.creator.badge} />
           </span>
-          <span className="mt-0.5 block truncate text-sm text-fg-muted">{c.offer.title}{c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}</span>
+          <span className="mt-0.5 block truncate text-sm text-fg-muted">{c.offer.title}{c.slot ? ` · ${formatSlot(c.slot.starts_at, c.slot.any_time)}` : ''}</span>
           <span className="mt-1 block text-xs text-fg-muted">{creatorLine(c)}</span>
         </span>
       </button>
@@ -120,7 +120,7 @@ export function DeskScreen({
                 <ListRow
                   key={c.id}
                   title={c.creator.name ?? ''}
-                  subtitle={`${c.offer.title} · ${c.slot ? formatSlot(c.slot.starts_at) : ''}`}
+                  subtitle={`${c.offer.title} · ${c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : ''}`}
                   leading={<Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} />}
                   onClick={() => onOpenRequest(c.code)}
                 />

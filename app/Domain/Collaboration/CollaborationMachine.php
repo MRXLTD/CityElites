@@ -335,8 +335,12 @@ class CollaborationMachine
                 return $c;
             }
 
-            return $this->move($c, Status::CheckedIn, 'checked_in', $actor, [
+            // Attendance has no delivery step: the scan is the proof, so it completes at once.
+            $attendance = $c->isAttendance();
+
+            return $this->move($c, $attendance ? Status::Completed : Status::CheckedIn, 'checked_in', $actor, [
                 'checked_in_at' => now(),
+                ...($attendance ? ['completed_at' => now()] : []),
                 'pass_token' => null,
                 'pass_pin' => null,
                 'pass_expires_at' => null,
@@ -389,7 +393,7 @@ class CollaborationMachine
                 throw CollaborationException::slotFull();
             }
             $c->forceFill(['proposed_slot_id' => $slot->id, 'reschedule_by_user_id' => $actor->id, 'reschedule_at' => now()])->save();
-            $this->record($c, 'reschedule_requested', $actor, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String()]);
+            $this->record($c, 'reschedule_requested', $actor, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'any_time' => (bool) $slot->any_time]);
 
             return $c;
         });
@@ -415,7 +419,7 @@ class CollaborationMachine
                 'reminder_sent_at' => null, 'day_of_notified_at' => null,
             ])->save();
             $c->load('slot');
-            $this->record($c, 'rescheduled', $actor, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String()]);
+            $this->record($c, 'rescheduled', $actor, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'any_time' => (bool) $slot->any_time]);
 
             return $c;
         });

@@ -59,6 +59,7 @@ class CollaborationResource extends JsonResource
             'slot' => $c->slot ? [
                 'id' => $c->slot->id,
                 'starts_at' => $c->slot->starts_at->toIso8601String(),
+                'any_time' => (bool) $c->slot->any_time,
             ] : null,
             'location' => $c->location ? ['id' => $c->location->id, 'address' => $c->location->formatted_address] : null,
             'confirmed_at' => $c->confirmed_at?->toIso8601String(),
@@ -78,13 +79,14 @@ class CollaborationResource extends JsonResource
             'reschedule' => $c->proposed_slot_id ? [
                 'slot_id' => (int) $c->proposed_slot_id,
                 'starts_at' => (string) $c->proposedSlot?->starts_at?->toIso8601String(),
+                'any_time' => (bool) $c->proposedSlot?->any_time,
                 'by_me' => (int) $c->reschedule_by_user_id === (int) $user->id,
             ] : null,
             /** Other open dates of the invitation, for "propose another date". */
             'reschedule_options' => in_array('reschedule', $c->availableActionsFor($user), true)
                 ? $offer->bookingSlots()->where('is_blackout', false)->where('starts_at', '>', now())->where('id', '!=', (int) $c->offer_slot_id)->orderBy('starts_at')->get()
                     ->reject(fn ($s) => $s->isFull())
-                    ->map(fn ($s) => ['id' => (int) $s->id, 'starts_at' => (string) $s->starts_at->toIso8601String()])->values()->all()
+                    ->map(fn ($s) => ['id' => (int) $s->id, 'starts_at' => (string) $s->starts_at->toIso8601String(), 'any_time' => (bool) $s->any_time])->values()->all()
                 : [],
             /** What the signed-in user can do next. Clients must not re-derive this. */
             'available_actions' => array_map('strval', $c->availableActionsFor($user)),
@@ -94,6 +96,7 @@ class CollaborationResource extends JsonResource
                 'to_status' => $e->to_status,
                 'mine' => (int) $e->actor_user_id === (int) $user->id,
                 'starts_at' => is_array($e->payload) && isset($e->payload['starts_at']) ? (string) $e->payload['starts_at'] : null,
+                'any_time' => (bool) (is_array($e->payload) && ($e->payload['any_time'] ?? false)),
                 'note' => is_array($e->payload) && isset($e->payload['note']) ? (string) $e->payload['note'] : null,
             ])->values()),
             'created_at' => $c->created_at->toIso8601String(),

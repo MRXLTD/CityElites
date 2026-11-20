@@ -23,7 +23,7 @@ export interface ThreadMeta {
   can_send: boolean;
   lock_reason: string | null;
   other_read_up_to: number;
-  events: { type: string; at: string; mine: boolean; starts_at: string | null }[];
+  events: { type: string; at: string; mine: boolean; starts_at: string | null; any_time?: boolean }[];
   available_actions: string[];
 }
 
