@@ -3,7 +3,7 @@
  * in components. Adding a language means adding a sibling file with the same shape.
  */
 export const en = {
-  app: { name: 'City Elites', wordmarkLead: 'City ', wordmarkAccent: 'Elites', loading: 'Loading', tryAgain: 'Try again' },
+  app: { name: 'CityElites', wordmarkLead: 'City', wordmarkAccent: 'Elites', loading: 'Loading', tryAgain: 'Try again' },
   nav: { label: 'Main', menu: 'Menu', closeMenu: 'Close menu', activity: 'Activity', settings: 'Settings', home: 'Home', discover: 'Discover', bookings: 'Bookings', inbox: 'Inbox', me: 'Me' },
   common: { close: 'Close', continue: 'Continue', cancel: 'Cancel', back: 'Back', done: 'Done' },
   tier: { member: 'Member', insider: 'Insider', icon: 'Icon' },
@@ -49,7 +49,7 @@ export const en = {
     positionTitle: 'Premium, selective collaborations. Not a discount app.',
     positionBody: 'We match verified brands with the right influencers. Every collaboration is agreed and completed with care.',
     haveAccount: 'I already have an account',
-    footer: '© 2026 City Elites. Collaborations for verified creators and selective venues.',
+    footer: '© 2026 CityElites. Collaborations for verified creators and selective venues.',
   },
   password: {
     forgotTitle: 'Reset password',
@@ -285,8 +285,8 @@ export const en = {
     settingsTitle: 'Card Settings',
     open: 'Open My Card',
     close: 'Put the card away',
-    brand: 'City Elites',
-    cardLabel: 'City Elites member card of {name}',
+    brand: 'CityElites',
+    cardLabel: 'CityElites member card of {name}',
     number: 'Card number',
     since: 'Member since',
     qrLabel: 'Member code: a brand scans it to open your profile',
@@ -431,7 +431,7 @@ export const en = {
   },
   join: {
     title: 'Request membership',
-    subtitle: 'City Elites is a private club. Tell us about yourself and we will review your request by hand.',
+    subtitle: 'CityElites is a private club. Tell us about yourself and we will review your request by hand.',
     iAm: 'I am a',
     creator: 'Creator',
     brand: 'Brand',
@@ -595,7 +595,7 @@ export const en = {
     accepted: 'Booking moved',
     declined: 'Date kept',
   },
-  me: { title: 'Me', theme: 'Appearance', settings: 'App Settings', cardRow: 'Card Settings', activity: 'Activity', accountRow: 'Account', locationsRow: 'Locations', profileRow: 'Profile', signedInAs: 'Signed in as', version: 'City Elites' },
+  me: { title: 'Me', theme: 'Appearance', settings: 'App Settings', cardRow: 'Card Settings', activity: 'Activity', accountRow: 'Account', locationsRow: 'Locations', profileRow: 'Profile', signedInAs: 'Signed in as', version: 'CityElites' },
   settings: {
     title: 'Settings',
     appearance: 'Appearance',
@@ -608,7 +608,7 @@ export const en = {
     push: 'Push notifications',
     pushHint: 'Alerts on this device for messages, requests and bookings, even when the app is closed.',
     pushUnsupported: 'This browser cannot receive push notifications.',
-    pushIos: 'On iPhone, add City Elites to your Home Screen first (Share → Add to Home Screen), then turn this on.',
+    pushIos: 'On iPhone, add CityElites to your Home Screen first (Share → Add to Home Screen), then turn this on.',
     pushBlocked: 'Notifications are blocked for this site in your browser settings.',
     pushOn: 'Push notifications are on for this device.',
     pushOff: 'Push notifications are off for this device.',
