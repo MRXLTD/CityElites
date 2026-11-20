@@ -3951,6 +3951,73 @@
                 }
             }
         },
+        "/house/invitations/{offer}/images": {
+            "put": {
+                "operationId": "v1.house.invitations.images",
+                "description": "The whole gallery in order, 1 to 5 keys: each is a photo the invitation\nalready has (its `images[].key`) or a token from POST /house/covers.\nThe first becomes the cover; photos left out are removed.",
+                "summary": "Arrange the photos",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "images": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 64
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 5,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "images"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/house/invitations/{offer}/invite": {
             "post": {
                 "operationId": "v1.house.invitations.invite",
@@ -5518,7 +5585,8 @@
                                                         "type": "string"
                                                     },
                                                     "title": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "Names and photos are the member's current ones, never what they were when it was sent."
                                                     },
                                                     "body": {
                                                         "type": [
@@ -5538,6 +5606,25 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "subject": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "The member it is about (initials when they have no photo), or null for system rows.",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "username": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "username"
+                                                        ]
+                                                    },
                                                     "read": {
                                                         "type": "boolean"
                                                     },
@@ -5553,6 +5640,7 @@
                                                     "body",
                                                     "url",
                                                     "image_url",
+                                                    "subject",
                                                     "read",
                                                     "created_at"
                                                 ]
@@ -6301,6 +6389,25 @@
                             "null"
                         ]
                     },
+                    "images": {
+                        "type": "array",
+                        "description": "The cover first, then up to four more; send the keys back to PUT .../images to reorder or remove.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "key": {
+                                    "type": "string"
+                                },
+                                "url": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "key",
+                                "url"
+                            ]
+                        }
+                    },
                     "payment": {
                         "type": "object",
                         "properties": {
@@ -6468,6 +6575,7 @@
                     "brief",
                     "collaboration_type",
                     "cover_url",
+                    "images",
                     "payment",
                     "min_followers",
                     "platforms",
@@ -6965,6 +7073,13 @@
                             "null"
                         ]
                     },
+                    "images": {
+                        "type": "array",
+                        "description": "The cover first, then up to four more photos.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "brand": {
                         "type": "object",
                         "properties": {
@@ -7278,6 +7393,7 @@
                     "brief",
                     "collaboration_type",
                     "cover_url",
+                    "images",
                     "brand",
                     "payment",
                     "min_followers",
@@ -7461,9 +7577,26 @@
                 "type": "object",
                 "properties": {
                     "cover": {
-                        "type": "string",
-                        "description": "Token from POST /house/covers (the cropped cover photo).",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Token from POST /house/covers (the cropped cover photo). Send `images` instead for a gallery.",
                         "maxLength": 64
+                    },
+                    "images": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "Tokens from POST /house/covers, 1 to 5, in order: the first is the cover.",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "uniqueItems": true
                     },
                     "title": {
                         "type": "string",
@@ -7623,7 +7756,6 @@
                     }
                 },
                 "required": [
-                    "cover",
                     "title",
                     "description",
                     "brief",

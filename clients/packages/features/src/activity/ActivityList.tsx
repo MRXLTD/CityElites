@@ -30,9 +30,12 @@ export function ActivityList({ limit, onOpen }: { limit?: number; onOpen: (url: 
           onClick={() => n.url && onOpen(n.url)}
           className="tap flex w-full items-start gap-3 px-4 py-3.5 text-left outline-focus transition-colors transition-base hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2 disabled:cursor-default"
         >
-          {n.image_url ? <Avatar name={n.title} src={n.image_url} /> : (
-            <span className={`flex size-10 shrink-0 items-center justify-center rounded-pill bg-surface-raised ${tone(n.type)}`}>
-              <Icon name={n.type === 'message' ? 'chat' : 'bell'} size="sm" />
+          {/* A member's current photo (initials without one); system rows get a tile the same size, so rows line up. */}
+          {n.image_url || n.subject ? (
+            <Avatar name={n.subject?.name ?? n.title} src={n.image_url ?? undefined} />
+          ) : (
+            <span className={`flex size-16 shrink-0 items-center justify-center rounded-lg bg-surface-raised ring-1 ring-border ${tone(n.type)}`}>
+              <Icon name={n.type === 'message' ? 'chat' : 'bell'} />
             </span>
           )}
           <span className="min-w-0 flex-1">

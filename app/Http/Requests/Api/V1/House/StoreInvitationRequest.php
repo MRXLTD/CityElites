@@ -12,8 +12,11 @@ class StoreInvitationRequest extends FormRequest
         $max = (int) config('app.description_max_length');
 
         return array_merge([
-            /** Token from POST /house/covers (the cropped cover photo). */
-            'cover' => ['required', 'string', 'max:64'],
+            /** Token from POST /house/covers (the cropped cover photo). Send `images` instead for a gallery. */
+            'cover' => ['required_without:images', 'nullable', 'string', 'max:64'],
+            /** Tokens from POST /house/covers, 1 to 5, in order: the first is the cover. */
+            'images' => ['nullable', 'array', 'min:1', 'max:'.\App\Models\Offer::MAX_IMAGES],
+            'images.*' => ['required', 'string', 'max:64', 'distinct'],
             /** The invitation's name, shown to creators. */
             'title' => ['required', 'string', 'min:5', 'max:60'],
             /** What the experience is. Stored on the collection. */

@@ -128,6 +128,8 @@ class MessageController extends Controller
             'other' => [
                 'name' => $brandSide ? ($collaboration->influencer->known_as ?: $collaboration->influencer->user->name) : $collaboration->brand->business_name,
                 'image_url' => $brandSide ? $collaboration->influencer->profileImageUrl() : $collaboration->brand->profileImageUrl(),
+                /** Opens their profile at /{username}. */
+                'username' => (string) ($brandSide ? $collaboration->influencer->user->username : $collaboration->brand->user->username),
             ],
             'can_send' => $reason === null,
             'lock_reason' => $reason,

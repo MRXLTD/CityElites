@@ -55,6 +55,26 @@
                 </div>
 
                 <div class="mb-3">
+                    <label class="form-label">Gallery ({{ count($offer->gallery ?? []) }} of {{ \App\Models\Offer::MAX_IMAGES - 1 }} after the cover)</label>
+                    @if (! empty($offer->gallery))
+                        <div class="d-flex flex-wrap gap-3 mb-2">
+                            @foreach ($offer->gallery as $path)
+                                <label class="text-center">
+                                    <img src="{{ \App\Models\Offer::imageUrl($path) }}" alt="" style="width: 160px; border-radius: 8px; display: block;">
+                                    <span class="form-check mt-1 d-inline-block">
+                                        <input type="checkbox" class="form-check-input" name="remove_gallery[]" value="{{ \App\Models\Offer::imageKey($path) }}">
+                                        <span class="form-check-label">Remove</span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    @endif
+                    <input type="file" name="gallery_images[]" class="form-control" accept="image/*" multiple>
+                    <small class="form-hint">Adds photos after the existing ones. Auto-cropped to 1200×675.</small>
+                    @error('gallery_images')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                </div>
+
+                <div class="mb-3">
                     <label class="form-label">Payment Type</label>
                     <select name="payment_type" id="payment_type" class="form-select">
                         <option value="cash" {{ old('payment_type', $offer->payment_type) === 'cash' ? 'selected' : '' }}>Cash</option>

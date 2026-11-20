@@ -48,6 +48,6 @@ export const studio: Theme = {
   type: { displayWeight: '800', controlTransform: 'none', controlTracking: '0', controlWeight: '600' },
   radius: { sm: '2px', md: '4px', lg: '6px', xl: '8px', pill: '4px', control: '4px' },
   shadow: { sm: 'none', md: 'none', lg: 'none', glow: 'none' },
-  blur: { sm: '0px', md: '0px' },
+  blur: { sm: '0px', md: '0px', lg: '0px' },
   motion: { fast: '80ms', base: '140ms', slow: '240ms', ease: 'linear' },
 };

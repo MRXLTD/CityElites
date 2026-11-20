@@ -752,6 +752,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/invitations/{offer}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Arrange the photos
+         * @description The whole gallery in order, 1 to 5 keys: each is a photo the invitation
+         *     already has (its `images[].key`) or a token from POST /house/covers.
+         *     The first becomes the cover; photos left out are removed.
+         */
+        put: operations["v1.house.invitations.images"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/invitations/{offer}/invite": {
         parameters: {
             query?: never;
@@ -1262,6 +1284,11 @@ export interface components {
             brief: string;
             collaboration_type: string;
             cover_url: string | null;
+            /** @description The cover first, then up to four more; send the keys back to PUT .../images to reorder or remove. */
+            images: {
+                key: string;
+                url: string;
+            }[];
             payment: {
                 type: string;
                 cash_amount: number | null;
@@ -1403,6 +1430,8 @@ export interface components {
             brief: string | null;
             collaboration_type: string | null;
             cover_url: string | null;
+            /** @description The cover first, then up to four more photos. */
+            images: string[];
             brand: {
                 id: number;
                 name: string;
@@ -1514,8 +1543,10 @@ export interface components {
         };
         /** StoreInvitationRequest */
         StoreInvitationRequest: {
-            /** @description Token from POST /house/covers (the cropped cover photo). */
-            cover: string;
+            /** @description Token from POST /house/covers (the cropped cover photo). Send `images` instead for a gallery. */
+            cover?: string | null;
+            /** @description Tokens from POST /house/covers, 1 to 5, in order: the first is the cover. */
+            images?: string[] | null;
             /** @description The invitation's name, shown to creators. */
             title: string;
             /** @description What the experience is. Stored on the collection. */
@@ -3282,6 +3313,38 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.house.invitations.images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer code */
+                offer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    images: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.house.invitations.invite": {
         parameters: {
             query?: never;
@@ -4040,10 +4103,16 @@ export interface operations {
                             id: number;
                             type: string;
                             category: string;
+                            /** @description Names and photos are the member's current ones, never what they were when it was sent. */
                             title: string;
                             body: string | null;
                             url: string | null;
                             image_url: string | null;
+                            /** @description The member it is about (initials when they have no photo), or null for system rows. */
+                            subject: {
+                                name: string;
+                                username: string;
+                            } | null;
                             read: boolean;
                             created_at: string;
                         }[];

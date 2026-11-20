@@ -38,6 +38,8 @@ class InvitationResource extends JsonResource
             'brief' => $offer->brand_brief,
             'collaboration_type' => $offer->collaboration_type,
             'cover_url' => $offer->featureImageUrl() ?? $campaign->featureImageUrl(),
+            /** The cover first, then up to four more photos. */
+            'images' => collect($offer->imageUrls())->map(fn ($u) => (string) $u)->values()->all(),
             'brand' => [
                 'id' => $brand->id,
                 'name' => $brand->business_name,

@@ -89,7 +89,7 @@ export function HomeScreen({
             </span>
             <span className="min-w-0 flex-1">
               <span className="ch-caps block text-2xs">{t('home.newThisWeek')}</span>
-              <span className="mt-1 block font-display text-xl">{t('home.newThisWeekBody', { count: fresh.length })}</span>
+              <span className="mt-1 block font-display text-xl">{fresh.length === 1 ? t('home.newThisWeekOne') : t('home.newThisWeekBody', { count: fresh.length })}</span>
             </span>
             <Icon name="arrowUpRight" />
           </button>
@@ -107,9 +107,14 @@ export function HomeScreen({
               {recommended.map((inv) => (
                 <PhotoCard
                   key={inv.id}
-                  className="w-44 shrink-0 snap-start md:w-auto"
+                  className="w-64 shrink-0 snap-start md:w-auto"
+                  images={inv.images}
                   src={inv.cover_url}
-                  tag={inv.eligibility?.eligible ? t('discover.youQualify') : undefined}
+                  muted={inv.eligibility ? !inv.eligibility.eligible : false}
+                  tag={inv.eligibility && !inv.eligibility.eligible ? t('discover.ineligible') : undefined}
+                  tagTone="neutral"
+                  prevLabel={t('discover.prevPhoto')}
+                  nextLabel={t('discover.nextPhoto')}
                   title={inv.title}
                   meta={
                     <>

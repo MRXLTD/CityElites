@@ -69,9 +69,14 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `collabhub.appearance.v3`.
   **Restored from the original app** (2026-11-19): Discover map (phones/tablets:
   sticky at the top, the list slides over it and its opacity follows the scroll
-  over the map's height, `useMapFade`; desktop: sticky side map) + Sort (near
+  over the map's height, `useMapFade`; desktop: the page is exactly one screen
+  tall (`lg:h-dvh lg:-mb-10` cancels the shell padding), the map fills its side
+  and only the list column scrolls) + Sort (near
   me/newest/oldest, device location → saved city fallback banner) + Show
-  (eligible/ineligible/all) + niche pills; invitation detail as a drawer over
+  (All / Eligible only, user decision 2026-11-21) + niche pills; cards never
+  say "Eligible": an ineligible invitation gets a neutral glass "Ineligible"
+  tag and greyscale photos (`PhotoCard tagTone="neutral" muted`), others may
+  show "New"; invitation detail as a drawer over
   Discover (`/discover/:code`); Home dashboard (stat tiles, next booking, "new
   for you this week", recommendations, recent activity); Activity screen
   (`/activity`, `GET /api/v1/notifications`, `POST .../read`; v2 changes notify
@@ -204,6 +209,46 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (the Auto/Light/Dark control covers it). My Card always sits on black
   (`bg-stage`). The landing header is clear at the top and glass once
   scrolled.
+  **Invitation gallery** (2026-11-21): 1 to 5 photos, the cover
+  (`offers.feature_image`) first, the rest in `offers.gallery` (jsonb, in
+  order; `Offer::imagePaths()/imageUrls()/MAX_IMAGES`). Publish takes
+  `images` (staged tokens from `POST /house/covers`, or the old single
+  `cover`); `PUT /house/invitations/{offer}/images {images: keys}` reorders,
+  adds and removes in one go (key = file name stem = staging token; first
+  becomes the cover). APIs expose `images` (creator: URLs; brand:
+  `{key,url}`). `GalleryEditor` (features/house) in the Builder and on the
+  invitation page (make cover, remove, add via the cropper). ui `Carousel`
+  (native scroll-snap, dots, arrow buttons on pointer devices) in
+  `PhotoCard` and `Cover`, so cards and the invitation drawer swipe.
+  `PhotoCard` is a clickable block whose title is the real button (a
+  `<button>` cannot hold a scrolling track). Card photos are 16:9 (user
+  decision 2026-11-21, the upload crop), Home's row cards `w-64`. Admin offer edit lists the
+  gallery (remove ticks, add photos, max 4 besides the cover). Sandbox:
+  "Tasting menu for two" has four photos.
+  **Profile hero** (2026-11-21): `PageHeader hero` replaces the large title
+  with the page's own block; profiles show photo left, @handle/name/place/
+  seal/niches right, on the member's photo blurred (`blur-lg`, a token: the
+  token package replaces Tailwind's blur scale, so only `blur-sm|md|lg`
+  exist) under a `bg-bg/65` tint; Edit profile / Invite sit in the bar.
+  **Navigation** (2026-11-21): booking/request detail has Conversation
+  (`/inbox/CXXXX`); Back on booking, request, pass, thread and brand
+  invitation pages returns to the previous page (`useBack(fallback)` in
+  App.tsx: history when `location.key !== 'default'`, else the list). The
+  inbox thread is full width (bar and scroll area to the edges, content in
+  the column) and one screen tall from tablets up. The brand's Scan action
+  stays on `/scan` and closes the scanner. Home "New for you this week" says
+  "N invitations". The thread bar's name/photo opens the other party's
+  profile (`other.username`). Brands' `/house` is titled House.
+  **Notifications show current names and photos** (2026-11-21):
+  `app_notifications.subject_user_id` (the member a row is about) +
+  `subject_name` (the name as written into the title). `AppNotification::
+  send(..., $imageUrl, ?User $about)`; without `$about` the photo passed
+  identifies the member (it is their current one at send time). The API
+  swaps `subject_name` at the start of the title for `User::displayName()`
+  and always uses `User::profileImageUrl()` (initials when none), plus
+  `subject {name, username}`. Migration `2026_11_21_110000` backfilled:
+  v2 rows by booking code, older rows by a counterparty whose name opens
+  the title. Activity's system rows use an avatar-sized tile. Journey `bin/browse run round-v2` (reseed after).
   **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the

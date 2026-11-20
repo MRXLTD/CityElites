@@ -1,9 +1,9 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Cover, Icon, PageHeader, Skeleton, Switch, TextArea, TextField } from '@collabhub/ui';
-import { useRef, useState } from 'react';
-import { CoverPicker, type CoverPickerHandle } from './CoverPicker';
+import { Banner, Button, PageHeader, Skeleton, Switch, TextArea, TextField } from '@collabhub/ui';
+import { useState } from 'react';
+import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { errorMessage } from '../errors';
-import { useHouseOptions, usePublish, useStageCover, type BuilderBody } from './queries';
+import { useHouseOptions, usePublish, type BuilderBody } from './queries';
 
 type Slot = { starts_at: string; capacity: number; instant_book: boolean };
 const PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
@@ -40,9 +40,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onPublished: (code: string) => void }) {
   const options = useHouseOptions();
   const publish = usePublish();
-  const stage = useStageCover();
-  const picker = useRef<CoverPickerHandle>(null);
-  const [cover, setCover] = useState<{ token: string; url: string } | null>(null);
+  const [photos, setPhotos] = useState<GalleryItem[]>([]);
   const [coverMissing, setCoverMissing] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -69,13 +67,13 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   const needsComped = payment !== 'cash';
 
   const submit = () => {
-    if (!cover) {
+    if (photos.length === 0) {
       setCoverMissing(true);
       document.getElementById('builder-cover')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     const body: BuilderBody = {
-      cover: cover.token,
+      images: photos.map((p) => p.key),
       title,
       description,
       brief,
@@ -107,37 +105,15 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
         }}
       >
         <section id="builder-cover" className="flex flex-col gap-3">
-          <h2 className="ch-caps text-xs text-fg-muted">{t('builder.cover')}</h2>
-          {cover ? (
-            <div className="relative">
-              <Cover src={cover.url} alt={t('builder.cover')} />
-              <Button size="sm" variant="quiet" className="absolute right-3 bottom-3 shadow-md" onClick={() => picker.current?.open()}>
-                <Icon name="plus" size="sm" />
-                {t('builder.changeCover')}
-              </Button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => picker.current?.open()}
-              className="tap flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-lg bg-surface text-fg-muted ring-1 ring-border-strong ring-inset outline-focus focus-visible:outline-2 lg:aspect-21/9"
-            >
-              <Icon name="plus" />
-              <span className="ch-caps text-xs text-fg">{t('builder.addCover')}</span>
-              <span className="text-xs">{t('builder.coverHint')}</span>
-            </button>
-          )}
-          {coverMissing && !cover ? <Banner>{t('builder.coverRequired')}</Banner> : null}
-          <CoverPicker
-            ref={picker}
-            busy={stage.isPending}
-            onCropped={(file) =>
-              stage.mutateAsync(file).then((r) => {
-                setCover({ token: r.cover, url: r.url });
-                setCoverMissing(false);
-              })
-            }
+          <h2 className="ch-caps text-xs text-fg-muted">{t('builder.photos')}</h2>
+          <GalleryEditor
+            items={photos}
+            onChange={(next) => {
+              setPhotos(next);
+              if (next.length) setCoverMissing(false);
+            }}
           />
+          {coverMissing && photos.length === 0 ? <Banner>{t('builder.coverRequired')}</Banner> : null}
         </section>
 
         <Group title={t('builder.name')}>

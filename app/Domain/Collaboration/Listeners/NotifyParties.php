@@ -22,8 +22,8 @@ final class NotifyParties
         $brand = $c->brand?->business_name ?? '';
         $creator = $c->influencer ? ($c->influencer->known_as ?: $c->influencer->user?->name) : '';
 
-        $toCreator = fn (string $title, ?string $body = null) => $this->send($c->influencer?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/bookings/{$c->code}", $c->brand?->profileImageUrl());
-        $toBrand = fn (string $title, ?string $body = null) => $this->send($c->brand?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/requests/{$c->code}", $c->influencer?->profileImageUrl());
+        $toCreator = fn (string $title, ?string $body = null) => $this->send($c->influencer?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/bookings/{$c->code}", $c->brand?->profileImageUrl(), $c->brand?->user);
+        $toBrand = fn (string $title, ?string $body = null) => $this->send($c->brand?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/requests/{$c->code}", $c->influencer?->profileImageUrl(), $c->influencer?->user);
 
         match ($type) {
             'requested', 'waitlisted' => $actorId === $c->brandUserId()
@@ -51,11 +51,11 @@ final class NotifyParties
         };
     }
 
-    private function send(?User $to, ?int $actorId, string $type, string $title, ?string $body, string $url, ?string $image): void
+    private function send(?User $to, ?int $actorId, string $type, string $title, ?string $body, string $url, ?string $image, ?User $about): void
     {
         if (! $to || $to->id === $actorId) {
             return;
         }
-        AppNotification::send($to, $type, $title, $body, $url, $image);
+        AppNotification::send($to, $type, $title, $body, $url, $image, $about);
     }
 }

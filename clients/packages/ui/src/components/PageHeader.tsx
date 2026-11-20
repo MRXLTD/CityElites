@@ -12,13 +12,15 @@ export interface PageHeaderProps {
   backLabel?: string;
   /** Buttons on the right of the bar (icon buttons, a status pill). */
   actions?: ReactNode;
+  /** Replaces the large title with the page's own top block (it should show the title); the bar still takes over on scroll. */
+  hero?: ReactNode;
 }
 
 /**
  * The iOS navigation bar: a large title that scrolls away and hands over to a
  * compact, blurred bar with the title centred, a back button and actions.
  */
-export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, hero }: PageHeaderProps) {
   const sentinel = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -61,12 +63,19 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
           <div className="flex shrink-0 items-center gap-2">{actions}</div>
         </div>
       </div>
+      {hero ? (
+        <header>
+          {hero}
+          <div ref={sentinel} aria-hidden="true" />
+        </header>
+      ) : (
       <header className="px-5 pb-5 pt-1 md:px-8 lg:pt-6">
         {eyebrow ? <p className="ch-caps mb-2 text-xs text-accent">{eyebrow}</p> : null}
         <h1 className="font-display text-4xl ch-head leading-tight tracking-tight text-fg md:text-5xl">{title}</h1>
         <div ref={sentinel} aria-hidden="true" />
         {subtitle ? <p className="mt-2 text-base text-fg-muted">{subtitle}</p> : null}
       </header>
+      )}
     </>
   );
 }

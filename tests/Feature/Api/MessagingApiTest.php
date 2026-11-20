@@ -97,7 +97,9 @@ class MessagingApiTest extends TestCase
         $this->as($this->brand)->getJson('/api/v1/inbox')->assertOk()->assertJsonPath('data.0.unread', 2)->assertJsonPath('data.0.last_message', 'two');
         $this->as($this->creator)->getJson('/api/v1/inbox/summary')->assertJsonPath('unread', 0);
 
-        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread")->assertOk();
+        // The other party's username lets the thread bar open their profile.
+        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread")->assertOk()
+            ->assertJsonPath('other.username', $this->collab->influencer->user->username);
         $this->as($this->brand)->getJson('/api/v1/inbox/summary')->assertJsonPath('unread', 0);
     }
 

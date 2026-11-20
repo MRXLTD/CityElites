@@ -98,6 +98,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('invitations/{offer:code}', [House\InvitationController::class, 'show'])->name('api.v1.house.invitations.show');
         Route::patch('invitations/{offer:code}', [House\InvitationController::class, 'update'])->name('api.v1.house.invitations.update');
         Route::post('invitations/{offer:code}/cover', [House\InvitationController::class, 'cover'])->name('api.v1.house.invitations.cover');
+        Route::put('invitations/{offer:code}/images', [House\InvitationController::class, 'images'])->name('api.v1.house.invitations.images');
         Route::post('invitations/{offer:code}/invite', [House\InvitationController::class, 'invite'])->name('api.v1.house.invitations.invite');
         Route::post('invitations/{offer:code}/slots', [House\InvitationController::class, 'addSlot'])->name('api.v1.house.slots.store');
         Route::put('slots/{slot}', [House\InvitationController::class, 'updateSlot'])->name('api.v1.house.slots.update');

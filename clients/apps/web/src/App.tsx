@@ -161,8 +161,9 @@ function Shell() {
   const notes = useNotifications();
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n));
   const more = secondary.map((n) => (n.href === '/activity' ? { ...n, badge: (notes.data?.unread ?? 0) > 0 } : n));
-  // The floating Scan button would cover the composer in a thread.
-  const hideAction = ['/scan', '/card', '/invitations/new'].includes(location.pathname) || location.pathname.startsWith('/inbox/');
+  // The floating Scan button would cover the composer in a thread. On /scan it stays (no jump) and closes the scanner.
+  const hideAction = ['/card', '/invitations/new'].includes(location.pathname) || location.pathname.startsWith('/inbox/');
+  const scanning = location.pathname === '/scan';
   const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
   const routeKey = location.pathname.replace(/^\/discover\/[A-Z]{5}$/, '/discover');
@@ -186,7 +187,11 @@ function Shell() {
         hideAction || !me.data
           ? undefined
           : isBrand
-            ? { label: t('house.scan'), icon: 'scan', onClick: () => navigate('/scan') }
+            ? {
+                label: t('house.scan'),
+                icon: 'scan',
+                onClick: () => (scanning ? (location.key !== 'default' ? navigate(-1) : navigate('/')) : navigate('/scan')),
+              }
             : {
                 label: t('card.nav'),
                 icon: 'card',
@@ -219,16 +224,28 @@ function Login() {
   return <LoginScreen onDone={() => navigate(from, { replace: true })} onJoin={() => navigate('/join')} onForgot={() => navigate('/password/forgot')} />;
 }
 
+/**
+ * Back to wherever the member came from (a thread, Home, a notification);
+ * the list when the page was opened directly (a link, a reload).
+ */
+function useBack() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  return (fallback: string) => () => (location.key !== 'default' ? navigate(-1) : navigate(fallback));
+}
+
 function HouseInvitationRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
-  return <HouseInvitationScreen code={code} onBack={() => navigate('/invitations')} onRequests={() => navigate('/requests')} />;
+  const back = useBack();
+  return <HouseInvitationScreen code={code} onBack={back('/invitations')} onRequests={() => navigate('/requests')} />;
 }
 
 function RequestRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
-  return <BookingScreen code={code} onBack={() => navigate('/requests')} onPass={() => undefined} onOpenProfile={(u) => navigate(`/${u}`)} />;
+  const back = useBack();
+  return <BookingScreen code={code} onBack={back('/requests')} onPass={() => undefined} onOpenProfile={(u) => navigate(`/${u}`)} onConversation={() => navigate(`/inbox/${code}`)} />;
 }
 
 function InboxRoute() {
@@ -241,7 +258,8 @@ function ThreadRoute() {
   const navigate = useNavigate();
   const me = useMe();
   const booking = me.data?.account_type === 'brand' ? `/requests/${code}` : `/bookings/${code}`;
-  return <ThreadScreen code={code} onBack={() => navigate('/inbox')} onOpenBooking={() => navigate(booking)} />;
+  const back = useBack();
+  return <ThreadScreen code={code} onBack={back('/inbox')} onOpenBooking={() => navigate(booking)} onOpenProfile={(u) => navigate(`/${u}`)} />;
 }
 
 function ResetRoute() {
@@ -339,13 +357,14 @@ function ActivityRoute() {
 function BookingRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
-  return <BookingScreen code={code} onBack={() => navigate('/bookings')} onPass={() => navigate(`/bookings/${code}/pass`)} onOpenProfile={(u) => navigate(`/${u}`)} />;
+  const back = useBack();
+  return <BookingScreen code={code} onBack={back('/bookings')} onPass={() => navigate(`/bookings/${code}/pass`)} onOpenProfile={(u) => navigate(`/${u}`)} onConversation={() => navigate(`/inbox/${code}`)} />;
 }
 
 function PassRoute() {
   const code = codeParam(useParams().code);
-  const navigate = useNavigate();
-  return <PassScreen code={code} onBack={() => navigate(`/bookings/${code}`)} />;
+  const back = useBack();
+  return <PassScreen code={code} onBack={back(`/bookings/${code}`)} />;
 }
 
 export function App() {

@@ -7,7 +7,7 @@ import { useMe } from '../session';
 import { useInvitations } from './queries';
 
 type Sort = 'near' | 'newest' | 'oldest';
-type Show = 'eligible' | 'ineligible' | 'all';
+type Show = 'eligible' | 'all';
 type Where = { lat: number; lng: number; source: 'device' | 'home' } | null;
 type Located = 'asking' | 'device' | 'home' | 'none';
 
@@ -73,7 +73,6 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
     const shown = withDistance.filter(({ inv }) => {
       if (niche && !(inv.niches ?? []).includes(niche)) return false;
       if (show === 'eligible') return inv.eligibility?.eligible ?? true;
-      if (show === 'ineligible') return inv.eligibility ? !inv.eligibility.eligible : false;
       return true;
     });
     const time = (s?: string) => (s ? new Date(s).getTime() : 0);
@@ -106,9 +105,9 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   );
 
   return (
-    <div className="lg:flex lg:gap-8 lg:px-8 lg:pt-6">
-      {/* Map: pinned on top for phones/tablets (fades as the list covers it), sticky beside the list on desktop */}
-      <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:top-6 lg:order-2 lg:mx-0 lg:mt-0 lg:h-map-lg lg:w-2/5 lg:shrink-0">
+    <div className="lg:-mb-10 lg:flex lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
+      {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
+      <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:static lg:order-2 lg:mx-0 lg:my-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
         {map}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-400 flex justify-end p-3 pt-safe md:pt-3">
           <div className="pointer-events-auto mt-2">
@@ -117,7 +116,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
         </div>
       </div>
 
-      <div className="relative z-10 -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:min-h-0 lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-0">
+      <div className="relative z-10 -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-6 lg:pb-10">
         <div className="flex flex-col gap-4 px-5 md:px-8 lg:px-0">
           <div>
             {locationLine ? <p className="ch-caps mb-2 text-2xs text-accent">{locationLine}</p> : null}
@@ -150,9 +149,8 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                 value={show}
                 onValueChange={setShow}
                 options={[
-                  { value: 'eligible', label: t('discover.showEligible') },
-                  { value: 'ineligible', label: t('discover.showIneligible') },
                   { value: 'all', label: t('discover.showAll') },
+                  { value: 'eligible', label: t('discover.showEligible') },
                 ]}
               />
             </Filter>
@@ -179,16 +177,22 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
-          {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-4/5 rounded-lg" />) : null}
+          {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
           {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
           {items.map(({ inv, km }) => {
             const left = inv.slots.reduce((n, s) => n + s.remaining, 0);
             const fresh = inv.created_at ? Date.now() - new Date(inv.created_at).getTime() < WEEK : false;
+            const ineligible = inv.eligibility ? !inv.eligibility.eligible : false;
             return (
               <PhotoCard
                 key={inv.id}
+                images={inv.images}
                 src={inv.cover_url}
-                tag={inv.eligibility?.eligible ? t('discover.youQualify') : fresh ? t('discover.newBadge') : undefined}
+                muted={ineligible}
+                tag={ineligible ? t('discover.ineligible') : fresh ? t('discover.newBadge') : undefined}
+                tagTone={ineligible ? 'neutral' : 'accent'}
+                prevLabel={t('discover.prevPhoto')}
+                nextLabel={t('discover.nextPhoto')}
                 title={inv.title}
                 meta={
                   <>

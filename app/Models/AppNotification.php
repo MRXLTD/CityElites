@@ -32,6 +32,8 @@ class AppNotification extends Model
         'body',
         'url',
         'image_url',
+        'subject_user_id',
+        'subject_name',
     ];
 
     protected function casts(): array
@@ -44,6 +46,46 @@ class AppNotification extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The member this row is about: their name opens the title, their photo is shown. */
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'subject_user_id');
+    }
+
+    /** The title with the subject's current name in place of the one it was sent with. */
+    public function currentTitle(): string
+    {
+        $title = (string) $this->title;
+        $now = $this->subject?->displayName();
+        if ($now === null || $this->subject_name === null || $this->subject_name === '' || ! str_starts_with($title, $this->subject_name)) {
+            return $title;
+        }
+
+        return $now.substr($title, strlen($this->subject_name));
+    }
+
+    /** The subject's current photo; the stored one only for rows about nobody. */
+    public function currentImageUrl(): ?string
+    {
+        return $this->subject_user_id ? $this->subject?->profileImageUrl() : $this->image_url;
+    }
+
+    /**
+     * Whose photo this is: senders pass a member's current profile photo, so
+     * it identifies them when the caller did not say who the row is about.
+     */
+    private static function subjectFromImage(?string $imageUrl): ?User
+    {
+        if (! $imageUrl) {
+            return null;
+        }
+        $path = ltrim((string) parse_url($imageUrl, PHP_URL_PATH), '/');
+        $userId = BrandProfile::query()->where('profile_image', $path)->value('user_id')
+            ?? InfluencerProfile::query()->where('profile_image', $path)->value('user_id');
+
+        return $userId ? User::query()->find($userId) : null;
     }
 
     /**
@@ -67,8 +109,12 @@ class AppNotification extends Model
         string $title,
         ?string $body = null,
         ?string $url = null,
-        ?string $imageUrl = null
+        ?string $imageUrl = null,
+        ?User $about = null,
     ): self {
+        $about ??= self::subjectFromImage($imageUrl);
+        $subject = ['subject_user_id' => $about?->id, 'subject_name' => $about && str_starts_with($title, (string) $about->displayName()) ? $about->displayName() : null];
+
         if ($type === 'message') {
             $latest = static::where('user_id', $recipient->id)->latest('id')->first();
 
@@ -76,6 +122,7 @@ class AppNotification extends Model
                 $latest->title = $title;
                 $latest->body = $body;
                 $latest->image_url = $imageUrl;
+                $latest->forceFill($subject);
                 $latest->read_at = null;
                 $latest->created_at = now();
                 $latest->save();
@@ -93,6 +140,7 @@ class AppNotification extends Model
             'body' => $body,
             'url' => $url,
             'image_url' => $imageUrl,
+            ...$subject,
         ]);
 
         $notification->deliverPush($recipient);

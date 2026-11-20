@@ -224,6 +224,8 @@ class ThreadService
             $name,
             $message->body ? mb_strimwidth($message->body, 0, 120, '…') : ($message->attachment_lat !== null ? 'Shared a location' : ($message->attachment_name ? 'Sent a file' : 'Sent a photo')),
             "/inbox/{$c->code}",
+            $sender->profileImageUrl(),
+            $sender,
         );
     }
 }

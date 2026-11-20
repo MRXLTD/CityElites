@@ -33,7 +33,7 @@ export const COLOR_KEYS = [
 export const GRADIENT_KEYS = ['action', 'memberCard', 'backdrop'] as const;
 export const RADIUS_KEYS = ['sm', 'md', 'lg', 'xl', 'pill', 'control'] as const; // control: buttons, chips, tags, nav items
 export const SHADOW_KEYS = ['sm', 'md', 'lg', 'glow'] as const;
-export const BLUR_KEYS = ['sm', 'md'] as const;
+export const BLUR_KEYS = ['sm', 'md', 'lg'] as const;
 
 export type ColorKey = (typeof COLOR_KEYS)[number];
 export type GradientKey = (typeof GRADIENT_KEYS)[number];
