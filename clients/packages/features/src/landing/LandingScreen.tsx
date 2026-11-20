@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Button, Card, Pill, Wordmark, cx } from '@collabhub/ui';
+import { Button, Card, Marquee, Pill, Wordmark, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 
 const STEPS = ['1', '2', '3', '4'] as const;
@@ -7,6 +7,7 @@ const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
 // Landing photography (Unsplash), served from the site's public folder.
 const HERO_PHOTO = '/gfx/images/landing/bailey-alexander-Ms2AGDRcOLo-unsplash.webp';
 const SELECTIVE_PHOTO = '/gfx/images/landing/nubelson-fernandes-iE71-TMrrkE-unsplash.webp';
+const STRIP_VIDEO = '/gfx/video/landing-strip.mp4';
 
 /**
  * The public front door at / for guests (members land on Home). Carries the
@@ -58,16 +59,8 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
         </section>
         </div>
 
-        <div className="border-y border-border">
-          <ul className="mx-auto flex max-w-6xl flex-wrap gap-x-8 gap-y-3 px-5 py-5 md:px-8">
-            {STRIP.map((k) => (
-              <li key={k} className="ch-caps text-xs text-fg-muted">
-                <span className="text-accent" aria-hidden="true">● </span>
-                {t(`landing.${k}`)}
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Rawtracks text marquee on a looping video. */}
+        <Marquee items={STRIP.map((k) => t(`landing.${k}`))} videoSrc={STRIP_VIDEO} />
 
         <section className="mx-auto max-w-6xl px-5 py-20 md:px-8" aria-labelledby="landing-how">
           <h2 id="landing-how" className="font-display ch-head mb-10 text-3xl md:text-4xl">{t('landing.howTitle')}</h2>
@@ -97,11 +90,13 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
           </Card>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 pb-24 md:px-8">
-          {/* The selective block sits on its own photo (cropped past the file's black bars), faded behind the words. */}
-          <div className="relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-xl px-6 py-16 ring-1 ring-border md:px-12 md:py-24">
-            <img src={SELECTIVE_PHOTO} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full scale-125 object-cover" />
-            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/90 via-bg/45 to-transparent" />
+        {/* The selective block runs edge to edge on its own photo (cropped past the file's black bars); the words keep to the column. */}
+        <section className="relative isolate overflow-hidden">
+          <img src={SELECTIVE_PHOTO} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full scale-125 object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/90 via-bg/45 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-1/4 bg-linear-to-b from-bg to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/4 bg-linear-to-t from-bg to-transparent" />
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-24 md:px-8 md:py-32 lg:py-40">
             <h2 className="font-display ch-head max-w-3xl text-3xl md:text-5xl">{t('landing.positionTitle')}</h2>
             <p className="max-w-2xl text-lg text-fg-muted">{t('landing.positionBody')}</p>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
