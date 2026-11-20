@@ -10,6 +10,8 @@ final class SlotInput
     {
         return [
             $prefix.'starts_at' => ['required', 'date', 'after:now'],
+            /** No time of day: the date is shown as "Any time". */
+            $prefix.'any_time' => ['nullable', 'boolean'],
             $prefix.'capacity' => ['required', 'integer', 'min:1', 'max:200'],
             $prefix.'party_size_max' => ['nullable', 'integer', 'min:1', 'max:10'],
             /** Confirm eligible creators at once, without a decision from you. */

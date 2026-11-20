@@ -18,6 +18,7 @@ class OfferSlot extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'any_time' => 'boolean',
             'instant_book' => 'boolean',
             'is_blackout' => 'boolean',
         ];

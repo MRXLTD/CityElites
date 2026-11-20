@@ -210,7 +210,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
                   onClick={() => setSlot(slot === s.id ? null : s.id)}
                   className={cx('tap rounded-md px-4 py-3 text-left font-display text-sm outline-focus ring-1 focus-visible:outline-2', slot === s.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
                 >
-                  {formatSlot(s.starts_at)}
+                  {formatSlot(s.starts_at, s.any_time)}
                 </button>
               ))}
             </div>

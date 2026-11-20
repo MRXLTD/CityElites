@@ -46,7 +46,7 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code:
               <ListRow
                 key={c.id}
                 title={c.my_role === 'brand' ? (c.creator.name ?? '') : c.offer.title}
-                subtitle={`${c.my_role === 'brand' ? c.offer.title : c.brand.name}${c.slot ? ` · ${formatSlot(c.slot.starts_at)}` : ''}`}
+                subtitle={`${c.my_role === 'brand' ? c.offer.title : c.brand.name}${c.slot ? ` · ${formatSlot(c.slot.starts_at, c.slot.any_time)}` : ''}`}
                 leading={<Avatar name={(c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? ''} src={(c.my_role === 'brand' ? c.creator.image_url : c.brand.image_url) ?? undefined} />}
                 trailing={
                   <>

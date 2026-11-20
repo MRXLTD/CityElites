@@ -12,7 +12,7 @@ export interface WordmarkProps {
 export function Wordmark({ lead, accent, size = 'md', compact }: WordmarkProps) {
   if (compact) {
     return (
-      <span aria-label={lead + accent} className="flex size-12 items-center justify-center rounded-md bg-surface font-display text-lg font-bold uppercase tracking-tighter text-fg ring-1 ring-border">
+      <span aria-label={lead + accent} className="flex size-12 items-center justify-center rounded-round bg-surface font-display text-lg font-bold uppercase tracking-tighter text-fg ring-1 ring-border">
         {lead.charAt(0)}
         <span className="text-accent">{accent.charAt(0)}</span>
       </span>

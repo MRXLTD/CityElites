@@ -23,7 +23,7 @@ class StoreInvitationRequest extends FormRequest
             'description' => ['required', 'string', "min:$min", "max:$max"],
             /** What you need from the creator. */
             'brief' => ['required', 'string', "min:$min", "max:$max"],
-            'collaboration_type' => ['required', 'in:advertisement,review'],
+            'collaboration_type' => ['required', 'in:advertisement,review,attendance'],
             'payment_type' => ['required', 'in:comped,cash,both'],
             'cash_amount' => ['nullable', 'numeric', 'min:1', 'required_if:payment_type,cash,both'],
             'cash_description' => ['nullable', 'string', "min:$min", "max:$max", 'required_if:payment_type,cash,both'],

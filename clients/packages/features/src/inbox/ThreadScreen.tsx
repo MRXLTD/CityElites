@@ -37,7 +37,7 @@ function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; ac
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-sm text-fg">{eventLabel(e.type)}</span>
-          <span className="block truncate text-xs text-fg-muted">{e.starts_at ? formatSlot(e.starts_at) : formatSlot(e.at)}</span>
+          <span className="block truncate text-xs text-fg-muted">{e.starts_at ? formatSlot(e.starts_at, e.any_time) : formatSlot(e.at)}</span>
         </span>
         <Pill tone={needsMe ? 'accent' : 'neutral'}>{t('inbox.viewBooking')}</Pill>
       </button>

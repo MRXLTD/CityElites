@@ -64,7 +64,7 @@ export function RescheduleCard({ c }: { c: C }) {
   const failed = (e: unknown) => toast.show(errorMessage(e), 'error');
 
   if (c.reschedule) {
-    const date = c.reschedule.starts_at ? formatSlot(c.reschedule.starts_at) : '';
+    const date = c.reschedule.starts_at ? formatSlot(c.reschedule.starts_at, c.reschedule.any_time) : '';
     return (
       <Card className="flex flex-col gap-3 ring-accent">
         <p className="flex items-center gap-2 font-display text-base">
@@ -128,7 +128,7 @@ export function RescheduleCard({ c }: { c: C }) {
                 pick === s.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
               )}
             >
-              {formatSlot(s.starts_at)}
+              {formatSlot(s.starts_at, s.any_time)}
             </button>
           ))}
         </div>

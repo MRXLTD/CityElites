@@ -5,7 +5,7 @@
 export const en = {
   app: { name: 'CityElites', wordmarkLead: 'City', wordmarkAccent: 'Elites', loading: 'Loading', tryAgain: 'Try again' },
   nav: { label: 'Main', menu: 'Menu', closeMenu: 'Close menu', activity: 'Activity', settings: 'Settings', home: 'Home', discover: 'Discover', bookings: 'Bookings', inbox: 'Inbox', me: 'Me' },
-  common: { close: 'Close', continue: 'Continue', cancel: 'Cancel', back: 'Back', done: 'Done' },
+  common: { anyTime: 'Any time', close: 'Close', continue: 'Continue', cancel: 'Cancel', back: 'Back', done: 'Done' },
   tier: { member: 'Member', insider: 'Insider', icon: 'Icon' },
   auth: {
     title: 'Welcome back',
@@ -391,6 +391,7 @@ export const en = {
     type: 'Collaboration',
     typeReview: 'Review',
     typeAd: 'Advertisement',
+    typeAttendance: 'Attendance',
     payment: 'Payment',
     comped: 'Complimentary',
     cash: 'Cash',
@@ -406,7 +407,9 @@ export const en = {
     allLocations: 'All locations',
     chooseLocations: 'Choose locations',
     dates: 'Dates',
-    date: 'Date and time',
+    date: 'Date',
+    time: 'Time',
+    timeHint: 'Optional. Leave empty for “Any time”.',
     places: 'Places',
     instantBook: 'Instant Book',
     addDate: 'Add a date',

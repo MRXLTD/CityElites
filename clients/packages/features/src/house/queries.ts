@@ -63,7 +63,7 @@ export function useAddSlot(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: { starts_at: string; capacity: number; party_size_max?: number; instant_book?: boolean }) =>
+    mutationFn: async (body: { starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean }) =>
       unwrap(await api.POST('/house/invitations/{offer}/slots', { params: { path: { offer: code } }, body })),
     onSuccess: refresh,
   });

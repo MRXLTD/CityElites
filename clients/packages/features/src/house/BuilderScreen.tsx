@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { errorMessage } from '../errors';
 import { useHouseOptions, usePublish, type BuilderBody } from './queries';
+import { slotFields } from '../format';
 
-type Slot = { starts_at: string; capacity: number; instant_book: boolean };
+type Slot = { day: string; at: string; capacity: number; instant_book: boolean };
 const PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
 
 function Chips<T extends string | number>({ items, selected, onToggle }: { items: { value: T; label: string }[]; selected: T[]; onToggle: (v: T) => void }) {
@@ -45,7 +46,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [brief, setBrief] = useState('');
-  const [type, setType] = useState<'review' | 'advertisement'>('review');
+  const [type, setType] = useState<'review' | 'advertisement' | 'attendance'>('review');
   const [payment, setPayment] = useState<'comped' | 'cash' | 'both'>('comped');
   const [cashAmount, setCashAmount] = useState('');
   const [cashDescription, setCashDescription] = useState('');
@@ -57,7 +58,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   const [allowAll, setAllowAll] = useState(true);
   const [locationIds, setLocationIds] = useState<number[]>([]);
   const [allowIneligible, setAllowIneligible] = useState(false);
-  const [slots, setSlots] = useState<Slot[]>([{ starts_at: '', capacity: 2, instant_book: false }]);
+  const [slots, setSlots] = useState<Slot[]>([{ day: '', at: '', capacity: 2, instant_book: false }]);
 
   if (options.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
   if (options.isError) return <div className="p-5"><Banner>{errorMessage(options.error)}</Banner></div>;
@@ -89,7 +90,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
       guests_allowed: guests,
       location_mode: allowAll ? 'all' : 'specific',
       location_ids: allowAll ? undefined : locationIds,
-      slots: slots.filter((s) => s.starts_at).map((s) => ({ starts_at: s.starts_at, capacity: s.capacity, party_size_max: guests + 1, instant_book: s.instant_book })),
+      slots: slots.filter((s) => s.day).map((s) => ({ ...slotFields(s.day, s.at), capacity: s.capacity, party_size_max: guests + 1, instant_book: s.instant_book })),
     };
     publish.mutate(body, { onSuccess: (inv) => onPublished(inv.code) });
   };
@@ -127,6 +128,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
             items={[
               { value: 'review', label: t('builder.typeReview') },
               { value: 'advertisement', label: t('builder.typeAd') },
+              { value: 'attendance', label: t('builder.typeAttendance') },
             ]}
             selected={[type]}
             onToggle={setType}
@@ -182,7 +184,8 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
         <Group title={t('builder.dates')}>
           {slots.map((s, i) => (
             <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
-              <TextField label={t('builder.date')} icon="calendar" type="datetime-local" value={s.starts_at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, starts_at: e.target.value } : x)))} />
+              <TextField label={t('builder.date')} icon="calendar" type="date" value={s.day} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} />
+              <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={s.at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
               <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
               <div className="flex items-center justify-between gap-3 text-sm font-display">
                 <span className="flex items-center gap-3">
@@ -197,7 +200,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
               </div>
             </div>
           ))}
-          <Button variant="secondary" onClick={() => setSlots((l) => [...l, { starts_at: '', capacity: 2, instant_book: false }])}>
+          <Button variant="secondary" onClick={() => setSlots((l) => [...l, { day: '', at: '', capacity: 2, instant_book: false }])}>
             {t('builder.addDate')}
           </Button>
         </Group>

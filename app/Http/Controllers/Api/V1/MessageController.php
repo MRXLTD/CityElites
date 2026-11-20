@@ -145,6 +145,7 @@ class MessageController extends Controller
                     'at' => $e->created_at->toIso8601String(),
                     'mine' => (int) $e->actor_user_id === (int) $user->id,
                     'starts_at' => is_array($e->payload) && isset($e->payload['starts_at']) ? (string) $e->payload['starts_at'] : null,
+                    'any_time' => (bool) (is_array($e->payload) && ($e->payload['any_time'] ?? false)),
                 ])->values(),
             'available_actions' => array_map('strval', $collaboration->availableActionsFor($user)),
         ]);

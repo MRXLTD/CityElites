@@ -1313,6 +1313,7 @@ export interface components {
             slots: {
                 id: number;
                 starts_at: string;
+                any_time: boolean;
                 capacity: number;
                 held: number;
                 pending: number;
@@ -1372,6 +1373,7 @@ export interface components {
             slot: {
                 id: number;
                 starts_at: string;
+                any_time: boolean;
             } | null;
             location: {
                 id: number;
@@ -1402,12 +1404,14 @@ export interface components {
             reschedule: {
                 slot_id: number;
                 starts_at: string;
+                any_time: boolean;
                 by_me: boolean;
             } | null;
             /** @description Other open dates of the invitation, for "propose another date". */
             reschedule_options: {
                 id: number;
                 starts_at: string;
+                any_time: boolean;
             }[];
             /** @description What the signed-in user can do next. Clients must not re-derive this. */
             available_actions: unknown[];
@@ -1417,6 +1421,7 @@ export interface components {
                 to_status: string | null;
                 mine: boolean;
                 starts_at: string | null;
+                any_time: boolean;
                 note: string | null;
             }[];
             created_at: string;
@@ -1472,6 +1477,7 @@ export interface components {
             slots: {
                 id: number;
                 starts_at: string;
+                any_time: boolean;
                 capacity: number;
                 remaining: number;
                 party_size_max: number;
@@ -1536,6 +1542,8 @@ export interface components {
         SlotRequest: {
             /** Format: date-time */
             starts_at: string;
+            /** @description No time of day: the date is shown as "Any time". */
+            any_time?: boolean | null;
             capacity: number;
             party_size_max?: number | null;
             /** @description Confirm eligible creators at once, without a decision from you. */
@@ -1554,7 +1562,7 @@ export interface components {
             /** @description What you need from the creator. */
             brief: string;
             /** @enum {string} */
-            collaboration_type: "advertisement" | "review";
+            collaboration_type: "advertisement" | "review" | "attendance";
             /** @enum {string} */
             payment_type: "comped" | "cash" | "both";
             cash_amount?: number | null;
@@ -1573,6 +1581,8 @@ export interface components {
             slots: {
                 /** Format: date-time */
                 starts_at: string;
+                /** @description No time of day: the date is shown as "Any time". */
+                any_time?: boolean | null;
                 capacity: number;
                 party_size_max?: number | null;
                 /** @description Confirm eligible creators at once, without a decision from you. */

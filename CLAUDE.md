@@ -141,6 +141,18 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `content_approval`, `changes{note,at,open}`, `delivery.rounds`; both sides
   now see the delivered link/note. Journey `bin/browse run content-v2`
   (Leo's delivered "Wine pairing night" fixture).
+  **Attendance type** (2026-11-20, for events): third `collaboration_type`
+  (`attendance`) next to review/advertisement; the brand's check-in scan moves
+  the booking straight to `completed` (no delivery/approval; rating still
+  open; `Collaboration::isAttendance()`). Uses ordinary slots, reschedule
+  stays. Builder chip + admin offer select; legacy Blade wizards untouched.
+  **Any time** (2026-11-20): a slot's time is optional. Builder/House date
+  rows have a date field and an optional time field (`slotFields()` in
+  `features/src/format.ts`); no time → API `any_time: true`, stored
+  `offer_slots.any_time` with `starts_at` = 23:59 that day (so "today",
+  isPast and no-show sweeps still work). Every API slot/event exposes
+  `any_time`; always show slots through `formatSlot(iso, any_time)` ("Sat, 5
+  Dec · Any time").
   **Booking reminders** (2026-11-20): `collaborations:send-reminders`
   daily 09:00 (next to the legacy `visits:send-reminders`): confirmed
   bookings whose slot is tomorrow notify both sides, today the creator

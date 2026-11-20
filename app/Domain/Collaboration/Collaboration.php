@@ -117,6 +117,12 @@ class Collaboration extends Model
         };
     }
 
+    /** Attendance (events): showing up is the whole job, so the brand's scan completes the booking. */
+    public function isAttendance(): bool
+    {
+        return $this->offer?->collaboration_type === 'attendance';
+    }
+
     /** Advertisement content needs the brand's sign-off and may be sent back (a review is the creator's call). */
     public function requiresContentApproval(): bool
     {
@@ -144,7 +150,9 @@ class Collaboration extends Model
         } elseif ($user->id === $this->receiverUserId() && $this->status === Status::Waitlisted) {
             $actions[] = 'decline';
         }
-        if (in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
+        // The receiver of an undecided request has Decline; Cancel is the requester's way to withdraw.
+        $deciding = $user->id === $this->receiverUserId() && in_array($this->status, [Status::Requested, Status::Waitlisted], true);
+        if (! $deciding && in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
             $actions[] = 'cancel';
         }
         if ($party === 'influencer' && $this->status === Status::Confirmed && $today) {

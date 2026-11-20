@@ -3,7 +3,7 @@ import { Banner, BarButton, Button, Card, PageHeader, Pill, Skeleton, Switch, Te
 import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { errorMessage } from '../errors';
-import { formatSlot, countLine } from '../format';
+import { formatSlot, countLine, slotFields } from '../format';
 import { valueLabel } from '../discover/DiscoverScreen';
 import { GalleryEditor } from './GalleryEditor';
 import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages } from './queries';
@@ -14,6 +14,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const add = useAddSlot(code);
   const remove = useRemoveSlot();
   const [when, setWhen] = useState('');
+  const [at, setAt] = useState('');
   const [capacity, setCapacity] = useState('2');
   const [instant, setInstant] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -69,7 +70,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
             {inv.slots.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm">
                 <div>
-                  <p className="font-display">{formatSlot(s.starts_at)}</p>
+                  <p className="font-display">{formatSlot(s.starts_at, s.any_time)}</p>
                   <p className="text-xs text-fg-muted">
                     {t('invitations.taken', { held: s.held, capacity: s.capacity })}
                     {s.pending > 0 ? ` · ${t('invitations.waiting', { count: s.pending })}` : ''}
@@ -83,7 +84,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
             ))}
           </Card>
           <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
-            <TextField label={t('builder.date')} icon="calendar" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+            <TextField label={t('builder.date')} icon="calendar" type="date" value={when} onChange={(e) => setWhen(e.target.value)} />
+            <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
             <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
             <div className="flex items-center gap-3 text-sm font-display">
               <Switch id="instant-new" checked={instant} onCheckedChange={setInstant} label={t('builder.instantBook')} />
@@ -93,8 +95,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
               disabled={!when || add.isPending}
               onClick={() =>
                 add.mutate(
-                  { starts_at: when, capacity: Number(capacity) || 1, party_size_max: inv.guests_allowed + 1, instant_book: instant },
-                  { onSuccess: () => setWhen('') },
+                  { ...slotFields(when, at), capacity: Number(capacity) || 1, party_size_max: inv.guests_allowed + 1, instant_book: instant },
+                  { onSuccess: () => { setWhen(''); setAt(''); } },
                 )
               }
             >

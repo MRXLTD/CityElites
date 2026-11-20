@@ -1,11 +1,17 @@
 const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-/** "Sat, 5 Dec · 19:30" */
-export const formatSlot = (iso: string): string => {
+/** "Sat, 5 Dec · 19:30", or "Sat, 5 Dec · Any time" when the date has no time of day. */
+export const formatSlot = (iso: string, anyTime?: boolean): string => {
   const d = new Date(iso);
-  return `${date.format(d)} · ${time.format(d)}`;
+  return `${date.format(d)} · ${anyTime ? t('common.anyTime') : time.format(d)}`;
 };
+
+/** A date field plus an optional time field → the slot's API fields. */
+export const slotFields = (day: string, at: string): { starts_at: string; any_time: boolean } => ({
+  starts_at: `${day}T${at || '00:00'}`,
+  any_time: !at,
+});
 
 export const formatDay = (iso: string): string => date.format(new Date(iso));
 
