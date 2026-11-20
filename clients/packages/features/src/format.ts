@@ -66,6 +66,8 @@ export const standingLine = (tier: string | null | undefined, rated: number): st
   tier === 'gold' ? t('standing.highly') : tier === 'silver' ? t('standing.well') : rated < 3 ? t('standing.new') : t('standing.building');
 
 const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+/** 48K, 1.2M: follower counts in short. */
+export const shortCount = (n: number): string => compact.format(n);
 export const audienceLine = (n: number): string => (n > 0 ? t('standing.audienceOf', { count: compact.format(n) }) : t('standing.noAudience'));
 
 /** The brand's share of accepted requests, in words. */

@@ -107,18 +107,17 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
                 href={it.href}
                 onClick={go(it.href)}
                 aria-current={active ? 'page' : undefined}
-                className="ch-caps group flex w-20 flex-col items-center gap-1 py-2 text-2xs outline-focus focus-visible:outline-2"
+                // The whole item carries the active highlight, icon and label together.
+                className={cx(
+                  'ch-caps flex w-20 flex-col items-center gap-1 rounded-lg py-2 text-2xs outline-focus transition-colors transition-base focus-visible:outline-2',
+                  active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted hover:bg-surface-raised',
+                )}
               >
-                <span
-                  className={cx(
-                    'relative flex h-8 w-14 items-center justify-center rounded-pill transition-colors transition-base',
-                    active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted group-hover:bg-surface-raised',
-                  )}
-                >
+                <span className="relative flex h-8 w-14 items-center justify-center">
                   <Icon name={it.icon} />
                   {it.badge ? dot : null}
                 </span>
-                <span className={active ? 'text-fg' : 'text-fg-muted'}>{it.label}</span>
+                <span>{it.label}</span>
               </a>
             );
           })}
@@ -190,20 +189,17 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
                 aria-label={it.shortLabel ? it.label : undefined}
                 className={cx(
                   'ch-caps flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-pill text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
+                  // The whole tab carries the active highlight, icon and label together.
+                  active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
                   // Six tabs: tighter tracking so every label keeps its own space.
                   items.length > 5 && 'tracking-normal',
                 )}
               >
-                <span
-                  className={cx(
-                    'relative flex h-7 w-12 items-center justify-center rounded-pill transition-colors transition-base',
-                    active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
-                  )}
-                >
+                <span className="relative flex h-7 w-12 items-center justify-center">
                   <Icon name={it.icon} />
                   {it.badge ? dot : null}
                 </span>
-                <span className={cx('max-w-full truncate px-0.5', active ? 'text-fg' : 'text-fg-muted')}>{it.shortLabel ?? it.label}</span>
+                <span className="max-w-full truncate px-0.5">{it.shortLabel ?? it.label}</span>
               </a>
             );
           })}
