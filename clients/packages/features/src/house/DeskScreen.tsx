@@ -20,7 +20,10 @@ export function creatorLine(c: Collaboration): string {
 function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) => void }) {
   const accept = useAction(c.code, 'accept');
   const decline = useAction(c.code, 'decline');
-  const failure = accept.error ?? decline.error;
+  const cancel = useAction(c.code, 'cancel');
+  const failure = accept.error ?? decline.error ?? cancel.error;
+  const actions = c.available_actions as string[];
+  const busy = accept.isPending || decline.isPending || cancel.isPending;
   return (
     <div className="flex flex-col gap-3 px-4 py-4">
       <button type="button" onClick={() => onOpen(c.code)} className="flex items-center gap-3 text-left outline-focus focus-visible:outline-2">
@@ -35,13 +38,23 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) =>
         </span>
       </button>
       {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
-      <div className="flex gap-2">
-        <Button size="sm" onClick={() => accept.mutate()} disabled={accept.isPending || decline.isPending}>
-          {t('bookings.accept')}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => decline.mutate()} disabled={accept.isPending || decline.isPending}>
-          {t('bookings.decline')}
-        </Button>
+      <div className="flex gap-2 [&>button]:grow [&>button]:justify-center">
+        {actions.includes('accept') ? (
+          <Button size="sm" onClick={() => accept.mutate()} disabled={busy}>
+            {t('bookings.accept')}
+          </Button>
+        ) : null}
+        {actions.includes('decline') ? (
+          <Button size="sm" variant="secondary" onClick={() => decline.mutate()} disabled={busy}>
+            {t('bookings.decline')}
+          </Button>
+        ) : null}
+        {/* A request the brand sent itself waits for the creator: all it can do is withdraw it. */}
+        {actions.includes('cancel') ? (
+          <Button size="sm" variant="secondary" onClick={() => cancel.mutate()} disabled={busy}>
+            {t('bookings.withdraw')}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
