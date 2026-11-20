@@ -110,12 +110,6 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               {t('bookings.showPass')}
             </Button>
           ) : null}
-          {onConversation ? (
-            <Button variant="secondary" onClick={onConversation}>
-              <Icon name="chat" size="sm" />
-              {t('bookings.conversation')}
-            </Button>
-          ) : null}
           {actions.includes('accept') ? (
             <Button onClick={() => accept.mutate()} disabled={accept.isPending}>
               <Icon name="check" size="sm" />
@@ -150,6 +144,12 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
             <Button variant="secondary" onClick={() => setSendingBack(true)}>
               <Icon name="pencil" size="sm" />
               {t('bookings.requestChanges')}
+            </Button>
+          ) : null}
+          {onConversation ? (
+            <Button variant="secondary" onClick={onConversation}>
+              <Icon name="chat" size="sm" />
+              {t('bookings.conversation')}
             </Button>
           ) : null}
           {!c.reschedule ? <RescheduleCard c={c} /> : null}

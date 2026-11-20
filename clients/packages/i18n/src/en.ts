@@ -202,6 +202,7 @@ export const en = {
       rated: 'Rated',
     },
     cancel: 'Cancel booking',
+    withdraw: 'Withdraw request',
     cancelConfirm: 'Cancel this booking?',
     cancelKeep: 'Keep it',
     cancelDo: 'Yes, cancel',
