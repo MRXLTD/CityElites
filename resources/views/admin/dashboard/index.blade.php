@@ -67,22 +67,16 @@
         <div class="col-lg-6">
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title">Applications</h3>
-                    <a href="{{ route('admin.applications.index') }}" class="card-actions btn btn-sm btn-outline-primary">Manage</a>
+                    <h3 class="card-title">Bookings</h3>
+                    <a href="{{ route('admin.collaborations.index') }}" class="card-actions btn btn-sm btn-outline-primary">Manage</a>
                 </div>
                 <div class="card-body">
-                    <div class="d-flex justify-content-between mb-2">
-                        <span><span class="badge bg-yellow-lt me-2">Pending</span></span>
-                        <strong>{{ $applicationCounts['pending'] }}</strong>
-                    </div>
-                    <div class="d-flex justify-content-between mb-2">
-                        <span><span class="badge bg-green-lt me-2">Accepted</span></span>
-                        <strong>{{ $applicationCounts['accepted'] }}</strong>
-                    </div>
-                    <div class="d-flex justify-content-between">
-                        <span><span class="badge bg-red-lt me-2">Rejected</span></span>
-                        <strong>{{ $applicationCounts['rejected'] }}</strong>
-                    </div>
+                    @foreach ([['requests', 'Requests waiting', 'yellow', 'requested'], ['today', 'Visiting today', 'blue', 'confirmed'], ['upcoming', 'Confirmed', 'blue', 'confirmed'], ['delivery', 'Visited, completing', 'purple', 'checked_in'], ['completed', 'Completed', 'green', 'completed'], ['ended', 'Cancelled, declined, expired, no-show', 'red', 'all']] as [$key, $text, $tone, $status])
+                        <div class="d-flex justify-content-between {{ $loop->last ? '' : 'mb-2' }}">
+                            <a href="{{ route('admin.collaborations.index', ['status' => $status]) }}" class="text-reset"><span class="badge bg-{{ $tone }}-lt me-2">{{ $text }}</span></a>
+                            <strong>{{ $bookingCounts[$key] }}</strong>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </div>

@@ -60,7 +60,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
   const maxParty = slot?.party_size_max ?? inv.guests_allowed + 1;
   const reasons = inv.eligibility ? eligibilityMessages(inv.eligibility.reasons) : [];
   const needsLocation = inv.locations.length > 1;
-  const canSubmit = !inv.my_collaboration && (inv.slots.length === 0 || slotId !== null) && (!needsLocation || locationId !== null) && (inv.eligibility?.may_request ?? true);
+  const canSubmit = !inv.my_collaboration && slotId !== null && (!needsLocation || locationId !== null) && (inv.eligibility?.may_request ?? true);
 
   const cta = inv.my_collaboration ? undefined : (
     <Button size="lg" disabled={!canSubmit || request.isPending} onClick={() => request.mutate()}>

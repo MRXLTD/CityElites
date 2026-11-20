@@ -5,53 +5,112 @@ namespace App\Http\Controllers\Api\V1\House;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
+use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
+/**
+ * Check-in at the door. The creator shows their Member card: the brand scans
+ * it, compares the photo, and confirms one of today's bookings. A per-booking
+ * PIN, created by the creator on the day, is the fallback.
+ */
 class ScanController extends Controller
 {
+    private const WITH = ['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
+
     public function __construct(private readonly CollaborationMachine $machine) {}
+
+    /**
+     * Look up a scanned Member card
+     *
+     * `member` is the code in the card's QR (MXXXX). Returns who it belongs to
+     * and their bookings with you that can be checked in today. Nothing changes
+     * until you confirm with POST /house/scan.
+     *
+     * @response array{member: array{code: string, name: string, username: string, image_url: string, badge: array{tier: string, label: string}|null}, bookings: CollaborationResource[]}
+     */
+    public function card(Request $request, string $member): JsonResponse
+    {
+        $brand = $request->user()->brandProfile;
+        abort_unless($brand, 403);
+        $this->throttle($request);
+
+        $user = User::query()->where('code', strtoupper($member))->where('account_type', 'influencer')->whereNull('suspended_at')->first();
+        if (! $user?->influencerProfile) {
+            RateLimiter::hit('collab-checkin:'.$request->user()->id, 60);
+            throw CollaborationException::pass('unknown_card');
+        }
+
+        $bookings = $this->today($brand->id)->where('influencer_profile_id', $user->influencerProfile->id)->with(self::WITH)->get();
+
+        return response()->json([
+            'member' => [
+                'code' => (string) $user->code,
+                'name' => (string) $user->displayName(),
+                'username' => (string) $user->username,
+                'image_url' => (string) $user->profileImageUrl(),
+                /** Reputation badge (Well regarded / Highly regarded). */
+                'badge' => Reputation::forCreator($user->influencerProfile)['badge'],
+            ],
+            'bookings' => CollaborationResource::collection($bookings)->resolve(),
+        ]);
+    }
 
     /**
      * Check in a visitor
      *
-     * Send the scanned QR token on its own: it identifies the booking. Or send
-     * the 4-digit PIN together with the `collaboration_id` picked from today's
-     * arrivals. Shares the check-in throttle and the burn-after-misses rule.
+     * Send the booking (`collaboration_id`, one of today's) with either the
+     * scanned card's member code (`card`, after comparing the photo) or the
+     * creator's 4-digit PIN for that booking (`code`). Throttled; repeated
+     * wrong PINs lock the PIN.
      */
     public function __invoke(Request $request): CollaborationResource
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:64'],
-            /** Required with a PIN. Not needed for a QR token. */
-            'collaboration_id' => ['nullable', 'integer'],
+            'collaboration_id' => ['required', 'integer'],
+            /** The member code from the scanned card (MXXXX). */
+            'card' => ['nullable', 'required_without:code', 'string', 'max:16'],
+            /** The creator's PIN for this booking. */
+            'code' => ['nullable', 'required_without:card', 'string', 'max:16'],
         ]);
         $user = $request->user();
         $brand = $user->brandProfile;
         abort_unless($brand, 403);
 
-        $key = 'collab-checkin:'.$user->id;
-        if (RateLimiter::tooManyAttempts($key, (int) config('collaboration.checkin_attempts_per_minute'))) {
-            throw CollaborationException::tooManyAttempts();
-        }
-
-        $code = trim($data['code']);
-        $query = Collaboration::query()->where('brand_profile_id', $brand->id)->where('status', Status::Confirmed->value);
-        $collaboration = strlen($code) > 8
-            ? $query->where('pass_token', $code)->first()
-            : (isset($data['collaboration_id']) ? $query->find($data['collaboration_id']) : null);
-
+        $collaboration = Collaboration::query()->where('brand_profile_id', $brand->id)->where('status', Status::Confirmed->value)->find($data['collaboration_id']);
         if (! $collaboration) {
-            RateLimiter::hit($key, 60);
+            $this->throttle($request);
+            RateLimiter::hit('collab-checkin:'.$user->id, 60);
             throw CollaborationException::pass('invalid');
         }
 
-        $checkedIn = $this->machine->checkIn($collaboration, $user, $code);
-        $checkedIn->load(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location', 'events']);
+        $checkedIn = ! empty($data['card'])
+            ? $this->machine->checkInByCard($collaboration, $user, $data['card'])
+            : $this->machine->checkIn($collaboration, $user, $data['code']);
+        $checkedIn->load([...self::WITH, 'events']);
 
         return new CollaborationResource($checkedIn);
+    }
+
+    /** @return Builder<Collaboration> Confirmed bookings with this brand whose date is today. */
+    private function today(int $brandId): Builder
+    {
+        return Collaboration::query()
+            ->where('brand_profile_id', $brandId)
+            ->where('status', Status::Confirmed->value)
+            ->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]));
+    }
+
+    private function throttle(Request $request): void
+    {
+        if (RateLimiter::tooManyAttempts('collab-checkin:'.$request->user()->id, (int) config('collaboration.checkin_attempts_per_minute'))) {
+            throw CollaborationException::tooManyAttempts();
+        }
     }
 }

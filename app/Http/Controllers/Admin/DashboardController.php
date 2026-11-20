@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Application;
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Status;
 use App\Models\Campaign;
 use App\Models\Offer;
 use App\Models\User;
@@ -53,11 +54,20 @@ class DashboardController extends Controller
             'campaignCounts' => $campaignCounts,
             'campaignTotal' => array_sum($campaignCounts),
             'offerCount' => Offer::count(),
-            'applicationCounts' => [
-                'pending' => Application::where('status', 'pending')->count(),
-                'accepted' => Application::where('status', 'accepted')->count(),
-                'rejected' => Application::where('status', 'rejected')->count(),
-            ],
+            // v2 bookings by stage (the legacy applications are retired; their admin list stays for reference).
+            'bookingCounts' => (function () {
+                $by = Collaboration::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+                $n = fn (Status ...$s) => (int) collect($s)->sum(fn (Status $x) => $by[$x->value] ?? 0);
+
+                return [
+                    'requests' => $n(Status::Requested, Status::Waitlisted),
+                    'today' => Collaboration::query()->where('status', Status::Confirmed->value)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]))->count(),
+                    'upcoming' => $n(Status::Confirmed),
+                    'delivery' => $n(Status::CheckedIn, Status::Delivered),
+                    'completed' => $n(Status::Completed),
+                    'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NoShow),
+                ];
+            })(),
             'recentUsers' => User::latest()->limit(10)->get(),
         ]);
     }

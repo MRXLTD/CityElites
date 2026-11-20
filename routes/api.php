@@ -59,6 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('invitations/{offer:code}/requests', [CollaborationController::class, 'store'])->name('api.v1.collaborations.store');
 
     Route::get('collaborations', [CollaborationController::class, 'index'])->name('api.v1.collaborations.index');
+    Route::get('collaborations/counts', [CollaborationController::class, 'counts'])->name('api.v1.collaborations.counts');
     Route::get('collaborations/{collaboration:code}', [CollaborationController::class, 'show'])->name('api.v1.collaborations.show');
     Route::post('collaborations/{collaboration:code}/accept', [CollaborationController::class, 'accept'])->name('api.v1.collaborations.accept');
     Route::post('collaborations/{collaboration:code}/decline', [CollaborationController::class, 'decline'])->name('api.v1.collaborations.decline');
@@ -90,6 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('locations/search', [House\LocationController::class, 'search'])->middleware('throttle:geocode')->name('api.v1.house.locations.search');
         Route::post('locations', [House\LocationController::class, 'store'])->name('api.v1.house.locations.store');
         Route::delete('locations/{location}', [House\LocationController::class, 'destroy'])->name('api.v1.house.locations.destroy');
+        Route::get('scan/{member}', [House\ScanController::class, 'card'])->name('api.v1.house.scan.card');
         Route::post('scan', House\ScanController::class)->name('api.v1.house.scan');
 
         Route::get('invitations', [House\InvitationController::class, 'index'])->name('api.v1.house.invitations.index');

@@ -35,16 +35,24 @@ final class NotifyParties
             'promoted' => $toCreator('A spot opened up for you'),
             'declined' => $actorId === $c->brandUserId() ? $toCreator("{$brand} declined your request") : $toBrand("{$creator} declined your invitation"),
             'cancelled' => [$toCreator("Booking cancelled"), $toBrand("Booking cancelled", "{$creator} · {$offer}")],
-            'checked_in' => $toCreator("You're checked in at {$brand}"),
+            'checked_in' => ($e->event->payload['method'] ?? null) === 'admin'
+                ? [$toCreator("Your visit to {$brand} is recorded"), $toBrand('A visit is recorded', "{$creator} · {$offer}")]
+                : $toCreator("You're checked in at {$brand}"),
             'delivered' => $toBrand(! empty($e->event->payload['resubmitted']) ? "{$creator} resubmitted their content" : "{$creator} delivered their content"),
             'changes_requested' => $toCreator("{$brand} asked for changes", (string) str($c->changes_note ?: $offer)->limit(120)),
-            'completed', 'auto_released' => $toCreator('Collaboration completed'),
+            'completed', 'auto_released' => ($e->event->payload['by'] ?? null) === 'admin'
+                ? [$toCreator('Collaboration completed'), $toBrand('Collaboration completed', "{$creator} · {$offer}")]
+                : $toCreator('Collaboration completed'),
             'no_show' => [$toCreator('Marked as a no-show'), $toBrand('No-show', "{$creator} · {$offer}")],
             'expired' => $toCreator('Your request expired'),
             'reschedule_requested' => $actorId === $c->brandUserId()
                 ? $toCreator("{$brand} proposed another date")
                 : $toBrand("{$creator} proposed another date"),
-            'rescheduled' => $actorId === $c->brandUserId() ? $toCreator("{$brand} accepted the new date") : $toBrand("{$creator} accepted the new date"),
+            'rescheduled' => match (true) {
+                ($e->event->payload['by'] ?? null) === 'admin' => [$toCreator('Your booking has a new date'), $toBrand('A booking has a new date', "{$creator} · {$offer}")],
+                $actorId === $c->brandUserId() => $toCreator("{$brand} accepted the new date"),
+                default => $toBrand("{$creator} accepted the new date"),
+            },
             'reschedule_declined' => $actorId === $c->brandUserId() ? $toCreator('The date stays as it was') : $toBrand('The date stays as it was', "{$creator} · {$offer}"),
             'ratings_revealed' => [$toCreator('Ratings are in', "See how {$brand} rated your visit"), $toBrand('Ratings are in', "See how {$creator} rated the visit")],
             default => null,

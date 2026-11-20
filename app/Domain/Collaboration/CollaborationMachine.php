@@ -11,7 +11,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 /**
  * Every change to a Collaboration goes through here. One method per
@@ -83,13 +82,15 @@ class CollaborationMachine
         if (! $offer->isBookable()) {
             throw CollaborationException::notBookable('offer_ended');
         }
-        if ($slot) {
-            if ($slot->offer_id !== $offer->id) {
-                throw CollaborationException::notBookable('slot_mismatch');
-            }
-            if ($slot->is_blackout || $slot->starts_at->isPast()) {
-                throw CollaborationException::notBookable('slot_unavailable');
-            }
+        // Every booking needs a date: without one there is no "today", so no pass, no check-in and no sweep.
+        if (! $slot) {
+            throw CollaborationException::notBookable('date_required');
+        }
+        if ($slot->offer_id !== $offer->id) {
+            throw CollaborationException::notBookable('slot_mismatch');
+        }
+        if ($slot->is_blackout || $slot->starts_at->isPast()) {
+            throw CollaborationException::notBookable('slot_unavailable');
         }
 
         $maxParty = $slot ? $slot->party_size_max : ((int) $offer->guests_allowed + 1);
@@ -109,6 +110,10 @@ class CollaborationMachine
             $collaboration = DB::transaction(function () use ($creator, $offer, $slot, $note, $partySize, $initiatedBy, $actor, $eligible, $location, $campaign) {
                 $lockedSlot = $slot ? OfferSlot::query()->whereKey($slot->id)->lockForUpdate()->first() : null;
                 $full = $lockedSlot?->isFull() ?? false;
+                // A waitlist place is something a creator asks for; a creator cannot accept one, so a brand cannot invite into a full date.
+                if ($full && $initiatedBy === 'brand') {
+                    throw CollaborationException::slotFull();
+                }
 
                 $instant = $initiatedBy === 'influencer'
                     && $eligible
@@ -157,6 +162,10 @@ class CollaborationMachine
 
             if ($c->slot) {
                 $slot = OfferSlot::query()->whereKey($c->offer_slot_id)->lockForUpdate()->first();
+                // The hourly sweep expires it soon; until then a started date cannot be accepted either.
+                if ($slot->starts_at->isPast()) {
+                    throw CollaborationException::notBookable('slot_started');
+                }
                 if ($slot->isFull($c->id)) {
                     throw CollaborationException::slotFull();
                 }
@@ -240,6 +249,77 @@ class CollaborationMachine
         return $result;
     }
 
+    /**
+     * Admin override: moves a live booking to another date of the same
+     * invitation (any pending reschedule is dropped, a PIN voided, reminders
+     * reset). Recorded as a reschedule with the admin as actor.
+     */
+    public function adminMove(Collaboration $collaboration, User $admin, int $slotId, string $reason): Collaboration
+    {
+        $freedSlotId = null;
+
+        $result = $this->locked($collaboration, function (Collaboration $c) use ($admin, $slotId, $reason, &$freedSlotId) {
+            $this->requireAdmin($admin);
+            $this->requireState($c, [Status::Requested, Status::Waitlisted, Status::Confirmed], 'move');
+            $slot = OfferSlot::query()->whereKey($slotId)->lockForUpdate()->first();
+            if (! $slot || (int) $slot->offer_id !== (int) $c->offer_id || $slot->is_blackout || $slot->starts_at->isPast() || (int) $slot->id === (int) $c->offer_slot_id) {
+                throw CollaborationException::notBookable('slot');
+            }
+            if ($c->status->holdsCapacity() && $slot->isFull($c->id)) {
+                throw CollaborationException::slotFull();
+            }
+            $freedSlotId = $c->status->holdsCapacity() ? $c->offer_slot_id : null;
+            $c->forceFill([
+                'offer_slot_id' => $slot->id,
+                'proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null,
+                'pass_token' => null, 'pass_pin' => null, 'pass_expires_at' => null,
+                'reminder_sent_at' => null, 'day_of_notified_at' => null,
+            ])->save();
+            $c->load('slot');
+            $this->record($c, 'rescheduled', $admin, $c->status, $c->status, ['slot_id' => $slot->id, 'starts_at' => $slot->starts_at->toIso8601String(), 'any_time' => (bool) $slot->any_time, 'by' => 'admin', 'reason' => $reason]);
+
+            return $c;
+        });
+
+        if ($freedSlotId) {
+            $this->promoteWaitlist($freedSlotId);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Admin override: the creator did visit. From a confirmed booking (no scan
+     * happened) or a no-show the sweep flagged by mistake. Attendance completes.
+     */
+    public function adminCheckIn(Collaboration $collaboration, User $admin, string $reason): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($admin, $reason) {
+            $this->requireAdmin($admin);
+            $this->requireState($c, [Status::Confirmed, Status::NoShow], 'mark attended');
+
+            return $this->arrive($c, $admin, 'admin', ['reason' => $reason]);
+        });
+    }
+
+    /** Admin override: completes a visit whose delivery is stuck (checked in or delivered). */
+    public function adminComplete(Collaboration $collaboration, User $admin, string $reason): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($admin, $reason) {
+            $this->requireAdmin($admin);
+            $this->requireState($c, [Status::CheckedIn, Status::Delivered], 'complete');
+
+            return $this->move($c, Status::Completed, 'completed', $admin, ['completed_at' => now()], ['by' => 'admin', 'reason' => $reason]);
+        });
+    }
+
+    private function requireAdmin(User $user): void
+    {
+        if ($user->account_type !== 'admin') {
+            throw CollaborationException::forbidden('admin_only');
+        }
+    }
+
     /** The oldest waitlisted request becomes a normal request and the brand is told. */
     public function promoteWaitlist(int $slotId): ?Collaboration
     {
@@ -282,18 +362,18 @@ class CollaborationMachine
                 throw CollaborationException::pass('not_today');
             }
 
-            $token = Str::random(48);
+            // The Member card is the pass; this PIN is the fallback when it cannot be scanned, one per completion.
             $pin = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
             $expires = now()->addMinutes((int) config('collaboration.pass_minutes'));
 
-            $c->forceFill(['pass_token' => $token, 'pass_pin' => $pin, 'pass_expires_at' => $expires])->save();
+            $c->forceFill(['pass_token' => null, 'pass_pin' => $pin, 'pass_expires_at' => $expires])->save();
             $this->record($c, 'pass_issued', $actor, $c->status, $c->status);
 
-            return ['token' => $token, 'pin' => $pin, 'expires_at' => $expires];
+            return ['pin' => $pin, 'expires_at' => $expires];
         });
     }
 
-    /** The brand scans the QR token or types the PIN. Throttled, and repeated misses burn the pass. */
+    /** The brand types the creator's PIN for this booking. Throttled, and repeated misses burn the PIN. */
     public function checkIn(Collaboration $collaboration, User $actor, string $code): Collaboration
     {
         $limiterKey = 'collab-checkin:'.$actor->id;
@@ -310,14 +390,14 @@ class CollaborationMachine
             }
             $this->requireState($c, [Status::Confirmed], 'check in');
 
-            if (! $c->pass_token || ! $c->pass_expires_at || $c->pass_expires_at->isPast()) {
+            if (! $c->pass_pin || ! $c->pass_expires_at || $c->pass_expires_at->isPast()) {
                 $error = 'expired';
 
                 return $c;
             }
 
             $code = trim($code);
-            $hit = hash_equals((string) $c->pass_token, $code) || hash_equals((string) $c->pass_pin, $code);
+            $hit = hash_equals((string) $c->pass_pin, $code);
 
             if (! $hit) {
                 $missKey = 'collab-miss:'.$c->id.':'.$c->pass_expires_at->timestamp;
@@ -335,16 +415,7 @@ class CollaborationMachine
                 return $c;
             }
 
-            // Attendance has no delivery step: the scan is the proof, so it completes at once.
-            $attendance = $c->isAttendance();
-
-            return $this->move($c, $attendance ? Status::Completed : Status::CheckedIn, 'checked_in', $actor, [
-                'checked_in_at' => now(),
-                ...($attendance ? ['completed_at' => now()] : []),
-                'pass_token' => null,
-                'pass_pin' => null,
-                'pass_expires_at' => null,
-            ]);
+            return $this->arrive($c, $actor, 'pin');
         });
 
         if ($error) {
@@ -352,6 +423,44 @@ class CollaborationMachine
         }
 
         return $result;
+    }
+
+    /**
+     * The brand scanned the creator's Member card, compared the photo and
+     * confirmed. The card must belong to this booking's creator, on the day.
+     */
+    public function checkInByCard(Collaboration $collaboration, User $actor, string $memberCode): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $memberCode) {
+            if ($actor->id !== $c->brandUserId()) {
+                throw CollaborationException::forbidden('brand_only');
+            }
+            $this->requireState($c, [Status::Confirmed], 'check in');
+            $c->loadMissing('influencer.user', 'slot');
+            if (! hash_equals((string) $c->influencer?->user?->code, strtoupper(trim($memberCode)))) {
+                throw CollaborationException::pass('wrong_card');
+            }
+            if (! $c->slot || ! $c->slot->starts_at->isToday()) {
+                throw CollaborationException::pass('not_today');
+            }
+
+            return $this->arrive($c, $actor, 'card');
+        });
+    }
+
+    /** The visit happened. Attendance has no delivery step: the check-in is the proof, so it completes at once. */
+    /** @param array<string, mixed> $payload */
+    private function arrive(Collaboration $c, User $actor, string $method, array $payload = []): Collaboration
+    {
+        $attendance = $c->isAttendance();
+
+        return $this->move($c, $attendance ? Status::Completed : Status::CheckedIn, 'checked_in', $actor, [
+            'checked_in_at' => now(),
+            ...($attendance ? ['completed_at' => now()] : []),
+            'pass_token' => null,
+            'pass_pin' => null,
+            'pass_expires_at' => null,
+        ], ['method' => $method] + $payload);
     }
 
     // ------------------------------------------------------------------
@@ -517,12 +626,12 @@ class CollaborationMachine
      * become no-shows; unanswered requests for a slot that has started expire;
      * delivered work the brand never answers is released ("silence approves").
      *
-     * @return array{no_show: int, expired: int, auto_released: int}
+     * @return array{no_show: int, expired: int, reschedules_lapsed: int, auto_released: int}
      */
     public function sweep(?CarbonInterface $now = null): array
     {
         $now ??= now();
-        $counts = ['no_show' => 0, 'expired' => 0, 'auto_released' => 0];
+        $counts = ['no_show' => 0, 'expired' => 0, 'reschedules_lapsed' => 0, 'auto_released' => 0];
 
         $noShows = Collaboration::query()
             ->where('status', Status::Confirmed->value)
@@ -538,6 +647,23 @@ class CollaborationMachine
             ->pluck('id');
         foreach ($stale as $id) {
             $counts['expired'] += (int) $this->system($id, [Status::Requested, Status::Waitlisted], Status::Expired, 'expired');
+        }
+
+        // A proposed date that has started can no longer be accepted: drop the proposal, the booking keeps its date.
+        $lapsed = Collaboration::query()
+            ->whereNotNull('proposed_slot_id')
+            ->whereHas('proposedSlot', fn ($q) => $q->where('starts_at', '<', $now))
+            ->pluck('id');
+        foreach ($lapsed as $id) {
+            DB::transaction(function () use ($id) {
+                $c = Collaboration::query()->whereKey($id)->lockForUpdate()->first();
+                if ($c?->proposed_slot_id === null) {
+                    return;
+                }
+                $c->forceFill(['proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null])->save();
+                $this->record($c, 'reschedule_lapsed', null, $c->status, $c->status);
+            });
+            $counts['reschedules_lapsed']++;
         }
 
         $silent = Collaboration::query()

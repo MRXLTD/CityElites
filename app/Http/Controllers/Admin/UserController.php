@@ -83,7 +83,24 @@ class UserController extends Controller
             'audienceSegments' => AudienceSegment::orderBy('sort_order')->get(),
             'selectedNicheIds' => $user->influencerProfile?->niches->pluck('content_niche_id')->all() ?? [],
             'selectedAudienceIds' => $user->influencerProfile?->audiences->pluck('audience_segment_id')->all() ?? [],
+            // The member as the app shows them: standing (figures here, words in the app), tier, recent notifications.
+            'standing' => $user->influencerProfile ? \App\Domain\Collaboration\Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? \App\Domain\Collaboration\Reputation::forBrand($user->brandProfile) : null),
+            'tier' => $user->influencerProfile ? app(\App\Domain\Collaboration\TierResolver::class)->tierFor($user->influencerProfile) : null,
+            'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
         ]);
+    }
+
+    /** The creator's Member card look (as in their Card Settings). */
+    public function updateCard(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->account_type === 'influencer', 404);
+        $data = $request->validate([
+            'card_finish' => ['required', Rule::in(User::CARD_FINISHES)],
+            'card_shimmer' => ['required', Rule::in(User::CARD_SHIMMERS)],
+        ]);
+        $user->forceFill($data)->save();
+
+        return back()->with('admin_success', 'Member card updated.');
     }
 
     /**

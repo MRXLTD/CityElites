@@ -8,11 +8,11 @@ export default async function ({ as, shot, step, expect }) {
     const width = mia.viewportSize().width;
     const fits = () => mia.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1);
 
-    step('Discover: All / Eligible only, ineligible cards are grey with a quiet tag');
+    step('Discover: Eligible first (the default), then All, ineligible cards are grey with a quiet tag');
     await mia.goto('/discover');
     await mia.getByRole('heading', { name: 'Discover' }).waitFor();
     const radios = await mia.getByRole('radiogroup', { name: 'Show' }).getByRole('radio').allTextContents();
-    expect(radios.join('|').toLowerCase() === 'all|eligible', `Show options: ${radios.join(', ')}`);
+    expect(radios.join('|').toLowerCase() === 'eligible|all', `Show options: ${radios.join(', ')}`);
     await mia.getByRole('radio', { name: 'All', exact: true }).click();
     await mia.waitForTimeout(400);
     expect((await mia.getByText('Eligible', { exact: true }).filter({ visible: true }).count()) === 1, 'no Eligible pill on cards (only the filter)');
@@ -115,7 +115,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
     const scan = brand.getByRole('button', { name: 'Scan', exact: true }).filter({ visible: true }).first();
     await scan.click();
-    await brand.getByRole('heading', { name: 'Scan a pass' }).waitFor();
+    await brand.getByRole('heading', { name: 'Scan a card' }).waitFor();
     expect(await scan.isVisible(), 'Scan button still shown on /scan');
     await shot(brand, 'round-10-scan');
     await scan.click();

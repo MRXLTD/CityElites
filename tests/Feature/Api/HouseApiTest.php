@@ -221,39 +221,65 @@ class HouseApiTest extends TestCase
         return [$c, $pass];
     }
 
-    public function test_scanning_a_qr_token_checks_the_visitor_in_without_knowing_the_booking(): void
+    public function test_scanning_a_member_card_shows_who_it_is_and_todays_booking_then_checks_in(): void
     {
-        [$c, $pass] = $this->confirmedToday();
+        [$c] = $this->confirmedToday();
+        $member = $this->creator->user->code;
 
-        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['token']])
-            ->assertOk()->assertJsonPath('status', 'checked_in')->assertJsonPath('id', $c->id);
+        // The scan only looks the card up: staff compare the photo before anything changes.
+        $this->asBrand()->getJson("/api/v1/house/scan/{$member}")
+            ->assertOk()
+            ->assertJsonPath('member.code', $member)
+            ->assertJsonPath('member.username', $this->creator->user->username)
+            ->assertJsonPath('bookings.0.id', $c->id);
+        $this->assertSame(Status::Confirmed, $c->fresh()->status);
+
+        $this->asBrand()->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => $member])
+            ->assertOk()->assertJsonPath('status', 'checked_in');
+        $this->assertSame('card', $c->fresh()->events->firstWhere('type', 'checked_in')->payload['method']);
     }
 
-    public function test_a_pin_needs_the_booking_and_wrong_codes_are_refused(): void
+    public function test_the_card_must_be_this_bookings_creator(): void
+    {
+        [$c] = $this->confirmedToday();
+        $someoneElse = $this->makeInfluencer()->user->code;
+
+        $this->asBrand()->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => $someoneElse])
+            ->assertStatus(422)->assertJsonPath('error.code', 'pass_wrong_card');
+        $this->asBrand()->getJson('/api/v1/house/scan/MZZZZ')->assertStatus(422)->assertJsonPath('error.code', 'pass_unknown_card');
+        $this->assertSame(Status::Confirmed, $c->fresh()->status);
+    }
+
+    public function test_a_card_shows_no_bookings_another_day_or_with_another_brand(): void
+    {
+        [$c] = $this->confirmedToday();
+        $member = $this->creator->user->code;
+
+        $this->asBrand($this->makeBrand())->getJson("/api/v1/house/scan/{$member}")->assertOk()->assertJsonCount(0, 'bookings');
+        $this->asBrand($this->makeBrand())->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => $member])->assertStatus(422);
+        $this->assertSame(Status::Confirmed, $c->fresh()->status);
+    }
+
+    public function test_the_pin_fallback_is_per_booking_and_wrong_pins_are_refused(): void
     {
         [$c, $pass] = $this->confirmedToday();
 
-        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['pin']])->assertStatus(422)->assertJsonPath('error.code', 'pass_invalid');
-        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => str_repeat('x', 48)])->assertStatus(422)->assertJsonPath('error.code', 'pass_invalid');
+        // A PIN only: there is no QR token any more.
+        $this->assertArrayNotHasKey('token', $pass);
+        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['pin']])->assertStatus(422);
+        $wrong = $pass['pin'] === '0000' ? '1111' : '0000';
+        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $wrong, 'collaboration_id' => $c->id])->assertStatus(422)->assertJsonPath('error.code', 'pass_invalid');
         $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['pin'], 'collaboration_id' => $c->id])->assertOk()->assertJsonPath('status', 'checked_in');
-    }
-
-    public function test_another_brand_cannot_scan_someone_elses_pass(): void
-    {
-        [$c, $pass] = $this->confirmedToday();
-
-        $this->asBrand($this->makeBrand())->postJson('/api/v1/house/scan', ['code' => $pass['token']])->assertStatus(422);
-        $this->assertSame(Status::Confirmed, Collaboration::query()->find($c->id)->status);
     }
 
     public function test_guessing_scan_codes_is_rate_limited(): void
     {
         config(['collaboration.checkin_attempts_per_minute' => 3]);
         for ($i = 0; $i < 3; $i++) {
-            $this->asBrand()->postJson('/api/v1/house/scan', ['code' => str_repeat('a', 48)])->assertStatus(422);
+            $this->asBrand()->getJson('/api/v1/house/scan/MZZZZ')->assertStatus(422);
         }
 
-        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => str_repeat('a', 48)])->assertStatus(429);
+        $this->asBrand()->getJson('/api/v1/house/scan/MZZZZ')->assertStatus(429);
     }
 
     public function test_a_new_invitation_needs_its_own_cropped_cover(): void
@@ -365,5 +391,28 @@ class HouseApiTest extends TestCase
 
         $slot = $offer->bookingSlots()->where('any_time', true)->firstOrFail();
         $this->assertSame($day.' 23:59', $slot->starts_at->format('Y-m-d H:i'));
+
+        // Today counts for an any-time date (its midnight has passed, the day has not).
+        $this->actingAs($brand->user)
+            ->postJson("/api/v1/house/invitations/{$offer->code}/slots", ['starts_at' => now()->toDateString(), 'any_time' => true, 'capacity' => 1])
+            ->assertCreated();
+        $this->actingAs($brand->user)
+            ->postJson("/api/v1/house/invitations/{$offer->code}/slots", ['starts_at' => now()->subDay()->toDateString(), 'any_time' => true, 'capacity' => 1])
+            ->assertUnprocessable();
+    }
+
+    public function test_a_timed_slot_keeps_the_moment_the_brand_meant(): void
+    {
+        $brand = $this->makeBrand();
+        $offer = $this->makeOffer($brand);
+        $day = now()->addDays(4)->toDateString();
+
+        // 19:30 in Riga (UTC+2) is 17:30 UTC.
+        $this->actingAs($brand->user)
+            ->postJson("/api/v1/house/invitations/{$offer->code}/slots", ['starts_at' => $day.'T19:30:00+02:00', 'capacity' => 2])
+            ->assertCreated();
+
+        $slot = $offer->bookingSlots()->where('any_time', false)->latest('id')->firstOrFail();
+        $this->assertSame($day.' 17:30', $slot->starts_at->utc()->format('Y-m-d H:i'));
     }
 }

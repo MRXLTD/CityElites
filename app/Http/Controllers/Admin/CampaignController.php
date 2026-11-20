@@ -100,7 +100,7 @@ class CampaignController extends Controller
 
     public function edit(Campaign $campaign): View
     {
-        $campaign->load('niches', 'brandProfile', 'offers.platforms');
+        $campaign->load(['niches', 'brandProfile', 'offers' => fn ($q) => $q->with('platforms')->withCount(['collaborations', 'applications'])]);
 
         return view('admin.campaigns.edit', [
             'campaign' => $campaign,

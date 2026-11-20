@@ -48,6 +48,33 @@ class OfferSlot extends Model
         return $this->heldCount($exceptCollaborationId) >= $this->capacity;
     }
 
+    /** Live bookings on this date (anything not yet ended): while there are any, the date cannot move or go. */
+    public function activeCount(): int
+    {
+        return $this->collaborations()->whereIn('status', array_map(fn (Status $s) => $s->value, array_filter(Status::cases(), fn (Status $s) => $s->isActive())))->count();
+    }
+
+    /**
+     * Slot columns from validated input (API or admin). Stored in UTC: a timed
+     * slot converts from the offset it was sent with; an any-time slot keeps
+     * its calendar day at 23:59 UTC.
+     *
+     * @param  array<string, mixed>  $slot
+     * @return array<string, mixed>
+     */
+    public static function attributesFrom(array $slot): array
+    {
+        return [
+            'starts_at' => ! empty($slot['any_time'])
+                ? \Illuminate\Support\Carbon::parse(substr((string) $slot['starts_at'], 0, 10), 'UTC')->setTime(23, 59)
+                : \Illuminate\Support\Carbon::parse($slot['starts_at'])->utc(),
+            'any_time' => (bool) ($slot['any_time'] ?? false),
+            'capacity' => (int) $slot['capacity'],
+            'party_size_max' => (int) ($slot['party_size_max'] ?? 1),
+            'instant_book' => (bool) ($slot['instant_book'] ?? false),
+        ];
+    }
+
     public function endsAtOrDefault()
     {
         return $this->ends_at ?? $this->starts_at->copy()->addHours(6);

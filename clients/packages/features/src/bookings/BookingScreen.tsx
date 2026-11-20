@@ -106,8 +106,8 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:justify-center">
           {actions.includes('pass') ? (
             <Button onClick={onPass}>
-              <Icon name="ticket" size="sm" />
-              {t('bookings.showPass')}
+              <Icon name="card" size="sm" />
+              {t('bookings.showCard')}
             </Button>
           ) : null}
           {actions.includes('accept') ? (

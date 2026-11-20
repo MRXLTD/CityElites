@@ -23,7 +23,7 @@ both. Brands post **Campaigns**, each holding one or more bookable
 **Offers** (a date/collaboration-type/payment/reach combination).
 Influencers who meet eligibility criteria apply (or brands invite them),
 the parties chat, agree a visit date, and the brand scans the influencer's
-QR/PIN on site to complete it; both then rate each other. Two
+Member card (or a PIN) on site to complete it; both then rate each other. Two
 collaboration types: **Advertisement** (brand-scripted; content needs brand
 approval after the visit) and **Review** (influencer has creative
 control). Premium/selective positioning — explicitly NOT a coupon app.
@@ -148,11 +148,22 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   stays. Builder chip + admin offer select; legacy Blade wizards untouched.
   **Any time** (2026-11-20): a slot's time is optional. Builder/House date
   rows have a date field and an optional time field (`slotFields()` in
-  `features/src/format.ts`); no time → API `any_time: true`, stored
-  `offer_slots.any_time` with `starts_at` = 23:59 that day (so "today",
-  isPast and no-show sweeps still work). Every API slot/event exposes
-  `any_time`; always show slots through `formatSlot(iso, any_time)` ("Sat, 5
-  Dec · Any time").
+  `features/src/format.ts`); a time is sent as ISO with the browser's offset
+  and stored in UTC (app timezone is UTC; never send a bare local
+  datetime); no time → API `any_time: true` with the bare day, stored
+  `offer_slots.any_time` with `starts_at` = 23:59 UTC that day (so "today",
+  isPast and no-show sweeps still work; an any-time day may be today).
+  Every API slot/event exposes `any_time`; always show slots through
+  `formatSlot(iso, any_time)` ("Sat, 5 Dec · Any time"; any-time days are
+  read in UTC so they never shift a day).
+  **Booking rules (2026-11-20):** every collaboration needs a slot (request
+  and invite refuse none: `date_required`); a brand cannot invite into a
+  full slot (only creators join a waitlist); accept is refused once the
+  slot has started; the hourly sweep also drops reschedule proposals whose
+  date has started (`reschedule_lapsed`). The receiver of an undecided
+  request gets Decline, never Cancel. List tabs show count bubbles from
+  `GET /collaborations/counts` (same scopes as the list, past not counted;
+  `SegmentedControl` option `count`).
   **Booking reminders** (2026-11-20): `collaborations:send-reminders`
   daily 09:00 (next to the legacy `visits:send-reminders`): confirmed
   bookings whose slot is tomorrow notify both sides, today the creator
@@ -169,10 +180,24 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **My Card** (2026-11-20): creators' shell action (where brands have Scan)
   opens `/card`, a full-screen member card (`MemberPass` in ui, rendered in
   a portal because the page transition's transform traps `fixed`; wake
-  lock). `GET /me/card`; the QR holds `url('/'.code)` (MXXXX): the brand
-  Scan screen opens `/{code}` (`memberCodeIn`), the profile API accepts
-  codes and the SPA replaces the URL with the username; a phone camera
-  follows the link. Finishes (7, `tokens/src/cardFinishes.ts`, contrast-
+  lock). `GET /me/card`; the QR holds `url('/'.code)` (MXXXX); the profile
+  API accepts codes and the SPA replaces the URL with the username; a phone
+  camera follows the link.
+  **The card is the visit pass (user decision 2026-11-20):** no per-visit QR
+  passes any more. "Show card" (booking, Home) opens `/card` (old
+  `/bookings/CXXXX/pass` redirects there). Brand Scan reads the card
+  (`memberCodeIn`) → `GET /house/scan/{member}` (who + their confirmed
+  bookings with this brand today; changes nothing) → confirm screen (photo,
+  "check that this is the person") → `POST /house/scan {collaboration_id,
+  card}` → `CollaborationMachine::checkInByCard()` (card must be that
+  booking's creator, on the day). Fallback: a per-booking PIN, unchanged
+  rules (10 min, throttled, burns after misses) — the creator taps "Show
+  PIN" under the card (`TodayPins`, outside the tap-to-dismiss area) →
+  `POST /collaborations/{code}/pass` returns `{pin, expires_at}` only;
+  brand picks the arrival + types it (`POST /house/scan {collaboration_id,
+  code}`). The `checked_in` event payload records `method` card|pin.
+  `pass_token` is no longer written. Journey `bin/browse run scan-card-v2`
+  (stubs BarcodeDetector on the fake camera). Finishes (7, `tokens/src/cardFinishes.ts`, contrast-
   tested, list mirrored in `User::CARD_FINISHES` and checked by a test) and
   shimmers (sheen/holo/glitter/matte, CSS in ui styles.css) are saved as
   `users.card_finish`/`card_shimmer` via `PATCH /me/preferences`; picked in
@@ -275,9 +300,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
-  one-time push prompt card, camera capture in chat attachments, admin parity
-  for v2 ratings/reschedules/content/notifications (admin has view +
-  force-cancel only).
+  one-time push prompt card, camera capture in chat attachments, admin
+  editing of v2 ratings (admin sees them, cannot change them).
   **Landing page** (2026-11-20): guests at `/` get `LandingScreen`
   (`features/src/landing`; hero, feature strip, how it works, for
   influencers/brands, positioning — the original landing's content in the
@@ -387,15 +411,37 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   requests with inline accept/decline), Invitations (live/ended list, detail
   with pause/resume and date management), Builder (one form publishes the
   invitation, its collection and its slots), Requests (scopes incl. today/
-  delivery/past; booking detail shows creator evidence), Scan (camera QR via
-  BrowserDetector/jsQR with PIN fallback; persistent Scan action in the shell).
+  delivery/past; booking detail shows creator evidence), Scan (Member card via
+  BrowserDetector/jsQR, confirm, check in; PIN fallback; persistent Scan action in the shell).
   API: `/api/v1/house/*` (desk, options, invitations CRUD, cover, slots,
   scan), guarded by `account.type:brand`. A brand invitation is still an
   `offers` row + a `campaigns` collection created on publish; slots drive the
   legacy window/capacity columns. **Not built:** team roles and host-only scan
   mode, results reports, shortlists, cover upload UI (API exists), campaign
-  edit beyond pause/dates. Admin: `/admin/collaborations` lists v2 bookings
-  with history and a force-cancel override (`CollaborationMachine::adminCancel`).
+  edit beyond pause/dates.
+  **Admin for v2 (2026-11-20):** `/admin/collaborations` (nav "Bookings";
+  search by C/M/E code, name; filter status and type) and the booking page
+  (code, type, date via `admin.partials.slot-time`, pending reschedule,
+  stage timestamps, both ratings with the blind note, history with actor,
+  check-in method, new date and reason; messages with photo/file/location
+  links, `admin.collab-messages.attachment`). Overrides, each with a
+  required reason, through the machine: `adminMove` (another future date
+  of the offer), `adminCheckIn` (confirmed or a mistaken no-show →
+  checked in; attendance completes), `adminComplete` (checked in /
+  delivered → completed), `adminCancel`; NotifyParties tells both sides.
+  Admin offer edit for an offer with `offer_slots` hides the legacy
+  timing fields and never writes window/slots (they mirror the dates via
+  `Offer::syncWindowFromSlots()`, shared with the brand API); a Dates card
+  lists, adds (date + optional time in the admin's browser zone, sent as
+  `tz`) and removes dates (`OfferSlot::activeCount()` 0, never the last).
+  Slot input normalising lives in `OfferSlot::attributesFrom()`. Admin
+  times render as `<time data-local datetime>` (or `option`), localised by
+  the admin layout script. User page: Member Card & Standing (code, card
+  number, tier, Reputation figures, appearance, chime; finish/shimmer
+  editable) and Recent Notifications. Dashboard counts v2 bookings by
+  stage; legacy applications sit under nav "Legacy". Delete confirms name
+  the booking counts (offer `collaborations()` cascades). Tests
+  `AdminBookingsTest`.
   Browser journeys: `bin/browse run creator-v2` and `brand-v2`.
 - **Request to join (2026-11-17):** `app/Domain/Membership` (`MembershipService`),
   table `membership_requests`. Public API `/api/v1/join` (options, request,

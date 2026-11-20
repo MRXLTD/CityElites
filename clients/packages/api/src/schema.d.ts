@@ -340,6 +340,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collaborations/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count my collaborations per scope
+         * @description For the badges on the list tabs (past is history, so it is not counted).
+         */
+        get: operations["v1.collaborations.counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collaborations/{collaboration}": {
         parameters: {
             query?: never;
@@ -421,9 +441,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Generate the visit pass
-         * @description Creator only, on the day. The pass lasts a few minutes; show the QR code
-         *     (the token) and the PIN.
+         * Create a check-in PIN
+         * @description Creator only, on the day. The Member card is the pass; this PIN is the
+         *     fallback when the card cannot be scanned. It lasts a few minutes and
+         *     works for this booking only.
          */
         post: operations["v1.collaborations.pass"];
         delete?: never;
@@ -443,7 +464,7 @@ export interface paths {
         put?: never;
         /**
          * Check in a visitor
-         * @description Brand only. Send the scanned QR token or the typed PIN.
+         * @description Brand only, by PIN: send the creator's PIN for this booking (`code`). To check in by Member card, use the Scan endpoints.
          */
         post: operations["v1.collaborations.check-in"];
         delete?: never;
@@ -1218,6 +1239,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/scan/{member}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look up a scanned Member card
+         * @description `member` is the code in the card's QR (MXXXX). Returns who it belongs to
+         *     and their bookings with you that can be checked in today. Nothing changes
+         *     until you confirm with POST /house/scan.
+         */
+        get: operations["v1.house.scan.card"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/scan": {
         parameters: {
             query?: never;
@@ -1229,9 +1272,10 @@ export interface paths {
         put?: never;
         /**
          * Check in a visitor
-         * @description Send the scanned QR token on its own: it identifies the booking. Or send
-         *     the 4-digit PIN together with the `collaboration_id` picked from today's
-         *     arrivals. Shares the check-in throttle and the burn-after-misses rule.
+         * @description Send the booking (`collaboration_id`, one of today's) with either the
+         *     scanned card's member code (`card`, after comparing the photo) or the
+         *     creator's 4-digit PIN for that booking (`code`). Throttled; repeated
+         *     wrong PINs lock the PIN.
          */
         post: operations["v1.house.scan"];
         delete?: never;
@@ -1540,7 +1584,10 @@ export interface components {
         };
         /** SlotRequest */
         SlotRequest: {
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description With a time: an ISO 8601 moment with its offset, in the future. With any_time: the calendar day (YYYY-MM-DD), today or later.
+             */
             starts_at: string;
             /** @description No time of day: the date is shown as "Any time". */
             any_time?: boolean | null;
@@ -1579,7 +1626,10 @@ export interface components {
             /** @description Add to an existing collection instead of creating a new one. */
             collection_id?: number | null;
             slots: {
-                /** Format: date-time */
+                /**
+                 * Format: date-time
+                 * @description With a time: an ISO 8601 moment with its offset, in the future. With any_time: the calendar day (YYYY-MM-DD), today or later.
+                 */
                 starts_at: string;
                 /** @description No time of day: the date is shown as "Any time". */
                 any_time?: boolean | null;
@@ -2594,22 +2644,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            /** @description An error */
-            403: {
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example
-                         */
-                        message: string;
+                        requests: number;
+                        today: number;
+                        upcoming: number;
+                        delivery: number;
                     };
                 };
             };
-            422: components["responses"]["ValidationException"];
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.collaborations.show": {
@@ -2744,7 +2804,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        token: string;
                         pin: string;
                         expires_at: string;
                     };
@@ -4310,6 +4369,55 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.house.scan.card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        member: {
+                            code: string;
+                            name: string;
+                            username: string;
+                            image_url: string;
+                            badge: {
+                                tier: string;
+                                label: string;
+                            } | null;
+                        };
+                        bookings: components["schemas"]["CollaborationResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.house.scan": {
         parameters: {
             query?: never;
@@ -4320,9 +4428,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    code: string;
-                    /** @description Required with a PIN. Not needed for a QR token. */
-                    collaboration_id?: number | null;
+                    collaboration_id: number;
+                    /** @description The member code from the scanned card (MXXXX). */
+                    card?: string | null;
+                    /** @description The creator's PIN for this booking. */
+                    code?: string | null;
                 };
             };
         };

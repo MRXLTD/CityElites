@@ -118,19 +118,19 @@
                             <li class="nav-item {{ request()->routeIs('admin.collaborations.*') ? 'active' : '' }}">
                                 <a class="nav-link" href="{{ route('admin.collaborations.index') }}">
                                     <span class="nav-link-icon"><i class="ti ti-ticket"></i></span>
-                                    <span class="nav-link-title">Bookings (v2)</span>
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.applications.*') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.applications.index') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-clipboard-list"></i></span>
-                                    <span class="nav-link-title">Applications</span>
+                                    <span class="nav-link-title">Bookings</span>
                                 </a>
                             </li>
                             <li class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
                                 <a class="nav-link" href="{{ route('admin.settings.index') }}">
                                     <span class="nav-link-icon"><i class="ti ti-settings"></i></span>
                                     <span class="nav-link-title">Settings</span>
+                                </a>
+                            </li>
+                            <li class="nav-item {{ request()->routeIs('admin.applications.*') ? 'active' : '' }}">
+                                <a class="nav-link text-secondary" href="{{ route('admin.applications.index') }}" title="The retired app's applications and visits, kept for reference">
+                                    <span class="nav-link-icon"><i class="ti ti-archive"></i></span>
+                                    <span class="nav-link-title">Legacy</span>
                                 </a>
                             </li>
                         </ul>
@@ -204,6 +204,18 @@
     </div>
 
     <script src="{{ asset('vendor/tabler/js/tabler.min.js') }}"></script>
+    <script>
+        // Times are stored in UTC: show them in the admin's own time zone, and send that zone with forms that take a time.
+        (function () {
+            var fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+            document.querySelectorAll('[data-local][datetime]').forEach(function (el) {
+                var d = new Date(el.getAttribute('datetime'));
+                if (!isNaN(d)) el.textContent = fmt.format(d);
+            });
+            var zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+            document.querySelectorAll('[data-local-time-form] input[name="tz"]').forEach(function (el) { el.value = zone; });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

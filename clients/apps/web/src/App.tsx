@@ -16,7 +16,6 @@ import {
   ForgotPasswordScreen,
   ResetPasswordScreen,
   MeScreen,
-  PassScreen,
   ReceivedScreen,
   WelcomeScreen,
   useLogout,
@@ -304,14 +303,24 @@ function DeskRoute() {
   );
 }
 
+/** Opens My Card, the visit pass. iPhone shares motion (the card's shimmer) only when asked from a tap. */
+function useShowCard() {
+  const navigate = useNavigate();
+  return () => {
+    void requestTiltPermission();
+    navigate('/card');
+  };
+}
+
 function HomeRoute() {
   const navigate = useNavigate();
   const open = useOpenUrl();
+  const showCard = useShowCard();
   return (
     <HomeScreen
       onOpenBooking={(code) => navigate(`/bookings/${code}`)}
       onBrowse={() => navigate('/discover')}
-      onPass={(c) => navigate(`/bookings/${c}/pass`)}
+      onPass={showCard}
       onOpenInvitation={(code) => navigate(`/discover/${code}`)}
       onBookings={() => navigate('/bookings')}
       onActivity={() => navigate('/activity')}
@@ -358,13 +367,13 @@ function BookingRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
   const back = useBack();
-  return <BookingScreen code={code} onBack={back('/bookings')} onPass={() => navigate(`/bookings/${code}/pass`)} onOpenProfile={(u) => navigate(`/${u}`)} onConversation={() => navigate(`/inbox/${code}`)} />;
+  const showCard = useShowCard();
+  return <BookingScreen code={code} onBack={back('/bookings')} onPass={showCard} onOpenProfile={(u) => navigate(`/${u}`)} onConversation={() => navigate(`/inbox/${code}`)} />;
 }
 
+/** The Member card is the pass now: old pass links open it. */
 function PassRoute() {
-  const code = codeParam(useParams().code);
-  const back = useBack();
-  return <PassScreen code={code} onBack={back(`/bookings/${code}`)} />;
+  return <Navigate to="/card" replace />;
 }
 
 export function App() {

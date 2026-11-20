@@ -14,7 +14,7 @@ class SweepCollaborations extends Command
     public function handle(CollaborationMachine $machine): int
     {
         $counts = $machine->sweep();
-        $this->info(sprintf('no-shows: %d, expired: %d, auto-released: %d', $counts['no_show'], $counts['expired'], $counts['auto_released']));
+        $this->info(sprintf('no-shows: %d, expired: %d, lapsed reschedules: %d, auto-released: %d', $counts['no_show'], $counts['expired'], $counts['reschedules_lapsed'], $counts['auto_released']));
 
         return self::SUCCESS;
     }

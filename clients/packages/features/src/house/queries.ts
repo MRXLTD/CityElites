@@ -78,12 +78,21 @@ export function useRemoveSlot() {
   });
 }
 
+/** Who a scanned Member card belongs to and their bookings with this brand today. Changes nothing. */
+export function useCardLookup() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (member: string) => unwrap(await api.GET('/house/scan/{member}', { params: { path: { member } } })),
+  });
+}
+
 export function useScan() {
   const api = useApi();
   const refresh = useRefresh();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { code: string; collaboration_id?: number }) => unwrap(await api.POST('/house/scan', { body })),
+    /** One of today's bookings, with the scanned card's member code or the creator's PIN. */
+    mutationFn: async (body: { collaboration_id: number; card?: string; code?: string }) => unwrap(await api.POST('/house/scan', { body })),
     onSuccess: () => {
       refresh();
       void qc.invalidateQueries({ queryKey: ['collaborations'] });

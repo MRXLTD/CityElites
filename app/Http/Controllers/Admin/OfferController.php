@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Collaboration\OfferSlot;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Offer;
 use App\Services\ImageCropService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -52,14 +54,71 @@ class OfferController extends Controller
             'selectedPlatforms' => $offer->platforms->pluck('platform')->all(),
             'timingMode' => $timingMode,
             'prefillDate' => $prefillDate,
+            'hasSlots' => $offer->hasBookingSlots(),
+            'slots' => $offer->bookingSlots()->orderBy('starts_at')->get()->each(function (OfferSlot $slot) {
+                $slot->held_count = $slot->heldCount();
+                $slot->active_count = $slot->activeCount();
+            }),
         ]);
+    }
+
+    /** Add a bookable date to a v2 invitation (same rules as the brand's own form). */
+    public function storeSlot(Request $request, Campaign $campaign, Offer $offer): RedirectResponse
+    {
+        abort_unless($offer->campaign_id === $campaign->id, 404);
+        $data = $request->validate([
+            'day' => ['required', 'date_format:Y-m-d'],
+            'time' => ['nullable', 'date_format:H:i'],
+            'tz' => ['nullable', 'timezone:all'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:200'],
+            'instant_book' => ['nullable', 'boolean'],
+        ]);
+
+        $anyTime = empty($data['time']);
+        $startsAt = $anyTime ? $data['day'] : Carbon::parse($data['day'].' '.$data['time'], $data['tz'] ?? 'UTC')->toIso8601String();
+        if ($anyTime ? Carbon::parse($data['day'])->lt(today()) : Carbon::parse($startsAt)->lte(now())) {
+            return back()->withErrors(['day' => 'Choose a date in the future.'])->withInput();
+        }
+
+        $offer->bookingSlots()->create(OfferSlot::attributesFrom([
+            'starts_at' => $startsAt,
+            'any_time' => $anyTime,
+            'capacity' => $data['capacity'],
+            'party_size_max' => (int) $offer->guests_allowed + 1,
+            'instant_book' => (bool) ($data['instant_book'] ?? false),
+        ]));
+        $offer->syncWindowFromSlots();
+
+        return back()->with('admin_success', 'Date added.');
+    }
+
+    /** Remove a date nobody is booked on. */
+    public function destroySlot(OfferSlot $slot): RedirectResponse
+    {
+        if ($slot->activeCount() > 0) {
+            return back()->with('admin_error', 'This date has bookings. Cancel or move them first.');
+        }
+        $offer = $slot->offer;
+        if ($offer->bookingSlots()->count() <= 1) {
+            return back()->with('admin_error', 'An invitation keeps at least one date. Pause it instead.');
+        }
+        $slot->delete();
+        $offer->syncWindowFromSlots();
+
+        return back()->with('admin_success', 'Date removed.');
     }
 
     public function update(Request $request, Campaign $campaign, Offer $offer): RedirectResponse
     {
         abort_unless($offer->campaign_id === $campaign->id, 404);
 
-        $validated = $request->validate($this->offerRules($campaign));
+        // A v2 invitation's window and capacity mirror its dates: never overwrite them from this form.
+        $hasSlots = $offer->hasBookingSlots();
+        $rules = $this->offerRules($campaign);
+        if ($hasSlots) {
+            unset($rules['slots'], $rules['timing_mode'], $rules['visit_window_start'], $rules['visit_window_end'], $rules['dates'], $rules['dates.*']);
+        }
+        $validated = $request->validate($rules);
 
         $this->authorizeLocationIds($campaign, $validated);
 
@@ -85,12 +144,17 @@ class OfferController extends Controller
             $gallery[] = $this->imageCropService->saveCentered($file, 'campaigns', self::COVER_IMAGE_WIDTH, self::COVER_IMAGE_HEIGHT)['path'];
         }
 
-        $specificDate = $validated['timing_mode'] === 'specific'
+        $specificDate = ! $hasSlots && $validated['timing_mode'] === 'specific'
             ? ($validated['dates'][0] ?? null)
             : null;
 
-        DB::transaction(function () use ($offer, $validated, $specificDate, $featureImagePath, $gallery) {
-            $offer->update([
+        DB::transaction(function () use ($offer, $validated, $specificDate, $featureImagePath, $gallery, $hasSlots) {
+            $timing = $hasSlots ? [] : [
+                'slots' => $validated['slots'] ?? null,
+                'visit_window_start' => $specificDate ?? $validated['visit_window_start'] ?? null,
+                'visit_window_end' => $specificDate ?? $validated['visit_window_end'] ?? null,
+            ];
+            $offer->update($timing + [
                 'name' => $validated['name'] ?? null,
                 'location_mode' => $validated['location_mode'],
                 'collaboration_type' => $validated['collaboration_type'],
@@ -103,10 +167,7 @@ class OfferController extends Controller
                 'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
                 'feature_image' => $featureImagePath,
                 'gallery' => $gallery ?: null,
-                'slots' => $validated['slots'] ?? null,
                 'guests_allowed' => $validated['guests_allowed'] ?? 0,
-                'visit_window_start' => $specificDate ?? $validated['visit_window_start'] ?? null,
-                'visit_window_end' => $specificDate ?? $validated['visit_window_end'] ?? null,
             ]);
 
             $offer->platforms()->delete();

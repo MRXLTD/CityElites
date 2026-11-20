@@ -3,7 +3,7 @@ import { Avatar, Banner, Card, EmptyState, ListRow, PageHeader, Pill, SegmentedC
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, statusLabel } from '../format';
-import { useCollaborations, type Scope } from './queries';
+import { useCollaborationCounts, useCollaborations, type Scope } from './queries';
 
 const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
 
@@ -11,6 +11,8 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code:
   const [scope, setScope] = useState<Scope>(side === 'brand' ? 'requests' : 'upcoming');
   const query = useCollaborations(scope);
   const items = query.data?.data ?? [];
+  const counts = useCollaborationCounts().data;
+  const n = (s: Exclude<Scope, 'past'>) => ({ count: counts?.[s] ?? 0, countLabel: t('bookings.tabCount', { count: counts?.[s] ?? 0 }) });
 
   return (
     <div className="mx-auto max-w-3xl pb-8">
@@ -24,15 +26,15 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code:
           options={[
             ...(side === 'brand'
               ? [
-                  { value: 'requests' as Scope, label: t('bookings.scopeRequests') },
-                  { value: 'today' as Scope, label: t('house.scopeToday') },
-                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming') },
+                  { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
+                  { value: 'today' as Scope, label: t('house.scopeToday'), ...n('today') },
+                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
                 ]
               : [
-                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming') },
-                  { value: 'requests' as Scope, label: t('bookings.scopeRequests') },
+                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
+                  { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
                 ]),
-            { value: 'delivery', label: t('bookings.scopeDelivery') },
+            { value: 'delivery', label: t('bookings.scopeDelivery'), ...n('delivery') },
             { value: 'past', label: t('bookings.scopePast') },
           ]}
         />

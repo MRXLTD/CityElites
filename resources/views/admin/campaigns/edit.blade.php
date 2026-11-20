@@ -128,7 +128,7 @@
                                             <i class="ti ti-edit"></i>
                                         </a>
                                         <form method="POST" action="{{ route('admin.campaigns.offers.destroy', [$campaign, $offer]) }}"
-                                              onsubmit="return confirm('Delete this offer and every application tied to it? This can\'t be undone.');">
+                                              onsubmit="return confirm(@js('Delete this offer with its '.$offer->collaborations_count.' booking(s) and '.$offer->applications_count.' legacy application(s)? Their history and chats go too. This can\'t be undone.'));">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -168,7 +168,7 @@
                     </form>
 
                     <form method="POST" action="{{ route('admin.campaigns.destroy', $campaign) }}"
-                          onsubmit="return confirm('Permanently delete this campaign, its offers, and every related application? This can\'t be undone.');">
+                          onsubmit="return confirm(@js('Permanently delete this campaign, its '.$campaign->offers->count().' offer(s), their '.$campaign->offers->sum('collaborations_count').' booking(s) and every legacy application? This can\'t be undone.'));">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger w-100">
