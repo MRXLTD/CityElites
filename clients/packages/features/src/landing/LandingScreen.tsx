@@ -70,6 +70,13 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
           <ol className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((n) => (
               <li key={n} className="flex flex-col gap-3">
+                <img
+                  src={`/gfx/images/landing/steps/step${n}.webp`}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  className="mb-2 aspect-square w-full object-cover"
+                />
                 <span className="font-display ch-head text-4xl text-accent">0{n}</span>
                 <h3 className="font-display text-xl">{t(`landing.step${n}Title`)}</h3>
                 <p className="text-sm leading-relaxed text-fg-muted">{t(`landing.step${n}Body`)}</p>
