@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\BrandProfile;
@@ -78,6 +79,8 @@ class AccountController extends Controller
         }
         $user->save();
 
+        FollowerSync::afterResponse($user->influencerProfile?->id);
+
         return response()->json($this->payload($user->fresh()));
     }
 
@@ -99,6 +102,8 @@ class AccountController extends Controller
             $profile->completeIfReady();
         }
 
+        FollowerSync::afterResponse($user->influencerProfile?->id);
+
         return response()->json($this->payload($user->fresh()));
     }
 
@@ -116,14 +121,16 @@ class AccountController extends Controller
             'socials' => ['present', 'array', 'max:5'],
             'socials.*.platform' => ['required', 'string', Rule::in(self::PLATFORMS), 'distinct'],
             'socials.*.username' => ['required', 'string', 'max:255'],
-            'socials.*.following_count' => ['required', 'integer', 'min:0'],
         ]);
 
         $profile = $user->influencerProfile;
         $profile->socials()->delete();
         foreach ($data['socials'] as $s) {
-            $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username'], 'following_count' => $s['following_count']]);
+            // Handles only: the follower count is crawled (InfluencerSocial).
+            $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username']]);
         }
+
+        FollowerSync::afterResponse($user->influencerProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
     }
@@ -168,6 +175,8 @@ class AccountController extends Controller
                 $profile->locations()->create(['location_id' => $id, 'sort_order' => $i + 1]);
             }
         });
+
+        FollowerSync::afterResponse($user->influencerProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
     }
@@ -227,6 +236,7 @@ class AccountController extends Controller
     {
         $creator = $user->influencerProfile;
         $brand = $user->brandProfile;
+        $crawl = app(FollowerSync::class);
 
         return [
             'user' => new UserResource($user),
@@ -239,6 +249,9 @@ class AccountController extends Controller
                 'platform' => (string) $s->platform,
                 'username' => (string) $s->username,
                 'following_count' => (int) $s->following_count,
+                // crawled: the count comes from the platform and cannot be typed.
+                'crawled' => (bool) $crawl->isCrawled((string) $s->platform),
+                'verified_at' => $s->verified_at?->toIso8601String(),
             ])->values()->all() : [],
             'platforms' => self::PLATFORMS,
             'cities' => $creator ? $creator->locations()->with('location')->orderBy('sort_order')->get()

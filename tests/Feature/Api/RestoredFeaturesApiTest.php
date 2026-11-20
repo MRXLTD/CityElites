@@ -140,8 +140,8 @@ class RestoredFeaturesApiTest extends TestCase
 
         // A creator's card shows their audience: every platform added up.
         $this->creator->socials()->delete();
-        $this->creator->socials()->create(['platform' => 'instagram', 'username' => 'me', 'following_count' => 48000]);
-        $this->creator->socials()->create(['platform' => 'tiktok', 'username' => 'me', 'following_count' => 120000]);
+        $this->creator->socials()->forceCreate(['platform' => 'instagram', 'username' => 'me', 'following_count' => 48000]);
+        $this->creator->socials()->forceCreate(['platform' => 'tiktok', 'username' => 'me', 'following_count' => 120000]);
         $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertOk()->assertJsonPath('audience', 168000)->assertJsonPath('locations', null);
     }
 

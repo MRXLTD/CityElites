@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('visits:send-reminders')->dailyAt('09:00');
         $schedule->command('collaborations:send-reminders')->dailyAt('09:00');
+        // Follower crawler, every platform it can reach (also after signup and
+        // profile saves: FollowerSync::afterResponse).
+        $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();
         $schedule->command('visits:flag-no-shows')->dailyAt('01:00');
         // v2 collaborations: no-shows, expiry, auto-release (see docs/architecture/collaboration.md).
         $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();

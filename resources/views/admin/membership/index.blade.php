@@ -35,7 +35,7 @@
         <div class="table-responsive">
             <table class="table card-table table-vcenter text-nowrap">
                 <thead>
-                    <tr><th>Applicant</th><th>Type</th><th>Email</th><th>Reach</th><th>Waiting</th><th class="w-1"></th></tr>
+                    <tr><th>Applicant</th><th>Type</th><th>Email</th><th>Platforms / City</th><th>Waiting</th><th class="w-1"></th></tr>
                 </thead>
                 <tbody>
                     @forelse ($requests as $r)
@@ -44,7 +44,7 @@
                             <td><span class="badge bg-{{ $r->type === 'creator' ? 'blue' : 'purple' }}-lt">{{ ucfirst($r->type) }}</span></td>
                             <td class="text-secondary">{{ $r->email }}</td>
                             <td class="text-secondary">
-                                @if ($r->isCreator()) {{ number_format(collect($r->details['socials'] ?? [])->max('followers') ?? 0) }} @else {{ $r->details['city'] ?? '' }} @endif
+                                @if ($r->isCreator()) {{ collect($r->details['socials'] ?? [])->pluck('platform')->map(fn ($p) => ucfirst($p))->implode(', ') }} @else {{ $r->details['city'] ?? '' }} @endif
                             </td>
                             <td class="text-secondary">{{ $r->created_at->diffForHumans() }}</td>
                             <td><a href="{{ route('admin.membership.show', $r) }}" class="btn btn-sm btn-outline-secondary"><i class="ti ti-eye"></i> Review</a></td>

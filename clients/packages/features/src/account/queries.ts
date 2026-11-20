@@ -26,7 +26,7 @@ export function useUpdateAccount() {
 
 export function useUpdateSocials() {
   const api = useApi();
-  return useAccountWrite(async (socials: { platform: string; username: string; following_count: number }[]) =>
+  return useAccountWrite(async (socials: { platform: string; username: string }[]) =>
     unwrap(await api.PUT('/account/socials', { body: { socials } as never })),
   );
 }

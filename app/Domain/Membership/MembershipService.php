@@ -42,7 +42,6 @@ class MembershipService
                 'socials' => collect($data['socials'])->map(fn ($s) => [
                     'platform' => $s['platform'],
                     'username' => ltrim(Str::lower(trim($s['username'])), '@'),
-                    'followers' => (int) $s['followers'],
                 ])->values()->all(),
                 'niche_ids' => array_map('intval', $data['niche_ids']),
             ]
@@ -111,7 +110,7 @@ class MembershipService
     /** Creates the account from an approved request. The link works once. */
     public function accept(string $token, string $password): User
     {
-        return DB::transaction(function () use ($token, $password) {
+        $user = DB::transaction(function () use ($token, $password) {
             $request = MembershipRequest::query()->where('invite_token_hash', hash('sha256', $token))->lockForUpdate()->first();
             if (! $request) {
                 throw MembershipException::invalidInvite();
@@ -128,6 +127,11 @@ class MembershipService
 
             return $user;
         });
+
+        // Signup complete: crawl the creator's handles once, right away.
+        \App\Domain\Social\FollowerSync::afterResponse($user->influencerProfile?->id);
+
+        return $user;
     }
 
     // ------------------------------------------------------------------
@@ -189,7 +193,8 @@ class MembershipService
 
         $profile = InfluencerProfile::forceCreate(['user_id' => $user->id, 'profile_completed_at' => now()]);
         foreach ($details['socials'] as $s) {
-            $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username'], 'following_count' => $s['followers']]);
+            // Handles only: counts are crawled (older requests' typed followers are ignored).
+            $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username']]);
         }
         foreach ($details['niche_ids'] as $nicheId) {
             $profile->niches()->create(['content_niche_id' => $nicheId]);

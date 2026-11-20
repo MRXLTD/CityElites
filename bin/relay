@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Our own residential proxy for the follower crawler.
+#
+# Instagram and X refuse this server's datacenter IP. Run this on a computer
+# you use anyway, on a home or office connection (no dedicated device: the
+# server crawls Instagram/X in small batches whenever the relay happens to be
+# connected). It keeps one SSH connection open to the server and asks it to
+# open a SOCKS proxy on 127.0.0.1:1080 whose traffic leaves through THIS
+# device (OpenSSH reverse dynamic forwarding, `ssh -R <port>`). Nothing else
+# needs installing here: just ssh.
+#
+#   bin/relay --keygen     once: makes ~/.ssh/crawler_relay, prints the public
+#                          key for `bin/relay-setup` on the server
+#   bin/relay --install    start it at every login, in the background (macOS
+#                          LaunchAgent / Linux systemd user service); copies
+#                          itself to ~/.local/bin/crawler-relay
+#   bin/relay --uninstall  stop that and remove it
+#   bin/relay              run in the foreground (reconnects on its own,
+#                          also after sleep)
+#
+# Server side: SOCIALS_PROXY_URL=socks5h://127.0.0.1:1080 (Admin → Settings).
+# Env: RELAY_TARGET (default crawler-relay@influencer.labs.international),
+#      RELAY_PORT (1080), RELAY_KEY (~/.ssh/crawler_relay).
+set -u
+
+TARGET="${RELAY_TARGET:-crawler-relay@influencer.labs.international}"
+PORT="${RELAY_PORT:-1080}"
+KEY="${RELAY_KEY:-$HOME/.ssh/crawler_relay}"
+
+if [[ "${1:-}" == "--keygen" ]]; then
+    if [[ ! -f "$KEY" ]]; then
+        ssh-keygen -t ed25519 -N '' -C "crawler-relay@$(hostname)" -f "$KEY" >/dev/null
+    fi
+    echo "Public key (run on the server: bin/relay-setup '<this line>'):"
+    cat "$KEY.pub"
+    exit 0
+fi
+
+LABEL=com.collabhub.crawler-relay
+INSTALLED="$HOME/.local/bin/crawler-relay"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+UNIT="$HOME/.config/systemd/user/crawler-relay.service"
+
+if [[ "${1:-}" == "--install" ]]; then
+    [[ -f "$KEY" ]] || { echo "relay: run bin/relay --keygen first" >&2; exit 1; }
+    mkdir -p "$(dirname "$INSTALLED")"
+    cp "$0" "$INSTALLED" && chmod 755 "$INSTALLED"
+    if [[ "$(uname)" == "Darwin" ]]; then
+        mkdir -p "$(dirname "$PLIST")" "$HOME/Library/Logs"
+        cat > "$PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array><string>$INSTALLED</string></array>
+  <key>EnvironmentVariables</key><dict>
+    <key>RELAY_TARGET</key><string>$TARGET</string>
+    <key>RELAY_PORT</key><string>$PORT</string>
+    <key>RELAY_KEY</key><string>$KEY</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/crawler-relay.log</string>
+  <key>StandardOutPath</key><string>$HOME/Library/Logs/crawler-relay.log</string>
+</dict></plist>
+PLIST
+        launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+        launchctl bootstrap "gui/$(id -u)" "$PLIST"
+        echo "relay: installed; runs at every login. Log: ~/Library/Logs/crawler-relay.log"
+    else
+        mkdir -p "$(dirname "$UNIT")"
+        cat > "$UNIT" <<UNITFILE
+[Unit]
+Description=Residential relay for the follower crawler
+After=network-online.target
+
+[Service]
+Environment=RELAY_TARGET=$TARGET RELAY_PORT=$PORT RELAY_KEY=$KEY
+ExecStart=$INSTALLED
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
+UNITFILE
+        systemctl --user daemon-reload
+        systemctl --user enable --now crawler-relay.service
+        echo "relay: installed; runs at every login. Log: journalctl --user -u crawler-relay"
+    fi
+    exit 0
+fi
+
+if [[ "${1:-}" == "--uninstall" ]]; then
+    if [[ "$(uname)" == "Darwin" ]]; then
+        launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+        rm -f "$PLIST"
+    else
+        systemctl --user disable --now crawler-relay.service 2>/dev/null || true
+        rm -f "$UNIT"
+        systemctl --user daemon-reload 2>/dev/null || true
+    fi
+    rm -f "$INSTALLED"
+    echo "relay: removed"
+    exit 0
+fi
+
+if [[ ! -f "$KEY" ]]; then
+    echo "relay: no key at $KEY; run bin/relay --keygen first" >&2
+    exit 1
+fi
+
+echo "relay: exit for the crawler via this connection → $TARGET (127.0.0.1:$PORT there). Ctrl-C to stop."
+while true; do
+    ssh -N -i "$KEY" \
+        -o IdentitiesOnly=yes \
+        -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+        -o ExitOnForwardFailure=yes -o BatchMode=yes -o ConnectTimeout=20 \
+        -o StrictHostKeyChecking=accept-new \
+        -R "127.0.0.1:${PORT}" "$TARGET"
+    echo "relay: disconnected at $(date '+%F %T'); reconnecting in 15s" >&2
+    sleep 15
+done
