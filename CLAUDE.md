@@ -67,7 +67,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   re-applied on login (`AccountEffects` in App.tsx). Defaults dark + lime
   (migrations moved old 'auto'/'blue' defaults). Local cache key
   `collabhub.appearance.v3`.
-  **Restored from the original app** (2026-11-19): Discover map + Sort (near
+  **Restored from the original app** (2026-11-19): Discover map (phones/tablets:
+  sticky at the top, the list slides over it and its opacity follows the scroll
+  over the map's height, `useMapFade`; desktop: sticky side map) + Sort (near
   me/newest/oldest, device location → saved city fallback banner) + Show
   (eligible/ineligible/all) + niche pills; invitation detail as a drawer over
   Discover (`/discover/:code`); Home dashboard (stat tiles, next booking, "new
@@ -219,6 +221,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   publish requires `cover`. `POST /house/invitations/{offer}/cover` uses the
   same picker; both accept optional `crop_x/y/width/height` (source px,
   clamped server-side, `ImageCropService::save()`).
+  Theme values tinted by the accent (`shadow.glow`, the backdrop tint) are
+  written as `color-mix(in srgb,var(--ch-color-action) N%,transparent)` so
+  the accent swatch carries through; never a literal lime.
   Gotchas: on phones the brand's floating Scan button is hidden inside
   `/inbox/:id` (it covered Send). The CSS minifier (Lightning CSS) merges
   `backdrop-filter`/`-webkit-backdrop-filter` with identical values and keeps

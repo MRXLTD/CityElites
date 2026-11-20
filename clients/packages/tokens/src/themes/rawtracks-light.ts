@@ -41,7 +41,7 @@ export const rawtracksLight: Theme = {
     action: 'linear-gradient(#f1fc00,#f1fc00)',
     memberCard: 'linear-gradient(125deg,#f8ff5c 0%,#f1fc00 45%,#d4de00 100%)',
     backdrop:
-      'radial-gradient(70% 38% at 80% 0%,rgba(241,252,0,0.10),transparent 70%)',
+      'radial-gradient(70% 38% at 80% 0%,color-mix(in srgb,var(--ch-color-action) 10%,transparent),transparent 70%)',
   },
   font: {
     display: "'Space Grotesk Variable','Space Grotesk',system-ui,sans-serif",
@@ -54,7 +54,8 @@ export const rawtracksLight: Theme = {
     sm: '0 1px 2px rgba(0,0,0,0.06)',
     md: '0 12px 32px -14px rgba(0,0,0,0.18)',
     lg: '0 24px 60px -24px rgba(0,0,0,0.28)',
-    glow: '0 10px 28px -12px rgba(241,252,0,0.45)',
+    // Follows the accent swatch (ThemeProvider overrides --ch-color-action).
+    glow: '0 10px 28px -12px color-mix(in srgb,var(--ch-color-action) 45%,transparent)',
   },
   blur: { sm: '12px', md: '24px' },
   motion: { fast: '120ms', base: '250ms', slow: '420ms', ease: 'ease-out' },
