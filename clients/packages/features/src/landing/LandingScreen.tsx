@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 
 const STEPS = ['1', '2', '3', '4'] as const;
 const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
+// Landing photography (Unsplash), served from the site's public folder.
+const HERO_PHOTO = '/gfx/images/landing/bailey-alexander-Ms2AGDRcOLo-unsplash.webp';
+const SELECTIVE_PHOTO = '/gfx/images/landing/nubelson-fernandes-iE71-TMrrkE-unsplash.webp';
 
 /**
  * The public front door at / for guests (members land on Home). Carries the
@@ -39,7 +42,12 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
       </header>
 
       <main>
-        <section className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 pt-16 pb-20 md:px-8 md:pt-24 lg:pt-32 lg:pb-28">
+        {/* The hero photo runs up under the clear header and fades into the page behind the words. */}
+        <div className="relative isolate -mt-16 overflow-hidden lg:-mt-20">
+          <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 -z-10 size-full object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/95 via-bg/60 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-linear-to-t from-bg to-transparent" />
+        <section className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 pt-32 pb-24 md:px-8 md:pt-40 lg:pt-52 lg:pb-36">
           <Pill tone="accent" className="ch-caps">{t('landing.eyebrow')}</Pill>
           <h1 className="font-display ch-head text-5xl leading-none tracking-tight md:text-7xl lg:text-8xl">{t('landing.title')}</h1>
           <p className="max-w-xl text-lg text-fg-muted">{t('landing.lead')}</p>
@@ -48,6 +56,7 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
             <Button size="lg" variant="secondary" className="whitespace-nowrap" arrow={false} onClick={onJoinBrand}>{t('landing.forVenues')}</Button>
           </div>
         </section>
+        </div>
 
         <div className="border-y border-border">
           <ul className="mx-auto flex max-w-6xl flex-wrap gap-x-8 gap-y-3 px-5 py-5 md:px-8">
@@ -89,7 +98,10 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
         </section>
 
         <section className="mx-auto max-w-6xl px-5 pb-24 md:px-8">
-          <div className="flex flex-col items-start gap-6 border-t border-border pt-16">
+          {/* The selective block sits on its own photo (cropped past the file's black bars), faded behind the words. */}
+          <div className="relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-xl px-6 py-16 ring-1 ring-border md:px-12 md:py-24">
+            <img src={SELECTIVE_PHOTO} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full scale-125 object-cover" />
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/90 via-bg/45 to-transparent" />
             <h2 className="font-display ch-head max-w-3xl text-3xl md:text-5xl">{t('landing.positionTitle')}</h2>
             <p className="max-w-2xl text-lg text-fg-muted">{t('landing.positionBody')}</p>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
