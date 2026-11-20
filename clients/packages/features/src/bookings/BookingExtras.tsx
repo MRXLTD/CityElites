@@ -20,7 +20,7 @@ export function RatingCard({ c }: { c: C }) {
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-pill bg-accent-soft text-accent">
+        <span className="flex size-10 items-center justify-center rounded-round bg-accent-soft text-accent">
           <Icon name="star" />
         </span>
         <div className="min-w-0">

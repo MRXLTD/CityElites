@@ -32,7 +32,7 @@ function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; ac
         onClick={onOpen}
         className="tap flex w-full max-w-md items-center gap-3 rounded-lg bg-surface px-4 py-3 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
       >
-        <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface-raised', tone)}>
+        <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-round bg-surface-raised', tone)}>
           <Icon name={NEGATIVE.includes(e.type) ? 'close' : e.type.startsWith('reschedul') ? 'calendar' : 'check'} size="sm" />
         </span>
         <span className="min-w-0 flex-1">
@@ -64,7 +64,7 @@ function Bubble({ m, seen, onUnsend, onEdit }: { m: ThreadMessage; seen: boolean
         ) : null}
         {mapUrl ? (
           <a href={mapUrl} target="_blank" rel="noreferrer" className="mb-1 flex items-center gap-3 outline-focus focus-visible:outline-2">
-            <span className="flex size-10 items-center justify-center rounded-pill bg-bg text-accent">
+            <span className="flex size-10 items-center justify-center rounded-round bg-bg text-accent">
               <Icon name="pin" />
             </span>
             <span>
@@ -157,7 +157,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
     <div className="flex thread-height flex-col md:-mb-10 md:h-dvh">
       <header className="glass border-b border-border px-3 pb-3 pt-safe">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-3 pt-3">
-          <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-pill text-accent outline-focus focus-visible:outline-2">
+          <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
             <Icon name="back" size="lg" />
           </button>
           {meta ? (
@@ -244,7 +244,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
                 type="button"
                 onClick={() => setMenu(true)}
                 aria-label={t('inbox.attach')}
-                className={cx('tap flex size-11 shrink-0 items-center justify-center rounded-pill bg-surface-raised outline-focus active:scale-95 focus-visible:outline-2', attached ? 'text-accent' : 'text-fg')}
+                className={cx('tap flex size-11 shrink-0 items-center justify-center rounded-round bg-surface-raised outline-focus active:scale-95 focus-visible:outline-2', attached ? 'text-accent' : 'text-fg')}
               >
                 <Icon name="plus" />
               </button>
@@ -268,7 +268,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
               type="submit"
               aria-label={editing ? t('inbox.saveEdit') : t('inbox.send')}
               disabled={send.isPending || edit.isPending || (!body.trim() && !attached)}
-              className="tap flex size-11 shrink-0 items-center justify-center rounded-pill bg-action-gradient text-action-fg outline-focus active:scale-95 focus-visible:outline-2 disabled:opacity-40"
+              className="tap flex size-11 shrink-0 items-center justify-center rounded-round bg-action-gradient text-action-fg outline-focus active:scale-95 focus-visible:outline-2 disabled:opacity-40"
             >
               <Icon name={editing ? 'check' : 'send'} />
             </button>
@@ -286,7 +286,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
             ] as const
           ).map(([icon, label, go]) => (
             <button key={label} type="button" onClick={go} className="tap flex flex-col items-center gap-2 rounded-lg bg-surface py-5 ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2">
-              <span className="flex size-12 items-center justify-center rounded-pill bg-action-gradient text-action-fg">
+              <span className="flex size-12 items-center justify-center rounded-round bg-action-gradient text-action-fg">
                 <Icon name={icon} />
               </span>
               <span className="ch-caps text-2xs">{label}</span>

@@ -22,7 +22,7 @@ export function AccentPicker({ label, onPick }: { label: string; onPick?: (name:
             }}
             style={{ backgroundColor: a.swatch, color: a.dark.onFill }}
             className={cx(
-              'tap flex aspect-square w-full max-w-12 items-center justify-center rounded-pill outline-focus transition-transform transition-base active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2',
+              'tap flex aspect-square w-full max-w-12 items-center justify-center rounded-round outline-focus transition-transform transition-base active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2',
               on && 'ring-2 ring-fg ring-offset-2 ring-offset-surface',
             )}
           >

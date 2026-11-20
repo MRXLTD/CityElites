@@ -56,7 +56,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
     e.preventDefault();
     onNavigate(href);
   };
-  const dot = <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-pill bg-accent ring-2 ring-bg" />;
+  const dot = <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-round bg-accent ring-2 ring-bg" />;
 
   const side = (it: NavItem) => {
     const active = it.href === current;
@@ -93,7 +93,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
             type="button"
             onClick={action.onClick}
             aria-label={action.label}
-            className="mb-2 flex size-12 items-center justify-center rounded-pill bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2"
+            className="mb-2 flex size-12 items-center justify-center rounded-round bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2"
           >
             <Icon name={action.icon} />
           </button>
@@ -169,7 +169,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
           type="button"
           onClick={action.onClick}
           aria-label={action.label}
-          className="bottom-tabbar fixed right-4 z-30 mb-3 flex size-14 items-center justify-center rounded-pill bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2 md:hidden"
+          className="bottom-tabbar fixed right-4 z-30 mb-3 flex size-14 items-center justify-center rounded-round bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2 md:hidden"
         >
           <Icon name={action.icon} size="lg" />
         </button>

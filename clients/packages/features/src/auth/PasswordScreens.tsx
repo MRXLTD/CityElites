@@ -1,25 +1,18 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, TextField, Wordmark } from '@collabhub/ui';
+import { Banner, Button, TextField } from '@collabhub/ui';
+import { AuthHeading, AuthPage } from './AuthPage';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { useForgotPassword, useResetPassword } from '../session';
 
 function AuthFrame({ title, subtitle, children, onSubmit }: { title: string; subtitle: string; children: ReactNode; onSubmit: (e: FormEvent) => void }) {
   return (
-    <main className="bg-backdrop flex min-h-dvh flex-col pt-safe pb-safe">
-      <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">
-        <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
-      </div>
-      <div className="flex flex-1 items-center px-5 md:px-8 py-10 lg:px-10">
-        <form onSubmit={onSubmit} className="mx-auto flex w-full max-w-md flex-col gap-8">
-          <div>
-            <h1 className="font-display text-5xl ch-head leading-none tracking-tight lg:text-6xl">{title}</h1>
-            <p className="mt-4 text-base text-fg-muted">{subtitle}</p>
-          </div>
-          {children}
-        </form>
-      </div>
-    </main>
+    <AuthPage>
+      <form onSubmit={onSubmit} className="flex flex-col gap-8">
+        <AuthHeading title={title}>{subtitle}</AuthHeading>
+        {children}
+      </form>
+    </AuthPage>
   );
 }
 

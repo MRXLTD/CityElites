@@ -55,7 +55,7 @@ export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[];
                     aria-label={`${t('builder.makeCover')} (${t('builder.photoN', { n: i + 1 })})`}
                     title={t('builder.makeCover')}
                     onClick={() => onChange([item, ...items.filter((_, j) => j !== i)])}
-                    className="glass flex size-8 items-center justify-center rounded-pill text-fg outline-focus focus-visible:outline-2 disabled:opacity-50"
+                    className="glass flex size-8 items-center justify-center rounded-round text-fg outline-focus focus-visible:outline-2 disabled:opacity-50"
                   >
                     <Icon name="star" size="sm" />
                   </button>
@@ -69,7 +69,7 @@ export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[];
                     aria-label={`${t('builder.removePhoto')} (${t('builder.photoN', { n: i + 1 })})`}
                     title={t('builder.removePhoto')}
                     onClick={() => onChange(items.filter((_, j) => j !== i))}
-                    className="glass flex size-8 items-center justify-center rounded-pill text-fg outline-focus focus-visible:outline-2 disabled:opacity-50"
+                    className="glass flex size-8 items-center justify-center rounded-round text-fg outline-focus focus-visible:outline-2 disabled:opacity-50"
                   >
                     <Icon name="close" size="sm" />
                   </button>

@@ -43,7 +43,7 @@ export const clubBlack: Theme = {
     body: "'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif",
   },
   type: { displayWeight: '800', controlTransform: 'none', controlTracking: '0', controlWeight: '600' },
-  radius: { sm: '10px', md: '16px', lg: '24px', xl: '32px', pill: '9999px', control: '9999px' },
+  radius: { sm: '10px', md: '16px', lg: '24px', xl: '32px', pill: '9999px', control: '9999px', round: '9999px', member: '32px' },
   shadow: {
     sm: '0 1px 2px rgba(0,0,0,0.5),0 14px 34px -18px rgba(0,0,0,0.8)',
     md: '0 20px 40px -20px rgba(0,0,0,0.7)',

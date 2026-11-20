@@ -45,18 +45,24 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   remaining screens `.../412bpFVtPE7GMdxJKFCr8v`.
 - **Design status (2026-11-19):** "app-ified" Rawtracks. Default theme
   **`rawtracks`** (dark: black, lime `#f1fc00`, Space Grotesk 300 headings,
-  Heebo body, uppercase tracked labels) + **`rawtracks-light`**; shapes are
-  iOS-like (rounded cards, pill controls). Club/studio themes kept for the
+  Inter body (was Heebo; user decision 2026-11-20), uppercase tracked labels) + **`rawtracks-light`**; shapes are
+  iOS-like (rounded cards, pill controls) — **sharp-corner trial live
+  2026-11-20**: Rawtracks radius tokens sm..xl, pill and control are 0
+  (old values in a comment beside them); circles (icon buttons, dots,
+  accent swatches) use the `round` radius token, round in every theme but
+  studio. The member card (`MemberPass`, its skeletons) uses `member`, always
+  rounded like a real card (user decision 2026-11-20). Club/studio themes kept for the
   gallery. **Three layouts** in `AppShell` (breakpoints md 768 / lg 1024):
   phones = floating glass pill tab bar (+ floating Scan for brands); tablets
   = 96px icon rail; desktop = 256px sidebar with secondary items (Activity,
   Settings) and the account card. `PageHeader` = iOS large title that hands
   over to a compact blurred bar (back button, centred title, `BarButton`
-  actions). `Sheet` = drawer with grab handle + drag-to-dismiss (centred
+  actions). `Sheet` = drawer (dims and blurs the page behind, `.ch-overlay`) with grab handle + drag-to-dismiss (centred
   dialog at lg), `footer` slot for the CTA. `ToastProvider`/`useToast` =
   top banners (the feedback pattern). iOS `SegmentedControl` and `Switch`,
   filled `TextField`, `Card tone="list"` = inset grouped list, `Stat` tiles,
-  `MapView` (Leaflet + OSM tiles, inverted in dark), `AccentPicker`.
+  `MapView` (Leaflet + OSM tiles, always greyscale (user decision
+  2026-11-20; pins keep the accent), also inverted in dark), `AccentPicker`.
   `Avatar` = rounded squares (user decision 2026-11-20: bigger than before):
   sm 48px, md 64px (list rows), lg 112px / 144px from md (profiles, Me).
   **Appearance**: `ThemeProvider` mode auto/light/dark + accent swatch
@@ -73,7 +79,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   tall (`lg:h-dvh lg:-mb-10` cancels the shell padding), the map fills its side
   and only the list column scrolls) + Sort (near
   me/newest/oldest, device location → saved city fallback banner) + Show
-  (All / Eligible only, user decision 2026-11-21) + niche pills; cards never
+  (Eligible first and selected by default, then All; user decisions) + niche pills; cards never
   say "Eligible": an ineligible invitation gets a neutral glass "Ineligible"
   tag and greyscale photos (`PhotoCard tagTone="neutral" muted`), others may
   show "New"; invitation detail as a drawer over
@@ -263,8 +269,21 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Landing page** (2026-11-20): guests at `/` get `LandingScreen`
   (`features/src/landing`; hero, feature strip, how it works, for
   influencers/brands, positioning — the original landing's content in the
-  Rawtracks look); members at `/` get Home; `/join?as=brand` preselects
-  brand. **Builder cover** (2026-11-20): required; `CoverPicker` (features/house)
+  Rawtracks look; the strip under the hero is ui `Marquee`, the Rawtracks
+  text marquee on a looping video, `public/gfx/video/landing-strip.mp4` =
+  the Rawtracks demo clip (lime liquid, so black words) as a placeholder,
+  replace with licensed footage; the two audience cards sit on Rawtracks
+  demo art (`Event-img-8.jpg` creators, `Banner-img-1.jpg` brands, same
+  caveat) via ui utilities `on-dark`/`on-lime`, which re-point the colour
+  tokens so text and buttons follow whatever the theme); members at `/` get Home; `/join?as=brand` preselects
+  brand. Every signed-out screen (login, password forgot/reset, join,
+  received, welcome) uses `AuthPage` (features/auth: wordmark top left, one
+  unboxed max-w-md column, `long` for join) on ui `bg-auth`
+  (`/gfx/images/landing/distressed.webp` under the backdrop tint on a
+  fixed `::before` layer that fills the screen while long pages scroll over
+  it, never tiled; not background-attachment, which iOS ignores; dark schemes only, light keeps
+  `bg-backdrop`). `--ch-gradient-backdrop` holds TWO gradients, so a
+  layered background needs one `background-size` for all layers, not a list. **Builder cover** (2026-11-20): required; `CoverPicker` (features/house)
   + `CoverCropper` (ui: drag, pinch, slider, arrow keys; 16:9) draws the crop on
   a canvas (keeps phone EXIF orientation) and uploads the JPEG to
   `POST /house/covers` → token (cache `house-cover:{token}`, 1 day, per brand);

@@ -69,7 +69,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
       onPointerMove={tilt}
       onPointerLeave={rest}
       className={cx(
-        'ch-shimmer relative isolate flex w-full flex-col overflow-hidden rounded-xl bg-member-card text-left text-on-member-card shadow-lg ring-1 ring-border transition-transform transition-base',
+        'ch-shimmer relative isolate flex w-full flex-col overflow-hidden rounded-member bg-member-card text-left text-on-member-card shadow-lg ring-1 ring-border transition-transform transition-base',
         // Upright when the screen is upright, landscape when it is turned (or wide).
         compact ? 'aspect-card p-4' : dense ? 'aspect-card-upright p-5 landscape:aspect-card' : 'aspect-card-upright p-6 landscape:aspect-card landscape:p-8',
         className,

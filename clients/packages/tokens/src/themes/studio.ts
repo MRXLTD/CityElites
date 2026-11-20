@@ -46,7 +46,7 @@ export const studio: Theme = {
     body: "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",
   },
   type: { displayWeight: '800', controlTransform: 'none', controlTracking: '0', controlWeight: '600' },
-  radius: { sm: '2px', md: '4px', lg: '6px', xl: '8px', pill: '4px', control: '4px' },
+  radius: { sm: '2px', md: '4px', lg: '6px', xl: '8px', pill: '4px', control: '4px', round: '4px', member: '8px' },
   shadow: { sm: 'none', md: 'none', lg: 'none', glow: 'none' },
   blur: { sm: '0px', md: '0px', lg: '0px' },
   motion: { fast: '80ms', base: '140ms', slow: '240ms', ease: 'linear' },

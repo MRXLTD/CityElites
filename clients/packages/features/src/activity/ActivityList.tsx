@@ -45,7 +45,7 @@ export function ActivityList({ limit, onOpen }: { limit?: number; onOpen: (url: 
             </span>
             {n.body ? <span className="mt-0.5 line-clamp-2 block text-sm text-fg-muted">{n.body}</span> : null}
           </span>
-          {!n.read ? <span aria-hidden="true" className="mt-2 size-2.5 shrink-0 rounded-pill bg-accent" /> : null}
+          {!n.read ? <span aria-hidden="true" className="mt-2 size-2.5 shrink-0 rounded-round bg-accent" /> : null}
         </button>
       ))}
     </Card>

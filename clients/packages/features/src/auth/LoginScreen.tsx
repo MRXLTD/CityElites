@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, TextField, Wordmark } from '@collabhub/ui';
+import { Banner, Button, TextField } from '@collabhub/ui';
+import { AuthHeading, AuthPage } from './AuthPage';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { useLogin } from '../session';
@@ -16,16 +17,9 @@ export function LoginScreen({ onDone, onJoin, onForgot }: { onDone: () => void; 
   };
 
   return (
-    <main className="bg-backdrop flex min-h-dvh flex-col pt-safe pb-safe">
-      <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">
-        <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
-      </div>
-      <div className="flex flex-1 items-center px-5 md:px-8 py-10 lg:px-10">
-        <form onSubmit={submit} className="mx-auto flex w-full max-w-md flex-col gap-8">
-          <div>
-            <h1 className="font-display text-5xl ch-head leading-none tracking-tight lg:text-6xl">{t('auth.title')}</h1>
-            <p className="mt-4 text-base text-fg-muted">{t('auth.subtitle')}</p>
-          </div>
+    <AuthPage>
+        <form onSubmit={submit} className="flex flex-col gap-8">
+          <AuthHeading title={t('auth.title')}>{t('auth.subtitle')}</AuthHeading>
           {failure ? <Banner>{failure}</Banner> : null}
           <TextField label={t('auth.email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <TextField
@@ -53,7 +47,6 @@ export function LoginScreen({ onDone, onJoin, onForgot }: { onDone: () => void; 
             </p>
           ) : null}
         </form>
-      </div>
-    </main>
+    </AuthPage>
   );
 }

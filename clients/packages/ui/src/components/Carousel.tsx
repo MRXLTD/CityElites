@@ -68,7 +68,7 @@ export function Carousel({ images, label, prevLabel, nextLabel, muted, imageClas
                 type="button"
                 aria-label={prevLabel}
                 onClick={(e) => go(e, -1)}
-                className="glass absolute top-1/2 left-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-pill text-fg opacity-0 shadow-md outline-focus transition-opacity transition-base group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 pointer-fine:flex"
+                className="glass absolute top-1/2 left-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-round text-fg opacity-0 shadow-md outline-focus transition-opacity transition-base group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 pointer-fine:flex"
               >
                 <Icon name="back" size="sm" />
               </button>
@@ -76,7 +76,7 @@ export function Carousel({ images, label, prevLabel, nextLabel, muted, imageClas
                 type="button"
                 aria-label={nextLabel}
                 onClick={(e) => go(e, 1)}
-                className="glass absolute top-1/2 right-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-pill text-fg opacity-0 shadow-md outline-focus transition-opacity transition-base group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 pointer-fine:flex"
+                className="glass absolute top-1/2 right-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-round text-fg opacity-0 shadow-md outline-focus transition-opacity transition-base group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 pointer-fine:flex"
               >
                 <Icon name="chevron" size="sm" />
               </button>

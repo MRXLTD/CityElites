@@ -31,7 +31,7 @@ export const COLOR_KEYS = [
 ] as const;
 
 export const GRADIENT_KEYS = ['action', 'memberCard', 'backdrop'] as const;
-export const RADIUS_KEYS = ['sm', 'md', 'lg', 'xl', 'pill', 'control'] as const; // control: buttons, chips, tags, nav items
+export const RADIUS_KEYS = ['sm', 'md', 'lg', 'xl', 'pill', 'control', 'round', 'member'] as const; // control: buttons, chips, tags, nav items; round: circles (icon buttons, dots), round even when pills are square; member: the member card, rounded like a real card even when everything else is square
 export const SHADOW_KEYS = ['sm', 'md', 'lg', 'glow'] as const;
 export const BLUR_KEYS = ['sm', 'md', 'lg'] as const;
 
