@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, FileField, SegmentedControl, Skeleton, TextArea, TextField, Wordmark } from '@collabhub/ui';
+import { Banner, Button, FileField, SegmentedControl, Skeleton, TextArea, TextField } from '@collabhub/ui';
+import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { useJoinOptions, useSubmitJoin, type JoinForm } from './queries';
@@ -27,16 +28,11 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
   };
 
   return (
-    <main className="bg-backdrop min-h-dvh px-5 md:px-8 py-10 pt-safe">
-      <div className="mx-auto flex max-w-xl flex-col gap-6">
-        <div>
-          <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
-          <h1 className="mt-12 font-display text-5xl ch-head leading-none tracking-tight lg:text-6xl">{t('join.title')}</h1>
-          <p className="mt-3 text-sm leading-relaxed text-fg-muted">{t('join.subtitle')}</p>
-        </div>
+    <AuthPage long>
+      <div className="flex flex-col gap-8">
+        <AuthHeading title={t('join.title')}>{t('join.subtitle')}</AuthHeading>
 
-        <Card padding="md" className="md:p-8">
-          <form onSubmit={send} className="flex flex-col gap-5">
+          <form onSubmit={send} className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
               <span className="ch-caps px-1 text-2xs text-fg-muted">{t('join.iAm')}</span>
               <SegmentedControl
@@ -124,15 +120,14 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
               {submit.isPending ? t('join.sending') : t('join.submit')}
             </Button>
           </form>
-        </Card>
 
-        <p className="text-center text-sm text-fg-muted">
+        <p className="text-sm text-fg-muted">
           {t('join.haveAccount')}{' '}
-          <button type="button" onClick={onLogin} className="font-display text-accent outline-focus focus-visible:outline-2">
+          <button type="button" onClick={onLogin} className="text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
             {t('join.login')}
           </button>
         </p>
       </div>
-    </main>
+    </AuthPage>
   );
 }

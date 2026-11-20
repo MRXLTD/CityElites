@@ -15,7 +15,7 @@ const WEEK = 7 * 86400_000;
 
 /**
  * Discover, as in the original app: a map of every venue, then search,
- * Sort (near me / newest / oldest), Show (eligible / ineligible / all) and
+ * Sort (near me / newest / oldest), Show (eligible first and default / all) and
  * the content niche. Phones and tablets keep the map pinned at the top while
  * the list slides up over it, fading the map out as you scroll (and back in
  * on the way up); desktop splits the list and a sticky map side by side.
@@ -149,8 +149,8 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                 value={show}
                 onValueChange={setShow}
                 options={[
-                  { value: 'all', label: t('discover.showAll') },
                   { value: 'eligible', label: t('discover.showEligible') },
+                  { value: 'all', label: t('discover.showAll') },
                 ]}
               />
             </Filter>

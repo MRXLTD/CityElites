@@ -21,7 +21,7 @@ export function TierBadge({ tier, label, surface = 'ground', className }: TierBa
         className,
       )}
     >
-      <span aria-hidden="true" className="size-1.5 rounded-pill bg-current" />
+      <span aria-hidden="true" className="size-1.5 rounded-round bg-current" />
       {label}
     </span>
   );

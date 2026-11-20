@@ -1772,7 +1772,7 @@
         "/me/card": {
             "get": {
                 "operationId": "v1.me.card",
-                "description": "The creator's CollabHub card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.",
+                "description": "The creator's City Elites card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.",
                 "summary": "My member card",
                 "tags": [
                     "Card"

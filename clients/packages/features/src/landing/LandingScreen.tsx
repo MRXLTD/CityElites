@@ -8,6 +8,9 @@ const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
 const HERO_PHOTO = '/gfx/images/landing/bailey-alexander-Ms2AGDRcOLo-unsplash.webp';
 const SELECTIVE_PHOTO = '/gfx/images/landing/nubelson-fernandes-iE71-TMrrkE-unsplash.webp';
 const STRIP_VIDEO = '/gfx/video/landing-strip.mp4';
+// Rawtracks artwork behind the two audience cards (placeholders until licensed art replaces them).
+const CREATORS_PHOTO = '/gfx/images/landing/Event-img-8.jpg';
+const BRANDS_PHOTO = '/gfx/images/landing/Banner-img-1.jpg';
 
 /**
  * The public front door at / for guests (members land on Home). Carries the
@@ -76,17 +79,21 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
         </section>
 
         <section className="mx-auto grid max-w-6xl gap-4 px-5 pb-20 md:grid-cols-2 md:px-8">
-          <Card padding="lg" className="flex flex-col items-start gap-4">
+          {/* Both cards sit on a photo, words at the bottom (Rawtracks banner cards). */}
+          <Card padding="lg" className="on-dark relative isolate flex min-h-96 flex-col items-start justify-end gap-4 overflow-hidden">
+            <img src={CREATORS_PHOTO} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover" />
+            <div aria-hidden="true" className="scrim-bottom absolute inset-0 -z-10" />
             <span className="ch-caps text-xs text-accent">{t('landing.creatorsEyebrow')}</span>
-            <h2 className="font-display ch-head text-3xl">{t('landing.creatorsTitle')}</h2>
+            <h2 className="font-display ch-head text-3xl md:text-4xl">{t('landing.creatorsTitle')}</h2>
             <p className="text-fg-muted">{t('landing.creatorsBody')}</p>
             <Button variant="secondary" onClick={onJoin}>{t('landing.creatorsCta')}</Button>
           </Card>
-          <Card padding="lg" className="flex flex-col items-start gap-4">
+          <Card padding="lg" className="on-lime relative isolate flex min-h-96 flex-col items-start justify-end gap-4 overflow-hidden">
+            <img src={BRANDS_PHOTO} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover" />
             <span className="ch-caps text-xs text-accent">{t('landing.brandsEyebrow')}</span>
-            <h2 className="font-display ch-head text-3xl">{t('landing.brandsTitle')}</h2>
+            <h2 className="font-display ch-head text-3xl md:text-4xl">{t('landing.brandsTitle')}</h2>
             <p className="text-fg-muted">{t('landing.brandsBody')}</p>
-            <Button variant="secondary" onClick={onJoinBrand}>{t('landing.brandsCta')}</Button>
+            <Button variant="quiet" className="on-lime-button" onClick={onJoinBrand}>{t('landing.brandsCta')}</Button>
           </Card>
         </section>
 

@@ -153,7 +153,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
                     type="button"
                     aria-pressed={party === n}
                     onClick={() => setParty(n)}
-                    className="size-10 rounded-control bg-transparent font-display text-base text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+                    className="size-10 rounded-round bg-transparent font-display text-base text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                   >
                     {n}
                   </button>

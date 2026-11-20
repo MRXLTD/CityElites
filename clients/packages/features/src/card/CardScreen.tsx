@@ -37,7 +37,7 @@ function useShortScreen() {
 }
 
 /**
- * My Card: the member's CollabHub card, full screen, to show at a venue like
+ * My Card: the member's City Elites card, full screen, to show at a venue like
  * a physical members card. Its QR code is the member's profile link; a brand
  * scans it (in the app or with a phone camera) to open the profile. It fills
  * the app (not the browser's full-screen mode), follows the screen's
@@ -66,7 +66,7 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
         aria-label={t('card.close')}
         className="flex size-full items-center justify-center p-4 pt-safe pb-safe outline-none"
       >
-        {card.isPending ? <Skeleton className="aspect-card-upright rounded-xl portrait:card-fit landscape:card-fit-wide landscape:aspect-card" /> : null}
+        {card.isPending ? <Skeleton className="aspect-card-upright rounded-member portrait:card-fit landscape:card-fit-wide landscape:aspect-card" /> : null}
         {card.isError ? <Banner>{errorMessage(card.error)}</Banner> : null}
         {c ? (
           <span className="block portrait:card-fit landscape:card-fit-wide">

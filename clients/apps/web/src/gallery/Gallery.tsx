@@ -41,7 +41,7 @@ export function Gallery() {
       <main className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-fg-muted">CollabHub UI kit</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-fg-muted">City Elites UI kit</p>
             <h1 className="font-display text-4xl ch-head tracking-tight">Component gallery</h1>
           </div>
           <SegmentedControl

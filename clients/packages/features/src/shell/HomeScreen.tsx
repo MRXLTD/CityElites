@@ -84,7 +84,7 @@ export function HomeScreen({
             onClick={onBrowse}
             className="tap flex items-center gap-4 rounded-xl bg-action-gradient p-5 text-left text-action-fg shadow-glow outline-focus active:scale-98 focus-visible:outline-2"
           >
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-pill bg-bg text-accent">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-round bg-bg text-accent">
               <Icon name="send" />
             </span>
             <span className="min-w-0 flex-1">

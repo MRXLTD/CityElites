@@ -58,7 +58,7 @@ export function Sheet({ open, onOpenChange, title, description, closeLabel, bare
             </div>
             <Dialog.Close
               aria-label={closeLabel}
-              className="tap ml-auto flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface-raised text-fg outline-focus active:scale-95 focus-visible:outline-2"
+              className="tap ml-auto flex size-9 shrink-0 items-center justify-center rounded-round bg-surface-raised text-fg outline-focus active:scale-95 focus-visible:outline-2"
             >
               <Icon name="close" size="sm" />
             </Dialog.Close>

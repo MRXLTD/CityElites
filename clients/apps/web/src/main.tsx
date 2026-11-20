@@ -1,7 +1,5 @@
 import '@fontsource-variable/space-grotesk';
-import '@fontsource/heebo/300.css';
-import '@fontsource/heebo/400.css';
-import '@fontsource/heebo/500.css';
+import '@fontsource-variable/inter';
 import '@fontsource-variable/plus-jakarta-sans';
 import { ApiProvider } from '@collabhub/features';
 import { ThemeProvider, ToastProvider } from '@collabhub/ui';

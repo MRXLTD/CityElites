@@ -87,10 +87,10 @@ export function BarButton({ icon, label, onClick, badge }: { icon: Parameters<ty
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="tap relative flex size-12 items-center justify-center rounded-pill bg-surface text-fg ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2"
+      className="tap relative flex size-12 items-center justify-center rounded-round bg-surface text-fg ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2"
     >
       <Icon name={icon} size="lg" />
-      {badge ? <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-pill bg-accent ring-2 ring-bg" /> : null}
+      {badge ? <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-round bg-accent ring-2 ring-bg" /> : null}
     </button>
   );
 }
