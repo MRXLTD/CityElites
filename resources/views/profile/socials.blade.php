@@ -190,104 +190,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 </label>
             </div>
 
-            <div class="social-following-wrapper" data-platform="${platform}">
-
-                <div class="text-center mb-2">
-                    <span class="font-700 font-18 social-following-display">
-                        2,000
-                    </span>
-                    <span class="opacity-60">
-                        followers
-                    </span>
-                </div>
-
-                <input
-                    type="range"
-                    class="form-range social-following-slider"
-                    data-platform="${platform}"
-                    min="2000"
-                    max="1000000"
-                    step="1000"
-                    value="2000"
-                >
-
-                <div class="form-check icon-check mt-3 mb-3">
-                    <input
-                        class="form-check-input social-over-million"
-                        type="checkbox"
-                        data-platform="${platform}"
-                        id="over-million-${platform}"
-                    >
-
-                    <label
-                        class="form-check-label"
-                        for="over-million-${platform}"
-                    >
-                        More than 1 million
-                    </label>
-
-                    <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
-                    <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
-                </div>
-
-            </div>
+            <p class="font-12 opacity-60 mb-3">We count your followers ourselves.</p>
         `;
 
         const usernameInput = container.querySelector('.social-username');
-        const slider = container.querySelector('.social-following-slider');
-        const display = container.querySelector('.social-following-display');
-        const overMillion = container.querySelector('.social-over-million');
 
         usernameInput.addEventListener('input', refreshSocialsGate);
 
-        function updateSliderFill() {
-            const min = Number(slider.min);
-            const max = Number(slider.max);
-            const percent = max > min
-                ? ((Number(slider.value) - min) / (max - min)) * 100
-                : 0;
-
-            slider.style.setProperty('--range-fill', percent + '%');
-        }
-
-        updateSliderFill();
-
-        slider.addEventListener('input', function () {
-
-            display.textContent =
-                Number(this.value).toLocaleString();
-
-            updateSliderFill();
-
-        });
-
-        overMillion.addEventListener('change', function () {
-
-            if (this.checked) {
-
-                slider.min = '1000000';
-                slider.max = '50000000';
-                slider.step = '50000';
-                slider.value = '1000000';
-
-            } else {
-
-                slider.min = '2000';
-                slider.max = '1000000';
-                slider.step = '1000';
-                slider.value = '2000';
-
-            }
-
-            display.textContent =
-                Number(slider.value).toLocaleString();
-
-            updateSliderFill();
-        });
-
         accounts[platform] = {
-            usernameInput: usernameInput,
-            slider: slider
+            usernameInput: usernameInput
         };
     }
 
@@ -364,7 +275,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const usernameInput = accounts[platform].usernameInput;
-            const slider = accounts[platform].slider;
 
             const username = usernameInput.value.trim().replace(/^@+/, '');
 
@@ -383,8 +293,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             socials.push({
                 platform: platform,
-                username: username,
-                following_count: parseInt(slider.value, 10)
+                username: username
             });
         }
 

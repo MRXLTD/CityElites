@@ -213,11 +213,6 @@ public function updateSocials(Request $request)
             'string',
             'max:255',
         ],
-        'socials.*.following_count' => [
-            'required',
-            'integer',
-            'min:0',
-        ],
     ]);
 
     DB::transaction(function () use ($profile, $validated) {
@@ -225,10 +220,10 @@ public function updateSocials(Request $request)
         $profile->socials()->delete();
 
         foreach ($validated['socials'] as $social) {
+            // Handles only: the follower count is crawled (InfluencerSocial).
             $profile->socials()->create([
                 'platform' => $social['platform'],
                 'username' => $social['username'],
-                'following_count' => $social['following_count'],
             ]);
         }
     });

@@ -20,7 +20,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await guest.getByLabel('Username').fill('elena-v');
     await guest.getByLabel('City').fill('Riga');
     await guest.getByLabel('Account name').fill('elena.v');
-    await guest.getByLabel('Followers').fill('12400');
+    // Nobody types a follower count: we crawl it.
+    if (await guest.getByLabel('Followers').count()) throw new Error('the join form still asks for followers');
     await guest.getByRole('group', { name: 'Platform' }).first().waitFor();
     const niches = guest.locator('fieldset').filter({ has: guest.getByText('Niches', { exact: true }) });
     await niches.getByRole('button').first().click();

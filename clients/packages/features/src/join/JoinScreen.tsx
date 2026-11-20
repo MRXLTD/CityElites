@@ -6,14 +6,14 @@ import { errorMessage } from '../errors';
 import { isPlatform, platformName, type Platform } from '../format';
 import { useJoinOptions, useSubmitJoin, type JoinForm } from './queries';
 
-type Social = { platform: string; username: string; followers: string };
+type Social = { platform: string; username: string };
 
 export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSent: () => void; onLogin: () => void; initialType?: 'creator' | 'brand' }) {
   const options = useJoinOptions();
   const submit = useSubmitJoin();
   const [type, setType] = useState<'creator' | 'brand'>(initialType);
   const [f, setF] = useState({ name: '', email: '', city: '', why: '', handle: '', business_name: '', phone: '', website: '', registration_number: '' });
-  const [socials, setSocials] = useState<Social[]>([{ platform: 'instagram', username: '', followers: '' }]);
+  const [socials, setSocials] = useState<Social[]>([{ platform: 'instagram', username: '' }]);
   const [niches, setNiches] = useState<number[]>([]);
   const [proof, setProof] = useState<File | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -23,7 +23,7 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
     const base: JoinForm = { type, name: f.name, email: f.email, city: f.city, why: f.why };
     const body: JoinForm =
       type === 'creator'
-        ? { ...base, handle: f.handle, socials: socials.filter((s) => s.username).map((s) => ({ platform: s.platform, username: s.username, followers: Number(s.followers) || 0 })), niche_ids: niches, proof }
+        ? { ...base, handle: f.handle, socials: socials.filter((s) => s.username).map((s) => ({ platform: s.platform, username: s.username })), niche_ids: niches, proof }
         : { ...base, business_name: f.business_name, phone: f.phone, website: f.website, registration_number: f.registration_number };
     submit.mutate(body, { onSuccess: onSent });
   };
@@ -58,6 +58,7 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
 
                 <fieldset className="flex flex-col gap-3">
                   <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.platforms')}</legend>
+                  <p className="px-1 text-sm text-fg-muted">{t('join.platformsHint')}</p>
                   {socials.map((s, i) => (
                     <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface-raised p-4 ring-1 ring-border">
                       <div className="flex flex-wrap gap-2" role="group" aria-label={t('join.platform')}>
@@ -75,11 +76,10 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                         ))}
                       </div>
                       <TextField label={t('join.account')} icon="at" value={s.username} onChange={(e) => setSocials((l) => l.map((x, j) => (j === i ? { ...x, username: e.target.value } : x)))} />
-                      <TextField label={t('join.followers')} icon="user" type="number" min={1} value={s.followers} onChange={(e) => setSocials((l) => l.map((x, j) => (j === i ? { ...x, followers: e.target.value } : x)))} />
                     </div>
                   ))}
                   {socials.length < 3 ? (
-                    <Button variant="secondary" size="sm" onClick={() => setSocials((l) => [...l, { platform: 'tiktok', username: '', followers: '' }])}>
+                    <Button variant="secondary" size="sm" onClick={() => setSocials((l) => [...l, { platform: 'tiktok', username: '' }])}>
                       {t('join.addPlatform')}
                     </Button>
                   ) : null}

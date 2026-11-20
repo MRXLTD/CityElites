@@ -117,8 +117,8 @@ class AccountSettingsController extends Controller
 
     /**
      * Reuses InfluencerOnboardingController::updateSocials()'s own
-     * validation shape exactly (strip a leading @, platform/username/
-     * following_count) — same "one definition, not two that can drift"
+     * validation shape exactly (strip a leading @, platform/username; the
+     * follower count is crawled, never typed) — same "one definition, not two that can drift"
      * reasoning as everywhere else in this app that shares a mechanism
      * between onboarding and ongoing settings.
      */
@@ -150,7 +150,6 @@ class AccountSettingsController extends Controller
             'socials' => ['present', 'array'],
             'socials.*.platform' => ['required', 'string', 'in:instagram,tiktok,youtube,facebook,x'],
             'socials.*.username' => ['required', 'string', 'max:255'],
-            'socials.*.following_count' => ['required', 'integer', 'min:0'],
         ]);
 
         $profile->socials()->delete();
@@ -159,7 +158,6 @@ class AccountSettingsController extends Controller
             $profile->socials()->create([
                 'platform' => $social['platform'],
                 'username' => $social['username'],
-                'following_count' => $social['following_count'],
             ]);
         }
 

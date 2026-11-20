@@ -13,7 +13,7 @@ export type JoinForm = {
   city: string;
   why: string;
   handle?: string;
-  socials?: { platform: string; username: string; followers: number }[];
+  socials?: { platform: string; username: string }[];
   niche_ids?: number[];
   proof?: File | null;
   business_name?: string;

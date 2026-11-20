@@ -34,7 +34,6 @@ class JoinRequest extends FormRequest
             'socials' => ['required', 'array', 'min:1', 'max:5'],
             'socials.*.platform' => ['required', 'in:instagram,tiktok,youtube,facebook,x'],
             'socials.*.username' => ['required', 'string', 'max:60'],
-            'socials.*.followers' => ['required', 'integer', 'min:1', 'max:1000000000'],
             'niche_ids' => ['required', 'array', 'min:1', 'max:8'],
             'niche_ids.*' => ['integer', 'exists:content_niches,id'],
             /** A screenshot of your audience statistics. */

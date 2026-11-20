@@ -276,7 +276,7 @@
         </div>
     </div>
 
-    {{-- Social accounts — same checkbox-reveals-username+follower-slider
+    {{-- Social accounts — same checkbox-reveals-username (counts are crawled)
          pattern as profile/socials.blade.php's own onboarding step (see
          that file for the full reasoning), just pre-populated from
          $socialAccounts and posting to account.socials.update instead of
@@ -315,7 +315,7 @@
                 <div class="account-social-platform-fields mb-4"
                      data-platform="{{ $platformValue }}"
                      data-username="{{ $existingSocial->username ?? '' }}"
-                     data-following="{{ $existingSocial->following_count ?? 2000 }}"
+                     data-following="{{ $existingSocial->following_count ?? 0 }}"
                      style="{{ $existingSocial ? '' : 'display:none;' }}"></div>
             @endforeach
 
@@ -928,7 +928,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ---- Social accounts ----
     // Same mechanics as profile/socials.blade.php's own onboarding step
     // (see that file for the full reasoning) — checkbox reveals a
-    // username + follower-count-slider block per platform, pre-filled
+    // username block per platform (counts are crawled), pre-filled
     // here from whatever's already saved instead of starting empty.
 
     @if ($influencerProfile)
@@ -951,8 +951,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const existingUsername = container.dataset.username || '';
-            const existingFollowing = parseInt(container.dataset.following, 10) || 2000;
-            const startsOverMillion = existingFollowing > 1000000;
+            const existingFollowing = parseInt(container.dataset.following, 10) || 0;
 
             container.innerHTML = `
                 <div class="input-style has-borders has-icon mb-4">
@@ -961,63 +960,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     <label class="color-highlight">${platformName(platform)} Username</label>
                 </div>
 
-                <div class="account-social-following-wrapper">
-                    <div class="text-center mb-2">
-                        <span class="font-700 font-18 account-social-following-display">${existingFollowing.toLocaleString()}</span>
-                        <span class="opacity-60">followers</span>
-                    </div>
-
-                    <input type="range" class="form-range account-social-following-slider"
-                           min="${startsOverMillion ? 1000000 : 2000}"
-                           max="${startsOverMillion ? 50000000 : 1000000}"
-                           step="${startsOverMillion ? 50000 : 1000}"
-                           value="${existingFollowing}">
-
-                    <div class="form-check icon-check mt-3 mb-0">
-                        <input class="form-check-input account-social-over-million" type="checkbox" id="account-over-million-${platform}" ${startsOverMillion ? 'checked' : ''}>
-                        <label class="form-check-label" for="account-over-million-${platform}">More than 1 million</label>
-                        <ion-icon name="square-outline" class="icon-check-1 color-gray-dark font-16"></ion-icon>
-                        <ion-icon name="checkbox" class="icon-check-2 font-16 color-highlight"></ion-icon>
-                    </div>
-                </div>
+                <p class="font-12 opacity-60 mb-0">${existingFollowing.toLocaleString()} followers. We count them ourselves.</p>
             `;
 
             const usernameInput = container.querySelector('.account-social-username');
-            const slider = container.querySelector('.account-social-following-slider');
-            const display = container.querySelector('.account-social-following-display');
-            const overMillion = container.querySelector('.account-social-over-million');
-
-            function updateSliderFill() {
-                const min = Number(slider.min);
-                const max = Number(slider.max);
-                const percent = max > min ? ((Number(slider.value) - min) / (max - min)) * 100 : 0;
-                slider.style.setProperty('--range-fill', percent + '%');
-            }
-
-            updateSliderFill();
-
-            slider.addEventListener('input', function () {
-                display.textContent = Number(this.value).toLocaleString();
-                updateSliderFill();
-            });
-
-            overMillion.addEventListener('change', function () {
-                if (this.checked) {
-                    slider.min = '1000000';
-                    slider.max = '50000000';
-                    slider.step = '50000';
-                    slider.value = '1000000';
-                } else {
-                    slider.min = '2000';
-                    slider.max = '1000000';
-                    slider.step = '1000';
-                    slider.value = '2000';
-                }
-                display.textContent = Number(slider.value).toLocaleString();
-                updateSliderFill();
-            });
-
-            accounts[platform] = { usernameInput: usernameInput, slider: slider };
+            accounts[platform] = { usernameInput: usernameInput };
         }
 
         function showPlatform(platform, visible) {
@@ -1051,7 +998,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 const usernameInput = accounts[platform].usernameInput;
-                const slider = accounts[platform].slider;
                 const username = usernameInput.value.trim().replace(/^@+/, '');
 
                 if (!username) {
@@ -1063,7 +1009,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 socials.push({
                     platform: platform,
                     username: username,
-                    following_count: parseInt(slider.value, 10),
                 });
             }
 

@@ -40,7 +40,7 @@ class MembershipTest extends TestCase
             'handle' => 'elena-v',
             'city' => 'Riga',
             'why' => 'I make travel and food content for a Baltic audience and love tasting menus.',
-            'socials' => [['platform' => 'instagram', 'username' => '@Elena.V', 'followers' => 12400]],
+            'socials' => [['platform' => 'instagram', 'username' => '@Elena.V', 'followers' => 12400]], // a typed number is ignored
             'niche_ids' => [$this->niche->id],
         ], $o);
     }
@@ -157,7 +157,7 @@ class MembershipTest extends TestCase
         $admin = $this->makeUser('admin');
 
         $this->actingAs($admin)->get('/admin/membership')->assertOk()->assertSee('Elena Vasiljeva');
-        $this->actingAs($admin)->get("/admin/membership/{$r->id}")->assertOk()->assertSee('12,400')->assertSee('Food')->assertSee('Approve and send invitation');
+        $this->actingAs($admin)->get("/admin/membership/{$r->id}")->assertOk()->assertSee('elena.v')->assertDontSee('12,400')->assertSee('Food')->assertSee('Approve and send invitation');
         $this->actingAs($admin)->get("/admin/membership/{$r->id}/proof")->assertOk();
         $this->actingAs($this->makeUser('influencer'))->get("/admin/membership/{$r->id}/proof")->assertNotFound();
     }
@@ -202,7 +202,9 @@ class MembershipTest extends TestCase
         $this->assertNotNull($user->email_verified_at);
         $profile = $user->influencerProfile;
         $this->assertNotNull($profile->profile_completed_at);
-        $this->assertSame(12400, (int) $profile->socials()->max('following_count'));
+        // The typed 12,400 never counts: the handle starts at 0 until crawled.
+        $this->assertSame('elena.v', $profile->socials()->value('username'));
+        $this->assertSame(0, (int) $profile->socials()->max('following_count'));
         $this->assertSame([$this->niche->id], $profile->niches()->pluck('content_niche_id')->all());
         $this->assertNotNull($r->fresh()->accepted_at);
 

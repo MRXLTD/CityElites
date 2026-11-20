@@ -1,0 +1,240 @@
+<?php
+
+namespace App\Domain\Social;
+
+use App\Models\InfluencerSocial;
+use App\Models\SocialLookup;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+
+/**
+ * Keeps influencer_social_accounts.following_count true. The crawled number
+ * is the only one there is (nobody can type one): a new handle starts from
+ * its last good reading or 0 (knownCount, via the model), is overwritten
+ * when found (apply) and zeroed when the platform says the account does not
+ * exist or hides its count. A transient failure or a block never changes a
+ * number. A platform the crawler cannot reach right now keeps what it had.
+ */
+class FollowerSync
+{
+    /** @var array<string,int> unix ms of the last fetch per platform (pacing) */
+    private array $lastFetch = [];
+
+    public function __construct(private FollowerSources $sources) {}
+
+    public function isCrawled(string $platform): bool
+    {
+        return $this->sources->supports($platform);
+    }
+
+    /**
+     * The count a newly saved handle starts with: the crawler's last good
+     * reading of it, else 0. Nobody types follower numbers.
+     *
+     * @return array{0:int,1:?\Illuminate\Support\Carbon} count and when it was verified
+     */
+    public function knownCount(string $platform, string $username): array
+    {
+        $handle = Handle::normalize($platform, $username);
+        $lookup = $handle ? SocialLookup::where(['platform' => $platform, 'handle' => $handle, 'status' => 'ok'])->first() : null;
+
+        return $lookup ? [min((int) $lookup->followers, 2147483647), $lookup->checked_at] : [0, null];
+    }
+
+    /**
+     * Crawl every handle of one creator now: after signup and after any
+     * profile save. Ignores the daily freshness and the not-found back-off
+     * (the creator may just have fixed or opened the account), but a handle
+     * checked in the last 15 minutes is reused, and a creator can trigger
+     * this at most `immediate_per_hour` times an hour.
+     */
+    public function crawlCreator(int $profileId): void
+    {
+        if (! $this->sources->platforms()
+            || ! RateLimiter::attempt('socials:creator:'.$profileId, (int) config('socials.immediate_per_hour'), fn () => true, 3600)) {
+            return;
+        }
+
+        foreach (InfluencerSocial::where('influencer_profile_id', $profileId)->get() as $account) {
+            $platform = $account->platform;
+            $handle = $this->isCrawled($platform) ? Handle::normalize($platform, $account->username) : null;
+            if (! $handle) {
+                continue;
+            }
+            $lookup = SocialLookup::where(['platform' => $platform, 'handle' => $handle])->first();
+            if ($lookup && $lookup->checked_at->gt(now()->subMinutes(15))) {
+                $this->apply($lookup);
+
+                continue;
+            }
+            if (! $this->withinDailyLimit($platform) || (PageClient::usesProxy($platform) && ! PageClient::proxyReachable())) {
+                continue; // the nightly run picks it up
+            }
+
+            try {
+                $this->lookup($platform, $handle);
+            } catch (FetchFailed $e) {
+                Log::warning('socials: creator crawl failed', ['platform' => $platform, 'kind' => $e->kind, 'why' => $e->getMessage()]);
+            }
+        }
+    }
+
+    /** Defer a creator crawl until after the response (signup, profile saves). */
+    public static function afterResponse(?int $profileId): void
+    {
+        if ($profileId) {
+            defer(fn () => app(self::class)->crawlCreator($profileId));
+        }
+    }
+
+    /**
+     * The nightly pass: stalest handles first, within each platform's daily limit.
+     *
+     * @return array{checked:int,updated:int,not_found:int,failed:int,skipped:int,stopped:array<string,string>}
+     */
+    public function run(int $limit = 500, ?string $only = null, ?bool $proxied = null): array
+    {
+        $out = ['checked' => 0, 'updated' => 0, 'not_found' => 0, 'failed' => 0, 'skipped' => 0, 'stopped' => []];
+        $platforms = $only ? array_intersect([$only], $this->sources->platforms()) : $this->sources->platforms();
+        // proxied true/false: only the platforms that go (or don't go) through the proxy.
+        if ($proxied !== null) {
+            $platforms = array_filter($platforms, fn ($p) => PageClient::usesProxy($p) === $proxied);
+        }
+        if (! $platforms) {
+            return $out;
+        }
+        foreach ($platforms as $p) {
+            if (PageClient::usesProxy($p) && ! PageClient::proxyReachable()) {
+                $out['stopped'][$p] = 'Proxy/relay offline';
+            }
+        }
+        $platforms = array_values(array_diff($platforms, array_keys($out['stopped'])));
+        if (! $platforms) {
+            return $out;
+        }
+
+        $rows = DB::table('influencer_social_accounts as a')
+            ->leftJoin('social_lookups as l', fn ($j) => $j->on('l.platform', '=', 'a.platform')->whereRaw('l.handle = lower(a.username)'))
+            ->whereIn('a.platform', $platforms)
+            ->where(fn ($q) => $q->whereNull('l.id')->orWhere('l.checked_at', '<', now()->subHours((int) config('socials.fresh_hours'))))
+            ->where(fn ($q) => $q->whereNull('l.retry_after')->orWhere('l.retry_after', '<=', now()))
+            ->groupBy('a.platform', DB::raw('lower(a.username)'))
+            ->orderByRaw('min(l.checked_at) asc nulls first')
+            ->limit($limit)
+            ->selectRaw('a.platform, lower(a.username) as handle')
+            ->get();
+
+        foreach ($rows as $row) {
+            $platform = $row->platform;
+            if (isset($out['stopped'][$platform])) {
+                continue;
+            }
+            $handle = Handle::normalize($platform, $row->handle);
+            if (! $handle) {
+                continue;
+            }
+            if (! $this->withinDailyLimit($platform)) {
+                $out['skipped']++;
+
+                continue;
+            }
+
+            $this->pace($platform);
+            try {
+                $lookup = $this->lookup($platform, $handle);
+                $out['checked']++;
+                $lookup->status === 'ok' ? $out['updated']++ : $out['not_found']++;
+            } catch (FetchFailed $e) {
+                if ($e->stopsRun()) {
+                    $out['stopped'][$platform] = $e->getMessage();
+                    Log::warning('socials: platform stopped for this run', ['platform' => $platform, 'why' => $e->getMessage()]);
+                } else {
+                    $out['failed']++;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Fetch, record and apply. Rethrows failures other than not-found. */
+    private function lookup(string $platform, string $handle): SocialLookup
+    {
+        $fetcher = $this->sources->for($platform);
+        $lookup = SocialLookup::firstOrNew(['platform' => $platform, 'handle' => $handle]);
+        $this->countFetch($platform);
+
+        try {
+            $count = $fetcher->followers($handle);
+            $lookup->forceFill(['followers' => $count, 'status' => 'ok', 'error' => null, 'failures' => 0, 'checked_at' => now(), 'retry_after' => null])->save();
+            $this->apply($lookup);
+        } catch (FetchFailed $e) {
+            if ($e->stopsRun()) {
+                throw $e; // a block says nothing about this handle: record nothing
+            }
+            $notFound = $e->kind === FetchFailed::NOT_FOUND;
+            $failures = (int) $lookup->failures + 1;
+            $lookup->forceFill([
+                'status' => $notFound ? 'not_found' : 'error',
+                'followers' => $notFound ? null : $lookup->followers,
+                'error' => mb_substr($e->getMessage(), 0, 255),
+                'failures' => $failures,
+                'checked_at' => now(),
+                'retry_after' => $notFound ? now()->addDays(min(2 ** ($failures - 1), 30)) : now()->addHours(6),
+            ])->save();
+            if (! $notFound) {
+                throw $e;
+            }
+            $this->apply($lookup);
+        }
+
+        return $lookup;
+    }
+
+    /** Write a lookup onto every account using that handle (query update: fires no model events). */
+    private function apply(SocialLookup $lookup): void
+    {
+        $values = match ($lookup->status) {
+            'ok' => ['following_count' => min((int) $lookup->followers, 2147483647), 'verified_at' => $lookup->checked_at],
+            'not_found' => ['following_count' => 0, 'verified_at' => null],
+            default => null,
+        };
+        if ($values === null) {
+            return;
+        }
+
+        InfluencerSocial::query()
+            ->where('platform', $lookup->platform)
+            ->whereRaw('lower(username) = ?', [$lookup->handle])
+            ->update($values);
+    }
+
+    private function withinDailyLimit(string $platform): bool
+    {
+        return (int) Cache::get($this->counterKey($platform), 0) < $this->sources->dailyLimit($platform);
+    }
+
+    private function countFetch(string $platform): void
+    {
+        Cache::add($this->counterKey($platform), 0, now()->endOfDay());
+        Cache::increment($this->counterKey($platform));
+    }
+
+    private function counterKey(string $platform): string
+    {
+        return 'socials:fetches:'.$platform.':'.now()->toDateString();
+    }
+
+    private function pace(string $platform): void
+    {
+        $delay = (int) config('socials.delay_ms');
+        $now = (int) (microtime(true) * 1000);
+        $wait = isset($this->lastFetch[$platform]) ? $this->lastFetch[$platform] + $delay - $now : 0;
+        if ($wait > 0) {
+            usleep($wait * 1000);
+        }
+        $this->lastFetch[$platform] = (int) (microtime(true) * 1000);
+    }
+}

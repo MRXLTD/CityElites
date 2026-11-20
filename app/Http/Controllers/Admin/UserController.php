@@ -426,16 +426,18 @@ class UserController extends Controller
             'socials' => ['present', 'array'],
             'socials.*.platform' => ['required', 'string', 'in:instagram,tiktok,youtube,facebook,x'],
             'socials.*.username' => ['required', 'string', 'max:255'],
-            'socials.*.following_count' => ['required', 'integer', 'min:0'],
         ]);
 
         DB::transaction(function () use ($profile, $validated) {
             $profile->socials()->delete();
 
+            // Handles only, admins included: the follower count is crawled.
             foreach ($validated['socials'] as $social) {
-                $profile->socials()->create($social);
+                $profile->socials()->create(['platform' => $social['platform'], 'username' => $social['username']]);
             }
         });
+
+        \App\Domain\Social\FollowerSync::afterResponse($profile->id);
 
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Social accounts updated.');
     }

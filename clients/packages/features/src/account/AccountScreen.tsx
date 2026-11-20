@@ -28,7 +28,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
   const remove = useDeleteAccount();
   const fileRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<Record<string, string>>({});
-  const [rows, setRows] = useState<{ platform: string; username: string; following_count: string }[]>([]);
+  const [rows, setRows] = useState<{ platform: string; username: string; count?: { followers: number; verified: boolean } }[]>([]);
   const [emailOpen, setEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [code, setCode] = useState('');
@@ -47,7 +47,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
       contact_phone: a.contact_phone ?? '',
       username: a.user.username,
     });
-    setRows(a.socials.map((s) => ({ platform: s.platform, username: s.username, following_count: String(s.following_count) })));
+    setRows(a.socials.map((s) => ({ platform: s.platform, username: s.username, count: { followers: s.following_count, verified: Boolean(s.verified_at) } })));
   }, [a]);
 
   if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
@@ -144,7 +144,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
                       type="button"
                       role="radio"
                       aria-checked={r.platform === p}
-                      onClick={() => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, platform: p } : x)))}
+                      onClick={() => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, platform: p, count: undefined } : x)))}
                       className={`ch-caps flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 text-2xs ring-1 outline-focus focus-visible:outline-2 ${r.platform === p ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface-raised text-fg ring-border'}`}
                     >
                       {isPlatform(p) ? <Icon name={p} size="sm" /> : null}
@@ -152,10 +152,12 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
                     </button>
                   ))}
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <TextField label={t('account.handle')} icon="at" value={r.username} onChange={(e) => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, username: e.target.value.replace(/^@/, '') } : x)))} />
-                  <TextField label={t('account.followers')} inputMode="numeric" value={r.following_count} onChange={(e) => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, following_count: e.target.value.replace(/\D/g, '') } : x)))} />
-                </div>
+                <TextField label={t('account.handle')} icon="at" value={r.username} onChange={(e) => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, username: e.target.value.replace(/^@/, ''), count: undefined } : x)))} />
+                <p className="px-1 text-sm text-fg-muted">
+                  {r.count?.verified
+                    ? t('account.counted', { count: r.count.followers.toLocaleString('en-GB'), platform: platformName(r.platform) })
+                    : t('account.notCounted', { platform: platformName(r.platform) })}
+                </p>
                 <button type="button" onClick={() => setRows((xs) => xs.filter((_, j) => j !== i))} className="self-start text-sm text-negative outline-focus focus-visible:outline-2">
                   {t('account.remove')}
                 </button>
@@ -165,7 +167,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
               {rows.length < a.platforms.length ? (
                 <Button
                   variant="secondary"
-                  onClick={() => setRows((xs) => [...xs, { platform: a.platforms.find((p) => !xs.some((x) => x.platform === p)) ?? 'instagram', username: '', following_count: '' }])}
+                  onClick={() => setRows((xs) => [...xs, { platform: a.platforms.find((p) => !xs.some((x) => x.platform === p)) ?? 'instagram', username: '' }])}
                 >
                   <Icon name="plus" size="sm" />
                   {t('account.addSocial')}
@@ -173,7 +175,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
               ) : null}
               <Button
                 disabled={socials.isPending}
-                onClick={() => socials.mutate(rows.map((r) => ({ platform: r.platform, username: r.username, following_count: Number(r.following_count || 0) })), done)}
+                onClick={() => socials.mutate(rows.map((r) => ({ platform: r.platform, username: r.username })), done)}
               >
                 {t('account.save')}
               </Button>

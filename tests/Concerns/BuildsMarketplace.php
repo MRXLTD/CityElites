@@ -68,7 +68,7 @@ trait BuildsMarketplace
             'profile_completed_at' => now(),
         ]);
 
-        $profile->socials()->create([
+        $profile->socials()->forceCreate([
             'platform' => 'instagram',
             'username' => 'ig'.Str::lower(Str::random(6)),
             'following_count' => $followers,

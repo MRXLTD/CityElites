@@ -1779,6 +1779,9 @@ export interface operations {
                             platform: string;
                             username: string;
                             following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -1837,6 +1840,9 @@ export interface operations {
                             platform: string;
                             username: string;
                             following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -1895,6 +1901,9 @@ export interface operations {
                             platform: string;
                             username: string;
                             following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -1944,7 +1953,7 @@ export interface operations {
                         /** @enum {string} */
                         platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
                         username: string;
-                        following_count: number;
+                        following_count?: number | null;
                     }[];
                 };
             };
@@ -1966,6 +1975,9 @@ export interface operations {
                             platform: string;
                             username: string;
                             following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -2091,6 +2103,9 @@ export interface operations {
                             platform: string;
                             username: string;
                             following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -2202,6 +2217,9 @@ export interface operations {
                             platform: string;
                             username: string;
                             following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
                         }[];
                         platforms: [
                             "instagram",

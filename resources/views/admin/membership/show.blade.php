@@ -37,10 +37,10 @@
                     <div class="card-header"><h3 class="card-title">Reach</h3></div>
                     <div class="table-responsive">
                         <table class="table card-table">
-                            <thead><tr><th>Platform</th><th>Account</th><th>Followers</th></tr></thead>
+                            <thead><tr><th>Platform</th><th>Account</th></tr></thead>
                             <tbody>
                                 @foreach ($r->details['socials'] ?? [] as $s)
-                                    <tr><td>{{ ucfirst($s['platform']) }}</td><td>{{ $s['username'] }}</td><td>{{ number_format($s['followers']) }}</td></tr>
+                                    <tr><td>{{ ucfirst($s['platform']) }}</td><td>{{ $s['username'] }}</td></tr>
                                 @endforeach
                             </tbody>
                         </table>

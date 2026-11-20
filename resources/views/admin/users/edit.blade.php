@@ -230,11 +230,12 @@
                                             </div>
                                         </div>
                                         <div class="col-md-3">
-                                            <input type="number" min="0" name="socials[{{ $index }}][following_count]" class="form-control" value="{{ $social->following_count }}" placeholder="Followers">
+                                            <div class="form-control-plaintext" title="Crawled, not editable">{{ number_format($social->following_count) }} followers</div>
                                         </div>
                                         <div class="col-md-2">
                                             <button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button>
                                         </div>
+                                        <div class="col-12 small text-secondary">{{ $social->crawlStatus() }}</div>
                                     </div>
                                 @empty
                                 @endforelse
@@ -509,7 +510,7 @@
                     '<option value="x">X</option></select></div>' +
                     '<div class="col-md-4"><div class="input-icon"><input type="text" name="socials[' + socialIndex + '][username]" class="form-control" placeholder="username">' +
                     '<span class="input-icon-addon"><i class="ti ti-at"></i></span></div></div>' +
-                    '<div class="col-md-3"><input type="number" min="0" name="socials[' + socialIndex + '][following_count]" class="form-control" placeholder="Followers"></div>' +
+                    '<div class="col-md-3"><div class="form-control-plaintext text-secondary">Crawled after saving</div></div>' +
                     '<div class="col-md-2"><button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button></div>';
                 socialsRows.appendChild(row);
                 socialIndex++;

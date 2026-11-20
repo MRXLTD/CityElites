@@ -302,6 +302,66 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Bookings/Requests, "You might also like" after a decline/expiry, the
   one-time push prompt card, camera capture in chat attachments, admin
   editing of v2 ratings (admin sees them, cannot change them).
+  **Follower crawler** (2026-11-20; goal: no misrepresented audiences, no
+  typed numbers, always current): our own scrapers of logged-out public
+  pages, no third-party APIs (user decision). `app/Domain/Social`:
+  YouTube (`/@h/about`, `subscriberCountText`, 3 significant figures; needs
+  cookie `SOCS=CAI` or this German server gets the EU consent page), TikTok
+  (`__UNIVERSAL_DATA_FOR_REHYDRATION__` user-detail, `statsV2`), Facebook
+  (og:description "N followers"; a missing page redirects to login like a
+  block does, so a control page decides), Instagram (`web_profile_info`
+  JSON) and X (full headless Chromium, `tools/browser/scrape-x.mjs`; the
+  user says the count sits in `.max-w-full.text-body.font-normal.text-primary`).
+  Instagram and X refuse this server's datacenter IP (IG login wall, X 403 or
+  blank page; a newer Chromium (Playwright 1.65.1, Chromium 159) did not help),
+  so they are only crawled through a proxy. Provider: **Webshare**
+  (user decision 2026-11-20): `SOCIALS_WEBSHARE_USERNAME/PASSWORD/COUNTRY`
+  (default us) → `PageClient::proxyUrl()` = `http://{user}-{cc}-rotate:pw@
+  p.webshare.io:80` (new IP per request, Instagram) or `{user}-{cc}-{n}`
+  with a session (one IP per X render); `SOCIALS_PROXY_URL` overrides it.
+  `socials:proxy-check [instagram:natgeo x:nasa]` shows exit IPs and tries
+  lookups without saving. **Status 2026-11-20:** the credentials in .env
+  (`labsinternational`) are a datacenter list (10 numbered proxies,
+  HostPapa/Leaseweb IPs; numbered sessions above 10 give 407): IG 429, X
+  refuses. So `.env` has `SOCIALS_PROXY_PLATFORMS=` (empty = IG/X stay
+  self-reported) until a residential plan's credentials are in; then delete
+  that line, run proxy-check, and check that `{user}-us-{random}` sessions
+  work on residential (the docs say so; untested). The X renderer skips
+  images/media/fonts, keeps a Chromium profile (`storage/app/socials/
+  x-browser`, disk cache for X's bundles, cookies cleared each run) and
+  prints wire `bytes` to size the bandwidth plan.
+  Free fallback kept: `bin/relay` (any home computer; `--install` starts it
+  at login) holds a reverse SSH SOCKS tunnel (`ssh -R 127.0.0.1:1080`),
+  `bin/relay-setup '<pubkey>'` (root) creates the locked-down `crawler-relay`
+  account, then `SOCIALS_PROXY_URL=socks5h://127.0.0.1:1080`. Schedule: one `socials:refresh` daily 03:00 (proxied platforms are
+  skipped while the proxy is unreachable; `--route=direct|proxied` exists
+  for manual runs). Plumbing tested with a stand-in SOCKS
+  server; IG/X scrapers still untested against live pages (no relay yet). `social_lookups` = one result
+  per platform + lower-cased handle; `influencer_social_accounts.verified_at`.
+  **Nobody types follower numbers anywhere** (user decision 2026-11-20:
+  join, Account, legacy onboarding/settings, admin all take handles only;
+  the join request no longer has `followers`). `InfluencerSocial`'s
+  `following_count`/`verified_at` are not fillable: a new or renamed handle
+  starts from `FollowerSync::knownCount()` (last good lookup, else 0) via
+  the model's `saving` hook; afterwards only FollowerSync writes them (query
+  updates). Seeders/test fixtures use `forceCreate`. Account shows "N
+  followers, counted on X" when `verified_at`, else "Not counted yet".
+  Older rows typed before this keep their number until crawled (on a
+  platform not crawled right now, e.g. IG/X while the proxy is off, they
+  stay as typed). Socials expose `crawled`/`verified_at`;
+  found → count written onto every account with that handle; not found or
+  hidden → 0 (back-off 1, 2, 4… ≤30 days); transient error → unchanged,
+  retry in 6h; block (login wall, captcha, blank, 429) → unchanged, stops
+  that platform for the run. A platform not crawled right now keeps its last count.
+  `socials:refresh [--platform] [--limit]` daily 03:00, stalest first,
+  per-platform daily fetch caps + 2.5s pacing (`config/socials.php`); a new
+  or edited handle is looked up right after the response (model `saved` hook
+  → `defer`, 10/creator/hour). Admin user page shows each handle's crawl
+  status. Tests: `SOCIALS_ENABLED=false` in phpunit, `tests/Feature/Social`
+  fake every request; sandbox `SOCIALS_FAKE=true`. Not built: proof that
+  the creator owns the handle (a bio code the crawler checks), crawling a
+  join request's handles so admins see counts in the review queue,
+  follower history.
   **Audience = every platform added up** (user decision 2026-11-20):
   `InfluencerProfile::audience()` (SQL: `SUM(following_count)`) for profiles,
   the Club (sort, `min_audience`), Desk reach and the `creator.followers` on
@@ -1264,8 +1324,7 @@ activate-deactivate where meaningful).
 - No "Upcoming Visits" block on the brand `/applications` page (only the
   influencer side has one) — deliberate scope call, worth revisiting.
 - Deferred/not started: mentions/tagging (`@` reserved), auto-waitlist
-  (notify when a slot frees), no-show score penalty, follower-count
-  auto-fetch (researched, parked — manual entry stays).
+  (notify when a slot frees), no-show score penalty.
 
 ## Working style the user expects
 

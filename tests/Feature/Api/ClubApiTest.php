@@ -48,8 +48,8 @@ class ClubApiTest extends TestCase
         $this->assertNotNull($pending);
 
         // The audience is every platform added up: Leo's three mid-size accounts outrank one big one.
-        $leo->socials()->create(['platform' => 'tiktok', 'username' => 'leo', 'following_count' => 70000]);
-        $leo->socials()->create(['platform' => 'youtube', 'username' => 'leo', 'following_count' => 60000]);
+        $leo->socials()->forceCreate(['platform' => 'tiktok', 'username' => 'leo', 'following_count' => 70000]);
+        $leo->socials()->forceCreate(['platform' => 'youtube', 'username' => 'leo', 'following_count' => 60000]);
         $this->getJson('/api/v1/house/club')->assertJsonPath('data.0.name', 'Leo Eats')->assertJsonPath('data.0.audience', 139000);
         $this->getJson('/api/v1/house/club?min_audience=130000')->assertJsonPath('meta.total', 1);
     }
@@ -58,7 +58,7 @@ class ClubApiTest extends TestCase
     {
         $mia = $this->member('Mia Travels', 120000);
         $leo = $this->member('Leo Eats', 9000);
-        $leo->socials()->create(['platform' => 'tiktok', 'username' => 'leotok', 'following_count' => 4000]);
+        $leo->socials()->forceCreate(['platform' => 'tiktok', 'username' => 'leotok', 'following_count' => 4000]);
 
         $food = ContentNiche::query()->create(['name' => 'Food Test', 'slug' => 'food-test', 'sort_order' => 99]);
         $leo->niches()->create(['content_niche_id' => $food->id]);

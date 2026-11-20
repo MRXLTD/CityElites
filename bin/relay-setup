@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Server side of bin/relay (run as root, once per relay device):
+#
+#   bin/relay-setup 'ssh-ed25519 AAAA... crawler-relay@home-mac'
+#
+# Creates the `crawler-relay` account: no shell, no password, and its key may
+# do exactly one thing, open the reverse SOCKS listener on 127.0.0.1:1080
+# (`restrict` turns off shells, agent/X11 forwarding and ptys; `permitlisten`
+# pins the one port it may listen on; sshd's GatewayPorts=no keeps it local).
+# Idempotent: re-running with the same key changes nothing.
+set -euo pipefail
+
+USER_NAME=crawler-relay
+PORT="${RELAY_PORT:-1080}"
+KEY="${1:-}"
+
+[[ $EUID -eq 0 ]] || { echo "relay-setup: run as root" >&2; exit 1; }
+[[ "$KEY" =~ ^ssh-(ed25519|rsa)\ [A-Za-z0-9+/=]+(\ .*)?$ ]] || { echo "relay-setup: pass the public key line from 'bin/relay --keygen'" >&2; exit 1; }
+
+if ! id "$USER_NAME" >/dev/null 2>&1; then
+    useradd --system --create-home --home-dir "/home/$USER_NAME" --shell /sbin/nologin "$USER_NAME"
+    passwd -l "$USER_NAME" >/dev/null
+fi
+
+HOME_DIR=$(getent passwd "$USER_NAME" | cut -d: -f6)
+install -d -m 700 -o "$USER_NAME" -g "$USER_NAME" "$HOME_DIR/.ssh"
+AUTH="$HOME_DIR/.ssh/authorized_keys"
+touch "$AUTH"
+LINE="restrict,port-forwarding,permitlisten=\"127.0.0.1:${PORT}\" ${KEY}"
+KEY_BODY=$(echo "$KEY" | awk '{print $2}')
+if ! grep -qF "$KEY_BODY" "$AUTH"; then
+    echo "$LINE" >> "$AUTH"
+    echo "relay-setup: key added"
+else
+    echo "relay-setup: key already present"
+fi
+chown "$USER_NAME:$USER_NAME" "$AUTH"
+chmod 600 "$AUTH"
+
+echo "relay-setup: done. Start bin/relay on the device, then set SOCIALS_PROXY_URL=socks5h://127.0.0.1:${PORT}"
+echo "             (Admin → Settings) and check: php artisan socials:refresh --platform=instagram --limit=3"

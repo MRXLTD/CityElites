@@ -72,12 +72,24 @@
                                                     },
                                                     "following_count": {
                                                         "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "platform",
                                                     "username",
-                                                    "following_count"
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -273,12 +285,24 @@
                                                     },
                                                     "following_count": {
                                                         "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "platform",
                                                     "username",
-                                                    "following_count"
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -454,12 +478,24 @@
                                                     },
                                                     "following_count": {
                                                         "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "platform",
                                                     "username",
-                                                    "following_count"
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -604,16 +640,11 @@
                                                 "username": {
                                                     "type": "string",
                                                     "maxLength": 255
-                                                },
-                                                "following_count": {
-                                                    "type": "integer",
-                                                    "minimum": 0
                                                 }
                                             },
                                             "required": [
                                                 "platform",
-                                                "username",
-                                                "following_count"
+                                                "username"
                                             ]
                                         },
                                         "maxItems": 5,
@@ -681,12 +712,24 @@
                                                     },
                                                     "following_count": {
                                                         "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "platform",
                                                     "username",
-                                                    "following_count"
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -998,12 +1041,24 @@
                                                     },
                                                     "following_count": {
                                                         "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "platform",
                                                     "username",
-                                                    "following_count"
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -1274,12 +1329,24 @@
                                                     },
                                                     "following_count": {
                                                         "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "platform",
                                                     "username",
-                                                    "following_count"
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
