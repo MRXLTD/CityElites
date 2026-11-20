@@ -120,10 +120,11 @@
   .ch-shimmer::before, .ch-shimmer::after, .ch-glint { animation: none; }
 }
 
-/* Leaflet map (Discover). Dark themes invert the light OSM tiles. */
+/* Leaflet map (Discover, Locations). Tiles are always greyscale (pins keep the accent); dark themes also invert them. */
 .ch-map { isolation: isolate; background: var(--ch-color-surface-raised); }
 .ch-map .leaflet-container { background: var(--ch-color-surface-raised); font-family: var(--ch-font-body); }
-[data-scheme='dark'] .ch-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4); }
+.ch-map .leaflet-tile-pane { filter: grayscale(1); }
+[data-scheme='dark'] .ch-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.85) contrast(0.9); }
 .ch-map .leaflet-control-attribution { background: var(--ch-color-surface-glass); color: var(--ch-color-fg-muted); font-size: 0.625rem; }
 .ch-map .leaflet-control-attribution a { color: var(--ch-color-fg-muted); }
 .ch-map .leaflet-control-zoom { border: 0; box-shadow: var(--ch-shadow-md); }
@@ -141,3 +142,20 @@
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
+
+/* Text marquee on a video (the landing strip; Rawtracks "text-marquee-video-background").
+   Always light words on the dark clip, whatever the theme. */
+.ch-marquee { position: relative; isolation: isolate; overflow: hidden; background: black; color: rgb(245 245 245); }
+.ch-marquee-video { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.ch-marquee-track { display: flex; width: max-content; animation: ch-marquee 40s linear infinite; }
+.ch-marquee:hover .ch-marquee-track { animation-play-state: paused; }
+.ch-marquee-run { display: flex; flex-shrink: 0; align-items: center; margin: 0; padding: 0; list-style: none; }
+.ch-marquee-item { display: flex; align-items: center; gap: 0.75rem; padding: 1.9375rem 0 1.9375rem 3.75rem; white-space: nowrap; font: 500 1.0625rem/1.176 var(--ch-font-display); text-transform: uppercase; }
+.ch-marquee-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--ch-color-action); flex-shrink: 0; }
+@media (min-width: 681px) { .ch-marquee-item { padding-left: 5rem; } }
+@keyframes ch-marquee { from { transform: translateX(0); } to { transform: translateX(-25%); } }
+@media (prefers-reduced-motion: reduce) { .ch-marquee-track { animation: none; } }
+.ch-marquee.is-still .ch-marquee-track { animation: none; flex-wrap: wrap; width: auto; }
+.ch-marquee.is-still .ch-marquee-run:not(:first-child) { display: none; }
+.ch-marquee.is-still .ch-marquee-run { flex-wrap: wrap; flex-shrink: 1; padding-right: 1.25rem; }
+.ch-marquee.is-still .ch-marquee-item { padding-left: 1.25rem; padding-block: 0.75rem; }

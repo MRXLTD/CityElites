@@ -35,3 +35,4 @@ export { MapView, type MapPin, type MapViewProps } from "./components/MapView";
 export { AccentPicker } from "./components/AccentPicker";
 export { CoverCropper, cropToBlob, type CropRect, type CoverCropperProps } from "./components/CoverCropper";
 export { Carousel, type CarouselProps } from './components/Carousel';
+export { Marquee, type MarqueeProps } from './components/Marquee';
