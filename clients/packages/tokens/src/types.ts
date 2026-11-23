@@ -7,7 +7,8 @@ export const COLOR_KEYS = [
   'bg', // app ground
   'surface', // cards and fields
   'surfaceRaised', // pressed, selected, segmented track
-  'surfaceGlass', // translucent chrome: nav bar, sheets
+  'surfaceGlass', // translucent chrome: toasts, glass cards, tags
+  'surfaceBar', // sticky menus: top bar, tab bar, rail, sidebar
   'border',
   'borderStrong',
   'fg', // primary text

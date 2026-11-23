@@ -34,7 +34,7 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
 
   return (
     <>
-      <div className={cx('bar-bleed sticky top-0 z-20 pt-safe transition-colors transition-base', scrolled ? 'glass border-b border-border' : 'border-b border-transparent')}>
+      <div className={cx('bar-bleed sticky top-0 z-20 pt-safe transition-colors transition-base', scrolled ? 'glass glass-bar border-b border-border' : 'border-b border-transparent')}>
         <div className="relative flex h-16 items-center gap-3 px-3 md:px-6">
           <div className="flex min-w-0 flex-1 items-center">
             {onBack ? (

@@ -155,7 +155,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
     // Full width (the bar and the scroll area reach the edges), content kept to the column;
     // exactly one screen tall from tablets up (cancels the shell's bottom padding).
     <div className="flex thread-height flex-col md:-mb-10 md:h-dvh">
-      <header className="glass border-b border-border px-3 pb-3 pt-safe">
+      <header className="glass glass-bar border-b border-border px-3 pb-3 pt-safe">
         <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-3 pt-3">
           <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
             <Icon name="back" size="lg" />

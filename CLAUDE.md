@@ -399,6 +399,29 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   publish requires `cover`. `POST /house/invitations/{offer}/cover` uses the
   same picker; both accept optional `crop_x/y/width/height` (source px,
   clamped server-side, `ImageCropService::save()`).
+  **Public site pages** (2026-11-23): `/`, `/how-it-works`, `/about`,
+  `/contact` share `SiteLayout` (features/src/site): top menu with the
+  pages numbered 01–04 and an accent bar under the current one (desktop,
+  centred), a menu button below lg opening a full-screen index in the
+  display face (Escape closes, focus returns); members see "Open the app"
+  instead of Log in/Join. Inner pages use `SiteHero` + numbered
+  `SectionTitle`s, end with an accent CTA band (ui utility `on-action`,
+  which follows the accent swatch, unlike `on-lime`) and a footer with the
+  pages. Public for guests and members (outside RequireAuth). How it works:
+  creator/brand steps (switch), the three collaboration types, rewards, a
+  sample `MemberPass`, standing in words, FAQ (`details`). Contact:
+  `POST /api/v1/contact` (throttle `contact` 5/hour/IP, always 202, hidden
+  `website` honeypot keeps nothing, links a signed-in member) →
+  `contact_messages`; Admin → Messages (`/admin/messages`: unread/all,
+  topic, search; opening marks read; mark unread, delete; unread badge in
+  the nav). No email is sent for a message. Inspired by othnetwork.io's
+  centred glass nav, not copied. Journey `bin/browse run site-v2 --width
+  mobile|tablet|desktop` (reseed after).
+  **Sticky menus are black glass** (user decision 2026-11-23): top bars, phone
+  tab bar, rail and sidebar use `glass glass-bar`, filled by the `surfaceBar`
+  token (`#00000080` in Rawtracks dark, the theme's own glass elsewhere);
+  other glass (toasts, cards, tags, carousel arrows, chat composer) keeps
+  `surfaceGlass`.
   Theme values tinted by the accent (`shadow.glow`, the backdrop tint) are
   written as `color-mix(in srgb,var(--ch-color-action) N%,transparent)` so
   the accent swatch carries through; never a literal lime.
@@ -878,7 +901,7 @@ depending on order) — trust a real render (i.e. the test suite).
   or suspended members); a public code there (`/BXXXX`) redirects to the
   username. It **must stay the last route in `routes/web.php`** (catch-all).
   The retired Blade profile is at `/classic/{username}` (LEGACY_UI only).
-- URL map (React app): `/`, `/discover[/EXXXX]`, `/bookings[/CXXXX[/pass]]`,
+- URL map (React app): `/`, `/how-it-works`, `/about`, `/contact`, `/discover[/EXXXX]`, `/bookings[/CXXXX[/pass]]`,
   `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`, `/inbox[/CXXXX]`, `/scan`,
   `/me[/account]`, `/house`, `/activity`, `/settings`, `/login`, `/join*`,
   `/welcome/:token`, `/password/*`, `/admin/*`, `/{username}`. The legacy URL

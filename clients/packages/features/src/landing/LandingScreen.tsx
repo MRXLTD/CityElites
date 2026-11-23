@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Button, Card, Marquee, Pill, Wordmark, cx } from '@collabhub/ui';
-import { useEffect, useState } from 'react';
+import { Button, Card, Marquee, Pill } from '@collabhub/ui';
+import { SiteLayout, type SiteNav } from '../site/SiteLayout';
 
 const STEPS = ['1', '2', '3', '4'] as const;
 const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
@@ -17,35 +17,9 @@ const BRANDS_PHOTO = '/gfx/images/landing/Banner-img-1.jpg';
  * original landing page's content: what it is, for creators, for brands,
  * how it works, the selective positioning, and the way in.
  */
-export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => void; onJoinBrand: () => void; onLogin: () => void }) {
-  // The bar is clear over the hero and turns to glass once the page scrolls.
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 8);
-    on();
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
-  }, []);
-
+export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: SiteNav) {
   return (
-    <div className="bg-backdrop min-h-dvh text-fg">
-      <header className={cx('sticky top-0 z-20 border-b pt-safe transition-colors transition-base', scrolled ? 'glass border-border' : 'border-transparent')}>
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
-          <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
-          <div className="flex items-center gap-2">
-            <Button variant="quiet" size="sm" className="whitespace-nowrap" onClick={onLogin}>
-              {t('auth.submit')}
-            </Button>
-            <span className="hidden md:block">
-              <Button size="sm" className="whitespace-nowrap" onClick={onJoin}>
-                {t('auth.requestMembership')}
-              </Button>
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <main>
+    <SiteLayout current="home" nav={{ onNavigate, onJoin, onJoinBrand, onLogin }} cta={false}>
         {/* The hero photo runs up under the clear header and fades into the page behind the words. */}
         <div className="relative isolate -mt-16 overflow-hidden lg:-mt-20">
           <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 -z-10 size-full object-cover" />
@@ -119,14 +93,6 @@ export function LandingScreen({ onJoin, onJoinBrand, onLogin }: { onJoin: () => 
             </div>
           </div>
         </section>
-      </main>
-
-      <footer className="border-t border-border pb-safe">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-8">
-          <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
-          <p className="text-xs text-fg-muted">{t('landing.footer')}</p>
-        </div>
-      </footer>
-    </div>
+    </SiteLayout>
   );
 }

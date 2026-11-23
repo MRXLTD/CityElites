@@ -3303,6 +3303,61 @@
                 }
             }
         },
+        "/contact": {
+            "post": {
+                "operationId": "v1.contact.store",
+                "description": "Stores the message for the team (Admin \u2192 Messages). Five an hour per\naddress. A filled-in hidden `website` field is answered the same way\nbut nothing is kept.",
+                "summary": "Send a message",
+                "tags": [
+                    "Contact"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 202
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/house/desk": {
             "get": {
                 "operationId": "v1.house.desk",
@@ -7301,6 +7356,59 @@
                     "created_at"
                 ],
                 "title": "CollaborationResource"
+            },
+            "ContactRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 120
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "topic": {
+                        "type": "string",
+                        "description": "Who is writing: creator, brand, press or other.",
+                        "enum": [
+                            "creator",
+                            "brand",
+                            "press",
+                            "other"
+                        ]
+                    },
+                    "company": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Business or publication, optional.",
+                        "maxLength": 160
+                    },
+                    "message": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 2000
+                    },
+                    "website": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Leave empty. A field people never see; bots fill it in.",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "name",
+                    "email",
+                    "topic",
+                    "message"
+                ],
+                "title": "ContactRequest"
             },
             "InvitationResource": {
                 "type": "object",

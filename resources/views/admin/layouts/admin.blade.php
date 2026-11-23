@@ -115,6 +115,14 @@
                                     @if ($pendingRequests > 0)<span class="badge bg-red text-red-fg ms-2">{{ $pendingRequests }}</span>@endif
                                 </a>
                             </li>
+                            <li class="nav-item {{ request()->routeIs('admin.contact.*') ? 'active' : '' }}">
+                                <a class="nav-link" href="{{ route('admin.contact.index') }}">
+                                    <span class="nav-link-icon"><i class="ti ti-mail"></i></span>
+                                    <span class="nav-link-title">Messages</span>
+                                    @php($unreadMessages = \Illuminate\Support\Facades\Schema::hasTable('contact_messages') ? \App\Models\ContactMessage::query()->whereNull('read_at')->count() : 0)
+                                    @if ($unreadMessages > 0)<span class="badge bg-red text-red-fg ms-2">{{ $unreadMessages }}</span>@endif
+                                </a>
+                            </li>
                             <li class="nav-item {{ request()->routeIs('admin.collaborations.*') ? 'active' : '' }}">
                                 <a class="nav-link" href="{{ route('admin.collaborations.index') }}">
                                     <span class="nav-link-icon"><i class="ti ti-ticket"></i></span>

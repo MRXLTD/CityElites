@@ -604,6 +604,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a message
+         * @description Stores the message for the team (Admin → Messages). Five an hour per
+         *     address. A filled-in hidden `website` field is answered the same way
+         *     but nothing is kept.
+         */
+        post: operations["v1.contact.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/desk": {
         parameters: {
             query?: never;
@@ -1471,6 +1493,22 @@ export interface components {
             }[];
             created_at: string;
         };
+        /** ContactRequest */
+        ContactRequest: {
+            name: string;
+            /** Format: email */
+            email: string;
+            /**
+             * @description Who is writing: creator, brand, press or other.
+             * @enum {string}
+             */
+            topic: "creator" | "brand" | "press" | "other";
+            /** @description Business or publication, optional. */
+            company?: string | null;
+            message: string;
+            /** @description Leave empty. A field people never see; bots fill it in. */
+            website?: string | null;
+        };
         /** InvitationResource */
         InvitationResource: {
             id: number;
@@ -1953,7 +1991,6 @@ export interface operations {
                         /** @enum {string} */
                         platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
                         username: string;
-                        following_count?: number | null;
                     }[];
                 };
             };
@@ -3067,6 +3104,42 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.contact.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.house.desk": {

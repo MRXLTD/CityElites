@@ -16,6 +16,7 @@ export const rawtracksLight: Theme = {
     surface: '#ffffff',
     surfaceRaised: '#e6e6e1',
     surfaceGlass: 'rgba(250,250,248,0.8)',
+    surfaceBar: 'rgba(250,250,248,0.8)',
     border: 'rgba(0,0,0,0.08)',
     borderStrong: 'rgba(0,0,0,0.2)',
     fg: '#0b0b0b',

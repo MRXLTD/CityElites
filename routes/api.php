@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\SessionController;
+use App\Http\Controllers\Api\V1\ContactController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,6 +31,7 @@ Route::get('health', HealthController::class)->name('api.v1.health');
 Route::get('session', SessionController::class)->name('api.v1.session');
 Route::get('join/options', [JoinController::class, 'options'])->name('api.v1.join.options');
 Route::post('join', [JoinController::class, 'store'])->middleware('throttle:join')->name('api.v1.join.store');
+Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('api.v1.contact.store');
 Route::get('join/invitation/{token}', [JoinController::class, 'invitation'])->middleware('throttle:30,1')->name('api.v1.join.invitation');
 Route::post('join/accept', [JoinController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.join.accept');
 Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');

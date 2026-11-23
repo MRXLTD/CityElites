@@ -15,6 +15,7 @@ export const studio: Theme = {
     surface: '#131c2e',
     surfaceRaised: '#1d2940',
     surfaceGlass: '#131c2e',
+    surfaceBar: '#131c2e',
     border: '#24324b',
     borderStrong: '#35476a',
     fg: '#eef2fa',
