@@ -9,8 +9,8 @@ export interface MemberPassProps {
   brand: string;
   name: string;
   handle: string;
-  /** The member's photo, already sized (for example an Avatar). */
-  photo: ReactNode;
+  /** An optional photo. The card carries none: the brand checks the face against the scanned card. */
+  photo?: ReactNode;
   /** Top-right mark, for example a TierBadge on the card surface. */
   badge?: ReactNode;
   /** Label/value pairs: member number, member since. */
@@ -83,7 +83,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
 
       <div className={cx('relative mt-auto flex justify-between', compact ? 'flex-row items-end gap-3' : 'flex-col gap-6 landscape:flex-row landscape:items-end')}>
         <div className={cx('flex min-w-0 flex-col', compact || dense ? 'gap-2' : 'gap-5')}>
-          {photo}
+          {photo ?? null}
           <div className="min-w-0">
             <p className={cx('truncate font-display ch-head leading-none tracking-tight', compact ? 'text-lg' : dense ? 'text-2xl' : 'text-3xl landscape:text-4xl')}>{name}</p>
             <p className={cx('font-semibold opacity-70', compact || dense ? 'mt-1 text-xs' : 'mt-2 text-sm')}>@{handle}</p>

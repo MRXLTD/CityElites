@@ -10,6 +10,16 @@ use Illuminate\Support\Collection;
 
 class Offer extends Model
 {
+    /**
+     * What a creator receives: one or more rewards, each with the brand's own
+     * words. Cash is not offered (compliance: the platform never handles
+     * money); a gift card is the brand's own, and anything involving money in
+     * custom terms is agreed between brand and creator directly.
+     */
+    public const REWARD_TYPES = ['experience', 'product', 'gift_card', 'custom'];
+
+    public const REWARD_DETAILS_MAX = 1000;
+
     use Concerns\HasPublicCode;
 
     /** Invitations are E-codes in URLs. */
@@ -25,9 +35,7 @@ class Offer extends Model
         'collaboration_type',
         'brand_brief',
         'payment_type',
-        'cash_amount',
-        'cash_description',
-        'comped_description',
+        'rewards',
         'min_followers',
         'allow_ineligible_to_apply',
         'feature_image',
@@ -41,7 +49,6 @@ class Offer extends Model
     protected function casts(): array
     {
         return [
-            'cash_amount' => 'decimal:2',
             'min_followers' => 'integer',
             'allow_ineligible_to_apply' => 'boolean',
             'slots' => 'integer',
@@ -49,6 +56,7 @@ class Offer extends Model
             'visit_window_start' => 'date',
             'visit_window_end' => 'date',
             'gallery' => 'array',
+            'rewards' => 'array',
         ];
     }
 
@@ -257,6 +265,37 @@ class Offer extends Model
      *
      * @return list<string>
      */
+    /**
+     * The rewards in the brand's order, only known types with words.
+     *
+     * @return list<array{type: string, details: string}>
+     */
+    public function rewardList(): array
+    {
+        return collect($this->rewards ?? [])
+            ->filter(fn ($r) => is_array($r) && in_array($r['type'] ?? null, self::REWARD_TYPES, true) && filled($r['details'] ?? null))
+            ->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Normalises validated reward input: types in the canonical order, trimmed words.
+     *
+     * @param  array<int, array{type: string, details: string}>  $input
+     * @return list<array{type: string, details: string}>
+     */
+    public static function rewardsFrom(array $input): array
+    {
+        $byType = collect($input)->keyBy('type');
+
+        return collect(self::REWARD_TYPES)
+            ->filter(fn ($t) => $byType->has($t))
+            ->map(fn ($t) => ['type' => $t, 'details' => trim((string) $byType[$t]['details'])])
+            ->values()
+            ->all();
+    }
+
     public function imagePaths(): array
     {
         return array_values(array_filter([$this->feature_image, ...($this->gallery ?? [])], fn ($p) => is_string($p) && $p !== ''));

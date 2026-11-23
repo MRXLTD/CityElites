@@ -24,10 +24,6 @@ class StoreInvitationRequest extends FormRequest
             /** What you need from the creator. */
             'brief' => ['required', 'string', "min:$min", "max:$max"],
             'collaboration_type' => ['required', 'in:advertisement,review,attendance'],
-            'payment_type' => ['required', 'in:comped,cash,both'],
-            'cash_amount' => ['nullable', 'numeric', 'min:1', 'required_if:payment_type,cash,both'],
-            'cash_description' => ['nullable', 'string', "min:$min", "max:$max", 'required_if:payment_type,cash,both'],
-            'comped_description' => ['nullable', 'string', "min:$min", "max:$max", 'required_if:payment_type,comped,both'],
             'min_followers' => ['required', 'integer', 'min:'.(int) config('app.min_followers_threshold')],
             'platforms' => ['required', 'array', 'min:1'],
             'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
@@ -41,6 +37,6 @@ class StoreInvitationRequest extends FormRequest
             /** Add to an existing collection instead of creating a new one. */
             'collection_id' => ['nullable', 'integer'],
             'slots' => ['required', 'array', 'min:1', 'max:60'],
-        ], SlotInput::rules('slots.*.'));
+        ], RewardInput::rules(), SlotInput::rules('slots.*.'));
     }
 }

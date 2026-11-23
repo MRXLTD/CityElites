@@ -107,7 +107,7 @@
                             <tr>
                                 <th>Name</th>
                                 <th>Type</th>
-                                <th>Payment</th>
+                                <th>Rewards</th>
                                 <th>Visit Window</th>
                                 <th>Slots</th>
                                 <th class="w-1"></th>
@@ -118,7 +118,7 @@
                                 <tr>
                                     <td>{{ $offer->displayName() }}</td>
                                     <td class="text-capitalize">{{ $offer->collaboration_type }}</td>
-                                    <td class="text-capitalize text-secondary">{{ $offer->payment_type }}</td>
+                                    <td class="text-secondary">{{ collect($offer->rewardList())->pluck('type')->map(fn ($t) => ['experience' => 'Experience', 'product' => 'Product', 'gift_card' => 'Gift card', 'custom' => 'Custom terms'][$t])->implode(', ') ?: '—' }}</td>
                                     <td class="text-secondary">
                                         {{ $offer->visit_window_start?->format('M j, Y') }} &ndash; {{ $offer->visit_window_end?->format('M j, Y') }}
                                     </td>

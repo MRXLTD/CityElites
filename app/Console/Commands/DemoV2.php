@@ -73,7 +73,7 @@ class DemoV2 extends Command
         $offer = Offer::forceCreate([
             'campaign_id' => $campaign->id, 'name' => 'Demo · Tasting menu for two', 'collaboration_type' => 'review',
             'brand_brief' => 'Show the atmosphere, the open kitchen and at least two signature dishes.',
-            'payment_type' => 'comped', 'comped_description' => 'Full tasting menu with wine pairing for two guests.',
+            'payment_type' => 'experience', 'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
             'min_followers' => 5000, 'allow_ineligible_to_apply' => false, 'slots' => 6, 'guests_allowed' => 1,
             'location_mode' => 'all', 'feature_image' => $cover(1),
             'visit_window_start' => now()->toDateString(), 'visit_window_end' => now()->addDays(30)->toDateString(),

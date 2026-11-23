@@ -36,7 +36,7 @@ export function LocationsScreen({ onBack, onAccount }: { onBack: () => void; onA
   const needsPhoto = me.data?.account_type === 'brand' && !me.data.image_url;
 
   return (
-    <div className="mx-auto max-w-3xl pb-12">
+    <div className="mx-auto max-w-4xl pb-12">
       <PageHeader title={t('locations.title')} subtitle={t('locations.subtitle')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-6 px-5 md:px-8">
         {list.data && !list.data.profile_complete ? (

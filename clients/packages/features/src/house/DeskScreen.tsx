@@ -98,7 +98,7 @@ export function DeskScreen({
   ];
 
   return (
-    <div className="mx-auto max-w-5xl pb-8">
+    <div className="mx-auto max-w-6xl pb-8">
       <PageHeader title={t('house.deskGreeting', { name: d.business_name })} subtitle={t('house.deskSubtitle')} />
       <div className="flex flex-col gap-12 px-5 md:px-8">
         {me.data && !me.data.profile_complete ? (

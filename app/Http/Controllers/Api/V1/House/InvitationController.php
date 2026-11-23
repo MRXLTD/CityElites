@@ -113,10 +113,8 @@ class InvitationController extends Controller
                 'gallery' => $gallery ?: null,
                 'collaboration_type' => $data['collaboration_type'],
                 'brand_brief' => $data['brief'],
-                'payment_type' => $data['payment_type'],
-                'cash_amount' => $data['cash_amount'] ?? null,
-                'cash_description' => $data['cash_description'] ?? null,
-                'comped_description' => $data['comped_description'] ?? null,
+                'rewards' => $rewards = Offer::rewardsFrom($data['rewards']),
+                'payment_type' => $rewards[0]['type'],
                 'min_followers' => $data['min_followers'],
                 'allow_ineligible_to_apply' => $data['allow_ineligible_to_apply'] ?? false,
                 'guests_allowed' => $data['guests_allowed'] ?? 0,
@@ -155,7 +153,12 @@ class InvitationController extends Controller
         DB::transaction(function () use ($data, $offer) {
             $map = ['title' => 'name', 'brief' => 'brand_brief'];
             $attrs = [];
-            foreach (['title', 'brief', 'cash_amount', 'cash_description', 'comped_description', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed'] as $key) {
+            if (isset($data['rewards'])) {
+                $rewards = Offer::rewardsFrom($data['rewards']);
+                $attrs['rewards'] = $rewards;
+                $attrs['payment_type'] = $rewards[0]['type'];
+            }
+            foreach (['title', 'brief', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed'] as $key) {
                 if (array_key_exists($key, $data)) {
                     $attrs[$map[$key] ?? $key] = $data[$key];
                 }

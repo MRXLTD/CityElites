@@ -81,7 +81,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const platforms = (options.data?.platforms ?? []) as string[];
 
   return (
-    <div className="mx-auto max-w-6xl pb-12">
+    <div className="mx-auto max-w-7xl pb-12">
       <PageHeader title={t('club.title')} subtitle={t('club.subtitle')} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <div className="grid gap-3 md:grid-cols-2">

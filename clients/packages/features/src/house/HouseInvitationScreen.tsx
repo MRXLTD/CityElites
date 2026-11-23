@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { errorMessage } from '../errors';
 import { formatSlot, countLine, slotFields } from '../format';
-import { valueLabel } from '../discover/DiscoverScreen';
+import { rewardsLine } from '../rewards';
 import { GalleryEditor } from './GalleryEditor';
 import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages } from './queries';
 
@@ -28,8 +28,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const live = inv.status === 'active';
 
   return (
-    <div className="mx-auto max-w-3xl pb-10">
-      <PageHeader title={inv.title} subtitle={valueLabel(inv.payment)} onBack={onBack} backLabel={t('common.back')} actions={
+    <div className="mx-auto max-w-4xl pb-10">
+      <PageHeader title={inv.title} subtitle={rewardsLine(inv.rewards)} onBack={onBack} backLabel={t('common.back')} actions={
           <>
             <Pill size="bar" tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>
             <BarButton icon="pencil" label={t('builder.edit')} onClick={() => setEditing(true)} />

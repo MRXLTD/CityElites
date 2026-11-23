@@ -32,7 +32,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const failure = [cancel, accept, decline, approve].find((m) => m.isError)?.error;
 
   return (
-    <div className="mx-auto max-w-3xl pb-10">
+    <div className="mx-auto max-w-4xl pb-10">
       <PageHeader title={c.offer.title} subtitle={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="accent" size="bar">{statusLabel(c.status)}</Pill>} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <Card tone="list" padding="none" className="text-sm">

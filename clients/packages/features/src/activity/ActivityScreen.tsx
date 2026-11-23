@@ -17,7 +17,7 @@ export function ActivityScreen({ onOpen, onBack }: { onOpen: (url: string) => vo
   }, [unread, read]);
 
   return (
-    <div className="mx-auto max-w-2xl pb-10">
+    <div className="mx-auto max-w-3xl pb-10">
       <PageHeader
         title={t('activity.title')}
         subtitle={t('activity.subtitle')}

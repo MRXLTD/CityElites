@@ -6707,37 +6707,24 @@
                             ]
                         }
                     },
-                    "payment": {
-                        "type": "object",
-                        "properties": {
-                            "type": {
-                                "type": "string"
+                    "rewards": {
+                        "type": "array",
+                        "description": "What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string"
+                                },
+                                "details": {
+                                    "type": "string"
+                                }
                             },
-                            "cash_amount": {
-                                "type": [
-                                    "number",
-                                    "null"
-                                ]
-                            },
-                            "cash_description": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "comped_description": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
-                        },
-                        "required": [
-                            "type",
-                            "cash_amount",
-                            "cash_description",
-                            "comped_description"
-                        ]
+                            "required": [
+                                "type",
+                                "details"
+                            ]
+                        }
                     },
                     "min_followers": {
                         "type": [
@@ -6879,7 +6866,7 @@
                     "collaboration_type",
                     "cover_url",
                     "images",
-                    "payment",
+                    "rewards",
                     "min_followers",
                     "platforms",
                     "niche_ids",
@@ -6948,11 +6935,12 @@
                                     "null"
                                 ]
                             },
-                            "payment_type": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
+                            "reward_types": {
+                                "type": "object",
+                                "description": "The reward types, in order.",
+                                "additionalProperties": {
+                                    "type": "string"
+                                }
                             },
                             "cover_url": {
                                 "type": [
@@ -6966,7 +6954,7 @@
                             "code",
                             "title",
                             "collaboration_type",
-                            "payment_type",
+                            "reward_types",
                             "cover_url"
                         ]
                     },
@@ -7521,40 +7509,24 @@
                             "image_url"
                         ]
                     },
-                    "payment": {
-                        "type": "object",
-                        "properties": {
-                            "type": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
+                    "rewards": {
+                        "type": "array",
+                        "description": "What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string"
+                                },
+                                "details": {
+                                    "type": "string"
+                                }
                             },
-                            "cash_amount": {
-                                "type": [
-                                    "number",
-                                    "null"
-                                ]
-                            },
-                            "cash_description": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "comped_description": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
-                        },
-                        "required": [
-                            "type",
-                            "cash_amount",
-                            "cash_description",
-                            "comped_description"
-                        ]
+                            "required": [
+                                "type",
+                                "details"
+                            ]
+                        }
                     },
                     "min_followers": {
                         "type": [
@@ -7772,7 +7744,7 @@
                     "cover_url",
                     "images",
                     "brand",
-                    "payment",
+                    "rewards",
                     "min_followers",
                     "platforms",
                     "window_start",
@@ -8009,37 +7981,6 @@
                             "attendance"
                         ]
                     },
-                    "payment_type": {
-                        "type": "string",
-                        "enum": [
-                            "comped",
-                            "cash",
-                            "both"
-                        ]
-                    },
-                    "cash_amount": {
-                        "type": [
-                            "number",
-                            "null"
-                        ],
-                        "minimum": 1
-                    },
-                    "cash_description": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "minLength": 20,
-                        "maxLength": 300
-                    },
-                    "comped_description": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "minLength": 20,
-                        "maxLength": 300
-                    },
                     "min_followers": {
                         "type": "integer",
                         "minimum": 2000
@@ -8147,6 +8088,37 @@
                         },
                         "minItems": 1,
                         "maxItems": 60
+                    },
+                    "rewards": {
+                        "type": "array",
+                        "description": "One to four rewards: experience, product, gift_card or custom, each once, each with your own words. Cash is not offered.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "experience",
+                                        "product",
+                                        "gift_card",
+                                        "custom"
+                                    ]
+                                },
+                                "details": {
+                                    "type": "string",
+                                    "description": "What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly.",
+                                    "minLength": 20,
+                                    "maxLength": 1000
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "details"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "uniqueItems": true
                     }
                 },
                 "required": [
@@ -8154,12 +8126,12 @@
                     "description",
                     "brief",
                     "collaboration_type",
-                    "payment_type",
                     "min_followers",
                     "platforms",
                     "niche_ids",
                     "location_mode",
-                    "slots"
+                    "slots",
+                    "rewards"
                 ],
                 "title": "StoreInvitationRequest"
             },
@@ -8251,6 +8223,37 @@
             "UpdateInvitationRequest": {
                 "type": "object",
                 "properties": {
+                    "rewards": {
+                        "type": "array",
+                        "description": "One to four rewards: experience, product, gift_card or custom, each once, each with your own words. Cash is not offered.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "experience",
+                                        "product",
+                                        "gift_card",
+                                        "custom"
+                                    ]
+                                },
+                                "details": {
+                                    "type": "string",
+                                    "description": "What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly.",
+                                    "minLength": 20,
+                                    "maxLength": 1000
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "details"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "uniqueItems": true
+                    },
                     "title": {
                         "type": "string",
                         "minLength": 5,
@@ -8263,29 +8266,6 @@
                     },
                     "description": {
                         "type": "string",
-                        "minLength": 20,
-                        "maxLength": 300
-                    },
-                    "cash_amount": {
-                        "type": [
-                            "number",
-                            "null"
-                        ],
-                        "minimum": 1
-                    },
-                    "cash_description": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "minLength": 20,
-                        "maxLength": 300
-                    },
-                    "comped_description": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
                         "minLength": 20,
                         "maxLength": 300
                     },

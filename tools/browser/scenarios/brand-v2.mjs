@@ -26,7 +26,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByLabel('Name', { exact: true }).fill('Winter tasting menu');
     await page.getByLabel('The experience').fill('A seven course tasting menu with wine pairing in our dining room.');
     await page.getByLabel('What you need from the creator').fill('One reel and three stories, tagged to the restaurant.');
-    await page.getByLabel('What they receive').fill('Dinner for two with the full wine pairing included.');
+    await page.getByLabel('Experience', { exact: true }).fill('Dinner for two with the full wine pairing included.');
     await page.getByLabel('Minimum followers').fill('5000');
     const niches = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Niches', exact: true }) });
     await niches.getByRole('button').first().click();

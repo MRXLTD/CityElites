@@ -57,8 +57,8 @@ class AdminBookingsTest extends TestCase
         return array_merge([
             'collaboration_type' => 'review',
             'brand_brief' => str_repeat('Brief text here. ', 4),
-            'payment_type' => 'comped',
-            'comped_description' => str_repeat('Dinner for two. ', 4),
+            'payment_type' => 'experience',
+            'reward_details' => ['experience' => str_repeat('Dinner for two. ', 4)],
             'min_followers' => max(5000, (int) config('app.min_followers_threshold')),
             'location_mode' => 'all',
             'platforms' => ['instagram'],

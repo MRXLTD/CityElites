@@ -118,6 +118,10 @@ class OfferController extends Controller
         if ($hasSlots) {
             unset($rules['slots'], $rules['timing_mode'], $rules['visit_window_start'], $rules['visit_window_end'], $rules['dates'], $rules['dates.*']);
         }
+        // One textarea per reward type; a filled one means that reward is offered.
+        $request->merge(['rewards' => collect((array) $request->input('reward_details', []))
+            ->filter(fn ($d, $type) => is_string($d) && trim($d) !== '' && in_array($type, Offer::REWARD_TYPES, true))
+            ->map(fn ($d, $type) => ['type' => $type, 'details' => $d])->values()->all()]);
         $validated = $request->validate($rules);
 
         $this->authorizeLocationIds($campaign, $validated);
@@ -159,10 +163,8 @@ class OfferController extends Controller
                 'location_mode' => $validated['location_mode'],
                 'collaboration_type' => $validated['collaboration_type'],
                 'brand_brief' => $validated['brand_brief'],
-                'payment_type' => $validated['payment_type'],
-                'cash_amount' => $validated['cash_amount'] ?? null,
-                'cash_description' => $validated['cash_description'] ?? null,
-                'comped_description' => $validated['comped_description'] ?? null,
+                'rewards' => $rewards = Offer::rewardsFrom($validated['rewards']),
+                'payment_type' => $rewards[0]['type'],
                 'min_followers' => $validated['min_followers'] ?? null,
                 'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
                 'feature_image' => $featureImagePath,
@@ -221,14 +223,11 @@ class OfferController extends Controller
             ? ['required', 'integer', 'min:1']
             : ['nullable', 'integer', 'min:1'];
 
-        return [
+        return \App\Http\Requests\Api\V1\House\RewardInput::rules() + [
+            // Rewards above (cash is not offered).
             'name' => ['nullable', 'string', 'max:255'],
             'collaboration_type' => ['required', 'in:advertisement,review,attendance'],
             'brand_brief' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
-            'payment_type' => ['required', 'in:cash,comped,both'],
-            'cash_amount' => ['nullable', 'integer', 'min:0', 'required_if:payment_type,cash,both'],
-            'cash_description' => ['nullable', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length'), 'required_if:payment_type,cash,both'],
-            'comped_description' => ['nullable', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length'), 'required_if:payment_type,comped'],
             // Same app-wide, admin-configurable floor the brand-side
             // OfferController enforces (config('app.min_followers_
             // threshold'), editable at /admin/settings) — admin edits

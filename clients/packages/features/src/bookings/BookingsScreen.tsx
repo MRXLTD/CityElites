@@ -15,7 +15,7 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code:
   const n = (s: Exclude<Scope, 'past'>) => ({ count: counts?.[s] ?? 0, countLabel: t('bookings.tabCount', { count: counts?.[s] ?? 0 }) });
 
   return (
-    <div className="mx-auto max-w-3xl pb-8">
+    <div className="mx-auto max-w-4xl pb-8">
       <PageHeader title={side === 'brand' ? t('house.requestsTitle') : t('bookings.title')} />
       <div className="overflow-x-auto px-5 md:px-8">
         <SegmentedControl

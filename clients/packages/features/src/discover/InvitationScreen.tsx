@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { unwrap, useApi } from '../api';
 import { eligibilityMessages, errorMessage } from '../errors';
 import { formatSlot, statusLabel } from '../format';
-import { valueLabel } from './DiscoverScreen';
+import { RewardsList, rewardsLine } from '../rewards';
 import { StandingSeal } from '../standing';
 import { useInvitation } from './queries';
 
@@ -46,7 +46,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
         {body}
       </Sheet>
     ) : (
-      <div className="mx-auto max-w-3xl pb-10">
+      <div className="mx-auto max-w-4xl pb-10">
         {body}
         {footer ? <div className="px-5 md:px-8">{footer}</div> : null}
       </div>
@@ -90,12 +90,14 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
         {sheet ? null : <Cover src={inv.cover_url} images={inv.images} label={inv.title} prevLabel={t('discover.prevPhoto')} nextLabel={t('discover.nextPhoto')} muted={inv.eligibility ? !inv.eligibility.eligible : false} />}
 
         <Card tone="list" padding="none">
-          <Row label={t('invitation.value')} value={valueLabel(inv.payment)} />
+          <Row label={t('invitation.value')} value={rewardsLine(inv.rewards)} />
           {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: inv.min_followers.toLocaleString('en-GB') })} /> : null}
           <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} />
         </Card>
 
         {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
+
+        <RewardsList rewards={inv.rewards} brand={inv.brand.name} />
 
         {inv.eligibility ? (
           <Banner tone={inv.eligibility.eligible ? 'accent' : 'negative'}>
