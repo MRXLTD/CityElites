@@ -73,7 +73,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
     <>
       {sheet ? (
         <div className="-mx-5 -mt-12 mb-5">
-          <Cover src={inv.cover_url} images={inv.images} label={inv.title} prevLabel={t('discover.prevPhoto')} nextLabel={t('discover.nextPhoto')} muted={inv.eligibility ? !inv.eligibility.eligible : false} flush />
+          <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} flush />
           <div className="px-5 pt-5">
             <button type="button" disabled={!onOpenBrand} onClick={() => onOpenBrand?.(inv.brand.username)} className="ch-caps mb-2 inline-flex items-center gap-2 text-xs text-accent outline-focus focus-visible:outline-2">
               {inv.brand.name}
@@ -87,7 +87,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
         <PageHeader title={inv.title} eyebrow={inv.brand.name} onBack={onBack} backLabel={t('common.back')} />
       )}
       <div className={sheet ? 'flex flex-col gap-5' : 'flex flex-col gap-5 px-5 md:px-8'}>
-        {sheet ? null : <Cover src={inv.cover_url} images={inv.images} label={inv.title} prevLabel={t('discover.prevPhoto')} nextLabel={t('discover.nextPhoto')} muted={inv.eligibility ? !inv.eligibility.eligible : false} />}
+        {sheet ? null : <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} />}
 
         <Card tone="list" padding="none">
           <Row label={t('invitation.value')} value={rewardsLine(inv.rewards)} />

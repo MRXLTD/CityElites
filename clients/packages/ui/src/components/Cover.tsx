@@ -8,8 +8,8 @@ export interface CoverProps {
   alt?: string;
   /** Names a photo set (needed with several `images`). */
   label?: string;
-  prevLabel?: string;
-  nextLabel?: string;
+  /** Names each photo dot, for example "Photo 2". */
+  photoLabel?: (n: number) => string;
   /** Greyscale photos. */
   muted?: boolean;
   /** Edge to edge, no rounding (top of a sheet). */
@@ -18,13 +18,13 @@ export interface CoverProps {
 }
 
 /** A wide hero photograph for detail pages and sheets; swipe when there are several. */
-export function Cover({ src, images, alt = '', label = '', prevLabel, nextLabel, muted, flush, className }: CoverProps) {
+export function Cover({ src, images, alt = '', label = '', photoLabel, muted, flush, className }: CoverProps) {
   const shape = flush ? 'aspect-video' : 'aspect-video rounded-lg ring-1 ring-border lg:aspect-21/9';
   const photos = images?.length ? images : src ? [src] : [];
   return (
     <div className={`group relative w-full overflow-hidden bg-surface-raised ${shape} ${className ?? ''}`}>
       {photos.length > 1 ? (
-        <Carousel images={photos} label={label} prevLabel={prevLabel} nextLabel={nextLabel} muted={muted} className="absolute inset-0" />
+        <Carousel images={photos} label={label} photoLabel={photoLabel} muted={muted} className="absolute inset-0" />
       ) : photos[0] ? (
         <img src={photos[0]} alt={alt} className={`absolute inset-0 size-full object-cover ${muted ? 'grayscale' : ''}`} />
       ) : null}

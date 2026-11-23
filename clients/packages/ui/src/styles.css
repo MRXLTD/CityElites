@@ -219,8 +219,6 @@
 }
 
 /* ── Public site motion (Rawtracks-style), all off for reduced motion ── */
-/* Vertical side label beside a section. */
-@utility ch-vertical { writing-mode: vertical-rl; transform: rotate(180deg); }
 /* Outlined display numbers. */
 @utility ch-outline { color: transparent; -webkit-text-stroke: 1px var(--ch-color-fg-subtle); }
 /* Blocks rise into place the first time they scroll into view (data-in set by Reveal). */
@@ -230,18 +228,25 @@
 .ch-reveal[data-delay='2'] { transition-delay: 0.24s; }
 .ch-reveal[data-delay='3'] { transition-delay: 0.36s; }
 .ch-reveal[data-delay='4'] { transition-delay: 0.48s; }
-/* A lime underline that draws in under key words once their block is in view. */
-.ch-ink { background-image: linear-gradient(var(--ch-color-accent), var(--ch-color-accent)); background-repeat: no-repeat; background-position: 0 92%; background-size: 0% 0.06em; transition: background-size 1.1s var(--ch-motion-ease) 0.4s; }
-[data-in] .ch-ink { background-size: 100% 0.06em; }
+/* A list where pointing at one row dims and softens the others. */
+.ch-focus-row { transition: opacity 0.4s var(--ch-motion-ease), filter 0.4s var(--ch-motion-ease); }
+@media (hover: hover) {
+  .ch-focus-list:hover .ch-focus-row:not(:hover) { opacity: 0.3; filter: blur(3px); }
+}
+/* An answer that unfolds to its own height (Accordion). */
+.ch-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s var(--ch-motion-ease); }
+.ch-fold > * { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 0.35s var(--ch-motion-ease); }
+.ch-fold[data-open] { grid-template-rows: 1fr; }
+.ch-fold[data-open] > * { opacity: 1; }
+/* The Accordion's plus, whose upright folds down into a minus. */
+.ch-plus { position: relative; flex-shrink: 0; width: 1.125rem; height: 1.125rem; }
+.ch-plus::before, .ch-plus::after { content: ''; position: absolute; inset-inline: 0; top: 50%; height: 2px; margin-top: -1px; background: currentColor; transition: transform 0.45s var(--ch-motion-ease); }
+.ch-plus::after { transform: rotate(90deg); }
+.ch-plus[data-open]::before { transform: rotate(180deg); }
+.ch-plus[data-open]::after { transform: rotate(180deg); }
 /* Hero photos settle slowly from a slight zoom. */
 @keyframes ch-kenburns { from { transform: scale(1.1); } to { transform: scale(1); } }
 .ch-kenburns { animation: ch-kenburns 16s var(--ch-motion-ease) both; }
-/* Endless drifting rows (the track holds the items twice and slides by one copy). */
-@keyframes ch-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.ch-drift { display: flex; width: max-content; animation: ch-drift 70s linear infinite; }
-.ch-drift[data-speed='fast'] { animation-duration: 45s; }
-.ch-drift[data-reverse] { animation-direction: reverse; }
-.ch-drift:hover { animation-play-state: paused; }
 /* Slide progress under the hero pager. */
 @keyframes ch-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .ch-progress { transform-origin: left; animation: ch-progress 7s linear both; }
@@ -252,6 +257,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-reveal { opacity: 1; transform: none; transition: none; }
-  .ch-ink { transition: none; background-size: 100% 0.06em; }
-  .ch-kenburns, .ch-drift, .ch-parallax, .ch-progress { animation: none; }
+  .ch-kenburns, .ch-parallax, .ch-progress { animation: none; }
+  .ch-fold, .ch-fold > *, .ch-plus::before, .ch-plus::after, .ch-focus-row { transition: none; }
 }

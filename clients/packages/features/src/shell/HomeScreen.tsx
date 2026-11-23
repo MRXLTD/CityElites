@@ -113,8 +113,7 @@ export function HomeScreen({
                   muted={inv.eligibility ? !inv.eligibility.eligible : false}
                   tag={inv.eligibility && !inv.eligibility.eligible ? t('discover.ineligible') : undefined}
                   tagTone="neutral"
-                  prevLabel={t('discover.prevPhoto')}
-                  nextLabel={t('discover.nextPhoto')}
+                  photoLabel={(n) => t('discover.photoN', { n })}
                   title={inv.title}
                   meta={
                     <>

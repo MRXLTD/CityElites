@@ -1,14 +1,12 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { cx } from '../cx';
-import { Icon } from './Icon';
 
 export interface CarouselProps {
   images: string[];
   /** Names the photo set, for example the invitation's title. */
   label: string;
-  /** Previous / next labels; when given, arrow buttons show on pointer devices. */
-  prevLabel?: string;
-  nextLabel?: string;
+  /** Names each dot, for example "Photo 2"; when given, the dots are buttons. */
+  photoLabel?: (n: number) => string;
   /** Greyscale photos (an invitation the member is not eligible for). */
   muted?: boolean;
   /** Extra classes for each photo, for example a hover zoom. */
@@ -18,20 +16,18 @@ export interface CarouselProps {
 
 /**
  * Swipe through photos: native horizontal scrolling with snap points, so a
- * finger, a trackpad or the arrow buttons all move it. Dots show where you
- * are; one photo shows no dots.
+ * finger or a trackpad moves it. The dots show where you are and jump to a
+ * photo; one photo shows no dots.
  */
-export function Carousel({ images, label, prevLabel, nextLabel, muted, imageClassName, className }: CarouselProps) {
+export function Carousel({ images, label, photoLabel, muted, imageClassName, className }: CarouselProps) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const many = images.length > 1;
 
-  const go = (e: MouseEvent, step: number) => {
+  const go = (e: MouseEvent, i: number) => {
     e.stopPropagation();
     const el = track.current;
-    if (!el) return;
-    const next = (index + step + images.length) % images.length;
-    el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+    el?.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
   };
 
   return (
@@ -56,34 +52,28 @@ export function Carousel({ images, label, prevLabel, nextLabel, muted, imageClas
         ))}
       </div>
       {many ? (
-        <>
-          {/* Dots are circles; the current one stretches into a rounded bar. */}
-          <span className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5" aria-hidden="true">
-            {images.map((_, i) => (
-              <span key={i} className={cx('h-1.5 rounded-round bg-on-photo shadow-sm transition-all transition-base', i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60')} />
-            ))}
-          </span>
-          {prevLabel && nextLabel ? (
-            <>
+        // Dots are circles; the current one stretches into a rounded bar. Each sits in a finger-sized button.
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
+          {images.map((_, i) => {
+            const dot = <span aria-hidden="true" className={cx('block h-1.5 rounded-round bg-on-photo shadow-sm transition-all transition-base', i === index ? 'w-4 opacity-100' : 'w-1.5 opacity-60')} />;
+            return photoLabel ? (
               <button
+                key={i}
                 type="button"
-                aria-label={prevLabel}
-                onClick={(e) => go(e, -1)}
-                className="glass absolute top-1/2 left-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-round text-fg opacity-0 shadow-md outline-focus transition-opacity transition-base group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 pointer-fine:flex"
+                aria-label={photoLabel(i + 1)}
+                aria-current={i === index ? 'true' : undefined}
+                onClick={(e) => go(e, i)}
+                className="tap pointer-events-auto flex h-7 min-w-6 items-center justify-center outline-focus focus-visible:outline-2"
               >
-                <Icon name="back" size="sm" />
+                {dot}
               </button>
-              <button
-                type="button"
-                aria-label={nextLabel}
-                onClick={(e) => go(e, 1)}
-                className="glass absolute top-1/2 right-2 hidden size-9 -translate-y-1/2 items-center justify-center rounded-round text-fg opacity-0 shadow-md outline-focus transition-opacity transition-base group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 pointer-fine:flex"
-              >
-                <Icon name="chevron" size="sm" />
-              </button>
-            </>
-          ) : null}
-        </>
+            ) : (
+              <span key={i} className="flex h-7 min-w-3 items-center justify-center">
+                {dot}
+              </span>
+            );
+          })}
+        </span>
       ) : null}
     </div>
   );

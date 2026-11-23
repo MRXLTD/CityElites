@@ -209,11 +209,12 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
         </section>
       ) : null}
 
-      <footer className="border-t border-border bg-surface">
+      <footer className="border-t border-border bg-surface pb-safe">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-4 md:px-8">
           <div className="flex flex-col gap-4 md:col-span-2">
             <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
             <p className="max-w-sm text-xs text-fg-muted">{t('landing.footer')}</p>
+            <p className="text-xs text-fg-subtle">{t('site.copyright')}</p>
           </div>
           <nav aria-label={t('site.footerExplore')} className="flex flex-col gap-3">
             <span className="ch-caps text-2xs text-fg-subtle">{t('site.footerExplore')}</span>
@@ -232,11 +233,21 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
             </div>
           )}
         </div>
-        {/* The Rawtracks accent bar along the bottom. */}
-        <div className="on-action bg-action pb-safe">
-          <p className="mx-auto max-w-7xl px-5 py-3 text-xs md:px-8">{t('site.copyright')}</p>
-        </div>
       </footer>
     </div>
+  );
+}
+
+/** The opening block of a plain inner page: eyebrow, large title and lead. */
+export function SiteHero({ eyebrow, title, lead }: { eyebrow: string; title: string; lead: string }) {
+  return (
+    <section className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-5 pt-16 pb-16 md:px-8 md:pt-24 lg:pt-28 lg:pb-24">
+      <span className="flex items-center gap-3 ch-caps text-xs text-accent">
+        <span aria-hidden="true" className="h-px w-10 bg-accent" />
+        {eyebrow}
+      </span>
+      <h1 className="max-w-4xl font-display ch-head text-5xl leading-none tracking-tight md:text-7xl">{title}</h1>
+      <p className="max-w-2xl text-lg text-fg-muted">{lead}</p>
+    </section>
   );
 }
