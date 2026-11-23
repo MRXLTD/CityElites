@@ -37,7 +37,8 @@ class CollaborationResource extends JsonResource
                 'code' => (string) $offer->code,
                 'title' => $offer->displayName(),
                 'collaboration_type' => $offer->collaboration_type,
-                'payment_type' => $offer->payment_type,
+                /** The reward types, in order. */
+                'reward_types' => collect($offer->rewardList())->pluck('type')->map(fn ($t) => (string) $t)->all(),
                 'cover_url' => $offer->featureImageUrl() ?? $offer->campaign->featureImageUrl(),
             ],
             'brand' => [

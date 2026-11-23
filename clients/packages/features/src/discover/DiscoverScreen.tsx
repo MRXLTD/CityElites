@@ -1,4 +1,5 @@
 import { t } from '@collabhub/i18n';
+import { rewardsLine } from '../rewards';
 import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, TextField, cx, type MapPin } from '@collabhub/ui';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
@@ -196,7 +197,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                 title={inv.title}
                 meta={
                   <>
-                    <span className="text-accent">{valueLabel(inv.payment)}</span>
+                    <span className="text-accent">{rewardsLine(inv.rewards)}</span>
                     {inv.window_start ? <span>{formatDay(inv.window_start)}</span> : null}
                   </>
                 }
@@ -261,9 +262,3 @@ function Filter({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
-export function valueLabel(p: { type?: string | null; cash_amount?: number | null }): string {
-  const cash = p.cash_amount ? `€${p.cash_amount}` : '';
-  if (p.type === 'cash') return cash;
-  if (p.type === 'both') return `${t('invitation.comped')} + ${cash}`;
-  return t('invitation.comped');
-}

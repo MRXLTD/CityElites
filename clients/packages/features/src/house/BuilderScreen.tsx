@@ -1,4 +1,5 @@
 import { t } from '@collabhub/i18n';
+import { RewardsEditor, rewardsFromState, type RewardType } from '../rewards';
 import { Banner, Button, PageHeader, Skeleton, Switch, TextArea, TextField } from '@collabhub/ui';
 import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
@@ -47,10 +48,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   const [description, setDescription] = useState('');
   const [brief, setBrief] = useState('');
   const [type, setType] = useState<'review' | 'advertisement' | 'attendance'>('review');
-  const [payment, setPayment] = useState<'comped' | 'cash' | 'both'>('comped');
-  const [cashAmount, setCashAmount] = useState('');
-  const [cashDescription, setCashDescription] = useState('');
-  const [compedDescription, setCompedDescription] = useState('');
+  const [rewards, setRewards] = useState<Partial<Record<RewardType, string>>>({ experience: '' });
   const [minFollowers, setMinFollowers] = useState('');
   const [platforms, setPlatforms] = useState<string[]>(['instagram']);
   const [niches, setNiches] = useState<number[]>([]);
@@ -64,8 +62,6 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   if (options.isError) return <div className="p-5"><Banner>{errorMessage(options.error)}</Banner></div>;
   const o = options.data;
   const min = o.limits.description_min;
-  const needsCash = payment !== 'comped';
-  const needsComped = payment !== 'cash';
 
   const submit = () => {
     if (photos.length === 0) {
@@ -79,10 +75,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
       description,
       brief,
       collaboration_type: type,
-      payment_type: payment,
-      cash_amount: needsCash ? Number(cashAmount) : undefined,
-      cash_description: needsCash ? cashDescription : undefined,
-      comped_description: needsComped ? compedDescription : undefined,
+      rewards: rewardsFromState(rewards),
       min_followers: Number(minFollowers),
       platforms: platforms as BuilderBody['platforms'],
       niche_ids: niches,
@@ -96,7 +89,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   };
 
   return (
-    <div className="mx-auto max-w-3xl pb-12">
+    <div className="mx-auto max-w-4xl pb-12">
       <PageHeader title={t('builder.title')} onBack={onBack} backLabel={t('common.back')} />
       <form
         className="flex flex-col gap-8 px-5 md:px-8"
@@ -135,23 +128,9 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
           />
         </Group>
 
-        <Group title={t('builder.payment')}>
-          <Chips
-            items={[
-              { value: 'comped', label: t('builder.comped') },
-              { value: 'cash', label: t('builder.cash') },
-              { value: 'both', label: t('builder.both') },
-            ]}
-            selected={[payment]}
-            onToggle={setPayment}
-          />
-          {needsComped ? <TextArea label={t('builder.compedDescription')} rows={3} value={compedDescription} onChange={(e) => setCompedDescription(e.target.value)} /> : null}
-          {needsCash ? (
-            <>
-              <TextField label={t('builder.cashAmount')} icon="plus" type="number" min={1} value={cashAmount} onChange={(e) => setCashAmount(e.target.value)} />
-              <TextArea label={t('builder.cashDescription')} rows={3} value={cashDescription} onChange={(e) => setCashDescription(e.target.value)} />
-            </>
-          ) : null}
+        <Group title={t('builder.rewards')}>
+          <p className="-mt-1 px-1 text-xs text-fg-muted">{t('builder.rewardsHint')}</p>
+          <RewardsEditor value={rewards} onChange={setRewards} />
         </Group>
 
         <Group title={t('builder.minFollowers')}>

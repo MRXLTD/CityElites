@@ -95,8 +95,8 @@ trait BuildsMarketplace
         return Offer::forceCreate(array_merge([
             'campaign_id' => $campaign->id,
             'collaboration_type' => 'review',
-            'payment_type' => 'comped',
-            'comped_description' => str_repeat('Dinner for two. ', 3),
+            'payment_type' => 'experience',
+            'rewards' => [['type' => 'experience', 'details' => str_repeat('Dinner for two. ', 3)]],
             'min_followers' => 2000,
             'allow_ineligible_to_apply' => true,
             'slots' => 5,

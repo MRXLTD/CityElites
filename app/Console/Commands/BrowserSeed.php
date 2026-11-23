@@ -235,7 +235,7 @@ class BrowserSeed extends Command
         $offer = Offer::forceCreate([
             'campaign_id' => $campaign->id, 'name' => $name, 'collaboration_type' => $type,
             'brand_brief' => 'Show the atmosphere, the open kitchen and at least two signature dishes.',
-            'payment_type' => 'comped', 'comped_description' => 'Full tasting menu with wine pairing for two guests.',
+            'payment_type' => 'experience', 'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
             'min_followers' => 5000, 'allow_ineligible_to_apply' => false, 'slots' => 4, 'guests_allowed' => 1,
             'location_mode' => 'all', 'feature_image' => $cover,
             'visit_window_start' => $start->toDateString(), 'visit_window_end' => $end->toDateString(),

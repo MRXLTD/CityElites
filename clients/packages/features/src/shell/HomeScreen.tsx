@@ -3,7 +3,7 @@ import { Avatar, BarButton, Button, Card, EmptyState, Icon, ListRow, PageHeader,
 import { ActivityList } from '../activity/ActivityList';
 import { useNotifications } from '../activity/queries';
 import { useCollaborations } from '../bookings/queries';
-import { valueLabel } from '../discover/DiscoverScreen';
+import { rewardsLine } from '../rewards';
 import { useInvitations } from '../discover/queries';
 import { formatDay, formatSlot } from '../format';
 import { useMe } from '../session';
@@ -43,7 +43,7 @@ export function HomeScreen({
   const count = (q: { data?: { data: unknown[]; meta?: { total?: number } } }) => q.data?.meta?.total ?? q.data?.data.length ?? '–';
 
   return (
-    <div className="mx-auto max-w-6xl pb-10">
+    <div className="mx-auto max-w-7xl pb-10">
       <PageHeader
         eyebrow={t('home.eyebrow')}
         title={t('home.greeting', { name: first })}
@@ -118,7 +118,7 @@ export function HomeScreen({
                   title={inv.title}
                   meta={
                     <>
-                      <span className="text-accent">{valueLabel(inv.payment)}</span>
+                      <span className="text-accent">{rewardsLine(inv.rewards)}</span>
                       {inv.window_start ? <span>{formatDay(inv.window_start)}</span> : null}
                     </>
                   }

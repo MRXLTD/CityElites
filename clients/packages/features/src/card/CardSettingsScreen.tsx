@@ -18,7 +18,7 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
   const shimmer = (me.data?.card_shimmer ?? 'sheen') as Shimmer;
 
   return (
-    <div className="mx-auto max-w-2xl pb-10">
+    <div className="mx-auto max-w-3xl pb-10">
       <PageHeader title={t('card.settingsTitle')} onBack={onBack} backLabel={t('me.title')} />
       <div className="flex flex-col gap-8 px-4 md:px-8">
         <div className="mx-auto w-full max-w-sm">

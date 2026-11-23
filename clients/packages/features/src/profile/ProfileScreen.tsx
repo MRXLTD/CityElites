@@ -34,7 +34,7 @@ export function ProfileScreen({
   const s = p.standing;
 
   return (
-    <div className="mx-auto max-w-4xl pb-10">
+    <div className="mx-auto max-w-5xl pb-10">
       <PageHeader
         title={p.name}
         onBack={onBack}

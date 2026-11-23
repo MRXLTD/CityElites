@@ -100,12 +100,12 @@ export function useScan() {
   });
 }
 
-/** Edit any invitation field (title, texts, payment, reach, guests, rules). */
+/** Edit any invitation field (title, texts, rewards, reach, guests, rules). */
 export function useUpdateInvitation(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: Record<string, string | number | boolean | null>) =>
+    mutationFn: async (body: Record<string, string | number | boolean | null | { type: string; details: string }[]>) =>
       unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: code } }, body: body as never })),
     onSuccess: refresh,
   });

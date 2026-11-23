@@ -63,8 +63,7 @@ class HouseApiTest extends TestCase
             'description' => str_repeat('A seven course tasting menu. ', 3),
             'brief' => str_repeat('One reel and three stories please. ', 2),
             'collaboration_type' => 'review',
-            'payment_type' => 'comped',
-            'comped_description' => str_repeat('Dinner for two with wine. ', 3),
+            'rewards' => [['type' => 'experience', 'details' => str_repeat('Dinner for two with wine. ', 3)]],
             'min_followers' => 5000,
             'platforms' => ['instagram'],
             'niche_ids' => [$this->niche->id],
@@ -120,8 +119,17 @@ class HouseApiTest extends TestCase
     {
         $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['min_followers' => 10]))
             ->assertStatus(422)->assertJsonValidationErrors('min_followers');
-        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['payment_type' => 'cash']))
-            ->assertStatus(422)->assertJsonValidationErrors(['cash_amount', 'cash_description']);
+        // Cash is not a reward; each reward needs its words; each type once.
+        foreach (['cash', 'both', 'comped'] as $type) {
+            $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['rewards' => [['type' => $type, 'details' => str_repeat('Two hundred euros. ', 3)]]]))
+                ->assertStatus(422)->assertJsonValidationErrors('rewards.0.type');
+        }
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['rewards' => []]))
+            ->assertStatus(422)->assertJsonValidationErrors('rewards');
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['rewards' => [['type' => 'custom', 'details' => '']]]))
+            ->assertStatus(422)->assertJsonValidationErrors('rewards.0.details');
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['rewards' => [['type' => 'product', 'details' => str_repeat('A bottle. ', 4)], ['type' => 'product', 'details' => str_repeat('Another. ', 4)]]]))
+            ->assertStatus(422)->assertJsonValidationErrors('rewards.1.type');
         $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['slots' => []]))
             ->assertStatus(422)->assertJsonValidationErrors('slots');
         $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['slots' => [['starts_at' => now()->subDay()->toDateTimeString(), 'capacity' => 1]]]))
@@ -414,5 +422,38 @@ class HouseApiTest extends TestCase
 
         $slot = $offer->bookingSlots()->where('any_time', false)->latest('id')->firstOrFail();
         $this->assertSame($day.' 17:30', $slot->starts_at->utc()->format('Y-m-d H:i'));
+    }
+
+    public function test_several_rewards_are_published_in_order_and_shown_to_creators(): void
+    {
+        $terms = 'For a dedicated reel we propose a fee, to be agreed with you directly.';
+        $id = $this->publish(['cash_amount' => 500, 'rewards' => [
+            ['type' => 'custom', 'details' => $terms],
+            ['type' => 'gift_card', 'details' => 'A 50 euro gift card for the bar, valid all season.'],
+            ['type' => 'experience', 'details' => 'Dinner and drinks for two on the rooftop.'],
+        ]]);
+        $offer = Offer::query()->find($id);
+
+        $this->assertSame(['experience', 'gift_card', 'custom'], array_column($offer->rewardList(), 'type'));
+        $this->assertSame('experience', $offer->payment_type);
+        $this->assertNull($offer->cash_amount);
+
+        $this->asBrand()->getJson('/api/v1/house/invitations/'.$offer->code)->assertOk()
+            ->assertJsonPath('rewards.0.type', 'experience')
+            ->assertJsonPath('rewards.2.details', $terms)
+            ->assertJsonMissingPath('payment');
+    }
+
+    public function test_a_brand_can_change_the_rewards(): void
+    {
+        $id = $this->publish();
+        $code = Offer::query()->find($id)->code;
+
+        $this->asBrand()->patchJson('/api/v1/house/invitations/'.$code, ['rewards' => [['type' => 'cash', 'details' => str_repeat('Money. ', 5)]]])
+            ->assertStatus(422)->assertJsonValidationErrors('rewards.0.type');
+        $this->asBrand()->patchJson('/api/v1/house/invitations/'.$code, ['rewards' => [['type' => 'product', 'details' => str_repeat('Our new fragrance. ', 3)]]])
+            ->assertOk()->assertJsonPath('rewards.0.type', 'product')->assertJsonCount(1, 'rewards');
+        // Other edits leave the rewards alone.
+        $this->asBrand()->patchJson('/api/v1/house/invitations/'.$code, ['title' => 'Renamed again'])->assertOk()->assertJsonPath('rewards.0.type', 'product');
     }
 }

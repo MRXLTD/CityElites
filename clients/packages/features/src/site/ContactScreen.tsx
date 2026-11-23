@@ -1,11 +1,19 @@
 import { t } from '@collabhub/i18n';
 import { Banner, Button, Card, Icon, SegmentedControl, TextArea, TextField } from '@collabhub/ui';
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
 import { useMe } from '../session';
-import { SiteHero, SiteLayout, type SiteNav } from './SiteLayout';
+import { PhotoHero, PhotoStrip, Reveal, RoundArrow, RoundSubmit, SideLabel, photo } from './blocks';
+import { SiteLayout, type SiteNav } from './SiteLayout';
+
+const COLUMNS = [
+  { topic: 'creator', title: 'colCreators', body: 'colCreatorsBody', photo: 'face-1' },
+  { topic: 'brand', title: 'colBrands', body: 'colBrandsBody', photo: 'venue-chef' },
+  { topic: 'press', title: 'colPress', body: 'colPressBody', photo: 'venue-stage' },
+] as const;
+const STRIP = ['venue-cafe', 'face-3', 'venue-garnish', 'step-table', 'venue-room', 'face-2', 'venue-plates', 'step-pour', 'venue-pool', 'face-5'];
 
 type Topic = 'creator' | 'brand' | 'press' | 'other';
 type Form = { name: string; email: string; company: string; message: string; website: string };
@@ -17,13 +25,23 @@ function useSendContact() {
   });
 }
 
-/** /contact: one form, read by a person (Admin → Messages). */
+/**
+ * /contact, laid out like the Rawtracks contact page: a full-bleed photo, three
+ * topic columns whose round arrows pick the topic and bring the form into view,
+ * then the form with the big round Send disc. Read by a person (Admin → Messages).
+ */
 export function ContactScreen(nav: SiteNav) {
   const me = useMe();
   const send = useSendContact();
   const [topic, setTopic] = useState<Topic>('creator');
   const [f, setF] = useState<Form>({ name: '', email: '', company: '', message: '', website: '' });
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const pick = (x: Topic) => {
+    setTopic(x);
+    setSentTo(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   // A signed-in member is linked by the server; their name and address are filled in once.
   const member = me.data;
@@ -51,10 +69,25 @@ export function ContactScreen(nav: SiteNav) {
 
   return (
     <SiteLayout current="contact" nav={nav} cta={false}>
-      <SiteHero eyebrow={t('site.contact.eyebrow')} title={t('site.contact.title')} lead={t('site.contact.lead')} />
+      <PhotoHero src={photo('hero-restaurant')} eyebrow={t('site.contact.eyebrow')} title={t('site.contact.title')} lead={t('site.contact.lead')} />
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 md:px-8 lg:grid-cols-12">
+      <section className="mx-auto grid max-w-7xl gap-12 px-5 py-24 md:grid-cols-3 md:gap-8 md:px-8">
+        {COLUMNS.map((c, i) => (
+          <Reveal key={c.topic} delay={i as 0 | 1 | 2} className="group flex flex-col gap-6">
+            <div className="aspect-video overflow-hidden">
+              <img src={photo(c.photo)} alt="" aria-hidden="true" loading="lazy" className="size-full object-cover grayscale transition-transform transition-slow group-hover:scale-105" />
+            </div>
+            <h2 className="font-display ch-head text-3xl md:text-4xl">{t(`site.contact.${c.title}`)}</h2>
+            <p className="text-fg-muted">{t(`site.contact.${c.body}`)}</p>
+            <RoundArrow label={`${t('site.contact.writeTo')}: ${t(`site.contact.${c.title}`)}`} onClick={() => pick(c.topic)} />
+          </Reveal>
+        ))}
+      </section>
+
+      <section ref={formRef} className="relative mx-auto grid max-w-7xl scroll-mt-24 gap-10 px-5 pb-24 md:px-8 lg:grid-cols-12" aria-labelledby="contact-form">
+        <SideLabel>{t('site.contact.formSide')}</SideLabel>
         <div className="lg:col-span-7">
+          <h2 id="contact-form" className="mb-10 font-display ch-head text-4xl md:text-6xl">{t('site.contact.formTitle')}</h2>
           {sentTo ? (
             <Card padding="lg" className="flex flex-col items-start gap-4" role="status">
               <span className="flex size-12 items-center justify-center rounded-round bg-accent text-action-fg">
@@ -92,8 +125,8 @@ export function ContactScreen(nav: SiteNav) {
               {/* Hidden from people, tempting to bots: a filled-in value means nothing is kept. */}
               <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set('website')} className="sr-only" />
               {send.isError ? <Banner>{errorMessage(send.error)}</Banner> : null}
-              <div>
-                <Button type="submit" size="lg" disabled={send.isPending} className="sm:w-auto">{t('site.contact.send')}</Button>
+              <div className="flex justify-end">
+                <RoundSubmit label={t('site.contact.send')} disabled={send.isPending} />
               </div>
             </form>
           )}
@@ -114,6 +147,8 @@ export function ContactScreen(nav: SiteNav) {
           </Card>
         </aside>
       </section>
+
+      <PhotoStrip photos={STRIP.map(photo)} label={t('site.strip')} />
     </SiteLayout>
   );
 }

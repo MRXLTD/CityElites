@@ -47,12 +47,8 @@ class InvitationResource extends JsonResource
                 'badge' => Reputation::forBrand($brand)['badge'],
                 'image_url' => $brand->profileImageUrl(),
             ],
-            'payment' => [
-                'type' => $offer->payment_type,
-                'cash_amount' => $offer->cash_amount !== null ? (float) $offer->cash_amount : null,
-                'cash_description' => $offer->cash_description,
-                'comped_description' => $offer->comped_description,
-            ],
+            /** What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
+            'rewards' => collect($offer->rewardList())->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->all(),
             'min_followers' => $offer->min_followers,
             'platforms' => $offer->platforms->pluck('platform')->values(),
             'window_start' => $offer->visit_window_start?->toDateString(),

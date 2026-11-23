@@ -45,7 +45,7 @@ export function Sheet({ open, onOpenChange, title, description, closeLabel, bare
         <Dialog.Overlay className="ch-overlay fixed inset-0 z-40 bg-overlay" />
         <Dialog.Content
           style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}
-          className="ch-sheet max-h-sheet fixed bg-bg inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-xl text-fg shadow-lg ring-1 ring-border md:inset-x-auto md:left-1/2 md:w-full md:max-w-2xl md:-translate-x-1/2 lg:bottom-auto lg:top-1/2 lg:max-w-xl lg:-translate-y-1/2 lg:rounded-xl"
+          className="ch-sheet max-h-sheet fixed bg-bg inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-xl text-fg shadow-lg ring-1 ring-border md:inset-x-auto md:left-1/2 md:w-full md:max-w-3xl md:-translate-x-1/2 lg:bottom-auto lg:top-1/2 lg:max-w-2xl lg:-translate-y-1/2 lg:rounded-xl"
           aria-describedby={description ? undefined : undefined}
         >
           <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} className="tap flex shrink-0 cursor-grab justify-center pb-1 pt-2.5 lg:hidden">

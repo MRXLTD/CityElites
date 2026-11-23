@@ -18,8 +18,8 @@ state, live changes, next steps) and `docs/handover/CONTINUE-PROMPT.md`.
 ## What this is
 
 A marketplace connecting hospitality/lifestyle **Brands** with verified
-**Influencers** for collaborations paid in comped experiences, cash, or
-both. Brands post **Campaigns**, each holding one or more bookable
+**Influencers** for collaborations paid in comped experiences or the brand's own
+terms (cash deals are off for now). Brands post **Campaigns**, each holding one or more bookable
 **Offers** (a date/collaboration-type/payment/reach combination).
 Influencers who meet eligibility criteria apply (or brands invite them),
 the parties chat, agree a visit date, and the brand scans the influencer's
@@ -399,6 +399,31 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   publish requires `cover`. `POST /house/invitations/{offer}/cover` uses the
   same picker; both accept optional `crop_x/y/width/height` (source px,
   clamped server-side, `ImageCropService::save()`).
+  **Rewards, no cash** (user decisions 2026-11-23; cash is off for
+  compliance, the platform is never the middleman for money; never say
+  "comp"/"comped"/"complimentary" to members, the word is Experience): an
+  invitation has 1–4 rewards, `offers.rewards` jsonb `[{type, details}]` in
+  the fixed order `Offer::REWARD_TYPES` = experience, product, gift_card,
+  custom, each with the brand's words (≤ `REWARD_DETAILS_MAX` 1000, ≥ the
+  description min). `Offer::rewardList()` / `rewardsFrom()`; validation in
+  `House\RewardInput` (house API store/update and admin). `payment_type`
+  keeps the first type for reference only; `comped_description`,
+  `custom_terms`, `cash_*` are no longer read (cash columns cleared by
+  migration `2026_11_23_110000`, rewards built from the old fields by
+  `2026_11_23_120000`). APIs expose `rewards` (collaborations
+  `offer.reward_types`), never an amount. Client `features/src/rewards.tsx`:
+  `RewardsEditor` (Builder, edit drawer; Experience on by default),
+  `RewardsList` (creator invitation: "What you receive", custom carries the
+  not-part-of-any-payment note, gift card "Issued and honoured by
+  {brand}"), `rewardsLine()` for cards ("Experience + Gift card"). Admin
+  offer edit: one textarea per type (`reward_details[type]`, empty = not
+  offered). Legacy Blade wizards (LEGACY_UI only) still say cash. Journey
+  `bin/browse run terms-v2`.
+  **Page widths** (user decision 2026-11-23, "less boxed"): app page
+  columns one step wider than before (settings-style pages `max-w-3xl`,
+  lists/detail `max-w-4xl`, profile `5xl`, Desk `6xl`, Home/Club/
+  Invitations `7xl`); the public site `max-w-7xl`; Sheet `md:max-w-3xl`,
+  dialog `lg:max-w-2xl`.
   **Public site pages** (2026-11-23): `/`, `/how-it-works`, `/about`,
   `/contact` share `SiteLayout` (features/src/site): top menu with the
   pages numbered 01–04 and an accent bar under the current one (desktop,
@@ -449,7 +474,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   screenshot tests; Phase 0 ends with two themes switching live.
 - **Product decisions:** pre-launch, test accounts only (data is
   discardable, no migration). English only (translation-ready). Creators
-  **never pay**. Cash deals: brand pays creator via **escrow held by a
+  **never pay**. Cash deals are off for now (see "Rewards, no cash");
+  if they return, brand pays creator via **escrow held by a
   licensed payments provider** (Mangopay vs Stripe Connect to be tested; the
   platform never holds funds itself) with cashout after KYC. Businesses
   choose subscription, per-scanned-booking fee, or hybrid (plans are

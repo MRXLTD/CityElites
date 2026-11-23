@@ -75,29 +75,16 @@
                     @error('gallery_images')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                 </div>
 
+                @php($offered = collect($offer->rewardList())->pluck('details', 'type'))
                 <div class="mb-3">
-                    <label class="form-label">Payment Type</label>
-                    <select name="payment_type" id="payment_type" class="form-select">
-                        <option value="cash" {{ old('payment_type', $offer->payment_type) === 'cash' ? 'selected' : '' }}>Cash</option>
-                        <option value="comped" {{ old('payment_type', $offer->payment_type) === 'comped' ? 'selected' : '' }}>Comped</option>
-                        <option value="both" {{ old('payment_type', $offer->payment_type) === 'both' ? 'selected' : '' }}>Both</option>
-                    </select>
-                </div>
-
-                <div class="row" id="cash_fields">
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label">Cash Amount</label>
-                        <input type="number" name="cash_amount" min="0" class="form-control" value="{{ old('cash_amount', $offer->cash_amount !== null ? (int) $offer->cash_amount : null) }}">
-                    </div>
-                    <div class="col-md-8 mb-3">
-                        <label class="form-label">Cash Description</label>
-                        <textarea name="cash_description" class="form-control" rows="2">{{ old('cash_description', $offer->cash_description) }}</textarea>
-                    </div>
-                </div>
-
-                <div class="mb-3" id="comped_field">
-                    <label class="form-label">Comped Description</label>
-                    <textarea name="comped_description" class="form-control" rows="2">{{ old('comped_description', $offer->comped_description) }}</textarea>
+                    <label class="form-label">Rewards</label>
+                    <div class="form-hint mb-2">Fill in each reward the creator receives; leave the others empty. Cash is not offered. Gift cards are the brand's own; anything involving money in custom terms is agreed between brand and creator directly.</div>
+                    @error('rewards')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
+                    @foreach (['experience' => 'Experience', 'product' => 'Product', 'gift_card' => 'Gift card', 'custom' => 'Custom terms'] as $type => $label)
+                        <label class="form-label text-secondary small mt-2" for="reward-{{ $type }}">{{ $label }}</label>
+                        <textarea id="reward-{{ $type }}" name="reward_details[{{ $type }}]" class="form-control" rows="2" maxlength="{{ \App\Models\Offer::REWARD_DETAILS_MAX }}">{{ old('reward_details.'.$type, $offered[$type] ?? '') }}</textarea>
+                    @endforeach
+                    @if ($errors->has('rewards.*'))<div class="text-danger small mt-1">{{ $errors->first('rewards.*') }}</div>@endif
                 </div>
 
                 <div class="mb-3 form-check form-switch">
@@ -239,17 +226,6 @@
 @push('scripts')
 <script>
     (function () {
-        var paymentType = document.getElementById('payment_type');
-        var cashFields = document.getElementById('cash_fields');
-        var compedField = document.getElementById('comped_field');
-
-        function togglePayment() {
-            if (!paymentType) return;
-            var v = paymentType.value;
-            cashFields.style.display = (v === 'cash' || v === 'both') ? '' : 'none';
-            compedField.style.display = (v === 'comped' || v === 'both') ? '' : 'none';
-        }
-
         var locationMode = document.getElementById('location_mode');
         var locationIdsWrap = document.getElementById('location_ids_wrap');
 
@@ -269,7 +245,6 @@
             specificField.style.display = isSpecific ? '' : 'none';
         }
 
-        if (paymentType) { paymentType.addEventListener('change', togglePayment); togglePayment(); }
         if (locationMode) { locationMode.addEventListener('change', toggleLocations); toggleLocations(); }
         if (timingMode) { timingMode.addEventListener('change', toggleTiming); toggleTiming(); }
     })();

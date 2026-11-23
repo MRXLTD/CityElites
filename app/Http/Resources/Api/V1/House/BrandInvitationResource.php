@@ -36,12 +36,8 @@ class BrandInvitationResource extends JsonResource
             'cover_url' => $offer->featureImageUrl() ?? $campaign->featureImageUrl(),
             /** The cover first, then up to four more; send the keys back to PUT .../images to reorder or remove. */
             'images' => collect($offer->imagePaths())->map(fn ($p) => ['key' => (string) Offer::imageKey((string) $p), 'url' => (string) Offer::imageUrl((string) $p)])->values()->all(),
-            'payment' => [
-                'type' => (string) $offer->payment_type,
-                'cash_amount' => $offer->cash_amount !== null ? (float) $offer->cash_amount : null,
-                'cash_description' => $offer->cash_description,
-                'comped_description' => $offer->comped_description,
-            ],
+            /** What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
+            'rewards' => collect($offer->rewardList())->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->all(),
             'min_followers' => $offer->min_followers !== null ? (int) $offer->min_followers : null,
             'platforms' => $offer->platforms->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
             'niche_ids' => $campaign->niches->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all(),

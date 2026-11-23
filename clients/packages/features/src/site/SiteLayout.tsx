@@ -92,7 +92,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
   return (
     <div className="bg-backdrop min-h-dvh text-fg">
       <header className={cx('sticky top-0 z-30 border-b pt-safe transition-colors transition-base', scrolled ? 'glass glass-bar border-border' : 'border-transparent')}>
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
           <SiteLink path="/" onNavigate={nav.onNavigate} className="outline-focus focus-visible:outline-2">
             <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
           </SiteLink>
@@ -136,7 +136,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
               onClick={() => setOpen(true)}
               className="tap flex size-12 items-center justify-center rounded-round text-fg ring-1 ring-border outline-focus focus-visible:outline-2 lg:hidden"
             >
-              <Icon name="menu" />
+              <Icon name="menu" className="text-accent" />
             </button>
           </div>
         </div>
@@ -195,7 +195,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       <main>{children}</main>
 
       {cta && !member ? (
-        <section className="mx-auto max-w-6xl px-5 pb-20 md:px-8">
+        <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8">
           <div className="on-action relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-xl bg-action p-8 md:flex-row md:items-end md:justify-between md:p-12">
             <div className="flex max-w-xl flex-col gap-4">
               <h2 className="font-display ch-head text-4xl leading-none md:text-6xl">{t('site.ctaTitle')}</h2>
@@ -209,8 +209,8 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
         </section>
       ) : null}
 
-      <footer className="border-t border-border pb-safe">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-4 md:px-8">
+      <footer className="border-t border-border bg-surface">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-4 md:px-8">
           <div className="flex flex-col gap-4 md:col-span-2">
             <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
             <p className="max-w-sm text-xs text-fg-muted">{t('landing.footer')}</p>
@@ -232,42 +232,11 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
             </div>
           )}
         </div>
+        {/* The Rawtracks accent bar along the bottom. */}
+        <div className="on-action bg-action pb-safe">
+          <p className="mx-auto max-w-7xl px-5 py-3 text-xs md:px-8">{t('site.copyright')}</p>
+        </div>
       </footer>
-    </div>
-  );
-}
-
-/** The opening block of an inner page: eyebrow, large title and lead, over an optional photo that fades into the page. */
-export function SiteHero({ eyebrow, title, lead, photo, children }: { eyebrow: string; title: string; lead: string; photo?: string; children?: ReactNode }) {
-  return (
-    <div className="relative isolate -mt-16 overflow-hidden lg:-mt-20">
-      {photo ? (
-        <>
-          <img src={photo} alt="" aria-hidden="true" className="absolute inset-0 -z-10 size-full object-cover" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/95 via-bg/70 to-bg/30" />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-linear-to-t from-bg to-transparent" />
-        </>
-      ) : null}
-      <section className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 pt-32 pb-16 md:px-8 md:pt-40 lg:pt-48 lg:pb-24">
-        <span className="flex items-center gap-3 ch-caps text-xs text-accent">
-          <span aria-hidden="true" className="h-px w-10 bg-accent" />
-          {eyebrow}
-        </span>
-        <h1 className="max-w-4xl font-display ch-head text-5xl leading-none tracking-tight md:text-7xl">{title}</h1>
-        <p className="max-w-2xl text-lg text-fg-muted">{lead}</p>
-        {children}
-      </section>
-    </div>
-  );
-}
-
-/** A section heading with its number, the way the menu numbers pages. */
-export function SectionTitle({ index, title, lead, id }: { index: string; title: string; lead?: string; id?: string }) {
-  return (
-    <div className="mb-10 flex flex-col gap-3">
-      <span aria-hidden="true" className="font-display text-sm tabular-nums text-accent">{index}</span>
-      <h2 id={id} className="max-w-3xl font-display ch-head text-3xl md:text-5xl">{title}</h2>
-      {lead ? <p className="max-w-2xl text-fg-muted">{lead}</p> : null}
     </div>
   );
 }

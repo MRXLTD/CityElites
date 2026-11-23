@@ -1355,12 +1355,11 @@ export interface components {
                 key: string;
                 url: string;
             }[];
-            payment: {
+            /** @description What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
+            rewards: {
                 type: string;
-                cash_amount: number | null;
-                cash_description: string | null;
-                comped_description: string | null;
-            };
+                details: string;
+            }[];
             min_followers: number | null;
             platforms: string[];
             niche_ids: number[];
@@ -1407,7 +1406,10 @@ export interface components {
                 code: string;
                 title: string;
                 collaboration_type: string | null;
-                payment_type: string | null;
+                /** @description The reward types, in order. */
+                reward_types: {
+                    [key: string]: string;
+                };
                 cover_url: string | null;
             };
             brand: {
@@ -1537,12 +1539,11 @@ export interface components {
                 } | null;
                 image_url: string | null;
             };
-            payment: {
-                type: string | null;
-                cash_amount: number | null;
-                cash_description: string | null;
-                comped_description: string | null;
-            };
+            /** @description What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
+            rewards: {
+                type: string;
+                details: string;
+            }[];
             min_followers: number | null;
             platforms: unknown[];
             window_start: string | null;
@@ -1649,11 +1650,6 @@ export interface components {
             brief: string;
             /** @enum {string} */
             collaboration_type: "advertisement" | "review" | "attendance";
-            /** @enum {string} */
-            payment_type: "comped" | "cash" | "both";
-            cash_amount?: number | null;
-            cash_description?: string | null;
-            comped_description?: string | null;
             min_followers: number;
             platforms: ("instagram" | "tiktok" | "youtube" | "facebook" | "x")[];
             niche_ids: number[];
@@ -1676,6 +1672,13 @@ export interface components {
                 party_size_max?: number | null;
                 /** @description Confirm eligible creators at once, without a decision from you. */
                 instant_book?: boolean | null;
+            }[];
+            /** @description One to four rewards: experience, product, gift_card or custom, each once, each with your own words. Cash is not offered. */
+            rewards: {
+                /** @enum {string} */
+                type: "experience" | "product" | "gift_card" | "custom";
+                /** @description What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly. */
+                details: string;
             }[];
         };
         /** ThreadMessageResource */
@@ -1700,12 +1703,16 @@ export interface components {
         };
         /** UpdateInvitationRequest */
         UpdateInvitationRequest: {
+            /** @description One to four rewards: experience, product, gift_card or custom, each once, each with your own words. Cash is not offered. */
+            rewards?: {
+                /** @enum {string} */
+                type: "experience" | "product" | "gift_card" | "custom";
+                /** @description What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly. */
+                details: string;
+            }[];
             title?: string;
             brief?: string;
             description?: string;
-            cash_amount?: number | null;
-            cash_description?: string | null;
-            comped_description?: string | null;
             min_followers?: number;
             allow_ineligible_to_apply?: boolean;
             guests_allowed?: number;

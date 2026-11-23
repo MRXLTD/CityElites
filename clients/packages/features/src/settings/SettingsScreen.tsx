@@ -42,7 +42,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
     push.state === 'ios-install' ? t('settings.pushIos') : push.state === 'unsupported' ? t('settings.pushUnsupported') : push.state === 'blocked' ? t('settings.pushBlocked') : t('settings.pushHint');
 
   return (
-    <div className="mx-auto max-w-2xl pb-10">
+    <div className="mx-auto max-w-3xl pb-10">
       <PageHeader title={t('settings.title')} onBack={onBack} backLabel={onBack ? t('me.title') : undefined} />
       <div className="flex flex-col gap-8 px-4 md:px-8">
         <Section title={t('settings.appearance')}>
