@@ -1,9 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Button, Card, Marquee, Pill } from '@collabhub/ui';
-import { DriftGallery, Reveal, RoundArrow, photo } from '../site/blocks';
+import { Reveal } from '../site/blocks';
 import { SiteLayout, type SiteNav } from '../site/SiteLayout';
-
-const GALLERY = ['hero-dining', 'face-1', 'venue-pool', 'step-pour', 'face-3', 'venue-dinner', 'reward-experience', 'face-4', 'venue-stage', 'step-cocktails'];
 
 const STEPS = ['1', '2', '3', '4'] as const;
 const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
@@ -45,7 +43,7 @@ export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: Site
         <section className="mx-auto max-w-7xl px-5 py-20 md:px-8" aria-labelledby="landing-how">
           <Reveal className="mb-10 flex items-end justify-between gap-6 border-b border-border pb-6">
             <h2 id="landing-how" className="font-display ch-head text-4xl md:text-6xl">{t('landing.howTitle')}</h2>
-            <RoundArrow label={t('site.nav.how')} onClick={() => onNavigate('/how-it-works')} />
+            <Button variant="quiet" size="sm" className="shrink-0 whitespace-nowrap" onClick={() => onNavigate('/how-it-works')}>{t('landing.howCta')}</Button>
           </Reveal>
           <ol className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((n, i) => (
@@ -66,8 +64,6 @@ export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: Site
             ))}
           </ol>
         </section>
-
-        <DriftGallery photos={GALLERY.map(photo)} label={t('site.strip')} />
 
         <section className="mx-auto grid max-w-7xl gap-4 px-5 py-20 md:grid-cols-2 md:px-8">
           {/* Both cards sit on a photo, words at the bottom (Rawtracks banner cards). */}

@@ -22,9 +22,8 @@ export interface PhotoCardProps {
   muted?: boolean;
   /** Bottom row, for example spots left. */
   footer?: ReactNode;
-  /** Previous / next photo labels (arrow buttons on pointer devices). */
-  prevLabel?: string;
-  nextLabel?: string;
+  /** Names each photo dot, for example "Photo 2". */
+  photoLabel?: (n: number) => string;
   onClick?: () => void;
   className?: string;
 }
@@ -35,7 +34,7 @@ export interface PhotoCardProps {
  * readers use, so the photo track can scroll freely (a button cannot hold a
  * scrolling area reliably).
  */
-export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, tagTone = 'accent', muted, footer, prevLabel, nextLabel, onClick, className }: PhotoCardProps) {
+export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, tagTone = 'accent', muted, footer, photoLabel, onClick, className }: PhotoCardProps) {
   const photos = images?.length ? images : src ? [src] : [];
   return (
     // The title button below is the keyboard path; this only widens the pointer target.
@@ -43,7 +42,7 @@ export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, ta
     <div onClick={onClick} className={cx('group tap flex w-full flex-col text-left', onClick && 'cursor-pointer', className)}>
       <span className="relative block aspect-video w-full overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border transition-transform transition-base group-active:scale-98">
         {photos.length > 1 ? (
-          <Carousel images={photos} label={title} muted={muted} prevLabel={prevLabel} nextLabel={nextLabel} imageClassName="transition-transform transition-slow group-hover:scale-105" />
+          <Carousel images={photos} label={title} muted={muted} photoLabel={photoLabel} imageClassName="transition-transform transition-slow group-hover:scale-105" />
         ) : photos[0] ? (
           <img
             src={photos[0]}

@@ -1,35 +1,22 @@
 import { t } from '@collabhub/i18n';
 import { Icon } from '@collabhub/ui';
-import { DriftGallery, Manifesto, ParallaxBand, PhotoHero, PhotoStrip, Reveal, RoundArrow, RuleTitle, SideLabel, photo } from './blocks';
+import { ParallaxBand, PhotoHero, Reveal, RuleTitle, photo } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
 
 const VALUES = ['1', '2', '3', '4'] as const;
-const GALLERY = ['face-1', 'venue-resort', 'face-3', 'hero-chef', 'face-2', 'venue-dinner', 'face-5', 'venue-hotel', 'face-4', 'venue-stage'];
-const STRIP = ['venue-cocktail', 'face-2', 'step-table', 'venue-room', 'venue-garnish', 'face-5', 'venue-cafe', 'step-flambe', 'venue-pool', 'reward-gift'];
 
 /**
- * /about, laid out like the Rawtracks About page: a full-bleed photo, a giant
- * manifesto whose key words underline themselves, a drifting staggered gallery,
- * the story in three columns, the principles as outlined numbers, who it is
- * for on two photo tiles, and the closing line on a parallax band.
+ * /about: a full-bleed photo, the story in three columns, the principles as
+ * outlined numbers, who it is for on two photo tiles, and the closing line on
+ * a dimmed photo band.
  */
 export function AboutScreen(nav: SiteNav) {
   return (
     <SiteLayout current="about" nav={nav}>
       <PhotoHero src={photo('hero-bar')} eyebrow={t('site.about.eyebrow')} title={t('site.about.title')} lead={t('site.about.lead')} />
 
-      <section className="mx-auto flex max-w-7xl flex-col items-start gap-10 px-5 py-24 md:px-8 md:py-32">
-        <Manifesto text={t('site.about.manifesto')} />
-        <Reveal delay={1}>
-          <RoundArrow label={t('site.about.howLink')} onClick={() => nav.onNavigate('/how-it-works')} />
-        </Reveal>
-      </section>
-
-      <DriftGallery photos={GALLERY.map(photo)} label={t('site.about.gallery')} />
-
       {/* The story in three columns, as on the Rawtracks About page. */}
       <section className="relative mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-12 md:px-8 md:py-32" aria-labelledby="about-story">
-        <SideLabel>{t('site.about.storySide')}</SideLabel>
         <Reveal className="md:col-span-3">
           <h2 id="about-story" className="ch-caps text-xs text-fg-subtle">
             {t('site.about.storyTitle')}
@@ -49,7 +36,6 @@ export function AboutScreen(nav: SiteNav) {
 
       {/* Principles: a ledger of outlined numbers that fill with the accent on hover. */}
       <section className="relative mx-auto max-w-7xl px-5 py-24 md:px-8" aria-labelledby="about-values">
-        <SideLabel>{t('site.about.valuesSide')}</SideLabel>
         <RuleTitle id="about-values">{t('site.about.valuesTitle')}</RuleTitle>
         <ol>
           {VALUES.map((n, i) => (
@@ -85,16 +71,14 @@ export function AboutScreen(nav: SiteNav) {
         </div>
       </section>
 
-      <ParallaxBand src={photo('band-terrace')} tile={{ text: t('site.about.joinTile'), onClick: nav.onJoin }} side="left">
-        <div className="mx-auto flex h-full max-w-7xl items-center px-5 md:justify-end md:px-8">
-          <Reveal as="blockquote" className="on-dark max-w-xl font-display ch-head text-3xl leading-tight md:text-5xl">
-            {t('site.about.quote')}
-          </Reveal>
-        </div>
-      </ParallaxBand>
-
-      <div className="pt-20">
-        <PhotoStrip photos={STRIP.map(photo)} label={t('site.strip')} />
+      <div className="pb-20">
+        <ParallaxBand src={photo('band-terrace')}>
+          <div className="mx-auto max-w-7xl px-5 py-32 md:px-8 md:py-48">
+            <Reveal as="blockquote" className="mx-auto max-w-3xl text-center font-display ch-head text-3xl leading-tight md:text-5xl">
+              {t('site.about.quote')}
+            </Reveal>
+          </div>
+        </ParallaxBand>
       </div>
     </SiteLayout>
   );

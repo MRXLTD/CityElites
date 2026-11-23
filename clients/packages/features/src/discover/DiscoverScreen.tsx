@@ -192,8 +192,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                 muted={ineligible}
                 tag={ineligible ? t('discover.ineligible') : fresh ? t('discover.newBadge') : undefined}
                 tagTone={ineligible ? 'neutral' : 'accent'}
-                prevLabel={t('discover.prevPhoto')}
-                nextLabel={t('discover.nextPhoto')}
+                photoLabel={(n) => t('discover.photoN', { n })}
                 title={inv.title}
                 meta={
                   <>

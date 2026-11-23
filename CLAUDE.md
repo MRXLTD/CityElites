@@ -262,7 +262,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   becomes the cover). APIs expose `images` (creator: URLs; brand:
   `{key,url}`). `GalleryEditor` (features/house) in the Builder and on the
   invitation page (make cover, remove, add via the cropper). ui `Carousel`
-  (native scroll-snap, dots, arrow buttons on pointer devices) in
+  (native scroll-snap, dots that are buttons, no arrows) in
   `PhotoCard` and `Cover`, so cards and the invitation drawer swipe.
   `PhotoCard` is a clickable block whose title is the real button (a
   `<button>` cannot hold a scrolling track). Card photos are 16:9 (user
@@ -427,21 +427,40 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Public site pages** (2026-11-23): `/`, `/how-it-works`, `/about`,
   `/contact` share `SiteLayout` (features/src/site): top menu with the
   pages numbered 01–04 and an accent bar under the current one (desktop,
-  centred), a menu button below lg opening a full-screen index in the
-  display face (Escape closes, focus returns); members see "Open the app"
-  instead of Log in/Join. Inner pages use `SiteHero` + numbered
-  `SectionTitle`s, end with an accent CTA band (ui utility `on-action`,
-  which follows the accent swatch, unlike `on-lime`) and a footer with the
-  pages. Public for guests and members (outside RequireAuth). How it works:
-  creator/brand steps (switch), the three collaboration types, rewards, a
-  sample `MemberPass`, standing in words, FAQ (`details`). Contact:
+  centred), a two-line accent menu button below lg opening a full-screen
+  index in the display face (Escape closes, focus returns); members see
+  "Open the app" instead of Log in/Join; accent CTA band (ui `on-action`,
+  follows the accent swatch) and a plain footer. Public for guests and members (outside RequireAuth).
+  **Site page layouts** (reworked 2026-11-23 after the user found the first
+  versions ugly and too close to Rawtracks). Banned on the site: vertical
+  text, circular arrow buttons, square accent tiles over photos, drifting
+  photo galleries/marquees (until real member photos exist), giant all-caps
+  manifestos, hover photos, an accent bar under the footer. How it works =
+  `HeroSlider` (01/02/03 pager only), "The path" rows (`ch-focus-list/-row`:
+  hovering one blurs and dims the others), three collaboration types as one
+  compared panel (content/approval/complete), reward grid, Member card beside
+  its text on a dimmed `ParallaxBand` (`on-dark` + scrim, readable in every
+  theme), standing scale, questions. FAQs always use ui `Accordion` (animated
+  unfold, one open at a time, instant under reduced motion). About =
+  `PhotoHero`, story, principles, two photo tiles, quote on a dimmed band.
+  Contact = the original plain form page (`SiteHero`, aside list). Photo
+  carousels have no arrows: the dots are buttons (`photoLabel`).
+  Blocks live in `site/blocks.tsx`; motion CSS (`ch-reveal`, `ch-kenburns`,
+  `ch-parallax` (scroll-driven, Chromium/Safari 26+, static elsewhere),
+  `ch-progress`, `ch-focus-row`, `ch-fold`, `ch-plus`, utility `ch-outline`)
+  in ui styles.css, all off under prefers-reduced-motion.
+  **Photos: greyscale only** (user decision): Unsplash, fetched already
+  greyscale from the CDN (`images.unsplash.com/photo-{id}?sat=-100&fm=webp`;
+  unsplash.com search and its API refuse this server) into
+  `public/gfx/images/site/{name}.webp` (`photo(name)`); no brand logos in
+  shot; every site `<img>` also carries `grayscale`. Contact form:
   `POST /api/v1/contact` (throttle `contact` 5/hour/IP, always 202, hidden
   `website` honeypot keeps nothing, links a signed-in member) →
   `contact_messages`; Admin → Messages (`/admin/messages`: unread/all,
-  topic, search; opening marks read; mark unread, delete; unread badge in
-  the nav). No email is sent for a message. Inspired by othnetwork.io's
-  centred glass nav, not copied. Journey `bin/browse run site-v2 --width
-  mobile|tablet|desktop` (reseed after).
+  topic, search; opening marks read; mark unread, delete; unread badge).
+  No email is sent for a message. Journeys `bin/browse run site-v2`
+  (reseed after), `site-look` (scrolls and captures each page whole),
+  `site-overflow` (fails if a page scrolls sideways).
   **Sticky menus are black glass** (user decision 2026-11-23): top bars, phone
   tab bar, rail and sidebar use `glass glass-bar`, filled by the `surfaceBar`
   token (`#00000080` in Rawtracks dark, the theme's own glass elsewhere);

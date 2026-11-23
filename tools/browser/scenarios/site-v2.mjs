@@ -33,8 +33,27 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(new URL(page.url()).pathname === '/how-it-works', 'the menu goes to /how-it-works');
     await page.getByRole('radio', { name: 'Brands' }).or(page.getByRole('tab', { name: 'Brands' })).or(page.getByRole('button', { name: 'Brands', exact: true })).first().click();
     await page.getByText('Publish an invitation').waitFor();
-    await page.getByText('Who can join?').click();
-    await page.getByText('Every request is reviewed by a person').waitFor();
+    const faq = page.getByRole('button', { name: 'Who can join?' });
+    const answer = page.locator(`[id="${await faq.getAttribute('aria-controls')}"]`);
+    const tall = () => answer.evaluate((el) => Math.round(el.getBoundingClientRect().height));
+    expect((await tall()) === 0, 'answers start folded');
+    await faq.click();
+    await page.waitForTimeout(150);
+    const part = await tall();
+    await page.waitForTimeout(700);
+    expect(part > 0 && part < (await tall()), `the answer unfolds (${part}px on the way to ${await tall()}px)`);
+    await page.getByRole('button', { name: 'Do creators pay anything?' }).click();
+    await page.waitForTimeout(700);
+    expect((await tall()) === 0, 'opening another question folds the first');
+    if (!phone) {
+        step('pointing at a step softens the others');
+        const rows = page.locator('.ch-focus-row');
+        await rows.nth(1).hover();
+        await page.waitForTimeout(600);
+        const look = (i) => rows.nth(i).evaluate((el) => getComputedStyle(el).filter + getComputedStyle(el).opacity);
+        expect((await look(1)) === 'none1' && (await look(0)).startsWith('blur'), `${await look(1)} / ${await look(0)}`);
+        await shot(page, 'site-3-path');
+    }
     await shot(page, 'site-3-how', { full: true });
 
     step('about');
