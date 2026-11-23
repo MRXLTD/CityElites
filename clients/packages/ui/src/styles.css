@@ -42,7 +42,7 @@
 }
 @utility thread-height { height: calc(100dvh - 7rem); }
 @utility glass {
-  background-color: var(--ch-color-surface-glass);
+  background-color: var(--ch-glass-fill, var(--ch-color-surface-glass));
   /* Two differently named variables: with identical values the CSS minifier
      merges the pair and keeps only -webkit-backdrop-filter, which Chrome,
      Edge and Android ignore (no blur). Checked in the built CSS by
@@ -52,6 +52,8 @@
   -webkit-backdrop-filter: var(--ch-glass-filter-webkit);
   backdrop-filter: var(--ch-glass-filter);
 }
+/* With `glass`: the sticky menus (top bars, tab bar, rail, sidebar). */
+@utility glass-bar { --ch-glass-fill: var(--ch-color-surface-bar); }
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
   letter-spacing: var(--ch-type-control-tracking);
@@ -201,6 +203,15 @@
 }
 /* A quiet Button inside on-lime: black with lime words. */
 @utility on-lime-button { --ch-color-fg: rgb(241 252 0); }
+/* A block filled with the accent (whatever swatch the member picked): words in
+   the accent's own ink, quiet buttons inverted (ink fill, accent words). */
+@utility on-action {
+  color: var(--ch-color-action-fg);
+  --ch-color-fg: var(--ch-color-action-fg);
+  --ch-color-fg-muted: color-mix(in srgb, var(--ch-color-action-fg) 75%, transparent);
+  --ch-color-surface-raised: var(--ch-color-action-fg);
+}
+@utility on-action-button { --ch-color-fg: var(--ch-color-action); }
 @utility on-dark {
   color: rgb(245 245 245);
   --ch-color-fg: rgb(245 245 245); --ch-color-fg-muted: rgb(245 245 245 / 0.8);

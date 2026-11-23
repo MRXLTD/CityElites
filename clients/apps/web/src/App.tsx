@@ -13,6 +13,10 @@ import {
   JoinScreen,
   LoginScreen,
   LandingScreen,
+  HowItWorksScreen,
+  AboutScreen,
+  ContactScreen,
+  type SiteNav,
   ForgotPasswordScreen,
   ResetPasswordScreen,
   MeScreen,
@@ -122,9 +126,26 @@ function AdminHandoff() {
   return <Splash />;
 }
 
-function Landing() {
+/** The public pages' links: the menu, the join buttons and log in. */
+function useSiteNav(): SiteNav {
   const navigate = useNavigate();
-  return <LandingScreen onJoin={() => navigate('/join')} onJoinBrand={() => navigate('/join?as=brand')} onLogin={() => navigate('/login')} />;
+  const navType = useNavigationType();
+  const { pathname } = useLocation();
+  // A new public page opens at its top; Back keeps the place.
+  useEffect(() => {
+    if (navType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navType]);
+  return { onNavigate: (path) => navigate(path), onJoin: () => navigate('/join'), onJoinBrand: () => navigate('/join?as=brand'), onLogin: () => navigate('/login') };
+}
+
+function Landing() {
+  return <LandingScreen {...useSiteNav()} />;
+}
+
+/** A public page for guests and members alike. */
+function SitePage({ page }: { page: 'how' | 'about' | 'contact' }) {
+  const nav = useSiteNav();
+  return page === 'how' ? <HowItWorksScreen {...nav} /> : page === 'about' ? <AboutScreen {...nav} /> : <ContactScreen {...nav} />;
 }
 
 function JoinRoute() {
@@ -374,6 +395,9 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/how-it-works" element={<SitePage page="how" />} />
+      <Route path="/about" element={<SitePage page="about" />} />
+      <Route path="/contact" element={<SitePage page="contact" />} />
       <Route path="/join" element={<JoinRoute />} />
       <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
       <Route path="/welcome/:token" element={<WelcomeRoute />} />

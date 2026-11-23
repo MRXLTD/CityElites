@@ -15,6 +15,7 @@ export const rawtracks: Theme = {
     surface: '#161616',
     surfaceRaised: '#262626',
     surfaceGlass: 'rgba(28,28,28,0.78)',
+    surfaceBar: '#00000080', // black glass, not grey (user decision 2026-11-23)
     border: 'rgba(255,255,255,0.09)',
     borderStrong: 'rgba(255,255,255,0.22)',
     fg: '#f5f5f5',

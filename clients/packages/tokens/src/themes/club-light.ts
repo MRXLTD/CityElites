@@ -10,6 +10,7 @@ export const clubLight: Theme = {
     surface: '#ffffff',
     surfaceRaised: '#eae8e3',
     surfaceGlass: 'rgba(255,255,255,0.78)',
+    surfaceBar: 'rgba(255,255,255,0.78)',
     border: 'rgba(20,22,31,0.08)',
     borderStrong: 'rgba(20,22,31,0.16)',
     fg: '#14161f',

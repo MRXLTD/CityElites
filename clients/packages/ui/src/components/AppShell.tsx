@@ -84,7 +84,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
   return (
     <div className="bg-backdrop min-h-dvh">
       {/* Tablet rail */}
-      <aside className="glass tap fixed inset-y-0 left-0 z-30 hidden w-24 flex-col items-center gap-2 border-r border-border pt-safe md:flex lg:hidden">
+      <aside className="glass glass-bar tap fixed inset-y-0 left-0 z-30 hidden w-24 flex-col items-center gap-2 border-r border-border pt-safe md:flex lg:hidden">
         <a href="/" onClick={go('/')} className="mb-4 mt-5 outline-focus focus-visible:outline-2">
           {brandMark}
         </a>
@@ -125,7 +125,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
       </aside>
 
       {/* Desktop sidebar */}
-      <aside className="glass tap fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border px-4 pb-4 pt-safe lg:flex">
+      <aside className="glass glass-bar tap fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border px-4 pb-4 pt-safe lg:flex">
         <a href="/" onClick={go('/')} className="mx-3 mb-6 mt-7 outline-focus focus-visible:outline-2">
           {brand}
         </a>
@@ -178,7 +178,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
       {/* Phone tab bar */}
       <nav aria-label={navLabel} className="tap bottom-safe fixed inset-x-3 z-30 md:hidden">
         {/* Always a rounded glass pill, whatever the theme's corners (user decision 2026-11-20). */}
-        <div className="glass mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border">
+        <div className="glass glass-bar mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border">
           {items.map((it) => {
             const active = it.href === current;
             return (
