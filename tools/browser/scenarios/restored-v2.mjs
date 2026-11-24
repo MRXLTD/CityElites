@@ -113,7 +113,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();
     await nav(brand, 'Invitations').click();
     await brand.locator('button').filter({ hasText: 'Tasting menu for two' }).first().click();
-    await brand.getByRole('button', { name: 'Edit' }).click();
+    await brand.getByRole('button', { name: 'Edit', exact: true }).click();
     const edit = brand.getByRole('dialog');
     await edit.getByLabel('Guests allowed').fill('2');
     await shot(brand, 'r-8-edit-invitation');

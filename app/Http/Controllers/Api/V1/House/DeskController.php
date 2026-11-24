@@ -32,18 +32,17 @@ class DeskController extends Controller
 
         $mine = fn () => Collaboration::query()->where('brand_profile_id', $brand->id);
         $with = ['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
-        $today = [now()->startOfDay(), now()->endOfDay()];
 
         $requests = $mine()->where('status', Status::Requested->value)->with($with)->latest('id')->limit(5)->get();
         $arrivals = $mine()->where('status', Status::Confirmed->value)
-            ->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', $today))
+            ->visitOn()
             ->with($with)->get()->sortBy(fn ($c) => $c->slot->starts_at)->values();
 
         return response()->json([
             'business_name' => (string) $brand->business_name,
             'counts' => [
                 'requests' => $mine()->whereIn('status', [Status::Requested->value, Status::Waitlisted->value])->count(),
-                'today' => $mine()->where('status', Status::Confirmed->value)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', $today))->count(),
+                'today' => $mine()->where('status', Status::Confirmed->value)->visitOn()->count(),
                 'upcoming' => $mine()->where('status', Status::Confirmed->value)->count(),
                 'to_approve' => $mine()->where('status', Status::Delivered->value)->count(),
                 'live_invitations' => Offer::query()->bookable()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id)->where('status', 'active'))->count(),

@@ -18,7 +18,7 @@ desktop. Not checked: a real device, real push delivery, real emails.
 | 3 | high | Deleting an account, invitation or collection erased confirmed bookings without telling the other side, left dead notification links and private chat files | `Domain/Collaboration/Removal` | fixed |
 | 4 | high | A join request with two handles on one platform was accepted, then failed with an error page when the approved creator chose a password | `JoinRequest`, `MembershipService`, `JoinScreen` | fixed |
 | 5 | high | Saving any handle (Account or admin) recreated all of them, so an Instagram or X count fell to 0 for good while those platforms are not crawled | `InfluencerProfile::syncSocials` | fixed |
-| 6 | high | Open sign-up (`POST /register`) is still reachable: accounts skip the review queue and can browse | `.env` `MEMBERSHIP_OPEN_REGISTRATION` | decision 1 |
+| 6 | high | Open sign-up (`POST /register`) was still reachable: accounts skipped the review queue and could browse | `.env` `MEMBERSHIP_OPEN_REGISTRATION` | fixed: off on live since 24 Nov (decision 1) |
 | 7 | med | Login and "forgot password" failed when the email's capitals differed | `User::findByEmail` | fixed |
 | 8 | med | Saving Settings rewrote every line of `.env`, folded inline comments into values and added a blank line each time; a line break in a value could add another setting | `EnvFileService`, `SettingsController` | fixed |
 | 9 | med | Waitlist: the brand was not told when a request moved up; raising a date's places moved nobody | `NotifyParties`, `placesAdded` | fixed |
@@ -35,7 +35,7 @@ desktop. Not checked: a real device, real push delivery, real emails.
 | 20 | low | Legacy page linked to a member profile an admin is bounced from | `admin/applications/show` | fixed |
 | 21 | low | Server time shown unlabelled on join requests, members, backups | `admin/partials/when` | fixed |
 | 22 | low | Refused booking actions were logged as errors (50 MB log) | `bootstrap/app.php` | fixed |
-| 23 | low | "Today" (check-in, PIN, no-show) is the UTC day, so a slot between midnight and the local offset counts as the day before | `CollaborationMachine` | decision 6 |
+| 23 | low | "Today" (check-in, PIN, no-show) is the UTC day, so a slot between midnight and the local offset counts as the day before | `Timezones`, `Collaboration::isVisitDay` | fixed |
 
 ## 2. Missing admin counterparts
 
@@ -52,7 +52,7 @@ desktop. Not checked: a real device, real push delivery, real emails.
 | Join requests | yes | private note new | new | own words, reconsider, withdraw new | fixed |
 | Account approval (only approved creators are in the Club) | new | new | | | fixed |
 | Club, standing, member card | yes | finish, shimmer | | via ratings | standing in the app's words |
-| Crawler | new dashboard panel | no | | no | proposed A3 |
+| Crawler | new dashboard panel | no | | count now | fixed |
 | Creator cities, brand locations | yes | yes | yes | | brand search by address: proposed A9 |
 | Notifications, push devices | yes | no | device | test push | complete |
 | Preferences (theme, accent, chime) | yes | no | | | view only is enough |
@@ -66,12 +66,10 @@ dates, featured flag and pooled capacity fields; the "ended" collection filter; 
 of legacy applications; legacy status override and the two `visits:*` schedules now run
 only with `LEGACY_UI=true`. No table, column or data was dropped.
 
-Kept, needs your word (decision 4): Audience checkboxes (not shown anywhere), the Legacy
-section (13 applications, 9 visits, 11 chats), 22 invitations without dates (test data),
-`.env` font and theme keys (marked "only the retired screens"), unread keys (marked).
+Kept: `.env` font and theme keys (marked "only the retired screens"), unread keys (marked). Cleared on
+your word (decision 4): Audience checkboxes, the Legacy section and its data, 22 invitations without dates.
 
-API without a front-end caller: `PUT /house/slots/{slot}` (brands cannot edit a date,
-only remove and add), `POST /collaborations/{code}/check-in` (older PIN route, replaced
+API without a front-end caller: `POST /collaborations/{code}/check-in` (older PIN route, replaced
 by `/house/scan`), `GET /me` and `/health` (for native apps). No front-end call lacks an
 endpoint.
 
@@ -103,13 +101,17 @@ OpenAPI and client types regenerated. N+1: none on any admin page (2 to 40 queri
 | A13 | Creators edit niches, brands edit a date, in the app | medium | small | do |
 | A14 | Use the join request's city as the creator's home city | medium | small | do |
 
-## 6. Decisions for you
+## 6. Decisions, all carried out on 24 November
 
-1. **Turn off open registration?** Advice: yes. Settings → Club rules → Open registration → Off.
-2. **May an account that is not approved use the app?** 25 live accounts (test ones) are "email
-   verified" only: they can request and publish, but creators are not in the Club. Advice: require approval.
-3. **Suspending: cancel the open bookings too?** Today they stay, for an admin to cancel. Advice: ask in the dialog.
-4. **Clear the leftovers of the retired app?** Legacy section, 22 dateless invitations, audience field, and the
-   35 remaining fake `.env` backups (hidden now, still on disk). Advice: yes, all test data.
-5. **Which ideas next?** Advice: A1, A3, A13, A14, then A4 before launch.
-6. **Local days:** store each brand location's time zone so "today" is the visit's own day? Advice: yes, before launch.
+1. Open registration: off.
+2. Only approved members use the app; others see "Almost there". Six accounts wait (four never verified their email, two verified).
+3. Suspending offers "Also cancel the open bookings".
+4. Cleared: 13 legacy applications, 9 visits, 10 chats, 22 invitations without dates with their 13 collections, and the
+   fake `.env` backups. Audience left the member form. Dump: `storage/app/db-backups/influencer-20261124-before-cleanup.dump`.
+5. Built: A1 log, A3 crawler controls, A13 niches and date editing, A14 home city, A4 roles and two-factor (each admin turns it on).
+6. Each brand location has its time zone; check-in, PIN, reminders and no-shows follow the local day.
+
+Also: avatars are full circles; opening or closing an invitation no longer makes Discover jump.
+
+Still proposed: A2 reports and disputes, A5 announcements, A6 view as member, A7 bulk actions, A8 deliveries,
+A9 address search, A10 editable site, A11 featured invitations, A12 system health.

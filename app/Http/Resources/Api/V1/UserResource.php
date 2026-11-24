@@ -28,6 +28,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'account_type' => $this->account_type,
             'email_verified' => (int) $this->account_status >= 1,
+            /** Reviewed by the team; until then the app only shows that the account is waiting. */
+            'approved' => $this->resource->isApproved(),
             // Creators finish their profile when approved; brands still add locations.
             'profile_complete' => (bool) (match ($this->account_type) {
                 'influencer' => $this->influencerProfile?->profile_completed_at,

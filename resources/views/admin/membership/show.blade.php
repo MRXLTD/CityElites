@@ -38,13 +38,15 @@
 
             @if ($r->isCreator())
                 <div class="card mt-3">
-                    <div class="card-header"><h3 class="card-title">Reach</h3></div>
+                    <div class="card-header"><h3 class="card-title">Reach</h3>
+                        <form method="POST" action="{{ route('admin.membership.crawl', $r) }}" class="card-actions">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Count now</button></form>
+                    </div>
                     <div class="table-responsive">
                         <table class="table card-table">
-                            <thead><tr><th>Platform</th><th>Account</th></tr></thead>
+                            <thead><tr><th>Platform</th><th>Account</th><th>Followers</th></tr></thead>
                             <tbody>
                                 @foreach ($r->details['socials'] ?? [] as $s)
-                                    <tr><td>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$s['platform']] ?? $s['platform'] }}</td><td>@if ($url = \App\Domain\Social\Handle::profileUrl((string) $s['platform'], (string) $s['username']))<a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $s['username'] }}</a>@else{{ $s['username'] }} <span class="text-secondary">(not a valid handle)</span>@endif</td></tr>
+                                    <tr><td>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$s['platform']] ?? $s['platform'] }}</td><td>@if ($url = \App\Domain\Social\Handle::profileUrl((string) $s['platform'], (string) $s['username']))<a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $s['username'] }}</a>@else{{ $s['username'] }} <span class="text-secondary">(not a valid handle)</span>@endif</td><td>@php $l = $lookups[$s['platform']] ?? null; @endphp @if ($l?->status === 'ok'){{ number_format((int) $l->followers) }} <span class="text-secondary small">{{ $l->checked_at->diffForHumans() }}</span>@elseif ($l?->status === 'not_found')<span class="text-red">Not found or hidden</span>@else<span class="text-secondary">Not counted yet</span>@endif</td></tr>
                                 @endforeach
                             </tbody>
                         </table>

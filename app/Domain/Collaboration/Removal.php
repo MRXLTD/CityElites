@@ -29,6 +29,12 @@ class Removal
         return self::bookings($subject)->whereIn('status', Status::activeValues())->count();
     }
 
+    /** @return Collection<int, Collaboration> */
+    public static function live(User|Offer|Campaign $subject): Collection
+    {
+        return self::bookings($subject)->whereIn('status', Status::activeValues())->orderBy('id')->get();
+    }
+
     public function user(User $user, string $reason = 'The account was closed'): void
     {
         $creator = $user->account_type === 'influencer';

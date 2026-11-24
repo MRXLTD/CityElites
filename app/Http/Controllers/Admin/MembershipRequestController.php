@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Membership\MembershipException;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\Membership\MembershipService;
+use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Controller;
 use App\Models\ContentNiche;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,7 @@ class MembershipRequestController extends Controller
         return view('admin.membership.show', [
             'r' => $membershipRequest->load('reviewer'),
             'niches' => ContentNiche::query()->whereIn('id', $membershipRequest->details['niche_ids'] ?? [])->pluck('name'),
+            'lookups' => $membershipRequest->lookups(),
             'declineReasons' => config('membership.decline_reasons'),
             'waitlistReasons' => config('membership.waitlist_reasons'),
         ]);
@@ -77,6 +79,12 @@ class MembershipRequestController extends Controller
     public function resend(Request $request, MembershipRequest $membershipRequest): RedirectResponse
     {
         return $this->decide($request, fn () => $this->membership->resend($membershipRequest), 'A fresh invitation was emailed. The old link no longer works.');
+    }
+
+    /** Count the applicant's handles now. */
+    public function crawl(MembershipRequest $membershipRequest, FollowerSync $sync): RedirectResponse
+    {
+        return back()->with('admin_success', UserController::crawlSummary($sync->lookupHandles($membershipRequest->details['socials'] ?? [])));
     }
 
     public function reopen(Request $request, MembershipRequest $membershipRequest): RedirectResponse

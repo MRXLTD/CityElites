@@ -34,6 +34,14 @@ class OfferSlot extends Model
         return $this->hasMany(Collaboration::class, 'offer_slot_id');
     }
 
+    /** Whether the date falls on that day, read in that moment's own zone. An any-time date is a calendar day anywhere. */
+    public function isOn(\Carbon\CarbonInterface $localNow): bool
+    {
+        $day = $this->any_time ? $this->starts_at->toDateString() : $this->starts_at->copy()->setTimezone($localNow->getTimezone())->toDateString();
+
+        return $day === $localNow->toDateString();
+    }
+
     /** Places currently taken (confirmed and beyond). */
     public function heldCount(?int $exceptCollaborationId = null): int
     {

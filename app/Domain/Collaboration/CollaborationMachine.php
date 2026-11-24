@@ -457,7 +457,7 @@ class CollaborationMachine
             }
             $this->requireState($c, [Status::Confirmed], 'issue a pass for');
 
-            if (! $c->slot || ! $c->slot->starts_at->isToday()) {
+            if (! $c->isVisitDay()) {
                 throw CollaborationException::pass('not_today');
             }
 
@@ -539,7 +539,7 @@ class CollaborationMachine
             if (! hash_equals((string) $c->influencer?->user?->code, strtoupper(trim($memberCode)))) {
                 throw CollaborationException::pass('wrong_card');
             }
-            if (! $c->slot || ! $c->slot->starts_at->isToday()) {
+            if (! $c->isVisitDay()) {
                 throw CollaborationException::pass('not_today');
             }
 
@@ -732,9 +732,10 @@ class CollaborationMachine
         $now ??= now();
         $counts = ['no_show' => 0, 'expired' => 0, 'reschedules_lapsed' => 0, 'auto_released' => 0];
 
+        // An any-time date is kept at 23:59 UTC: 14 hours later that day is over everywhere a brand may be.
         $noShows = Collaboration::query()
             ->where('status', Status::Confirmed->value)
-            ->whereHas('slot', fn ($q) => $q->whereRaw("COALESCE(ends_at, starts_at + interval '6 hours') < ?", [$now]))
+            ->whereHas('slot', fn ($q) => $q->whereRaw("COALESCE(ends_at, starts_at + (CASE WHEN any_time THEN interval '14 hours' ELSE interval '6 hours' END)) < ?", [$now]))
             ->pluck('id');
         foreach ($noShows as $id) {
             $counts['no_show'] += (int) $this->system($id, [Status::Confirmed], Status::NoShow, 'no_show');

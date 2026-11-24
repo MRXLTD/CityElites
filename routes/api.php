@@ -38,20 +38,25 @@ Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.l
 Route::post('auth/forgot-password', [AuthController::class, 'forgot'])->middleware('throttle:email-code')->name('api.v1.auth.forgot');
 Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware('throttle:10,1')->name('api.v1.auth.reset');
 
+// Open to an account that still waits for approval.
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('me', MeController::class)->name('api.v1.me');
-    Route::get('me/card', CardController::class)->name('api.v1.me.card');
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
     Route::get('account', [AccountController::class, 'show'])->name('api.v1.account.show');
+    Route::post('account/delete', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('api.v1.account.destroy');
+});
+
+Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
+    Route::get('me/card', CardController::class)->name('api.v1.me.card');
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');
+    Route::put('account/niches', [AccountController::class, 'niches'])->name('api.v1.account.niches');
     Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');
     Route::put('account/cities', [AccountController::class, 'cities'])->name('api.v1.account.cities');
     Route::post('account/email', [AccountController::class, 'requestEmail'])->middleware('throttle:email-code')->name('api.v1.account.email');
     Route::post('account/email/verify', [AccountController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('api.v1.account.email.verify');
-    Route::post('account/delete', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('api.v1.account.destroy');
     Route::get('profiles/{username}', [ProfileController::class, 'show'])->name('api.v1.profiles.show');
     Route::get('notifications', [NotificationController::class, 'index'])->name('api.v1.notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('api.v1.notifications.read');

@@ -144,7 +144,8 @@ class AdminMembersTest extends TestCase
     public function test_admin_approves_a_member_who_then_appears_in_the_club(): void
     {
         $user = $this->creator->user;
-        $this->actingAs($this->admin)->get(route('admin.users.edit', $user))->assertOk()->assertSee('Not approved: not shown in the Club.');
+        $user->forceFill(['account_status' => 1])->save();
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $user))->assertOk()->assertSee('Not approved: can sign in, but not use the app.');
         $club = fn () => collect($this->actingAs($this->brand->user, 'sanctum')->getJson('/api/v1/house/club')->assertOk()->json('data'))->pluck('code');
         $this->assertNotContains($user->code, $club());
 
@@ -162,6 +163,7 @@ class AdminMembersTest extends TestCase
         $approved = $this->makeInfluencer()->user;
         $approved->forceFill(['account_status' => 2])->save();
         $open = $this->creator->user;
+        $open->forceFill(['account_status' => 1])->save();
 
         $this->actingAs($this->admin)->get('/admin/users?state=unapproved')->assertOk()->assertSee($open->email)->assertDontSee($approved->email);
         $this->actingAs($this->admin)->get('/admin/users?q='.$open->code)->assertOk()->assertSee($open->email)->assertDontSee($approved->email);
@@ -255,5 +257,41 @@ class AdminMembersTest extends TestCase
             "/admin/users/{$this->admin->code}/edit", "/admin/users/{$this->brand->user->code}/edit", "/admin/users/{$this->creator->user->code}/edit"] as $path) {
             $this->actingAs($this->admin)->get($path)->assertOk();
         }
+    }
+
+    public function test_an_unapproved_member_can_only_see_that_they_wait_and_leave(): void
+    {
+        $user = $this->creator->user;
+        $user->forceFill(['account_status' => 1, 'password' => 'correct horse'])->save();
+        $api = fn () => $this->actingAs($user->fresh(), 'sanctum');
+        $api()->getJson('/api/v1/session')->assertOk()->assertJsonPath('user.approved', false);
+        foreach (['/api/v1/invitations', '/api/v1/collaborations', '/api/v1/inbox', '/api/v1/profiles/'.$this->brand->user->username] as $path) {
+            $api()->getJson($path)->assertForbidden()->assertJsonPath('error.code', 'membership_pending');
+        }
+        $api()->getJson('/api/v1/account')->assertOk();
+        $api()->postJson('/api/v1/account/delete', ['password' => 'correct horse'])->assertOk();
+    }
+
+    public function test_suspending_can_cancel_open_bookings_too(): void
+    {
+        $kept = $this->confirmed($this->slot());
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertSee('Also cancel the open booking');
+        $this->actingAs($this->admin)->post(route('admin.users.suspend', $this->creator->user))->assertSessionHas('admin_success');
+        $this->assertSame(Status::Confirmed, $kept->refresh()->status);
+
+        $this->actingAs($this->admin)->post(route('admin.users.suspend', $this->creator->user));
+        $this->actingAs($this->admin)->post(route('admin.users.suspend', $this->creator->user), ['cancel_bookings' => '1'])->assertSessionHas('admin_success');
+        $this->assertSame(Status::Cancelled, $kept->refresh()->status);
+        $this->assertSame(1, AppNotification::query()->where('user_id', $this->brand->user_id)->where('type', 'v2_cancelled')->count());
+    }
+
+    public function test_creators_choose_their_niches(): void
+    {
+        $ids = collect(range(1, 9))->map(fn ($i) => \App\Models\ContentNiche::query()->create(['name' => "Niche $i", 'slug' => "n$i", 'sort_order' => $i])->id);
+        $api = fn () => $this->actingAs($this->creator->user, 'sanctum');
+        $api()->putJson('/api/v1/account/niches', ['ids' => $ids->take(3)->all()])->assertOk()->assertJsonPath('niche_ids', $ids->take(3)->all())->assertJsonPath('max_niches', 8);
+        $api()->putJson('/api/v1/account/niches', ['ids' => $ids->all()])->assertStatus(422);
+        $api()->putJson('/api/v1/account/niches', ['ids' => []])->assertStatus(422);
+        $this->actingAs($this->brand->user, 'sanctum')->putJson('/api/v1/account/niches', ['ids' => [$ids[0]]])->assertForbidden();
     }
 }

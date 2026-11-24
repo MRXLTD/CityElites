@@ -81,7 +81,7 @@ class CollaborationController extends Controller
             $query->whereIn('status', array_map(fn (Status $s) => $s->value, $statuses));
         }
         if ($scope === 'today') {
-            $query->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]));
+            $query->visitOn();
         }
 
         return $query;

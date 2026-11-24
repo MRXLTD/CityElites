@@ -29,6 +29,28 @@ export interface paths {
         patch: operations["v1.account.update"];
         trace?: never;
     };
+    "/account/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete the account
+         * @description Needs the current password (in the body, never the URL). Everything the
+         *     account owns is removed; live bookings are cancelled first, so the other
+         *     party is told.
+         */
+        post: operations["v1.account.destroy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/photo": {
         parameters: {
             query?: never;
@@ -62,6 +84,26 @@ export interface paths {
          * @description The full list; handles are stored without a leading @.
          */
         put: operations["v1.account.socials"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/niches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace niches (creators)
+         * @description What they create about: one to eight of the club's niches.
+         */
+        put: operations["v1.account.niches"];
         post?: never;
         delete?: never;
         options?: never;
@@ -141,28 +183,6 @@ export interface paths {
         put?: never;
         /** Confirm an email change */
         post: operations["v1.account.email.verify"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/account/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Delete the account
-         * @description Needs the current password (in the body, never the URL). Everything the
-         *     account owns is removed; live bookings are cancelled first, so the other
-         *     party is told.
-         */
-        post: operations["v1.account.destroy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1734,6 +1754,8 @@ export interface components {
             email: string;
             account_type: string;
             email_verified: boolean;
+            /** @description Reviewed by the team; until then the app only shows that the account is waiting. */
+            approved: boolean;
             /** @description Creators finish their profile when approved; brands still add locations. */
             profile_complete: boolean;
             theme_mode: string;
@@ -1843,6 +1865,14 @@ export interface operations {
                         }[];
                         /** @constant */
                         max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 8;
                         pending_email: string | null;
                     };
                 };
@@ -1904,12 +1934,61 @@ export interface operations {
                         }[];
                         /** @constant */
                         max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 8;
                         pending_email: string | null;
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.account.photo": {
@@ -1965,6 +2044,14 @@ export interface operations {
                         }[];
                         /** @constant */
                         max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 8;
                         pending_email: string | null;
                     };
                 };
@@ -2038,6 +2125,94 @@ export interface operations {
                         }[];
                         /** @constant */
                         max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 8;
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.niches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 8;
                         pending_email: string | null;
                     };
                 };
@@ -2166,6 +2341,14 @@ export interface operations {
                         }[];
                         /** @constant */
                         max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 8;
                         pending_email: string | null;
                     };
                 };
@@ -2280,48 +2463,15 @@ export interface operations {
                         }[];
                         /** @constant */
                         max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 8;
                         pending_email: string | null;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            422: components["responses"]["ValidationException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.account.destroy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    password: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        deleted: boolean;
                     };
                 };
             };

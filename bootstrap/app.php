@@ -40,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
             'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
             'account.type' => \App\Http\Middleware\EnsureAccountType::class,
+            'legacy.ui' => \App\Http\Middleware\EnsureLegacyUi::class,
+            'approved' => \App\Http\Middleware\EnsureApprovedMember::class,
             'active' => \App\Http\Middleware\EnsureNotSuspended::class,
         ]);
 

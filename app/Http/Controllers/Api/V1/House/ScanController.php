@@ -104,7 +104,7 @@ class ScanController extends Controller
         return Collaboration::query()
             ->where('brand_profile_id', $brandId)
             ->where('status', Status::Confirmed->value)
-            ->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]));
+            ->visitOn();
     }
 
     private function throttle(Request $request): void

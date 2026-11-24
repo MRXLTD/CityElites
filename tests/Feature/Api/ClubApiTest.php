@@ -31,6 +31,7 @@ class ClubApiTest extends TestCase
         $mia = $this->member('Mia Travels', 120000);
         $leo = $this->member('Leo Eats', 9000);
         $pending = $this->makeInfluencer(900000); // email-verified only, not yet approved
+        $pending->user->forceFill(['account_status' => 1])->save();
         $suspended = $this->member('Gone Away', 500000);
         $suspended->user->forceFill(['suspended_at' => now()])->save();
         $unfinished = $this->member('Half Done', 300000);

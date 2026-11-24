@@ -70,7 +70,7 @@
 
                 <div class="navbar-nav flex-row d-none d-md-flex">
                     <div class="nav-item d-flex align-items-center me-3">
-                        <span class="text-white-50">{{ auth()->user()->name }}</span>
+                        <a href="{{ route('admin.security.index') }}" class="text-white-50" title="Your security">{{ auth()->user()->name }}</a>
                     </div>
                     <div class="nav-item">
                         <form method="POST" action="{{ route('logout') }}">
@@ -100,8 +100,11 @@
                                 ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
                                 ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
                                 ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],
+                                ['admin.log.index', ['admin.log.*'], 'history', 'Log', 0],
                                 ['admin.applications.index', ['admin.applications.*'], 'archive', 'Legacy', 0],
                             ];
+                            // Only what this admin's role opens; the retired app's records only where it is served.
+                            $nav = array_filter($nav, fn ($row) => \App\Support\AdminRoles::allows(auth()->user(), $row[0]) && ($row[3] !== 'Legacy' || config('app.legacy_ui')) && empty($bare));
                         @endphp
                         <ul class="navbar-nav">
                             @foreach ($nav as [$route, $patterns, $icon, $title, $badge])
@@ -121,7 +124,7 @@
                              collapsed menu is open instead. --}}
                         <div class="navbar-nav flex-row d-md-none">
                             <div class="nav-item d-flex align-items-center me-3">
-                                <span class="text-secondary">{{ auth()->user()->name }}</span>
+                                <a href="{{ route('admin.security.index') }}" class="text-secondary">{{ auth()->user()->name }}</a>
                             </div>
                             <div class="nav-item">
                                 <form method="POST" action="{{ route('logout') }}">

@@ -26,6 +26,7 @@ class DashboardController extends Controller
 
         return view('admin.dashboard.index', [
             'attention' => array_values(array_filter([
+                ['n' => auth()->user()->hasTwoFactor() ? 0 : 1, 'one' => 'account without two-factor sign-in: yours', 'many' => '', 'url' => route('admin.security.index'), 'icon' => 'shield-lock'],
                 ['n' => MembershipRequest::query()->where('status', 'pending')->count(), 'one' => 'request to join', 'many' => 'requests to join', 'url' => route('admin.membership.index'), 'icon' => 'user-check'],
                 ['n' => ContactMessage::query()->whereNull('read_at')->count(), 'one' => 'unread message', 'many' => 'unread messages', 'url' => route('admin.contact.index'), 'icon' => 'mail'],
                 ['n' => $members()->where('account_status', 1)->whereNull('suspended_at')->count(), 'one' => 'member not approved', 'many' => 'members not approved', 'url' => route('admin.users.index', ['state' => 'unapproved']), 'icon' => 'users'],
@@ -40,7 +41,7 @@ class DashboardController extends Controller
             'invitationCounts' => OfferController::counts(),
             'bookingCounts' => [
                 'requests' => $n(Status::Requested, Status::Waitlisted),
-                'today' => Collaboration::query()->where('status', Status::Confirmed->value)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]))->count(),
+                'today' => Collaboration::query()->where('status', Status::Confirmed->value)->visitOn()->count(),
                 'upcoming' => $n(Status::Confirmed),
                 'delivery' => $n(Status::CheckedIn, Status::Delivered),
                 'completed' => $n(Status::Completed),

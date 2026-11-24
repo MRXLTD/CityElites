@@ -2,11 +2,12 @@ import { t } from '@collabhub/i18n';
 import { Banner, BarButton, Button, Card, PageHeader, Pill, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
+import { EditSlotSheet } from './EditSlotSheet';
 import { errorMessage } from '../errors';
 import { formatSlot, countLine, slotFields } from '../format';
 import { rewardsLine } from '../rewards';
 import { GalleryEditor } from './GalleryEditor';
-import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages } from './queries';
+import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages, type HouseInvitation } from './queries';
 
 export function HouseInvitationScreen({ code, onBack, onRequests }: { code: string; onBack: () => void; onRequests: () => void }) {
   const query = useHouseInvitation(code);
@@ -18,6 +19,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const [capacity, setCapacity] = useState('2');
   const [instant, setInstant] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [slot, setSlot] = useState<HouseInvitation['slots'][number] | null>(null);
   const images = useSetImages(code);
   const toast = useToast();
 
@@ -77,9 +79,16 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
                     {s.instant_book ? ` · ${t('invitations.instant')}` : ''}
                   </p>
                 </div>
-                <Button size="sm" variant="quiet" disabled={remove.isPending} onClick={() => remove.mutate(s.id)}>
-                  {t('invitations.removeDate')}
-                </Button>
+                <span className="flex shrink-0 items-center gap-1">
+                  {new Date(s.starts_at).getTime() > Date.now() ? (
+                    <Button size="sm" variant="quiet" aria-label={t('invitations.editDateOf', { date: formatSlot(s.starts_at, s.any_time) })} onClick={() => setSlot(s)}>{t('invitations.edit')}</Button>
+                  ) : null}
+                  {s.held + s.pending === 0 && inv.slots.length > 1 ? (
+                    <Button size="sm" variant="quiet" aria-label={t('invitations.removeDateOf', { date: formatSlot(s.starts_at, s.any_time) })} disabled={remove.isPending} onClick={() => remove.mutate(s.id)}>
+                      {t('invitations.removeDate')}
+                    </Button>
+                  ) : null}
+                </span>
               </div>
             ))}
           </Card>
@@ -105,6 +114,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
           </div>
         </section>
       </div>
+      <EditSlotSheet slot={slot} onClose={() => setSlot(null)} />
       <EditInvitationSheet inv={inv} open={editing} onOpenChange={setEditing} />
     </div>
   );

@@ -30,7 +30,7 @@ trait BuildsMarketplace
             'email' => Str::lower(Str::random(10)).'@example.test',
             'password' => bcrypt('password'),
             'account_type' => $type,
-            'account_status' => 1,
+            'account_status' => 2,
             'username_selected_at' => now(),
         ], $attributes))->save();
 

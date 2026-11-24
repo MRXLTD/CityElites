@@ -33,7 +33,7 @@ class SendBookingReminders extends Command
     private function dayBefore(): int
     {
         $sent = 0;
-        foreach ($this->due('reminder_sent_at', now()->addDay()->toDateString()) as $c) {
+        foreach ($this->due('reminder_sent_at', 1) as $c) {
             if (! $this->claim($c, 'reminder_sent_at')) {
                 continue;
             }
@@ -50,7 +50,7 @@ class SendBookingReminders extends Command
     private function dayOf(): int
     {
         $sent = 0;
-        foreach ($this->due('day_of_notified_at', now()->toDateString()) as $c) {
+        foreach ($this->due('day_of_notified_at', 0) as $c) {
             if (! $this->claim($c, 'day_of_notified_at')) {
                 continue;
             }
@@ -58,7 +58,7 @@ class SendBookingReminders extends Command
                 $c->influencer->user,
                 'v2_reminder',
                 $c->brand->business_name ?: 'Visit today',
-                'Your visit is today. Open the booking to show your pass.',
+                'Your visit is today. Show your Member card when you arrive.',
                 "/bookings/{$c->code}",
                 $c->brand->profileImageUrl(),
                 $c->brand->user,
@@ -70,12 +70,12 @@ class SendBookingReminders extends Command
     }
 
     /** @return Collection<int, Collaboration> confirmed bookings on that day not yet nudged */
-    private function due(string $column, string $date)
+    private function due(string $column, int $daysAhead)
     {
         return Collaboration::query()
             ->where('status', Status::Confirmed->value)
             ->whereNull($column)
-            ->whereHas('slot', fn ($q) => $q->whereDate('starts_at', $date))
+            ->visitOn($daysAhead)
             ->with('offer.campaign', 'brand.user', 'influencer.user')
             ->get()
             ->filter(fn (Collaboration $c) => $c->brand?->user && $c->influencer?->user);
