@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** A message sent from the public Contact page. */
 class ContactMessage extends Model
 {
-    public const TOPICS = ['creator' => 'Creator', 'brand' => 'Brand or venue', 'press' => 'Press', 'other' => 'Something else'];
+    public const TOPICS = ['creator' => 'Creator', 'brand' => 'Brand', 'press' => 'Press', 'other' => 'Something else'];
 
     protected $fillable = ['name', 'email', 'topic', 'company', 'message', 'user_id', 'ip'];
 

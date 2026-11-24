@@ -6046,7 +6046,7 @@
                                                                         },
                                                                         "label": {
                                                                             "type": "string",
-                                                                            "const": "Highly regarded"
+                                                                            "const": "City Elite"
                                                                         }
                                                                     },
                                                                     "required": [
@@ -6256,7 +6256,7 @@
                                                                         },
                                                                         "label": {
                                                                             "type": "string",
-                                                                            "const": "Highly regarded"
+                                                                            "const": "City Elite"
                                                                         }
                                                                     },
                                                                     "required": [
@@ -7016,7 +7016,7 @@
                                 }
                             },
                             "badge": {
-                                "description": "Reputation badge (Well regarded / Highly regarded), shown when a brand decides.",
+                                "description": "Reputation badge (Well regarded / City Elite), shown when a brand decides.",
                                 "anyOf": [
                                     {
                                         "type": "object",
@@ -7027,7 +7027,7 @@
                                             },
                                             "label": {
                                                 "type": "string",
-                                                "const": "Highly regarded"
+                                                "const": "City Elite"
                                             }
                                         },
                                         "required": [
@@ -7464,7 +7464,7 @@
                                             },
                                             "label": {
                                                 "type": "string",
-                                                "const": "Highly regarded"
+                                                "const": "City Elite"
                                             }
                                         },
                                         "required": [

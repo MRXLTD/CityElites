@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
-import { Icon } from '@collabhub/ui';
-import { ParallaxBand, PhotoHero, Reveal, RuleTitle, photo } from './blocks';
+import { Icon, Pill } from '@collabhub/ui';
+import { PhotoBand, PhotoHero, Reveal, RuleTitle, photo } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
 
 const VALUES = ['1', '2', '3', '4'] as const;
@@ -18,8 +18,8 @@ export function AboutScreen(nav: SiteNav) {
       {/* The story in three columns, as on the Rawtracks About page. */}
       <section className="relative mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-12 md:px-8 md:py-32" aria-labelledby="about-story">
         <Reveal className="md:col-span-3">
-          <h2 id="about-story" className="ch-caps text-xs text-fg-subtle">
-            {t('site.about.storyTitle')}
+          <h2 id="about-story">
+            <Pill tone="accent">{t('site.about.storyTitle')}</Pill>
           </h2>
         </Reveal>
         <Reveal delay={1} as="p" className="font-display ch-head text-3xl leading-tight md:col-span-5 md:text-4xl">
@@ -53,12 +53,12 @@ export function AboutScreen(nav: SiteNav) {
         <RuleTitle id="about-for">{t('site.about.forTitle')}</RuleTitle>
         <div className="grid gap-5 md:grid-cols-2 md:gap-8">
           {[
-            { src: photo('venue-resort'), title: t('site.about.forVenues'), body: t('site.about.forVenuesBody'), go: nav.onJoinBrand },
+            { src: photo('brand-resort'), title: t('site.about.forBrands'), body: t('site.about.forBrandsBody'), go: nav.onJoinBrand },
             { src: photo('face-4'), title: t('site.about.forCreators'), body: t('site.about.forCreatorsBody'), go: nav.onJoin },
           ].map((x, i) => (
             <Reveal key={x.title} delay={i as 0 | 1} className={i === 1 ? 'md:mt-24' : ''}>
               <button type="button" onClick={x.go} className="on-dark group relative isolate flex h-128 w-full flex-col justify-end gap-3 overflow-hidden p-6 text-left outline-focus focus-visible:outline-2 md:h-160 md:p-10">
-                <img src={x.src} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover grayscale transition-transform transition-slow group-hover:scale-105" />
+                <img src={x.src} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover grayscale" />
                 <span aria-hidden="true" className="scrim-bottom absolute inset-0 -z-10" />
                 <span className="flex items-center justify-between gap-4">
                   <span className="font-display ch-head text-4xl md:text-6xl">{x.title}</span>
@@ -72,13 +72,13 @@ export function AboutScreen(nav: SiteNav) {
       </section>
 
       <div className="pb-20">
-        <ParallaxBand src={photo('band-terrace')}>
+        <PhotoBand src={photo('band-terrace')}>
           <div className="mx-auto max-w-7xl px-5 py-32 md:px-8 md:py-48">
             <Reveal as="blockquote" className="mx-auto max-w-3xl text-center font-display ch-head text-3xl leading-tight md:text-5xl">
               {t('site.about.quote')}
             </Reveal>
           </div>
-        </ParallaxBand>
+        </PhotoBand>
       </div>
     </SiteLayout>
   );

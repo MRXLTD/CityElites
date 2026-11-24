@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, SegmentedControl, TextArea, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, Icon, Pill, SegmentedControl, TextArea, TextField } from '@collabhub/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { unwrap, useApi } from '../api';
@@ -54,7 +54,7 @@ export function ContactScreen(nav: SiteNav) {
       <SiteHero eyebrow={t('site.contact.eyebrow')} title={t('site.contact.title')} lead={t('site.contact.lead')} />
 
       <section className="mx-auto grid max-w-7xl gap-10 px-5 pb-20 md:px-8 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           {sentTo ? (
             <Card padding="lg" className="flex flex-col items-start gap-4" role="status">
               <span className="flex size-12 items-center justify-center rounded-round bg-accent text-action-fg">
@@ -100,7 +100,7 @@ export function ContactScreen(nav: SiteNav) {
         </div>
 
         <aside className="flex flex-col gap-4 lg:col-span-5" aria-labelledby="contact-aside">
-          <h2 id="contact-aside" className="ch-caps text-xs text-fg-subtle">{t('site.contact.asideTitle')}</h2>
+          <h2 id="contact-aside"><Pill tone="accent">{t('site.contact.asideTitle')}</Pill></h2>
           <Card tone="list" padding="none">
             {asks.map((a) => (
               <button key={a.cta} type="button" onClick={a.go} className="group flex w-full items-center justify-between gap-4 p-5 text-left outline-focus focus-visible:outline-2">

@@ -117,7 +117,7 @@ class AdminBookingsTest extends TestCase
         $c = $this->confirmed();
         $other = $this->slot(['starts_at' => now()->addDays(6)]);
 
-        $this->actingAs($this->admin)->post(route('admin.collaborations.move', $c), ['slot_id' => $other->id, 'reason' => 'Venue asked us'])
+        $this->actingAs($this->admin)->post(route('admin.collaborations.move', $c), ['slot_id' => $other->id, 'reason' => 'Brand asked us'])
             ->assertSessionHas('admin_success');
 
         $c->refresh();

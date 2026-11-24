@@ -55,7 +55,7 @@ class ScanController extends Controller
                 'name' => (string) $user->displayName(),
                 'username' => (string) $user->username,
                 'image_url' => (string) $user->profileImageUrl(),
-                /** Reputation badge (Well regarded / Highly regarded). */
+                /** Reputation badge (Well regarded / City Elite). */
                 'badge' => Reputation::forCreator($user->influencerProfile)['badge'],
             ],
             'bookings' => CollaborationResource::collection($bookings)->resolve(),

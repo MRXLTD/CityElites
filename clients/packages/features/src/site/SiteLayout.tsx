@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Button, Icon, Wordmark, cx } from '@collabhub/ui';
+import { Button, Icon, Pill, Wordmark, cx } from '@collabhub/ui';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useMe } from '../session';
 
@@ -242,10 +242,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
 export function SiteHero({ eyebrow, title, lead }: { eyebrow: string; title: string; lead: string }) {
   return (
     <section className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-5 pt-16 pb-16 md:px-8 md:pt-24 lg:pt-28 lg:pb-24">
-      <span className="flex items-center gap-3 ch-caps text-xs text-accent">
-        <span aria-hidden="true" className="h-px w-10 bg-accent" />
-        {eyebrow}
-      </span>
+      <Pill tone="accent">{eyebrow}</Pill>
       <h1 className="max-w-4xl font-display ch-head text-5xl leading-none tracking-tight md:text-7xl">{title}</h1>
       <p className="max-w-2xl text-lg text-fg-muted">{lead}</p>
     </section>
