@@ -1426,12 +1426,12 @@ export interface components {
                 /** @description Their audience: followers on every platform together. */
                 followers: number;
                 platforms: string[];
-                /** @description Reputation badge (Well regarded / Highly regarded), shown when a brand decides. */
+                /** @description Reputation badge (Well regarded / City Elite), shown when a brand decides. */
                 badge: {
                     /** @constant */
                     tier: "gold";
                     /** @constant */
-                    label: "Highly regarded";
+                    label: "City Elite";
                 } | {
                     /** @constant */
                     tier: "silver";
@@ -1530,7 +1530,7 @@ export interface components {
                     /** @constant */
                     tier: "gold";
                     /** @constant */
-                    label: "Highly regarded";
+                    label: "City Elite";
                 } | {
                     /** @constant */
                     tier: "silver";
@@ -4394,7 +4394,7 @@ export interface operations {
                                 /** @constant */
                                 tier: "gold";
                                 /** @constant */
-                                label: "Highly regarded";
+                                label: "City Elite";
                             } | {
                                 /** @constant */
                                 tier: "silver";
@@ -4441,7 +4441,7 @@ export interface operations {
                                 /** @constant */
                                 tier: "gold";
                                 /** @constant */
-                                label: "Highly regarded";
+                                label: "City Elite";
                             } | {
                                 /** @constant */
                                 tier: "silver";

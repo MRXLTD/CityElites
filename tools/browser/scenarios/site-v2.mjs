@@ -31,7 +31,20 @@ export default async function ({ as, go, shot, step, expect }) {
     await open('How it works');
     await page.getByRole('heading', { name: 'From invitation to the door.', level: 1 }).waitFor();
     expect(new URL(page.url()).pathname === '/how-it-works', 'the menu goes to /how-it-works');
-    await page.getByRole('radio', { name: 'Brands' }).or(page.getByRole('tab', { name: 'Brands' })).or(page.getByRole('button', { name: 'Brands', exact: true })).first().click();
+    await page.getByRole('button', { name: 'Next slide' }).click();
+    await page.getByRole('heading', { name: 'Brands worth knowing.', level: 1 }).waitFor();
+    await page.waitForTimeout(800);
+    const clash = await page.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const hero = [...document.querySelectorAll('[aria-roledescription=carousel]')][0];
+        const words = [...hero.querySelectorAll('h1, p')].filter((e) => box(e).width).map(box);
+        return [...hero.querySelectorAll('button[aria-label$=slide]')].map(box).some((a) => words.some((w) => a.left < w.right && a.right > w.left && a.top < w.bottom && a.bottom > w.top));
+    });
+    expect(!clash, 'the slider arrows keep clear of the words');
+    await shot(page, 'site-3-slider');
+    await page.getByRole('button', { name: 'Previous slide' }).click();
+    await page.getByRole('heading', { name: 'From invitation to the door.', level: 1 }).waitFor();
+    await page.getByRole('radio', { name: 'Brands', exact: true }).first().click();
     await page.getByText('Publish an invitation').waitFor();
     const faq = page.getByRole('button', { name: 'Who can join?' });
     const answer = page.locator(`[id="${await faq.getAttribute('aria-controls')}"]`);

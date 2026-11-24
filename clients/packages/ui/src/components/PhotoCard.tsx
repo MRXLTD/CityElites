@@ -42,13 +42,13 @@ export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, ta
     <div onClick={onClick} className={cx('group tap flex w-full flex-col text-left', onClick && 'cursor-pointer', className)}>
       <span className="relative block aspect-video w-full overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border transition-transform transition-base group-active:scale-98">
         {photos.length > 1 ? (
-          <Carousel images={photos} label={title} muted={muted} photoLabel={photoLabel} imageClassName="transition-transform transition-slow group-hover:scale-105" />
+          <Carousel images={photos} label={title} muted={muted} photoLabel={photoLabel} />
         ) : photos[0] ? (
           <img
             src={photos[0]}
             alt={alt}
             loading="lazy"
-            className={cx('absolute inset-0 size-full object-cover transition-transform transition-slow group-hover:scale-105', muted && 'grayscale')}
+            className={cx('absolute inset-0 size-full object-cover', muted && 'grayscale')}
           />
         ) : null}
         {tag ? (

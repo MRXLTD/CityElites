@@ -198,7 +198,7 @@
    colour tokens, so buttons and text inside follow. */
 @utility on-lime {
   color: black;
-  --ch-color-fg: black; --ch-color-fg-muted: rgb(0 0 0 / 0.75); --ch-color-accent: black;
+  --ch-color-fg: black; --ch-color-fg-muted: rgb(0 0 0 / 0.75); --ch-color-accent: black; --ch-color-accent-soft: rgb(0 0 0 / 0.12);
   --ch-color-border-strong: black; --ch-color-surface-raised: black;
 }
 /* A quiet Button inside on-lime: black with lime words. */
@@ -216,6 +216,8 @@
   color: rgb(245 245 245);
   --ch-color-fg: rgb(245 245 245); --ch-color-fg-muted: rgb(245 245 245 / 0.8);
   --ch-color-border-strong: rgb(245 245 245 / 0.6); --ch-color-scrim: rgb(0 0 0 / 0.85);
+  /* Light themes darken the accent for white pages; on a dark photo use its fill. */
+  [data-scheme='light'] & { --ch-color-accent: var(--ch-color-action); --ch-color-accent-soft: color-mix(in srgb, var(--ch-color-action) 16%, transparent); }
 }
 
 /* ── Public site motion (Rawtracks-style), all off for reduced motion ── */
@@ -244,19 +246,11 @@
 .ch-plus::after { transform: rotate(90deg); }
 .ch-plus[data-open]::before { transform: rotate(180deg); }
 .ch-plus[data-open]::after { transform: rotate(180deg); }
-/* Hero photos settle slowly from a slight zoom. */
-@keyframes ch-kenburns { from { transform: scale(1.1); } to { transform: scale(1); } }
-.ch-kenburns { animation: ch-kenburns 16s var(--ch-motion-ease) both; }
 /* Slide progress under the hero pager. */
 @keyframes ch-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .ch-progress { transform-origin: left; animation: ch-progress 7s linear both; }
-/* Photo bands drift against the scroll where the browser supports scroll-driven animations. */
-@keyframes ch-parallax { from { transform: translateY(-10%) scale(1.2); } to { transform: translateY(10%) scale(1.2); } }
-@supports (animation-timeline: view()) {
-  .ch-parallax { animation: ch-parallax linear both; animation-timeline: view(); animation-range: cover; }
-}
 @media (prefers-reduced-motion: reduce) {
   .ch-reveal { opacity: 1; transform: none; transition: none; }
-  .ch-kenburns, .ch-parallax, .ch-progress { animation: none; }
+  .ch-progress { animation: none; }
   .ch-fold, .ch-fold > *, .ch-plus::before, .ch-plus::after, .ch-focus-row { transition: none; }
 }

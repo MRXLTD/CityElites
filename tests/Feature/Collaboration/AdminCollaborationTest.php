@@ -30,13 +30,13 @@ class AdminCollaborationTest extends TestCase
         $this->actingAs($admin)->get('/admin/collaborations?status=confirmed')->assertOk()->assertSee($first->influencer->user->name);
         $this->actingAs($admin)->get("/admin/collaborations/{$first->code}")->assertOk()->assertSee('Cancel booking');
 
-        $this->actingAs($admin)->post("/admin/collaborations/{$first->code}/cancel", ['reason' => 'Venue closed'])
+        $this->actingAs($admin)->post("/admin/collaborations/{$first->code}/cancel", ['reason' => 'Brand closed'])
             ->assertRedirect()->assertSessionHas('admin_success');
 
         $this->assertSame(Status::Cancelled, $first->fresh()->status);
         $this->assertSame('admin', $first->fresh()->cancelled_by);
         $this->assertSame(Status::Requested, $waiting->fresh()->status);
-        $this->actingAs($admin)->get("/admin/collaborations/{$first->code}")->assertOk()->assertSee('Venue closed')->assertDontSee('Cancel booking</button>', false);
+        $this->actingAs($admin)->get("/admin/collaborations/{$first->code}")->assertOk()->assertSee('Brand closed')->assertDontSee('Cancel booking</button>', false);
     }
 
     public function test_only_admins_reach_the_pages_and_only_admins_can_override(): void

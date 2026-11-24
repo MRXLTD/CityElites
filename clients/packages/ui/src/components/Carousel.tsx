@@ -9,8 +9,6 @@ export interface CarouselProps {
   photoLabel?: (n: number) => string;
   /** Greyscale photos (an invitation the member is not eligible for). */
   muted?: boolean;
-  /** Extra classes for each photo, for example a hover zoom. */
-  imageClassName?: string;
   className?: string;
 }
 
@@ -19,7 +17,7 @@ export interface CarouselProps {
  * finger or a trackpad moves it. The dots show where you are and jump to a
  * photo; one photo shows no dots.
  */
-export function Carousel({ images, label, photoLabel, muted, imageClassName, className }: CarouselProps) {
+export function Carousel({ images, label, photoLabel, muted, className }: CarouselProps) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const many = images.length > 1;
@@ -47,7 +45,7 @@ export function Carousel({ images, label, photoLabel, muted, imageClassName, cla
             alt=""
             loading={i === 0 ? undefined : 'lazy'}
             draggable={false}
-            className={cx('size-full shrink-0 snap-center object-cover transition-[filter] transition-base', muted && 'grayscale', imageClassName)}
+            className={cx('size-full shrink-0 snap-center object-cover transition-[filter] transition-base', muted && 'grayscale')}
           />
         ))}
       </div>

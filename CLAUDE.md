@@ -213,8 +213,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   short screens) and fills the app, never the browser's full-screen mode.
   **Standing in words** (user decision 2026-11-20): members never see a
   score, rate or "%". `features/src/format.ts` words them: standing
-  (New to the club / Building their standing / Well regarded / Highly
-  regarded, from the Reputation badge tier; seal icon via `StandingSeal`),
+  (New to the club / Building their standing / Well regarded / City
+  Elite (top rank, named after the product; user decision 2026-11-23), from the Reputation badge tier; seal icon via `StandingSeal`),
   collaborations (spelled out one to nine, digits from 10), replies (from
   `reply_minutes`, the shared `HasReplyTimeStat::averageReplyMinutes()`
   over legacy chats and v2 threads), "An audience of 129K" (K/M kept),
@@ -228,6 +228,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   via `useTiltLight(ref, on, onLight)`. A bank-card layout was tried and
   reverted; the user will rethink the layout.
   Wording rules from the user:
+  "Brand" (never "venue", anywhere: not every brand has a physical location),
   "Card number" (never "member no."), "eligible" (never "qualify").
   Journey `bin/browse run card-v2`.
   **The Club** (2026-11-20, brands; tab "Club", gem icon, `/club`): the
@@ -433,21 +434,23 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   follows the accent swatch) and a plain footer. Public for guests and members (outside RequireAuth).
   **Site page layouts** (reworked 2026-11-23 after the user found the first
   versions ugly and too close to Rawtracks). Banned on the site: vertical
-  text, circular arrow buttons, square accent tiles over photos, drifting
+  text, circular arrow buttons (except the How it works hero slider), square accent tiles over photos, drifting
   photo galleries/marquees (until real member photos exist), giant all-caps
   manifestos, hover photos, an accent bar under the footer. How it works =
-  `HeroSlider` (01/02/03 pager only), "The path" rows (`ch-focus-list/-row`:
+  `HeroSlider` (01/02/03 pager at the bottom, round arrow buttons vertically centred at the sides, user decision; the words never run under them), "The path" rows (`ch-focus-list/-row`:
   hovering one blurs and dims the others), three collaboration types as one
   compared panel (content/approval/complete), reward grid, Member card beside
-  its text on a dimmed `ParallaxBand` (`on-dark` + scrim, readable in every
+  its text on a dimmed `PhotoBand` (`on-dark` + scrim, readable in every
   theme), standing scale, questions. FAQs always use ui `Accordion` (animated
   unfold, one open at a time, instant under reduced motion). About =
   `PhotoHero`, story, principles, two photo tiles, quote on a dimmed band.
   Contact = the original plain form page (`SiteHero`, aside list). Photo
   carousels have no arrows: the dots are buttons (`photoLabel`).
-  Blocks live in `site/blocks.tsx`; motion CSS (`ch-reveal`, `ch-kenburns`,
-  `ch-parallax` (scroll-driven, Chromium/Safari 26+, static elsewhere),
-  `ch-progress`, `ch-focus-row`, `ch-fold`, `ch-plus`, utility `ch-outline`)
+  **Section labels** on the site are always `<Pill tone="accent">` (the Home
+  "By invitation" badge; user decision 2026-11-23), never a line plus caps text.
+  **Photos never animate** (user decision 2026-11-23): no zoom on load or
+  hover, no parallax, on the site or in app cards; hero slides only cross-fade.
+  Blocks live in `site/blocks.tsx`; motion CSS (`ch-reveal`, `ch-progress`, `ch-focus-row`, `ch-fold`, `ch-plus`, utility `ch-outline`)
   in ui styles.css, all off under prefers-reduced-motion.
   **Photos: greyscale only** (user decision): Unsplash, fetched already
   greyscale from the CDN (`images.unsplash.com/photo-{id}?sat=-100&fm=webp`;

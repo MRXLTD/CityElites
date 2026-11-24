@@ -15,7 +15,7 @@ type Located = 'asking' | 'device' | 'home' | 'none';
 const WEEK = 7 * 86400_000;
 
 /**
- * Discover, as in the original app: a map of every venue, then search,
+ * Discover, as in the original app: a map of every brand location, then search,
  * Sort (near me / newest / oldest), Show (eligible first and default / all) and
  * the content niche. Phones and tablets keep the map pinned at the top while
  * the list slides up over it, fading the map out as you scroll (and back in

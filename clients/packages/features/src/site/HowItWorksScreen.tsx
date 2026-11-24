@@ -1,11 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Accordion, Icon, MemberPass, QrCode, SegmentedControl, cx } from '@collabhub/ui';
+import { Accordion, Icon, MemberPass, Pill, QrCode, SegmentedControl, cx } from '@collabhub/ui';
 import { useState } from 'react';
-import { HeroSlider, ParallaxBand, Reveal, RuleTitle, photo } from './blocks';
+import { HeroSlider, PhotoBand, Reveal, RuleTitle, photo } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
 
 const STEPS = ['1', '2', '3', '4', '5'] as const;
-const WHERE = ['whereApp', 'whereApp', 'whereApp', 'whereVenue', 'whereAfter'] as const;
+const WHERE = ['whereApp', 'whereApp', 'whereApp', 'whereBrand', 'whereAfter'] as const;
 const TYPES = [
   { key: 'review', icon: 'star' },
   { key: 'ad', icon: 'pencil' },
@@ -18,7 +18,7 @@ const REWARDS = [
   { key: 'GiftCard', name: 'giftCard', photo: 'reward-gift' },
   { key: 'Custom', name: 'custom', photo: 'reward-custom' },
 ] as const;
-const STANDING = ['new', 'building', 'well', 'highly'] as const;
+const STANDING = ['new', 'building', 'well', 'elite'] as const;
 const STANDING_SIZE = ['text-2xl', 'text-3xl', 'text-4xl', 'text-5xl text-accent'] as const;
 const FAQ = ['1', '2', '3', '4', '5'] as const;
 const SLIDES = ['hero-dining', 'hero-chef', 'hero-phone'] as const;
@@ -38,6 +38,8 @@ export function HowItWorksScreen(nav: SiteNav) {
       <HeroSlider
         slides={SLIDES.map((p, k) => ({ src: photo(p), title: t(`site.how.s${(k + 1) as 1 | 2 | 3}Title`), lead: t(`site.how.s${(k + 1) as 1 | 2 | 3}Lead`) }))}
         pagerLabel={t('site.slides')}
+        prevLabel={t('site.prev')}
+        nextLabel={t('site.next')}
       />
 
       <section className="relative mx-auto max-w-7xl px-5 py-24 md:px-8" aria-labelledby="how-steps">
@@ -74,7 +76,7 @@ export function HowItWorksScreen(nav: SiteNav) {
               <li key={x.key} className="flex flex-col gap-8 p-6 transition-colors transition-base hover:bg-surface-raised md:p-8">
                 <div className="flex items-center justify-between gap-4">
                   <Icon name={x.icon} size="lg" className="text-accent" />
-                  <span className="ch-caps text-2xs text-fg-subtle">{t(`site.how.${x.key}Tag`)}</span>
+                  <Pill tone="accent">{t(`site.how.${x.key}Tag`)}</Pill>
                 </div>
                 <div className="flex flex-1 flex-col gap-3">
                   <h3 className="font-display text-2xl">{t(`site.how.${x.key}Title`)}</h3>
@@ -103,7 +105,7 @@ export function HowItWorksScreen(nav: SiteNav) {
           {REWARDS.map((r, i) => (
             <Reveal as="li" key={r.key} delay={i as 0 | 1 | 2 | 3} className="group flex flex-col gap-3">
               <div className="relative aspect-square overflow-hidden bg-surface">
-                <img src={photo(r.photo)} alt="" aria-hidden="true" loading="lazy" className="size-full object-cover grayscale transition-transform transition-slow group-hover:scale-110" />
+                <img src={photo(r.photo)} alt="" aria-hidden="true" loading="lazy" className="size-full object-cover grayscale" />
                 <span className="absolute top-3 left-3 bg-fg px-2 py-1 ch-caps text-2xs text-bg">0{i + 1}</span>
               </div>
               <h3 className="font-display text-xl">{t(`rewards.${r.name}`)}</h3>
@@ -115,10 +117,10 @@ export function HowItWorksScreen(nav: SiteNav) {
       </section>
 
       {/* The card and what it does, side by side on one dimmed photo. */}
-      <ParallaxBand src={photo('band-bar')} labelledBy="how-card">
+      <PhotoBand src={photo('band-bar')} labelledBy="how-card">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-2 lg:gap-20">
           <Reveal className="flex flex-col gap-5">
-            <span className="ch-caps text-xs text-accent">{t('site.how.cardEyebrow')}</span>
+            <Pill tone="accent" className="self-start">{t('site.how.cardEyebrow')}</Pill>
             <h2 id="how-card" className="text-balance font-display ch-head text-4xl md:text-6xl">
               {t('site.how.cardTitle')}
             </h2>
@@ -141,7 +143,7 @@ export function HowItWorksScreen(nav: SiteNav) {
             />
           </Reveal>
         </div>
-      </ParallaxBand>
+      </PhotoBand>
 
       <section className="relative mx-auto max-w-7xl px-5 py-24 md:px-8" aria-labelledby="how-standing">
         <RuleTitle id="how-standing">{t('site.how.standingTitle')}</RuleTitle>

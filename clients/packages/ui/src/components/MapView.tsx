@@ -24,7 +24,7 @@ export interface MapViewProps {
   className?: string;
 }
 
-/** The Discover map: OpenStreetMap tiles, one pin per venue. */
+/** The Discover map: OpenStreetMap tiles, one pin per brand location. */
 export function MapView({ pins, me, activeId, onSelect, label, className }: MapViewProps) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);

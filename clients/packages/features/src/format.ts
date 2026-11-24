@@ -72,7 +72,7 @@ export const replyLine = (minutes: number | null | undefined): string => {
 
 /** From the reputation badge tier and how many visits were rated. */
 export const standingLine = (tier: string | null | undefined, rated: number): string =>
-  tier === 'gold' ? t('standing.highly') : tier === 'silver' ? t('standing.well') : rated < 3 ? t('standing.new') : t('standing.building');
+  tier === 'gold' ? t('standing.elite') : tier === 'silver' ? t('standing.well') : rated < 3 ? t('standing.new') : t('standing.building');
 
 const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
 /** 48K, 1.2M: follower counts in short. */

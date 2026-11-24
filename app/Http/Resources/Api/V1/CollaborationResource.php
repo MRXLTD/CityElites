@@ -55,7 +55,7 @@ class CollaborationResource extends JsonResource
                 /** Their audience: followers on every platform together. */
                 'followers' => $c->influencer->audience(),
                 'platforms' => $c->influencer->socials->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
-                /** Reputation badge (Well regarded / Highly regarded), shown when a brand decides. */
+                /** Reputation badge (Well regarded / City Elite), shown when a brand decides. */
                 'badge' => Reputation::forCreator($c->influencer)['badge'],
             ],
             'slot' => $c->slot ? [
