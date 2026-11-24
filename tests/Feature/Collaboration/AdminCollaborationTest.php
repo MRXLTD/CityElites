@@ -26,8 +26,8 @@ class AdminCollaborationTest extends TestCase
 
         $admin = $this->makeUser('admin');
 
-        $this->actingAs($admin)->get('/admin/collaborations')->assertOk()->assertSee('Bookings (v2)')->assertSee($brand->business_name);
-        $this->actingAs($admin)->get('/admin/collaborations?status=confirmed')->assertOk()->assertSee($first->influencer->user->name);
+        $this->actingAs($admin)->get('/admin/collaborations')->assertOk()->assertSee('Bookings')->assertSee($brand->business_name);
+        $this->actingAs($admin)->get('/admin/collaborations?status=confirmed')->assertOk()->assertSee($first->influencer->user->displayName());
         $this->actingAs($admin)->get("/admin/collaborations/{$first->code}")->assertOk()->assertSee('Cancel booking');
 
         $this->actingAs($admin)->post("/admin/collaborations/{$first->code}/cancel", ['reason' => 'Brand closed'])

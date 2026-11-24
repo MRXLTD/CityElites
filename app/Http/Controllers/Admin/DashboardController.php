@@ -2,73 +2,67 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
-use App\Models\Campaign;
-use App\Models\Offer;
+use App\Domain\Membership\MembershipRequest;
+use App\Http\Controllers\Controller;
+use App\Models\ContactMessage;
+use App\Models\InfluencerSocial;
+use App\Models\SocialLookup;
 use App\Models\User;
 use Illuminate\View\View;
 
-/**
- * /admin's own landing page — real platform-wide counts, no fabricated
- * numbers (same "reuse real definitions, don't invent stats" convention
- * the brand/influencer dashboards already follow — see
- * DashboardController (top-level) / CLAUDE.md's "Home / Dashboard").
- */
+/** /admin's landing page: what waits for an admin, then real platform-wide counts. */
 class DashboardController extends Controller
 {
     public function index(): View
     {
-        $today = now()->toDateString();
+        $by = Collaboration::query()->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $n = fn (Status ...$s) => (int) collect($s)->sum(fn (Status $x) => $by[$x->value] ?? 0);
+        $members = fn () => User::query()->where('account_type', '!=', 'admin');
 
-        $campaignCounts = Campaign::query()
-            ->withCount([
-                'offers',
-                'offers as future_offers_count' => function ($query) use ($today) {
-                    $query->where(function ($inner) use ($today) {
-                        $inner->whereNull('visit_window_end')
-                            ->orWhereDate('visit_window_end', '>=', $today);
-                    });
-                },
-            ])
-            ->get()
-            ->reduce(function (array $carry, Campaign $campaign) {
-                $isEnded = $campaign->offers_count > 0 && $campaign->future_offers_count === 0;
-
-                if ($isEnded) {
-                    $carry['ended']++;
-                } elseif ($campaign->status === 'active') {
-                    $carry['active']++;
-                } else {
-                    $carry['inactive']++;
-                }
-
-                return $carry;
-            }, ['active' => 0, 'inactive' => 0, 'ended' => 0]);
+        // Deliveries close to "silence approves", so a brand that forgot can be reminded.
+        $silentFrom = now()->subDays(max(0, (int) config('collaboration.auto_release_days') - 2));
 
         return view('admin.dashboard.index', [
+            'attention' => array_values(array_filter([
+                ['n' => MembershipRequest::query()->where('status', 'pending')->count(), 'one' => 'request to join', 'many' => 'requests to join', 'url' => route('admin.membership.index'), 'icon' => 'user-check'],
+                ['n' => ContactMessage::query()->whereNull('read_at')->count(), 'one' => 'unread message', 'many' => 'unread messages', 'url' => route('admin.contact.index'), 'icon' => 'mail'],
+                ['n' => $members()->where('account_status', 1)->whereNull('suspended_at')->count(), 'one' => 'member not approved', 'many' => 'members not approved', 'url' => route('admin.users.index', ['state' => 'unapproved']), 'icon' => 'users'],
+                ['n' => $n(Status::Disputed), 'one' => 'booking in review', 'many' => 'bookings in review', 'url' => route('admin.collaborations.index', ['status' => 'disputed']), 'icon' => 'alert-circle'],
+                ['n' => Collaboration::query()->where('status', Status::Delivered->value)->where('delivered_at', '<=', $silentFrom)->count(), 'one' => 'delivery about to complete without an answer', 'many' => 'deliveries about to complete without an answer', 'url' => route('admin.collaborations.index', ['status' => 'delivered']), 'icon' => 'clock'],
+                ['n' => MembershipRequest::query()->where('status', 'approved')->whereNull('accepted_at')->where('invite_expires_at', '<', now())->count(), 'one' => 'approval whose link expired unused', 'many' => 'approvals whose links expired unused', 'url' => route('admin.membership.index', ['status' => 'approved']), 'icon' => 'link-off'],
+            ], fn ($row) => $row['n'] > 0)),
             'brandCount' => User::where('account_type', 'brand')->count(),
             'influencerCount' => User::where('account_type', 'influencer')->count(),
             'adminCount' => User::where('account_type', 'admin')->count(),
-            'campaignCounts' => $campaignCounts,
-            'campaignTotal' => array_sum($campaignCounts),
-            'offerCount' => Offer::count(),
-            // v2 bookings by stage (the legacy applications are retired; their admin list stays for reference).
-            'bookingCounts' => (function () {
-                $by = Collaboration::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
-                $n = fn (Status ...$s) => (int) collect($s)->sum(fn (Status $x) => $by[$x->value] ?? 0);
-
-                return [
-                    'requests' => $n(Status::Requested, Status::Waitlisted),
-                    'today' => Collaboration::query()->where('status', Status::Confirmed->value)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]))->count(),
-                    'upcoming' => $n(Status::Confirmed),
-                    'delivery' => $n(Status::CheckedIn, Status::Delivered),
-                    'completed' => $n(Status::Completed),
-                    'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NoShow),
-                ];
-            })(),
-            'recentUsers' => User::latest()->limit(10)->get(),
+            'suspendedCount' => User::whereNotNull('suspended_at')->count(),
+            'invitationCounts' => OfferController::counts(),
+            'bookingCounts' => [
+                'requests' => $n(Status::Requested, Status::Waitlisted),
+                'today' => Collaboration::query()->where('status', Status::Confirmed->value)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()]))->count(),
+                'upcoming' => $n(Status::Confirmed),
+                'delivery' => $n(Status::CheckedIn, Status::Delivered),
+                'completed' => $n(Status::Completed),
+                'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NoShow),
+            ],
+            'crawler' => $this->crawler(),
+            'recentUsers' => User::with(['brandProfile', 'influencerProfile'])->latest()->limit(10)->get(),
         ]);
+    }
+
+    /** @return list<array{platform: string, crawled: bool, handles: int, counted: int, failing: int, last: \Illuminate\Support\Carbon|null}> */
+    private function crawler(): array
+    {
+        $sync = app(\App\Domain\Social\FollowerSync::class);
+
+        return collect(InfluencerSocial::PLATFORM_LABELS)->map(fn (string $label, string $platform) => [
+            'platform' => $label,
+            'crawled' => (bool) config('socials.enabled') && $sync->isCrawled($platform),
+            'handles' => InfluencerSocial::query()->where('platform', $platform)->count(),
+            'counted' => InfluencerSocial::query()->where('platform', $platform)->whereNotNull('verified_at')->count(),
+            'failing' => SocialLookup::query()->where('platform', $platform)->whereNotIn('status', ['ok', 'not_found'])->count(),
+            'last' => ($at = SocialLookup::query()->where('platform', $platform)->where('status', 'ok')->max('checked_at')) ? \Illuminate\Support\Carbon::parse($at) : null,
+        ])->values()->all();
     }
 }

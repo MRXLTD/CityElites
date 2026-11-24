@@ -176,4 +176,122 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.users.card.update', $user), ['card_finish' => 'gold', 'card_shimmer' => 'holo'])->assertSessionHasErrors('card_finish');
         $this->assertSame(['noir', 'holo'], [$user->fresh()->card_finish, $user->fresh()->card_shimmer]);
     }
+
+    public function test_admin_confirms_a_request_and_a_waitlisted_place_for_a_silent_party(): void
+    {
+        $slot = $this->slot(['capacity' => 1]);
+        $c = $this->machine->request($this->creator, $this->offer, $slot);
+        $second = $this->machine->request($this->makeInfluencer(), $this->offer, $slot);
+
+        $this->actingAs($this->admin)->post(route('admin.collaborations.confirm', $c), ['reason' => 'Brand agreed by phone'])->assertSessionHas('admin_success');
+        $this->assertSame(Status::Confirmed, $c->refresh()->status);
+        foreach ([$this->brand->user_id, $this->creator->user_id] as $userId) {
+            $this->assertSame(1, AppNotification::query()->where('user_id', $userId)->where('type', 'v2_confirmed')->count());
+        }
+        // Full now: the second one is refused with a message, not an error page.
+        $this->actingAs($this->admin)->post(route('admin.collaborations.confirm', $second), ['reason' => 'No room'])->assertSessionHas('admin_error');
+        $this->assertSame(Status::Requested, $second->refresh()->status);
+    }
+
+    public function test_admin_changes_and_clears_ratings_and_standing_follows(): void
+    {
+        $c = $this->confirmed();
+        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_rates_creator' => '1', 'creator_rates_brand' => '', 'reason' => 'Too early'])->assertSessionHas('admin_error');
+
+        $this->machine->adminCheckIn($c, $this->admin, 'Came');
+        $this->machine->rate($c->refresh(), $this->brand->user, false);
+        $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('Save ratings');
+
+        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_rates_creator' => '1', 'creator_rates_brand' => '1', 'reason' => 'Disputed, settled'])->assertSessionHas('admin_success');
+        $c->refresh();
+        $this->assertTrue($c->brand_rates_creator);
+        $this->assertNotNull($c->creator_rated_at);
+        $this->assertSame(100, \App\Domain\Collaboration\Reputation::forCreator($this->creator)['score']);
+        $this->assertSame(1, $c->events()->where('type', 'rating_changed')->count());
+        $this->assertSame(1, $c->events()->where('type', 'ratings_revealed')->count());
+
+        // Cleared: that side may rate again.
+        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_rates_creator' => '', 'creator_rates_brand' => '1', 'reason' => 'Rated the wrong person'])->assertSessionHas('admin_success');
+        $this->assertContains('rate', $c->refresh()->availableActionsFor($this->brand->user));
+        $this->assertSame(0, \App\Domain\Collaboration\Reputation::forCreator($this->creator)['rated']);
+    }
+
+    public function test_undoing_a_no_show_is_refused_when_the_creator_has_a_new_booking(): void
+    {
+        $c = $this->confirmed($this->slot());
+        $c->forceFill(['status' => Status::NoShow])->save();
+        $this->machine->request($this->creator, $this->offer, $this->slot(['starts_at' => now()->addDays(8)]));
+        $this->actingAs($this->admin)->post(route('admin.collaborations.attended', $c), ['reason' => 'They came'])->assertSessionHas('admin_error');
+        $this->assertSame(Status::NoShow, $c->refresh()->status);
+    }
+
+    public function test_admin_changes_places_and_the_waitlist_moves_up_by_as_many(): void
+    {
+        $slot = $this->slot(['capacity' => 1]);
+        $this->confirmed($slot);
+        $first = $this->machine->request($this->makeInfluencer(), $this->offer, $slot);
+        $second = $this->machine->request($this->makeInfluencer(), $this->offer, $slot);
+
+        $this->actingAs($this->admin)->patch(route('admin.offer-slots.update', $slot), ['capacity' => 2, 'instant_book' => '1'])->assertSessionHas('admin_success');
+        $this->assertSame(Status::Requested, $first->refresh()->status);
+        $this->assertSame(Status::Waitlisted, $second->refresh()->status);
+        $this->assertTrue($slot->refresh()->instant_book);
+        $this->assertSame(2, (int) $this->offer->refresh()->slots);
+
+        $this->machine->accept($first, $this->brand->user);
+        $this->actingAs($this->admin)->patch(route('admin.offer-slots.update', $slot), ['capacity' => 1])->assertSessionHas('admin_error');
+    }
+
+    public function test_the_collaboration_type_is_fixed_while_bookings_are_open(): void
+    {
+        $c = $this->confirmed();
+        $url = route('admin.campaigns.offers.update', [$this->offer->campaign_id, $this->offer]);
+        $this->actingAs($this->admin)->patch($url, $this->form(['collaboration_type' => 'attendance']))->assertSessionHasErrors('collaboration_type');
+        $this->machine->adminCancel($c, $this->admin, 'Done with it');
+        $this->actingAs($this->admin)->patch($url, $this->form(['collaboration_type' => 'attendance']))->assertSessionHasNoErrors();
+    }
+
+    public function test_the_admin_form_follows_the_brand_apps_limits_and_dates_follow_the_guests(): void
+    {
+        $slot = $this->slot(['party_size_max' => 2]);
+        $url = route('admin.campaigns.offers.update', [$this->offer->campaign_id, $this->offer]);
+        $this->actingAs($this->admin)->patch($url, $this->form(['guests_allowed' => 6]))->assertSessionHasErrors('guests_allowed');
+        $this->actingAs($this->admin)->patch($url, $this->form(['name' => 'Abc']))->assertSessionHasErrors('name');
+        $this->actingAs($this->admin)->patch($url, $this->form(['guests_allowed' => 4]))->assertSessionHasNoErrors();
+        $this->assertSame(5, (int) $slot->refresh()->party_size_max);
+    }
+
+    public function test_an_old_invitation_without_dates_comes_back_with_its_first_one(): void
+    {
+        $edit = route('admin.campaigns.offers.edit', [$this->offer->campaign_id, $this->offer]);
+        $this->actingAs($this->admin)->get($edit)->assertOk()->assertSee('creators do not see this invitation')->assertDontSee('Timing Mode');
+        $this->actingAs($this->admin)->post(route('admin.campaigns.offers.slots.store', [$this->offer->campaign_id, $this->offer]), ['day' => now()->addDays(4)->toDateString(), 'capacity' => 2])->assertSessionHas('admin_success');
+        $ids = collect($this->actingAs($this->creator->user, 'sanctum')->getJson('/api/v1/invitations')->assertOk()->json('data'))->pluck('id');
+        $this->assertContains($this->offer->id, $ids);
+    }
+
+    public function test_a_removed_message_takes_its_location_and_its_notification_text_with_it(): void
+    {
+        $c = $this->confirmed();
+        $threads = app(\App\Domain\Messaging\ThreadService::class);
+        $m = $threads->send($c, $this->creator->user, 'Something rude');
+        $l = $threads->send($c, $this->creator->user, null, null, null, ['lat' => 38.7, 'lng' => -9.1]);
+
+        $this->actingAs($this->admin)->delete(route('admin.collab-messages.remove', $l))->assertSessionHas('admin_success');
+        $this->assertNull($l->refresh()->attachment_lat);
+        $this->assertSame('This message was removed', AppNotification::query()->where('user_id', $this->brand->user_id)->where('type', 'message')->latest('id')->value('body'));
+        $this->actingAs($this->admin)->delete(route('admin.collab-messages.remove', $m))->assertSessionHas('admin_success');
+        $this->assertNull($m->refresh()->body);
+        $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertDontSee('Something rude');
+    }
+
+    public function test_legacy_decisions_are_only_possible_where_the_legacy_app_is_served(): void
+    {
+        $application = $this->makeApplication($this->offer, $this->creator);
+        $this->actingAs($this->admin)->post(route('admin.applications.status', $application), ['status' => 'accepted'])->assertRedirect();
+        config(['app.legacy_ui' => false]);
+        $other = $this->makeApplication($this->makeOffer($this->brand), $this->creator);
+        $this->actingAs($this->admin)->post(route('admin.applications.status', $other), ['status' => 'accepted'])->assertNotFound();
+        $this->actingAs($this->admin)->get(route('admin.applications.show', $other))->assertOk()->assertDontSee('Update Status');
+    }
 }

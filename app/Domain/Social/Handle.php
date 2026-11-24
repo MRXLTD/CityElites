@@ -20,4 +20,19 @@ class Handle
 
         return $pattern && preg_match($pattern, $h) ? $h : null;
     }
+
+    /** The public page of a handle, for a reviewer to look at. Null when it cannot be a real one. */
+    public static function profileUrl(string $platform, string $username): ?string
+    {
+        $h = self::normalize($platform, $username);
+
+        return $h === null ? null : match ($platform) {
+            'instagram' => "https://www.instagram.com/{$h}/",
+            'tiktok' => "https://www.tiktok.com/@{$h}",
+            'youtube' => "https://www.youtube.com/@{$h}",
+            'facebook' => "https://www.facebook.com/{$h}",
+            'x' => "https://x.com/{$h}",
+            default => null,
+        };
+    }
 }

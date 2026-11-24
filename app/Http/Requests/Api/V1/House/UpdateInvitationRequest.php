@@ -17,7 +17,7 @@ class UpdateInvitationRequest extends FormRequest
             'description' => ['sometimes', 'string', "min:$min", "max:$max"],
             'min_followers' => ['sometimes', 'integer', 'min:'.(int) config('app.min_followers_threshold')],
             'allow_ineligible_to_apply' => ['sometimes', 'boolean'],
-            'guests_allowed' => ['sometimes', 'integer', 'min:0', 'max:5'],
+            'guests_allowed' => ['sometimes', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
             /** Pause or resume the invitation (its collection's status). */
             'status' => ['sometimes', 'in:active,inactive'],
         ]);

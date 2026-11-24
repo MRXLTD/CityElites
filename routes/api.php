@@ -38,7 +38,7 @@ Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.l
 Route::post('auth/forgot-password', [AuthController::class, 'forgot'])->middleware('throttle:email-code')->name('api.v1.auth.forgot');
 Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware('throttle:10,1')->name('api.v1.auth.reset');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('me', MeController::class)->name('api.v1.me');
     Route::get('me/card', CardController::class)->name('api.v1.me.card');

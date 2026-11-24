@@ -76,8 +76,11 @@ class CollaborationMachine
         $offer->loadMissing('campaign.brandProfile', 'campaign.niches', 'platforms');
         $campaign = $offer->campaign;
 
-        if ($campaign->status !== 'active') {
+        if ($campaign->status !== 'active' || $campaign->brandProfile?->user?->isSuspended()) {
             throw CollaborationException::notBookable('campaign_inactive');
+        }
+        if ($creator->user?->isSuspended()) {
+            throw CollaborationException::forbidden('member_suspended');
         }
         if (! $offer->isBookable()) {
             throw CollaborationException::notBookable('offer_ended');
@@ -297,6 +300,11 @@ class CollaborationMachine
         return $this->locked($collaboration, function (Collaboration $c) use ($admin, $reason) {
             $this->requireAdmin($admin);
             $this->requireState($c, [Status::Confirmed, Status::NoShow], 'mark attended');
+            // A no-show is closed, so the creator may have asked again since: one live booking per creator and invitation.
+            if ($c->status === Status::NoShow && Collaboration::query()->where('offer_id', $c->offer_id)->where('influencer_profile_id', $c->influencer_profile_id)
+                ->whereIn('status', Status::activeValues())->exists()) {
+                throw CollaborationException::alreadyRequested();
+            }
 
             return $this->arrive($c, $admin, 'admin', ['reason' => $reason]);
         });
@@ -311,6 +319,97 @@ class CollaborationMachine
 
             return $this->move($c, Status::Completed, 'completed', $admin, ['completed_at' => now()], ['by' => 'admin', 'reason' => $reason]);
         });
+    }
+
+    /**
+     * Admin override: confirms a request or a waitlisted place on behalf of
+     * whoever had to decide (a brand or creator that cannot be reached).
+     */
+    public function adminConfirm(Collaboration $collaboration, User $admin, string $reason): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($admin, $reason) {
+            $this->requireAdmin($admin);
+            $this->requireState($c, [Status::Requested, Status::Waitlisted], 'confirm');
+            $slot = $c->offer_slot_id ? OfferSlot::query()->whereKey($c->offer_slot_id)->lockForUpdate()->first() : null;
+            if (! $slot || $slot->starts_at->isPast()) {
+                throw CollaborationException::notBookable('slot_started');
+            }
+            if ($slot->isFull($c->id)) {
+                throw CollaborationException::slotFull();
+            }
+
+            return $this->move($c, Status::Confirmed, 'confirmed', $admin, ['confirmed_at' => now()], ['by' => 'admin', 'reason' => $reason]);
+        });
+    }
+
+    /**
+     * Admin override: sets or clears either side's rating (null = not rated
+     * yet, so that side may rate again). Standing follows at once; the blind
+     * rule is unchanged: both must be in before either party sees them.
+     */
+    public function adminRate(Collaboration $collaboration, User $admin, ?bool $brandRatesCreator, ?bool $creatorRatesBrand, string $reason): Collaboration
+    {
+        return $this->locked($collaboration, function (Collaboration $c) use ($admin, $brandRatesCreator, $creatorRatesBrand, $reason) {
+            $this->requireAdmin($admin);
+            $this->requireState($c, [Status::CheckedIn, Status::Delivered, Status::Completed], 'change the ratings of');
+            $wasRevealed = $c->brand_rated_at !== null && $c->creator_rated_at !== null;
+            $c->forceFill([
+                'brand_rates_creator' => $brandRatesCreator,
+                'brand_rated_at' => $brandRatesCreator === null ? null : ($c->brand_rated_at ?? now()),
+                'creator_rates_brand' => $creatorRatesBrand,
+                'creator_rated_at' => $creatorRatesBrand === null ? null : ($c->creator_rated_at ?? now()),
+            ]);
+            if (! $c->isDirty()) {
+                return $c;
+            }
+            $c->save();
+            $this->record($c, 'rating_changed', $admin, $c->status, $c->status, ['by' => 'admin', 'reason' => $reason]);
+            if (! $wasRevealed && $c->brand_rated_at !== null && $c->creator_rated_at !== null) {
+                $this->record($c, 'ratings_revealed', null, $c->status, $c->status);
+            }
+
+            return $c;
+        });
+    }
+
+    /**
+     * The invitation, collection or account behind a live booking is being
+     * deleted: ends it from any live state so the other party is told
+     * (see Removal, the only caller).
+     */
+    public function closeForRemoval(Collaboration $collaboration, ?User $actor, string $by, string $reason, bool $promote): Collaboration
+    {
+        $freedSlotId = null;
+
+        $result = $this->locked($collaboration, function (Collaboration $c) use ($actor, $by, $reason, &$freedSlotId) {
+            if (! $c->status->isActive()) {
+                return $c;
+            }
+            $freedSlotId = $c->status->holdsCapacity() ? $c->offer_slot_id : null;
+
+            return $this->move($c, Status::Cancelled, 'cancelled', $actor, [
+                'cancelled_at' => now(),
+                'cancelled_by' => $by,
+                'cancel_reason' => $reason,
+            ], ['by' => $by, 'reason' => $reason]);
+        });
+
+        if ($promote && $freedSlotId) {
+            $this->promoteWaitlist($freedSlotId);
+        }
+
+        return $result;
+    }
+
+    /** A date's capacity grew: as many waitlisted requests move up as places were added. */
+    public function placesAdded(OfferSlot $slot, int $places): int
+    {
+        $promoted = 0;
+        while ($promoted < $places && $this->promoteWaitlist((int) $slot->id)) {
+            $promoted++;
+        }
+
+        return $promoted;
     }
 
     private function requireAdmin(User $user): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Collaboration\Removal;
 use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
@@ -124,11 +125,8 @@ class AccountController extends Controller
         ]);
 
         $profile = $user->influencerProfile;
-        $profile->socials()->delete();
-        foreach ($data['socials'] as $s) {
-            // Handles only: the follower count is crawled (InfluencerSocial).
-            $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username']]);
-        }
+        // Handles only: the follower count is crawled (InfluencerSocial).
+        $profile->syncSocials($data['socials']);
 
         FollowerSync::afterResponse($user->influencerProfile?->id);
 
@@ -213,9 +211,10 @@ class AccountController extends Controller
      * Delete the account
      *
      * Needs the current password (in the body, never the URL). Everything the
-     * account owns is removed.
+     * account owns is removed; live bookings are cancelled first, so the other
+     * party is told.
      */
-    public function destroy(Request $request): JsonResponse
+    public function destroy(Request $request, Removal $removal): JsonResponse
     {
         $request->validate(['password' => ['required', 'string', 'current_password']]);
         $user = $request->user();
@@ -225,8 +224,7 @@ class AccountController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
-        $user->tokens()->delete();
-        $user->delete();
+        $removal->user($user);
 
         return response()->json(['deleted' => true]);
     }

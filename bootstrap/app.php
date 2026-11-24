@@ -14,23 +14,18 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    // First scheduled jobs in this app — previously zero scheduler wiring
-    // existed anywhere (confirmed during the 2026-08-20 system sweep).
-    // This registers Laravel's OWN scheduler for local `schedule:work`
-    // convenience; the actual production trigger is documented in
-    // CLAUDE.md rather than assumed — either a real `* * * * * php
-    // artisan schedule:run` cron entry, or (simpler on this Plesk-hosted
-    // VPS) two separate Plesk Scheduled Tasks invoking each command
-    // directly at a chosen time, no polling needed either way.
+    // Run every minute by the site user's crontab (schedule:run).
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->command('visits:send-reminders')->dailyAt('09:00');
+        // Bookings: no-shows, expiry, auto-release (docs/architecture/collaboration.md), then the reminders.
+        $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
         $schedule->command('collaborations:send-reminders')->dailyAt('09:00');
         // Follower crawler, every platform it can reach (also after signup and
         // profile saves: FollowerSync::afterResponse).
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();
-        $schedule->command('visits:flag-no-shows')->dailyAt('01:00');
-        // v2 collaborations: no-shows, expiry, auto-release (see docs/architecture/collaboration.md).
-        $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
+        // The retired app's visits: only where its screens are still served.
+        $legacy = fn (): bool => (bool) config('app.legacy_ui');
+        $schedule->command('visits:send-reminders')->dailyAt('09:00')->when($legacy);
+        $schedule->command('visits:flag-no-shows')->dailyAt('01:00')->when($legacy);
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
@@ -45,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
             'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
             'account.type' => \App\Http\Middleware\EnsureAccountType::class,
+            'active' => \App\Http\Middleware\EnsureNotSuspended::class,
         ]);
 
         // Runs on every request, not just /admin routes — it's the
@@ -52,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // so it can't be scoped to an admin-only route group the way
         // email.verified/profile.completed are scoped to theirs.
         $middleware->web(append: [
+            \App\Http\Middleware\EnsureNotSuspended::class,
             \App\Http\Middleware\EnsureAdminConfinement::class,
         ]);
     })
@@ -59,6 +56,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // A refused action is an answer, not a fault: it goes to the client, not the log.
+        $exceptions->dontReport([
+            \App\Domain\Collaboration\CollaborationException::class,
+            \App\Domain\Messaging\MessagingException::class,
+            \App\Domain\Membership\MembershipException::class,
+        ]);
 
         // Rule violations from the Collaboration domain become stable, translatable API errors.
         $exceptions->render(function (\App\Domain\Collaboration\CollaborationException $e, Request $request) {
@@ -70,7 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e->reason === 'forbidden' => 403,
                 $e->reason === 'too_many_attempts' => 429,
                 $e->reason === 'pass_locked' => 423,
-                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested', 'slot_in_use'], true) => 409,
+                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested', 'slot_in_use', 'last_date'], true) => 409,
                 default => 422,
             };
 

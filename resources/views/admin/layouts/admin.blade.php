@@ -88,59 +88,31 @@
             <div class="collapse navbar-collapse" id="admin-navbar-menu">
                 <div class="navbar navbar-light">
                     <div class="container-xl">
+                        @php
+                            $pendingRequests = \App\Domain\Membership\MembershipRequest::query()->where('status', 'pending')->count();
+                            $unreadMessages = \App\Models\ContactMessage::query()->whereNull('read_at')->count();
+                            $nav = [
+                                ['admin.dashboard', ['admin.dashboard'], 'dashboard', 'Dashboard', 0],
+                                ['admin.membership.index', ['admin.membership.*'], 'user-check', 'Requests', $pendingRequests],
+                                ['admin.users.index', ['admin.users.*'], 'users', 'Members', 0],
+                                ['admin.invitations.index', ['admin.invitations.*', 'admin.campaigns.offers.*'], 'sparkles', 'Invitations', 0],
+                                ['admin.campaigns.index', ['admin.campaigns.index', 'admin.campaigns.edit'], 'stack-2', 'Collections', 0],
+                                ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
+                                ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
+                                ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],
+                                ['admin.applications.index', ['admin.applications.*'], 'archive', 'Legacy', 0],
+                            ];
+                        @endphp
                         <ul class="navbar-nav">
-                            <li class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.dashboard') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-dashboard"></i></span>
-                                    <span class="nav-link-title">Dashboard</span>
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.users.index') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-users"></i></span>
-                                    <span class="nav-link-title">Users</span>
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.campaigns.*') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.campaigns.index') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-speakerphone"></i></span>
-                                    <span class="nav-link-title">Campaigns</span>
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.membership.*') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.membership.index') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-user-check"></i></span>
-                                    <span class="nav-link-title">Membership requests</span>
-                                    @php($pendingRequests = \App\Domain\Membership\MembershipRequest::query()->where('status', 'pending')->count())
-                                    @if ($pendingRequests > 0)<span class="badge bg-red text-red-fg ms-2">{{ $pendingRequests }}</span>@endif
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.contact.*') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.contact.index') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-mail"></i></span>
-                                    <span class="nav-link-title">Messages</span>
-                                    @php($unreadMessages = \Illuminate\Support\Facades\Schema::hasTable('contact_messages') ? \App\Models\ContactMessage::query()->whereNull('read_at')->count() : 0)
-                                    @if ($unreadMessages > 0)<span class="badge bg-red text-red-fg ms-2">{{ $unreadMessages }}</span>@endif
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.collaborations.*') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.collaborations.index') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-ticket"></i></span>
-                                    <span class="nav-link-title">Bookings</span>
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
-                                <a class="nav-link" href="{{ route('admin.settings.index') }}">
-                                    <span class="nav-link-icon"><i class="ti ti-settings"></i></span>
-                                    <span class="nav-link-title">Settings</span>
-                                </a>
-                            </li>
-                            <li class="nav-item {{ request()->routeIs('admin.applications.*') ? 'active' : '' }}">
-                                <a class="nav-link text-secondary" href="{{ route('admin.applications.index') }}" title="The retired app's applications and visits, kept for reference">
-                                    <span class="nav-link-icon"><i class="ti ti-archive"></i></span>
-                                    <span class="nav-link-title">Legacy</span>
-                                </a>
-                            </li>
+                            @foreach ($nav as [$route, $patterns, $icon, $title, $badge])
+                                <li class="nav-item {{ request()->routeIs(...$patterns) ? 'active' : '' }}">
+                                    <a class="nav-link {{ $title === 'Legacy' ? 'text-secondary' : '' }}" href="{{ route($route) }}">
+                                        <span class="nav-link-icon"><i class="ti ti-{{ $icon }}"></i></span>
+                                        <span class="nav-link-title">{{ $title }}</span>
+                                        @if ($badge > 0)<span class="badge bg-red text-red-fg ms-2">{{ $badge }}</span>@endif
+                                    </a>
+                                </li>
+                            @endforeach
                         </ul>
 
                         {{-- Mirrors the top bar's own name/logout for
@@ -216,9 +188,10 @@
         // Times are stored in UTC: show them in the admin's own time zone, and send that zone with forms that take a time.
         (function () {
             var fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+            var dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             document.querySelectorAll('[data-local][datetime]').forEach(function (el) {
                 var d = new Date(el.getAttribute('datetime'));
-                if (!isNaN(d)) el.textContent = fmt.format(d);
+                if (!isNaN(d)) el.textContent = (el.hasAttribute('data-day') ? dayFmt : fmt).format(d);
             });
             var zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
             document.querySelectorAll('[data-local-time-form] input[name="tz"]').forEach(function (el) { el.value = zone; });

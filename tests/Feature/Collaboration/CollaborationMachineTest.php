@@ -424,4 +424,14 @@ class CollaborationMachineTest extends TestCase
         $this->assertContains('reschedule_lapsed', $c->events->pluck('type')->all());
         $this->assertNotContains('accept_reschedule', $c->availableActionsFor($this->brandUser()));
     }
+
+    public function test_an_unanswered_invite_tells_both_sides_when_it_expires(): void
+    {
+        $c = $this->machine->invite($this->brandUser(), $this->creator, $this->offer, $this->slot(['starts_at' => now()->addHour()]));
+        $this->machine->sweep(now()->addHours(2));
+        $this->assertSame(Status::Expired, $c->refresh()->status);
+        $titles = \App\Models\AppNotification::query()->where('type', 'v2_expired')->pluck('title', 'user_id');
+        $this->assertSame('An invitation expired', $titles[$this->creator->user_id]);
+        $this->assertSame('Your invitation expired', $titles[$this->brandUser()->id]);
+    }
 }

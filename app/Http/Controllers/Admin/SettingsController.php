@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\EnvFileService;
+use App\Support\AppSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -26,8 +28,14 @@ class SettingsController extends Controller
     public function index(): View
     {
         return view('admin.settings.index', [
-            'groups' => $this->envFileService->groupedPairs(),
-            'backups' => $this->envFileService->backups(),
+            'rules' => AppSettings::RULES,
+            'values' => $this->envFileService->values(),
+            // The rules have their own card; everything else as the file groups it.
+            'groups' => collect($this->envFileService->groupedPairs())
+                ->map(fn (array $g) => ['pairs' => array_values(array_filter($g['pairs'], fn ($p) => ! array_key_exists($p['key'], AppSettings::RULES)))] + $g)
+                ->filter(fn (array $g) => $g['pairs'] !== [])->values()->all(),
+            'backups' => array_slice($backups = $this->envFileService->backups(), 0, 20),
+            'backupCount' => count($backups),
         ]);
     }
 
@@ -35,20 +43,49 @@ class SettingsController extends Controller
     {
         $validated = $request->validate([
             'env' => ['required', 'array'],
-            'env.*' => ['nullable', 'string'],
-        ]);
+            // One line per key: a line break would write another setting.
+            'env.*' => ['nullable', 'string', 'not_regex:/[\r\n]/'],
+        ], ['env.*.not_regex' => 'A setting is a single line.']);
 
+        $current = $this->envFileService->values();
         $updates = [];
+        $problems = [];
 
         foreach ($validated['env'] as $key => $value) {
             abort_unless((bool) preg_match('/^[A-Z][A-Z0-9_]*$/', $key), 422, "Invalid key: {$key}");
+            $value ??= '';
+            $rule = AppSettings::RULES[$key] ?? null;
 
-            $updates[$key] = $value ?? '';
+            if ($key === 'APP_NAME' && $value === '') {
+                $problems['env.APP_NAME'] = 'The app needs a name.';
+            }
+
+            if ($rule && ! array_key_exists($key, $current) && $value === $rule['default']) {
+                continue; // Still the default: no line needed.
+            }
+            if ($rule && $rule['type'] === 'int' && (! ctype_digit($value) || (int) $value < 1)) {
+                $problems["env.$key"] = $rule['label'].' is a whole number of at least 1.';
+            }
+            if ($rule && $rule['type'] === 'bool' && ! in_array(strtolower($value), ['true', 'false', '1', '0'], true)) {
+                $problems["env.$key"] = $rule['label'].' is on or off.';
+            }
+            $updates[$key] = $value;
+        }
+        $length = fn (string $key) => (int) ($updates[$key] ?? $current[$key] ?? AppSettings::RULES[$key]['default']);
+        if ($length('DESCRIPTION_MIN_LENGTH') > $length('DESCRIPTION_MAX_LENGTH')) {
+            $problems['env.DESCRIPTION_MIN_LENGTH'] = 'The shortest description cannot be longer than the longest.';
+        }
+        if ($problems) {
+            throw ValidationException::withMessages($problems);
         }
 
-        $this->envFileService->write($updates);
+        try {
+            $backup = $this->envFileService->write($updates);
+        } catch (\RuntimeException $e) {
+            return redirect()->route('admin.settings.index')->with('admin_error', $e->getMessage());
+        }
 
-        return redirect()->route('admin.settings.index')->with('admin_success', 'Settings saved. A backup of the previous .env was written first.');
+        return redirect()->route('admin.settings.index')->with('admin_success', $backup === '' ? 'Nothing changed.' : 'Settings saved. A backup of the previous .env was written first.');
     }
 
     public function restore(Request $request): RedirectResponse
@@ -57,7 +94,11 @@ class SettingsController extends Controller
             'backup' => ['required', 'string'],
         ]);
 
-        $this->envFileService->restore($validated['backup']);
+        try {
+            $this->envFileService->restore($validated['backup']);
+        } catch (\RuntimeException $e) {
+            return redirect()->route('admin.settings.index')->with('admin_error', $e->getMessage());
+        }
 
         return redirect()->route('admin.settings.index')->with('admin_success', 'Backup restored.');
     }

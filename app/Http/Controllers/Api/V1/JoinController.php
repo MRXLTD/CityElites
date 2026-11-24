@@ -33,7 +33,7 @@ class JoinController extends Controller
     {
         return response()->json([
             'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->all(),
-            'platforms' => ['instagram', 'tiktok', 'youtube'],
+            'platforms' => AccountController::PLATFORMS,
             'why_min' => 20,
             'why_max' => 500,
         ]);

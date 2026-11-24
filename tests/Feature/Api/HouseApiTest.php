@@ -195,6 +195,34 @@ class HouseApiTest extends TestCase
         $this->asBrand()->deleteJson("/api/v1/house/slots/{$slots[1]->id}")->assertOk()->assertJsonCount(2, 'slots');
     }
 
+    public function test_the_last_date_stays_so_the_invitation_never_drops_out_of_every_list(): void
+    {
+        $id = $this->publish();
+        $slots = OfferSlot::query()->where('offer_id', $id)->get();
+        foreach ($slots->slice(1) as $slot) {
+            $this->asBrand()->deleteJson("/api/v1/house/slots/{$slot->id}")->assertOk();
+        }
+        $this->asBrand()->deleteJson("/api/v1/house/slots/{$slots[0]->id}")->assertStatus(409)->assertJsonPath('error.code', 'last_date');
+        $this->assertNotNull(Offer::query()->find($id)->visit_window_end);
+    }
+
+    public function test_more_places_move_the_waitlist_up_and_guests_set_every_dates_party(): void
+    {
+        $offer = Offer::query()->find($this->publish());
+        $slot = OfferSlot::query()->where('offer_id', $offer->id)->orderBy('starts_at')->first();
+        $slot->forceFill(['capacity' => 1, 'instant_book' => false])->save();
+        $offer->forceFill(['allow_ineligible_to_apply' => true])->save();
+        $machine = app(CollaborationMachine::class);
+        $machine->accept($machine->request($this->creator, $offer, $slot), $this->brand->user);
+        $waiting = $machine->request($this->makeInfluencer(), $offer, $slot);
+        $this->assertSame('waitlisted', $waiting->status->value);
+
+        $this->asBrand()->putJson("/api/v1/house/slots/{$slot->id}", ['starts_at' => $slot->starts_at->toIso8601String(), 'capacity' => 3])->assertOk();
+        $this->assertSame('requested', $waiting->refresh()->status->value);
+
+        $this->asBrand()->patchJson('/api/v1/house/invitations/'.$offer->code, ['guests_allowed' => 3])->assertOk()->assertJsonPath('slots.0.party_size_max', 4)->assertJsonPath('slots.1.party_size_max', 4);
+    }
+
     public function test_the_desk_counts_what_needs_attention(): void
     {
         $id = $this->publish();

@@ -22,6 +22,9 @@ class SessionController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user('sanctum');
+        if ($user?->isSuspended()) {
+            $user = null;
+        }
 
         return response()->json(['user' => $user ? new UserResource($user) : null]);
     }

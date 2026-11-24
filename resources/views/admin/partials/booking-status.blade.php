@@ -1,0 +1,1 @@
+<span class="badge bg-{{ match ($status->value) { 'completed' => 'green', 'confirmed', 'checked_in' => 'teal', 'delivered' => 'blue', 'no_show' => 'orange', 'declined', 'cancelled' => 'red', 'expired' => 'secondary', default => 'yellow' } }}-lt">{{ $status->label() }}</span>

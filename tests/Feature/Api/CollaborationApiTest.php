@@ -105,6 +105,9 @@ class CollaborationApiTest extends TestCase
 
     public function test_the_eligible_filter_hides_invitations_the_creator_does_not_qualify_for(): void
     {
+        $this->offer->forceFill(['min_followers' => 999999])->save();
+        $this->slot();
+        $this->asCreator()->getJson('/api/v1/invitations')->assertOk()->assertJsonCount(1, 'data');
         $this->asCreator()->getJson('/api/v1/invitations?eligible=1')->assertOk()->assertJsonCount(0, 'data');
     }
 
@@ -112,12 +115,27 @@ class CollaborationApiTest extends TestCase
     {
         $ended = $this->makeOffer($this->brand, ['visit_window_end' => now()->subDay()->toDateString()]);
         $paused = $this->makeOffer($this->brand, [], ['status' => 'inactive']);
+        // Inside its window, but no date can be asked for: none at all, or its only one has started.
+        $noDates = $this->makeOffer($this->brand);
+        $started = $this->makeOffer($this->brand);
+        $this->slot();
+        $this->slot(['offer_id' => $ended->id]);
+        $this->slot(['offer_id' => $paused->id]);
+        $this->slot(['offer_id' => $started->id, 'starts_at' => now()->subMinute()]);
+        $suspended = $this->makeBrand();
+        $hidden = $this->makeOffer($suspended);
+        $this->slot(['offer_id' => $hidden->id]);
+        $suspended->user->forceFill(['suspended_at' => now()])->save();
 
         $ids = collect($this->asCreator()->getJson('/api/v1/invitations')->assertOk()->json('data'))->pluck('id');
 
         $this->assertContains($this->offer->id, $ids);
         $this->assertNotContains($ended->id, $ids);
         $this->assertNotContains($paused->id, $ids);
+        $this->assertNotContains($noDates->id, $ids);
+        $this->assertNotContains($started->id, $ids);
+        $this->assertNotContains($hidden->id, $ids);
+        $this->asCreator()->getJson('/api/v1/invitations/'.$hidden->code)->assertNotFound();
         $this->asCreator()->getJson('/api/v1/invitations/'.$ended->code)->assertNotFound();
     }
 

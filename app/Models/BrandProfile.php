@@ -141,11 +141,11 @@ class BrandProfile extends Model
         }
 
         if ($score >= 90 && $ratedCount >= 10) {
-            return ['tier' => 'gold', 'label' => 'Top Rated'];
+            return ['tier' => 'gold', 'label' => 'City Elite'];
         }
 
         if ($score >= 70) {
-            return ['tier' => 'silver', 'label' => 'Trusted'];
+            return ['tier' => 'silver', 'label' => 'Well regarded'];
         }
 
         return null;

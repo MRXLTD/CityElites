@@ -1461,7 +1461,7 @@
         "/account/delete": {
             "post": {
                 "operationId": "v1.account.destroy",
-                "description": "Needs the current password (in the body, never the URL). Everything the\naccount owns is removed.",
+                "description": "Needs the current password (in the body, never the URL). Everything the\naccount owns is removed; live bookings are cancelled first, so the other\nparty is told.",
                 "summary": "Delete the account",
                 "tags": [
                     "Account"

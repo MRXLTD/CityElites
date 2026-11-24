@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Collaboration\Removal;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\ContentNiche;
@@ -12,14 +13,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Admin-side campaign oversight — same field set/validation shape as the
- * brand-facing CampaignController (see that class), but with no ownership
- * check: an admin can view/edit/toggle/delete ANY brand's campaign, not
- * just campaigns owned by the acting user. Kept as its own controller
- * (not reusing CampaignController's methods directly) since the brand
- * controller's every method hard-requires account_type==='brand' plus
- * ownership — mirroring the same reasoning BrandApplicationController vs.
- * ApplicationController already documents for this codebase.
+ * Collections (`campaigns` rows): what one or more invitations share, i.e.
+ * the description, the niches and whether they are live or paused. The
+ * Builder makes one per invitation; the invitations themselves are edited in
+ * OfferController. The columns only the retired app read (dates, featured,
+ * pooled capacity) are left alone.
  */
 class CampaignController extends Controller
 {
@@ -31,38 +29,19 @@ class CampaignController extends Controller
 
     public function __construct(
         private readonly ImageCropService $imageCropService
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): View
     {
-        $validStatuses = ['all', 'active', 'inactive', 'ended'];
+        $validStatuses = ['all', 'active', 'inactive'];
         $status = $request->query('status', 'all');
         $status = in_array($status, $validStatuses, true) ? $status : 'all';
 
         $search = trim((string) $request->query('q', ''));
 
-        $today = now()->toDateString();
-
-        // 'ended' is derived (an offers_count/future_offers_count
-        // comparison, not a stored column) — expressed here as real
-        // whereHas/whereDoesntHave conditions so filtering happens before
-        // pagination, letting this run as a real DB-level paginate()
-        // instead of pulling every campaign into memory on every load.
-        $hasFutureOffer = function ($query) use ($today) {
-            $query->where(function ($inner) use ($today) {
-                $inner->whereNull('visit_window_end')
-                    ->orWhereDate('visit_window_end', '>=', $today);
-            });
-        };
-
         $campaigns = Campaign::query()
-            ->with('brandProfile')
-            ->withCount([
-                'offers',
-                'offers as future_offers_count' => $hasFutureOffer,
-                'applications',
-            ])
+            ->with('brandProfile.user')
+            ->withCount(['offers', 'collaborations'])
             ->when($search !== '', function ($query) use ($search) {
                 $like = '%'.$search.'%';
                 $query->where(function ($inner) use ($like) {
@@ -70,26 +49,10 @@ class CampaignController extends Controller
                         ->orWhereHas('brandProfile', fn ($q) => $q->where('business_name', 'ilike', $like));
                 });
             })
-            ->when($status === 'ended', function ($query) use ($hasFutureOffer) {
-                $query->whereHas('offers')->whereDoesntHave('offers', $hasFutureOffer);
-            })
-            ->when(in_array($status, ['active', 'inactive'], true), function ($query) use ($status, $hasFutureOffer) {
-                $query->where('status', $status)
-                    ->where(function ($inner) use ($hasFutureOffer) {
-                        $inner->whereDoesntHave('offers')->orWhereHas('offers', $hasFutureOffer);
-                    });
-            })
+            ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->latest()
             ->paginate(self::PER_PAGE)
             ->withQueryString();
-
-        $campaigns->getCollection()->transform(function (Campaign $campaign) {
-            $campaign->derived_status = $campaign->offers_count > 0 && $campaign->future_offers_count === 0
-                ? 'ended'
-                : $campaign->status;
-
-            return $campaign;
-        });
 
         return view('admin.campaigns.index', [
             'campaigns' => $campaigns,
@@ -100,12 +63,13 @@ class CampaignController extends Controller
 
     public function edit(Campaign $campaign): View
     {
-        $campaign->load(['niches', 'brandProfile', 'offers' => fn ($q) => $q->with('platforms')->withCount(['collaborations', 'applications'])]);
+        $campaign->load(['niches', 'brandProfile.user', 'offers' => fn ($q) => $q->with('platforms', 'campaign')->withCount(['collaborations', 'applications', 'bookingSlots'])->withMin(['bookingSlots as next_date' => fn ($s) => $s->where('starts_at', '>', now())], 'starts_at')->latest('id')]);
 
         return view('admin.campaigns.edit', [
             'campaign' => $campaign,
             'niches' => ContentNiche::orderBy('sort_order')->get(),
             'selectedNicheIds' => $campaign->niches->pluck('content_niche_id')->all(),
+            'live' => Removal::liveCount($campaign),
         ]);
     }
 
@@ -115,14 +79,9 @@ class CampaignController extends Controller
             'name' => ['required', 'string', 'min:5', 'max:30'],
             'description' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             'feature_image' => ['nullable', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
-            'is_featured' => ['boolean'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'capacity_mode' => ['required', 'in:campaign,offer'],
-            'total_slots' => ['nullable', 'integer', 'min:1', 'required_if:capacity_mode,campaign'],
             'status' => ['required', 'in:active,inactive'],
             'niches' => ['required', 'array', 'min:1'],
-            'niches.*' => ['integer', 'exists:content_niches,id'],
+            'niches.*' => ['integer', 'distinct', 'exists:content_niches,id'],
         ]);
 
         $featureImagePath = $campaign->feature_image;
@@ -141,11 +100,6 @@ class CampaignController extends Controller
                 'name' => $validated['name'],
                 'description' => $validated['description'],
                 'feature_image' => $featureImagePath,
-                'is_featured' => $validated['is_featured'] ?? false,
-                'starts_at' => $validated['starts_at'] ?? null,
-                'ends_at' => $validated['ends_at'] ?? null,
-                'capacity_mode' => $validated['capacity_mode'],
-                'total_slots' => $validated['total_slots'] ?? null,
                 'status' => $validated['status'],
             ]);
 
@@ -156,26 +110,24 @@ class CampaignController extends Controller
             }
         });
 
-        return redirect()->route('admin.campaigns.edit', $campaign)->with('admin_success', 'Campaign updated.');
+        return redirect()->route('admin.campaigns.edit', $campaign)->with('admin_success', 'Collection updated.');
     }
 
+    /** Pausing hides every invitation in the collection from Discover; bookings stay. */
     public function toggleStatus(Campaign $campaign): RedirectResponse
     {
         $campaign->update([
             'status' => $campaign->status === 'active' ? 'inactive' : 'active',
         ]);
 
-        return redirect()->back()->with('admin_success', 'Campaign is now '.$campaign->status.'.');
+        return redirect()->back()->with('admin_success', $campaign->status === 'active' ? 'Live again.' : 'Paused. Creators no longer see it; bookings stay.');
     }
 
-    /**
-     * offers/campaign_niches/applications all cascade-delete at the DB
-     * level (same as the brand-side CampaignController::destroy()).
-     */
-    public function destroy(Campaign $campaign): RedirectResponse
+    /** Live bookings are cancelled first (both parties are told), then everything in the collection goes. */
+    public function destroy(Request $request, Campaign $campaign, Removal $removal): RedirectResponse
     {
-        $campaign->delete();
+        $removal->campaign($campaign, $request->user());
 
-        return redirect()->route('admin.campaigns.index')->with('admin_success', 'Campaign deleted.');
+        return redirect()->route('admin.campaigns.index')->with('admin_success', 'Collection deleted.');
     }
 }

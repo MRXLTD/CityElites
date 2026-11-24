@@ -159,7 +159,8 @@ export interface paths {
         /**
          * Delete the account
          * @description Needs the current password (in the body, never the URL). Everything the
-         *     account owns is removed.
+         *     account owns is removed; live bookings are cancelled first, so the other
+         *     party is told.
          */
         post: operations["v1.account.destroy"];
         delete?: never;

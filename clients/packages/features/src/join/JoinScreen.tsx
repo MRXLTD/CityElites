@@ -3,7 +3,7 @@ import { Banner, Button, FileField, Icon, SegmentedControl, Skeleton, TextArea, 
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
-import { isPlatform, platformName, type Platform } from '../format';
+import { isPlatform, platformName, PLATFORMS, type Platform } from '../format';
 import { useJoinOptions, useSubmitJoin, type JoinForm } from './queries';
 
 type Social = { platform: string; username: string };
@@ -16,6 +16,10 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
   const [socials, setSocials] = useState<Social[]>([{ platform: 'instagram', username: '' }]);
   const [niches, setNiches] = useState<number[]>([]);
   const [proof, setProof] = useState<File | null>(null);
+  // One account per platform: a platform that is taken is not offered again.
+  const platforms = (options.data?.platforms ?? [...PLATFORMS]).map(String);
+  const taken = (p: string) => socials.some((s) => s.platform === p);
+  const nextPlatform = platforms.find((p) => !taken(p));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   const send = (e: FormEvent) => {
@@ -62,7 +66,7 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                   {socials.map((s, i) => (
                     <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface-raised p-4 ring-1 ring-border">
                       <div className="flex flex-wrap gap-2" role="group" aria-label={t('join.platform')}>
-                        {(options.data?.platforms ?? ['instagram', 'tiktok', 'youtube']).map((p) => (
+                        {platforms.filter((p) => p === s.platform || !taken(p)).map((p) => (
                           <button
                             key={String(p)}
                             type="button"
@@ -78,8 +82,8 @@ export function JoinScreen({ onSent, onLogin, initialType = 'creator' }: { onSen
                       <TextField label={t('join.account')} icon="at" value={s.username} onChange={(e) => setSocials((l) => l.map((x, j) => (j === i ? { ...x, username: e.target.value } : x)))} />
                     </div>
                   ))}
-                  {socials.length < 3 ? (
-                    <Button variant="secondary" size="sm" onClick={() => setSocials((l) => [...l, { platform: 'tiktok', username: '' }])}>
+                  {nextPlatform ? (
+                    <Button variant="secondary" size="sm" onClick={() => setSocials((l) => [...l, { platform: nextPlatform, username: '' }])}>
                       {t('join.addPlatform')}
                     </Button>
                   ) : null}

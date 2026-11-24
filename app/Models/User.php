@@ -118,6 +118,12 @@ class User extends Authenticatable
         };
     }
 
+    /** "Creator", "Brand" or "Admin". */
+    public function typeLabel(): string
+    {
+        return $this->account_type === 'influencer' ? 'Creator' : ucfirst((string) $this->account_type);
+    }
+
     /** The member's current profile photo, if any. */
     public function profileImageUrl(): ?string
     {
@@ -163,6 +169,29 @@ class User extends Authenticatable
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /** Email addresses are matched whatever their capitals (phones capitalise the first letter). */
+    public static function findByEmail(string $email): ?self
+    {
+        $email = trim($email);
+
+        return self::query()->where('email', $email)->first()
+            ?? self::query()->whereRaw('lower(email) = ?', [Str::lower($email)])->orderBy('id')->first();
+    }
+
+    /**
+     * Ends every sign-in of this account: app tokens, web sessions and the
+     * remember-me cookie. After suspending, deleting or setting a new password.
+     */
+    public function signOutEverywhere(?string $exceptSessionId = null): void
+    {
+        $this->tokens()->delete();
+        $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+        if (config('session.driver') === 'database') {
+            \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)
+                ->when($exceptSessionId, fn ($q) => $q->where('id', '!=', $exceptSessionId))->delete();
+        }
     }
 
     /**
@@ -212,7 +241,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'about', 'about-us', 'contact', 'terms', 'privacy',
+        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'about', 'about-us', 'contact', 'terms', 'privacy',
     ];
 
     /**

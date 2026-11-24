@@ -1,6 +1,7 @@
 import { toApiError, type ApiError } from '@collabhub/api';
 import { en, t, type MessageKey } from '@collabhub/i18n';
 import { ApiFailure } from './api';
+import { platformName } from './format';
 
 /** Turns any API failure into words the person can act on. */
 export function errorMessage(error: unknown, status?: number): string {
@@ -23,7 +24,7 @@ export function eligibilityMessages(reasons: {
   if (!reasons.followers.ok && reasons.followers.need !== null) {
     out.push(t('invitation.needFollowers', { count: (reasons.followers.need - reasons.followers.have).toLocaleString('en-GB') }));
   }
-  if (!reasons.platform.ok) out.push(t('invitation.needPlatform', { platforms: reasons.platform.need.map(String).join(", ") }));;
+  if (!reasons.platform.ok) out.push(t('invitation.needPlatform', { platforms: reasons.platform.need.map((p) => platformName(String(p))).join(', ') }));
   if (!reasons.niche.ok) out.push(t('invitation.needNiche'));
   return out;
 }

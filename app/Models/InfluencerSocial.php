@@ -9,6 +9,9 @@ class InfluencerSocial extends Model
 {
     protected $table = 'influencer_social_accounts';
 
+    /** Every platform the app knows, in the app's own spelling (client `PLATFORMS`). */
+    public const PLATFORM_LABELS = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'facebook' => 'Facebook', 'x' => 'X'];
+
     /**
      * following_count / verified_at are not fillable: nobody types a follower
      * number anywhere. A new or renamed account starts from what the crawler
@@ -52,7 +55,7 @@ class InfluencerSocial extends Model
         $lookup = SocialLookup::where(['platform' => $this->platform, 'handle' => $handle])->first();
 
         return match (true) {
-            ! $lookup => 'Waiting for its first crawl (counts as 0 until then)',
+            ! $lookup => 'Waiting for its first crawl',
             $lookup->status === 'ok' => 'Verified by the crawler '.$lookup->checked_at->diffForHumans(),
             $lookup->status === 'not_found' => 'Not found or count hidden, so it counts as 0 (next try '.$lookup->retry_after?->diffForHumans().')',
             default => 'Last crawl failed: '.$lookup->error.' (next try '.$lookup->retry_after?->diffForHumans().')',

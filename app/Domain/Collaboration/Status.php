@@ -16,6 +16,17 @@ enum Status: string
     case NoShow = 'no_show';
     case Disputed = 'disputed';
 
+    /** The words the app uses for this state (i18n `bookings.status`); admin shows the same. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::CheckedIn => 'Checked in',
+            self::NoShow => 'No-show',
+            self::Disputed => 'In review',
+            default => ucfirst($this->value),
+        };
+    }
+
     /** States that count against a slot's capacity. */
     public function holdsCapacity(): bool
     {
@@ -31,6 +42,12 @@ enum Status: string
     public function isTerminal(): bool
     {
         return ! $this->isActive();
+    }
+
+    /** @return list<string> */
+    public static function activeValues(): array
+    {
+        return array_values(array_map(fn (self $s) => $s->value, array_filter(self::cases(), fn (self $s) => $s->isActive())));
     }
 
     /** @return list<string> */

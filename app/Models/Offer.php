@@ -20,6 +20,13 @@ class Offer extends Model
 
     public const REWARD_DETAILS_MAX = 1000;
 
+    /** As the app words them (i18n `rewards`, `collabType`). */
+    public const REWARD_LABELS = ['experience' => 'Experience', 'product' => 'Product', 'gift_card' => 'Gift card', 'custom' => 'Custom terms'];
+
+    public const COLLABORATION_TYPES = ['review' => 'Review', 'advertisement' => 'Advertisement', 'attendance' => 'Attendance'];
+
+    public const GUESTS_MAX = 5;
+
     use Concerns\HasPublicCode;
 
     /** Invitations are E-codes in URLs. */
@@ -86,6 +93,26 @@ class Offer extends Model
             'visit_window_start' => $slots->min(fn ($s) => $s->starts_at->toDateString()),
             'visit_window_end' => $slots->max(fn ($s) => $s->starts_at->toDateString()),
         ])->save();
+    }
+
+    /** Every date's party size follows the invitation: the creator plus their guests. */
+    public function syncPartySize(): void
+    {
+        $this->bookingSlots()->update(['party_size_max' => (int) $this->guests_allowed + 1]);
+    }
+
+    /**
+     * What a creator can still ask for: live, from an active member, with a
+     * date ahead (a full one can be waitlisted). The window alone is not
+     * enough: an old invitation without dates, or one whose last date was
+     * earlier today, cannot be requested.
+     */
+    public function scopeOpenToCreators(Builder $query): Builder
+    {
+        return $query->bookable()
+            ->whereHas('campaign', fn ($q) => $q->where('status', 'active')
+                ->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at')))
+            ->whereHas('bookingSlots', fn ($s) => $s->where('is_blackout', false)->where('starts_at', '>', now()));
     }
 
     public function platforms(): HasMany
