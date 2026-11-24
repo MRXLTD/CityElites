@@ -7,6 +7,7 @@ use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -117,6 +118,33 @@ class Collaboration extends Model
         };
     }
 
+    /** The time zone of the visit: its location's, else the brand's first location's. */
+    public function timezone(): string
+    {
+        return (string) ($this->location?->timezone ?? $this->brand?->locations()->orderBy('id')->value('timezone') ?? 'UTC');
+    }
+
+    /** Whether the visit's date is today (or some days ahead) where it takes place. */
+    public function isVisitDay(int $daysAhead = 0): bool
+    {
+        return $this->slot !== null && $this->slot->isOn(now($this->timezone())->addDays($daysAhead));
+    }
+
+    /**
+     * Bookings whose date is today (or some days ahead) where they take place.
+     * The day differs by place, so near candidates are checked one by one.
+     *
+     * @param  Builder<Collaboration>  $query
+     */
+    public function scopeVisitOn(Builder $query, int $daysAhead = 0): void
+    {
+        $ids = (clone $query)->whereHas('slot', fn ($q) => $q->whereBetween('starts_at', [now()->addDays($daysAhead)->subHours(38), now()->addDays($daysAhead)->addHours(38)]))
+            ->with('slot', 'location', 'brand')->get()
+            ->filter(fn (self $c) => $c->isVisitDay($daysAhead))->modelKeys();
+
+        $query->whereKey($ids);
+    }
+
     /** Attendance (events): showing up is the whole job, so the brand's scan completes the booking. */
     public function isAttendance(): bool
     {
@@ -143,7 +171,7 @@ class Collaboration extends Model
         }
 
         $actions = [];
-        $today = $this->slot?->starts_at?->isToday() ?? false;
+        $today = $this->status === Status::Confirmed && $this->isVisitDay();
 
         if ($user->id === $this->receiverUserId() && $this->status === Status::Requested) {
             array_push($actions, 'accept', 'decline');

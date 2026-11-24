@@ -34,7 +34,7 @@ class CollaborationController extends Controller
             ->when($status === 'waiting', fn ($q) => $q->whereIn('status', [Status::Requested->value, Status::Waitlisted->value]))
             ->when($status === 'delivery', fn ($q) => $q->whereIn('status', [Status::CheckedIn->value, Status::Delivered->value]))
             ->when($status === 'unsuccessful', fn ($q) => $q->whereIn('status', [Status::Cancelled->value, Status::Declined->value, Status::Expired->value, Status::NoShow->value]))
-            ->when($when === 'today', fn ($q) => $q->whereHas('slot', fn ($s) => $s->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()])))
+            ->when($when === 'today', fn ($q) => $q->visitOn())
             ->when($when === 'reschedule', fn ($q) => $q->whereNotNull('proposed_slot_id'))
             ->when(array_key_exists($type, Offer::COLLABORATION_TYPES), fn ($q) => $q->whereHas('offer', fn ($o) => $o->where('collaboration_type', $type)))
             ->when($search !== '', function ($q) use ($search) {

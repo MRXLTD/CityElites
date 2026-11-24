@@ -7,6 +7,10 @@ use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\PushSubscriptionController;
+use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\SecurityController;
+use App\Http\Middleware\EnsureAdminAccess;
+use App\Http\Middleware\LogAdminAction;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,9 +21,21 @@ use Illuminate\Support\Facades\Route;
  * account_type === 'admin' — abort(404) for anyone else, so this area's
  * existence isn't even revealed to a non-admin who guesses the URL.
  */
-Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminAction::class])->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/log', [LogController::class, 'index'])->name('log.index');
+
+    Route::get('/security', [SecurityController::class, 'index'])->name('security.index');
+    Route::post('/security/enable', [SecurityController::class, 'enable'])->name('security.enable');
+    Route::post('/security/confirm', [SecurityController::class, 'confirm'])->name('security.confirm');
+    Route::post('/security/codes', [SecurityController::class, 'codes'])->name('security.codes');
+    Route::post('/security/disable', [SecurityController::class, 'disable'])->name('security.disable');
+    Route::get('/two-factor', [SecurityController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('/two-factor', [SecurityController::class, 'verify'])->name('two-factor.verify');
+    Route::post('/users/{user:code}/role', [UserController::class, 'updateRole'])->name('users.role');
+    Route::post('/users/{user:code}/two-factor/reset', [SecurityController::class, 'reset'])->name('users.two-factor.reset');
 
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user:code}/edit', [UserController::class, 'edit'])->name('users.edit');
@@ -43,6 +59,7 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
 
     Route::post('/users/{user:code}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
     Route::post('/users/{user:code}/card', [UserController::class, 'updateCard'])->name('users.card.update');
+    Route::post('/users/{user:code}/crawl', [UserController::class, 'crawl'])->middleware('throttle:10,1')->name('users.crawl');
     Route::post('/users/{user:code}/content', [UserController::class, 'updateContent'])->name('users.content.update');
 
     Route::get('/invitations', [OfferController::class, 'index'])->name('invitations.index');
@@ -68,6 +85,7 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::post('/membership/{membershipRequest}/decline', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'decline'])->name('membership.decline');
     Route::post('/membership/{membershipRequest}/resend', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'resend'])->name('membership.resend');
 
+    Route::post('/membership/{membershipRequest}/crawl', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'crawl'])->middleware('throttle:10,1')->name('membership.crawl');
     Route::post('/membership/{membershipRequest}/reopen', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'reopen'])->name('membership.reopen');
     Route::post('/membership/{membershipRequest}/note', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'note'])->name('membership.note');
     Route::delete('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'destroy'])->name('membership.destroy');
@@ -88,11 +106,14 @@ Route::middleware(['auth', 'email.verified'])->prefix('admin')->name('admin.')->
     Route::post('/collaborations/{collaboration:code}/complete', [\App\Http\Controllers\Admin\CollaborationController::class, 'complete'])->name('collaborations.complete');
     Route::get('/collab-messages/{message}/attachment', [\App\Http\Controllers\Admin\CollaborationController::class, 'attachment'])->name('collab-messages.attachment');
 
+    // The retired app's records (kept in the code for the sandbox and the tests).
+    Route::middleware('legacy.ui')->group(function () {
     Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
     Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
     Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
     Route::post('/applications/{application}/visit', [ApplicationController::class, 'updateVisit'])->name('applications.visit');
     Route::delete('/applications/{application}', [ApplicationController::class, 'destroy'])->name('applications.destroy');
+    });
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');

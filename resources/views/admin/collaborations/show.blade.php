@@ -41,6 +41,7 @@
                             <dt class="col-5">Reschedule</dt><dd class="col-7">Proposed @include('admin.partials.slot-time', ['slot' => $c->proposedSlot]) <span class="text-secondary">by {{ (int) $c->reschedule_by_user_id === $c->brandUserId() ? 'the brand' : 'the creator' }}</span></dd>
                         @endif
                         <dt class="col-5">Location</dt><dd class="col-7">{{ $c->location?->formatted_address ?? '—' }}</dd>
+                        <dt class="col-5">Local day</dt><dd class="col-7">{{ $c->timezone() }} <span class="text-secondary">({{ now($c->timezone())->format('M j, H:i') }} there now)</span></dd>
                         <dt class="col-5">Party</dt><dd class="col-7">{{ $c->party_size }}</dd>
                         <dt class="col-5">Started by</dt><dd class="col-7">{{ $c->initiated_by === 'brand' ? 'The brand (invited)' : 'The creator (requested)' }}</dd>
                         @if ($c->intro_note)<dt class="col-5">Note</dt><dd class="col-7">{{ $c->intro_note }}</dd>@endif

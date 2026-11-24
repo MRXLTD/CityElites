@@ -34,7 +34,7 @@ export function ActivityList({ limit, onOpen }: { limit?: number; onOpen: (url: 
           {n.image_url || n.subject ? (
             <Avatar name={n.subject?.name ?? n.title} src={n.image_url ?? undefined} />
           ) : (
-            <span className={`flex size-16 shrink-0 items-center justify-center rounded-lg bg-surface-raised ring-1 ring-border ${tone(n.type)}`}>
+            <span className={`flex size-16 shrink-0 items-center justify-center rounded-round bg-surface-raised ring-1 ring-border ${tone(n.type)}`}>
               <Icon name={n.type === 'message' ? 'chat' : 'bell'} />
             </span>
           )}

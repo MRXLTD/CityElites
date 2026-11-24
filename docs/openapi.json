@@ -149,6 +149,35 @@
                                             "type": "integer",
                                             "const": 3
                                         },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -167,6 +196,9 @@
                                         "platforms",
                                         "cities",
                                         "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
                                         "pending_email"
                                     ]
                                 }
@@ -362,6 +394,35 @@
                                             "type": "integer",
                                             "const": 3
                                         },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -380,7 +441,83 @@
                                         "platforms",
                                         "cities",
                                         "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
                                         "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/delete": {
+            "post": {
+                "operationId": "v1.account.destroy",
+                "description": "Needs the current password (in the body, never the URL). Everything the\naccount owns is removed; live bookings are cancelled first, so the other\nparty is told.",
+                "summary": "Delete the account",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "deleted": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "deleted"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -555,6 +692,35 @@
                                             "type": "integer",
                                             "const": 3
                                         },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -573,6 +739,9 @@
                                         "platforms",
                                         "cities",
                                         "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
                                         "pending_email"
                                     ]
                                 }
@@ -789,6 +958,35 @@
                                             "type": "integer",
                                             "const": 3
                                         },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -807,6 +1005,259 @@
                                         "platforms",
                                         "cities",
                                         "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/niches": {
+            "put": {
+                "operationId": "v1.account.niches",
+                "description": "What they create about: one to eight of the club's niches.",
+                "summary": "Replace niches (creators)",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 8,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "ids"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "cities",
+                                        "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
                                         "pending_email"
                                     ]
                                 }
@@ -1118,6 +1569,35 @@
                                             "type": "integer",
                                             "const": 3
                                         },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -1136,6 +1616,9 @@
                                         "platforms",
                                         "cities",
                                         "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
                                         "pending_email"
                                     ]
                                 }
@@ -1406,6 +1889,35 @@
                                             "type": "integer",
                                             "const": 3
                                         },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 8
+                                        },
                                         "pending_email": {
                                             "type": [
                                                 "string",
@@ -1424,80 +1936,10 @@
                                         "platforms",
                                         "cities",
                                         "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
                                         "pending_email"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/account/delete": {
-            "post": {
-                "operationId": "v1.account.destroy",
-                "description": "Needs the current password (in the body, never the URL). Everything the\naccount owns is removed; live bookings are cancelled first, so the other\nparty is told.",
-                "summary": "Delete the account",
-                "tags": [
-                    "Account"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "password"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "deleted": {
-                                            "type": "boolean"
-                                        }
-                                    },
-                                    "required": [
-                                        "deleted"
                                     ]
                                 }
                             }
@@ -8320,6 +8762,10 @@
                     "email_verified": {
                         "type": "boolean"
                     },
+                    "approved": {
+                        "type": "boolean",
+                        "description": "Reviewed by the team; until then the app only shows that the account is waiting."
+                    },
                     "profile_complete": {
                         "type": "boolean",
                         "description": "Creators finish their profile when approved; brands still add locations."
@@ -8384,6 +8830,7 @@
                     "email",
                     "account_type",
                     "email_verified",
+                    "approved",
                     "profile_complete",
                     "theme_mode",
                     "accent_color",

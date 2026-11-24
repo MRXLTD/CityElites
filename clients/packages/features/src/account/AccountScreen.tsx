@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { isPlatform, platformName } from '../format';
 import { CitiesSection } from './CitiesSection';
+import { NichesSection } from './NichesSection';
 import { useAccount, useDeleteAccount, useRequestEmail, useUpdateAccount, useUpdateSocials, useUploadPhoto, useVerifyEmail } from './queries';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -134,11 +135,17 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
         ) : null}
 
         {!brand ? (
+          <Section title={t('account.niches')} hint={t('account.nichesHint', { max: a.max_niches })}>
+            <NichesSection niches={a.niches} initial={a.niche_ids} max={a.max_niches} />
+          </Section>
+        ) : null}
+
+        {!brand ? (
           <Section title={t('account.socials')} hint={t('account.socialsHint')}>
             {rows.map((r, i) => (
               <div key={i} className="flex flex-col gap-3 border-b border-border pb-4 last:border-0 last:pb-0">
                 <div role="radiogroup" aria-label={t('account.platform')} className="tap flex gap-2 overflow-x-auto">
-                  {a.platforms.map((p) => (
+                  {a.platforms.filter((p) => p === r.platform || !rows.some((x) => x.platform === p)).map((p) => (
                     <button
                       key={p}
                       type="button"

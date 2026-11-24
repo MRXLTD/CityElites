@@ -62,6 +62,11 @@ export function useDeleteAccount() {
   });
 }
 
+export function useUpdateNiches() {
+  const api = useApi();
+  return useAccountWrite(async (ids: number[]) => unwrap(await api.PUT('/account/niches', { body: { ids } })));
+}
+
 export function useCitySearch(q: string) {
   const api = useApi();
   return useQuery({

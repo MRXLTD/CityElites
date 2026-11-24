@@ -1,3 +1,4 @@
+export { PendingScreen } from './auth/PendingScreen';
 export { ApiProvider, ApiFailure, useApi, unwrap } from './api';
 export { useMe, useLogin, useLogout } from './session';
 export { errorMessage } from './errors';

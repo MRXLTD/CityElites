@@ -49,7 +49,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        if ($user->account_status !== 1) {
+        if ($user->account_status < 1) {
             return redirect()->route('home');
         }
 

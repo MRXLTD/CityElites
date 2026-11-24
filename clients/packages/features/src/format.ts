@@ -16,6 +16,14 @@ export const formatSlot = (iso: string, anyTime?: boolean): string => {
 export const slotFields = (day: string, at: string): { starts_at: string; any_time: boolean } =>
   at ? { starts_at: new Date(`${day}T${at}`).toISOString(), any_time: false } : { starts_at: day, any_time: true };
 
+/** The other way: a slot's moment as the date and time fields show it (no time when it has none). */
+export const slotInputs = (iso: string, anyTime?: boolean): { day: string; at: string } => {
+  if (anyTime) return { day: iso.slice(0, 10), at: '' };
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, at: `${two(d.getHours())}:${two(d.getMinutes())}` };
+};
+
 export const formatDay = (iso: string): string => date.format(new Date(iso));
 
 /** "09:42" from a number of seconds. */

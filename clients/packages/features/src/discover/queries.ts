@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 
 export function useInvitations(params: { q?: string; eligible?: boolean }) {
@@ -14,10 +14,19 @@ export function useInvitations(params: { q?: string; eligible?: boolean }) {
   });
 }
 
+type Listed = NonNullable<ReturnType<typeof useInvitations>['data']>['data'][number];
+
 export function useInvitation(code: string) {
   const api = useApi();
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ['invitation', code],
+    // The list already has it: the drawer opens at its full height instead of growing from a skeleton.
+    placeholderData: () =>
+      qc
+        .getQueriesData<{ data?: Listed[] }>({ queryKey: ['invitations'] })
+        .flatMap(([, list]) => list?.data ?? [])
+        .find((i) => i.code === code),
     queryFn: async () => unwrap(await api.GET('/invitations/{offer}', { params: { path: { offer: code } } })),
   });
 }

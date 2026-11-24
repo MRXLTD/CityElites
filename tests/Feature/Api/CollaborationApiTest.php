@@ -215,12 +215,13 @@ class CollaborationApiTest extends TestCase
     public function test_unverified_or_unfinished_creators_cannot_request(): void
     {
         $slot = $this->slot();
-        $this->creator->user->forceFill(['account_status' => 0])->save();
+        foreach ([0, 1] as $status) {
+            $this->creator->user->forceFill(['account_status' => $status])->save();
+            $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])
+                ->assertForbidden()->assertJsonPath('error.code', 'membership_pending');
+        }
 
-        $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])
-            ->assertForbidden()->assertJsonPath('error.context.why', 'email_unverified');
-
-        $this->creator->user->forceFill(['account_status' => 1])->save();
+        $this->creator->user->forceFill(['account_status' => 2])->save();
         $this->creator->forceFill(['profile_completed_at' => null])->save();
         $this->creator = InfluencerProfile::query()->findOrFail($this->creator->id);
         $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])

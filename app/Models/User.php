@@ -19,7 +19,7 @@ use App\Models\Message;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled', 'card_finish', 'card_shimmer'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** Accent swatches (App Settings). lime is the Rawtracks default; the rest are the original iOS set. */
@@ -80,6 +80,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'suspended_at' => 'datetime',
             'username_selected_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -192,6 +195,29 @@ class User extends Authenticatable
             \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)
                 ->when($exceptSessionId, fn ($q) => $q->where('id', '!=', $exceptSessionId))->delete();
         }
+    }
+
+    /** owner, manager or support (Support\AdminRoles). Admins from before roles are owners. */
+    public function adminRole(): string
+    {
+        return $this->admin_role ?? 'owner';
+    }
+
+    /** Admins may ask for a second step when they sign in (Admin\SecurityController). */
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
+    }
+
+    public function clearTwoFactor(): void
+    {
+        $this->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
+    }
+
+    /** Reviewed by an admin: what every member feature needs. */
+    public function isApproved(): bool
+    {
+        return (int) $this->account_status >= 2;
     }
 
     /**

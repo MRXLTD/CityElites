@@ -186,7 +186,7 @@ class BrowserSeed extends Command
         $user->forceFill([
             'name' => $name, 'username' => $username, 'email' => $email, 'password' => bcrypt('password'),
             // Creators are approved members (joining is by request), so they appear in the Club.
-            'account_type' => $type, 'account_status' => $type === 'influencer' ? 2 : 1,
+            'account_type' => $type, 'account_status' => 2,
             'username_selected_at' => $type === 'admin' ? null : now(),
         ])->save();
 

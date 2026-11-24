@@ -64,7 +64,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   filled `TextField`, `Card tone="list"` = inset grouped list, `Stat` tiles,
   `MapView` (Leaflet + OSM tiles, always greyscale (user decision
   2026-11-20; pins keep the accent), also inverted in dark), `AccentPicker`.
-  `Avatar` = rounded squares (user decision 2026-11-20: bigger than before):
+  `Avatar` is always a full circle (user decision 2026-11-24; `round` token):
   sm 48px, md 64px (list rows), lg 112px / 144px from md (profiles, Me).
   **Appearance**: `ThemeProvider` mode auto/light/dark + accent swatch
   (`packages/tokens/src/accents.ts`, 11 incl. lime default; per-scheme
@@ -302,9 +302,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
-  one-time push prompt card, camera capture in chat attachments; brands
-  cannot edit a date in the app (`PUT /house/slots` has no caller), creators
-  cannot edit their niches.
+  one-time push prompt card, camera capture in chat attachments.
   **Rules from the admin audit (2026-11-24,
   `docs/audit/ADMIN-AUDIT-2026-11-24.md`):**
   - Deleting an account, invitation or collection always goes through
@@ -326,6 +324,22 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
     changing guests calls `Offer::syncPartySize()`.
   - Emails match whatever their capitals (`User::findByEmail()`).
   - Refused actions (CollaborationException and friends) are not logged.
+  - **Only approved members use the app** (user decision 2026-11-24):
+    `account_status` 2 (`User::isApproved()`, API alias `approved`, error
+    `membership_pending`); before that only session, me, preferences, account
+    and account deletion answer, and the app shows `PendingScreen`. Test
+    fixtures are approved by default.
+  - **A visit's "today" is the day where it takes place**:
+    `brand_locations.timezone` (set from the coordinates by `Timezones::near()`
+    on save), `Collaboration::timezone()/isVisitDay()/visitOn()`. Never use
+    `isToday()` or a UTC day on a slot. Tests `LocalDayTest`.
+  - Account → Niches (`PUT /account/niches`, 1 to 8); brands edit a date
+    (`EditSlotSheet`, day and time fixed once someone is booked or waiting).
+    A join request's city becomes the home city; its handles are counted
+    right away (`FollowerSync::lookupHandles()`), "Count now" in admin.
+  - Discover and its drawer are ONE route (`discover/:code?`): two routes
+    rebuilt the page under the drawer. Journey `discover-drawer-v2`. The
+    shell's scroll reset depends on the page key only.
   - Words: `Status::label()`, `Reputation::words()`, `Offer::REWARD_LABELS`,
     `Offer::COLLABORATION_TYPES` mirror the client's i18n.
   **Follower crawler** (2026-11-20; goal: no misrepresented audiences, no
@@ -558,7 +572,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   request/accept/decline/cancel/pass/check-in/delivery/approve).
 - **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/discover*` (Discover; was `/explore` until 2026-11-20, which now 301s via `LinkRedirectController::explore`, stored notification links rewritten by migration `2026_11_20_130000`), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. Guests are redirected to `/login`. `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
 - **Public codes in URLs (2026-11-20):** no numeric IDs in user-facing URLs. `App\Support\PublicCode`: 5 capital letters, prefix + 4 from `ABCDEFGHJKLMNPQRSTUVWXYZ` (no I/O). Prefixes: **B** brand, **M** creator, **A** admin (users.code), **E** invitation (offers.code), **C** collaboration (collaborations.code — one code for its booking, request AND chat: `/bookings/CXXXX`, `/requests/CXXXX`, `/inbox/CXXXX`). Trait `Models\Concerns\HasPublicCode` fills it on create; routes opt in per parameter with `{offer:code}` / `{collaboration:code}` / `{user:code}` (API v1 and admin users/offers/collaborations). Resources expose `code` next to `id`; the SPA navigates and calls the API with codes only. Still numeric (internal, not in scope): campaigns, legacy applications/conversations/visits, membership requests, locations, slots, messages, push devices. Profiles are **`/{username}`** at the root (React app, members only); `/BXXXX`/`/MXXXX` and old `/members/{username}` redirect there. Old numeric app links (`/bookings/12`, `/discover/7` or `/explore/7`, `/bookings/12/pass`) 301 to codes via `LinkRedirectController` (booking codes only to the two parties). Migration `2026_11_20_100000_add_public_codes` backfilled codes and rewrote stored `app_notifications.url`.
-- **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/classic/discover`→`/discover`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. `/onboarding/location*` → `/house/locations`. The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}` and the legacy Discover at `/classic/discover`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` still exists: set `MEMBERSHIP_OPEN_REGISTRATION=false` on live (not done yet).
+- **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/classic/discover`→`/discover`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. `/onboarding/location*` → `/house/locations`. The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}` and the legacy Discover at `/classic/discover`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` is refused on live (`MEMBERSHIP_OPEN_REGISTRATION=false` since 2026-11-24; Settings → Club rules).
 - **Creator app preview (was at `/app/`, now root, see above) (2026-11-17):** log in with any
   existing creator account. `packages/features` holds the screens (login,
   Discover, invitation + request, bookings, booking detail with
@@ -592,10 +606,19 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (`/admin/invitations`, every brand's, by state live/paused/ended/no dates,
   as creators meet it: `Admin\OfferController::stateOf()`), Collections
   (`campaigns` rows: description, niches, live/paused; the columns only the
-  retired app read are not edited), Bookings, Messages, Settings, Legacy
-  (read and delete; deciding an application works only with LEGACY_UI).
-  Times use `admin.partials.when`. Journey `bin/browse run admin-v2`
+  retired app read are not edited), Bookings, Messages, Settings, Log (Legacy
+  pages only with LEGACY_UI=true, else 404).
+  Times use `admin.partials.when`. Journeys `admin-v2`, `audit-v2`
   (reseed after).
+  **Admin access (2026-11-24):** roles owner / manager / support
+  (`users.admin_role`, null = owner; `Support\AdminRoles`, by route name;
+  give a new admin route its place there; one owner always remains).
+  Two-factor (authenticator app, recovery codes) is each admin's choice at
+  `/admin/security` (their name in the top bar); `EnsureAdminAccess` asks for
+  it once per sign-in and checks the role; an owner can reset a colleague's.
+  **Log** (`/admin/log`, `admin_actions`): `LogAdminAction` records every
+  non-GET that ends in an `admin_success` flash, so an admin action must
+  flash one; never passwords, codes or setting values.
   **Admin for v2 (2026-11-20):** `/admin/collaborations` (nav "Bookings";
   search by C/M/E code, name; filter status and type) and the booking page
   (code, type, date via `admin.partials.slot-time`, pending reschedule,
@@ -640,9 +663,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   complete profile (socials, niches, username); brands arrive with their
   profile but still add locations (Desk shows a "Finish setting up" banner
   linking to the legacy `/onboarding/location`). **Approval and decline send
-  real emails.** Legacy open registration still works; set
-  `MEMBERSHIP_OPEN_REGISTRATION=false` at cutover so joining is by request
-  only (`CreateNewUser` refuses). Sandbox journey: `bin/browse run join-v2`
+  real emails.** Joining is by request only on live
+  (`MEMBERSHIP_OPEN_REGISTRATION=false`, `CreateNewUser` refuses). Sandbox journey: `bin/browse run join-v2`
   (reads the invitation link from the mail log).
 - **Inbox/chat backend (2026-11-17):** `app/Domain/Messaging` (`ThreadService` decides who may write: one message per side while a request is undecided, open once confirmed, closed after cancel/decline, 14 days after completion; edit/unsend 15 min; admin remove). Tables `collab_messages`, `collab_reads`. API: `GET /inbox`, `/inbox/summary`, `/collaborations/{id}/thread?after=&since=&wait=` (long-poll up to 20s: the realtime channel, swappable for Reverb), `POST .../messages` (text + photo), `PATCH|DELETE /messages/{id}`, `GET /messages/{id}/attachment` (private disk). Admin: messages + Remove on `/admin/collaborations/{id}`. SPA: `/app/inbox` (list with unread pills) and `/app/inbox/:id` (thread: bubbles, photo attach, unsend, seen, lock banner) in `packages/features/src/inbox`; `useThread` is the only realtime transport (long-poll loop); nav badge via `useUnread` (20s). Journey: `bin/browse run chat-v2`. Not built: message edit UI (API exists), typing indicator, event cards in the thread.
 - **v2 gotchas:** `SpaController::__invoke()` takes no arguments — Laravel passes route parameters (`{any}`, `{token}`) positionally, so use `page($status)` for a non-200; the sandbox's `php -S` cannot serve SPA deep links (production
@@ -1313,7 +1335,8 @@ activate-deactivate where meaningful).
   approved; only approved creators are in the Club), edit everything (incl.
   profile fields, photo via center crop, brand locations by manual
   address/lat/lng, influencer cities via `locationSearch()`, socials,
-  niches/audience), suspend, delete (via `Removal`), create admins. Can't suspend/delete
+  niches), suspend (optionally cancelling open bookings), delete (via
+  `Removal`), create admins with a role. Can't suspend/delete
   self; can't delete the last admin. Account type isn't editable.
   Push Devices card on the edit page (`Admin\PushSubscriptionController`:
   list, Send Test Notification — synchronous, reports how many devices
@@ -1322,9 +1345,10 @@ activate-deactivate where meaningful).
 - `Admin\CampaignController` (Collections) / `OfferController`
   (Invitations): the brand API's own limits, pause, delete via `Removal`,
   center-crop photos. See "Admin layout" above.
-- `Admin\ApplicationController` (Legacy): list, delete, Visit Override
-  (`updateVisit()`; a legacy visit's ratings still count towards standing).
-  The status override 404s unless `LEGACY_UI=true`.
+- `Admin\ApplicationController` (Legacy): only with `LEGACY_UI=true`. The live
+  legacy applications, visits and chats, and the 22 invitations without dates,
+  were deleted 2026-11-24 (dump kept:
+  `storage/app/db-backups/influencer-20261124-before-cleanup.dump`).
 - `Admin\SettingsController` + `EnvFileService`: "Club rules" first
   (`App\Support\AppSettings::RULES`, editable even before `.env` has a line
   for them, validated), then the whole live `.env` as the file groups it.

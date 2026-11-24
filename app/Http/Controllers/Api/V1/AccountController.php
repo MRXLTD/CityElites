@@ -7,6 +7,8 @@ use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\BrandProfile;
+use App\Models\ContentNiche;
+use App\Models\InfluencerProfile;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\EmailChangeService;
@@ -129,6 +131,31 @@ class AccountController extends Controller
         $profile->syncSocials($data['socials']);
 
         FollowerSync::afterResponse($user->influencerProfile?->id);
+
+        return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
+     * Replace niches (creators)
+     *
+     * What they create about: one to eight of the club's niches.
+     */
+    public function niches(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 403);
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:'.InfluencerProfile::MAX_NICHES],
+            'ids.*' => ['integer', 'distinct', 'exists:content_niches,id'],
+        ]);
+
+        $profile = $user->influencerProfile;
+        DB::transaction(function () use ($profile, $data) {
+            $profile->niches()->delete();
+            foreach ($data['ids'] as $id) {
+                $profile->niches()->create(['content_niche_id' => $id]);
+            }
+        });
 
         return response()->json($this->payload($user->fresh()));
     }
@@ -259,6 +286,10 @@ class AccountController extends Controller
                     'country' => $l->location->country === null ? null : (string) $l->location->country,
                 ])->values()->all() : [],
             'max_cities' => self::MAX_CITIES,
+            /** Every niche to choose from, and the ones this creator has. */
+            'niches' => $creator ? ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->values()->all() : [],
+            'niche_ids' => $creator ? $creator->niches()->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all() : [],
+            'max_niches' => InfluencerProfile::MAX_NICHES,
             'pending_email' => $user->pending_email ?? null,
         ];
     }

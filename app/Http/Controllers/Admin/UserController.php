@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
+use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
-use App\Models\AudienceSegment;
 use App\Models\BrandLocation;
 use App\Models\ContentNiche;
 use App\Models\InfluencerLocation;
+use App\Models\InfluencerSocial;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\ImageCropService;
+use App\Support\AdminRoles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,15 +115,12 @@ class UserController extends Controller
             'influencerProfile.locations.location',
             'influencerProfile.socials',
             'influencerProfile.niches',
-            'influencerProfile.audiences',
         ]);
 
         return view('admin.users.edit', [
             'editedUser' => $user,
             'niches' => ContentNiche::orderBy('sort_order')->get(),
-            'audienceSegments' => AudienceSegment::orderBy('sort_order')->get(),
             'selectedNicheIds' => $user->influencerProfile?->niches->pluck('content_niche_id')->all() ?? [],
-            'selectedAudienceIds' => $user->influencerProfile?->audiences->pluck('audience_segment_id')->all() ?? [],
             // The member as the app shows them: standing (figures here, words in the app), tier, recent notifications.
             'standing' => $user->influencerProfile ? \App\Domain\Collaboration\Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? \App\Domain\Collaboration\Reputation::forBrand($user->brandProfile) : null),
             'tier' => $user->influencerProfile ? app(\App\Domain\Collaboration\TierResolver::class)->tierFor($user->influencerProfile) : null,
@@ -137,13 +137,10 @@ class UserController extends Controller
         if ($user->account_type === 'admin') {
             return $missing;
         }
-        if ((int) $user->account_status < 1) {
-            $missing[] = 'Email not verified: cannot request or publish.';
+        if (! $user->isApproved()) {
+            $missing[] = ((int) $user->account_status < 1 ? 'Email not verified and not approved' : 'Not approved').': can sign in, but not use the app.';
         }
         if ($user->account_type === 'influencer') {
-            if ((int) $user->account_status < 2) {
-                $missing[] = 'Not approved: not shown in the Club.';
-            }
             if (! $user->influencerProfile?->profile_completed_at) {
                 $missing[] = 'Profile not finished: cannot request, not shown in the Club.';
             }
@@ -152,6 +149,28 @@ class UserController extends Controller
         }
 
         return $missing;
+    }
+
+    /** Owners set what other admins may do. At least one owner remains. */
+    public function updateRole(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->account_type === 'admin', 404);
+        $role = $request->validate(['admin_role' => ['required', Rule::in(array_keys(AdminRoles::LABELS))]])['admin_role'];
+
+        if ($role !== 'owner' && $this->isLastOwner($user)) {
+            return back()->with('admin_error', 'At least one owner must remain.');
+        }
+        $user->forceFill(['admin_role' => $role])->save();
+
+        return back()->with('admin_success', 'Role: '.AdminRoles::LABELS[$role].'.');
+    }
+
+    /** A suspended owner cannot sign in, so they do not count. */
+    private function isLastOwner(User $user): bool
+    {
+        return $user->account_type === 'admin' && $user->adminRole() === 'owner'
+            && User::query()->where('account_type', 'admin')->whereKeyNot($user->id)->whereNull('suspended_at')
+                ->where(fn ($q) => $q->whereNull('admin_role')->orWhere('admin_role', 'owner'))->doesntExist();
     }
 
     /** Approve a member, or step their account back. Admin accounts have no status. */
@@ -289,9 +308,13 @@ class UserController extends Controller
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Account updated.');
     }
 
-    public function suspend(Request $request, User $user): RedirectResponse
+    public function suspend(Request $request, User $user, CollaborationMachine $machine): RedirectResponse
     {
         abort_if($user->id === $request->user()->id, 422, "You can't suspend your own account.");
+
+        if (! $user->isSuspended() && $this->isLastOwner($user)) {
+            return back()->with('admin_error', 'At least one owner must remain.');
+        }
 
         $user->suspended_at = $user->isSuspended() ? null : now();
         $user->save();
@@ -301,9 +324,17 @@ class UserController extends Controller
             $user->signOutEverywhere();
         }
 
+        $cancelled = 0;
+        if ($user->isSuspended() && $request->boolean('cancel_bookings')) {
+            foreach (Removal::live($user) as $booking) {
+                $machine->adminCancel($booking, $request->user(), 'The account was suspended');
+                $cancelled++;
+            }
+        }
+
         return redirect()->route('admin.users.edit', $user)->with(
             'admin_success',
-            $user->isSuspended() ? 'Account suspended and signed out everywhere. Its bookings stay open: cancel them in Bookings if needed.' : 'Account unsuspended.'
+            $user->isSuspended() ? 'Account suspended and signed out everywhere.'.($cancelled ? " {$cancelled} open booking(s) cancelled, both sides told." : ' Open bookings were left as they are.') : 'Account unsuspended.'
         );
     }
 
@@ -311,8 +342,8 @@ class UserController extends Controller
     {
         abort_if($user->id === $request->user()->id, 422, "You can't delete your own account.");
 
-        if ($user->account_type === 'admin' && User::where('account_type', 'admin')->count() <= 1) {
-            abort(422, 'At least one admin account must remain.');
+        if ($this->isLastOwner($user)) {
+            return back()->with('admin_error', 'At least one owner must remain.');
         }
 
         $removal->user($user);
@@ -338,6 +369,7 @@ class UserController extends Controller
                 Rule::notIn(User::reservedUsernames()),
             ],
             'password' => ['required', 'string', 'min:8'],
+            'admin_role' => ['required', Rule::in(array_keys(AdminRoles::LABELS))],
         ]);
 
         $admin = User::create([
@@ -354,6 +386,7 @@ class UserController extends Controller
         // account skips that verification flow entirely, so it's set
         // directly here instead.
         $admin->account_status = 1;
+        $admin->admin_role = $validated['admin_role'];
         $admin->save();
 
         return redirect()->route('admin.users.edit', $admin)->with('admin_success', 'Admin account created.');
@@ -545,6 +578,21 @@ class UserController extends Controller
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Social accounts updated.');
     }
 
+    /** Count every handle of this creator now. */
+    public function crawl(User $user, FollowerSync $sync): RedirectResponse
+    {
+        abort_unless($user->influencerProfile, 404);
+        $result = $sync->lookupHandles($user->influencerProfile->socials->map(fn ($s) => ['platform' => $s->platform, 'username' => $s->username])->all());
+
+        return back()->with('admin_success', self::crawlSummary($result));
+    }
+
+    /** @param array<string, string> $result */
+    public static function crawlSummary(array $result): string
+    {
+        return $result === [] ? 'There are no handles to count.' : collect($result)->map(fn ($what, $platform) => (InfluencerSocial::PLATFORM_LABELS[$platform] ?? $platform).': '.$what)->implode('. ').'.';
+    }
+
     public function updateContent(Request $request, User $user): RedirectResponse
     {
         $profile = $user->influencerProfile;
@@ -554,8 +602,6 @@ class UserController extends Controller
         $validated = $request->validate([
             'niches' => ['nullable', 'array', 'max:'.\App\Models\InfluencerProfile::MAX_NICHES],
             'niches.*' => ['integer', 'exists:content_niches,id'],
-            'audiences' => ['nullable', 'array'],
-            'audiences.*' => ['integer', 'exists:audience_segments,id'],
         ]);
 
         DB::transaction(function () use ($profile, $validated) {
@@ -564,14 +610,8 @@ class UserController extends Controller
             foreach ($validated['niches'] ?? [] as $nicheId) {
                 $profile->niches()->create(['content_niche_id' => $nicheId]);
             }
-
-            $profile->audiences()->delete();
-
-            foreach ($validated['audiences'] ?? [] as $audienceId) {
-                $profile->audiences()->create(['audience_segment_id' => $audienceId]);
-            }
         });
 
-        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Content preferences updated.');
+        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Niches updated.');
     }
 }

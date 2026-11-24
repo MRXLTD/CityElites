@@ -6,6 +6,7 @@ use App\Mail\MembershipDecision;
 use App\Mail\MembershipInvite;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
+use App\Models\Location;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,7 @@ class MembershipService
                 'address' => $data['address'] ?? null,
             ];
 
-        return MembershipRequest::query()->create([
+        $request = MembershipRequest::query()->create([
             'type' => $data['type'],
             'email' => $email,
             'name' => trim($data['name']),
@@ -65,6 +66,13 @@ class MembershipService
             'proof_path' => $proof ? $proof->store('membership-proofs', 'local') : null,
             'ip' => $ip,
         ]);
+
+        // Reviewers see real follower counts, not only handles.
+        if ($creator) {
+            \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($details['socials']));
+        }
+
+        return $request;
     }
 
     public function approve(MembershipRequest $request, User $admin, ?string $note = null): void
@@ -227,6 +235,10 @@ class MembershipService
         $details = $request->details;
 
         $profile = InfluencerProfile::forceCreate(['user_id' => $user->id, 'profile_completed_at' => now()]);
+        // The city they gave becomes their home city when the city list knows it (they can change it in Account).
+        if ($city = self::findCity((string) ($details['city'] ?? ''))) {
+            $profile->locations()->create(['location_id' => $city->id, 'sort_order' => 1]);
+        }
         foreach (collect($details['socials'])->unique('platform') as $s) {
             // Handles only: counts are crawled (older requests' typed followers are ignored).
             $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username']]);
@@ -236,6 +248,18 @@ class MembershipService
         }
 
         return $user;
+    }
+
+    /** "Riga", "Riga, Latvia": the largest city of that name (in that country, when one is given). */
+    private static function findCity(string $text): ?Location
+    {
+        [$name, $country] = array_pad(array_map('trim', explode(',', $text, 2)), 2, null);
+        if ($name === null || $name === '') {
+            return null;
+        }
+        $named = fn () => Location::query()->whereRaw('lower(name) = ?', [Str::lower($name)])->orderByDesc('population');
+
+        return filled($country) ? $named()->whereRaw('lower(country) = ?', [Str::lower($country)])->first() : $named()->first();
     }
 
     private function createBrand(MembershipRequest $request, string $password): User

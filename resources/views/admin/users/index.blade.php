@@ -29,9 +29,11 @@
 
                 <button type="submit" class="btn btn-primary">Filter</button>
 
+ @if (\App\Support\AdminRoles::allows(auth()->user(), 'admin.users.store', false))
                 <button type="button" class="btn btn-outline-primary ms-auto" data-bs-toggle="modal" data-bs-target="#add-admin-modal">
                     <i class="ti ti-plus me-1"></i> Add Admin
                 </button>
+                @endif
             </form>
         </div>
 
@@ -65,7 +67,7 @@
                                 @if ($user->isSuspended())
                                     <span class="badge bg-red-lt">Suspended</span>
                                 @elseif ($user->account_type === 'admin')
-                                    <span class="badge bg-green-lt">Active</span>
+                                    <span class="badge bg-green-lt">{{ \App\Support\AdminRoles::LABELS[$user->adminRole()] }}</span>
                                 @else
                                     <span class="badge bg-{{ match ((int) $user->account_status) { 2 => 'green', 1 => 'yellow', default => 'secondary' } }}-lt">{{ match ((int) $user->account_status) { 2 => 'Approved', 1 => 'Not approved', default => 'Email not verified' } }}</span>
                                     @if (! ($user->account_type === 'brand' ? $user->brandProfile : $user->influencerProfile)?->profile_completed_at)<span class="badge bg-orange-lt">Profile not finished</span>@endif
@@ -118,6 +120,12 @@
                     <div class="mb-3">
                         <label class="form-label">Password</label>
                         <input type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select name="admin_role" class="form-select">
+                            @foreach (\App\Support\AdminRoles::HELP as $value => $help)<option value="{{ $value }}" {{ old('admin_role', 'manager') === $value ? 'selected' : '' }}>{{ \App\Support\AdminRoles::LABELS[$value] }}: {{ $help }}</option>@endforeach
+                        </select>
                     </div>
                 </div>
                 <div class="modal-footer">

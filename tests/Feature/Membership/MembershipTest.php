@@ -329,4 +329,14 @@ class MembershipTest extends TestCase
         Storage::disk('local')->assertMissing($r->proof_path);
         $this->assertSame(0, MembershipRequest::query()->count());
     }
+
+    public function test_the_city_in_the_request_becomes_the_home_city(): void
+    {
+        foreach ([['Riga', 'Latvia', 600000, 'a'], ['Riga', 'United States', 900000, 'b']] as [$name, $country, $population, $id]) {
+            \App\Models\Location::forceCreate(['name' => $name, 'country' => $country, 'country_code' => strtoupper(substr($country, 0, 2)), 'population' => $population, 'latitude' => 1, 'longitude' => 1, 'provider' => 'test', 'external_id' => $id]);
+        }
+        $this->postJson('/api/v1/join', $this->creatorForm(['city' => 'riga, Latvia']))->assertStatus(202);
+        $this->postJson('/api/v1/join/accept', ['token' => $this->approve(MembershipRequest::query()->sole()), 'password' => 'a long password', 'password_confirmation' => 'a long password', 'device_name' => 'phone'])->assertCreated();
+        $this->assertSame('Latvia', User::query()->where('username', 'elena-v')->sole()->influencerProfile->locations()->with('location')->sole()->location->country);
+    }
 }

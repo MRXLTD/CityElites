@@ -37,6 +37,21 @@ class MembershipRequest extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** The crawler's reading of each handle in the request. @return array<string, \App\Models\SocialLookup> platform => lookup */
+    public function lookups(): array
+    {
+        $found = [];
+        foreach ($this->details['socials'] ?? [] as $s) {
+            $handle = \App\Domain\Social\Handle::normalize((string) $s['platform'], (string) $s['username']);
+            $lookup = $handle ? \App\Models\SocialLookup::query()->where(['platform' => $s['platform'], 'handle' => $handle])->first() : null;
+            if ($lookup) {
+                $found[$s['platform']] = $lookup;
+            }
+        }
+
+        return $found;
+    }
+
     public function isCreator(): bool
     {
         return $this->type === 'creator';

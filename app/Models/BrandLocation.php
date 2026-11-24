@@ -9,6 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BrandLocation extends Model
 {
+    /** The zone follows the coordinates, whoever adds or moves the place. */
+    protected static function booted(): void
+    {
+        static::saving(function (self $l) {
+            if ($l->timezone === null || $l->isDirty(['latitude', 'longitude', 'country_code'])) {
+                $l->timezone = \App\Support\Timezones::near((float) $l->latitude, (float) $l->longitude, $l->country_code);
+            }
+        });
+    }
+
     protected $fillable = [
         'brand_profile_id',
         'formatted_address',

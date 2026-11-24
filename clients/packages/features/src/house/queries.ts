@@ -78,6 +78,16 @@ export function useRemoveSlot() {
   });
 }
 
+export function useUpdateSlot() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({ id, ...body }: { id: number; starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean }) =>
+      unwrap(await api.PUT('/house/slots/{slot}', { params: { path: { slot: id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
 /** Who a scanned Member card belongs to and their bookings with this brand today. Changes nothing. */
 export function useCardLookup() {
   const api = useApi();

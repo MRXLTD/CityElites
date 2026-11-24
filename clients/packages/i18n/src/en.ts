@@ -539,6 +539,11 @@ export const en = {
     dates: 'Dates',
     addDate: 'Add a date',
     removeDate: 'Remove',
+    edit: 'Edit',
+    editDate: 'Edit date',
+    editDateOf: 'Edit {date}',
+    removeDateOf: 'Remove {date}',
+    dateFixed: 'Someone is booked or waiting, so the day and time stay. Propose another date from the booking instead.',
     taken: '{held} of {capacity} taken',
     waiting: '{count} waiting',
     instant: 'Instant Book',
@@ -694,6 +699,8 @@ export const en = {
   },
   account: {
     cities: 'Cities',
+    niches: 'Niches',
+    nichesHint: 'Up to {max} things you create about. Invitations are matched on them.',
     citiesHint: 'Up to {max} cities where you create. The first is home: Discover uses it when location is off.',
     citiesEmpty: 'No cities yet. Add at least one.',
     addCity: 'Add a city',
@@ -859,7 +866,14 @@ export const en = {
       closed: 'This conversation is closed.',
     },
   },
+  pending: {
+    title: 'Almost there',
+    body: 'Your membership is being reviewed. The club opens here once it is approved.',
+    contact: 'Contact us',
+  },
+
   errors: {
+    membership_pending: 'Your membership has not been approved yet.',
     unknown: 'Something went wrong. Please try again.',
     unauthenticated: 'Please log in.',
     invalid_credentials: 'The email or password is not correct.',

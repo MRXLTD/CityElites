@@ -292,6 +292,7 @@ class AdminBookingsTest extends TestCase
         config(['app.legacy_ui' => false]);
         $other = $this->makeApplication($this->makeOffer($this->brand), $this->creator);
         $this->actingAs($this->admin)->post(route('admin.applications.status', $other), ['status' => 'accepted'])->assertNotFound();
-        $this->actingAs($this->admin)->get(route('admin.applications.show', $other))->assertOk()->assertDontSee('Update Status');
+        $this->actingAs($this->admin)->get(route('admin.applications.index'))->assertNotFound();
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertDontSee('Legacy');
     }
 }

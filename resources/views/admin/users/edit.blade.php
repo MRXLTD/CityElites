@@ -217,6 +217,7 @@
                 <div class="card mb-4">
                     <div class="card-header">
                         <h3 class="card-title">Social Accounts</h3>
+                        <form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="card-actions">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Count now</button></form>
                     </div>
                     <form method="POST" action="{{ route('admin.users.socials.update', $editedUser) }}">
                         @csrf
@@ -276,16 +277,6 @@
                                 @endforeach
                             </div>
 
-                            <label class="form-label">Audience <span class="text-secondary">(from the retired app, not shown to anyone)</span></label>
-                            <div class="d-flex flex-wrap gap-2">
-                                @foreach ($audienceSegments as $segment)
-                                    <label class="form-check form-check-inline">
-                                        <input type="checkbox" name="audiences[]" value="{{ $segment->id }}" class="form-check-input"
-                                               {{ in_array($segment->id, old('audiences', $selectedAudienceIds)) ? 'checked' : '' }}>
-                                        <span class="form-check-label">{{ $segment->name }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
                         </div>
                         <div class="card-footer text-end">
                             <button type="submit" class="btn btn-primary">Save</button>
@@ -426,11 +417,32 @@
                                 <option value="{{ $value }}" {{ (int) $editedUser->account_status === $value ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
-                        <div class="form-hint">Only approved creators are shown in the Club. Nobody is emailed.</div>
+                        <div class="form-hint">Only approved members can use the app. Nobody is emailed.</div>
                         <button type="submit" class="btn btn-outline-primary">Save status</button>
                     </form>
                 </div>
             @endif
+
+            @if ($editedUser->account_type === 'admin' && auth()->user()->adminRole() === 'owner')
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">Role</h3></div>
+                    <form method="POST" action="{{ route('admin.users.role', $editedUser) }}" class="card-body d-flex flex-column gap-2">
+                        @csrf
+                        @foreach (\App\Support\AdminRoles::HELP as $value => $help)
+                            <label class="form-check mb-0"><input type="radio" name="admin_role" value="{{ $value }}" class="form-check-input" {{ $editedUser->adminRole() === $value ? 'checked' : '' }}> <span class="form-check-label">{{ \App\Support\AdminRoles::LABELS[$value] }} <span class="form-check-description">{{ $help }}</span></span></label>
+                        @endforeach
+                        <button type="submit" class="btn btn-outline-primary">Save role</button>
+                    </form>
+                    <div class="card-body border-top">
+                        Two-factor sign-in is {{ $editedUser->hasTwoFactor() ? 'on' : 'off' }}.
+                        @if ($editedUser->hasTwoFactor() && ! $isSelf)
+                            <form method="POST" action="{{ route('admin.users.two-factor.reset', $editedUser) }}" class="mt-2" onsubmit="return confirm('Turn off two-factor for this admin and sign them out?')">@csrf<button class="btn btn-outline-warning w-100" type="submit">Reset two-factor</button></form>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
+            <a href="{{ route('admin.log.index', ['q' => $editedUser->code]) }}" class="btn btn-outline-secondary w-100 mb-3"><i class="ti ti-history me-1"></i> What admins did here</a>
 
             <div class="card">
                 <div class="card-header">
@@ -449,10 +461,13 @@
                                     <i class="ti ti-lock-open me-1"></i> Unsuspend Account
                                 </button>
                             @else
+                                @if ($live)
+                                    <label class="form-check mb-2"><input type="checkbox" name="cancel_bookings" value="1" class="form-check-input"> <span class="form-check-label">Also cancel {{ $live === 1 ? 'the open booking' : 'the '.$live.' open bookings' }} and tell the other side</span></label>
+                                @endif
                                 <button type="submit" class="btn btn-outline-warning w-100">
                                     <i class="ti ti-lock me-1"></i> Suspend Account
                                 </button>
-                                <div class="form-hint mt-2">Signs them out at once and hides their profile and invitations. Open bookings stay.</div>
+                                <div class="form-hint mt-2">Signs them out at once and hides their profile and invitations.</div>
                             @endif
                         </form>
 

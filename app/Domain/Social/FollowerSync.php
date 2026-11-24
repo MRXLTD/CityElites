@@ -81,6 +81,51 @@ class FollowerSync
         }
     }
 
+    /**
+     * Look these handles up now (an admin asked, or a join request came in),
+     * within each platform's daily limit. A handle checked in the last 15
+     * minutes is not fetched again.
+     *
+     * @param  array<int, array{platform: string, username: string}>  $handles
+     * @return array<string, string> platform => what happened, in words
+     */
+    public function lookupHandles(array $handles): array
+    {
+        $out = [];
+        foreach ($handles as $h) {
+            $platform = (string) $h['platform'];
+            $handle = $this->isCrawled($platform) ? Handle::normalize($platform, (string) $h['username']) : null;
+            if (! $handle) {
+                $out[$platform] = $this->isCrawled($platform) ? 'not a valid handle' : 'not crawled right now';
+
+                continue;
+            }
+            $lookup = SocialLookup::where(['platform' => $platform, 'handle' => $handle])->first();
+            if ($lookup && $lookup->checked_at->gt(now()->subMinutes(15))) {
+                $this->apply($lookup);
+            } elseif (! $this->withinDailyLimit($platform)) {
+                $out[$platform] = 'today\'s limit is used up';
+
+                continue;
+            } elseif (PageClient::usesProxy($platform) && ! PageClient::proxyReachable()) {
+                $out[$platform] = 'the proxy is offline';
+
+                continue;
+            } else {
+                try {
+                    $lookup = $this->lookup($platform, $handle);
+                } catch (FetchFailed $e) {
+                    $out[$platform] = 'failed: '.$e->getMessage();
+
+                    continue;
+                }
+            }
+            $out[$platform] = $lookup->status === 'ok' ? number_format((int) $lookup->followers).' followers' : 'not found, or the count is hidden';
+        }
+
+        return $out;
+    }
+
     /** Defer a creator crawl until after the response (signup, profile saves). */
     public static function afterResponse(?int $profileId): void
     {

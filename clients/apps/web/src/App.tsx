@@ -21,6 +21,7 @@ import {
   ResetPasswordScreen,
   MeScreen,
   ReceivedScreen,
+  PendingScreen,
   WelcomeScreen,
   useMe,
   ActivityScreen,
@@ -162,7 +163,14 @@ function RequireAuth({ children }: { children: ReactNode }) {
   // Guests at the front door get the landing page; anywhere else, log in first.
   if (!me.data) return location.pathname === '/' ? <Landing /> : <Navigate to="/login" state={{ from: location.pathname }} replace />;
   if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
+  if (!me.data.approved) return <Pending />;
   return children;
+}
+
+/** Not approved yet: the only screen there is. */
+function Pending() {
+  const navigate = useNavigate();
+  return <PendingScreen onLoggedOut={() => navigate('/login', { replace: true })} onContact={() => navigate('/contact')} />;
 }
 
 function Shell() {
@@ -182,9 +190,12 @@ function Shell() {
   const routeKey = location.pathname.replace(/^\/discover\/[A-Z]{5}$/, '/discover');
   // A new page starts at the top; Back (POP) keeps the browser's own position.
   const navType = useNavigationType();
+  const arrivedBy = useRef(navType);
+  arrivedBy.current = navType;
   useEffect(() => {
-    if (navType !== 'POP') window.scrollTo(0, 0);
-  }, [routeKey, navType]);
+    // Only a new page: a sheet over a list changes the address and the way of arriving, not the page.
+    if (arrivedBy.current !== 'POP') window.scrollTo(0, 0);
+  }, [routeKey]);
   return (
     <AppShell
       items={items}
@@ -289,14 +300,31 @@ function WelcomeRoute() {
   return <WelcomeScreen token={token} onDone={() => navigate('/', { replace: true })} />;
 }
 
-/** /discover/:code — the invitation as a drawer over Discover (the original apply sheet). */
-function InvitationRoute() {
+/**
+ * Discover, and /discover/:code as a drawer over it (the original apply
+ * sheet). One route for both: with two, opening or closing the drawer
+ * rebuilt the whole page underneath (map, list, scroll), which jerked.
+ */
+function DiscoverRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
+  // Closing goes back to the list it was opened from; opened from elsewhere, it closes onto the list.
+  const fromList = useRef(false);
+  useEffect(() => {
+    if (!code) fromList.current = true;
+  }, [code]);
   return (
     <>
-      <DiscoverScreen onOpen={(other) => navigate(`/discover/${other}`, { replace: true })} />
-      <InvitationScreen sheet code={code} onBack={() => navigate('/discover')} onBooked={(c) => navigate(`/bookings/${c}`)} onOpenBrand={(u) => navigate(`/${u}`)} />
+      <DiscoverScreen onOpen={(next) => navigate(`/discover/${next}`, { replace: code !== '' })} />
+      {code ? (
+        <InvitationScreen
+          sheet
+          code={code}
+          onBack={() => (fromList.current ? navigate(-1) : navigate('/discover', { replace: true }))}
+          onBooked={(c) => navigate(`/bookings/${c}`)}
+          onOpenBrand={(u) => navigate(`/${u}`)}
+        />
+      ) : null}
     </>
   );
 }
@@ -419,8 +447,7 @@ export function App() {
         }
       >
         <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
-        <Route path="discover" element={<DiscoverScreen onOpen={(code) => navigate(`/discover/${code}`)} />} />
-        <Route path="discover/:code" element={<InvitationRoute />} />
+        <Route path="discover/:code?" element={<DiscoverRoute />} />
         <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} />} />
         <Route path="bookings/:code" element={<BookingRoute />} />
         <Route path="bookings/:code/pass" element={<PassRoute />} />
