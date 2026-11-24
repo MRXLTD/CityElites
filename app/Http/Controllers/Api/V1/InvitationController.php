@@ -30,8 +30,7 @@ class InvitationController extends Controller
         $this->prepare($request, $creator);
 
         $query = Offer::query()
-            ->bookable()
-            ->whereHas('campaign', fn ($q) => $q->where('status', 'active'))
+            ->openToCreators()
             ->with($this->relations())
             ->when($request->string('q')->isNotEmpty(), function ($q) use ($request) {
                 $term = '%'.$request->string('q').'%';
@@ -75,7 +74,7 @@ class InvitationController extends Controller
         $creator = $this->creator($request);
         $this->prepare($request, $creator);
 
-        abort_unless($offer->isBookable() && $offer->campaign()->where('status', 'active')->exists(), 404);
+        abort_unless($offer->isBookable() && $offer->campaign()->where('status', 'active')->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at'))->exists(), 404);
 
         $offer->load($this->relations());
         request()->attributes->set('collaborations_by_offer', $this->mineByOffer($creator, collect([$offer->id])));

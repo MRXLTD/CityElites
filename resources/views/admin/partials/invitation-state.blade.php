@@ -1,0 +1,1 @@
+<span class="badge bg-{{ match ($state) { 'live' => 'green', 'paused' => 'yellow', 'ended' => 'red', default => 'secondary' } }}-lt">{{ \App\Http\Controllers\Admin\OfferController::STATES[$state] }}</span>

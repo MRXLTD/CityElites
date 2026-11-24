@@ -44,6 +44,17 @@ final class Reputation
     }
 
     /**
+     * The standing as members read it (client `standingLine()`): the badge, or
+     * how far they are from one.
+     *
+     * @param  array{rated: int, badge: array{tier: string, label: string}|null}  $standing
+     */
+    public static function words(array $standing): string
+    {
+        return $standing['badge']['label'] ?? ($standing['rated'] < 3 ? 'New to the club' : 'Building their standing');
+    }
+
+    /**
      * @param  list<bool>  $ratings
      * @return array{score: int|null, rated: int, completed: int, badge: array{tier: string, label: string}|null}
      */

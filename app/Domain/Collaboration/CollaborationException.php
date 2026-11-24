@@ -67,6 +67,12 @@ class CollaborationException extends RuntimeException
         return new self('slot_in_use', 'That date already has bookings, so it cannot be changed or removed.');
     }
 
+    /** An invitation without a date can never be booked, and drops out of every list. */
+    public static function lastDate(): self
+    {
+        return new self('last_date', 'An invitation keeps at least one date. Add another date first, or pause it.');
+    }
+
     public static function advertisementOnly(): self
     {
         return new self('advertisement_only', 'Only advertisement content can be sent back for changes; a review is the creator\'s call.');

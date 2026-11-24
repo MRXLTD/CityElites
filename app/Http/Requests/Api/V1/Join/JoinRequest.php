@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Api\V1\Join;
 
+use App\Http\Controllers\Api\V1\AccountController;
+use App\Models\InfluencerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,10 +34,10 @@ class JoinRequest extends FormRequest
             /** The username you would like. Lowercase letters, numbers and dashes. */
             'handle' => ['required', 'regex:/^[a-z0-9-]{3,30}$/', Rule::notIn(User::reservedUsernames()), 'unique:users,username'],
             'socials' => ['required', 'array', 'min:1', 'max:5'],
-            'socials.*.platform' => ['required', 'in:instagram,tiktok,youtube,facebook,x'],
+            'socials.*.platform' => ['required', 'distinct', Rule::in(AccountController::PLATFORMS)],
             'socials.*.username' => ['required', 'string', 'max:60'],
-            'niche_ids' => ['required', 'array', 'min:1', 'max:8'],
-            'niche_ids.*' => ['integer', 'exists:content_niches,id'],
+            'niche_ids' => ['required', 'array', 'min:1', 'max:'.InfluencerProfile::MAX_NICHES],
+            'niche_ids.*' => ['integer', 'distinct', 'exists:content_niches,id'],
             /** A screenshot of your audience statistics. */
             'proof' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
         ] : [

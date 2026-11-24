@@ -280,4 +280,53 @@ class MembershipTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('email');
         $this->assertSame(0, User::query()->where('email', 'x@y.test')->count());
     }
+
+    public function test_options_offer_every_platform_the_app_knows_once_each(): void
+    {
+        $this->getJson('/api/v1/join/options')->assertOk()->assertJsonPath('platforms', \App\Http\Controllers\Api\V1\AccountController::PLATFORMS);
+        // Two handles on one platform would fail when the account is created: refused up front.
+        $this->postJson('/api/v1/join', $this->creatorForm(['socials' => [['platform' => 'x', 'username' => 'a'], ['platform' => 'x', 'username' => 'b']]]))->assertStatus(422);
+    }
+
+    public function test_an_older_request_with_a_platform_twice_can_still_join(): void
+    {
+        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202);
+        $r = MembershipRequest::query()->sole();
+        $r->forceFill(['details' => ['socials' => [['platform' => 'x', 'username' => 'a'], ['platform' => 'x', 'username' => 'b']], 'niche_ids' => [$this->niche->id, $this->niche->id]] + $r->details])->save();
+        $this->postJson('/api/v1/join/accept', ['token' => $this->approve($r), 'password' => 'a long password', 'password_confirmation' => 'a long password', 'device_name' => 'phone'])->assertCreated();
+    }
+
+    public function test_admin_declines_in_their_own_words_reconsiders_and_withdraws(): void
+    {
+        $this->postJson('/api/v1/join', $this->creatorForm())->assertStatus(202);
+        $r = MembershipRequest::query()->sole();
+        $admin = $this->makeUser('admin');
+
+        $this->actingAs($admin)->post("/admin/membership/{$r->id}/decline", ['reason' => '', 'own_reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($admin)->post("/admin/membership/{$r->id}/decline", ['reason' => 'A template', 'own_reason' => 'We would love to see you next spring.'])->assertSessionHas('admin_success');
+        $this->assertSame('We would love to see you next spring.', $r->refresh()->decision_reason);
+
+        $this->actingAs($admin)->post("/admin/membership/{$r->id}/reopen")->assertSessionHas('admin_success');
+        $this->assertSame('pending', $r->refresh()->status);
+        Mail::assertSentCount(1);
+
+        // Withdrawing an approval kills its link.
+        $token = $this->approve($r);
+        $this->actingAs($admin)->post("/admin/membership/{$r->id}/reopen")->assertSessionHas('admin_success');
+        $this->getJson("/api/v1/join/invitation/{$token}")->assertNotFound();
+        $this->actingAs($admin)->get("/admin/membership/{$r->id}")->assertOk();
+
+        $this->actingAs($admin)->post("/admin/membership/{$r->id}/note", ['admin_note' => 'Met at the fair'])->assertSessionHas('admin_success');
+        $this->assertSame('Met at the fair', $r->refresh()->admin_note);
+    }
+
+    public function test_admin_deletes_a_request_with_its_screenshot(): void
+    {
+        $this->post('/api/v1/join', $this->creatorForm(['proof' => UploadedFile::fake()->image('stats.png')]), ['Accept' => 'application/json'])->assertStatus(202);
+        $r = MembershipRequest::query()->sole();
+        Storage::disk('local')->assertExists($r->proof_path);
+        $this->actingAs($this->makeUser('admin'))->delete("/admin/membership/{$r->id}")->assertRedirect('/admin/membership');
+        Storage::disk('local')->assertMissing($r->proof_path);
+        $this->assertSame(0, MembershipRequest::query()->count());
+    }
 }

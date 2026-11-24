@@ -29,7 +29,8 @@ class MembershipRequestController extends Controller
             ->when(in_array($type, ['creator', 'brand'], true), fn ($q) => $q->where('type', $type))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'ilike', "%$search%")->orWhere('email', 'ilike', "%$search%")->orWhere('business_name', 'ilike', "%$search%")->orWhere('handle', 'ilike', "%$search%")))
-            ->orderBy('created_at')
+            // The queue is first come, first served; decided ones newest first.
+            ->when(in_array($status, ['pending', 'waitlisted'], true), fn ($q) => $q->orderBy('created_at'), fn ($q) => $q->orderByDesc('reviewed_at')->orderByDesc('id'))
             ->paginate(25)
             ->withQueryString();
 
@@ -54,19 +55,21 @@ class MembershipRequestController extends Controller
 
     public function approve(Request $request, MembershipRequest $membershipRequest): RedirectResponse
     {
-        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $request->input('admin_note')), 'Approved. An invitation was emailed to '.$membershipRequest->email.'.');
+        $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:2000']]);
+
+        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $data['admin_note'] ?? null), 'Approved. An invitation was emailed to '.$membershipRequest->email.'.');
     }
 
     public function waitlist(Request $request, MembershipRequest $membershipRequest): RedirectResponse
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'max:255'], 'admin_note' => ['nullable', 'string', 'max:2000']]);
+        $data = $this->reason($request);
 
         return $this->decide($request, fn () => $this->membership->waitlist($membershipRequest, $request->user(), $data['reason'], $data['admin_note'] ?? null), 'Added to the waitlist and the applicant was told.');
     }
 
     public function decline(Request $request, MembershipRequest $membershipRequest): RedirectResponse
     {
-        $data = $request->validate(['reason' => ['required', 'string', 'max:255'], 'admin_note' => ['nullable', 'string', 'max:2000']]);
+        $data = $this->reason($request);
 
         return $this->decide($request, fn () => $this->membership->decline($membershipRequest, $request->user(), $data['reason'], $data['admin_note'] ?? null), 'Declined and the applicant was told.');
     }
@@ -74,6 +77,39 @@ class MembershipRequestController extends Controller
     public function resend(Request $request, MembershipRequest $membershipRequest): RedirectResponse
     {
         return $this->decide($request, fn () => $this->membership->resend($membershipRequest), 'A fresh invitation was emailed. The old link no longer works.');
+    }
+
+    public function reopen(Request $request, MembershipRequest $membershipRequest): RedirectResponse
+    {
+        return $this->decide($request, fn () => $this->membership->reopen($membershipRequest, $request->user()), 'Back in the queue. Nobody was emailed.');
+    }
+
+    public function destroy(MembershipRequest $membershipRequest): RedirectResponse
+    {
+        $this->membership->delete($membershipRequest);
+
+        return redirect()->route('admin.membership.index')->with('admin_success', 'Request deleted.');
+    }
+
+    /** The private note, on its own (a decision can carry it too). */
+    public function note(Request $request, MembershipRequest $membershipRequest): RedirectResponse
+    {
+        $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:2000']]);
+        $membershipRequest->forceFill(['admin_note' => $data['admin_note'] ?? null])->save();
+
+        return back()->with('admin_success', 'Note saved.');
+    }
+
+    /** A template, or the reviewer's own words when given. @return array{reason: string, admin_note?: string|null} */
+    private function reason(Request $request): array
+    {
+        $data = $request->validate([
+            'reason' => ['required_without:own_reason', 'nullable', 'string', 'max:255'],
+            'own_reason' => ['nullable', 'string', 'min:10', 'max:255'],
+            'admin_note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        return ['reason' => ($data['own_reason'] ?? null) ?: $data['reason'], 'admin_note' => $data['admin_note'] ?? null];
     }
 
     /** The audience-statistics screenshot, from private storage. */

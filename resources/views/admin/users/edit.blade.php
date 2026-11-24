@@ -1,7 +1,7 @@
 @extends('admin.layouts.admin')
 
-@section('title', $editedUser->name)
-@section('page_title', 'Edit User')
+@section('title', $editedUser->displayName())
+@section('page_title', $editedUser->displayName())
 
 @php
     $isSelf = $editedUser->id === auth()->id();
@@ -10,14 +10,22 @@
 
 @section('content')
 
+    <div class="mb-3">
+        <a href="{{ route('admin.users.index') }}" class="btn btn-link ps-0"><i class="ti ti-arrow-left me-1"></i> Back to members</a>
+    </div>
+
+    @if ($missing)
+        <div class="alert alert-warning" role="alert"><ul class="mb-0 ps-3">@foreach ($missing as $line)<li>{{ $line }}</li>@endforeach</ul></div>
+    @endif
+
     <div class="row">
         <div class="col-lg-8">
             <div class="card mb-4">
                 <div class="card-header">
                     <h3 class="card-title">
-                        {{ $editedUser->name }}
+                        Account
                         <span class="badge bg-{{ match($editedUser->account_type) { 'admin' => 'purple', 'brand' => 'blue', default => 'teal' } }}-lt ms-2">
-                            {{ ucfirst($editedUser->account_type) }}
+                            {{ $editedUser->typeLabel() }}
                         </span>
                         @if ($editedUser->isSuspended())
                             <span class="badge bg-red-lt ms-1">Suspended</span>
@@ -55,7 +63,7 @@
 
                         <div class="mb-3">
                             <label class="form-label">New Password</label>
-                            <input type="password" name="password" class="form-control" placeholder="Leave blank to keep the current password">
+                            <input type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" placeholder="Leave blank to keep the current password">
                         </div>
 
                         @if ($editedUser->account_type === 'brand')
@@ -137,7 +145,7 @@
                             @csrf
                             <div class="row g-2">
                                 <div class="col-md-8">
-                                    <input type="text" name="formatted_address" class="form-control" placeholder="Formatted address" required>
+                                    <input type="text" name="formatted_address" class="form-control" placeholder="Full address" aria-label="Full address" required>
                                 </div>
                                 <div class="col-md-4">
                                     <input type="text" name="city" class="form-control" placeholder="City">
@@ -165,12 +173,12 @@
             @if ($editedUser->account_type === 'influencer')
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h3 class="card-title">Locations ({{ $editedUser->influencerProfile?->locations->count() ?? 0 }} / 3)</h3>
+                        <h3 class="card-title">Cities ({{ $editedUser->influencerProfile?->locations->count() ?? 0 }} / 3, the first is home)</h3>
                     </div>
                     <div class="table-responsive">
                         <table class="table card-table table-vcenter">
                             <tbody>
-                                @forelse ($editedUser->influencerProfile?->locations ?? [] as $location)
+                                @forelse ($editedUser->influencerProfile?->locations->sortBy('sort_order') ?? [] as $location)
                                     <tr>
                                         <td>{{ $location->location?->name }}, {{ $location->location?->country }}</td>
                                         <td class="w-1">
@@ -194,8 +202,8 @@
                             <div class="d-flex gap-2">
                                 <div class="input-icon flex-grow-1 position-relative">
                                     <input type="text" id="location-search" class="form-control" placeholder="Search for a city&hellip;" autocomplete="off">
+                                    <div id="location-results" class="list-group position-absolute w-100" style="z-index: 20; display: none; top: 100%;"></div>
                                     <span class="input-icon-addon"><i class="ti ti-search"></i></span>
-                                    <div id="location-results" class="list-group position-absolute w-100" style="z-index: 20; display: none;"></div>
                                 </div>
                                 <input type="hidden" name="location_id" id="location-id">
                                 <button type="submit" class="btn btn-outline-primary" id="location-submit" disabled>
@@ -218,8 +226,8 @@
                                     <div class="row g-2 mb-2 social-row">
                                         <div class="col-md-3">
                                             <select name="socials[{{ $index }}][platform]" class="form-select">
-                                                @foreach (['instagram', 'tiktok', 'youtube', 'facebook', 'x'] as $platform)
-                                                    <option value="{{ $platform }}" {{ $social->platform === $platform ? 'selected' : '' }}>{{ ucfirst($platform) }}</option>
+                                                @foreach (array_keys(\App\Models\InfluencerSocial::PLATFORM_LABELS) as $platform)
+                                                    <option value="{{ $platform }}" {{ $social->platform === $platform ? 'selected' : '' }}>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$platform] }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
@@ -252,12 +260,12 @@
 
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h3 class="card-title">Content Niches &amp; Audience</h3>
+                        <h3 class="card-title">Niches</h3>
                     </div>
                     <form method="POST" action="{{ route('admin.users.content.update', $editedUser) }}">
                         @csrf
                         <div class="card-body">
-                            <label class="form-label">Content Niches</label>
+                            <label class="form-label">Niches (up to {{ \App\Models\InfluencerProfile::MAX_NICHES }})</label>
                             <div class="d-flex flex-wrap gap-2 mb-3">
                                 @foreach ($niches as $niche)
                                     <label class="form-check form-check-inline">
@@ -268,7 +276,7 @@
                                 @endforeach
                             </div>
 
-                            <label class="form-label">Audience</label>
+                            <label class="form-label">Audience <span class="text-secondary">(from the retired app, not shown to anyone)</span></label>
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach ($audienceSegments as $segment)
                                     <label class="form-check form-check-inline">
@@ -322,9 +330,12 @@
                                 <dt class="col-6">Tier</dt><dd class="col-6">{{ ucfirst((string) $tier) }}</dd>
                             @endif
                             @if ($standing)
-                                <dt class="col-6">Standing</dt><dd class="col-6">{{ $standing['badge']['label'] ?? 'No badge yet' }}</dd>
+                                <dt class="col-6">Standing</dt><dd class="col-6">{{ \App\Domain\Collaboration\Reputation::words($standing) }}</dd>
                                 <dt class="col-6">Score</dt><dd class="col-6">{{ $standing['score'] === null ? '—' : $standing['score'].'%' }} <span class="text-secondary small">({{ $standing['rated'] }} rated, {{ $standing['completed'] }} completed)</span></dd>
                             @endif
+                            <dt class="col-6">Bookings</dt><dd class="col-6"><a href="{{ route('admin.collaborations.index', ['q' => $editedUser->code]) }}">{{ $live }} open</a></dd>
+                            @if ($editedUser->account_type === 'brand')<dt class="col-6">Invitations</dt><dd class="col-6"><a href="{{ route('admin.invitations.index', ['q' => $editedUser->code]) }}">See all</a></dd>@endif
+                            @if ($editedUser->account_type === 'influencer')<dt class="col-6">Audience</dt><dd class="col-6">{{ number_format((int) $editedUser->influencerProfile?->audience()) }}</dd>@endif
                             <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
                             <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
                         </dl>
@@ -380,7 +391,7 @@
                             <div class="flex-grow-1">
                                 <div>{{ $device->deviceLabel() }}</div>
                                 <div class="text-secondary small">
-                                    Added {{ $device->created_at->format('M j, Y') }}
+                                    Added @include('admin.partials.when', ['at' => $device->created_at, 'day' => true])
                                     · Last delivered {{ $device->last_used_at?->diffForHumans() ?? 'never' }}
                                 </div>
                             </div>
@@ -405,6 +416,22 @@
                 </div>
             </div>
 
+            @if ($editedUser->account_type !== 'admin')
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">Membership</h3></div>
+                    <form method="POST" action="{{ route('admin.users.status', $editedUser) }}" class="card-body d-flex flex-column gap-2">
+                        @csrf
+                        <select name="account_status" class="form-select" aria-label="Account status">
+                            @foreach (\App\Http\Controllers\Admin\UserController::ACCOUNT_STATUSES as $value => $label)
+                                <option value="{{ $value }}" {{ (int) $editedUser->account_status === $value ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-hint">Only approved creators are shown in the Club. Nobody is emailed.</div>
+                        <button type="submit" class="btn btn-outline-primary">Save status</button>
+                    </form>
+                </div>
+            @endif
+
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title">Danger Zone</h3>
@@ -425,11 +452,12 @@
                                 <button type="submit" class="btn btn-outline-warning w-100">
                                     <i class="ti ti-lock me-1"></i> Suspend Account
                                 </button>
+                                <div class="form-hint mt-2">Signs them out at once and hides their profile and invitations. Open bookings stay.</div>
                             @endif
                         </form>
 
                         <form method="POST" action="{{ route('admin.users.destroy', $editedUser) }}"
-                              onsubmit="return confirm('Permanently delete this account and everything tied to it? This can\'t be undone.');">
+                              onsubmit="return confirm(@js('Delete this account and everything tied to it? '.($live ? $live.' open booking(s) are cancelled first and the other side is told. ' : '').'This cannot be undone.'));">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger w-100">
@@ -505,8 +533,8 @@
                 row.className = 'row g-2 mb-2 social-row';
                 row.innerHTML =
                     '<div class="col-md-3"><select name="socials[' + socialIndex + '][platform]" class="form-select">' +
-                    '<option value="instagram">Instagram</option><option value="tiktok">Tiktok</option>' +
-                    '<option value="youtube">Youtube</option><option value="facebook">Facebook</option>' +
+                    '<option value="instagram">Instagram</option><option value="tiktok">TikTok</option>' +
+                    '<option value="youtube">YouTube</option><option value="facebook">Facebook</option>' +
                     '<option value="x">X</option></select></div>' +
                     '<div class="col-md-4"><div class="input-icon"><input type="text" name="socials[' + socialIndex + '][username]" class="form-control" placeholder="username">' +
                     '<span class="input-icon-addon"><i class="ti ti-at"></i></span></div></div>' +

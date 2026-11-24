@@ -5,6 +5,8 @@
 
 @php
     $label = fn (?string $v) => $v === null ? '' : ucfirst(str_replace('_', ' ', $v));
+    $type = fn (?string $v) => \App\Models\Offer::COLLABORATION_TYPES[$v] ?? '—';
+    $status = fn (?string $v) => \App\Domain\Collaboration\Status::tryFrom((string) $v)?->label() ?? $label($v);
     $stamp = fn ($at) => $at ? '<time data-local datetime="'.$at->toIso8601String().'">'.e($at->format('M j, Y H:i')).' UTC</time>' : '&mdash;';
     $rate = fn ($v) => $v === null ? '<span class="text-secondary">Not yet</span>' : ($v ? '<span class="text-green">Yes</span>' : '<span class="text-red">No</span>');
     $revealed = $c->brand_rated_at && $c->creator_rated_at;
@@ -29,9 +31,9 @@
                 <div class="card-body">
                     <dl class="row mb-0">
                         <dt class="col-5">Code</dt><dd class="col-7"><code>{{ $c->code }}</code></dd>
-                        <dt class="col-5">Status</dt><dd class="col-7">{{ $label($c->status->value) }}</dd>
-                        <dt class="col-5">Type</dt><dd class="col-7">{{ $label($c->offer?->collaboration_type) }}@if ($c->requiresContentApproval()) <span class="text-secondary">(content needs approval)</span>@elseif ($c->isAttendance()) <span class="text-secondary">(completes at check-in)</span>@endif</dd>
-                        <dt class="col-5">Creator</dt><dd class="col-7">@if ($c->influencer?->user)<a href="{{ route('admin.users.edit', $c->influencer->user) }}">{{ $c->influencer->user->name }}</a> <span class="text-secondary">({{ $c->influencer->user->username }})</span>@endif</dd>
+                        <dt class="col-5">Status</dt><dd class="col-7">@include('admin.partials.booking-status', ['status' => $c->status])</dd>
+                        <dt class="col-5">Type</dt><dd class="col-7">{{ $type($c->offer?->collaboration_type) }}@if ($c->requiresContentApproval()) <span class="text-secondary">(content needs approval)</span>@elseif ($c->isAttendance()) <span class="text-secondary">(completes at check-in)</span>@endif</dd>
+                        <dt class="col-5">Creator</dt><dd class="col-7">@if ($c->influencer?->user)<a href="{{ route('admin.users.edit', $c->influencer->user) }}">{{ $c->influencer->user->displayName() }}</a> <span class="text-secondary">({{ $c->influencer->user->username }})</span>@endif</dd>
                         <dt class="col-5">Brand</dt><dd class="col-7">@if ($c->brand?->user)<a href="{{ route('admin.users.edit', $c->brand->user) }}">{{ $c->brand->business_name }}</a>@else{{ $c->brand?->business_name }}@endif</dd>
                         <dt class="col-5">Invitation</dt><dd class="col-7">@if ($c->offer?->campaign)<a href="{{ route('admin.campaigns.offers.edit', [$c->offer->campaign, $c->offer]) }}">{{ $c->offer->displayName() }}</a> <span class="text-secondary">({{ $c->offer->code }})</span>@endif</dd>
                         <dt class="col-5">Date</dt><dd class="col-7">@include('admin.partials.slot-time', ['slot' => $c->slot])</dd>
@@ -40,7 +42,7 @@
                         @endif
                         <dt class="col-5">Location</dt><dd class="col-7">{{ $c->location?->formatted_address ?? '—' }}</dd>
                         <dt class="col-5">Party</dt><dd class="col-7">{{ $c->party_size }}</dd>
-                        <dt class="col-5">Started by</dt><dd class="col-7">{{ ucfirst($c->initiated_by) }}</dd>
+                        <dt class="col-5">Started by</dt><dd class="col-7">{{ $c->initiated_by === 'brand' ? 'The brand (invited)' : 'The creator (requested)' }}</dd>
                         @if ($c->intro_note)<dt class="col-5">Note</dt><dd class="col-7">{{ $c->intro_note }}</dd>@endif
                         <dt class="col-5">Confirmed</dt><dd class="col-7">{!! $stamp($c->confirmed_at) !!}</dd>
                         <dt class="col-5">Checked in</dt><dd class="col-7">{!! $stamp($c->checked_in_at) !!}</dd>
@@ -57,7 +59,7 @@
                         @if ($c->reminder_sent_at || $c->day_of_notified_at)
                             <dt class="col-5">Reminders</dt><dd class="col-7">@if ($c->reminder_sent_at)Day before: {!! $stamp($c->reminder_sent_at) !!}@endif @if ($c->day_of_notified_at)<br>Day of: {!! $stamp($c->day_of_notified_at) !!}@endif</dd>
                         @endif
-                        @if ($c->cancelled_by)<dt class="col-5">Cancelled by</dt><dd class="col-7">{{ $c->cancelled_by }}: {{ $c->cancel_reason }}</dd>@endif
+                        @if ($c->cancelled_by)<dt class="col-5">Cancelled by</dt><dd class="col-7">{{ ['influencer' => 'The creator', 'brand' => 'The brand', 'admin' => 'Admin'][$c->cancelled_by] ?? ucfirst($c->cancelled_by) }}@if ($c->cancel_reason): {{ $c->cancel_reason }}@endif</dd>@endif
                     </dl>
                 </div>
             </div>
@@ -67,6 +69,15 @@
                     <div class="card-header"><h3 class="card-title">Override</h3></div>
                     <div class="card-body d-flex flex-column gap-4">
                         <p class="text-secondary mb-0">Each override goes through the booking rules, is written to the history with your reason, and notifies both parties.</p>
+
+                        @if (in_array($c->status, [\App\Domain\Collaboration\Status::Requested, \App\Domain\Collaboration\Status::Waitlisted], true) && $c->slot && $c->slot->starts_at->isFuture())
+                            <form method="POST" action="{{ route('admin.collaborations.confirm', $c) }}" class="d-flex flex-column gap-2">
+                                @csrf
+                                <label class="form-label mb-0" for="confirm-reason">Confirm for {{ $c->initiated_by === 'brand' ? 'the creator' : 'the brand' }}</label>
+                                <input id="confirm-reason" name="reason" class="form-control" placeholder="Reason" required minlength="3" maxlength="255">
+                                <button class="btn btn-outline-primary" type="submit">Confirm booking</button>
+                            </form>
+                        @endif
 
                         @if ($moveTo->isNotEmpty())
                             <form method="POST" action="{{ route('admin.collaborations.move', $c) }}" class="d-flex flex-column gap-2">
@@ -114,6 +125,30 @@
         </div>
 
         <div class="col-lg-7">
+            @if (in_array($c->status, [\App\Domain\Collaboration\Status::CheckedIn, \App\Domain\Collaboration\Status::Delivered, \App\Domain\Collaboration\Status::Completed], true))
+                <div class="card mb-3">
+                    <div class="card-header"><h3 class="card-title">Ratings</h3></div>
+                    <form method="POST" action="{{ route('admin.collaborations.rate', $c) }}" class="card-body">
+                        @csrf
+                        <p class="text-secondary">Would they work together again? Changing an answer changes standing at once. "Not rated" lets that side rate again. Members see the answers only when both are in.</p>
+                        <div class="row g-2">
+                            @foreach (['brand_rates_creator' => 'The brand about the creator', 'creator_rates_brand' => 'The creator about the brand'] as $field => $text)
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="{{ $field }}">{{ $text }}</label>
+                                    <select id="{{ $field }}" name="{{ $field }}" class="form-select">
+                                        <option value="" {{ $c->{$field} === null ? 'selected' : '' }}>Not rated</option>
+                                        <option value="1" {{ $c->{$field} === true ? 'selected' : '' }}>Yes</option>
+                                        <option value="0" {{ $c->{$field} === false ? 'selected' : '' }}>No</option>
+                                    </select>
+                                </div>
+                            @endforeach
+                            <div class="col-sm"><input name="reason" class="form-control" placeholder="Reason" aria-label="Reason" required minlength="3" maxlength="255"></div>
+                            <div class="col-sm-auto"><button class="btn btn-outline-primary w-100" type="submit">Save ratings</button></div>
+                        </div>
+                    </form>
+                </div>
+            @endif
+
             <div class="card">
                 <div class="card-header"><h3 class="card-title">History</h3></div>
                 <div class="list-group list-group-flush">
@@ -125,7 +160,7 @@
                             </div>
                             <div class="text-secondary small">
                                 {{ $actorName($e) }}
-                                @if ($e->from_status !== $e->to_status) &middot; @if ($e->from_status){{ $label($e->from_status) }} &rarr; @endif{{ $label($e->to_status) }}@endif
+                                @if ($e->from_status !== $e->to_status) &middot; @if ($e->from_status){{ $status($e->from_status) }} &rarr; @endif{{ $status($e->to_status) }}@endif
                                 @if (! empty($e->payload['method'])) &middot; by {{ $e->payload['method'] === 'card' ? 'Member card' : ($e->payload['method'] === 'pin' ? 'PIN' : 'admin') }}@endif
                                 @if (! empty($e->payload['starts_at'])) &middot; to {{ ! empty($e->payload['any_time']) ? \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->format('M j, Y').' (any time)' : '' }}@if (empty($e->payload['any_time']))<time data-local datetime="{{ $e->payload['starts_at'] }}">{{ \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->utc()->format('M j, Y H:i') }} UTC</time>@endif @endif
                                 @if (! empty($e->payload['late'])) &middot; late @endif
@@ -142,12 +177,13 @@
                     @forelse ($messages as $m)
                         <div class="list-group-item d-flex justify-content-between gap-3">
                             <div>
-                                <strong>{{ $m->sender->name }}</strong>
+                                <strong>{{ $m->sender->displayName() }}</strong>
                                 <span class="text-secondary small">{!! $stamp($m->created_at) !!}@if ($m->edited_at) &middot; edited @endif</span>
                                 <div>
                                     @if ($m->isGone()) <em class="text-secondary">{{ $m->removed_by_admin_at ? 'Removed by admin' : 'Unsent' }}</em>@endif
                                     @unless ($m->isGone()) {{ $m->body }} @endunless
-                                    @if ($m->attachment_lat !== null)
+                                    @if ($m->isGone())
+                                    @elseif ($m->attachment_lat !== null)
                                         <a class="badge bg-green-lt" href="https://www.openstreetmap.org/?mlat={{ $m->attachment_lat }}&mlon={{ $m->attachment_lng }}#map=17/{{ $m->attachment_lat }}/{{ $m->attachment_lng }}" target="_blank" rel="noopener noreferrer">Location</a>
                                     @elseif ($m->attachment_path)
                                         <a class="badge bg-blue-lt" href="{{ route('admin.collab-messages.attachment', $m) }}" target="_blank" rel="noopener">{{ $m->attachment_name ? 'File: '.$m->attachment_name : 'Photo' }}</a>

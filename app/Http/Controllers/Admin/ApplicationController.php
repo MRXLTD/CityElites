@@ -105,6 +105,9 @@ class ApplicationController extends Controller
      */
     public function updateStatus(Request $request, Application $application): RedirectResponse
     {
+        // Deciding an application notifies members about screens that no longer exist: only where the legacy app is served.
+        abort_unless((bool) config('app.legacy_ui'), 404);
+
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:pending,accepted,rejected'],
         ]);

@@ -28,7 +28,7 @@
                             <div class="text-secondary small">Influencer</div>
                             <div>
                                 @if ($application->influencerProfile?->user)
-                                    <a href="{{ route('profiles.show', $application->influencerProfile->user->username) }}" target="_blank">
+                                    <a href="{{ route('admin.users.edit', $application->influencerProfile->user) }}">
                                         {{ $application->influencerProfile->user->name }}
                                     </a>
                                 @endif
@@ -160,9 +160,13 @@
         <div class="col-lg-4">
             <div class="card mb-4">
                 <div class="card-header">
-                    <h3 class="card-title">Status Override</h3>
+                    <h3 class="card-title">{{ config('app.legacy_ui') ? 'Status Override' : 'Record' }}</h3>
                 </div>
                 <div class="card-body">
+                    @unless (config('app.legacy_ui'))
+                        <p class="text-secondary">From the retired app. Members cannot see it any more, so its status is final; only its visit's ratings still count towards standing.</p>
+                    @endunless
+                    @if (config('app.legacy_ui'))
                     <form method="POST" action="{{ route('admin.applications.status', $application) }}" class="mb-3">
                         @csrf
                         <select name="status" class="form-select mb-2">
@@ -172,6 +176,7 @@
                         </select>
                         <button type="submit" class="btn btn-outline-primary w-100">Update Status</button>
                     </form>
+                    @endif
 
                     <form method="POST" action="{{ route('admin.applications.destroy', $application) }}"
                           onsubmit="return confirm('Permanently delete this application? This can\'t be undone.');">

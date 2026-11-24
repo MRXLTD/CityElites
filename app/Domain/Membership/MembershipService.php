@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -93,6 +94,40 @@ class MembershipService
     {
         $this->review($request, $admin, 'declined', config("membership.decline_reasons.$reason", $reason), $note);
         Mail::to($request->email)->send(new MembershipDecision($request));
+    }
+
+    /**
+     * Puts a decided request back in the queue: a decline to reconsider, or an
+     * approval to withdraw before it was used (its link stops working). Nobody
+     * is emailed; the next decision does that.
+     */
+    public function reopen(MembershipRequest $request, User $admin): void
+    {
+        if (! in_array($request->status, ['declined', 'approved'], true) || $request->accepted_at) {
+            throw MembershipException::notReviewable();
+        }
+        if (MembershipRequest::query()->whereKeyNot($request->id)->whereRaw('lower(email) = ?', [Str::lower($request->email)])
+            ->whereIn('status', MembershipRequest::OPEN)->whereNull('accepted_at')->exists()) {
+            throw MembershipException::anotherOpen();
+        }
+        $request->forceFill([
+            'status' => 'pending',
+            'reviewed_by' => $admin->id,
+            'reviewed_at' => now(),
+            'decision_reason' => null,
+            'invite_token_hash' => null,
+            'invite_expires_at' => null,
+            'invited_at' => null,
+        ])->save();
+    }
+
+    /** Removes a request and its private screenshot (spam, or the applicant asked). An account it created stays. */
+    public function delete(MembershipRequest $request): void
+    {
+        if ($request->proof_path) {
+            Storage::disk('local')->delete($request->proof_path);
+        }
+        $request->delete();
     }
 
     /** The request behind a valid, unused, unexpired invitation token. */
@@ -192,11 +227,11 @@ class MembershipService
         $details = $request->details;
 
         $profile = InfluencerProfile::forceCreate(['user_id' => $user->id, 'profile_completed_at' => now()]);
-        foreach ($details['socials'] as $s) {
+        foreach (collect($details['socials'])->unique('platform') as $s) {
             // Handles only: counts are crawled (older requests' typed followers are ignored).
             $profile->socials()->create(['platform' => $s['platform'], 'username' => $s['username']]);
         }
-        foreach ($details['niche_ids'] as $nicheId) {
+        foreach (array_unique($details['niche_ids']) as $nicheId) {
             $profile->niches()->create(['content_niche_id' => $nicheId]);
         }
 

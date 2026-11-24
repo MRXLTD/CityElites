@@ -9,6 +9,32 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class InfluencerProfile extends Model
 {
+    /** Niches a creator can have (join form, admin). */
+    public const MAX_NICHES = 8;
+
+    /**
+     * Replaces the handles, one per platform. A handle that did not change is
+     * left alone, so it keeps its follower count (a platform that is not
+     * crawled right now could not count it again).
+     *
+     * @param  array<int, array{platform: string, username: string}>  $handles
+     */
+    public function syncSocials(array $handles): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($handles) {
+            $wanted = collect($handles)->keyBy('platform');
+            $this->socials()->whereNotIn('platform', $wanted->keys())->delete();
+            foreach ($wanted as $platform => $h) {
+                $social = $this->socials()->where('platform', $platform)->first();
+                if (! $social) {
+                    $this->socials()->create(['platform' => $platform, 'username' => $h['username']]);
+                } elseif ($social->username !== $h['username']) {
+                    $social->update(['username' => $h['username']]);
+                }
+            }
+        });
+    }
+
     use HasReplyTimeStat;
 
     protected $fillable = [
@@ -159,11 +185,11 @@ class InfluencerProfile extends Model
         }
 
         if ($score >= 90 && $ratedCount >= 10) {
-            return ['tier' => 'gold', 'label' => 'Top Rated'];
+            return ['tier' => 'gold', 'label' => 'City Elite'];
         }
 
         if ($score >= 70) {
-            return ['tier' => 'silver', 'label' => 'Trusted'];
+            return ['tier' => 'silver', 'label' => 'Well regarded'];
         }
 
         return null;

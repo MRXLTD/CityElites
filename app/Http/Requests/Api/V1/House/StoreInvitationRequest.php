@@ -30,7 +30,7 @@ class StoreInvitationRequest extends FormRequest
             'niche_ids' => ['required', 'array', 'min:1'],
             'niche_ids.*' => ['integer', 'exists:content_niches,id'],
             'allow_ineligible_to_apply' => ['nullable', 'boolean'],
-            'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:5'],
+            'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
             'location_mode' => ['required', 'in:all,specific'],
             'location_ids' => ['nullable', 'array', 'required_if:location_mode,specific'],
             'location_ids.*' => ['integer'],

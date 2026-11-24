@@ -1,9 +1,11 @@
 @extends('admin.layouts.admin')
 
-@section('title', 'Applications')
-@section('page_title', 'Applications')
+@section('title', 'Legacy applications')
+@section('page_title', 'Legacy applications')
 
 @section('content')
+
+    <p class="text-secondary">The retired app's applications and visits, kept for reference. Requests and bookings made in the app are under <a href="{{ route('admin.collaborations.index') }}">Bookings</a>.</p>
 
     <div class="card">
         <div class="card-header">

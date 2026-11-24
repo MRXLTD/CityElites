@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Collaboration\Removal;
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
 use App\Models\AudienceSegment;
 use App\Models\BrandLocation;
@@ -33,6 +35,17 @@ class UserController extends Controller
 
     private const PROFILE_IMAGE_SIZE = 500;
 
+    public const STATES = [
+        'all' => 'Any state',
+        'unapproved' => 'Not approved yet',
+        'unverified' => 'Email not verified',
+        'incomplete' => 'Profile not finished',
+        'suspended' => 'Suspended',
+    ];
+
+    /** users.account_status, in words. */
+    public const ACCOUNT_STATUSES = [0 => 'Registered (email not verified)', 1 => 'Email verified', 2 => 'Approved member'];
+
     public function __construct(
         private readonly ImageCropService $imageCropService
     ) {
@@ -45,15 +58,24 @@ class UserController extends Controller
         $type = in_array($type, $validTypes, true) ? $type : 'all';
 
         $search = trim((string) $request->query('q', ''));
+        $state = (string) $request->query('state', 'all');
+        $state = array_key_exists($state, self::STATES) ? $state : 'all';
 
         $users = User::query()
+            ->with(['brandProfile', 'influencerProfile'])
+            ->when($state !== 'all', fn ($query) => self::inState($query, $state))
             ->when($type !== 'all', fn ($query) => $query->where('account_type', $type))
             ->when($search !== '', function ($query) use ($search) {
                 $like = '%'.$search.'%';
                 $query->where(function ($inner) use ($like) {
                     $inner->where('name', 'ilike', $like)
                         ->orWhere('email', 'ilike', $like)
-                        ->orWhere('username', 'ilike', $like);
+                        ->orWhere('username', 'ilike', $like)
+                        ->orWhere('code', strtoupper(trim($like, '%')))
+                        ->orWhere('card_number', preg_replace('/\s+/', '', trim($like, '%')))
+                        ->orWhereHas('brandProfile', fn ($b) => $b->where('business_name', 'ilike', $like))
+                        ->orWhereHas('influencerProfile', fn ($i) => $i->where('known_as', 'ilike', $like)
+                            ->orWhereHas('socials', fn ($s) => $s->where('username', 'ilike', ltrim(trim($like, '%'), '@'))));
                 });
             })
             ->orderByDesc('created_at')
@@ -64,7 +86,23 @@ class UserController extends Controller
             'users' => $users,
             'type' => $type,
             'search' => $search,
+            'state' => $state,
+            'states' => self::STATES,
         ]);
+    }
+
+    /** @param \Illuminate\Database\Eloquent\Builder<User> $query */
+    private static function inState($query, string $state): void
+    {
+        match ($state) {
+            'suspended' => $query->whereNotNull('suspended_at'),
+            'unverified' => $query->where('account_type', '!=', 'admin')->where('account_status', 0),
+            'unapproved' => $query->where('account_type', '!=', 'admin')->where('account_status', 1),
+            'incomplete' => $query->where(fn ($w) => $w
+                ->whereHas('brandProfile', fn ($b) => $b->whereNull('profile_completed_at'))
+                ->orWhereHas('influencerProfile', fn ($i) => $i->whereNull('profile_completed_at'))),
+            default => null,
+        };
     }
 
     public function edit(User $user): View
@@ -87,7 +125,48 @@ class UserController extends Controller
             'standing' => $user->influencerProfile ? \App\Domain\Collaboration\Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? \App\Domain\Collaboration\Reputation::forBrand($user->brandProfile) : null),
             'tier' => $user->influencerProfile ? app(\App\Domain\Collaboration\TierResolver::class)->tierFor($user->influencerProfile) : null,
             'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
+            'live' => Removal::liveCount($user),
+            'missing' => self::missingFromProfile($user),
         ]);
+    }
+
+    /** What still keeps this member out of the Club or from publishing, in words. @return list<string> */
+    private static function missingFromProfile(User $user): array
+    {
+        $missing = [];
+        if ($user->account_type === 'admin') {
+            return $missing;
+        }
+        if ((int) $user->account_status < 1) {
+            $missing[] = 'Email not verified: cannot request or publish.';
+        }
+        if ($user->account_type === 'influencer') {
+            if ((int) $user->account_status < 2) {
+                $missing[] = 'Not approved: not shown in the Club.';
+            }
+            if (! $user->influencerProfile?->profile_completed_at) {
+                $missing[] = 'Profile not finished: cannot request, not shown in the Club.';
+            }
+        } elseif (! $user->brandProfile?->profile_completed_at) {
+            $missing[] = 'Profile not finished (needs a photo and a location): cannot publish.';
+        }
+
+        return $missing;
+    }
+
+    /** Approve a member, or step their account back. Admin accounts have no status. */
+    public function updateStatus(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->account_type === 'admin', 404);
+        $status = (int) $request->validate(['account_status' => ['required', 'integer', Rule::in(array_keys(self::ACCOUNT_STATUSES))]])['account_status'];
+
+        // Not fillable on purpose (see User); this is the one admin action that sets it.
+        $user->forceFill([
+            'account_status' => $status,
+            'email_verified_at' => $status >= 1 ? ($user->email_verified_at ?? now()) : null,
+        ])->save();
+
+        return back()->with('admin_success', 'Account status: '.self::ACCOUNT_STATUSES[$status].'.');
     }
 
     /** The creator's Member card look (as in their Card Settings). */
@@ -103,6 +182,16 @@ class UserController extends Controller
         return back()->with('admin_success', 'Member card updated.');
     }
 
+    /** The app's phone format (starts with +), except for an older value left as it was. */
+    private function phoneUnlessUnchanged(?string $current): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($current) {
+            if ($value !== preg_replace('/\s+/', '', (string) $current) && ! preg_match('/^\+[1-9][0-9().-]{6,28}$/', (string) $value)) {
+                $fail('A phone number starts with + and the country code.');
+            }
+        };
+    }
+
     /**
      * account_type itself is never in the validated/updated set — it's
      * not client-submitted at all. A user's type is tied to which
@@ -112,6 +201,13 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user): RedirectResponse
     {
+        $request->merge(array_filter([
+            'email' => $request->filled('email') ? strtolower(trim((string) $request->input('email'))) : null,
+            'username' => $request->filled('username') ? strtolower(ltrim(trim((string) $request->input('username')), '@')) : null,
+            'contact_phone' => $request->filled('contact_phone') ? preg_replace('/\s+/', '', (string) $request->input('contact_phone')) : null,
+            'phone' => $request->filled('phone') ? preg_replace('/\s+/', '', (string) $request->input('phone')) : null,
+        ], fn ($v) => $v !== null));
+
         $rules = [
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'username' => [
@@ -138,13 +234,13 @@ class UserController extends Controller
         if ($user->account_type === 'brand') {
             $rules['business_name'] = ['required', 'string', 'max:255'];
             $rules['contact_name'] = ['nullable', 'string', 'max:255'];
-            $rules['contact_phone'] = ['nullable', 'string', 'max:30'];
+            $rules['contact_phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user->brandProfile?->contact_phone)];
         }
 
         if ($user->account_type === 'influencer') {
             $rules['known_as'] = ['nullable', 'string', 'max:255'];
             $rules['bio'] = ['nullable', 'string', 'max:1000'];
-            $rules['phone'] = ['nullable', 'string', 'max:30'];
+            $rules['phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user->influencerProfile?->phone)];
         }
 
         $validated = $request->validate($rules);
@@ -156,7 +252,7 @@ class UserController extends Controller
         // 'name' field, same convention as
         // AccountSettingsController::updateProfile().
         $user->name = $user->account_type === 'brand'
-            ? ($validated['contact_name'] ?: $validated['business_name'])
+            ? (($validated['contact_name'] ?? null) ?: $validated['business_name'])
             : $validated['name'];
         $user->email = $validated['email'];
         $user->username = strtolower($validated['username']);
@@ -168,6 +264,11 @@ class UserController extends Controller
         }
 
         $user->save();
+
+        if (! empty($validated['password'])) {
+            // A new password ends the old sign-ins (except the admin's own, when changing their own).
+            $user->signOutEverywhere($user->is($request->user()) ? $request->session()->getId() : null);
+        }
 
         if ($user->account_type === 'brand' && $user->brandProfile) {
             $user->brandProfile->update([
@@ -195,13 +296,18 @@ class UserController extends Controller
         $user->suspended_at = $user->isSuspended() ? null : now();
         $user->save();
 
+        if ($user->isSuspended()) {
+            // Takes effect now, not at their next login.
+            $user->signOutEverywhere();
+        }
+
         return redirect()->route('admin.users.edit', $user)->with(
             'admin_success',
-            $user->isSuspended() ? 'Account suspended.' : 'Account unsuspended.'
+            $user->isSuspended() ? 'Account suspended and signed out everywhere. Its bookings stay open: cancel them in Bookings if needed.' : 'Account unsuspended.'
         );
     }
 
-    public function destroy(Request $request, User $user): RedirectResponse
+    public function destroy(Request $request, User $user, Removal $removal): RedirectResponse
     {
         abort_if($user->id === $request->user()->id, 422, "You can't delete your own account.");
 
@@ -209,7 +315,7 @@ class UserController extends Controller
             abort(422, 'At least one admin account must remain.');
         }
 
-        $user->delete();
+        $removal->user($user);
 
         return redirect()->route('admin.users.index')->with('admin_success', 'Account deleted.');
     }
@@ -278,6 +384,7 @@ class UserController extends Controller
 
         if ($user->account_type === 'brand') {
             $user->brandProfile?->update(['profile_image' => $result['path']]);
+            $user->brandProfile?->completeIfReady();
         } else {
             $user->influencerProfile?->update(['profile_image' => $result['path']]);
         }
@@ -317,8 +424,9 @@ class UserController extends Controller
 
         $profile->locations()->create([
             ...$validated,
-            'provider' => 'locationiq',
+            'provider' => 'admin',
         ]);
+        $profile->completeIfReady();
 
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Location added.');
     }
@@ -333,7 +441,7 @@ class UserController extends Controller
 
         if ($brandLocation->isInUse()) {
             return redirect()->route('admin.users.edit', $user)->withErrors(
-                'This location is used by an offer or application and can\'t be removed.'
+                'This location is used by an invitation or an open booking and can\'t be removed.'
             );
         }
 
@@ -357,7 +465,7 @@ class UserController extends Controller
             return response()->json([]);
         }
 
-        $locations = Location::where('name', 'ilike', $query.'%')
+        $locations = Location::where('name', 'ilike', addcslashes($query, '%_\\').'%')
             ->orderByDesc('population')
             ->limit(10)
             ->get(['id', 'name', 'country']);
@@ -372,7 +480,7 @@ class UserController extends Controller
         abort_unless($profile, 404);
 
         if ($profile->locations()->count() >= 3) {
-            return redirect()->route('admin.users.edit', $user)->withErrors('An influencer can have up to 3 locations.');
+            return redirect()->route('admin.users.edit', $user)->withErrors('A creator can have up to 3 cities.');
         }
 
         $validated = $request->validate([
@@ -380,7 +488,7 @@ class UserController extends Controller
         ]);
 
         if ($profile->locations()->where('location_id', $validated['location_id'])->exists()) {
-            return redirect()->route('admin.users.edit', $user)->withErrors('That location is already added.');
+            return redirect()->route('admin.users.edit', $user)->withErrors('That city is already added.');
         }
 
         $nextOrder = ($profile->locations()->max('sort_order') ?? 0) + 1;
@@ -423,19 +531,14 @@ class UserController extends Controller
         }
 
         $validated = $request->validate([
-            'socials' => ['present', 'array'],
-            'socials.*.platform' => ['required', 'string', 'in:instagram,tiktok,youtube,facebook,x'],
+            // No rows posts nothing at all: that clears them.
+            'socials' => ['nullable', 'array', 'max:'.count(AccountController::PLATFORMS)],
+            'socials.*.platform' => ['required', 'string', 'distinct', Rule::in(AccountController::PLATFORMS)],
             'socials.*.username' => ['required', 'string', 'max:255'],
         ]);
 
-        DB::transaction(function () use ($profile, $validated) {
-            $profile->socials()->delete();
-
-            // Handles only, admins included: the follower count is crawled.
-            foreach ($validated['socials'] as $social) {
-                $profile->socials()->create(['platform' => $social['platform'], 'username' => $social['username']]);
-            }
-        });
+        // Handles only, admins included: the follower count is crawled.
+        $profile->syncSocials($validated['socials'] ?? []);
 
         \App\Domain\Social\FollowerSync::afterResponse($profile->id);
 
@@ -449,22 +552,22 @@ class UserController extends Controller
         abort_unless($profile, 404);
 
         $validated = $request->validate([
-            'niches' => ['present', 'array', 'max:6'],
+            'niches' => ['nullable', 'array', 'max:'.\App\Models\InfluencerProfile::MAX_NICHES],
             'niches.*' => ['integer', 'exists:content_niches,id'],
-            'audiences' => ['present', 'array'],
+            'audiences' => ['nullable', 'array'],
             'audiences.*' => ['integer', 'exists:audience_segments,id'],
         ]);
 
         DB::transaction(function () use ($profile, $validated) {
             $profile->niches()->delete();
 
-            foreach ($validated['niches'] as $nicheId) {
+            foreach ($validated['niches'] ?? [] as $nicheId) {
                 $profile->niches()->create(['content_niche_id' => $nicheId]);
             }
 
             $profile->audiences()->delete();
 
-            foreach ($validated['audiences'] as $audienceId) {
+            foreach ($validated['audiences'] ?? [] as $audienceId) {
                 $profile->audiences()->create(['audience_segment_id' => $audienceId]);
             }
         });

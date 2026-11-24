@@ -32,7 +32,7 @@ class PushSubscriptionController extends Controller
         $delivered = $push->deliver($subscriptions->all(), [
             'title' => config('app.name'),
             'body' => 'Test notification from support — push is working on this device.',
-            'url' => '/notifications',
+            'url' => '/activity',
             'tag' => 'admin-test',
             'type' => 'admin_test',
         ]);

@@ -54,6 +54,12 @@ class Campaign extends Model
         return $this->hasMany(CampaignNiche::class);
     }
 
+    /** v2 bookings across its invitations. */
+    public function collaborations(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(\App\Domain\Collaboration\Collaboration::class, Offer::class);
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);

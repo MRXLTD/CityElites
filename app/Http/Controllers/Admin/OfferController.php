@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Removal;
+use App\Domain\Collaboration\Status;
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\House\RewardInput;
 use App\Models\Campaign;
 use App\Models\Offer;
 use App\Services\ImageCropService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Admin-side offer editing — mirrors brand-side OfferController's
- * offerRules() field set for a single-offer edit (no store()/multi-date
- * creation here; admin only edits offers that already exist), with no
- * ownership check. Offers have no independent status of their own (only
- * Campaign does), so there's no toggle action here.
+ * Admin oversight of invitations (`offers` rows): the list across every
+ * brand, editing with the brand API's own rules, and the bookable dates.
+ * An invitation's window and capacity columns only mirror its dates.
  */
 class OfferController extends Controller
 {
@@ -26,35 +31,101 @@ class OfferController extends Controller
 
     private const COVER_IMAGE_HEIGHT = 675;
 
+    public const STATES = ['live' => 'Live', 'paused' => 'Paused', 'ended' => 'Ended', 'undated' => 'No dates'];
+
     public function __construct(
         private readonly ImageCropService $imageCropService
-    ) {
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $state = $request->string('state', 'all')->toString();
+        $type = $request->string('type', 'all')->toString();
+        $reward = $request->string('reward', 'all')->toString();
+        $search = trim($request->string('q')->toString());
+
+        $offers = Offer::query()
+            ->with(['campaign.brandProfile.user'])
+            ->withCount([
+                'bookingSlots',
+                'collaborations as requests_count' => fn ($q) => $q->whereIn('status', [Status::Requested->value, Status::Waitlisted->value]),
+                'collaborations as booked_count' => fn ($q) => $q->whereIn('status', Status::holdingValues()),
+            ])
+            ->withMin(['bookingSlots as next_date' => fn ($q) => $q->where('starts_at', '>', now())], 'starts_at')
+            ->when(array_key_exists($state, self::STATES), fn ($q) => self::inState($q, $state))
+            ->when(array_key_exists($type, Offer::COLLABORATION_TYPES), fn ($q) => $q->where('collaboration_type', $type))
+            ->when(in_array($reward, Offer::REWARD_TYPES, true), fn ($q) => $q->whereJsonContains('rewards', [['type' => $reward]]))
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%'.$search.'%';
+                $q->where(fn ($w) => $w->where('name', 'ilike', $like)->orWhere('code', strtoupper($search))
+                    ->orWhereHas('campaign', fn ($c) => $c->where('name', 'ilike', $like)
+                        ->orWhereHas('brandProfile', fn ($b) => $b->where('business_name', 'ilike', $like)->orWhereHas('user', fn ($u) => $u->where('code', strtoupper($search))->orWhere('username', 'ilike', $like)))));
+            })
+            ->latest('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('admin.offers.index', [
+            'offers' => $offers,
+            'state' => $state,
+            'type' => $type,
+            'reward' => $reward,
+            'search' => $search,
+            'counts' => self::counts(),
+        ]);
+    }
+
+    /** @return array<string, int> */
+    public static function counts(): array
+    {
+        return collect(self::STATES)->map(fn ($label, $state) => self::inState(Offer::query(), $state)->count())->all();
+    }
+
+    /** The state an invitation is in, as creators meet it: exactly one of STATES. */
+    public static function stateOf(Offer $offer): string
+    {
+        // The list selects both; a single invitation asks.
+        $dates = $offer->booking_slots_count ?? $offer->bookingSlots()->count();
+        $ahead = array_key_exists('next_date', $offer->getAttributes()) ? $offer->next_date !== null : $offer->bookingSlots()->where('starts_at', '>', now())->exists();
+
+        return match (true) {
+            $dates === 0 => 'undated',
+            ! $ahead => 'ended',
+            $offer->campaign->status !== 'active' => 'paused',
+            default => 'live',
+        };
+    }
+
+    /** @param Builder<Offer> $q @return Builder<Offer> */
+    private static function inState(Builder $q, string $state): Builder
+    {
+        $ahead = fn ($s) => $s->where('starts_at', '>', now());
+
+        return match ($state) {
+            'undated' => $q->whereDoesntHave('bookingSlots'),
+            'ended' => $q->whereHas('bookingSlots')->whereDoesntHave('bookingSlots', $ahead),
+            'paused' => $q->whereHas('bookingSlots', $ahead)->whereHas('campaign', fn ($c) => $c->where('status', '!=', 'active')),
+            default => $q->whereHas('bookingSlots', $ahead)->whereHas('campaign', fn ($c) => $c->where('status', 'active')),
+        };
     }
 
     public function edit(Campaign $campaign, Offer $offer): View
     {
         abort_unless($offer->campaign_id === $campaign->id, 404);
 
-        $offer->load('platforms', 'locations');
-        $campaign->load('brandProfile.locations');
-
-        $timingMode = 'range';
-        $prefillDate = null;
-
-        if ($offer->visit_window_start && $offer->visit_window_end && $offer->visit_window_start->equalTo($offer->visit_window_end)) {
-            $timingMode = 'specific';
-            $prefillDate = $offer->visit_window_start->format('Y-m-d');
-        }
+        $offer->load('platforms', 'locations', 'campaign');
+        $campaign->load('brandProfile.locations', 'brandProfile.user');
 
         return view('admin.offers.edit', [
             'campaign' => $campaign,
             'offer' => $offer,
+            'state' => self::stateOf($offer),
             'brandLocations' => $campaign->brandProfile->locations,
             'selectedLocationIds' => $offer->locations->pluck('brand_location_id')->all(),
             'selectedPlatforms' => $offer->platforms->pluck('platform')->all(),
-            'timingMode' => $timingMode,
-            'prefillDate' => $prefillDate,
-            'hasSlots' => $offer->hasBookingSlots(),
+            'live' => Removal::liveCount($offer),
+            'total' => $offer->collaborations()->count(),
+            'legacy' => $offer->applications()->count(),
             'slots' => $offer->bookingSlots()->orderBy('starts_at')->get()->each(function (OfferSlot $slot) {
                 $slot->held_count = $slot->heldCount();
                 $slot->active_count = $slot->activeCount();
@@ -62,7 +133,7 @@ class OfferController extends Controller
         ]);
     }
 
-    /** Add a bookable date to a v2 invitation (same rules as the brand's own form). */
+    /** Add a bookable date (same rules as the brand's own form). */
     public function storeSlot(Request $request, Campaign $campaign, Offer $offer): RedirectResponse
     {
         abort_unless($offer->campaign_id === $campaign->id, 404);
@@ -92,6 +163,26 @@ class OfferController extends Controller
         return back()->with('admin_success', 'Date added.');
     }
 
+    /** Places and Instant Book of one date. Never below what is booked; new places move the waitlist up. */
+    public function updateSlot(Request $request, OfferSlot $slot, CollaborationMachine $machine): RedirectResponse
+    {
+        $data = $request->validate([
+            'capacity' => ['required', 'integer', 'min:1', 'max:200'],
+            'instant_book' => ['nullable', 'boolean'],
+        ]);
+        $held = $slot->heldCount();
+        if ((int) $data['capacity'] < $held) {
+            return back()->with('admin_error', "This date already has {$held} booked, so it cannot hold fewer places.");
+        }
+
+        $added = (int) $data['capacity'] - (int) $slot->capacity;
+        $slot->forceFill(['capacity' => (int) $data['capacity'], 'instant_book' => (bool) ($data['instant_book'] ?? false)])->save();
+        $slot->offer->syncWindowFromSlots();
+        $promoted = $machine->placesAdded($slot, $added);
+
+        return back()->with('admin_success', $promoted ? "Date saved. {$promoted} moved up from the waitlist." : 'Date saved.');
+    }
+
     /** Remove a date nobody is booked on. */
     public function destroySlot(OfferSlot $slot): RedirectResponse
     {
@@ -112,19 +203,18 @@ class OfferController extends Controller
     {
         abort_unless($offer->campaign_id === $campaign->id, 404);
 
-        // A v2 invitation's window and capacity mirror its dates: never overwrite them from this form.
-        $hasSlots = $offer->hasBookingSlots();
-        $rules = $this->offerRules($campaign);
-        if ($hasSlots) {
-            unset($rules['slots'], $rules['timing_mode'], $rules['visit_window_start'], $rules['visit_window_end'], $rules['dates'], $rules['dates.*']);
-        }
         // One textarea per reward type; a filled one means that reward is offered.
         $request->merge(['rewards' => collect((array) $request->input('reward_details', []))
             ->filter(fn ($d, $type) => is_string($d) && trim($d) !== '' && in_array($type, Offer::REWARD_TYPES, true))
             ->map(fn ($d, $type) => ['type' => $type, 'details' => $d])->values()->all()]);
-        $validated = $request->validate($rules);
+        $validated = $request->validate($this->offerRules());
 
         $this->authorizeLocationIds($campaign, $validated);
+
+        // The type decides how a booking completes (approval, attendance): it cannot change under live ones.
+        if ($validated['collaboration_type'] !== $offer->collaboration_type && ($live = Removal::liveCount($offer)) > 0) {
+            return back()->withInput()->withErrors(['collaboration_type' => "The collaboration type cannot change while {$live} booking(s) are open."]);
+        }
 
         $featureImagePath = $offer->feature_image;
 
@@ -148,33 +238,25 @@ class OfferController extends Controller
             $gallery[] = $this->imageCropService->saveCentered($file, 'campaigns', self::COVER_IMAGE_WIDTH, self::COVER_IMAGE_HEIGHT)['path'];
         }
 
-        $specificDate = ! $hasSlots && $validated['timing_mode'] === 'specific'
-            ? ($validated['dates'][0] ?? null)
-            : null;
-
-        DB::transaction(function () use ($offer, $validated, $specificDate, $featureImagePath, $gallery, $hasSlots) {
-            $timing = $hasSlots ? [] : [
-                'slots' => $validated['slots'] ?? null,
-                'visit_window_start' => $specificDate ?? $validated['visit_window_start'] ?? null,
-                'visit_window_end' => $specificDate ?? $validated['visit_window_end'] ?? null,
-            ];
-            $offer->update($timing + [
+        DB::transaction(function () use ($offer, $validated, $featureImagePath, $gallery) {
+            $offer->update([
                 'name' => $validated['name'] ?? null,
                 'location_mode' => $validated['location_mode'],
                 'collaboration_type' => $validated['collaboration_type'],
                 'brand_brief' => $validated['brand_brief'],
                 'rewards' => $rewards = Offer::rewardsFrom($validated['rewards']),
                 'payment_type' => $rewards[0]['type'],
-                'min_followers' => $validated['min_followers'] ?? null,
+                'min_followers' => $validated['min_followers'],
                 'allow_ineligible_to_apply' => $validated['allow_ineligible_to_apply'] ?? false,
                 'feature_image' => $featureImagePath,
                 'gallery' => $gallery ?: null,
                 'guests_allowed' => $validated['guests_allowed'] ?? 0,
             ]);
+            $offer->syncPartySize();
 
             $offer->platforms()->delete();
 
-            foreach ($validated['platforms'] as $platform) {
+            foreach (array_unique($validated['platforms']) as $platform) {
                 $offer->platforms()->create(['platform' => $platform]);
             }
 
@@ -187,21 +269,17 @@ class OfferController extends Controller
             }
         });
 
-        return redirect()->route('admin.campaigns.offers.edit', [$campaign, $offer])->with('admin_success', 'Offer updated.');
+        return redirect()->route('admin.campaigns.offers.edit', [$campaign, $offer])->with('admin_success', 'Invitation updated.');
     }
 
-    /**
-     * applications reference this offer with cascadeOnDelete() at the DB
-     * level — deleting the offer deletes its applications too, hence the
-     * confirm-dialog warning in the view before this is ever reached.
-     */
-    public function destroy(Campaign $campaign, Offer $offer): RedirectResponse
+    /** Live bookings are cancelled first (both parties are told), then the invitation and its history go. */
+    public function destroy(Request $request, Campaign $campaign, Offer $offer, Removal $removal): RedirectResponse
     {
         abort_unless($offer->campaign_id === $campaign->id, 404);
 
-        $offer->delete();
+        $removal->offer($offer, $request->user());
 
-        return redirect()->route('admin.campaigns.edit', $campaign)->with('admin_success', 'Offer deleted.');
+        return redirect()->route('admin.invitations.index')->with('admin_success', 'Invitation deleted.');
     }
 
     private function authorizeLocationIds(Campaign $campaign, array $offerData): void
@@ -217,25 +295,18 @@ class OfferController extends Controller
         }
     }
 
-    private function offerRules(Campaign $campaign): array
+    /** The brand API's rules (StoreInvitationRequest), minus what only the Builder sends. */
+    private function offerRules(): array
     {
-        $slotsRule = $campaign->capacity_mode === 'offer'
-            ? ['required', 'integer', 'min:1']
-            : ['nullable', 'integer', 'min:1'];
-
-        return \App\Http\Requests\Api\V1\House\RewardInput::rules() + [
-            // Rewards above (cash is not offered).
-            'name' => ['nullable', 'string', 'max:255'],
-            'collaboration_type' => ['required', 'in:advertisement,review,attendance'],
+        return RewardInput::rules() + [
+            // Older invitations have no name of their own and show their collection's.
+            'name' => ['nullable', 'string', 'min:5', 'max:60'],
+            'collaboration_type' => ['required', Rule::in(array_keys(Offer::COLLABORATION_TYPES))],
             'brand_brief' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
-            // Same app-wide, admin-configurable floor the brand-side
-            // OfferController enforces (config('app.min_followers_
-            // threshold'), editable at /admin/settings) — admin edits
-            // respect the same business rule, not a separate escape hatch.
             'min_followers' => ['required', 'integer', 'min:'.config('app.min_followers_threshold')],
             'location_mode' => ['required', 'in:all,specific'],
             'location_ids' => ['exclude_if:location_mode,all', 'required_if:location_mode,specific', 'array', 'min:1'],
-            'location_ids.*' => ['integer', 'exists:brand_locations,id'],
+            'location_ids.*' => ['integer', 'distinct', 'exists:brand_locations,id'],
             'allow_ineligible_to_apply' => ['boolean'],
             'feature_image' => ['nullable', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
             'gallery_images' => ['nullable', 'array', 'max:'.(Offer::MAX_IMAGES - 1)],
@@ -243,14 +314,8 @@ class OfferController extends Controller
             'remove_gallery' => ['nullable', 'array'],
             'remove_gallery.*' => ['string', 'max:64'],
             'platforms' => ['required', 'array', 'min:1'],
-            'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
-            'slots' => $slotsRule,
-            'guests_allowed' => ['nullable', 'integer', 'min:0'],
-            'timing_mode' => ['required', 'in:range,specific'],
-            'visit_window_start' => ['nullable', 'date', 'required_if:timing_mode,range'],
-            'visit_window_end' => ['nullable', 'date', 'after_or_equal:visit_window_start', 'required_if:timing_mode,range'],
-            'dates' => ['exclude_if:timing_mode,range', 'nullable', 'array', 'min:1', 'max:1', 'required_if:timing_mode,specific'],
-            'dates.*' => ['date'],
+            'platforms.*' => ['string', Rule::in(AccountController::PLATFORMS)],
+            'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.Offer::GUESTS_MAX],
         ];
     }
 }

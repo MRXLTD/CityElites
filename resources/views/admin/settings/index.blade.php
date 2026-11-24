@@ -1,7 +1,7 @@
 @extends('admin.layouts.admin')
 
 @section('title', 'Settings')
-@section('page_title', 'System Settings')
+@section('page_title', 'Settings')
 
 @section('content')
 
@@ -18,28 +18,44 @@
         </div>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <div class="input-icon">
-                <input type="text" id="env-filter" class="form-control" placeholder="Filter keys&hellip;">
-                <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+    <form method="POST" action="{{ route('admin.settings.update') }}"
+          onsubmit="return confirm('Save changes to the live .env file? A backup is written first, but a wrong value can break the site at once.');">
+        @csrf
+
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Club rules</h3></div>
+            <div class="card-body">
+                <div class="row">
+                    @foreach ($rules as $key => $rule)
+                        @php $value = (string) old('env.'.$key, $values[$key] ?? $rule['default']); @endphp
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="rule-{{ $key }}">{{ $rule['label'] }}</label>
+                            @if ($rule['type'] === 'bool')
+                                <select id="rule-{{ $key }}" name="env[{{ $key }}]" class="form-select">
+                                    <option value="true" {{ in_array(strtolower($value), ['true', '1'], true) ? 'selected' : '' }}>On</option>
+                                    <option value="false" {{ in_array(strtolower($value), ['true', '1'], true) ? '' : 'selected' }}>Off</option>
+                                </select>
+                            @else
+                                <input id="rule-{{ $key }}" type="{{ $rule['type'] === 'int' ? 'number' : 'text' }}" @if ($rule['type'] === 'int') min="1" @endif name="env[{{ $key }}]" class="form-control" value="{{ $value }}" autocomplete="off">
+                            @endif
+                            <div class="form-hint">{{ $rule['help'] }} <code>{{ $key }}</code>@unless (array_key_exists($key, $values)) (default)@endunless</div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
+            <div class="card-footer text-end"><button type="submit" class="btn btn-primary">Save settings</button></div>
+        </div>
+
+        <h3 class="mb-2">Everything in .env</h3>
+    <div class="mb-3">
+        <div class="input-icon">
+            <input type="text" id="env-filter" class="form-control" placeholder="Filter keys&hellip;" aria-label="Filter keys">
+            <span class="input-icon-addon"><i class="ti ti-search"></i></span>
         </div>
     </div>
 
-    <form method="POST" action="{{ route('admin.settings.update') }}"
-          onsubmit="return confirm('Save changes to the live .env file? A backup will be written first, but a wrong value can break the site immediately.');">
-        @csrf
-
-        {{-- Each of EnvFileService::groupedPairs()'s own category groups (the
-             .env file's OWN blank-line-separated sections, see that method's
-             docblock) is now a collapsible accordion item instead of a flat
-             stacked card — with 56+ keys across a dozen-plus groups, an
-             all-expanded wall of fields made it hard to find any one
-             category. All start collapsed; the filter box below force-
-             expands (and un-hides) only the groups that actually contain a
-             match, and restores this default collapsed state when cleared
-             — see the script at the bottom of this file. --}}
+        {{-- The .env file's own blank-line-separated blocks (EnvFileService::groupedPairs()), collapsed;
+             the filter opens the ones with a match. --}}
         <div class="accordion mb-4" id="env-accordion">
             @foreach ($groups as $group)
                 @php $groupId = 'env-group-'.$loop->index; @endphp
@@ -59,6 +75,7 @@
                     </h2>
                     <div id="{{ $groupId }}-collapse" class="accordion-collapse collapse" data-bs-parent="#env-accordion">
                         <div class="accordion-body">
+                            @if ($group['description'])<p class="text-secondary">{{ $group['description'] }}</p>@endif
                             <div class="row">
                                 @foreach ($group['pairs'] as $pair)
                                     <div class="col-md-6 mb-3 env-field" data-key="{{ strtolower($pair['key']) }}">
@@ -70,8 +87,8 @@
                                             value="{{ old('env.'.$pair['key'], $pair['value']) }}"
                                             autocomplete="off"
                                         >
-                                        @if (in_array($pair['key'], ['APP_KEY', 'SESSION_COOKIE', 'SESSION_DRIVER', 'SESSION_DOMAIN', 'SESSION_PATH', 'SESSION_SECURE_COOKIE', 'SESSION_ENCRYPT'], true))
-                                            <div class="form-hint text-warning">Changing this signs every member out, you included.</div>
+                                        @if ($note = \App\Support\AppSettings::note($pair['key']))
+                                            <div class="form-hint {{ str_starts_with($note, 'Changing') ? 'text-warning' : '' }}">{{ $note }}</div>
                                         @endif
                                     </div>
                                 @endforeach
@@ -83,13 +100,13 @@
         </div>
 
         <div class="mb-4 text-end">
-            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <button type="submit" class="btn btn-primary">Save settings</button>
         </div>
     </form>
 
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Backups</h3>
+            <h3 class="card-title">Backups{{ $backupCount > count($backups) ? ' (the newest '.count($backups).' of '.$backupCount.')' : '' }}</h3>
         </div>
         <div class="table-responsive">
             <table class="table card-table table-vcenter text-nowrap">
@@ -104,7 +121,7 @@
                     @forelse ($backups as $backup)
                         <tr>
                             <td><code>{{ $backup['name'] }}</code></td>
-                            <td class="text-secondary">{{ $backup['created_at']->format('M j, Y g:ia') }}</td>
+                            <td class="text-secondary">@include('admin.partials.when', ['at' => $backup['created_at']])</td>
                             <td>
                                 <form method="POST" action="{{ route('admin.settings.restore') }}"
                                       onsubmit="return confirm('Restore this backup over the current .env? The current file will itself be backed up first.');">

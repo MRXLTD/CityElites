@@ -166,6 +166,9 @@ class InvitationController extends Controller
             if ($attrs) {
                 $offer->forceFill($attrs)->save();
             }
+            if (array_key_exists('guests_allowed', $attrs)) {
+                $offer->syncPartySize();
+            }
             if (isset($data['status'])) {
                 $offer->campaign->forceFill(['status' => $data['status']])->save();
             }
@@ -282,7 +285,7 @@ class InvitationController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
             'location_id' => ['nullable', 'integer'],
         ]);
-        $creator = User::query()->where('username', strtolower($data['username']))->where('account_type', 'influencer')->firstOrFail()->influencerProfile;
+        $creator = User::query()->where('username', strtolower($data['username']))->where('account_type', 'influencer')->whereNull('suspended_at')->firstOrFail()->influencerProfile;
         abort_unless($creator, 404);
         $slot = isset($data['slot_id']) ? OfferSlot::query()->where('offer_id', $offer->id)->find($data['slot_id']) : null;
         if (isset($data['slot_id']) && ! $slot) {
@@ -306,7 +309,7 @@ class InvitationController extends Controller
     }
 
     /** Change a date. Not possible once it has bookings, except for capacity above what is taken. */
-    public function updateSlot(SlotRequest $request, OfferSlot $slot): BrandInvitationResource
+    public function updateSlot(SlotRequest $request, OfferSlot $slot, CollaborationMachine $machine): BrandInvitationResource
     {
         $offer = $slot->offer;
         $this->owned($request, $offer);
@@ -321,8 +324,10 @@ class InvitationController extends Controller
             throw CollaborationException::slotInUse();
         }
 
+        $added = (int) $data['capacity'] - (int) $slot->capacity;
         $slot->forceFill(OfferSlot::attributesFrom($data))->save();
         $offer->syncWindowFromSlots();
+        $machine->placesAdded($slot, $added);
 
         return $this->present($offer);
     }
@@ -334,6 +339,9 @@ class InvitationController extends Controller
         $this->owned($request, $offer);
         if ($slot->activeCount() > 0) {
             throw CollaborationException::slotInUse();
+        }
+        if ($offer->bookingSlots()->count() <= 1) {
+            throw CollaborationException::lastDate();
         }
         $slot->delete();
         $offer->syncWindowFromSlots();

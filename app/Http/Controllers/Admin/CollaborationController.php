@@ -9,6 +9,7 @@ use App\Domain\Collaboration\Status;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
 use App\Http\Controllers\Controller;
+use App\Models\Offer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,24 +19,31 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Oversight of v2 collaborations (the new bookings). Overrides go through the same state machine. */
 class CollaborationController extends Controller
 {
-    public const TYPES = ['review', 'advertisement', 'attendance'];
-
     public function index(Request $request): View
     {
         $status = $request->string('status', 'all')->toString();
         $type = $request->string('type', 'all')->toString();
+        $when = $request->string('when', 'all')->toString();
         $search = trim($request->string('q')->toString());
 
         $collaborations = Collaboration::query()
             ->with(['offer.campaign', 'brand', 'influencer.user', 'slot'])
             ->when($status !== 'all' && Status::tryFrom($status), fn ($q) => $q->where('status', $status))
-            ->when(in_array($type, self::TYPES, true), fn ($q) => $q->whereHas('offer', fn ($o) => $o->where('collaboration_type', $type)))
+            // Groups the dashboard links to.
+            ->when($status === 'open', fn ($q) => $q->whereIn('status', Status::activeValues()))
+            ->when($status === 'waiting', fn ($q) => $q->whereIn('status', [Status::Requested->value, Status::Waitlisted->value]))
+            ->when($status === 'delivery', fn ($q) => $q->whereIn('status', [Status::CheckedIn->value, Status::Delivered->value]))
+            ->when($status === 'unsuccessful', fn ($q) => $q->whereIn('status', [Status::Cancelled->value, Status::Declined->value, Status::Expired->value, Status::NoShow->value]))
+            ->when($when === 'today', fn ($q) => $q->whereHas('slot', fn ($s) => $s->whereBetween('starts_at', [now()->startOfDay(), now()->endOfDay()])))
+            ->when($when === 'reschedule', fn ($q) => $q->whereNotNull('proposed_slot_id'))
+            ->when(array_key_exists($type, Offer::COLLABORATION_TYPES), fn ($q) => $q->whereHas('offer', fn ($o) => $o->where('collaboration_type', $type)))
             ->when($search !== '', function ($q) use ($search) {
                 $like = '%'.$search.'%';
                 $q->where(fn ($w) => $w
                     ->where('code', strtoupper($search))
                     ->orWhereHas('influencer.user', fn ($u) => $u->where('name', 'ilike', $like)->orWhere('username', 'ilike', $like)->orWhere('code', strtoupper($search)))
-                    ->orWhereHas('brand', fn ($b) => $b->where('business_name', 'ilike', $like))
+                    ->orWhereHas('influencer', fn ($i) => $i->where('known_as', 'ilike', $like))
+                    ->orWhereHas('brand', fn ($b) => $b->where('business_name', 'ilike', $like)->orWhereHas('user', fn ($u) => $u->where('code', strtoupper($search))))
                     ->orWhereHas('offer', fn ($o) => $o->where('name', 'ilike', $like)->orWhere('code', strtoupper($search))));
             })
             ->latest('id')
@@ -46,9 +54,10 @@ class CollaborationController extends Controller
             'collaborations' => $collaborations,
             'status' => $status,
             'type' => $type,
-            'types' => self::TYPES,
+            'types' => Offer::COLLABORATION_TYPES,
+            'when' => $when,
             'search' => $search,
-            'statuses' => array_map(fn (Status $s) => $s->value, Status::cases()),
+            'statuses' => collect(Status::cases())->mapWithKeys(fn (Status $s) => [$s->value => $s->label()])->all(),
         ]);
     }
 
@@ -89,6 +98,22 @@ class CollaborationController extends Controller
         return $this->override($request, fn (string $reason) => $machine->adminComplete($collaboration, $request->user(), $reason), 'The collaboration is completed.');
     }
 
+    public function confirm(Request $request, Collaboration $collaboration, CollaborationMachine $machine): RedirectResponse
+    {
+        return $this->override($request, fn (string $reason) => $machine->adminConfirm($collaboration, $request->user(), $reason), 'The booking is confirmed. Both parties were told.');
+    }
+
+    public function rate(Request $request, Collaboration $collaboration, CollaborationMachine $machine): RedirectResponse
+    {
+        $data = $request->validate([
+            'brand_rates_creator' => ['present', 'nullable', 'in:1,0'],
+            'creator_rates_brand' => ['present', 'nullable', 'in:1,0'],
+        ]);
+        $value = fn (string $key) => $data[$key] === null ? null : (bool) (int) $data[$key];
+
+        return $this->override($request, fn (string $reason) => $machine->adminRate($collaboration, $request->user(), $value('brand_rates_creator'), $value('creator_rates_brand'), $reason), 'Ratings saved. Standing follows at once.');
+    }
+
     public function removeMessage(CollabMessage $message, ThreadService $threads): RedirectResponse
     {
         $threads->adminRemove($message);
@@ -96,10 +121,10 @@ class CollaborationController extends Controller
         return back()->with('admin_success', 'The message was removed for both parties.');
     }
 
-    /** Opens a chat attachment (photo or file) for review, even after it was unsent. */
+    /** Opens a chat attachment (photo or file) for review. An unsent or removed one is gone. */
     public function attachment(CollabMessage $message): StreamedResponse
     {
-        abort_unless($message->attachment_path, 404);
+        abort_unless($message->attachment_path && Storage::disk('local')->exists($message->attachment_path), 404);
 
         return Storage::disk('local')->response($message->attachment_path, $message->attachment_name, [
             'Content-Type' => $message->attachment_mime ?: 'image/jpeg',

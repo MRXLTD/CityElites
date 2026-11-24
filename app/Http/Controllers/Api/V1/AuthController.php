@@ -34,7 +34,7 @@ class AuthController extends Controller
             return response()->json(['error' => ['code' => 'too_many_attempts', 'message' => 'Too many attempts. Wait a minute and try again.']], 429);
         }
 
-        $user = User::query()->where('email', $request->string('email'))->first();
+        $user = User::findByEmail((string) $request->input('email'));
         if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
             RateLimiter::hit($key, 60);
 
@@ -91,9 +91,9 @@ class AuthController extends Controller
     public function forgot(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
-        $user = User::query()->where('email', $data['email'])->first();
+        $user = User::findByEmail($data['email']);
         if ($user && ! $user->isSuspended()) {
-            Password::broker()->sendResetLink(['email' => $data['email']]);
+            Password::broker()->sendResetLink(['email' => $user->email]);
         }
 
         return response()->json(['status' => 'sent'], 202);

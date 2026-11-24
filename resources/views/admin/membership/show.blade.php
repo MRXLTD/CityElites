@@ -5,6 +5,10 @@
 
 @section('content')
 
+    <div class="mb-3">
+        <a href="{{ route('admin.membership.index', ['status' => $r->status]) }}" class="btn btn-link ps-0"><i class="ti ti-arrow-left me-1"></i> Back to requests</a>
+    </div>
+
     <div class="row row-cards">
         <div class="col-lg-7">
             <div class="card">
@@ -17,7 +21,7 @@
                         <dt class="col-4">Name</dt><dd class="col-8">{{ $r->name }}</dd>
                         <dt class="col-4">Email</dt><dd class="col-8">{{ $r->email }}</dd>
                         @if ($r->isCreator())
-                            <dt class="col-4">Handle</dt><dd class="col-8">{{ $r->handle }}</dd>
+                            <dt class="col-4">Username</dt><dd class="col-8">{{ $r->handle }}</dd>
                         @else
                             <dt class="col-4">Business</dt><dd class="col-8">{{ $r->business_name }}</dd>
                             <dt class="col-4">Phone</dt><dd class="col-8">{{ $r->details['phone'] ?? '—' }}</dd>
@@ -27,7 +31,7 @@
                         @endif
                         <dt class="col-4">City</dt><dd class="col-8">{{ $r->details['city'] ?? '—' }}</dd>
                         <dt class="col-4">Why</dt><dd class="col-8">{{ $r->details['why'] ?? '' }}</dd>
-                        <dt class="col-4">Sent</dt><dd class="col-8">{{ $r->created_at->format('M j, Y H:i') }} from {{ $r->ip }}</dd>
+                        <dt class="col-4">Sent</dt><dd class="col-8">@include('admin.partials.when', ['at' => $r->created_at]) from {{ $r->ip }}</dd>
                     </dl>
                 </div>
             </div>
@@ -40,7 +44,7 @@
                             <thead><tr><th>Platform</th><th>Account</th></tr></thead>
                             <tbody>
                                 @foreach ($r->details['socials'] ?? [] as $s)
-                                    <tr><td>{{ ucfirst($s['platform']) }}</td><td>{{ $s['username'] }}</td></tr>
+                                    <tr><td>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$s['platform']] ?? $s['platform'] }}</td><td>@if ($url = \App\Domain\Social\Handle::profileUrl((string) $s['platform'], (string) $s['username']))<a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $s['username'] }}</a>@else{{ $s['username'] }} <span class="text-secondary">(not a valid handle)</span>@endif</td></tr>
                                 @endforeach
                             </tbody>
                         </table>
@@ -77,6 +81,7 @@
                             <select id="wl" name="reason" class="form-select">
                                 @foreach ($waitlistReasons as $text)<option>{{ $text }}</option>@endforeach
                             </select>
+                            <input name="own_reason" class="form-control" placeholder="Or your own words (sent to the applicant)" aria-label="Your own words" minlength="10" maxlength="255">
                             <button class="btn btn-outline-warning" type="submit">Waitlist</button>
                         </form>
 
@@ -86,6 +91,7 @@
                             <select id="dc" name="reason" class="form-select">
                                 @foreach ($declineReasons as $text)<option>{{ $text }}</option>@endforeach
                             </select>
+                            <input name="own_reason" class="form-control" placeholder="Or your own words (sent to the applicant)" aria-label="Your own words" minlength="10" maxlength="255">
                             <button class="btn btn-outline-danger" type="submit">Decline</button>
                         </form>
                     </div>
@@ -94,17 +100,35 @@
                 <div class="card">
                     <div class="card-header"><h3 class="card-title">Outcome</h3></div>
                     <div class="card-body">
-                        <p class="mb-1">{{ ucfirst($r->status) }} by {{ $r->reviewer?->name ?? 'an admin' }} on {{ $r->reviewed_at?->format('M j, Y H:i') }}.</p>
+                        <p class="mb-1">{{ ucfirst($r->status) }} by {{ $r->reviewer?->name ?? 'an admin' }} @if ($r->reviewed_at)on @include('admin.partials.when', ['at' => $r->reviewed_at])@endif.</p>
                         @if ($r->decision_reason)<p class="text-secondary">{{ $r->decision_reason }}</p>@endif
                         @if ($r->status === 'approved' && ! $r->accepted_at)
-                            <p class="text-secondary">Invitation expires {{ $r->invite_expires_at?->format('M j, Y') }}.</p>
+                            <p class="text-secondary">Invitation {{ $r->invite_expires_at?->isPast() ? 'expired' : 'expires' }} @include('admin.partials.when', ['at' => $r->invite_expires_at, 'day' => true]).</p>
                             <form method="POST" action="{{ route('admin.membership.resend', $r) }}">@csrf<button class="btn btn-outline-secondary" type="submit">Send a fresh invitation</button></form>
                         @elseif ($r->accepted_at)
-                            <p class="text-success mb-0">Account created {{ $r->accepted_at->format('M j, Y H:i') }}.</p>
+                            <p class="text-success mb-0">Account created @include('admin.partials.when', ['at' => $r->accepted_at]).</p>
+                            @if ($r->user)<a class="btn btn-outline-secondary mt-2" href="{{ route('admin.users.edit', $r->user) }}">Open member</a>@endif
+                        @endif
+                        @if (! $r->accepted_at)
+                            <form method="POST" action="{{ route('admin.membership.reopen', $r) }}" class="mt-2" onsubmit="return confirm(@js($r->status === 'approved' ? 'Withdraw this approval? The invitation link stops working.' : 'Put this request back in the queue?'))">@csrf<button class="btn btn-outline-secondary" type="submit">{{ $r->status === 'approved' ? 'Withdraw the approval' : 'Reconsider' }}</button></form>
                         @endif
                     </div>
                 </div>
             @endif
+
+            <div class="card mt-3">
+                <div class="card-header"><h3 class="card-title">Private note</h3></div>
+                <form method="POST" action="{{ route('admin.membership.note', $r) }}" class="card-body d-flex flex-column gap-2">
+                    @csrf
+                    <textarea name="admin_note" class="form-control" rows="3" maxlength="2000" aria-label="Private note" placeholder="Only admins see this">{{ $r->admin_note }}</textarea>
+                    <button class="btn btn-outline-secondary" type="submit">Save note</button>
+                </form>
+            </div>
+
+            <form method="POST" action="{{ route('admin.membership.destroy', $r) }}" class="mt-3" onsubmit="return confirm('Delete this request and its screenshot? An account it created stays.')">
+                @csrf @method('DELETE')
+                <button class="btn btn-outline-danger w-100" type="submit"><i class="ti ti-trash me-1"></i> Delete request</button>
+            </form>
         </div>
     </div>
 

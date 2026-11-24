@@ -29,10 +29,13 @@ final class NotifyParties
             'requested', 'waitlisted' => $actorId === $c->brandUserId()
                 ? $toCreator("{$brand} invited you")
                 : $toBrand("{$creator} requested a spot"),
-            'confirmed' => $actorId === $c->influencerUserId() || $e->event->from_status === null
+            'confirmed' => ($e->event->payload['by'] ?? null) === 'admin'
+                ? [$toCreator("Your booking with {$brand} is confirmed"), $toBrand('A booking is confirmed', "{$creator} · {$offer}")]
+                : ($actorId === $c->influencerUserId() || $e->event->from_status === null
                 ? $toBrand("{$creator} is booked in")
-                : $toCreator("{$brand} confirmed your booking"),
-            'promoted' => $toCreator('A spot opened up for you'),
+                : $toCreator("{$brand} confirmed your booking")),
+            // A promoted place is a request again: the side that has to decide hears about it too.
+            'promoted' => [$toCreator('A spot opened up for you'), $toBrand("{$creator} moved up from the waitlist")],
             'declined' => $actorId === $c->brandUserId() ? $toCreator("{$brand} declined your request") : $toBrand("{$creator} declined your invitation"),
             'cancelled' => [$toCreator("Booking cancelled"), $toBrand("Booking cancelled", "{$creator} · {$offer}")],
             'checked_in' => ($e->event->payload['method'] ?? null) === 'admin'
@@ -44,7 +47,9 @@ final class NotifyParties
                 ? [$toCreator('Collaboration completed'), $toBrand('Collaboration completed', "{$creator} · {$offer}")]
                 : $toCreator('Collaboration completed'),
             'no_show' => [$toCreator('Marked as a no-show'), $toBrand('No-show', "{$creator} · {$offer}")],
-            'expired' => $toCreator('Your request expired'),
+            'expired' => $c->initiated_by === 'brand'
+                ? [$toCreator('An invitation expired', "{$brand} · {$offer}"), $toBrand('Your invitation expired', "{$creator} · {$offer}")]
+                : $toCreator('Your request expired'),
             'reschedule_requested' => $actorId === $c->brandUserId()
                 ? $toCreator("{$brand} proposed another date")
                 : $toBrand("{$creator} proposed another date"),

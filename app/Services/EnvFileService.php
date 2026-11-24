@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\AppSettings;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
@@ -20,8 +21,31 @@ class EnvFileService
     private const BACKUP_SUBDIR = 'env-backups';
 
     public function __construct(
-        private readonly ?string $envPath = null
+        private readonly ?string $envPath = null,
+        private readonly ?string $backupDir = null,
     ) {
+    }
+
+    /** The backups live beside nothing else; a test with its own file keeps its own folder. */
+    private function backupDir(): string
+    {
+        return $this->backupDir ?? ($this->envPath ? $this->envPath.'-backups' : storage_path('app/'.self::BACKUP_SUBDIR));
+    }
+
+    /** The sandbox runs this checkout: it must never write the live .env. */
+    private function refuseInSandbox(): void
+    {
+        if (! $this->envPath && filled(config('app.spa_build'))) {
+            throw new RuntimeException('The sandbox shares the live .env, so it cannot be changed here.');
+        }
+    }
+
+    /** A whole .env, not a fragment that would leave the site without a key or a database. */
+    private function isComplete(string $path): bool
+    {
+        $contents = File::get($path);
+
+        return (bool) preg_match('/^APP_KEY=.+/m', $contents) && (bool) preg_match('/^DB_DATABASE=.+/m', $contents);
     }
 
     public function path(): string
@@ -59,59 +83,47 @@ class EnvFileService
                 'type' => 'pair',
                 'raw' => $line,
                 'key' => $matches[1],
-                'value' => $this->unquote(trim($matches[2])),
+                'value' => $this->valueOf($matches[2]),
             ];
         })->all();
     }
 
     /**
-     * Groups keys the same way the .env file already visually groups
-     * them — by the blank lines that already separate its own sections
-     * (APP, DB, MAIL, ...) — rather than introducing a second, separate
-     * grouping scheme the file's own author never expressed. Each group
-     * still lists its keys as individual fields; only the section
-     * boundary/heading is derived here, nothing about editing a single
-     * key at a time changes.
+     * Groups keys the way the .env file itself separates them: by blank
+     * lines. The comment lines above a block are its description; the title
+     * comes from its first key.
      *
-     * @return list<array{title: string, pairs: list<array{key: string, value: string}>}>
+     * @return list<array{title: string, description: string, pairs: list<array{key: string, value: string}>}>
      */
     public function groupedPairs(): array
     {
         $groups = [];
-        $currentPairs = [];
-        $pendingTitle = null;
+        $pairs = [];
+        $comments = [];
 
-        $flush = function () use (&$groups, &$currentPairs, &$pendingTitle) {
-            if ($currentPairs === []) {
-                $pendingTitle = null;
-
-                return;
+        $flush = function () use (&$groups, &$pairs, &$comments) {
+            if ($pairs !== []) {
+                $groups[] = [
+                    'title' => AppSettings::title($pairs[0]['key']),
+                    'description' => implode(' ', $comments),
+                    'pairs' => $pairs,
+                ];
             }
-
-            $groups[] = [
-                'title' => $pendingTitle ?? $this->titleFromKeys(array_column($currentPairs, 'key')),
-                'pairs' => $currentPairs,
-            ];
-
-            $currentPairs = [];
-            $pendingTitle = null;
+            $pairs = [];
+            $comments = [];
         };
 
         foreach ($this->read() as $entry) {
             if ($entry['type'] === 'blank') {
                 $flush();
-
-                continue;
-            }
-
-            if ($entry['type'] === 'comment' && $pendingTitle === null && $currentPairs === []) {
-                $pendingTitle = ltrim($entry['raw'], "# \t");
-
-                continue;
-            }
-
-            if ($entry['type'] === 'pair') {
-                $currentPairs[] = ['key' => $entry['key'], 'value' => $entry['value']];
+            } elseif ($entry['type'] === 'comment') {
+                $text = trim(ltrim(trim($entry['raw']), '#'));
+                // A commented-out key is not a description.
+                if (! preg_match('/^[A-Z][A-Z0-9_]*=/', $text)) {
+                    $comments[] = $text;
+                }
+            } elseif ($entry['type'] === 'pair') {
+                $pairs[] = ['key' => $entry['key'], 'value' => $entry['value']];
             }
         }
 
@@ -120,26 +132,30 @@ class EnvFileService
         return $groups;
     }
 
-    /**
-     * Falls back to the keys' own shared prefix (e.g. DB_CONNECTION/
-     * DB_HOST/DB_PASSWORD -> "DB") when a block has no leading comment
-     * to use as its title.
-     */
-    private function titleFromKeys(array $keys): string
+    /** @return array<string, string> every key and its current value */
+    public function values(): array
     {
-        $prefixes = array_unique(array_map(fn (string $key) => explode('_', $key)[0], $keys));
-
-        return count($prefixes) === 1 ? $prefixes[0] : 'General';
+        return collect($this->read())->where('type', 'pair')->pluck('value', 'key')->all();
     }
 
     /**
      * @param  array<string, string>  $updates  key => new value
+     * @return string the backup's path ('' when nothing changed)
      */
     public function write(array $updates): string
     {
-        $backupPath = $this->backup();
+        $this->refuseInSandbox();
 
         $lines = $this->read();
+        $current = collect($lines)->where('type', 'pair')->pluck('value', 'key')->all();
+
+        // Only what changed: every other line keeps its exact spelling, quotes and inline comment.
+        $updates = array_filter($updates, fn (string $value, string $key) => ! array_key_exists($key, $current) || $current[$key] !== $value, ARRAY_FILTER_USE_BOTH);
+        if ($updates === []) {
+            return '';
+        }
+
+        $backupPath = $this->backup();
         $seen = [];
 
         $newLines = array_map(function (array $entry) use ($updates, &$seen) {
@@ -158,7 +174,7 @@ class EnvFileService
             }
         }
 
-        File::put($this->path(), implode(PHP_EOL, $newLines).PHP_EOL);
+        File::put($this->path(), rtrim(implode(PHP_EOL, $newLines)).PHP_EOL);
 
         $this->clearConfigCache();
 
@@ -178,7 +194,7 @@ class EnvFileService
      */
     public function backup(): string
     {
-        $dir = storage_path('app/'.self::BACKUP_SUBDIR);
+        $dir = $this->backupDir();
 
         if (! File::isDirectory($dir)) {
             File::makeDirectory($dir, 0755, true);
@@ -209,13 +225,14 @@ class EnvFileService
      */
     public function backups(): array
     {
-        $dir = storage_path('app/'.self::BACKUP_SUBDIR);
+        $dir = $this->backupDir();
 
         if (! File::isDirectory($dir)) {
             return [];
         }
 
         return collect(File::files($dir, true))
+            ->filter(fn ($file) => $this->isComplete($file->getPathname()))
             ->sortByDesc(fn ($file) => $file->getMTime())
             ->map(fn ($file) => [
                 'name' => $file->getFilename(),
@@ -234,11 +251,16 @@ class EnvFileService
         // as the rest of this app's upload endpoints.
         $safeName = basename($filename);
 
-        $dir = storage_path('app/'.self::BACKUP_SUBDIR);
+        $dir = $this->backupDir();
         $backupPath = $dir.'/'.$safeName;
 
         if (! File::exists($backupPath) || dirname(realpath($backupPath)) !== realpath($dir)) {
             throw new RuntimeException('Backup not found.');
+        }
+
+        $this->refuseInSandbox();
+        if (! $this->isComplete($backupPath)) {
+            throw new RuntimeException('That backup is not a whole .env (no APP_KEY or database), so it was not restored.');
         }
 
         // Symmetric safety net — restoring also snapshots whatever's
@@ -248,6 +270,21 @@ class EnvFileService
         File::copy($backupPath, $this->path());
 
         $this->clearConfigCache();
+    }
+
+    /** The value of a `KEY=` line: without an inline comment, unquoted. */
+    private function valueOf(string $raw): string
+    {
+        $raw = trim($raw);
+
+        if (preg_match('/^("(?:\\\\.|[^"\\\\])*"|\'[^\']*\')\s*(#.*)?$/', $raw, $m)) {
+            return $this->unquote($m[1]);
+        }
+        if (str_starts_with($raw, '#')) {
+            return '';
+        }
+
+        return $this->unquote(rtrim((string) preg_replace('/\s+#.*$/', '', $raw)));
     }
 
     private function unquote(string $value): string

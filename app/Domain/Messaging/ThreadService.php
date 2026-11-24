@@ -95,15 +95,32 @@ class ThreadService
     public function unsend(CollabMessage $message, User $user): void
     {
         $this->assertOwnAndFresh($message, $user);
+        $preview = $this->preview($message);
         $message->forceFill(['deleted_at' => now(), 'body' => null])->save();
         $this->dropAttachment($message);
+        $this->scrubNotification($message, $preview);
     }
 
     /** Admin moderation: hides the message for both parties. */
     public function adminRemove(CollabMessage $message): void
     {
+        $preview = $this->preview($message);
         $message->forceFill(['removed_by_admin_at' => now(), 'body' => null])->save();
         $this->dropAttachment($message);
+        $this->scrubNotification($message, $preview);
+    }
+
+    /** The removed words also sit in the recipient's notification (one row per conversation, its latest message). */
+    private function scrubNotification(CollabMessage $message, string $preview): void
+    {
+        $c = $message->collaboration;
+        AppNotification::query()->where('type', 'message')->where('url', "/inbox/{$c->code}")->where('user_id', '!=', $message->sender_user_id)
+            ->where('body', $preview)->update(['body' => 'This message was removed']);
+    }
+
+    private function preview(CollabMessage $message): string
+    {
+        return $message->body ? mb_strimwidth($message->body, 0, 120, '…') : ($message->attachment_lat !== null ? 'Shared a location' : ($message->attachment_name ? 'Sent a file' : 'Sent a photo'));
     }
 
     public function markRead(Collaboration $c, User $user, ?int $upTo = null): void
@@ -209,6 +226,9 @@ class ThreadService
     {
         if ($message->attachment_path) {
             Storage::disk('local')->delete($message->attachment_path);
+        }
+        // A shared location has no file, but it goes too.
+        if ($message->attachment_path || $message->attachment_lat !== null) {
             $message->forceFill(['attachment_path' => null, 'attachment_mime' => null, 'attachment_name' => null, 'attachment_lat' => null, 'attachment_lng' => null])->save();
         }
     }
@@ -222,7 +242,7 @@ class ThreadService
             $recipient,
             'message',
             $name,
-            $message->body ? mb_strimwidth($message->body, 0, 120, '…') : ($message->attachment_lat !== null ? 'Shared a location' : ($message->attachment_name ? 'Sent a file' : 'Sent a photo')),
+            $this->preview($message),
             "/inbox/{$c->code}",
             $sender->profileImageUrl(),
             $sender,

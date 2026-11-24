@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Domain\Collaboration;
+
+use App\Models\AppNotification;
+use App\Models\Campaign;
+use App\Models\Offer;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Deleting an account, invitation or collection cascades to its bookings in
+ * the database, which would make them vanish for the other party without a
+ * word. Everything that deletes one goes through here: live bookings are
+ * cancelled first (the other side is told, a freed place moves the waitlist),
+ * links in notifications that would lead nowhere are cleared, and private
+ * chat files are removed.
+ */
+class Removal
+{
+    public function __construct(private readonly CollaborationMachine $machine) {}
+
+    /** Live bookings that deleting this would end (for confirm dialogs and checks). */
+    public static function liveCount(User|Offer|Campaign $subject): int
+    {
+        return self::bookings($subject)->whereIn('status', Status::activeValues())->count();
+    }
+
+    public function user(User $user, string $reason = 'The account was closed'): void
+    {
+        $creator = $user->account_type === 'influencer';
+        // The leaving member is the actor: only the other party is notified.
+        $this->close($user, $user, $creator ? 'influencer' : 'brand', $reason, promote: $creator);
+        $user->signOutEverywhere();
+        DB::transaction(function () use ($user) {
+            // First, so the history goes with its booking instead of losing its actor halfway through the cascade.
+            self::bookings($user)->delete();
+            $user->delete();
+        });
+    }
+
+    public function offer(Offer $offer, User $admin, string $reason = 'The invitation was removed'): void
+    {
+        $this->close($offer, $admin, 'admin', $reason, promote: false);
+        $this->clearLinks(["/discover/{$offer->code}", "/invitations/{$offer->code}"]);
+        $offer->delete();
+    }
+
+    public function campaign(Campaign $campaign, User $admin, string $reason = 'The invitation was removed'): void
+    {
+        $this->close($campaign, $admin, 'admin', $reason, promote: false);
+        $this->clearLinks($campaign->offers()->pluck('code')->flatMap(fn ($code) => ["/discover/{$code}", "/invitations/{$code}"])->all());
+        $campaign->delete();
+    }
+
+    private function close(User|Offer|Campaign $subject, User $actor, string $by, string $reason, bool $promote): void
+    {
+        /** @var Collection<int, Collaboration> $all */
+        $all = self::bookings($subject)->with('offer.campaign', 'influencer.user', 'brand.user')->get();
+
+        foreach ($all->filter(fn (Collaboration $c) => $c->status->isActive()) as $c) {
+            $this->machine->closeForRemoval($c, $actor, $by, $reason, $promote);
+        }
+        $this->clearLinks($all->flatMap(fn (Collaboration $c) => ["/bookings/{$c->code}", "/requests/{$c->code}", "/inbox/{$c->code}"])->all());
+        foreach ($all as $c) {
+            Storage::disk('local')->deleteDirectory("chat/{$c->id}");
+        }
+    }
+
+    /** @return Builder<Collaboration> */
+    private static function bookings(User|Offer|Campaign $subject): Builder
+    {
+        $q = Collaboration::query();
+
+        return match (true) {
+            $subject instanceof Offer => $q->where('offer_id', $subject->id),
+            $subject instanceof Campaign => $q->whereIn('offer_id', $subject->offers()->select('id')),
+            $subject->account_type === 'brand' => $q->where('brand_profile_id', $subject->brandProfile?->id ?? 0),
+            default => $q->where('influencer_profile_id', $subject->influencerProfile?->id ?? 0),
+        };
+    }
+
+    /** @param list<string> $urls */
+    private function clearLinks(array $urls): void
+    {
+        if ($urls) {
+            AppNotification::query()->whereIn('url', $urls)->update(['url' => null]);
+        }
+    }
+}

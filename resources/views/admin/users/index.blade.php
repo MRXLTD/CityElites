@@ -1,7 +1,7 @@
 @extends('admin.layouts.admin')
 
-@section('title', 'Users')
-@section('page_title', 'Users')
+@section('title', 'Members')
+@section('page_title', 'Members')
 
 @section('content')
 
@@ -9,15 +9,21 @@
         <div class="card-header">
             <form method="GET" action="{{ route('admin.users.index') }}" class="d-flex flex-wrap gap-2 w-100">
                 <div class="input-icon flex-grow-1" style="max-width: 320px;">
-                    <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Search name, email, or username&hellip;">
+                    <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Search name, email, username, handle or code&hellip;">
                     <span class="input-icon-addon">
                         <i class="ti ti-search"></i>
                     </span>
                 </div>
 
-                <select name="type" class="form-select" style="max-width: 180px;" onchange="this.form.submit()">
-                    @foreach (['all' => 'All types', 'brand' => 'Brands', 'influencer' => 'Influencers', 'admin' => 'Admins'] as $value => $label)
+                <select name="type" class="form-select" style="max-width: 180px;" aria-label="Type" onchange="this.form.submit()">
+                    @foreach (['all' => 'All types', 'brand' => 'Brands', 'influencer' => 'Creators', 'admin' => 'Admins'] as $value => $label)
                         <option value="{{ $value }}" {{ $type === $value ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+
+                <select name="state" class="form-select" style="max-width: 200px;" aria-label="State" onchange="this.form.submit()">
+                    @foreach ($states as $value => $label)
+                        <option value="{{ $value }}" {{ $state === $value ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
 
@@ -33,6 +39,7 @@
             <table class="table card-table table-vcenter text-nowrap">
                 <thead>
                     <tr>
+                        <th>Code</th>
                         <th>Name</th>
                         <th>Email</th>
                         <th>Username</th>
@@ -45,22 +52,26 @@
                 <tbody>
                     @forelse ($users as $user)
                         <tr>
-                            <td>{{ $user->name }}</td>
+                            <td><code>{{ $user->code }}</code></td>
+                            <td>{{ $user->displayName() }}</td>
                             <td class="text-secondary">{{ $user->email }}</td>
                             <td class="text-secondary">{{ $user->username }}</td>
                             <td>
                                 <span class="badge bg-{{ match($user->account_type) { 'admin' => 'purple', 'brand' => 'blue', default => 'teal' } }}-lt">
-                                    {{ ucfirst($user->account_type) }}
+                                    {{ $user->typeLabel() }}
                                 </span>
                             </td>
                             <td>
                                 @if ($user->isSuspended())
                                     <span class="badge bg-red-lt">Suspended</span>
-                                @else
+                                @elseif ($user->account_type === 'admin')
                                     <span class="badge bg-green-lt">Active</span>
+                                @else
+                                    <span class="badge bg-{{ match ((int) $user->account_status) { 2 => 'green', 1 => 'yellow', default => 'secondary' } }}-lt">{{ match ((int) $user->account_status) { 2 => 'Approved', 1 => 'Not approved', default => 'Email not verified' } }}</span>
+                                    @if (! ($user->account_type === 'brand' ? $user->brandProfile : $user->influencerProfile)?->profile_completed_at)<span class="badge bg-orange-lt">Profile not finished</span>@endif
                                 @endif
                             </td>
-                            <td class="text-secondary">{{ $user->created_at->format('M j, Y') }}</td>
+                            <td class="text-secondary">@include('admin.partials.when', ['at' => $user->created_at, 'day' => true])</td>
                             <td>
                                 <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-outline-secondary">
                                     <i class="ti ti-edit"></i> Edit
@@ -69,7 +80,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-secondary py-4">No users match this filter.</td>
+                            <td colspan="8" class="text-center text-secondary py-4">No members match this filter.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -77,12 +88,6 @@
         </div>
 
         <div class="card-footer d-flex align-items-center">
-            {{-- Laravel's global pagination default is Tailwind markup,
-                 which this Bootstrap-based Tabler build has no CSS for —
-                 forced to bootstrap-5 explicitly here rather than
-                 changing the app-wide default (unrelated to anything
-                 else in this codebase, which doesn't paginate anywhere
-                 else yet). --}}
             {{ $users->links('pagination::bootstrap-5') }}
         </div>
     </div>
@@ -112,7 +117,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" autocomplete="new-password" required>
+                        <input type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" required>
                     </div>
                 </div>
                 <div class="modal-footer">

@@ -302,8 +302,32 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
-  one-time push prompt card, camera capture in chat attachments, admin
-  editing of v2 ratings (admin sees them, cannot change them).
+  one-time push prompt card, camera capture in chat attachments; brands
+  cannot edit a date in the app (`PUT /house/slots` has no caller), creators
+  cannot edit their niches.
+  **Rules from the admin audit (2026-11-24,
+  `docs/audit/ADMIN-AUDIT-2026-11-24.md`):**
+  - Deleting an account, invitation or collection always goes through
+    `Domain\Collaboration\Removal` (cancels live bookings first so the other
+    side is told, moves the waitlist, clears dead notification links, deletes
+    chat files). Never `->delete()` a User/Offer/Campaign from a controller.
+  - Suspension acts at once: `User::signOutEverywhere()` plus the
+    `EnsureNotSuspended` guard (web group; alias `active` on the signed-in
+    API). Suspended brands' invitations are hidden and cannot be requested.
+    An admin-set password also signs out everywhere.
+  - What creators can ask for is `Offer::scopeOpenToCreators()` (live, active
+    member, a date ahead); Discover and brand profiles use it. An invitation
+    keeps at least one date (API `last_date`).
+  - Handles are saved with `InfluencerProfile::syncSocials()`: unchanged
+    handles keep their count (never delete and recreate them). One per
+    platform, join form included (`AccountController::PLATFORMS`, labels in
+    `InfluencerSocial::PLATFORM_LABELS`).
+  - Raising a date's places calls `CollaborationMachine::placesAdded()`;
+    changing guests calls `Offer::syncPartySize()`.
+  - Emails match whatever their capitals (`User::findByEmail()`).
+  - Refused actions (CollaborationException and friends) are not logged.
+  - Words: `Status::label()`, `Reputation::words()`, `Offer::REWARD_LABELS`,
+    `Offer::COLLABORATION_TYPES` mirror the client's i18n.
   **Follower crawler** (2026-11-20; goal: no misrepresented audiences, no
   typed numbers, always current): our own scrapers of logged-out public
   pages, no third-party APIs (user decision). `app/Domain/Social`:
@@ -563,6 +587,15 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   legacy window/capacity columns. **Not built:** team roles and host-only scan
   mode, results reports, shortlists, cover upload UI (API exists), campaign
   edit beyond pause/dates.
+  **Admin layout (2026-11-24):** nav = Dashboard ("Needs you" list, counts,
+  follower crawler per platform), Requests, Members, Invitations
+  (`/admin/invitations`, every brand's, by state live/paused/ended/no dates,
+  as creators meet it: `Admin\OfferController::stateOf()`), Collections
+  (`campaigns` rows: description, niches, live/paused; the columns only the
+  retired app read are not edited), Bookings, Messages, Settings, Legacy
+  (read and delete; deciding an application works only with LEGACY_UI).
+  Times use `admin.partials.when`. Journey `bin/browse run admin-v2`
+  (reseed after).
   **Admin for v2 (2026-11-20):** `/admin/collaborations` (nav "Bookings";
   search by C/M/E code, name; filter status and type) and the booking page
   (code, type, date via `admin.partials.slot-time`, pending reschedule,
@@ -572,12 +605,16 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   required reason, through the machine: `adminMove` (another future date
   of the offer), `adminCheckIn` (confirmed or a mistaken no-show →
   checked in; attendance completes), `adminComplete` (checked in /
-  delivered → completed), `adminCancel`; NotifyParties tells both sides.
-  Admin offer edit for an offer with `offer_slots` hides the legacy
-  timing fields and never writes window/slots (they mirror the dates via
-  `Offer::syncWindowFromSlots()`, shared with the brand API); a Dates card
+  delivered → completed), `adminConfirm` (requested / waitlisted),
+  `adminRate` (set or clear either rating; event `rating_changed`),
+  `adminCancel`; NotifyParties tells both sides (not for ratings).
+  Admin offer edit has no timing fields (window/slots mirror the dates via
+  `Offer::syncWindowFromSlots()`, shared with the brand API); the Dates card
   lists, adds (date + optional time in the admin's browser zone, sent as
-  `tz`) and removes dates (`OfferSlot::activeCount()` 0, never the last).
+  `tz`), changes places and Instant Book, and removes dates
+  (`OfferSlot::activeCount()` 0, never the last). An old invitation without
+  dates comes back when it gets one. The collaboration type is fixed while
+  bookings are open.
   Slot input normalising lives in `OfferSlot::attributesFrom()`. Admin
   times render as `<time data-local datetime>` (or `option`), localised by
   the admin layout script. User page: Member Card & Standing (code, card
@@ -596,7 +633,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   website). Always answers 202 so emails cannot be probed; one open request
   per email; 5/hour per IP. Admin queue at `/admin/membership` (Pending/
   Waitlisted/Approved/Declined tabs, evidence, approve / waitlist / decline
-  with reason templates in `config/membership.php`, resend invite). Approval
+  with reason templates in `config/membership.php` or the reviewer's own
+  words, private note, resend invite, reconsider / withdraw, delete). Approval
   emails a one-time link (hashed token, 14 days); choosing a password creates
   the account with `account_status` 2 and signs in. Creators arrive with a
   complete profile (socials, niches, username); brands arrive with their
@@ -1270,30 +1308,33 @@ activate-deactivate where meaningful).
 - Suspension: `users.suspended_at` (not fillable), checked in
   `FortifyServiceProvider`'s `authenticateUsing()`; set via
   `Admin\UserController::suspend()`.
-- `Admin\UserController`: list/search/filter, edit everything (incl.
+- `Admin\UserController` ("Members"): list/search (also code, handle, card
+  number)/filter by type and state, account status (registered / verified /
+  approved; only approved creators are in the Club), edit everything (incl.
   profile fields, photo via center crop, brand locations by manual
   address/lat/lng, influencer cities via `locationSearch()`, socials,
-  niches/audience), suspend, delete, create admins. Can't suspend/delete
+  niches/audience), suspend, delete (via `Removal`), create admins. Can't suspend/delete
   self; can't delete the last admin. Account type isn't editable.
   Push Devices card on the edit page (`Admin\PushSubscriptionController`:
   list, Send Test Notification — synchronous, reports how many devices
   accepted — and Remove). Admin layout also renders an `admin_error`
   flash.
-- `Admin\CampaignController`/`OfferController`: full oversight, same
-  validation as the brand side (incl. config bounds), status toggle,
-  delete, center-crop cover replacement. DB-level pagination with the
-  derived "ended" filter expressed in SQL.
-- `Admin\ApplicationController`: filters, delete, status override routed
-  through the real accept/decline pipeline (conversation, events,
-  auto-schedule, notifications; blocked once a Visit exists), Visit
-  Override (`updateVisit()` — any status incl. `no_show`, dates, ratings,
-  content fields; bypasses QR/PIN and the blind-rating gate).
-- `Admin\SettingsController` + `EnvFileService`: edits the live `.env`
-  (grouped, collapsible accordion with filter). **Values are shown
-  unmasked and editable by explicit user decision** — don't add masking.
-  Every save backs up to `storage/app/env-backups/env-{timestamp}-
-  {uniqid}.bak` (not dot-prefixed, unique suffix — both were real bugs)
-  with one-click restore; `config:clear` runs best-effort after.
+- `Admin\CampaignController` (Collections) / `OfferController`
+  (Invitations): the brand API's own limits, pause, delete via `Removal`,
+  center-crop photos. See "Admin layout" above.
+- `Admin\ApplicationController` (Legacy): list, delete, Visit Override
+  (`updateVisit()`; a legacy visit's ratings still count towards standing).
+  The status override 404s unless `LEGACY_UI=true`.
+- `Admin\SettingsController` + `EnvFileService`: "Club rules" first
+  (`App\Support\AppSettings::RULES`, editable even before `.env` has a line
+  for them, validated), then the whole live `.env` as the file groups it.
+  **Values are shown unmasked and editable by explicit user decision** —
+  don't add masking. A save rewrites only the lines that changed and backs up
+  first to `storage/app/env-backups/env-{timestamp}-{uniqid}.bak` (not
+  dot-prefixed, unique suffix). Only whole files (APP_KEY and DB_DATABASE)
+  are listed or restored; a service built on another file keeps its backups
+  beside that file (tests used to fill the live folder), and the sandbox
+  cannot write at all.
 - `Admin\DashboardController`: real counts only.
 - First admin: `admin@example.com` / `admin` / password `admin` — rotate
   it; nothing enforces that.
@@ -1377,8 +1418,8 @@ activate-deactivate where meaningful).
 - **Scheduler:** running since 2026-11-17 — the site user's crontab has
   `* * * * * /opt/plesk/php/8.3/bin/php .../influencer/pwa/artisan schedule:run`
   (set up by Claude at the user's request). Visit reminders (09:00) and
-  no-show flagging (01:00) now fire for real; the first run flags the 2
-  scheduled visits already in the past. No queue worker yet: nothing is
+  no-show flagging (01:00) are the retired app's and only run with
+  `LEGACY_UI=true`; bookings have their own sweep and reminders. No queue worker yet: nothing is
   queued. When something implements `ShouldQueue`, add a minutely
   `queue:work --stop-when-empty` entry or a Plesk-managed worker.
 - **Needs a live browser pass** (code/test-verified only): the desktop

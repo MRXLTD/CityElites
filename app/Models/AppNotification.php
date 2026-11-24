@@ -159,7 +159,7 @@ class AppNotification extends Model
         app(WebPushService::class)->sendToUser($recipient, [
             'title' => $this->title,
             'body' => $this->type === 'message' ? $this->body : trim($this->category().' · '.$this->body, ' ·'),
-            'url' => $this->url ?: '/notifications',
+            'url' => $this->url ?: '/activity',
             'icon' => $this->image_url,
             'tag' => $this->type === 'message' ? 'chat:'.$this->url : 'n:'.$this->id,
             'type' => $this->type,
@@ -221,6 +221,20 @@ class AppNotification extends Model
             'content_submitted' => 'Content Submitted',
             'content_approved' => 'Content Approved',
             'content_changes_requested' => 'Changes Requested',
+            // The booking flow (Listeners\NotifyParties, reminders).
+            'v2_requested', 'v2_waitlisted', 'v2_promoted' => 'Request',
+            'v2_confirmed' => 'Confirmed',
+            'v2_declined' => 'Declined',
+            'v2_cancelled' => 'Cancelled',
+            'v2_expired' => 'Expired',
+            'v2_no_show' => 'No-show',
+            'v2_checked_in' => 'Checked in',
+            'v2_delivered' => 'Content delivered',
+            'v2_changes_requested' => 'Changes requested',
+            'v2_completed', 'v2_auto_released' => 'Completed',
+            'v2_reschedule_requested', 'v2_rescheduled', 'v2_reschedule_declined' => 'Date',
+            'v2_ratings_revealed' => 'Ratings',
+            'v2_reminder' => 'Reminder',
             default => 'Notification',
         };
     }

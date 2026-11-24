@@ -49,7 +49,6 @@ class ProfileController extends Controller
                 'open_invitations' => null,
                 'standing' => Reputation::forCreator($p),
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
-                'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
                 /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
                 'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
                 'items' => $work->map(fn (Collaboration $c) => [
@@ -66,7 +65,7 @@ class ProfileController extends Controller
         }
 
         $p = $user->brandProfile()->with('locations')->firstOrFail();
-        $open = Offer::query()->bookable()->whereHas('campaign', fn ($q) => $q->where('status', 'active')->where('brand_profile_id', $p->id));
+        $open = Offer::query()->openToCreators()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $p->id));
         $offers = (clone $open)->with('campaign.niches.contentNiche')->latest('id')->limit(12)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
 
