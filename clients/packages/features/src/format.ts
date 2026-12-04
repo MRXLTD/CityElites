@@ -82,20 +82,22 @@ export const replyLine = (minutes: number | null | undefined): string => {
 export const standingLine = (tier: string | null | undefined, rated: number): string =>
   tier === 'gold' ? t('standing.elite') : tier === 'silver' ? t('standing.well') : rated < 3 ? t('standing.new') : t('standing.building');
 
-/** One decimal, rounded down (never overstate an audience), without a trailing ".0". */
-const tenths = (n: number, unit: number, suffix: string): string => `${String(Math.floor((n * 10) / unit) / 10)}${suffix}`;
-
 /**
- * Follower counts in short (user decision 2026-12-04): under 1,000 is "<1K",
- * under 2,000 "<2K", then K and M with one decimal rounded down: 2.1K,
- * 19.8K, 267.1K, 1.2M, 15.9M.
+ * Follower counts in short (user decision 2026-12-04): one decimal, rounded
+ * half up, in K, M or B; anything that rounds below 1K is "<1K".
+ * 945 → <1K, 950 → 1K, 1,949 → 1.9K, 1,950 → 2K, 9,950 → 10K,
+ * 11,550 → 11.6K, 999,950 → 1M, 15,900,811 → 15.9M.
  */
 export const shortCount = (n: number): string => {
-  if (n < 1_000) return '<1K';
-  if (n < 2_000) return '<2K';
-  if (n < 1_000_000) return tenths(n, 1_000, 'K');
-  if (n < 1_000_000_000) return tenths(n, 1_000_000, 'M');
-  return tenths(n, 1_000_000_000, 'B');
+  // Integer tenths of each unit, half up (no floating-point drift).
+  const tenths = (unit: number) => Math.floor((Math.max(0, n) + unit / 20) / (unit / 10));
+  const show = (x: number, suffix: string) => `${String(x / 10)}${suffix}`;
+  const k = tenths(1_000);
+  if (k < 10) return '<1K';
+  if (k < 10_000) return show(k, 'K');
+  const m = tenths(1_000_000);
+  if (m < 10_000) return show(m, 'M');
+  return show(tenths(1_000_000_000), 'B');
 };
 export const audienceLine = (n: number): string => (n > 0 ? t('standing.audienceOf', { count: shortCount(n) }) : t('standing.noAudience'));
 

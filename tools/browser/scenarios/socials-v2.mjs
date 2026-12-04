@@ -19,13 +19,12 @@ export default async function ({ as, shot, step, expect }) {
     step('switch to YouTube and add a handle');
     await socials.getByRole('radio', { name: 'YouTube' }).click();
     await socials.getByLabel('YouTube handle').fill('@miatravels');
-    await socials.getByText('We count your YouTube followers as soon as you save.').waitFor();
     await shot(page, 'socials-2-youtube');
 
     step('one save for all');
     await socials.getByRole('button', { name: 'Save all accounts' }).click();
     await page.getByText('Saved').first().waitFor();
-    await socials.getByText(/Counting your followers|followers, counted on YouTube/).first().waitFor();
+    expect(await socials.getByText(/\d[\d,.]* followers/).count() === 0, 'settings show no counts');
 
     step('profile: audience row above standing, no counts on the card');
     await page.getByRole('button', { name: 'View my profile' }).click().catch(async () => {

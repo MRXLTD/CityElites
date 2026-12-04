@@ -420,17 +420,19 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   join request's handles so admins see counts in the review queue,
   follower history.
   **Follower counts in short** (user decision 2026-12-04): `shortCount()` in
-  `features/src/format.ts` — under 1,000 "<1K", under 2,000 "<2K", then one
-  decimal rounded down with K/M/B (2.1K, 19.8K, 15.9M; tests
+  `features/src/format.ts` — one decimal rounded half up with K/M/B,
+  anything that rounds below 1K is "<1K" (945 <1K, 950 1K, 1,949 1.9K,
+  1,950 2K, 9,950 10K, 11,550 11.6K, 999,950 1M; tests
   `features/tests/format.test.ts`). Used everywhere a count is shown
-  (profiles, Club, Desk via `audienceLine`); Account keeps the exact number.
+  (profiles, Club, Desk via `audienceLine`).
   **Account → Social accounts** = one tab per platform (`SegmentedControl
   iconsOnPhones`: icons only below md), the selected platform's handle, one
   "Save all accounts" (empty = removed). Saving re-counts every handle at
   once (`FollowerSync::crawlCreator`, Bright Data included, 15-min reuse,
-  10/hour) and the screen re-reads the account for 35s to show the counts
-  (`SocialsSection`). Weekly for Bright Data via its fresh_hours.
-  **Profile audience row**: creators' platforms inline under the card (icon
+  10/hour). Settings show no follower counts (user decision; the profile
+  does) (`SocialsSection`). Weekly for Bright Data via its fresh_hours.
+  **Profile audience row**: creators' platforms in equal columns across the
+  width under the card (icon
   over the rounded count, each a link to the handle's page, `platformUrl()`),
   above Standing/Collaborations/Replies; the top card shows no follower
   counts and the old Socials list is gone. Journey `socials-v2`.

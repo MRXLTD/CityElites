@@ -139,7 +139,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
 
         {!brand ? (
           <Section title={t('account.socials')} hint={t('account.socialsHint')}>
-            <SocialsSection platforms={a.platforms} saved={a.socials} onRecount={() => void q.refetch()} />
+            <SocialsSection platforms={a.platforms} saved={a.socials} />
           </Section>
         ) : null}
 
