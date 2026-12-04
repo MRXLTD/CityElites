@@ -378,6 +378,23 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   for manual runs). Plumbing tested with a stand-in SOCKS
   server; IG/X scrapers still untested against live pages (no relay yet). `social_lookups` = one result
   per platform + lower-cased handle; `influencer_social_accounts.verified_at`.
+  **Bright Data for Instagram and X** (user decision 2026-12-04, reverses
+  "no third-party APIs" for those two): `BrightDataFetcher`, Web Scraper API
+  datasets v3 (`POST {base}/scrape?dataset_id&format=json&include_errors=true`
+  with `{input:[{url}]}`, Bearer key; a 202 snapshot is polled up to
+  `wait_seconds`, then retried later). On whenever `SOCIALS_BRIGHTDATA_API_KEY`
+  is set (platforms `SOCIALS_BRIGHTDATA_PLATFORMS`), and it wins over the
+  proxy (`PageClient::usesProxy()` is false for them). Billed per successful
+  record, so paid counts are reused `SOCIALS_BRIGHTDATA_FRESH_HOURS` (168) in
+  the nightly run (`FollowerSources::freshHours()`); daily limits still cap
+  spend. Errors: 401/403/429/400/404 stop the platform for the run; error
+  records saying dead page/not found/private → not found; else retried.
+  Record fields: Instagram `account`/`followers`, X `id`/`followers`; a
+  missing account is `{error: "This account doesn't exist", error_code:
+  "dead_page"}` (seen live). Live-tested 2026-12-04 (key in `.env`, blanked
+  in phpunit.xml): IG ~2s, X ~14s per lookup. `socials:brightdata-check [instagram:natgeo x:nasa]`
+  tries lookups without saving. Admin dashboard badges the source. Tests
+  `BrightDataTest`.
   **Nobody types follower numbers anywhere** (user decision 2026-11-20:
   join, Account, legacy onboarding/settings, admin all take handles only;
   the join request no longer has `followers`). `InfluencerSocial`'s
@@ -402,6 +419,21 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   the creator owns the handle (a bio code the crawler checks), crawling a
   join request's handles so admins see counts in the review queue,
   follower history.
+  **Follower counts in short** (user decision 2026-12-04): `shortCount()` in
+  `features/src/format.ts` — under 1,000 "<1K", under 2,000 "<2K", then one
+  decimal rounded down with K/M/B (2.1K, 19.8K, 15.9M; tests
+  `features/tests/format.test.ts`). Used everywhere a count is shown
+  (profiles, Club, Desk via `audienceLine`); Account keeps the exact number.
+  **Account → Social accounts** = one tab per platform (`SegmentedControl
+  iconsOnPhones`: icons only below md), the selected platform's handle, one
+  "Save all accounts" (empty = removed). Saving re-counts every handle at
+  once (`FollowerSync::crawlCreator`, Bright Data included, 15-min reuse,
+  10/hour) and the screen re-reads the account for 35s to show the counts
+  (`SocialsSection`). Weekly for Bright Data via its fresh_hours.
+  **Profile audience row**: creators' platforms inline under the card (icon
+  over the rounded count, each a link to the handle's page, `platformUrl()`),
+  above Standing/Collaborations/Replies; the top card shows no follower
+  counts and the old Socials list is gone. Journey `socials-v2`.
   **Audience = every platform added up** (user decision 2026-11-20):
   `InfluencerProfile::audience()` (SQL: `SUM(following_count)`) for profiles,
   the Club (sort, `min_audience`), Desk reach and the `creator.followers` on
@@ -683,9 +715,12 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
 
 ## Stack & environment (legacy build)
 
-- Laravel 13.25, PHP 8.3, PostgreSQL 10.23 (app is **Postgres-only**;
+- Laravel 13.25, **PHP 8.5** (since 2026-12-04; `/opt/plesk/php/8.5/bin/php`,
+  used by the cron, `bin/verify` and `bin/browse`, override with `PHP_BIN`;
+  and root's shell `php`), PostgreSQL 10.23 (app is **Postgres-only**;
   Postgres-specific SQL is fine), Plesk VPS (AlmaLinux 8.10). Domain
-  `influencer.labs.international`; path
+  **www.cityelites.com** (was influencer.labs.international until
+  2026-12-04); path
   `/var/www/vhosts/server.woop.cc/influencer/pwa`. Site runs as the Plesk
   user `s2.labs.internationa_1dpxh8lcchd` (owner of `artisan`).
 - Git: real history since 2026-08-14 — commit normally. Main branch
@@ -1403,8 +1438,23 @@ activate-deactivate where meaningful).
     `custom.js`) replaces `window.Swup`/`SwupPreloadPlugin` with no-ops:
     AppKit's bundled Swup router was hijacking the same link clicks as
     Turbo and throwing on the missing `#preloader`. Keep the load order.
-- **Session cookie name is fixed** (`config/session.php`,
-  `city-elites-session`): it used to derive from `APP_NAME`, so renaming
+- **Nothing names the domain or the product in code** (user decision
+  2026-12-04): links come from `APP_URL`, mail links from `SUPPORT_EMAIL`
+  (`config('app.support_email')`, falls back to `MAIL_FROM_ADDRESS`), the
+  name from `APP_NAME`. SPA: `index.html` has `%APP_NAME%` placeholders that
+  `SpaController` fills at request time (rename = no rebuild); i18n reads
+  `<meta name="application-name">` (`appName()`, dev/preview fall back to
+  `VITE_APP_NAME` via Vite `envDir` = the Laravel root) and every message
+  fills `{app}` by itself — write `{app}`, never the name. The text logo is
+  `<Wordmark {...wordmarkParts()} />` (name split at its last space or
+  capital) and always links to `/` (journey `logo-home`). Blade uses
+  `config('app.name')`. Test `AppNameTest`. Design mockups
+  (`design/rawtracks/build.mjs`) read APP_NAME and the APP_URL host too.
+- **PHP upgrades**: Laravel ignores deprecations in tests; run
+  `STRICT_DEPRECATIONS=1 bin/verify` to make each one fail. `imagedestroy()`
+  is deprecated (8.5) — never call it.
+- **Session cookie name is fixed** (`SESSION_COOKIE` in `.env`, live
+  `city-elites-session`, default `app-session`): it used to derive from `APP_NAME`, so renaming
   the app in Admin → Settings signed everyone out and lost the "saved"
   flash (looked like nothing saved). Admin Settings warns under the keys
   that still do this (APP_KEY, SESSION_*). Test `AdminSettingsSessionTest`.

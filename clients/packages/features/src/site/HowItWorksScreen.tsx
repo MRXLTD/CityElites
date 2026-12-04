@@ -139,7 +139,7 @@ export function HowItWorksScreen(nav: SiteNav) {
                 { label: t('card.number'), value: '2048 1766' },
                 { label: t('card.since'), value: '2026' },
               ]}
-              code={<QrCode bare level="L" value="HTTPS://CITYELITES.EXAMPLE/M0000" label={t('card.qrLabel')} className="size-12" />}
+              code={<QrCode bare level="L" value={`${window.location.origin}/M0000`.toUpperCase()} label={t('card.qrLabel')} className="size-12" />}
             />
           </Reveal>
         </div>

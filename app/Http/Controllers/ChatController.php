@@ -603,7 +603,6 @@ class ChatController extends Controller
 
             $resized = imagecreatetruecolor($newWidth, $newHeight);
             imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-            imagedestroy($image);
             $image = $resized;
         }
 
@@ -617,7 +616,6 @@ class ChatController extends Controller
 
         $filename = 'chat-attachments/'.Str::uuid().'.webp';
         imagewebp($image, storage_path('app/public/'.$filename), 82);
-        imagedestroy($image);
 
         return $filename;
     }

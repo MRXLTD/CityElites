@@ -1,6 +1,7 @@
-import { t } from '@collabhub/i18n';
+import { wordmarkParts } from '@collabhub/i18n';
 import { Wordmark, cx } from '@collabhub/ui';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 /**
  * The one frame for every signed-out screen (log in, password forgot/reset,
@@ -12,7 +13,9 @@ export function AuthPage({ children, long = false }: { children: ReactNode; long
   return (
     <main className="bg-auth flex min-h-dvh flex-col pt-safe pb-safe">
       <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">
-        <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+        <Link to="/" className="outline-focus focus-visible:outline-2">
+          <Wordmark {...wordmarkParts()} />
+        </Link>
       </div>
       <div className={cx('flex flex-1 px-5 py-10 md:px-8 lg:px-10', long ? 'items-start' : 'items-center')}>
         <div className="mx-auto w-full max-w-md">{children}</div>

@@ -4,8 +4,9 @@
 | Follower-count crawler (App\Domain\Social): our own scrapers of each
 | platform's public, logged-out profile page. A platform with a working
 | scraper is "crawled": its count can't be typed and is 0 until verified.
-| Instagram and X block this server's datacenter IP, so they are only
-| crawled through the residential proxy (X also needs a real browser).
+| Instagram and X block this server's datacenter IP: they come from Bright
+| Data's Web Scraper API when it is set up, else through the residential
+| proxy (X also needs a real browser), else not at all.
 */
 return [
     // Master switch (phpunit turns it off; feature tests turn it on with Http::fake).
@@ -50,6 +51,25 @@ return [
             'port' => (int) env('SOCIALS_WEBSHARE_PORT', 80),
         ],
         'platforms' => array_values(array_filter(explode(',', (string) env('SOCIALS_PROXY_PLATFORMS', 'instagram,x')))),
+    ],
+
+    // Bright Data Web Scraper API (brightdata.com; pay per successful record).
+    // Used for these platforms whenever an API key is set; it wins over the
+    // proxy. Dataset ids are Bright Data's "Profiles - collect by URL" ones.
+    'brightdata' => [
+        'api_key' => env('SOCIALS_BRIGHTDATA_API_KEY'),
+        'platforms' => array_values(array_filter(explode(',', (string) env('SOCIALS_BRIGHTDATA_PLATFORMS', 'instagram,x')))),
+        'datasets' => [
+            'instagram' => env('SOCIALS_BRIGHTDATA_DATASET_INSTAGRAM', 'gd_l1vikfch901nx3by4'),
+            'x' => env('SOCIALS_BRIGHTDATA_DATASET_X', 'gd_lwxmeb2u1cniijd7t4'),
+        ],
+        'base_url' => env('SOCIALS_BRIGHTDATA_BASE_URL', 'https://api.brightdata.com/datasets/v3'),
+        // A paid count is reused this long before the nightly run buys it again
+        // (a creator's own profile save still looks it up at once).
+        'fresh_hours' => (int) env('SOCIALS_BRIGHTDATA_FRESH_HOURS', 168),
+        // /scrape waits up to a minute itself; then a 202 snapshot is polled this long.
+        'timeout' => (int) env('SOCIALS_BRIGHTDATA_TIMEOUT', 75),
+        'wait_seconds' => (int) env('SOCIALS_BRIGHTDATA_WAIT_SECONDS', 90),
     ],
 
     // X is rendered by headless Chromium (tools/browser/scrape-x.mjs).

@@ -28,6 +28,8 @@
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# The PHP the site runs on (Plesk); PHP_BIN overrides it.
+export PATH="$(dirname "${PHP_BIN:-/opt/plesk/php/8.5/bin/php}"):$PATH"
 
 SITE_OWNER="$(stat -c '%U:%G' artisan)"
 status=0

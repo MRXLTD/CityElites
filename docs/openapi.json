@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "https://influencer.labs.international/api/v1"
+            "url": "https://www.cityelites.com/api/v1"
         }
     ],
     "paths": {
@@ -2281,7 +2281,7 @@
         "/me/card": {
             "get": {
                 "operationId": "v1.me.card",
-                "description": "The creator's CityElites card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.",
+                "description": "The creator's member card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.",
                 "summary": "My member card",
                 "tags": [
                     "Card"

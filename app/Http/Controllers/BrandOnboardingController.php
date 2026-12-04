@@ -192,13 +192,11 @@ class BrandOnboardingController extends Controller
             $cropHeight
         );
 
-        imagedestroy($sourceImage);
 
         $filename = Str::uuid().'.webp';
 
         Storage::disk('public')->makeDirectory('brands');
         imagewebp($output, Storage::disk('public')->path('brands/'.$filename), 82);
-        imagedestroy($output);
 
         $relativePath = 'storage/brands/'.$filename;
 

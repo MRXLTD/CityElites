@@ -12,7 +12,7 @@ export default async function ({ as, shot, step, expect }) {
     const leo = brand.getByRole('button').filter({ hasText: 'Leo Eats' });
     await mia.waitFor();
     await leo.waitFor();
-    expect(await brand.getByText('An audience of 120K').isVisible(), 'audiences in words with K');
+    expect(await brand.getByText('An audience of 168K').isVisible() && await brand.getByText('An audience of 9K').isVisible(), 'audiences in words, rounded (168K, 9K)');
     await brand.waitForTimeout(300);
     await shot(brand, 'club-1-members');
 

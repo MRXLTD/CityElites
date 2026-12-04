@@ -1,4 +1,4 @@
-import { t } from '@collabhub/i18n';
+import { appName, t } from '@collabhub/i18n';
 import { Avatar, Button, Card, EmptyState, Icon, ListRow, MemberCard, Pill, Progress, type IconName } from '@collabhub/ui';
 
 /**
@@ -18,7 +18,7 @@ export function SampleScreen() {
   return (
     <div className="bg-backdrop relative mx-auto flex w-full max-w-sm flex-col gap-5 overflow-hidden rounded-xl bg-bg p-5 pb-24 ring-1 ring-border-strong">
       <header className="flex items-center justify-between">
-        <span className="font-display text-lg ch-head">CityElites</span>
+        <span className="font-display text-lg ch-head">{appName()}</span>
         <span className="flex size-10 items-center justify-center rounded-round bg-surface text-fg ring-1 ring-border">
           <Icon name="bell" size="sm" label={t('nav.inbox')} />
         </span>

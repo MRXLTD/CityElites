@@ -16,7 +16,7 @@
             <ion-icon name="logo-twitter"></ion-icon>
         </a>
 
-        <a href="mailto:support@labs.international"
+        <a href="mailto:{{ config('app.support_email') }}"
            class="icon icon-xs rounded-sm shadow-l mr-1 bg-phone">
             <ion-icon name="mail"></ion-icon>
         </a>

@@ -4,6 +4,7 @@ namespace App\Domain\Social;
 
 use App\Models\InfluencerSocial;
 use App\Models\SocialLookup;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,7 +34,7 @@ class FollowerSync
      * The count a newly saved handle starts with: the crawler's last good
      * reading of it, else 0. Nobody types follower numbers.
      *
-     * @return array{0:int,1:?\Illuminate\Support\Carbon} count and when it was verified
+     * @return array{0:int,1:?Carbon} count and when it was verified
      */
     public function knownCount(string $platform, string $username): array
     {
@@ -163,7 +164,12 @@ class FollowerSync
         $rows = DB::table('influencer_social_accounts as a')
             ->leftJoin('social_lookups as l', fn ($j) => $j->on('l.platform', '=', 'a.platform')->whereRaw('l.handle = lower(a.username)'))
             ->whereIn('a.platform', $platforms)
-            ->where(fn ($q) => $q->whereNull('l.id')->orWhere('l.checked_at', '<', now()->subHours((int) config('socials.fresh_hours'))))
+            ->where(function ($q) use ($platforms) {
+                $q->whereNull('l.id');
+                foreach ($platforms as $p) { // each platform's own freshness (paid sources refresh less often)
+                    $q->orWhere(fn ($w) => $w->where('a.platform', $p)->where('l.checked_at', '<', now()->subHours(FollowerSources::freshHours($p))));
+                }
+            })
             ->where(fn ($q) => $q->whereNull('l.retry_after')->orWhere('l.retry_after', '<=', now()))
             ->groupBy('a.platform', DB::raw('lower(a.username)'))
             ->orderByRaw('min(l.checked_at) asc nulls first')

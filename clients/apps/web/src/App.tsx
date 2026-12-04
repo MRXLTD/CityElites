@@ -1,4 +1,4 @@
-import { t } from '@collabhub/i18n';
+import { t, wordmarkParts } from '@collabhub/i18n';
 import {
   BookingScreen,
   CardScreen,
@@ -202,8 +202,8 @@ function Shell() {
       secondaryItems={more}
       current={current}
       onNavigate={(href) => navigate(href)}
-      brand={<Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />}
-      brandMark={<Wordmark compact lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />}
+      brand={<Wordmark {...wordmarkParts()} />}
+      brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
       account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : '/me' } : undefined}

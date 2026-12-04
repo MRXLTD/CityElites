@@ -40,5 +40,6 @@
         <env name="SOCIALS_ENABLED" value="false"/>
         <env name="SOCIALS_WEBSHARE_USERNAME" value=""/>
         <env name="SOCIALS_PROXY_URL" value=""/>
+        <env name="SOCIALS_BRIGHTDATA_API_KEY" value="" force="true"/>
     </php>
 </phpunit>

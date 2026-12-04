@@ -94,13 +94,11 @@ class ImageCropService
             $cropHeight
         );
 
-        imagedestroy($sourceImage);
 
         $filename = Str::uuid().'.webp';
 
         Storage::disk('public')->makeDirectory($publicSubdir);
         imagewebp($output, Storage::disk('public')->path($publicSubdir.'/'.$filename), 82);
-        imagedestroy($output);
 
         $relativePath = 'storage/'.$publicSubdir.'/'.$filename;
 

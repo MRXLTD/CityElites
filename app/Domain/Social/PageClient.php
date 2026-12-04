@@ -45,7 +45,8 @@ class PageClient
 
     public static function usesProxy(string $platform): bool
     {
-        return self::proxyUrl() !== null && in_array($platform, (array) config('socials.proxy.platforms'), true);
+        return self::proxyUrl() !== null && in_array($platform, (array) config('socials.proxy.platforms'), true)
+            && ! BrightDataFetcher::handles($platform); // Bright Data wins
     }
 
     /**

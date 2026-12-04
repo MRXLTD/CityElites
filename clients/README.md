@@ -1,4 +1,4 @@
-# CollabHub clients (v2)
+# Clients (v2)
 
 React 19 + TypeScript + Vite + Tailwind v4, npm workspaces. The backend is the
 Laravel app one directory up; the two only meet at `docs/openapi.json`.

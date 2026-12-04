@@ -38,7 +38,7 @@ function useShortScreen() {
 }
 
 /**
- * My Card: the member's CityElites card, full screen, to show a brand like
+ * My Card: the member's card, full screen, to show a brand like
  * a physical members card. It is the visit pass: the brand scans its QR (the
  * member's profile link) and checks today's booking in after comparing the
  * photo; a phone camera opens the profile. On a visit day a PIN per booking is
