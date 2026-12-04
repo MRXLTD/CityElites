@@ -20,7 +20,7 @@ class SocialLookup extends Model
 
     public function isFresh(): bool
     {
-        return $this->checked_at && $this->checked_at->gt(now()->subHours((int) config('socials.fresh_hours')));
+        return $this->checked_at && $this->checked_at->gt(now()->subHours(\App\Domain\Social\FollowerSources::freshHours((string) $this->platform)));
     }
 
     public function isBackingOff(): bool

@@ -29,7 +29,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
-PHP=/opt/plesk/php/8.3/bin/php
+PHP="${PHP_BIN:-/opt/plesk/php/8.5/bin/php}"
 NODE=/opt/plesk/node/24/bin/node
 PORT=8765
 # Bracketed so `pkill -f`/`pgrep -f` never match their own command line.

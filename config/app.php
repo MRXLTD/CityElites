@@ -98,6 +98,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // The address members write to for help (mail links); falls back to the
+    // sender address so no domain is ever written into the code.
+    'support_email' => env('SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -21,10 +21,12 @@ export interface SegmentedControlProps<T extends string> {
   label: string;
   /** Stretch the segments to the full width. */
   block?: boolean;
+  /** Phones show only the icons (the label stays for screen readers); labels from tablets up. */
+  iconsOnPhones?: boolean;
 }
 
 /** The iOS segmented control; scrolls sideways when the options do not fit. */
-export function SegmentedControl<T extends string>({ value, onValueChange, options, label, block }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ value, onValueChange, options, label, block, iconsOnPhones }: SegmentedControlProps<T>) {
   return (
     <ToggleGroup.Root
       type="single"
@@ -40,10 +42,11 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           className={cx(
             'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-4 py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
             block && 'flex-1',
+            iconsOnPhones && 'max-md:px-0',
           )}
         >
           {o.icon ? <Icon name={o.icon} size="sm" /> : null}
-          {o.label}
+          {iconsOnPhones && o.icon ? <span className="max-md:sr-only">{o.label}</span> : o.label}
           {o.count && o.count > 0 ? (
             <span
               aria-label={o.countLabel}

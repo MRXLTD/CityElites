@@ -52,7 +52,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** @return list<array{platform: string, crawled: bool, handles: int, counted: int, failing: int, last: \Illuminate\Support\Carbon|null}> */
+    /** @return list<array{platform: string, crawled: bool, source: ?string, handles: int, counted: int, failing: int, last: \Illuminate\Support\Carbon|null}> */
     private function crawler(): array
     {
         $sync = app(\App\Domain\Social\FollowerSync::class);
@@ -60,6 +60,7 @@ class DashboardController extends Controller
         return collect(InfluencerSocial::PLATFORM_LABELS)->map(fn (string $label, string $platform) => [
             'platform' => $label,
             'crawled' => (bool) config('socials.enabled') && $sync->isCrawled($platform),
+            'source' => app(\App\Domain\Social\FollowerSources::class)->sourceName($platform),
             'handles' => InfluencerSocial::query()->where('platform', $platform)->count(),
             'counted' => InfluencerSocial::query()->where('platform', $platform)->whereNotNull('verified_at')->count(),
             'failing' => SocialLookup::query()->where('platform', $platform)->whereNotIn('status', ['ok', 'not_found'])->count(),

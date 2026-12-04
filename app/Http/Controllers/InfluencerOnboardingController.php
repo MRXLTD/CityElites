@@ -66,13 +66,11 @@ class InfluencerOnboardingController extends Controller
             $cropHeight
         );
 
-        imagedestroy($sourceImage);
 
         $filename = Str::uuid().'.webp';
 
         Storage::disk('public')->makeDirectory('influencers');
         imagewebp($output, Storage::disk('public')->path('influencers/'.$filename), 82);
-        imagedestroy($output);
 
         $relativePath = 'storage/influencers/'.$filename;
 

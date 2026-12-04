@@ -14,23 +14,22 @@ class AdminSettingsSessionTest extends TestCase
 
     public function test_the_session_cookie_name_does_not_follow_app_name(): void
     {
-        // The config is evaluated with whatever APP_NAME the server has; the cookie stays fixed.
+        // The config is evaluated with whatever APP_NAME the server has; the cookie stays SESSION_COOKIE.
         $config = require base_path('config/session.php');
-        $this->assertSame('city-elites-session', $config['cookie']);
-    }
+        $this->assertSame(env('SESSION_COOKIE', 'app-session'), $config['cookie']);    }
 
     public function test_saving_settings_keeps_the_admin_signed_in_and_shows_the_change(): void
     {
         $env = tempnam(sys_get_temp_dir(), 'env');
-        file_put_contents($env, "APP_NAME=CityElites\nAPP_ENV=testing\nSESSION_DRIVER=array\n");
+        file_put_contents($env, "APP_NAME=OldName\nAPP_ENV=testing\nSESSION_DRIVER=array\n");
         $this->app->instance(EnvFileService::class, new EnvFileService($env));
         $admin = User::factory()->create(['account_type' => 'admin']);
         $admin->forceFill(['account_status' => 2])->save();
 
-        $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['APP_NAME' => 'City Elites', 'APP_ENV' => 'testing', 'SESSION_DRIVER' => 'array']])
+        $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['APP_NAME' => 'Some Club', 'APP_ENV' => 'testing', 'SESSION_DRIVER' => 'array']])
             ->assertRedirect(route('admin.settings.index'))->assertSessionHas('admin_success');
-        $this->assertStringContainsString('APP_NAME="City Elites"', file_get_contents($env));
-        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('City Elites')->assertSee('signs every member out', false);
+        $this->assertStringContainsString('APP_NAME="Some Club"', file_get_contents($env));
+        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('Some Club')->assertSee('signs every member out', false);
 
         @unlink($env);
         \Illuminate\Support\Facades\File::deleteDirectory($env.'-backups');
@@ -59,12 +58,12 @@ class AdminSettingsSessionTest extends TestCase
 
     public function test_a_save_touches_only_the_lines_that_changed(): void
     {
-        $file = "APP_NAME=\"City Elites\"\n\n# Mail\nMAIL_PORT=587 # submission\nMAIL_FROM_NAME=\"\${APP_NAME}\"\nEMPTY=\nSECRET='a # b'\n";
+        $file = "APP_NAME=\"Some Club\"\n\n# Mail\nMAIL_PORT=587 # submission\nMAIL_FROM_NAME=\"\${APP_NAME}\"\nEMPTY=\nSECRET='a # b'\n";
         $env = $this->env($file);
         $service = app(EnvFileService::class);
 
         // An inline comment is not part of the value, a hash inside quotes is.
-        $this->assertSame(['APP_NAME' => 'City Elites', 'MAIL_PORT' => '587', 'MAIL_FROM_NAME' => '${APP_NAME}', 'EMPTY' => '', 'SECRET' => 'a # b'], $service->values());
+        $this->assertSame(['APP_NAME' => 'Some Club', 'MAIL_PORT' => '587', 'MAIL_FROM_NAME' => '${APP_NAME}', 'EMPTY' => '', 'SECRET' => 'a # b'], $service->values());
 
         $this->actingAs($this->admin())->post(route('admin.settings.update'), ['env' => $service->values()])->assertSessionHas('admin_success', 'Nothing changed.');
         $this->assertSame($file, file_get_contents($env));

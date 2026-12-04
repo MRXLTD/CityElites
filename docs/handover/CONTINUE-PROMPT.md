@@ -5,7 +5,7 @@ directory `/var/www/vhosts/server.woop.cc/influencer/pwa`):
 
 ---
 
-You're continuing work on CollabHub (the influencer marketplace in this
+You're continuing work on the app named by APP_NAME (the influencer marketplace in this
 repo) from a previous Claude account. Before doing anything:
 
 1. Read `CLAUDE.md` in full. It is the project memory, and its

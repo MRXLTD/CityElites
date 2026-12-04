@@ -1,12 +1,24 @@
-// Generates the CollabHub mockups in the Rawtracks design language.
+// Generates the app's mockups in the Rawtracks design language.
 // Run: node design/rawtracks/build.mjs   (output: design/rawtracks/mockups/*.html)
-import { writeFileSync, mkdirSync } from 'node:fs';
+// The name and mail domain come from the Laravel .env (APP_NAME, APP_URL).
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const out = join(dirname(fileURLToPath(import.meta.url)), 'mockups');
+const here = dirname(fileURLToPath(import.meta.url));
+const out = join(here, 'mockups');
 mkdirSync(out, { recursive: true });
 
-const logo = `<a class="logo" href="#">Collab<b>Hub</b></a>`;
+const env = Object.fromEntries(readFileSync(join(here, '../../.env'), 'utf8').split('\n')
+  .map((l) => l.match(/^([A-Z0-9_]+)=(.*)$/)).filter(Boolean)
+  .map(([, k, v]) => [k, v.trim().replace(/^(["'])(.*)\1$/, '$2')]));
+const NAME = env.APP_NAME ?? '';
+const DOMAIN = (env.APP_URL ?? '').replace(/^[a-z]+:\/\//, '').replace(/[/:].*$/, '').replace(/^www\./, '');
+// Same split as the app's wordmarkParts(): at the last space, else the last capital.
+const split = (() => { const sp = NAME.lastIndexOf(' '); if (sp > 0) return [NAME.slice(0, sp).replace(/\s+/g, ''), NAME.slice(sp + 1)];
+  const c = NAME.search(/[A-Z][^A-Z]*$/); return c > 0 ? [NAME.slice(0, c), NAME.slice(c)] : [NAME, '']; })();
+const esc = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+const logo = `<a class="logo" href="#">${esc(split[0])}<b>${esc(split[1])}</b></a>`;
 const navCreator = (on) => ['Discover', 'Bookings', 'Inbox', 'Pass', 'Me'].map(n => `<a href="#"${n === on ? ' class="on"' : ''}>${n}</a>`).join('');
 const navBrand = (on) => ['Desk', 'Invitations', 'Requests', 'Inbox', 'Scan'].map(n => `<a href="#"${n === on ? ' class="on"' : ''}>${n}</a>`).join('');
 
@@ -21,11 +33,11 @@ const brandTabs = (on) => tabbar([['Desk'], ['Invites'], ['Requests', 1], ['Inbo
 const footer = `
 <footer class="ftr"><div class="wrap">
   <div class="cols">${logo}
-    <div><h5>hello@collabhub.com <span class="accent">↗</span></h5><p>Questions about a booking, a payout or your account.</p></div>
-    <div><h5>brands@collabhub.com <span class="accent">↗</span></h5><p>List a venue, run an invitation, get verified creators.</p></div>
-    <div><h5>creators@collabhub.com <span class="accent">↗</span></h5><p>Membership, tiers and experiences by invitation.</p></div></div>
+    <div><h5>hello@${esc(DOMAIN)} <span class="accent">↗</span></h5><p>Questions about a booking, a payout or your account.</p></div>
+    <div><h5>brands@${esc(DOMAIN)} <span class="accent">↗</span></h5><p>List a venue, run an invitation, get verified creators.</p></div>
+    <div><h5>creators@${esc(DOMAIN)} <span class="accent">↗</span></h5><p>Membership, tiers and experiences by invitation.</p></div></div>
   <div class="soc"><span>x</span><span>Instagram</span><span>TikTok</span><span>LinkedIn</span></div>
-</div><div class="bar">© 2026 CollabHub — Collaborations for verified creators &amp; selective venues.</div></footer>`;
+</div><div class="bar">© 2026 ${esc(NAME)} — Collaborations for verified creators &amp; selective venues.</div></footer>`;
 
 const sidetabs = `<div class="sidetabs"><a href="#">?</a><a class="w" href="#">↑</a></div>`;
 
@@ -34,7 +46,7 @@ const qrSvg = (() => { const n = 25; let r = 7, m = ''; const fin = (x, y) => `<
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const inF = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9); r = (r * 1103515245 + 12345) & 0x7fffffff; if (!inF && (r >> 8) % 100 < 48) m += `<rect x="${x}" y="${y}" width="1" height="1"/>`; }
   return `<svg viewBox="0 0 ${n} ${n}" width="100%" height="100%" shape-rendering="crispEdges" fill="#000">${m}${fin(0,0)}${fin(n-7,0)}${fin(0,n-7)}</svg>`; })();
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — CollabHub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — ${esc(NAME)}</title>
 <link rel="stylesheet" href="../collabhub.css"></head><body>${body}</body></html>`;
 
 const invites = [

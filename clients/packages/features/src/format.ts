@@ -82,10 +82,22 @@ export const replyLine = (minutes: number | null | undefined): string => {
 export const standingLine = (tier: string | null | undefined, rated: number): string =>
   tier === 'gold' ? t('standing.elite') : tier === 'silver' ? t('standing.well') : rated < 3 ? t('standing.new') : t('standing.building');
 
-const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
-/** 48K, 1.2M: follower counts in short. */
-export const shortCount = (n: number): string => compact.format(n);
-export const audienceLine = (n: number): string => (n > 0 ? t('standing.audienceOf', { count: compact.format(n) }) : t('standing.noAudience'));
+/** One decimal, rounded down (never overstate an audience), without a trailing ".0". */
+const tenths = (n: number, unit: number, suffix: string): string => `${String(Math.floor((n * 10) / unit) / 10)}${suffix}`;
+
+/**
+ * Follower counts in short (user decision 2026-12-04): under 1,000 is "<1K",
+ * under 2,000 "<2K", then K and M with one decimal rounded down: 2.1K,
+ * 19.8K, 267.1K, 1.2M, 15.9M.
+ */
+export const shortCount = (n: number): string => {
+  if (n < 1_000) return '<1K';
+  if (n < 2_000) return '<2K';
+  if (n < 1_000_000) return tenths(n, 1_000, 'K');
+  if (n < 1_000_000_000) return tenths(n, 1_000_000, 'M');
+  return tenths(n, 1_000_000_000, 'B');
+};
+export const audienceLine = (n: number): string => (n > 0 ? t('standing.audienceOf', { count: shortCount(n) }) : t('standing.noAudience'));
 
 /** The brand's share of accepted requests, in words. */
 export const welcomeLine = (rate: number | null | undefined): string =>
@@ -99,5 +111,17 @@ export const countLine = (n: number, one: MessageKey, many: MessageKey, none?: M
 export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 export const isPlatform = (p: string): p is Platform => (PLATFORMS as readonly string[]).includes(p);
+/** A handle's public page (mirrors App\\Domain\\Social\\Handle::profileUrl()). */
+export const platformUrl = (p: string, handle: string): string | null => {
+  const h = encodeURIComponent(handle.replace(/^@/, ''));
+  const urls: Record<Platform, string> = {
+    instagram: `https://www.instagram.com/${h}/`,
+    tiktok: `https://www.tiktok.com/@${h}`,
+    youtube: `https://www.youtube.com/@${h}`,
+    facebook: `https://www.facebook.com/${h}`,
+    x: `https://x.com/${h}`,
+  };
+  return isPlatform(p) && h ? urls[p] : null;
+};
 /** "Instagram", "TikTok", "X"… (the platform's own spelling). */
 export const platformName = (p: string): string => (isPlatform(p) ? t(`club.platforms.${p}`) : p);

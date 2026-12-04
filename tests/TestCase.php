@@ -23,5 +23,11 @@ abstract class TestCase extends BaseTestCase
         if ($database !== 'influencer_testing') {
             throw new RuntimeException("Refusing to run tests against database [{$database}] — expected influencer_testing. Run `php artisan config:clear` if config is cached.");
         }
+
+        // Laravel ignores deprecations during tests. STRICT_DEPRECATIONS=1
+        // turns each one into a failure (use it after a PHP upgrade).
+        if (getenv('STRICT_DEPRECATIONS')) {
+            $this->withoutDeprecationHandling();
+        }
     }
 }

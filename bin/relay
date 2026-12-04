@@ -19,11 +19,12 @@
 #                          also after sleep)
 #
 # Server side: SOCIALS_PROXY_URL=socks5h://127.0.0.1:1080 (Admin → Settings).
-# Env: RELAY_TARGET (default crawler-relay@influencer.labs.international),
+# Env: RELAY_TARGET (required for --install and running: crawler-relay@<the
+#      server's host>; bin/relay-setup prints it from the server's APP_URL),
 #      RELAY_PORT (1080), RELAY_KEY (~/.ssh/crawler_relay).
 set -u
 
-TARGET="${RELAY_TARGET:-crawler-relay@influencer.labs.international}"
+TARGET="${RELAY_TARGET:-}"
 PORT="${RELAY_PORT:-1080}"
 KEY="${RELAY_KEY:-$HOME/.ssh/crawler_relay}"
 
@@ -43,6 +44,7 @@ UNIT="$HOME/.config/systemd/user/crawler-relay.service"
 
 if [[ "${1:-}" == "--install" ]]; then
     [[ -f "$KEY" ]] || { echo "relay: run bin/relay --keygen first" >&2; exit 1; }
+    [[ -n "$TARGET" ]] || { echo "relay: set RELAY_TARGET=crawler-relay@<server host> (bin/relay-setup prints it)" >&2; exit 1; }
     mkdir -p "$(dirname "$INSTALLED")"
     cp "$0" "$INSTALLED" && chmod 755 "$INSTALLED"
     if [[ "$(uname)" == "Darwin" ]]; then
@@ -107,6 +109,10 @@ fi
 
 if [[ ! -f "$KEY" ]]; then
     echo "relay: no key at $KEY; run bin/relay --keygen first" >&2
+    exit 1
+fi
+if [[ -z "$TARGET" ]]; then
+    echo "relay: set RELAY_TARGET=crawler-relay@<server host> (bin/relay-setup prints it)" >&2
     exit 1
 fi
 

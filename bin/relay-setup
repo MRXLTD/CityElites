@@ -37,5 +37,9 @@ fi
 chown "$USER_NAME:$USER_NAME" "$AUTH"
 chmod 600 "$AUTH"
 
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_URL=$(grep -E '^APP_URL=' "$ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"' ")
+HOST=$(echo "$APP_URL" | sed -E 's#^[a-z]+://##; s#[/:].*$##')
+echo "relay-setup: on the device use RELAY_TARGET=${USER_NAME}@${HOST:-<server host>}"
 echo "relay-setup: done. Start bin/relay on the device, then set SOCIALS_PROXY_URL=socks5h://127.0.0.1:${PORT}"
 echo "             (Admin → Settings) and check: php artisan socials:refresh --platform=instagram --limit=3"

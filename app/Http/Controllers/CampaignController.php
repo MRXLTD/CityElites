@@ -284,13 +284,11 @@ class CampaignController extends Controller
             $cropHeight
         );
 
-        imagedestroy($sourceImage);
 
         $filename = Str::uuid().'.webp';
 
         Storage::disk('public')->makeDirectory('campaigns');
         imagewebp($output, Storage::disk('public')->path('campaigns/'.$filename), 82);
-        imagedestroy($output);
 
         $relativePath = 'storage/campaigns/'.$filename;
 

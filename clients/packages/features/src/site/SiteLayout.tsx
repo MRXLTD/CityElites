@@ -1,4 +1,4 @@
-import { t } from '@collabhub/i18n';
+import { t, wordmarkParts } from '@collabhub/i18n';
 import { Button, Icon, Pill, Wordmark, cx } from '@collabhub/ui';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useMe } from '../session';
@@ -94,7 +94,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       <header className={cx('sticky top-0 z-30 border-b pt-safe transition-colors transition-base', scrolled ? 'glass glass-bar border-border' : 'border-transparent')}>
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
           <SiteLink path="/" onNavigate={nav.onNavigate} className="outline-focus focus-visible:outline-2">
-            <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+            <Wordmark {...wordmarkParts()} />
           </SiteLink>
 
           {/* Desktop: the pages in the middle, numbered like an index; the current one carries the accent bar. */}
@@ -146,7 +146,9 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       {open ? (
         <div id="site-menu" role="dialog" aria-modal="true" aria-label={t('site.menu')} className="glass glass-bar fixed inset-0 z-50 flex flex-col overflow-y-auto pt-safe pb-safe lg:hidden">
           <div className="flex h-16 shrink-0 items-center justify-between px-5 md:px-8">
-            <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+            <SiteLink path="/" onNavigate={nav.onNavigate} onDone={() => setOpen(false)} className="outline-focus focus-visible:outline-2">
+              <Wordmark {...wordmarkParts()} />
+            </SiteLink>
             <button
               ref={closeRef}
               type="button"
@@ -212,7 +214,9 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       <footer className="border-t border-border bg-surface pb-safe">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-4 md:px-8">
           <div className="flex flex-col gap-4 md:col-span-2">
-            <Wordmark lead={t('app.wordmarkLead')} accent={t('app.wordmarkAccent')} />
+            <SiteLink path="/" onNavigate={nav.onNavigate} className="w-fit outline-focus focus-visible:outline-2">
+              <Wordmark {...wordmarkParts()} />
+            </SiteLink>
             <p className="max-w-sm text-xs text-fg-muted">{t('landing.footer')}</p>
             <p className="text-xs text-fg-subtle">{t('site.copyright')}</p>
           </div>

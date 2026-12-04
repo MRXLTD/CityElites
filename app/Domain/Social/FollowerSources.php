@@ -22,9 +22,11 @@ class FollowerSources
             'youtube' => new YouTubeScraper($this->client),
             'tiktok' => new TikTokScraper($this->client),
             'facebook' => new FacebookScraper($this->client),
-            // Both block this server's IP: only with the residential proxy.
-            'instagram' => PageClient::usesProxy('instagram') ? new InstagramScraper($this->client) : null,
-            'x' => PageClient::usesProxy('x') ? new XScraper : null,
+            // Both block this server's IP: Bright Data, else the residential proxy.
+            'instagram' => BrightDataFetcher::handles('instagram') ? new BrightDataFetcher('instagram')
+                : (PageClient::usesProxy('instagram') ? new InstagramScraper($this->client) : null),
+            'x' => BrightDataFetcher::handles('x') ? new BrightDataFetcher('x')
+                : (PageClient::usesProxy('x') ? new XScraper : null),
             default => null,
         };
     }
@@ -38,6 +40,26 @@ class FollowerSources
     public function platforms(): array
     {
         return array_values(array_filter(self::ALL, fn ($p) => $this->supports($p)));
+    }
+
+    /** Where a platform's counts come from right now, in words (admin). */
+    public function sourceName(string $platform): ?string
+    {
+        return match (true) {
+            ! $this->supports($platform) => null,
+            (bool) config('socials.fake') => 'Sandbox',
+            BrightDataFetcher::handles($platform) => 'Bright Data',
+            PageClient::usesProxy($platform) => 'Proxy',
+            default => 'Direct',
+        };
+    }
+
+    /** Hours a count is reused before the nightly run fetches it again. */
+    public static function freshHours(string $platform): int
+    {
+        return BrightDataFetcher::handles($platform)
+            ? (int) config('socials.brightdata.fresh_hours')
+            : (int) config('socials.fresh_hours');
     }
 
     public function dailyLimit(string $platform): int

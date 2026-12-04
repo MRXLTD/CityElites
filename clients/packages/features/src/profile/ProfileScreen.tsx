@@ -1,8 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Statement, TextArea, useToast, cx } from '@collabhub/ui';
+import { Avatar, Banner, Button, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Statement, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
-import { audienceLine, collaborationsLine, countLine, formatDay, formatSlot, replyLine, isPlatform, platformName, shortCount, standingLine } from '../format';
+import { collaborationsLine, countLine, formatDay, formatSlot, replyLine, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
 import { StandingSeal } from '../standing';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
@@ -57,22 +57,7 @@ export function ProfileScreen({
                 <h1 className="font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
                 <p className="ch-caps mt-1 truncate text-xs text-accent">@{p.username}</p>
                 {p.place ? <p className="mt-2 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
-                {/* Creators: their audience and where it is. Brands: their places and what is open now. */}
-                {p.type === 'influencer' && p.audience ? (
-                  <div className="mt-2">
-                    <p className="font-display text-base text-fg md:text-lg">{audienceLine(p.audience)}</p>
-                    {p.socials.length ? (
-                      <ul className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
-                        {(p.socials as { platform: string; followers: number }[]).map((x) => (
-                          <li key={x.platform} className="flex items-center gap-1.5">
-                            {isPlatform(x.platform) ? <Icon name={x.platform} size="sm" label={platformName(x.platform)} /> : <span>{x.platform}</span>}
-                            <span className="font-display">{shortCount(x.followers)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
-                ) : null}
+                {/* Brands: their places and what is open now (creators' audience sits under the card). */}
                 {p.type === 'brand' ? (
                   <div className="mt-2">
                     <p className="font-display text-base text-fg md:text-lg">
@@ -101,6 +86,8 @@ export function ProfileScreen({
         }
       />
       <div className="mt-8 flex flex-col gap-8 px-4 md:px-8">
+        {p.type === 'influencer' && p.socials.length ? <AudienceRow socials={p.socials as Social[]} /> : null}
+
         {/* Standing in words: members never see a score or a percentage. */}
         <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
           <Statement label={t('standing.title')} value={standingLine(s.badge?.tier, s.rated)} mark={s.badge ? <Icon name="seal" size="sm" className="text-accent" /> : undefined} />
@@ -112,21 +99,6 @@ export function ProfileScreen({
           <section className="flex flex-col gap-2">
             <h2 className="font-display text-2xl ch-head tracking-tight">{t('profile.about')}</h2>
             <p className="text-base leading-relaxed text-fg-muted">{p.bio}</p>
-          </section>
-        ) : null}
-
-        {p.type === 'influencer' && p.socials.length ? (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-display text-2xl ch-head tracking-tight">{t('profile.socials')}</h2>
-            <Card tone="list" padding="none">
-              {(p.socials as { platform: string; username: string; followers: number }[]).map((x) => (
-                <div key={x.platform} className="flex items-center justify-between gap-4 px-4 py-3.5">
-                  {isPlatform(x.platform) ? <Icon name={x.platform} label={platformName(x.platform)} className="text-fg-muted" /> : <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>}
-                  <span className="min-w-0 flex-1 truncate font-display">@{x.username}</span>
-                  <span className="font-display text-accent">{x.followers.toLocaleString('en-GB')}</span>
-                </div>
-              ))}
-            </Card>
           </section>
         ) : null}
 
@@ -149,6 +121,40 @@ export function ProfileScreen({
       </div>
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
     </div>
+  );
+}
+
+type Social = { platform: string; username: string; followers: number };
+
+/** A creator's audience: every platform side by side, its icon over the count (rounded, see shortCount). */
+function AudienceRow({ socials }: { socials: Social[] }) {
+  return (
+    <section aria-label={t('standing.audience')} className="flex flex-col gap-3 border-t border-border pt-4">
+      <span className="ch-caps text-2xs text-fg-muted">{t('standing.audience')}</span>
+      <ul className="flex flex-wrap gap-x-10 gap-y-5">
+        {socials.map((x) => {
+          const url = platformUrl(x.platform, x.username);
+          const label = t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) });
+          const body = (
+            <>
+              {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>}
+              <span className="font-display text-xl leading-none tracking-tight text-fg">{shortCount(x.followers)}</span>
+            </>
+          );
+          return (
+            <li key={x.platform}>
+              {url ? (
+                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex flex-col items-center gap-2 outline-focus hover:text-accent focus-visible:outline-2">
+                  {body}
+                </a>
+              ) : (
+                <span aria-label={label} className="flex flex-col items-center gap-2">{body}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

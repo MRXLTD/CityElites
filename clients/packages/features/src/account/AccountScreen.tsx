@@ -2,10 +2,10 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
-import { isPlatform, platformName } from '../format';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
-import { useAccount, useDeleteAccount, useRequestEmail, useUpdateAccount, useUpdateSocials, useUploadPhoto, useVerifyEmail } from './queries';
+import { SocialsSection } from './SocialsSection';
+import { useAccount, useDeleteAccount, useRequestEmail, useUpdateAccount, useUploadPhoto, useVerifyEmail } from './queries';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -22,14 +22,12 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
   const q = useAccount();
   const toast = useToast();
   const update = useUpdateAccount();
-  const socials = useUpdateSocials();
   const photo = useUploadPhoto();
   const requestEmail = useRequestEmail();
   const verifyEmail = useVerifyEmail();
   const remove = useDeleteAccount();
   const fileRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<Record<string, string>>({});
-  const [rows, setRows] = useState<{ platform: string; username: string; count?: { followers: number; verified: boolean } }[]>([]);
   const [emailOpen, setEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [code, setCode] = useState('');
@@ -48,7 +46,6 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
       contact_phone: a.contact_phone ?? '',
       username: a.user.username,
     });
-    setRows(a.socials.map((s) => ({ platform: s.platform, username: s.username, count: { followers: s.following_count, verified: Boolean(s.verified_at) } })));
   }, [a]);
 
   if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
@@ -142,51 +139,7 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
 
         {!brand ? (
           <Section title={t('account.socials')} hint={t('account.socialsHint')}>
-            {rows.map((r, i) => (
-              <div key={i} className="flex flex-col gap-3 border-b border-border pb-4 last:border-0 last:pb-0">
-                <div role="radiogroup" aria-label={t('account.platform')} className="tap flex gap-2 overflow-x-auto">
-                  {a.platforms.filter((p) => p === r.platform || !rows.some((x) => x.platform === p)).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      role="radio"
-                      aria-checked={r.platform === p}
-                      onClick={() => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, platform: p, count: undefined } : x)))}
-                      className={`ch-caps flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1.5 text-2xs ring-1 outline-focus focus-visible:outline-2 ${r.platform === p ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface-raised text-fg ring-border'}`}
-                    >
-                      {isPlatform(p) ? <Icon name={p} size="sm" /> : null}
-                      {platformName(p)}
-                    </button>
-                  ))}
-                </div>
-                <TextField label={t('account.handle')} icon="at" value={r.username} onChange={(e) => setRows((xs) => xs.map((x, j) => (j === i ? { ...x, username: e.target.value.replace(/^@/, ''), count: undefined } : x)))} />
-                <p className="px-1 text-sm text-fg-muted">
-                  {r.count?.verified
-                    ? t('account.counted', { count: r.count.followers.toLocaleString('en-GB'), platform: platformName(r.platform) })
-                    : t('account.notCounted', { platform: platformName(r.platform) })}
-                </p>
-                <button type="button" onClick={() => setRows((xs) => xs.filter((_, j) => j !== i))} className="self-start text-sm text-negative outline-focus focus-visible:outline-2">
-                  {t('account.remove')}
-                </button>
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-3">
-              {rows.length < a.platforms.length ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => setRows((xs) => [...xs, { platform: a.platforms.find((p) => !xs.some((x) => x.platform === p)) ?? 'instagram', username: '' }])}
-                >
-                  <Icon name="plus" size="sm" />
-                  {t('account.addSocial')}
-                </Button>
-              ) : null}
-              <Button
-                disabled={socials.isPending}
-                onClick={() => socials.mutate(rows.map((r) => ({ platform: r.platform, username: r.username })), done)}
-              >
-                {t('account.save')}
-              </Button>
-            </div>
+            <SocialsSection platforms={a.platforms} saved={a.socials} onRecount={() => void q.refetch()} />
           </Section>
         ) : null}
 

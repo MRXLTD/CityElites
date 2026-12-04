@@ -77,7 +77,7 @@
                         <tbody>
                             @foreach ($crawler as $row)
                                 <tr>
-                                    <td>{{ $row['platform'] }} @unless ($row['crawled'])<span class="badge bg-secondary-lt">Off</span>@endunless</td>
+                                    <td>{{ $row['platform'] }} @unless ($row['crawled'])<span class="badge bg-secondary-lt">Off</span>@endunless @if ($row['crawled'] && $row['source'] === 'Bright Data')<span class="badge bg-azure-lt">Bright Data</span>@endif</td>
                                     <td>{{ $row['counted'] }} of {{ $row['handles'] }} @if ($row['failing'])<span class="text-red small">{{ $row['failing'] }} failing</span>@endif</td>
                                     <td class="text-secondary small">{{ $row['last']?->diffForHumans(short: true) ?? '—' }}</td>
                                 </tr>

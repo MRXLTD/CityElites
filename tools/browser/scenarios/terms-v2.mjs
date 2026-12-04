@@ -14,7 +14,7 @@ export default async function ({ as, go, shot, step, expect }) {
     // Experience is on by default; add a gift card and custom terms.
     await brand.getByRole('button', { name: 'Gift card', exact: true }).click();
     await brand.getByRole('button', { name: 'Custom terms', exact: true }).click();
-    await brand.getByText('CityElites does not handle, hold or guarantee any payment.').waitFor();
+    await brand.getByText(/does not handle, hold or guarantee any payment\./).waitFor();
     await brand.getByLabel('Name', { exact: true }).fill('Rooftop launch night');
     await brand.getByLabel('The experience').fill('Our new rooftop opens with a tasting of the summer cocktail list.');
     await brand.getByLabel('What you need from the creator').fill('One reel and three stories, tagged to the brand.');
@@ -44,7 +44,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await creator.getByText('What you receive').waitFor();
     await creator.getByText('Dinner and drinks for two on the rooftop.').waitFor();
     await creator.getByText(/Issued and honoured by Harbour Kitchen/).waitFor();
-    await creator.getByText(/CityElites is not part of any payment/).waitFor();
+    await creator.getByText(/is not part of any payment/).waitFor();
     expect(await creator.getByText(/€|complimentary|comped/i).count() === 0, 'no euro figure or comped wording');
     await shot(creator, 'terms-3-creator', { full: true });
 }

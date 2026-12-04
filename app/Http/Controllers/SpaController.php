@@ -27,7 +27,12 @@ class SpaController extends Controller
             ? 'The sandbox app is not built. Run bin/browse build.'
             : 'The app has not been published. Run bin/publish-app.');
 
-        return response((string) file_get_contents($index), $status, [
+        // The built page names the app with %APP_NAME% placeholders (title,
+        // application-name meta the client reads), so APP_NAME in .env renames
+        // it without a rebuild.
+        $html = str_replace('%APP_NAME%', e((string) config('app.name')), (string) file_get_contents($index));
+
+        return response($html, $status, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-cache',
         ]);
