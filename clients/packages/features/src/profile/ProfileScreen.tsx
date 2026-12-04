@@ -131,7 +131,7 @@ function AudienceRow({ socials }: { socials: Social[] }) {
   return (
     <section aria-label={t('standing.audience')} className="flex flex-col gap-3 border-t border-border pt-4">
       <span className="ch-caps text-2xs text-fg-muted">{t('standing.audience')}</span>
-      <ul className="flex flex-wrap gap-x-10 gap-y-5">
+      <ul className="flex">
         {socials.map((x) => {
           const url = platformUrl(x.platform, x.username);
           const label = t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) });
@@ -142,7 +142,7 @@ function AudienceRow({ socials }: { socials: Social[] }) {
             </>
           );
           return (
-            <li key={x.platform}>
+            <li key={x.platform} className="flex min-w-0 flex-1 justify-center">
               {url ? (
                 <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex flex-col items-center gap-2 outline-focus hover:text-accent focus-visible:outline-2">
                   {body}
