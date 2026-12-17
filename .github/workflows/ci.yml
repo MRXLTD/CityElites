@@ -34,6 +34,10 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       # A fresh 32-byte key per run (AES-256 needs exactly 32 bytes).
       - run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      # Admin -> Settings reads the .env file; the job's own env still wins over it.
+      - run: cp .env.example .env
+      # The React app is built in the clients job; PHP tests only need its page shell.
+      - run: mkdir -p public/app && printf '<!doctype html><html><head><title>%%APP_NAME%%</title></head><body><div id="root"></div></body></html>\n' > public/app/index.html
       # Legacy code predates the Pint ruleset; the gate covers new v2 code only.
       - run: vendor/bin/pint --test app/Http/Controllers/Api app/Http/Resources routes/api.php tests/Feature/Api
       - run: php artisan test --compact
@@ -57,6 +61,9 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      # The iOS tokens are generated from the same token files by `npm run build`.
+      - name: iOS tokens are up to date
+        run: git diff --exit-code -- apps/ios/Packages/DesignSystem/Sources/DesignSystem/Generated
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -w @collabhub/web
       - uses: actions/upload-artifact@v4

@@ -27,6 +27,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // docs/openapi.json names neither the product nor its domain, so the
+        // export is identical on every machine (GitHub CI has no .env).
+        \Dedoc\Scramble\Scramble::configure()->withDocumentTransformers(function (\Dedoc\Scramble\Support\Generator\OpenApi $openApi): void {
+            $openApi->info->title = 'API';
+            $openApi->servers = [new \Dedoc\Scramble\Support\Generator\Server('/api/v1')];
+        });
+
         // Password reset links open the React app's reset screen.
         \Illuminate\Auth\Notifications\ResetPassword::createUrlUsing(
             fn ($user, string $token) => url('/password/reset/'.$token).'?email='.urlencode($user->getEmailForPasswordReset()),
