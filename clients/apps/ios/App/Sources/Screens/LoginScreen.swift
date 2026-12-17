@@ -12,6 +12,7 @@ struct LoginScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var email = ""
     @State private var password = ""
+    @State private var showsPassword = false
     @FocusState private var focus: Field?
 
     var body: some View {
@@ -41,11 +42,31 @@ struct LoginScreen: View {
                             .onSubmit { focus = .password }
                     }
                     FilledField("Password") {
-                        SecureField("", text: $password)
+                        // No autocorrect, capitals or smart punctuation: iOS must
+                        // send the password exactly as typed (a ' must not become ’).
+                        HStack(spacing: 8) {
+                            Group {
+                                if showsPassword {
+                                    TextField("", text: $password)
+                                } else {
+                                    SecureField("", text: $password)
+                                }
+                            }
                             .textContentType(.password)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
                             .submitLabel(.go)
                             .focused($focus, equals: .password)
                             .onSubmit(submit)
+                            Button {
+                                showsPassword.toggle()
+                            } label: {
+                                Image(systemName: showsPassword ? "eye.slash" : "eye")
+                                    .foregroundStyle(theme.fgMuted)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel(showsPassword ? "Hide password" : "Show password")
+                        }
                     }
                     if let error = session.loginError {
                         FormMessage(error)

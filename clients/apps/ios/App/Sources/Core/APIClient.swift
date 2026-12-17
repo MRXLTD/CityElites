@@ -46,35 +46,92 @@ struct APIClient: Sendable {
         try await send("PATCH", path, body: body, as: type)
     }
 
-    func send<T: Decodable & Sendable, B: Encodable & Sendable>(_ method: String, _ path: String, body: B?, as type: T.Type) async throws -> T {
-        var request = URLRequest(url: url(path))
-        request.httpMethod = method
-        request.timeoutInterval = 30
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let token = tokens.read() {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
+    func delete<T: Decodable & Sendable>(_ path: String, as type: T.Type = T.self) async throws -> T {
+        try await send("DELETE", path, body: Optional<Empty>.none, as: type)
+    }
+
+    func send<T: Decodable & Sendable, B: Encodable & Sendable>(_ method: String, _ path: String, body: B?, as type: T.Type, timeout: TimeInterval = 30) async throws -> T {
+        var request = authorized(url(path), method: method, timeout: timeout)
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try Self.encoder.encode(body)
         }
+        return try await decode(perform(request), as: type)
+    }
 
+    /// A file part of a multipart upload (a chat photo or document).
+    struct FilePart: Sendable {
+        let field: String
+        let name: String
+        let mime: String
+        let data: Data
+    }
+
+    /// `multipart/form-data`: plain fields plus at most one file.
+    func upload<T: Decodable & Sendable>(_ path: String, fields: [String: String], file: FilePart?, as type: T.Type = T.self) async throws -> T {
+        let boundary = "Boundary-\(UUID().uuidString)"
+        var request = authorized(url(path), method: "POST", timeout: 120)
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        var body = Data()
+        func add(_ text: String) { body.append(Data(text.utf8)) }
+        for (key, value) in fields.sorted(by: { $0.key < $1.key }) {
+            add("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(key)\"\r\n\r\n\(value)\r\n")
+        }
+        if let file {
+            let safe = file.name.replacingOccurrences(of: "\"", with: "")
+            add("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(file.field)\"; filename=\"\(safe)\"\r\nContent-Type: \(file.mime)\r\n\r\n")
+            body.append(file.data)
+            add("\r\n")
+        }
+        add("--\(boundary)--\r\n")
+        request.httpBody = body
+        return try await decode(perform(request), as: type)
+    }
+
+    /// Raw bytes from a path on the site (`/api/v1/messages/5/attachment`):
+    /// private chat photos and files, which need the bearer token.
+    func data(sitePath: String) async throws -> Data {
+        let trimmed = sitePath.hasPrefix("/") ? String(sitePath.dropFirst()) : sitePath
+        let target = URL(string: trimmed, relativeTo: baseURL.absoluteString.hasSuffix("/") ? baseURL : baseURL.appending(path: ""))?.absoluteURL
+            ?? baseURL.appending(path: trimmed)
+        return try await perform(authorized(target, method: "GET", timeout: 60)).data
+    }
+
+    private func authorized(_ target: URL, method: String, timeout: TimeInterval) -> URLRequest {
+        var request = URLRequest(url: target)
+        request.httpMethod = method
+        request.timeoutInterval = timeout
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token = tokens.read() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        return request
+    }
+
+    private func perform(_ request: URLRequest) async throws -> (data: Data, status: Int) {
         let data: Data
         let response: URLResponse
         do {
             (data, response) = try await URLSession.shared.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
         } catch {
             throw APIError.offline("The server could not be reached. Check your connection and try again.")
         }
-
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             throw Self.error(status: status, data: data)
         }
+        return (data, status)
+    }
+
+    private func decode<T: Decodable>(_ result: (data: Data, status: Int), as type: T.Type) throws -> T {
         do {
-            return try Self.decoder.decode(T.self, from: data.isEmpty ? Data("{}".utf8) : data)
+            return try Self.decoder.decode(T.self, from: result.data.isEmpty ? Data("{}".utf8) : result.data)
         } catch {
-            throw APIError(status: status, code: "bad_response", message: "Something went wrong. Please try again.")
+            throw APIError(status: result.status, code: "bad_response", message: "Something went wrong. Please try again.")
         }
     }
 
