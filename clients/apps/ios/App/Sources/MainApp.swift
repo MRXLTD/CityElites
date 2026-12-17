@@ -69,6 +69,7 @@ enum LaunchOptions {
     static var openInvitation: String? { UserDefaults.standard.string(forKey: "screenshot.invitation") }
     static var discoverMap: Bool { UserDefaults.standard.bool(forKey: "screenshot.map") }
     static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
+    static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
 }

@@ -54,6 +54,7 @@ for mode in dark light; do
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
   shot "$mode-map" -appearance.mode "$mode" -screenshot.tab discover -screenshot.map YES
   shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
+  shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 

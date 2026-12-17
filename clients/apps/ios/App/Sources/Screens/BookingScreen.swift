@@ -133,6 +133,13 @@ struct BookingScreen: View {
     }
 
     private func brand(_ c: Booking) -> some View {
+        NavigationLink(value: AppRoute.profile(c.brand.username)) {
+            brandCard(c)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func brandCard(_ c: Booking) -> some View {
         Card {
             HStack(spacing: 14) {
                 Avatar(name: c.brand.name, imageURL: c.brand.imageUrl.flatMap(URL.init(string:)), size: 56)
@@ -145,6 +152,7 @@ struct BookingScreen: View {
                         .foregroundStyle(theme.fgMuted)
                 }
                 Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
             }
         }
     }

@@ -51,7 +51,8 @@ struct DiscoverScreen: View {
     @State private var items: [Invitation]?
     @State private var failure: String?
     @State private var origin: Origin?
-    @State private var path: [AppRoute] = LaunchOptions.openInvitation.map { [.invitation($0)] } ?? []
+    @State private var path: [AppRoute] = LaunchOptions.openInvitation.map { [.invitation($0)] }
+        ?? LaunchOptions.openProfile.map { [.profile($0)] } ?? []
     @State private var locator = LocationFetcher()
 
     var body: some View {

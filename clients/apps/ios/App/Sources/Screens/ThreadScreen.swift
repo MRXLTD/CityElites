@@ -65,6 +65,7 @@ struct ThreadScreen: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 if let thread {
+                    NavigationLink(value: AppRoute.profile(thread.other.username ?? "")) {
                     HStack(spacing: 8) {
                         Avatar(name: thread.other.name, imageURL: thread.other.imageUrl.flatMap(URL.init(string:)), size: 32)
                         VStack(alignment: .leading, spacing: 0) {
@@ -73,6 +74,9 @@ struct ThreadScreen: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(thread.other.username == nil)
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
