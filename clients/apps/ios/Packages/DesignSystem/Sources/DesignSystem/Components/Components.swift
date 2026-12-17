@@ -354,8 +354,12 @@ public struct MemberCardFace: View {
         .padding(22)
         .frame(maxWidth: .infinity)
         .aspectRatio(1.586, contentMode: .fit)
-        .background((finish?.background ?? theme.tokens.memberCard).gradient, in: shape)
-        .shadow(theme.tokens.shadow.lg, theme: theme)
+        .background {
+            // The shadow belongs to the card's shape only, not to its badge and text.
+            shape
+                .fill((finish?.background ?? theme.tokens.memberCard).gradient)
+                .shadow(theme.tokens.shadow.lg, theme: theme)
+        }
         .accessibilityElement(children: .combine)
     }
 }
