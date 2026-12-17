@@ -24,7 +24,6 @@ jobs:
       DB_DATABASE: influencer_testing
       DB_USERNAME: influencer
       DB_PASSWORD: secret
-      APP_KEY: base64:Zm9yLWNpLW9ubHktbm90LWEtcmVhbC1rZXktMTIzNDU2Nzg=
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -33,6 +32,8 @@ jobs:
           extensions: pdo_pgsql, gd, mbstring, intl
           coverage: none
       - run: composer install --no-interaction --prefer-dist
+      # A fresh 32-byte key per run (AES-256 needs exactly 32 bytes).
+      - run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       # Legacy code predates the Pint ruleset; the gate covers new v2 code only.
       - run: vendor/bin/pint --test app/Http/Controllers/Api app/Http/Resources routes/api.php tests/Feature/Api
       - run: php artisan test --compact
