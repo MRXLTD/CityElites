@@ -62,12 +62,14 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
   // A portal: the page transition's transform would otherwise trap `fixed` inside the page.
   // The whole screen is one button: any tap puts the card away.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage pb-safe">
+    // The PIN panel sits under the card; on a phone turned sideways, beside it. The
+    // card is sized to the stage that is left (card-stage), so it always fits.
+    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage px-safe pb-safe short:flex-row">
       <button
         type="button"
         onClick={onClose}
         aria-label={t('card.close')}
-        className="flex min-h-0 w-full flex-1 items-center justify-center p-4 pt-safe outline-none"
+        className="card-stage flex min-h-0 w-full min-w-0 flex-1 items-center self-stretch justify-center p-4 pt-safe outline-none"
       >
         {card.isPending ? <Skeleton className="aspect-card-upright rounded-member portrait:card-fit landscape:card-fit-wide landscape:aspect-card" /> : null}
         {card.isError ? <Banner>{errorMessage(card.error)}</Banner> : null}
@@ -79,7 +81,7 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
         ) : null}
       </button>
       {/* Outside the dismiss button: asking for a PIN must not put the card away. */}
-      <div className="w-full max-w-md shrink-0 px-4 pb-4 empty:hidden">
+      <div className="w-full max-w-md shrink-0 px-4 pb-4 empty:hidden short:w-80 short:pb-0 short:pl-0">
         <TodayPins />
       </div>
     </div>,
