@@ -5,6 +5,7 @@ import SwiftUI
 struct AppSettingsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(AppearanceStore.self) private var appearance
+    @Environment(Session.self) private var session
 
     private let swatchColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 6)
 
@@ -57,7 +58,7 @@ struct AppSettingsScreen: View {
                     Text("Preview")
                         .controlLabel()
                         .foregroundStyle(theme.fgMuted)
-                    MemberCardFace(name: Sample.member, cardNumber: Sample.cardNumber, tier: "Insider")
+                    MemberCardFace(name: session.me?.displayName ?? Sample.member, cardNumber: Sample.cardNumber, tier: "Insider")
                     Button("Primary action") {}
                         .buttonStyle(.primary)
                     Button("Secondary action") {}
@@ -75,5 +76,8 @@ struct AppSettingsScreen: View {
         .background(theme.bg)
         .navigationTitle("App Settings")
         .navigationBarTitleDisplayMode(.inline)
+        // Saved to the account, so the web and other devices follow.
+        .onChange(of: appearance.mode) { Task { await session.saveAppearance() } }
+        .onChange(of: appearance.accentName) { Task { await session.saveAppearance() } }
     }
 }

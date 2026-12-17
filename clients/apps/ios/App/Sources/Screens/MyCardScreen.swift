@@ -2,28 +2,91 @@ import DesignSystem
 import SwiftUI
 import UIKit
 
-/// My Card: the member card on black, full screen; any tap closes it.
-/// The screen stays awake while it is open (the web's wake lock).
+/// My Card: the member card on black, full screen; any tap puts it away.
+/// It turns with the phone (upright card upright, landscape card sideways),
+/// and the screen stays awake while it is open (the web's wake lock).
 struct MyCardScreen: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    @State private var card: MemberCardData?
+    @State private var failure: String?
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 24) {
-                MemberCardFace(name: Sample.member, cardNumber: Sample.cardNumber, tier: "Insider")
-                    .padding(.horizontal, 24)
-                Text("Tap anywhere to close")
-                    .controlLabel(size: 11)
-                    .foregroundStyle(Color.white.opacity(0.6))
+        GeometryReader { geometry in
+            let landscape = geometry.size.width > geometry.size.height
+            ZStack {
+                Color.black.ignoresSafeArea()
+                content(landscape: landscape)
+                    .padding(.horizontal, landscape ? 0 : 20)
+                    .padding(.vertical, landscape ? 12 : 0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .contentShape(Rectangle())
         .onTapGesture { dismiss() }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .task { await load() }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            Orientation.unlock()
+            if LaunchOptions.turnsSideways { Orientation.turnSideways() }
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            Orientation.lockUpright()
+        }
         .statusBarHidden()
-        .accessibilityAction(named: "Close") { dismiss() }
+        .persistentSystemOverlays(.hidden)
+        .accessibilityAction(named: "Put the card away") { dismiss() }
+    }
+
+    @ViewBuilder
+    private func content(landscape: Bool) -> some View {
+        if let card {
+            MemberCard(
+                house: AppConfig.displayName,
+                name: card.name,
+                handle: card.handle,
+                tier: card.tierLabel,
+                facts: [.init("Card number", card.numberInBlocks), .init("Member since", card.memberSinceLabel)],
+                code: card.url,
+                finish: card.finish,
+                landscape: landscape
+            )
+        } else if let failure {
+            VStack(spacing: 16) {
+                Text(failure)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white.opacity(0.8))
+                // Always on black, so white whatever the theme.
+                Button {
+                    Task { await load() }
+                } label: {
+                    Text("Try again")
+                        .controlLabel(size: 13)
+                        .foregroundStyle(.white)
+                        .frame(width: 200, height: 48)
+                        .overlay { Rectangle().strokeBorder(.white.opacity(0.4), lineWidth: 1) }
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(32)
+        } else {
+            ProgressView().tint(.white)
+        }
+    }
+
+    private func load() async {
+        // A preview build (no server) shows the sample member.
+        guard let api = session.api, session.me != nil else {
+            card = Sample.card
+            return
+        }
+        failure = nil
+        do {
+            card = try await api.get("me/card")
+        } catch {
+            session.handle(error)
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+        }
     }
 }

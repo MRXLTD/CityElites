@@ -153,20 +153,33 @@ public struct Avatar: View {
     @Environment(\.theme) private var theme
     private let name: String
     private let size: CGFloat
+    private let imageURL: URL?
 
-    public init(name: String, size: CGFloat = 48) {
+    /// The member's photo when there is one, their initials until it loads or without one.
+    public init(name: String, imageURL: URL? = nil, size: CGFloat = 48) {
         self.name = name
+        self.imageURL = imageURL
         self.size = size
     }
 
     public var body: some View {
-        Text(initials)
-            .font(.system(size: size * 0.36, weight: .medium))
-            .foregroundStyle(theme.fg)
-            .frame(width: size, height: size)
-            .background(theme.surfaceRaised, in: Circle())
-            .overlay { Circle().strokeBorder(theme.border, lineWidth: 1) }
-            .accessibilityHidden(true)
+        ZStack {
+            Text(initials)
+                .font(.system(size: size * 0.36, weight: .medium))
+                .foregroundStyle(theme.fg)
+            if let imageURL {
+                AsyncImage(url: imageURL) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    }
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .background(theme.surfaceRaised)
+        .clipShape(Circle())
+        .overlay { Circle().strokeBorder(theme.border, lineWidth: 1) }
+        .accessibilityHidden(true)
     }
 
     private var initials: String {

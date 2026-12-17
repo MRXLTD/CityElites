@@ -30,11 +30,16 @@ public enum Typography {
 
     /// The display face at a size, scaling with Dynamic Type relative to `style`.
     public static func display(_ size: CGFloat, theme: Theme, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
+        display(size, cssWeight: theme.tokens.type.displayWeight, theme: theme, relativeTo: style)
+    }
+
+    /// The display face at a given CSS weight (300 light … 500+ medium, the heaviest bundled).
+    public static func display(_ size: CGFloat, cssWeight: Int, theme: Theme, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
         if let family = theme.tokens.displayFamily,
-           let name = postScriptName(family: family, weight: theme.tokens.type.displayWeight) {
+           let name = postScriptName(family: family, weight: cssWeight) {
             return .custom(name, size: size, relativeTo: style)
         }
-        return .system(size: size, weight: weight(theme.tokens.type.displayWeight))
+        return .system(size: size, weight: weight(cssWeight))
     }
 
     /// The same face for UIKit (navigation bar titles).

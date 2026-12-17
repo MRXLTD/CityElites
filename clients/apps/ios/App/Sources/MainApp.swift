@@ -3,20 +3,27 @@ import SwiftUI
 
 @main
 struct MainApp: App {
-    @State private var appearance = AppearanceStore()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var appearance: AppearanceStore
+    @State private var session: Session
 
     init() {
         Typography.registerFonts()
         NavigationBarStyle.apply()
+        let appearance = AppearanceStore()
+        _appearance = State(initialValue: appearance)
+        _session = State(initialValue: Session(appearance: appearance))
     }
 
     var body: some Scene {
         WindowGroup {
             Themed(appearance) {
-                RootView()
+                SessionGate()
             }
             .environment(appearance)
+            .environment(session)
             .preferredColorScheme(appearance.preferredScheme)
+            .task { await session.restore() }
         }
     }
 }
@@ -49,5 +56,8 @@ enum LaunchOptions {
     }
 
     static var showsCard: Bool { UserDefaults.standard.bool(forKey: "screenshot.card") }
+    static var turnsSideways: Bool { UserDefaults.standard.bool(forKey: "screenshot.landscape") }
+    /// Shows the login screen even in a preview build (`-screenshot.login YES`).
+    static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
 }
