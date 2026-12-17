@@ -63,6 +63,8 @@ enum LaunchOptions {
     static var openBooking: String? { UserDefaults.standard.string(forKey: "screenshot.booking") }
     static var turnsSideways: Bool { UserDefaults.standard.bool(forKey: "screenshot.landscape") }
     /// Shows the login screen even in a preview build (`-screenshot.login YES`).
+    /// `-screenshot.auth join|forgot` opens that signed-out page (with `-screenshot.login YES`).
+    static var authRoute: AuthRoute? { AuthRoute(rawValue: UserDefaults.standard.string(forKey: "screenshot.auth") ?? "") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
 }
