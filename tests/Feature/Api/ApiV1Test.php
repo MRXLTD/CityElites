@@ -60,6 +60,8 @@ class ApiV1Test extends TestCase
 
     public function test_the_committed_openapi_file_matches_the_code(): void
     {
+        // The code defaults, not the live values in .env: the document carries them.
+        config(['app.description_min_length' => 30, 'app.description_max_length' => 500]);
         $tmp = tempnam(sys_get_temp_dir(), 'openapi');
         Artisan::call('scramble:export', ['--path' => $tmp]);
         $generated = json_decode((string) file_get_contents($tmp), true);
@@ -70,7 +72,7 @@ class ApiV1Test extends TestCase
         $this->assertSame(
             $generated,
             $committed,
-            'docs/openapi.json is out of date. Run `DB_DATABASE=influencer_testing php artisan scramble:export --path=docs/openapi.json && npm --prefix clients run api:generate`.'
+            'docs/openapi.json is out of date. Run `DB_DATABASE=influencer_testing DESCRIPTION_MIN_LENGTH=30 DESCRIPTION_MAX_LENGTH=500 php artisan scramble:export --path=docs/openapi.json && npm --prefix clients run api:generate`.'
         );
     }
 }
