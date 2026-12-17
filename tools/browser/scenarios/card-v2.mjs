@@ -35,7 +35,24 @@ export default async function ({ as, shot, step, expect }) {
     const qr = await mia.getByRole('img', { name: /Member code/ }).boundingBox();
     const cb = await card.boundingBox();
     expect(qr.y + qr.height <= cb.y + cb.height + 1, 'the QR stays inside the card');
+    // Mia has a visit today, so the PIN panel is there too: it must not cover the card.
+    const pins = mia.getByRole('region', { name: 'Today’s check-in' });
+    const apart = async (what) => {
+        const c = await card.boundingBox();
+        const p = await pins.boundingBox();
+        const v = mia.viewportSize();
+        expect(c.y >= 0 && c.y + c.height <= v.height + 1, `${what}: the whole card is on screen (top ${Math.round(c.y)}, bottom ${Math.round(c.y + c.height)} of ${v.height})`);
+        const overlap = !(p.x >= c.x + c.width - 1 || p.x + p.width <= c.x + 1 || p.y >= c.y + c.height - 1 || p.y + p.height <= c.y + 1);
+        expect(!overlap, `${what}: the PIN panel does not cover the card`);
+    };
+    await pins.waitFor();
+    await apart('turned phone');
     await shot(mia, 'card-1a-landscape-phone');
+    // A short upright phone (iPhone SE): card and PIN panel both fit.
+    await mia.setViewportSize({ width: 375, height: 667 });
+    await mia.waitForTimeout(300);
+    await apart('short upright phone');
+    await shot(mia, 'card-1c-short-phone');
     await mia.setViewportSize(viewport);
     await mia.waitForTimeout(300);
 
