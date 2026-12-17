@@ -1,0 +1,8 @@
+// Build settings the GitHub workflow overrides on the xcodebuild command line.
+// Nothing here names the product or its domain (see CLAUDE.md): the name and
+// the server come from the repository variables APP_NAME and API_BASE_URL.
+APP_DISPLAY_NAME = Preview
+APP_BUNDLE_ID = com.mrxltd.members.preview
+API_BASE_URL =
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
