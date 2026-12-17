@@ -9,7 +9,7 @@ export { DiscoverScreen } from './discover/DiscoverScreen';
 export { InvitationScreen } from './discover/InvitationScreen';
 export { BookingsScreen } from './bookings/BookingsScreen';
 export { BookingScreen } from './bookings/BookingScreen';
-export { TodayPins } from './bookings/TodayPins';
+export { PinAction } from './bookings/PinAction';
 export { CardScreen } from './card/CardScreen';
 export { CardSettingsScreen } from './card/CardSettingsScreen';
 export { useCard } from './card/queries';

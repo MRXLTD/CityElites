@@ -5,6 +5,7 @@ import { errorMessage } from '../errors';
 import { eventLabel, formatSlot, isPlatform, platformName, statusLabel } from '../format';
 import { StandingSeal } from '../standing';
 import { RatingCard, RescheduleCard } from './BookingExtras';
+import { PinAction } from './PinAction';
 import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
 
 export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversation }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void; onConversation?: () => void }) {
@@ -108,10 +109,13 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
         <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:justify-center">
           {actions.includes('pass') ? (
-            <Button onClick={onPass}>
-              <Icon name="card" size="sm" />
-              {t('bookings.showCard')}
-            </Button>
+            <>
+              <Button onClick={onPass}>
+                <Icon name="card" size="sm" />
+                {t('bookings.showCard')}
+              </Button>
+              <PinAction code={c.code} />
+            </>
           ) : null}
           {actions.includes('accept') ? (
             <Button onClick={() => accept.mutate()} disabled={accept.isPending}>

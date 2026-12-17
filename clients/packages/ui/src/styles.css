@@ -14,11 +14,9 @@
 @utility aspect-card { aspect-ratio: 1.586; }
 @utility aspect-card-upright { aspect-ratio: 0.63; }
 /* As large as the screen allows, keeping the card's proportions. */
-/* The member card fits the space its stage leaves (not the whole screen), so a
-   panel beside or under it (today's PIN) never pushes it off the screen. */
+/* The member card fits the space its stage leaves (not the whole screen, which
+   would ignore the safe areas and anything else on the stage). */
 @utility card-stage { container-type: size; }
-/* A phone turned sideways: little height (the card screen's denser layout uses the same 32rem). */
-@custom-variant short (@media (orientation: landscape) and (max-height: 32rem));
 @utility card-fit { width: min(100%, 28rem, calc(100cqh * 0.63)); }
 @utility card-fit-wide { width: min(100%, 46rem, calc(100cqh * 1.586)); }
 @utility bg-backdrop { background-image: var(--ch-gradient-backdrop); }

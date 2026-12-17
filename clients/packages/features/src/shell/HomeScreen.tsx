@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, BarButton, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard, Pill, Skeleton, Stat } from '@collabhub/ui';
 import { ActivityList } from '../activity/ActivityList';
 import { useNotifications } from '../activity/queries';
+import { PinAction } from '../bookings/PinAction';
 import { useCollaborations } from '../bookings/queries';
 import { rewardsLine } from '../rewards';
 import { useInvitations } from '../discover/queries';
@@ -69,6 +70,13 @@ export function HomeScreen({
                 trailing={next.available_actions.includes('pass') ? <Pill tone="accent">{t('home.showCard')}</Pill> : <Icon name="chevron" size="sm" className="text-fg-muted" />}
                 onClick={() => (next.available_actions.includes('pass') ? onPass(next.code) : onOpenBooking(next.code))}
               />
+              {next.available_actions.includes('pass') ? (
+                // On the visit day: the PIN beside the card, for when the card won't scan.
+                <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
+                  <p className="min-w-0 flex-1 text-xs text-fg-muted">{t('pass.todayHint')}</p>
+                  <PinAction code={next.code} />
+                </div>
+              ) : null}
             </Card>
           ) : null}
           {upcoming.isSuccess && !next ? (
