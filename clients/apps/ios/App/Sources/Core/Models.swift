@@ -15,6 +15,14 @@ struct Me: Codable, Sendable, Equatable {
     let cardFinish: String
     let cardShimmer: String
     let imageUrl: String?
+    /// The saved home city: Discover's "Near me" when location is off.
+    let home: Home?
+
+    struct Home: Codable, Sendable, Equatable {
+        let city: String
+        let lat: Double
+        let lng: Double
+    }
 
     var isCreator: Bool { accountType == "influencer" }
     var isBrand: Bool { accountType == "brand" }

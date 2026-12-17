@@ -3,22 +3,6 @@ import Foundation
 /// Stand-in content for the skeleton, so each screen shows its real layout.
 /// Replaced by the API (`/api/v1`) screen by screen.
 enum Sample {
-    struct Invitation: Identifiable {
-        let id: Int
-        let title: String
-        let brand: String
-        let rewards: String
-        let tag: String?
-    }
-
-    struct Thread: Identifiable {
-        let id: Int
-        let name: String
-        let last: String
-        let time: String
-        let unread: Int
-    }
-
     static let member = "Leo Marin"
     static let handle = "leomarin"
     static let cardNumber = "4821 0937"
@@ -29,13 +13,6 @@ enum Sample {
         memberSince: "2026-12-01T09:00:00Z", tier: "insider", badge: nil, completed: 12,
         finish: "lime", shimmer: "sheen", url: "https://example.com/MLEOM"
     )
-
-    static let invitations: [Invitation] = [
-        .init(id: 1, title: "Tasting menu for two", brand: "Old Town Wine Room", rewards: "Experience", tag: "New"),
-        .init(id: 2, title: "Spa morning", brand: "Harbour Baths", rewards: "Experience + Gift card", tag: nil),
-        .init(id: 3, title: "Autumn collection shoot", brand: "Linen Atelier", rewards: "Product", tag: "New"),
-        .init(id: 4, title: "Chef's table", brand: "Kalnciema Kitchen", rewards: "Experience", tag: nil),
-    ]
 
     // MARK: - Bookings (the same JSON the API sends, so previews use the real screens)
 
@@ -99,9 +76,107 @@ enum Sample {
         return (try? APIClient.decoder.decode([Booking].self, from: Data(json.utf8))) ?? []
     }()
 
-    static let threads: [Thread] = [
-        .init(id: 1, name: "Old Town Wine Room", last: "See you on Saturday! Ask for Anna at the bar.", time: "18:42", unread: 2),
-        .init(id: 2, name: "Harbour Baths", last: "Your morning slot is confirmed.", time: "Yesterday", unread: 0),
-        .init(id: 3, name: "Linen Atelier", last: "Thanks for the request, we'll reply soon.", time: "Mon", unread: 0),
-    ]
+
+    // MARK: - Invitations (API-shaped JSON, like the bookings)
+
+    static let allInvitations: [Invitation] = {
+        let now = Date()
+        func at(days: Int, hour: Int) -> String {
+            let day = Calendar.current.date(byAdding: .day, value: days, to: now) ?? now
+            return (Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day).formatted(.iso8601)
+        }
+        func item(_ id: Int, _ code: String, _ title: String, _ brand: String, _ username: String, rewards: String,
+                  lat: Double, lng: Double, city: String, niches: [String], created: Int, eligible: Bool = true,
+                  minFollowers: Int = 2000, guests: Int = 1) -> String {
+            let reasons = eligible
+                ? #"{"followers": {"ok": true, "need": \#(minFollowers), "have": 48200}, "niche": {"ok": true}, "platform": {"ok": true, "need": []}}"#
+                : #"{"followers": {"ok": false, "need": \#(minFollowers), "have": 48200}, "niche": {"ok": true}, "platform": {"ok": true, "need": []}}"#
+            return """
+            {"id": \(id), "code": "\(code)", "title": "\(title)",
+             "description": "An evening at \(brand), hosted by the team, for members who love to share good places.",
+             "brief": null, "collaboration_type": "review", "cover_url": null, "images": [],
+             "brand": {"id": \(id), "name": "\(brand)", "username": "\(username)", "badge": null, "image_url": null},
+             "rewards": \(rewards), "min_followers": \(minFollowers), "platforms": ["instagram"],
+             "window_start": null, "window_end": null, "guests_allowed": \(guests),
+             "locations": [{"id": \(id), "address": "Kaļķu iela \(id), \(city)", "city": "\(city)", "lat": \(lat), "lng": \(lng)}],
+             "niches": [\(niches.map { "\"\($0)\"" }.joined(separator: ", "))],
+             "created_at": "\(at(days: -created, hour: 9))",
+             "slots": [
+               {"id": \(id * 10 + 1), "starts_at": "\(at(days: 3, hour: 19))", "any_time": false, "capacity": 4, "remaining": 2, "party_size_max": \(guests + 1), "instant_book": false},
+               {"id": \(id * 10 + 2), "starts_at": "\(at(days: 6, hour: 23))", "any_time": true, "capacity": 4, "remaining": 0, "party_size_max": \(guests + 1), "instant_book": false},
+               {"id": \(id * 10 + 3), "starts_at": "\(at(days: 10, hour: 12))", "any_time": false, "capacity": 6, "remaining": 6, "party_size_max": \(guests + 1), "instant_book": true}
+             ],
+             "eligibility": {"eligible": \(eligible), "may_request": \(eligible), "reasons": \(reasons)},
+             "my_collaboration": null}
+            """
+        }
+        let experience = #"[{"type": "experience", "details": "A tasting menu for two with wine pairing."}]"#
+        let withGift = #"[{"type": "experience", "details": "A morning in the baths with breakfast."}, {"type": "gift_card", "details": "A 50 EUR gift card for a return visit."}]"#
+        let product = #"[{"type": "product", "details": "Two pieces from the autumn collection."}]"#
+        let items = [
+            item(1, "ETAST", "Tasting menu for two", "Old Town Wine Room", "old-town-wine-room", rewards: experience,
+                 lat: 56.9475, lng: 24.1069, city: "Rīga", niches: ["Food & Drink"], created: 2),
+            item(2, "ESPAM", "Spa morning", "Harbour Baths", "harbour-baths", rewards: withGift,
+                 lat: 56.9611, lng: 24.1220, city: "Rīga", niches: ["Wellness"], created: 12),
+            item(3, "ESHOT", "Autumn collection shoot", "Linen Atelier", "linen-atelier", rewards: product,
+                 lat: 56.9532, lng: 24.1180, city: "Rīga", niches: ["Fashion", "Lifestyle"], created: 1),
+            item(4, "ECHEF", "Chef’s table", "Kalnciema Kitchen", "kalnciema-kitchen", rewards: experience,
+                 lat: 56.9440, lng: 24.0700, city: "Rīga", niches: ["Food & Drink"], created: 20, eligible: false, minFollowers: 100_000),
+        ]
+        let json = "[" + items.joined(separator: ",") + "]"
+        do {
+            return try APIClient.decoder.decode([Invitation].self, from: Data(json.utf8))
+        } catch {
+            print("Sample invitations:", error)
+            return []
+        }
+    }()
+
+    /// A preview's saved city (Discover's Near me without a server).
+    static let home = Me.Home(city: "Rīga", lat: 56.9496, lng: 24.1052)
+
+    // MARK: - Inbox (API-shaped JSON)
+
+    static let inbox: [InboxRow] = {
+        let now = Date()
+        func ago(_ minutes: Int) -> String { now.addingTimeInterval(Double(-minutes * 60)).formatted(.iso8601) }
+        let json = """
+        {"data": [
+         {"collaboration_id": 1, "code": "CSPAM", "status": "confirmed", "title": "Spa morning",
+          "other": {"name": "Harbour Baths", "image_url": null}, "last_message": "See you this morning! Ask for Anna at the desk.", "last_at": "\(ago(18))", "unread": 2},
+         {"collaboration_id": 2, "code": "CWINE", "status": "confirmed", "title": "Tasting menu for two",
+          "other": {"name": "Old Town Wine Room", "image_url": null}, "last_message": "Your table by the window is set.", "last_at": "\(ago(60 * 26))", "unread": 0},
+         {"collaboration_id": 3, "code": "CCHEF", "status": "requested", "title": "Chef’s table",
+          "other": {"name": "Kalnciema Kitchen", "image_url": null}, "last_message": null, "last_at": "\(ago(60 * 24 * 4))", "unread": 0}
+        ]}
+        """
+        return (try? APIClient.decoder.decode(InboxList.self, from: Data(json.utf8)).data) ?? []
+    }()
+
+    static func thread(_ code: String) -> ThreadState? {
+        guard let row = inbox.first(where: { $0.code == code }) else { return nil }
+        let now = Date()
+        func ago(_ minutes: Int) -> String { now.addingTimeInterval(Double(-minutes * 60)).formatted(.iso8601) }
+        let messages = code == "CSPAM" ? """
+          {"id": 11, "mine": true, "body": "Hello! Looking forward to the morning. Is there parking nearby?", "photo_url": null, "file": null, "location": null, "edited": false, "created_at": "\(ago(60 * 30))", "changeable": false},
+          {"id": 12, "mine": false, "body": "Hi Leo, welcome! There is a car park on the corner, two minutes away.", "photo_url": null, "file": null, "location": {"lat": 56.9611, "lng": 24.1220}, "edited": false, "created_at": "\(ago(60 * 29))", "changeable": false},
+          {"id": 13, "mine": false, "body": null, "photo_url": null, "file": {"url": "/x", "name": "Spa menu.pdf", "mime": "application/pdf"}, "location": null, "edited": false, "created_at": "\(ago(60 * 29 - 2))", "changeable": false},
+          {"id": 14, "mine": true, "body": "Perfect, thank you.", "photo_url": null, "file": null, "location": null, "edited": true, "created_at": "\(ago(60 * 28))", "changeable": false},
+          {"id": 15, "mine": false, "body": "See you this morning! Ask for Anna at the desk.", "photo_url": null, "file": null, "location": null, "edited": false, "created_at": "\(ago(18))", "changeable": false}
+        """ : ""
+        let json = """
+        {"collaboration_id": \(row.collaborationId), "code": "\(code)", "status": "\(row.status)", "title": "\(row.title)",
+         "other": {"name": "\(row.other.name)", "image_url": null, "username": "brand"},
+         "can_send": \(row.status != "requested"), "lock_reason": \(row.status == "requested" ? "\"awaiting_decision\"" : "null"),
+         "messages": [\(messages)], "removed_ids": [], "other_read_up_to": 14, "marker": "0",
+         "events": [{"type": "requested", "at": "\(ago(60 * 24 * 6))", "mine": true, "starts_at": null, "any_time": false},
+                    {"type": "confirmed", "at": "\(ago(60 * 24 * 5))", "mine": false, "starts_at": null, "any_time": false}]}
+        """
+        do {
+            return try APIClient.decoder.decode(ThreadState.self, from: Data(json.utf8))
+        } catch {
+            print("Sample thread:", error)
+            return nil
+        }
+    }
 }

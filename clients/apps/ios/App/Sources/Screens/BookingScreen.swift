@@ -37,6 +37,12 @@ struct BookingScreen: View {
                     Pill(BookingText.status(booking.status), tone: BookingText.tone(booking.status))
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: AppRoute.thread(code)) {
+                    Image(systemName: "bubble.left.and.bubble.right")
+                }
+                .accessibilityLabel("Conversation")
+            }
         }
         .task { await load() }
         .refreshable { await load() }

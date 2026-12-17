@@ -65,6 +65,10 @@ enum LaunchOptions {
     /// Shows the login screen even in a preview build (`-screenshot.login YES`).
     /// `-screenshot.auth join|forgot` opens that signed-out page (with `-screenshot.login YES`).
     static var authRoute: AuthRoute? { AuthRoute(rawValue: UserDefaults.standard.string(forKey: "screenshot.auth") ?? "") }
+    /// `-screenshot.invitation ETAST`, `-screenshot.map YES`, `-screenshot.thread CSPAM`.
+    static var openInvitation: String? { UserDefaults.standard.string(forKey: "screenshot.invitation") }
+    static var discoverMap: Bool { UserDefaults.standard.bool(forKey: "screenshot.map") }
+    static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
 }

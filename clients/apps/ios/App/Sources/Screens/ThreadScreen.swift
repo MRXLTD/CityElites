@@ -1,0 +1,426 @@
+import DesignSystem
+import PhotosUI
+import QuickLook
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// A booking's conversation (the web's /inbox/CXXXX): messages with photos,
+/// files and places, booking milestones between them, "Seen", and the
+/// composer. New messages arrive over the server's long poll.
+struct ThreadScreen: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    @Environment(\.openURL) private var openURL
+    let code: String
+
+    @State private var thread: ThreadState?
+    @State private var messages: [ThreadMessage] = []
+    @State private var events: [ThreadState.Event] = []
+    @State private var lastId = 0
+    @State private var marker: String?
+    @State private var failure: String?
+
+    @State private var draft = ""
+    @State private var sending = false
+    @State private var sendError: String?
+    @State private var picksPhoto = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var picksFile = false
+    @State private var editing: ThreadMessage?
+    @State private var editText = ""
+    @State private var preview: URL?
+    @State private var locator = LocationFetcher()
+
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    if let failure {
+                        FormMessage(failure).padding(.vertical, 20)
+                    } else if thread == nil {
+                        ProgressView().padding(.top, 60)
+                    } else if items.isEmpty {
+                        Text("No messages yet").font(.subheadline).foregroundStyle(theme.fgMuted).padding(.top, 60)
+                    }
+                    ForEach(items) { item in
+                        switch item.kind {
+                        case .message(let message): bubble(message)
+                        case .event(let event): eventCard(event)
+                        }
+                    }
+                    Color.clear.frame(height: 1).id("end")
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: messages.last?.id) {
+                withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo("end", anchor: .bottom) }
+            }
+        }
+        .background(theme.bg)
+        .safeAreaInset(edge: .bottom) { composer }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                if let thread {
+                    HStack(spacing: 8) {
+                        Avatar(name: thread.other.name, imageURL: thread.other.imageUrl.flatMap(URL.init(string:)), size: 32)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(thread.other.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.fg).lineLimit(1)
+                            Text(thread.title).font(.caption).foregroundStyle(theme.fgMuted).lineLimit(1)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: AppRoute.booking(code)) {
+                    Image(systemName: "ticket")
+                }
+                .accessibilityLabel("Open booking")
+            }
+        }
+        .task { await live() }
+        .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) {
+            guard let item = photoItem else { return }
+            photoItem = nil
+            Task { await sendPhoto(item) }
+        }
+        .fileImporter(isPresented: $picksFile, allowedContentTypes: Self.fileTypes) { result in
+            if case .success(let url) = result { Task { await sendFile(url) } }
+        }
+        .alert("Editing message", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            TextField("Message", text: $editText)
+            Button("Save") { Task { await saveEdit() } }
+            Button("Cancel", role: .cancel) { editing = nil }
+        }
+        .quickLookPreview($preview)
+    }
+
+    // MARK: - Timeline
+
+    struct Item: Identifiable {
+        enum Kind { case message(ThreadMessage), event(ThreadState.Event) }
+        let id: String
+        let date: Date
+        let kind: Kind
+    }
+
+    /// Messages and booking milestones in time order.
+    private var items: [Item] {
+        let m = messages.map { Item(id: "m\($0.id)", date: BookingText.parse($0.createdAt) ?? .distantPast, kind: .message($0)) }
+        let e = events.enumerated().map { Item(id: "e\($0.offset)", date: BookingText.parse($0.element.at) ?? .distantPast, kind: .event($0.element)) }
+        return (m + e).sorted { $0.date < $1.date }
+    }
+
+    private var lastMineSeen: Int? {
+        guard let thread else { return nil }
+        return messages.last(where: { $0.mine && $0.id <= thread.otherReadUpTo })?.id
+    }
+
+    @ViewBuilder
+    private func bubble(_ m: ThreadMessage) -> some View {
+        VStack(alignment: m.mine ? .trailing : .leading, spacing: 4) {
+            HStack {
+                if m.mine { Spacer(minLength: 48) }
+                VStack(alignment: .leading, spacing: 8) {
+                    if let photo = m.photoUrl {
+                        AttachmentPhoto(path: photo)
+                            .frame(maxWidth: 240, maxHeight: 280)
+                            .clipShape(TokenShape(theme.radius.md))
+                    }
+                    if let file = m.file {
+                        Button {
+                            Task { await open(file) }
+                        } label: {
+                            Label(file.name, systemImage: "doc")
+                                .font(.subheadline)
+                                .lineLimit(2)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if let place = m.location {
+                        Button {
+                            if let url = URL(string: "https://maps.apple.com/?ll=\(place.lat),\(place.lng)&q=Shared%20location") { openURL(url) }
+                        } label: {
+                            Label("Shared location · Open in maps", systemImage: "mappin.and.ellipse")
+                                .font(.subheadline)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if let body = m.body, !body.isEmpty {
+                        Text(body).font(.body).textSelection(.enabled)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .foregroundStyle(m.mine ? theme.actionFg : theme.fg)
+                .background(m.mine ? theme.action : theme.surfaceRaised, in: TokenShape(theme.radius.lg))
+                .contextMenu {
+                    if m.mine && m.changeable {
+                        if m.body != nil {
+                            Button { editText = m.body ?? ""; editing = m } label: { Label("Edit", systemImage: "pencil") }
+                        }
+                        Button(role: .destructive) { Task { await unsend(m) } } label: { Label("Unsend", systemImage: "arrow.uturn.backward") }
+                    }
+                    if let body = m.body {
+                        Button { UIPasteboard.general.string = body } label: { Label("Copy", systemImage: "doc.on.doc") }
+                    }
+                }
+                if !m.mine { Spacer(minLength: 48) }
+            }
+            HStack(spacing: 4) {
+                Text(InboxText.time(m.createdAt))
+                if m.edited { Text("· Edited") }
+                if m.id == lastMineSeen { Text("· Seen") }
+            }
+            .font(.caption2)
+            .foregroundStyle(theme.fgSubtle)
+        }
+        .frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
+    }
+
+    private func eventCard(_ e: ThreadState.Event) -> some View {
+        NavigationLink(value: AppRoute.booking(code)) {
+            VStack(spacing: 2) {
+                Text(BookingText.event(e.type))
+                    .controlLabel(size: 11)
+                    .foregroundStyle(theme.fg)
+                Text(e.startsAt.map { BookingText.slot($0, anyTime: e.anyTime) } ?? BookingText.moment(e.at))
+                    .font(.caption)
+                    .foregroundStyle(theme.fgMuted)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .overlay { TokenShape(theme.radius.md).strokeBorder(theme.border, lineWidth: 1) }
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+    }
+
+    // MARK: - Composer
+
+    @ViewBuilder
+    private var composer: some View {
+        if let thread {
+            VStack(spacing: 8) {
+                if let sendError {
+                    FormMessage(sendError)
+                }
+                if thread.canSend {
+                    HStack(alignment: .bottom, spacing: 10) {
+                        Menu {
+                            Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
+                            Button { picksFile = true } label: { Label("File", systemImage: "doc") }
+                            Button { Task { await sendPlace() } } label: { Label("Location", systemImage: "location") }
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.title3)
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Attach")
+                        .disabled(sending)
+
+                        TextField("Write a message", text: $draft, axis: .vertical)
+                            .lineLimit(1...6)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 11)
+                            .background(theme.surface, in: TokenShape(theme.radius.lg))
+
+                        Button {
+                            Task { await sendText() }
+                        } label: {
+                            Image(systemName: sending ? "ellipsis" : "arrow.up")
+                                .font(.headline)
+                                .foregroundStyle(theme.actionFg)
+                                .frame(width: 44, height: 44)
+                                .background(theme.action, in: Circle())
+                        }
+                        .accessibilityLabel("Send")
+                        .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    .foregroundStyle(theme.fg)
+                } else {
+                    Label(InboxText.lock(thread.lockReason), systemImage: "lock")
+                        .font(.footnote)
+                        .foregroundStyle(theme.fgMuted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassSurface(Rectangle())
+        }
+    }
+
+    // MARK: - Live updates
+
+    /// Load, then hold the server's long poll open for as long as the screen is shown.
+    private func live() async {
+        await refresh(wait: 0)
+        guard session.api != nil, session.me != nil else { return }
+        while !Task.isCancelled {
+            let ok = await refresh(wait: lastId > 0 ? 20 : 0)
+            if Task.isCancelled { return }
+            // An empty thread cannot wait on the server; errors back off.
+            if !ok || lastId == 0 { try? await Task.sleep(for: .seconds(ok ? 4 : 6)) }
+        }
+    }
+
+    @discardableResult
+    private func refresh(wait: Int) async -> Bool {
+        do {
+            let state = try await InboxAPI.thread(code, after: lastId, since: marker, wait: wait, session: session)
+            merge(state)
+            failure = nil
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            session.handle(error)
+            if thread == nil { failure = (error as? APIError)?.message ?? "Could not load this conversation." }
+            return false
+        }
+    }
+
+    private func merge(_ state: ThreadState) {
+        thread = state
+        events = state.events
+        marker = state.marker
+        var byId = Dictionary(uniqueKeysWithValues: messages.map { ($0.id, $0) })
+        for m in state.messages { byId[m.id] = m }
+        for id in state.removedIds { byId[id] = nil }
+        messages = byId.values.sorted { $0.id < $1.id }
+        lastId = max(lastId, state.messages.map(\.id).max() ?? 0)
+    }
+
+    private func add(_ m: ThreadMessage) {
+        messages.removeAll { $0.id == m.id }
+        messages.append(m)
+        messages.sort { $0.id < $1.id }
+    }
+
+    // MARK: - Sending
+
+    private func run(_ work: () async throws -> ThreadMessage?) async {
+        sending = true
+        sendError = nil
+        defer { sending = false }
+        do {
+            if let m = try await work() { add(m) }
+            await refresh(wait: 0)
+        } catch {
+            session.handle(error)
+            sendError = (error as? APIError)?.message ?? error.localizedDescription
+        }
+    }
+
+    private func sendText() async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        await run {
+            let m = try await InboxAPI.send(text: text, to: code, session: session)
+            draft = ""
+            return m
+        }
+    }
+
+    private func sendPhoto(_ item: PhotosPickerItem) async {
+        await run {
+            guard let data = try await item.loadTransferable(type: Data.self),
+                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else {
+                throw APIError(status: 0, code: "photo", message: "That photo could not be read.")
+            }
+            return try await InboxAPI.send(file: .init(field: "photo", name: "photo.jpg", mime: "image/jpeg", data: jpeg), to: code, session: session)
+        }
+    }
+
+    private func sendFile(_ url: URL) async {
+        await run {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let data = try Data(contentsOf: url)
+            guard data.count <= 10 * 1024 * 1024 else {
+                throw APIError(status: 0, code: "too_big", message: "Files can be up to 10 MB.")
+            }
+            let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+            return try await InboxAPI.send(file: .init(field: "file", name: url.lastPathComponent, mime: mime, data: data), to: code, session: session)
+        }
+    }
+
+    private func sendPlace() async {
+        await run {
+            guard session.api != nil else { return try await InboxAPI.send(place: .init(lat: 0, lng: 0), to: code, session: session) }
+            do {
+                let here = try await locator.current()
+                return try await InboxAPI.send(place: .init(lat: here.coordinate.latitude, lng: here.coordinate.longitude), to: code, session: session)
+            } catch is LocationFetcher.Failure {
+                throw APIError(status: 0, code: "location", message: "Could not get your location.")
+            }
+        }
+    }
+
+    private func saveEdit() async {
+        guard let m = editing else { return }
+        let text = editText.trimmingCharacters(in: .whitespacesAndNewlines)
+        editing = nil
+        guard !text.isEmpty, text != m.body else { return }
+        await run { try await InboxAPI.edit(m.id, text: text, session: session) }
+    }
+
+    private func unsend(_ m: ThreadMessage) async {
+        await run {
+            try await InboxAPI.unsend(m.id, session: session)
+            messages.removeAll { $0.id == m.id }
+            return nil
+        }
+    }
+
+    /// Download a file, then show it with Quick Look (share from there).
+    private func open(_ file: ThreadMessage.File) async {
+        do {
+            let data = try await InboxAPI.attachment(file.url, session: session)
+            let folder = FileManager.default.temporaryDirectory.appending(path: "attachments", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let target = folder.appending(path: file.name.replacingOccurrences(of: "/", with: "-"))
+            try data.write(to: target, options: .atomic)
+            preview = target
+        } catch {
+            session.handle(error)
+            sendError = (error as? APIError)?.message ?? error.localizedDescription
+        }
+    }
+
+    static let fileTypes: [UTType] = [UTType.pdf, UTType.plainText, UTType.commaSeparatedText, UTType.zip] + [
+        UTType("com.microsoft.word.doc"), UTType("org.openxmlformats.wordprocessingml.document"),
+        UTType("com.microsoft.excel.xls"), UTType("org.openxmlformats.spreadsheetml.sheet"),
+        UTType("com.microsoft.powerpoint.ppt"), UTType("org.openxmlformats.presentationml.presentation"),
+    ].compactMap { $0 }
+}
+
+/// A chat photo: private, so fetched with the token rather than AsyncImage.
+struct AttachmentPhoto: View {
+    @Environment(Session.self) private var session
+    let path: String
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFit()
+            } else {
+                PhotoPlaceholder(seed: path.count).frame(width: 200, height: 150)
+            }
+        }
+        .task(id: path) {
+            if let data = try? await InboxAPI.attachment(path, session: session) {
+                image = UIImage(data: data)
+            }
+        }
+        .accessibilityLabel("Photo")
+    }
+}

@@ -1,0 +1,237 @@
+import CoreLocation
+import DesignSystem
+import Foundation
+
+/// `InvitationResource`: an invitation a creator can browse and request.
+struct Invitation: Decodable, Sendable, Identifiable {
+    struct Brand: Decodable, Sendable {
+        struct Badge: Decodable, Sendable { let tier: String; let label: String }
+        let name: String
+        let username: String
+        let badge: Badge?
+        let imageUrl: String?
+    }
+
+    struct Reward: Decodable, Sendable, Hashable {
+        let type: String
+        let details: String
+    }
+
+    struct Location: Decodable, Sendable, Identifiable {
+        let id: Int
+        let address: String
+        let city: String?
+        let lat: Double
+        let lng: Double
+        var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
+    }
+
+    struct Slot: Decodable, Sendable, Identifiable {
+        let id: Int
+        let startsAt: String
+        let anyTime: Bool
+        let capacity: Int
+        let remaining: Int
+        let partySizeMax: Int
+        let instantBook: Bool
+    }
+
+    struct Eligibility: Decodable, Sendable {
+        struct Reasons: Decodable, Sendable {
+            struct Followers: Decodable, Sendable { let ok: Bool; let need: Int?; let have: Int }
+            struct Niche: Decodable, Sendable { let ok: Bool }
+            struct Platforms: Decodable, Sendable { let ok: Bool; let need: [String] }
+            let followers: Followers
+            let niche: Niche
+            let platform: Platforms
+        }
+
+        let eligible: Bool
+        let mayRequest: Bool
+        let reasons: Reasons
+    }
+
+    struct Mine: Decodable, Sendable {
+        let code: String
+        let status: String
+    }
+
+    let id: Int
+    let code: String
+    let title: String
+    let description: String?
+    let brief: String?
+    let collaborationType: String?
+    let coverUrl: String?
+    let images: [String]
+    let brand: Brand
+    let rewards: [Reward]
+    let minFollowers: Int?
+    let platforms: [String]
+    let guestsAllowed: Int
+    let locations: [Location]
+    let niches: [String]
+    let createdAt: String
+    let slots: [Slot]
+    let eligibility: Eligibility?
+    let myCollaboration: Mine?
+
+    var isIneligible: Bool { eligibility.map { !$0.eligible } ?? false }
+
+    /// Published in the last seven days: the card's "New" tag.
+    var isNew: Bool {
+        guard let created = BookingText.parse(createdAt) else { return false }
+        return Date().timeIntervalSince(created) < 7 * 24 * 3600
+    }
+
+    var imageURLs: [URL] {
+        let list = images.isEmpty ? [coverUrl].compactMap { $0 } : images
+        return list.compactMap(URL.init(string:))
+    }
+
+    /// "Experience + Gift card"
+    var rewardsLine: String { rewards.map { InvitationText.reward($0.type) }.joined(separator: " + ") }
+
+    /// Kilometres to the nearest of the brand's places.
+    func km(from point: CLLocation?) -> Double? {
+        guard let point else { return nil }
+        return locations.map { CLLocation(latitude: $0.lat, longitude: $0.lng).distance(from: point) / 1000 }.min()
+    }
+
+    /// The reasons a creator is not eligible, in the web's words.
+    var ineligibleReasons: [String] {
+        guard let r = eligibility?.reasons else { return [] }
+        var out: [String] = []
+        if !r.followers.ok, let need = r.followers.need {
+            out.append("You need \((need - r.followers.have).formatted(.number.locale(Locale(identifier: "en_GB")))) more followers.")
+        }
+        if !r.platform.ok {
+            out.append("This invitation needs \(r.platform.need.map(Platform.name).joined(separator: ", ")).")
+        }
+        if !r.niche.ok {
+            out.append("This invitation is for different niches than yours.")
+        }
+        return out
+    }
+}
+
+/// `POST /invitations/{code}/requests`
+struct RequestBody: Encodable, Sendable {
+    let slotId: Int
+    let partySize: Int
+    let note: String?
+    let locationId: Int?
+}
+
+/// The web's words for invitations (en.ts `invitation.*`, `rewards.*`).
+enum InvitationText {
+    static func reward(_ type: String) -> String {
+        switch type {
+        case "experience": return "Experience"
+        case "product": return "Product"
+        case "gift_card": return "Gift card"
+        case "custom": return "Custom terms"
+        default: return type.capitalized
+        }
+    }
+}
+
+/// Invitation calls. Without a server (a preview build) they use sample data.
+@MainActor
+enum InvitationsAPI {
+    static func list(eligibleOnly: Bool, query: String, session: Session) async throws -> [Invitation] {
+        guard let api = session.api, session.me != nil else {
+            let all = Sample.allInvitations.filter { !eligibleOnly || !$0.isIneligible }
+            let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+            return q.isEmpty ? all : all.filter { $0.title.lowercased().contains(q) || $0.brand.name.lowercased().contains(q) }
+        }
+        var path = "invitations?per_page=50"
+        if eligibleOnly { path += "&eligible=1" }
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if !q.isEmpty, let encoded = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=?"))) {
+            path += "&q=\(encoded)"
+        }
+        let page: Page<Invitation> = try await api.get(path)
+        return page.data
+    }
+
+    static func show(_ code: String, session: Session) async throws -> Invitation {
+        guard let api = session.api, session.me != nil else {
+            guard let item = Sample.allInvitations.first(where: { $0.code == code }) else {
+                throw APIError(status: 404, code: "not_found", message: "That invitation could not be found.")
+            }
+            return item
+        }
+        return try await api.get("invitations/\(code)")
+    }
+
+    static func request(_ code: String, body: RequestBody, session: Session) async throws -> Booking {
+        guard let api = session.api, session.me != nil else {
+            throw APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can change.")
+        }
+        return try await api.post("invitations/\(code)/requests", body)
+    }
+
+    static func eligibleCount(session: Session) async throws -> Int {
+        try await list(eligibleOnly: true, query: "", session: session).count
+    }
+}
+
+/// One fix of the device's location, asking permission the first time.
+@MainActor
+final class LocationFetcher: NSObject, CLLocationManagerDelegate {
+    enum Failure: Error { case denied, unavailable }
+
+    private let manager = CLLocationManager()
+    private var waiting: CheckedContinuation<CLLocation, Error>?
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    }
+
+    func current() async throws -> CLLocation {
+        switch manager.authorizationStatus {
+        case .denied, .restricted: throw Failure.denied
+        default: break
+        }
+        if let last = manager.location, Date().timeIntervalSince(last.timestamp) < 300 { return last }
+        return try await withCheckedThrowingContinuation { continuation in
+            waiting?.resume(throwing: Failure.unavailable)
+            waiting = continuation
+            if manager.authorizationStatus == .notDetermined {
+                manager.requestWhenInUseAuthorization()
+            } else {
+                manager.requestLocation()
+            }
+        }
+    }
+
+    private func finish(_ result: Result<CLLocation, Error>) {
+        waiting?.resume(with: result)
+        waiting = nil
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        Task { @MainActor in
+            guard self.waiting != nil else { return }
+            switch status {
+            case .authorizedWhenInUse, .authorizedAlways: self.manager.requestLocation()
+            case .denied, .restricted: self.finish(.failure(Failure.denied))
+            default: break
+            }
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let location = locations.last else { return }
+        Task { @MainActor in self.finish(.success(location)) }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        let denied = (error as? CLError)?.code == .denied
+        Task { @MainActor in self.finish(.failure(denied ? Failure.denied : Failure.unavailable)) }
+    }
+}

@@ -51,6 +51,9 @@ for mode in dark light; do
   shot "$mode-join" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth join
   shot "$mode-forgot" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth forgot
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
+  shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
+  shot "$mode-map" -appearance.mode "$mode" -screenshot.tab discover -screenshot.map YES
+  shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 

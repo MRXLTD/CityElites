@@ -46,6 +46,7 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         ITSAppUsesNonExemptEncryption: false
         APIBaseURL: $(API_BASE_URL)
+        NSLocationWhenInUseUsageDescription: Shows invitations near you, and lets you share where you are in a conversation.
     settings:
       base:
         PRODUCT_NAME: App

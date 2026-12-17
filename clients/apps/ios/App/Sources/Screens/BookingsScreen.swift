@@ -25,7 +25,7 @@ struct BookingsScreen: View {
     @State private var items: [Booking]?
     @State private var counts: BookingCounts?
     @State private var failure: String?
-    @State private var path: [String] = LaunchOptions.openBooking.map { [$0] } ?? []
+    @State private var path: [AppRoute] = LaunchOptions.openBooking.map { [.booking($0)] } ?? []
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -49,7 +49,7 @@ struct BookingsScreen: View {
                             )
                         }
                         ForEach(items) { booking in
-                            NavigationLink(value: booking.code) {
+                            NavigationLink(value: AppRoute.booking(booking.code)) {
                                 BookingRow(booking: booking)
                             }
                             .buttonStyle(.plain)
@@ -63,9 +63,7 @@ struct BookingsScreen: View {
             }
             .background(theme.bg)
             .navigationTitle("Bookings")
-            .navigationDestination(for: String.self) { code in
-                BookingScreen(code: code, showsCard: $showsCard)
-            }
+            .appRoutes(showsCard: $showsCard)
             .refreshable { await load() }
             .onAppear { Task { await load() } }
             .onChange(of: scope) {
