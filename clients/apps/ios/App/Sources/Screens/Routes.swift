@@ -5,6 +5,7 @@ enum AppRoute: Hashable {
     case booking(String)
     case invitation(String)
     case thread(String)
+    case profile(String)
 }
 
 extension View {
@@ -15,6 +16,7 @@ extension View {
             case .booking(let code): BookingScreen(code: code, showsCard: showsCard)
             case .invitation(let code): InvitationScreen(code: code)
             case .thread(let code): ThreadScreen(code: code)
+            case .profile(let username): ProfileScreen(username: username)
             }
         }
     }

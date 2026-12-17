@@ -112,5 +112,15 @@ public enum NavigationBarStyle {
         let bar = UINavigationBar.appearance()
         bar.largeTitleTextAttributes = [.font: Typography.displayUIFont(34, tokens: dark), .foregroundColor: fg]
         bar.titleTextAttributes = [.font: Typography.displayUIFont(18, tokens: dark), .foregroundColor: fg]
+        // A bar over content that does not scroll (the Discover map) uses its
+        // standard appearance, which ignores the attributes above: give it the
+        // same fonts on the system's default background. The scroll-edge look
+        // is derived from it, so the bars look as before.
+        let standard = UINavigationBarAppearance()
+        standard.configureWithDefaultBackground()
+        standard.largeTitleTextAttributes = bar.largeTitleTextAttributes ?? [:]
+        standard.titleTextAttributes = bar.titleTextAttributes ?? [:]
+        bar.standardAppearance = standard
+        bar.compactAppearance = standard
     }
 }

@@ -50,14 +50,18 @@ struct InvitationScreen: View {
                 .clipShape(TokenShape(theme.radius.lg))
 
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Text(inv.brand.name)
-                    if let badge = inv.brand.badge {
-                        Image(systemName: "checkmark.seal.fill").accessibilityLabel(badge.label)
+                NavigationLink(value: AppRoute.profile(inv.brand.username)) {
+                    HStack(spacing: 6) {
+                        Text(inv.brand.name)
+                        if let badge = inv.brand.badge {
+                            Image(systemName: "checkmark.seal.fill").accessibilityLabel(badge.label)
+                        }
+                        Image(systemName: "chevron.right")
                     }
+                    .controlLabel(size: 11)
+                    .foregroundStyle(theme.accent)
                 }
-                .controlLabel(size: 11)
-                .foregroundStyle(theme.accent)
+                .buttonStyle(.plain)
                 Text(inv.title)
                     .displayFont(32)
                     .foregroundStyle(theme.fg)

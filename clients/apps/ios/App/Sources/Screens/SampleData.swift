@@ -179,4 +179,21 @@ enum Sample {
             return nil
         }
     }
+
+    // MARK: - Profiles
+
+    static func profile(_ username: String) -> Profile? {
+        guard let brand = allInvitations.first(where: { $0.brand.username == username })?.brand else { return nil }
+        let items = allInvitations.filter { $0.brand.username == username }
+            .map { #"{"id": \#($0.id), "code": "\#($0.code)", "title": "\#($0.title)", "subtitle": "\#(brand.name)", "cover_url": null, "date": ""}"# }
+            .joined(separator: ",")
+        let json = """
+        {"type": "brand", "username": "\(username)", "code": "BXXXX", "name": "\(brand.name)", "image_url": null, "bio": null,
+         "place": "Rīga", "niches": ["Food & Drink"], "socials": [], "audience": null,
+         "locations": {"count": 1, "cities": ["Rīga"]}, "open_invitations": 1,
+         "standing": {"score": null, "rated": 5, "completed": 7, "badge": {"tier": "silver", "label": "Trusted"}},
+         "reply_time": "", "reply_minutes": 42, "items": [\(items)], "is_me": false, "can_invite": false}
+        """
+        return try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
+    }
 }
