@@ -60,9 +60,6 @@ struct HomeScreen: View {
             .background(theme.bg)
             .navigationTitle("Home")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Wordmark(AppConfig.displayName, size: 20)
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showsCard = true
