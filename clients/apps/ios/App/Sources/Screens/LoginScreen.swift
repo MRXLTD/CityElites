@@ -1,26 +1,36 @@
 import DesignSystem
 import SwiftUI
 
-/// Log in with email and password (the web's login page): the wordmark top
-/// left, one column, the saved-password suggestions of iOS. Forgotten
-/// passwords and membership requests open the website.
+/// Log in with email and password (the web's login page) on the web's
+/// backdrop; no app name (people know which app they opened). Forgotten
+/// passwords and membership requests are screens of their own.
 struct LoginScreen: View {
     private enum Field { case email, password }
 
     @Environment(Session.self) private var session
     @Environment(\.theme) private var theme
-    @Environment(\.openURL) private var openURL
+    @State private var path: [AuthRoute] = LaunchOptions.authRoute.map { [$0] } ?? []
     @State private var email = ""
     @State private var password = ""
     @State private var showsPassword = false
     @FocusState private var focus: Field?
 
     var body: some View {
+        NavigationStack(path: $path) {
+            form
+                .navigationDestination(for: AuthRoute.self) { route in
+                    switch route {
+                    case .forgot: ForgotPasswordScreen()
+                    case .join: JoinScreen(path: $path)
+                    case .received: JoinReceivedScreen(path: $path)
+                    }
+                }
+        }
+    }
+
+    private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
-                Wordmark(AppConfig.displayName, size: 22)
-                    .padding(.top, 8)
-
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Welcome back")
                         .displayFont(40)
@@ -28,7 +38,7 @@ struct LoginScreen: View {
                     Text("Log in to your membership.")
                         .foregroundStyle(theme.fgMuted)
                 }
-                .padding(.top, 48)
+                .padding(.top, 72)
 
                 VStack(spacing: 20) {
                     FilledField("Email") {
@@ -84,7 +94,7 @@ struct LoginScreen: View {
                     .buttonStyle(.primary)
                     .disabled(!canSubmit)
 
-                    Button("Forgot password?") { openSite("password/forgot") }
+                    Button("Forgot password?") { path.append(.forgot) }
                         .font(.subheadline)
                         .foregroundStyle(theme.accent)
                 }
@@ -92,7 +102,7 @@ struct LoginScreen: View {
                 HStack(spacing: 6) {
                     Text("New here?")
                         .foregroundStyle(theme.fgMuted)
-                    Button("Request membership") { openSite("join") }
+                    Button("Request membership") { path.append(.join) }
                         .foregroundStyle(theme.accent)
                 }
                 .font(.subheadline)
@@ -104,7 +114,8 @@ struct LoginScreen: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(theme.bg.ignoresSafeArea())
+        .background(AuthBackdrop())
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var canSubmit: Bool {
@@ -115,10 +126,5 @@ struct LoginScreen: View {
         guard canSubmit else { return }
         focus = nil
         Task { await session.logIn(email: email, password: password) }
-    }
-
-    private func openSite(_ path: String) {
-        guard let base = AppConfig.apiBaseURL else { return }
-        openURL(base.appending(path: path))
     }
 }
