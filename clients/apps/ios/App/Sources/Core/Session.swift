@@ -69,7 +69,7 @@ final class Session {
         loginError = nil
         defer { isWorking = false }
         do {
-            let body = LoginRequest(email: email.trimmingCharacters(in: .whitespaces), password: password, deviceName: Self.deviceName)
+            let body = LoginRequest(email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password, deviceName: Self.deviceName)
             let response: LoginResponse = try await api.post("auth/login", body)
             guard let token = response.token else {
                 loginError = "Something went wrong. Please try again."
