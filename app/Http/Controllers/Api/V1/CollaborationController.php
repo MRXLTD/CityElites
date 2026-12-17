@@ -12,6 +12,7 @@ use App\Http\Requests\Api\V1\ListCollaborationsRequest;
 use App\Http\Requests\Api\V1\RequestCollaborationRequest;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\Offer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -52,7 +53,7 @@ class CollaborationController extends Controller
     }
 
     /** The signed-in member's own collaborations. */
-    private function mine(Request $request): \Illuminate\Database\Eloquent\Builder
+    private function mine(Request $request): Builder
     {
         $user = $request->user();
         $query = Collaboration::query();
@@ -67,7 +68,7 @@ class CollaborationController extends Controller
     }
 
     /** The one definition of each list scope, shared by the list and its counts. */
-    private function scoped(\Illuminate\Database\Eloquent\Builder $query, string $scope): \Illuminate\Database\Eloquent\Builder
+    private function scoped(Builder $query, string $scope): Builder
     {
         $statuses = match ($scope) {
             'requests' => [Status::Requested, Status::Waitlisted],
