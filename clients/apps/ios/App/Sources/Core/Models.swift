@@ -1,0 +1,81 @@
+import Foundation
+
+/// `GET /me` (UserResource): the signed-in account.
+struct Me: Codable, Sendable, Equatable {
+    let id: Int
+    let code: String
+    let name: String
+    let displayName: String
+    let username: String
+    let email: String
+    let accountType: String
+    let approved: Bool
+    let themeMode: String
+    let accentColor: String
+    let cardFinish: String
+    let cardShimmer: String
+    let imageUrl: String?
+
+    var isCreator: Bool { accountType == "influencer" }
+    var isBrand: Bool { accountType == "brand" }
+    var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
+}
+
+/// `POST /auth/login` with `device_name`: the account and its bearer token.
+struct LoginResponse: Decodable, Sendable {
+    let user: Me
+    let token: String?
+}
+
+struct LoginRequest: Encodable, Sendable {
+    let email: String
+    let password: String
+    let deviceName: String
+}
+
+/// `PATCH /me/preferences`: only the fields that changed.
+struct PreferencesPatch: Encodable, Sendable {
+    var themeMode: String?
+    var accentColor: String?
+    var cardFinish: String?
+    var cardShimmer: String?
+}
+
+/// `GET /me/card`: the creator's member card.
+struct MemberCardData: Decodable, Sendable, Equatable {
+    struct Badge: Decodable, Sendable, Equatable {
+        let tier: String
+        let label: String
+    }
+
+    let code: String
+    /// 8 digits; shown as two blocks of four.
+    let number: String
+    let name: String
+    let handle: String
+    let imageUrl: String?
+    let memberSince: String
+    let tier: String
+    let badge: Badge?
+    let completed: Int
+    let finish: String
+    let shimmer: String
+    /// What the QR code holds: the member's public link.
+    let url: String
+
+    /// "4821 0937"
+    var numberInBlocks: String {
+        guard number.count == 8 else { return number }
+        return "\(number.prefix(4)) \(number.suffix(4))"
+    }
+
+    /// "Dec 2026", in the phone's language.
+    var memberSinceLabel: String {
+        let parser = ISO8601DateFormatter()
+        guard let date = parser.date(from: memberSince) else { return "" }
+        return date.formatted(.dateTime.month(.abbreviated).year())
+    }
+
+    /// Member, Insider or Icon.
+    var tierLabel: String { tier.prefix(1).uppercased() + tier.dropFirst() }
+}

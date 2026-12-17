@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Takes screenshots of the simulator build: each tab, App Settings and My Card,
+# Takes screenshots of the simulator build: each tab, App Settings, My Card
+# (upright and turned) and the login,
 # in dark and light. Usage: scripts/screenshots.sh <App.app> <output dir>
 # Runs on GitHub's macOS runners (see .github/workflows/ios.yml).
 set -euo pipefail
@@ -45,6 +46,8 @@ for mode in dark light; do
   done
   shot "$mode-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES
   shot "$mode-card" -appearance.mode "$mode" -screenshot.card YES
+  shot "$mode-card-landscape" -appearance.mode "$mode" -screenshot.card YES -screenshot.landscape YES
+  shot "$mode-login" -appearance.mode "$mode" -screenshot.login YES
 done
 
 # One accent other than lime, to see the swatch carry through.

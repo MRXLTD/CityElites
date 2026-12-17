@@ -32,6 +32,13 @@ enum Sample {
     static let handle = "leomarin"
     static let cardNumber = "4821 0937"
 
+    /// The preview's member card (`GET /me/card` in a signed-in build).
+    static let card = MemberCardData(
+        code: "MLEOM", number: "48210937", name: member, handle: handle, imageUrl: nil,
+        memberSince: "2026-12-01T09:00:00Z", tier: "insider", badge: nil, completed: 12,
+        finish: "lime", shimmer: "sheen", url: "https://example.com/MLEOM"
+    )
+
     static let invitations: [Invitation] = [
         .init(id: 1, title: "Tasting menu for two", brand: "Old Town Wine Room", rewards: "Experience", tag: "New"),
         .init(id: 2, title: "Spa morning", brand: "Harbour Baths", rewards: "Experience + Gift card", tag: nil),
