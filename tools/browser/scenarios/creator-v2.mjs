@@ -32,7 +32,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByText('Requested', { exact: true }).first().waitFor();
     await shot(page, 'v2-5-requested');
 
-    step('bookings: today’s confirmed booking shows the card, with a PIN on request');
+    step('bookings: today’s confirmed booking offers the card and, beside it, a PIN');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
     await page.getByText('Sunday Brunch Club').first().waitFor();
     await shot(page, 'v2-6-bookings');
@@ -42,11 +42,15 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('button', { name: 'Show card' }).click();
     const myCard = page.getByRole('dialog', { name: 'My Card' });
     await myCard.getByRole('img', { name: /Member code/ }).waitFor();
-    // The card is the pass; the PIN is the fallback, one per check-in.
-    await myCard.getByRole('button', { name: 'Show PIN' }).first().click();
-    const pin = await myCard.locator('[aria-label^="PIN "]').first().textContent();
-    expect(/^\d{4}$/.test((pin ?? '').trim()), `a four-digit PIN is shown (got "${pin}")`);
+    expect((await myCard.getByRole('button', { name: /PIN/ }).count()) === 0, 'the card screen offers no PIN');
     await shot(page, 'v2-7-card');
+    await myCard.getByRole('button', { name: 'Put the card away' }).click();
+    await myCard.waitFor({ state: 'detached' });
+    // The card is the pass; the PIN is the fallback beside it, one per check-in.
+    await page.getByRole('button', { name: 'Show PIN' }).click();
+    const pin = await page.locator('[aria-label^="PIN "]').first().textContent();
+    expect(/^\d{4}$/.test((pin ?? '').trim()), `a four-digit PIN is shown (got "${pin}")`);
+    await shot(page, 'v2-7b-pin');
 
     step('the brand checks the creator in over the API');
     const brand = await as('brand');

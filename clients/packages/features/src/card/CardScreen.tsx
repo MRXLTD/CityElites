@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { errorMessage } from '../errors';
 import { useMe } from '../session';
-import { TodayPins } from '../bookings/TodayPins';
 import { MemberCardView } from './MemberCardView';
 import { useCard } from './queries';
 
@@ -41,8 +40,8 @@ function useShortScreen() {
  * My Card: the member's card, full screen, to show a brand like
  * a physical members card. It is the visit pass: the brand scans its QR (the
  * member's profile link) and checks today's booking in after comparing the
- * photo; a phone camera opens the profile. On a visit day a PIN per booking is
- * offered underneath as the fallback. It fills
+ * photo; a phone camera opens the profile. The PIN fallback lives beside
+ * "Show card" on the booking and on Home, never on this screen. It fills
  * the app (not the browser's full-screen mode), follows the screen's
  * orientation, and a tap anywhere puts it away.
  */
@@ -62,9 +61,8 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
   // A portal: the page transition's transform would otherwise trap `fixed` inside the page.
   // The whole screen is one button: any tap puts the card away.
   return createPortal(
-    // The PIN panel sits under the card; on a phone turned sideways, beside it. The
-    // card is sized to the stage that is left (card-stage), so it always fits.
-    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage px-safe pb-safe short:flex-row">
+    // Only the card: the PIN is offered beside "Show card" on the booking, never here.
+    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage px-safe pb-safe">
       <button
         type="button"
         onClick={onClose}
@@ -80,10 +78,6 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
           </span>
         ) : null}
       </button>
-      {/* Outside the dismiss button: asking for a PIN must not put the card away. */}
-      <div className="w-full max-w-md shrink-0 px-4 pb-4 empty:hidden short:w-80 short:pb-0 short:pl-0">
-        <TodayPins />
-      </div>
     </div>,
     document.body,
   );

@@ -480,7 +480,6 @@ export const en = {
     qrLabel: 'Member code: the brand scans it to check you in',
   },
   pass: {
-    todayLabel: 'Today’s check-in',
     todayHint: 'Card won’t scan? Give the PIN instead',
     showPin: 'Show PIN',
     pinIs: 'PIN {pin}',
