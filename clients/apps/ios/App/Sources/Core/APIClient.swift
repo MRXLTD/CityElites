@@ -78,9 +78,15 @@ struct APIClient: Sendable {
         }
     }
 
+    /// `path` may carry a query (`collaborations?scope=past`), kept as written.
     private func url(_ path: String) -> URL {
-        let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
-        return baseURL.appending(path: "api/v1").appending(path: trimmed)
+        let parts = path.split(separator: "?", maxSplits: 1).map(String.init)
+        let route = parts.first ?? ""
+        let trimmed = route.hasPrefix("/") ? String(route.dropFirst()) : route
+        let base = baseURL.appending(path: "api/v1").appending(path: trimmed)
+        guard parts.count == 2, var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return base }
+        components.percentEncodedQuery = parts[1]
+        return components.url ?? base
     }
 
     // MARK: - JSON

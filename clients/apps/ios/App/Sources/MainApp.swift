@@ -56,6 +56,11 @@ enum LaunchOptions {
     }
 
     static var showsCard: Bool { UserDefaults.standard.bool(forKey: "screenshot.card") }
+    /// `-screenshot.bookings past` opens that list; `-screenshot.booking CSPAM` opens that booking.
+    static var bookingsScope: BookingsScreen.Scope {
+        BookingsScreen.Scope(rawValue: UserDefaults.standard.string(forKey: "screenshot.bookings") ?? "") ?? .upcoming
+    }
+    static var openBooking: String? { UserDefaults.standard.string(forKey: "screenshot.booking") }
     static var turnsSideways: Bool { UserDefaults.standard.bool(forKey: "screenshot.landscape") }
     /// Shows the login screen even in a preview build (`-screenshot.login YES`).
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
