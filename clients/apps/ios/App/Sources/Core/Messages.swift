@@ -1,0 +1,190 @@
+import Foundation
+import UIKit
+
+/// `GET /inbox`: one row per booking conversation, newest first.
+struct InboxRow: Decodable, Sendable, Identifiable {
+    struct Other: Decodable, Sendable {
+        let name: String
+        let imageUrl: String?
+        let username: String?
+    }
+
+    let collaborationId: Int
+    let code: String
+    let status: String
+    let title: String
+    let other: Other
+    let lastMessage: String?
+    let lastAt: String
+    let unread: Int
+
+    var id: String { code }
+}
+
+struct InboxList: Decodable, Sendable {
+    let data: [InboxRow]
+}
+
+/// `ThreadMessageResource`
+struct ThreadMessage: Decodable, Sendable, Identifiable, Equatable {
+    struct File: Decodable, Sendable, Equatable {
+        let url: String
+        let name: String
+        let mime: String
+    }
+
+    struct Place: Decodable, Sendable, Equatable {
+        let lat: Double
+        let lng: Double
+    }
+
+    let id: Int
+    let mine: Bool
+    let body: String?
+    let photoUrl: String?
+    let file: File?
+    let location: Place?
+    let edited: Bool
+    let createdAt: String
+    /// Still yours to edit or unsend (15 minutes).
+    let changeable: Bool
+}
+
+/// `GET /collaborations/{code}/thread`: the conversation, or what changed since `marker`.
+struct ThreadState: Decodable, Sendable {
+    struct Event: Decodable, Sendable, Equatable {
+        let type: String
+        let at: String
+        let mine: Bool
+        let startsAt: String?
+        let anyTime: Bool
+    }
+
+    let collaborationId: Int
+    let code: String
+    let status: String
+    let title: String
+    let other: InboxRow.Other
+    let canSend: Bool
+    let lockReason: String?
+    let messages: [ThreadMessage]
+    let removedIds: [Int]
+    let otherReadUpTo: Int
+    let marker: String
+    let events: [Event]
+}
+
+struct UnreadSummary: Decodable, Sendable {
+    let unread: Int
+}
+
+/// The web's words for the inbox (en.ts `inbox.*`).
+enum InboxText {
+    static func lock(_ reason: String?) -> String {
+        switch reason {
+        case "awaiting_decision": return "You have sent your message. You can chat freely once the request is accepted."
+        case "closed": return "This conversation is closed."
+        default: return "You can’t send messages here right now."
+        }
+    }
+
+    /// "18:42" today, "Yesterday", "Mon" this week, else "12 Dec".
+    static func when(_ iso: String) -> String {
+        guard let date = BookingText.parse(iso) else { return "" }
+        let calendar = Calendar.current
+        let gb = Locale(identifier: "en_GB")
+        if calendar.isDateInToday(date) {
+            return date.formatted(Date.FormatStyle().locale(gb).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+        }
+        if calendar.isDateInYesterday(date) { return "Yesterday" }
+        if let days = calendar.dateComponents([.day], from: date, to: .now).day, days < 7 {
+            return date.formatted(Date.FormatStyle().locale(gb).weekday(.abbreviated))
+        }
+        return date.formatted(Date.FormatStyle().locale(gb).day().month(.abbreviated))
+    }
+
+    static func time(_ iso: String) -> String {
+        guard let date = BookingText.parse(iso) else { return "" }
+        return date.formatted(Date.FormatStyle().locale(Locale(identifier: "en_GB")).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+    }
+}
+
+/// Inbox calls. Without a server (a preview build) they use sample data.
+@MainActor
+enum InboxAPI {
+    struct TextBody: Encodable, Sendable { let body: String }
+    struct PlaceBody: Encodable, Sendable { let lat: Double; let lng: Double }
+
+    private static var previewOnly: APIError {
+        APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can be sent.")
+    }
+
+    static func list(session: Session) async throws -> [InboxRow] {
+        guard let api = session.api, session.me != nil else { return Sample.inbox }
+        let list: InboxList = try await api.get("inbox")
+        return list.data
+    }
+
+    static func unread(session: Session) async throws -> Int {
+        guard let api = session.api, session.me != nil else { return Sample.inbox.reduce(0) { $0 + $1.unread } }
+        let summary: UnreadSummary = try await api.get("inbox/summary")
+        return summary.unread
+    }
+
+    /// The first call (after 0) gives the latest 50; later ones wait up to
+    /// `wait` seconds for anything new: the live channel.
+    static func thread(_ code: String, after: Int, since: String?, wait: Int, session: Session) async throws -> ThreadState {
+        guard let api = session.api, session.me != nil else {
+            guard let thread = Sample.thread(code) else {
+                throw APIError(status: 404, code: "not_found", message: "Could not load this conversation.")
+            }
+            return thread
+        }
+        var path = "collaborations/\(code)/thread?after=\(after)&wait=\(wait)"
+        if let since, let encoded = since.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
+            path += "&since=\(encoded)"
+        }
+        return try await api.send("GET", path, body: Optional<Empty>.none, as: ThreadState.self, timeout: TimeInterval(wait + 20))
+    }
+
+    static func send(text: String, to code: String, session: Session) async throws -> ThreadMessage {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        return try await api.post("collaborations/\(code)/messages", TextBody(body: text))
+    }
+
+    static func send(place: PlaceBody, to code: String, session: Session) async throws -> ThreadMessage {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        return try await api.post("collaborations/\(code)/messages", place)
+    }
+
+    static func send(file: APIClient.FilePart, to code: String, session: Session) async throws -> ThreadMessage {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        return try await api.upload("collaborations/\(code)/messages", fields: [:], file: file)
+    }
+
+    static func edit(_ id: Int, text: String, session: Session) async throws -> ThreadMessage {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        return try await api.patch("messages/\(id)", TextBody(body: text))
+    }
+
+    static func unsend(_ id: Int, session: Session) async throws {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        let _: Empty = try await api.delete("messages/\(id)")
+    }
+
+    /// A private attachment's bytes (photos and files need the token).
+    static func attachment(_ sitePath: String, session: Session) async throws -> Data {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        if let cached = AttachmentCache.shared.data[sitePath] { return cached }
+        let data = try await api.data(sitePath: sitePath)
+        AttachmentCache.shared.data[sitePath] = data
+        return data
+    }
+}
+
+/// Downloaded attachments for this run of the app (photos are re-shown as the thread scrolls).
+@MainActor
+final class AttachmentCache {
+    static let shared = AttachmentCache()
+    var data: [String: Data] = [:]
+}

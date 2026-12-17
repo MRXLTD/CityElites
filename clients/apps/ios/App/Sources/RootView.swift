@@ -9,6 +9,8 @@ enum AppTab: String, CaseIterable {
 /// tab bar; on iOS 17–25 the bar is frosted (DesignSystem.frostedTabBar).
 struct RootView: View {
     @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    @State private var unread = 0
     @State private var tab: AppTab = LaunchOptions.tab
     @State private var showsCard = LaunchOptions.showsCard
 
@@ -18,7 +20,7 @@ struct RootView: View {
                 .frostedTabBar()
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
-            DiscoverScreen()
+            DiscoverScreen(showsCard: $showsCard)
                 .frostedTabBar()
                 .tabItem { Label("Discover", systemImage: "safari") }
                 .tag(AppTab.discover)
@@ -26,9 +28,10 @@ struct RootView: View {
                 .frostedTabBar()
                 .tabItem { Label("Bookings", systemImage: "ticket") }
                 .tag(AppTab.bookings)
-            InboxScreen()
+            InboxScreen(showsCard: $showsCard)
                 .frostedTabBar()
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
+                .badge(unread)
                 .tag(AppTab.inbox)
             MeScreen()
                 .frostedTabBar()
@@ -37,6 +40,13 @@ struct RootView: View {
         }
         .fullScreenCover(isPresented: $showsCard) {
             MyCardScreen()
+        }
+        // The Inbox badge: unread messages, checked every 20 seconds (as on the web).
+        .task {
+            while !Task.isCancelled {
+                if let count = try? await InboxAPI.unread(session: session) { unread = count }
+                try? await Task.sleep(for: .seconds(20))
+            }
         }
     }
 }

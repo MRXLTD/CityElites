@@ -12,6 +12,7 @@ struct HomeScreen: View {
     @State private var completed: Int?
     @State private var eligible: Int?
     @State private var next: Booking?
+    @State private var fresh: [Invitation] = []
     @State private var loaded = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
@@ -40,18 +41,24 @@ struct HomeScreen: View {
                         }
                     }
 
-                    // Until Discover is on the server too, only a preview shows invitations here.
-                    if session.me == nil {
+                    if !fresh.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("New for you this week")
+                            Text(fresh.count == 1 ? "One invitation" : "\(fresh.count) invitations")
+                                .font(.subheadline)
+                                .foregroundStyle(theme.fgMuted)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(alignment: .top, spacing: 16) {
-                                    ForEach(Sample.invitations) { item in
-                                        PhotoCard(title: item.title, subtitle: item.brand, detail: item.rewards, tag: item.tag, seed: item.id)
-                                            .frame(width: 256)
+                                    ForEach(fresh) { item in
+                                        NavigationLink(value: AppRoute.invitation(item.code)) {
+                                            InvitationCard(invitation: item)
+                                                .frame(width: 256)
+                                        }
+                                        .buttonStyle(.plain)
                                     }
                                 }
                             }
+                            .scrollClipDisabled()
                         }
                     }
                 }
@@ -60,9 +67,7 @@ struct HomeScreen: View {
             }
             .background(theme.bg)
             .navigationTitle(greeting)
-            .navigationDestination(for: String.self) { code in
-                BookingScreen(code: code, showsCard: $showsCard)
-            }
+            .appRoutes(showsCard: $showsCard)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -92,7 +97,7 @@ struct HomeScreen: View {
     private func nextBooking(_ c: Booking) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 14) {
-                NavigationLink(value: c.code) {
+                NavigationLink(value: AppRoute.booking(c.code)) {
                     HStack(spacing: 12) {
                         Avatar(name: c.brand.name, imageURL: c.brand.imageUrl.flatMap(URL.init(string:)), size: 48)
                         VStack(alignment: .leading, spacing: 4) {
@@ -134,29 +139,17 @@ struct HomeScreen: View {
             async let numbers = BookingsAPI.counts(session: session)
             async let upcoming = BookingsAPI.list("upcoming", session: session)
             async let past = BookingsAPI.total("past", session: session)
-            async let open = InvitationsAPI.eligibleCount(session: session)
+            async let open = InvitationsAPI.list(eligibleOnly: true, query: "", session: session)
             counts = try await numbers
             next = try await upcoming.first
             completed = try await past
-            eligible = try? await open
+            if let invitations = try? await open {
+                eligible = invitations.count
+                fresh = invitations.filter(\.isNew)
+            }
         } catch {
             session.handle(error)
         }
         loaded = true
-    }
-}
-
-/// Just enough of the invitations list for Home's "Eligible now" (Discover comes next).
-@MainActor
-enum InvitationsAPI {
-    private struct Lite: Decodable, Sendable {
-        struct Eligibility: Decodable, Sendable { let eligible: Bool }
-        let eligibility: Eligibility?
-    }
-
-    static func eligibleCount(session: Session) async throws -> Int {
-        guard let api = session.api, session.me != nil else { return Sample.invitations.count }
-        let page: Page<Lite> = try await api.get("invitations")
-        return page.data.filter { $0.eligibility?.eligible == true }.count
     }
 }

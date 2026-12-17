@@ -236,8 +236,9 @@ public struct PhotoTag: View {
     }
 }
 
-/// An invitation card: 16:9 photo (a placeholder until the API is wired),
-/// an optional tag, then title, brand and the rewards line.
+/// An invitation card: its 16:9 photos (swipe when there are several), an
+/// optional tag, then title, brand and the rewards line. `muted` greys the
+/// photos (an invitation the member is not eligible for).
 public struct PhotoCard: View {
     @Environment(\.theme) private var theme
     private let title: String
@@ -245,18 +246,22 @@ public struct PhotoCard: View {
     private let detail: String
     private let tag: String?
     private let seed: Int
+    private let images: [URL]
+    private let muted: Bool
 
-    public init(title: String, subtitle: String, detail: String, tag: String? = nil, seed: Int = 0) {
+    public init(title: String, subtitle: String, detail: String, tag: String? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false) {
         self.title = title
         self.subtitle = subtitle
         self.detail = detail
         self.tag = tag
         self.seed = seed
+        self.images = images
+        self.muted = muted
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PhotoPlaceholder(seed: seed)
+            PhotoCarousel(images: images, seed: seed, muted: muted)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(alignment: .topLeading) {
                     if let tag {
@@ -268,6 +273,7 @@ public struct PhotoCard: View {
                 Text(title)
                     .displayFont(20, relativeTo: .title3)
                     .foregroundStyle(theme.fg)
+                    .multilineTextAlignment(.leading)
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(theme.fgMuted)
@@ -278,6 +284,65 @@ public struct PhotoCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Photos from the server, swiped one by one with page dots; a greyscale
+/// placeholder while loading or when there are none.
+public struct PhotoCarousel: View {
+    private let images: [URL]
+    private let seed: Int
+    private let muted: Bool
+    @State private var page = 0
+
+    public init(images: [URL], seed: Int = 0, muted: Bool = false) {
+        self.images = images
+        self.seed = seed
+        self.muted = muted
+    }
+
+    public var body: some View {
+        Group {
+            if images.count > 1 {
+                TabView(selection: $page) {
+                    ForEach(Array(images.enumerated()), id: \.offset) { index, url in
+                        RemotePhoto(url: url, seed: seed + index).tag(index)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .always))
+            } else if let url = images.first {
+                RemotePhoto(url: url, seed: seed)
+            } else {
+                PhotoPlaceholder(seed: seed)
+            }
+        }
+        .saturation(muted ? 0 : 1)
+    }
+}
+
+/// One photo from a URL, filling its frame.
+public struct RemotePhoto: View {
+    private let url: URL
+    private let seed: Int
+
+    public init(url: URL, seed: Int = 0) {
+        self.url = url
+        self.seed = seed
+    }
+
+    public var body: some View {
+        Color.clear
+            .overlay {
+                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        PhotoPlaceholder(seed: seed)
+                    }
+                }
+            }
+            .clipped()
+            .accessibilityHidden(true)
     }
 }
 
