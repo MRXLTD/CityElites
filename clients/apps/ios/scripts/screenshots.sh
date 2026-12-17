@@ -48,6 +48,8 @@ for mode in dark light; do
   shot "$mode-card" -appearance.mode "$mode" -screenshot.card YES
   shot "$mode-card-landscape" -appearance.mode "$mode" -screenshot.card YES -screenshot.landscape YES
   shot "$mode-login" -appearance.mode "$mode" -screenshot.login YES
+  shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
+  shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 
 # One accent other than lime, to see the swatch carry through.

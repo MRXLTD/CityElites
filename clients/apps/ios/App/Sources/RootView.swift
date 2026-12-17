@@ -22,7 +22,7 @@ struct RootView: View {
                 .frostedTabBar()
                 .tabItem { Label("Discover", systemImage: "safari") }
                 .tag(AppTab.discover)
-            BookingsScreen()
+            BookingsScreen(showsCard: $showsCard)
                 .frostedTabBar()
                 .tabItem { Label("Bookings", systemImage: "ticket") }
                 .tag(AppTab.bookings)

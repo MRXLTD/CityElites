@@ -64,9 +64,11 @@ jobs:
       - name: Build for the simulator
         run: |
           set -o pipefail
+          # No server for the screenshot build: it shows the sample data (a
+          # preview) instead of stopping at the login screen.
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
-            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="$API_BASE_URL" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGNING_ALLOWED=NO \
             build | xcbeautify --renderer github-actions
 
