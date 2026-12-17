@@ -30,3 +30,6 @@ Thumbs.db
 # Purchased Rawtracks theme (kept outside the repo and public/)
 /public/gfx/theme/
 /storage/browser-app/
+
+# Claude Code personal settings (may hold keys)
+/.claude/settings.local.json
