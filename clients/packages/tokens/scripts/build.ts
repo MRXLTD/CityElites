@@ -3,13 +3,15 @@
  *   dist/themes.css    CSS custom properties per theme, keyed on [data-theme]
  *   dist/tailwind.css  Tailwind v4 mapping; clears the default palette so raw
  *                      colours cannot be used by accident
- *   dist/themes.json   machine-readable copy (for native shells later)
+ *   dist/themes.json   machine-readable copy
+ *   apps/ios/.../Generated/Tokens.swift  the iOS app's tokens (scripts/swift.ts)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, defaultTheme, kebab, themes } from '../src/index';
 import type { Theme } from '../src/types';
+import { writeSwiftTokens } from './swift';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 mkdirSync(out, { recursive: true });
@@ -55,4 +57,6 @@ lines.push('}', '');
 writeFileSync(join(out, 'tailwind.css'), lines.join('\n'));
 
 writeFileSync(join(out, 'themes.json'), JSON.stringify(themes, null, 2));
-console.log(`tokens: wrote ${themes.length} themes to ${out}`);
+const swiftOut = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'ios', 'Packages', 'DesignSystem', 'Sources', 'DesignSystem', 'Generated', 'Tokens.swift');
+writeSwiftTokens(swiftOut);
+console.log(`tokens: wrote ${themes.length} themes to ${out} and the iOS tokens to ${swiftOut}`);

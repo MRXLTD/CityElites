@@ -1,0 +1,111 @@
+import CoreText
+import SwiftUI
+import UIKit
+
+/// Type on iOS (user decision 2026-12-17): headings in the theme's display face
+/// (Space Grotesk, light), everything else in Apple's system font (SF Pro).
+public enum Typography {
+    /// Registers the bundled fonts once, before any view draws. Call at app start.
+    @MainActor
+    public static func registerFonts() {
+        guard !registered else { return }
+        registered = true
+        let urls = Bundle.module.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? []
+        for url in urls {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }
+
+    @MainActor private static var registered = false
+
+    /// PostScript names of the bundled faces, by family and weight.
+    static func postScriptName(family: String, weight: Int) -> String? {
+        guard family == "Space Grotesk" else { return nil }
+        switch weight {
+        case ..<350: return "SpaceGrotesk-Light"
+        case ..<450: return "SpaceGrotesk-Regular"
+        default: return "SpaceGrotesk-Medium"
+        }
+    }
+
+    /// The display face at a size, scaling with Dynamic Type relative to `style`.
+    public static func display(_ size: CGFloat, theme: Theme, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
+        if let family = theme.tokens.displayFamily,
+           let name = postScriptName(family: family, weight: theme.tokens.type.displayWeight) {
+            return .custom(name, size: size, relativeTo: style)
+        }
+        return .system(size: size, weight: weight(theme.tokens.type.displayWeight))
+    }
+
+    /// The same face for UIKit (navigation bar titles).
+    public static func displayUIFont(_ size: CGFloat, tokens: ThemeTokens) -> UIFont {
+        if let family = tokens.displayFamily,
+           let name = postScriptName(family: family, weight: tokens.type.displayWeight),
+           let font = UIFont(name: name, size: size) {
+            return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
+        }
+        return .systemFont(ofSize: size, weight: .light)
+    }
+
+    static func weight(_ css: Int) -> Font.Weight {
+        switch css {
+        case ..<250: return .thin
+        case ..<350: return .light
+        case ..<450: return .regular
+        case ..<550: return .medium
+        case ..<650: return .semibold
+        case ..<750: return .bold
+        default: return .heavy
+        }
+    }
+}
+
+public extension View {
+    /// A heading in the display face.
+    func displayFont(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> some View {
+        modifier(DisplayFont(size: size, style: style))
+    }
+
+    /// The Rawtracks control label: small, uppercase, tracked (theme decides).
+    func controlLabel(size: CGFloat = 12) -> some View {
+        modifier(ControlLabel(size: size))
+    }
+}
+
+private struct DisplayFont: ViewModifier {
+    @Environment(\.theme) private var theme
+    let size: CGFloat
+    let style: Font.TextStyle
+
+    func body(content: Content) -> some View {
+        content.font(Typography.display(size, theme: theme, relativeTo: style))
+    }
+}
+
+private struct ControlLabel: ViewModifier {
+    @Environment(\.theme) private var theme
+    let size: CGFloat
+
+    func body(content: Content) -> some View {
+        let type = theme.tokens.type
+        content
+            .font(.system(size: size, weight: Typography.weight(type.controlWeight)))
+            .tracking(size * type.controlTrackingEm)
+            .textCase(type.controlUppercase ? .uppercase : nil)
+    }
+}
+
+/// Navigation bar titles in the display face, coloured for light and dark.
+public enum NavigationBarStyle {
+    @MainActor
+    public static func apply() {
+        guard let dark = Tokens.themes.first(where: { $0.isDark }),
+              let light = Tokens.themes.first(where: { !$0.isDark }) else { return }
+        let fg = UIColor { traits in
+            traits.userInterfaceStyle == .dark ? dark.colors.fg.uiColor : light.colors.fg.uiColor
+        }
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: Typography.displayUIFont(34, tokens: dark), .foregroundColor: fg]
+        bar.titleTextAttributes = [.font: Typography.displayUIFont(18, tokens: dark), .foregroundColor: fg]
+    }
+}

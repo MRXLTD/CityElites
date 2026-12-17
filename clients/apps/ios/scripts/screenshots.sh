@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Takes screenshots of the simulator build: each tab, App Settings and My Card,
+# in dark and light. Usage: scripts/screenshots.sh <App.app> <output dir>
+# Runs on GitHub's macOS runners (see .github/workflows/ios.yml).
+set -euo pipefail
+
+APP="$1"
+OUT="$2"
+mkdir -p "$OUT"
+
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+
+# The newest iOS runtime and an iPhone Pro on it.
+RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
+import json, sys
+rs = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == "iOS" and r["isAvailable"]]
+rs.sort(key=lambda r: [int(p) for p in r["version"].split(".")])
+print(rs[-1]["identifier"])')
+DEVICE_TYPE=$(xcrun simctl list devicetypes -j | python3 -c '
+import json, sys
+names = [d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if d["name"].startswith("iPhone") and d["name"].endswith("Pro")]
+print(sorted(names)[-1])')
+echo "Runtime: $RUNTIME  Device: $DEVICE_TYPE"
+
+UDID=$(xcrun simctl create "Screenshots" "$DEVICE_TYPE" "$RUNTIME")
+trap 'xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true; xcrun simctl delete "$UDID" >/dev/null 2>&1 || true' EXIT
+xcrun simctl boot "$UDID"
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+xcrun simctl install "$UDID" "$APP"
+
+shot() {
+  local name="$1"; shift
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null
+  sleep 4
+  xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" >/dev/null
+  echo "  $name"
+}
+
+for mode in dark light; do
+  xcrun simctl ui "$UDID" appearance "$mode"
+  for tab in home discover bookings inbox me; do
+    shot "$mode-$tab" -appearance.mode "$mode" -screenshot.tab "$tab"
+  done
+  shot "$mode-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES
+  shot "$mode-card" -appearance.mode "$mode" -screenshot.card YES
+done
+
+# One accent other than lime, to see the swatch carry through.
+shot "dark-home-blue" -appearance.mode dark -appearance.accent blue -screenshot.tab home
