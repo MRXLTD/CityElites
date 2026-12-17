@@ -25,10 +25,15 @@ struct MyCardScreen: View {
         .contentShape(Rectangle())
         .onTapGesture { dismiss() }
         .task { await load() }
+        .task {
+            // Screenshots: turn once the cover has finished presenting.
+            guard LaunchOptions.turnsSideways else { return }
+            try? await Task.sleep(for: .seconds(1))
+            Orientation.turnSideways()
+        }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             Orientation.unlock()
-            if LaunchOptions.turnsSideways { Orientation.turnSideways() }
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
