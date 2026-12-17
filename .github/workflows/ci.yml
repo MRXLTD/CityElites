@@ -39,6 +39,10 @@ jobs:
 
   clients:
     runs-on: ubuntu-latest
+    env:
+      # No Laravel .env here: name the app for the page title. A repository
+      # variable APP_NAME overrides the neutral default (never the name in code).
+      VITE_APP_NAME: ${{ vars.APP_NAME || 'Preview' }}
     defaults:
       run:
         working-directory: clients

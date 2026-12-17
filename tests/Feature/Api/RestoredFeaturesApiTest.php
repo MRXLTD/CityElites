@@ -134,7 +134,7 @@ class RestoredFeaturesApiTest extends TestCase
         $this->patchJson('/api/v1/account', ['contact_phone' => '912345678'])->assertStatus(422);
         // Only what a creator could still ask for is listed: it needs a date ahead.
         $this->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertOk()->assertJsonPath('open_invitations', 0);
-        \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $this->offer->id, 'starts_at' => now()->addDays(2), 'capacity' => 1, 'party_size_max' => 1]);
+        OfferSlot::query()->create(['offer_id' => $this->offer->id, 'starts_at' => now()->addDays(2), 'capacity' => 1, 'party_size_max' => 1]);
         $this->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertOk()->assertJsonPath('type', 'brand')->assertJsonPath('can_invite', false)
             // The profile card's details: locations, open invitations.
             ->assertJsonPath('locations.count', $this->brand->locations()->count())
