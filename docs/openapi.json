@@ -8406,14 +8406,14 @@
                     "description": {
                         "type": "string",
                         "description": "What the experience is. Stored on the collection.",
-                        "minLength": 20,
-                        "maxLength": 300
+                        "minLength": 30,
+                        "maxLength": 500
                     },
                     "brief": {
                         "type": "string",
                         "description": "What you need from the creator.",
-                        "minLength": 20,
-                        "maxLength": 300
+                        "minLength": 30,
+                        "maxLength": 500
                     },
                     "collaboration_type": {
                         "type": "string",
@@ -8549,7 +8549,7 @@
                                 "details": {
                                     "type": "string",
                                     "description": "What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly.",
-                                    "minLength": 20,
+                                    "minLength": 30,
                                     "maxLength": 1000
                                 }
                             },
@@ -8683,7 +8683,7 @@
                                 "details": {
                                     "type": "string",
                                     "description": "What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly.",
-                                    "minLength": 20,
+                                    "minLength": 30,
                                     "maxLength": 1000
                                 }
                             },
@@ -8703,13 +8703,13 @@
                     },
                     "brief": {
                         "type": "string",
-                        "minLength": 20,
-                        "maxLength": 300
+                        "minLength": 30,
+                        "maxLength": 500
                     },
                     "description": {
                         "type": "string",
-                        "minLength": 20,
-                        "maxLength": 300
+                        "minLength": 30,
+                        "maxLength": 500
                     },
                     "min_followers": {
                         "type": "integer",
