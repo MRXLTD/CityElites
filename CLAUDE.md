@@ -638,7 +638,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   MapReader. Inbox tab badge polls `inbox/summary` every 20s. Login has no
   app name, the web's black backdrop with its two glows (`AuthBackdrop`), a show-
   password eye and autocorrect off (iOS changed typed passwords); Forgot
-  password and Request membership are app screens (`AuthScreens.swift`).
+  password is an app screen (`AuthScreens.swift`). **No sign-up in the app**
+  (user decision 2026-12-18): joining is on the web only; the login has no
+  "Request membership" link and no subtitle line.
   **Profiles (2026-12-18):** `ProfileScreen` (`AppRoute.profile`), standing
   in words (`StandingText`, mirrors format.ts). Known: the Discover large
   title over the map is still the system font (fonts on the bar's

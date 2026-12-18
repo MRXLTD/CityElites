@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Log in with email and password (the web's login page) on the web's
 /// backdrop; no app name (people know which app they opened). Forgotten
-/// passwords and membership requests are screens of their own.
+/// passwords have a screen of their own; joining is on the web only.
 struct LoginScreen: View {
     private enum Field { case email, password }
 
@@ -21,8 +21,6 @@ struct LoginScreen: View {
                 .navigationDestination(for: AuthRoute.self) { route in
                     switch route {
                     case .forgot: ForgotPasswordScreen()
-                    case .join: JoinScreen(path: $path)
-                    case .received: JoinReceivedScreen(path: $path)
                     }
                 }
         }
@@ -35,8 +33,6 @@ struct LoginScreen: View {
                     Text("Welcome back")
                         .displayFont(40)
                         .foregroundStyle(theme.fg)
-                    Text("Log in to your membership.")
-                        .foregroundStyle(theme.fgMuted)
                 }
                 .padding(.top, 72)
 
@@ -98,16 +94,6 @@ struct LoginScreen: View {
                         .font(.subheadline)
                         .foregroundStyle(theme.accent)
                 }
-
-                HStack(spacing: 6) {
-                    Text("New here?")
-                        .foregroundStyle(theme.fgMuted)
-                    Button("Request membership") { path.append(.join) }
-                        .foregroundStyle(theme.accent)
-                }
-                .font(.subheadline)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
             }
             .padding(24)
             .frame(maxWidth: 520)
