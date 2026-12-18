@@ -49,9 +49,10 @@ export const rawtracksLight: Theme = {
     body: "'Inter Variable','Inter',system-ui,sans-serif",
   },
   type: { displayWeight: '300', controlTransform: 'uppercase', controlTracking: '0.1em', controlWeight: '500' },
-  // App shapes (rounded, pill controls) carrying the Rawtracks colour and type.
-  // Sharp-corner trial (2026-11-20). Revert: sm 10px, md 14px, lg 20px, xl 28px, pill 9999px, control 9999px.
-  radius: { sm: '0px', md: '0px', lg: '0px', xl: '0px', pill: '0px', control: '0px', round: '9999px', member: '28px' },
+  // App shapes (rounded, pill controls) carrying the Rawtracks colour and type:
+  // Apple-style rounding on everything (user decision 2026-12-18, ends the
+  // sharp-corner trial). iOS draws these as continuous corners.
+  radius: { sm: '10px', md: '14px', lg: '20px', xl: '28px', pill: '9999px', control: '9999px', round: '9999px', member: '28px' },
   shadow: {
     sm: '0 1px 2px rgba(0,0,0,0.06)',
     md: '0 12px 32px -14px rgba(0,0,0,0.18)',
