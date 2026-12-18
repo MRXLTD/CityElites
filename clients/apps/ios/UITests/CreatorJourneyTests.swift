@@ -52,11 +52,17 @@ final class CreatorJourneyTests: XCTestCase {
             // The list slides up over the map; the cards sit below the filters.
             let card = text(containing: "Tasting menu for two")
             var swipes = 0
-            while !(card.exists && card.isHittable) && swipes < 8 {
+            // Clear of the floating tab bar too (a title under it is "hittable",
+            // but the tap lands on the bar).
+            let bar = app.tabBars.firstMatch
+            func clear() -> Bool {
+                card.exists && card.isHittable && (!bar.exists || card.frame.maxY < bar.frame.minY - 20)
+            }
+            while !clear() && swipes < 8 {
                 app.swipeUp()
                 swipes += 1
             }
-            XCTAssertTrue(card.isHittable, "Discover should list the tasting menu")
+            XCTAssertTrue(clear(), "Discover should list the tasting menu")
             shot("04b-discover-scrolled")
             card.tap()
             let request = button("Request a spot")
