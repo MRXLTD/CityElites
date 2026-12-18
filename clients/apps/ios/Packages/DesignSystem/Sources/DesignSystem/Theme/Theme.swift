@@ -40,6 +40,12 @@ public struct Theme: Sendable, Hashable {
     }
 
     public static let `default` = Theme(tokens: Tokens.themes[0], accent: Tokens.accents[0])
+
+    /// The same accent on the dark theme: for screens that always sit on a
+    /// dark photo (the login), whatever the appearance setting.
+    public var dark: Theme {
+        isDark ? self : Theme(tokens: Tokens.themes.first(where: \.isDark) ?? tokens, accent: accentTokens)
+    }
 }
 
 private struct ThemeKey: EnvironmentKey {
