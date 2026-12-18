@@ -112,6 +112,24 @@ final class Session {
         }
     }
 
+    /// After an account change: the server's copy of the account, without
+    /// touching this device's appearance.
+    func update(_ me: Me) {
+        guard self.me != nil else { return }
+        state = .signedIn(me)
+    }
+
+    /// Fetches the account again (after card or preference changes).
+    func reloadMe() async {
+        guard let api, self.me != nil else { return }
+        do {
+            let me: Me = try await api.get("me")
+            update(me)
+        } catch {
+            handle(error)
+        }
+    }
+
     private var isOffline: Bool {
         if case .offline = state { return true }
         return false

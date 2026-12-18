@@ -1,11 +1,17 @@
 import SwiftUI
 
-/// Pages any tab can open: a booking, an invitation, a conversation.
+/// Pages any tab can open: a booking, an invitation, a conversation, a
+/// profile, and the account's own pages.
 enum AppRoute: Hashable {
     case booking(String)
     case invitation(String)
     case thread(String)
     case profile(String)
+    case account
+    case activity
+    case cardSettings
+    case appSettings
+    case server
 }
 
 extension View {
@@ -17,6 +23,11 @@ extension View {
             case .invitation(let code): InvitationScreen(code: code)
             case .thread(let code): ThreadScreen(code: code)
             case .profile(let username): ProfileScreen(username: username)
+            case .account: AccountScreen()
+            case .activity: ActivityScreen()
+            case .cardSettings: CardSettingsScreen(showsCard: showsCard)
+            case .appSettings: AppSettingsScreen()
+            case .server: ServerCheckScreen()
             }
         }
     }

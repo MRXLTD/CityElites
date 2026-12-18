@@ -55,6 +55,10 @@ for mode in dark light; do
   shot "$mode-map" -appearance.mode "$mode" -screenshot.tab discover -screenshot.map YES
   shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
   shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
+  shot "$mode-my-profile" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile
+  shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account
+  shot "$mode-activity" -appearance.mode "$mode" -screenshot.tab me -screenshot.me activity
+  shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 

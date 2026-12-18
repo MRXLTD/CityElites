@@ -115,6 +115,13 @@ struct ProfileScreen: View {
         }
         .background(theme.bg)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if profile?.isMe == true {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: AppRoute.account) { Text("Edit profile") }
+                }
+            }
+        }
         .task { await load() }
     }
 

@@ -54,11 +54,27 @@ struct AppSettingsScreen: View {
                     }
                 }
 
+                if session.me != nil {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Notifications")
+                            .controlLabel()
+                            .foregroundStyle(theme.fgMuted)
+                        Toggle(isOn: Binding(get: { session.me?.notificationSoundEnabled ?? true }, set: { on in Task { await saveSound(on) } })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sound")
+                                Text("Play a chime when a new message arrives.")
+                                    .font(.footnote)
+                                    .foregroundStyle(theme.fgMuted)
+                            }
+                        }
+                        .tint(theme.action)
+                    }
+                }
+
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Preview")
                         .controlLabel()
                         .foregroundStyle(theme.fgMuted)
-                    MemberCardFace(name: session.me?.displayName ?? Sample.member, cardNumber: Sample.cardNumber, tier: "Insider")
                     Button("Primary action") {}
                         .buttonStyle(.primary)
                     Button("Secondary action") {}
@@ -79,5 +95,16 @@ struct AppSettingsScreen: View {
         // Saved to the account, so the web and other devices follow.
         .onChange(of: appearance.mode) { Task { await session.saveAppearance() } }
         .onChange(of: appearance.accentName) { Task { await session.saveAppearance() } }
+    }
+
+    private func saveSound(_ on: Bool) async {
+        guard let api = session.api else { return }
+        do {
+            _ = try await api.patch("me/preferences", PreferencesPatch(notificationSoundEnabled: on), as: Empty.self)
+            await session.reloadMe()
+            if on { Chime.play() }
+        } catch {
+            session.handle(error)
+        }
     }
 }

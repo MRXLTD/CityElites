@@ -55,6 +55,7 @@ struct MyCardScreen: View {
                 facts: [.init("Card number", card.numberInBlocks), .init("Member since", card.memberSinceLabel)],
                 code: card.url,
                 finish: card.finish,
+                shimmer: card.shimmer,
                 landscape: landscape
             )
         } else if let failure {

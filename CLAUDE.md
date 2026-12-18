@@ -634,6 +634,17 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   in words (`StandingText`, mirrors format.ts). Known: the Discover large
   title over the map is still the system font (fonts on the bar's
   standard appearance and a still ScrollView did not help).
+  **Creator side complete (2026-12-18):** Account (`AccountScreen`: photo,
+  details, username, email code, socials, cities, niches, delete; `Core/
+  Account.swift`), Activity (`ActivityScreen`; `ActivityAPI.route()` maps a
+  notification URL to an `AppRoute`; Home bell + Recent activity; Me shows
+  the unread count; opening marks all read), Card Settings (finish, shimmer,
+  live preview; DesignSystem `CardShimmer` = CoreMotion tilt light, sweeps
+  by itself without a sensor), Edit profile on your own profile, the message
+  chime (App Settings → Sound, `Chime`, ambient). Account pages are
+  `AppRoute` cases (`.account`, `.activity`, `.cardSettings`, `.appSettings`,
+  `.server`). Booking replies were checked against every live status.
+  Screenshot flag `-screenshot.me account|activity|card-settings|profile`.
   Next: brand screens.
 - **Reskin rules (enforced by lint/tests):** semantic tokens only (no hex,
   raw px or arbitrary values outside the token package); themes are token

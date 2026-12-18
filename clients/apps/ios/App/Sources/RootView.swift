@@ -33,7 +33,7 @@ struct RootView: View {
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
                 .badge(unread)
                 .tag(AppTab.inbox)
-            MeScreen()
+            MeScreen(showsCard: $showsCard)
                 .frostedTabBar()
                 .tabItem { Label("Me", systemImage: "person") }
                 .tag(AppTab.me)
@@ -44,7 +44,11 @@ struct RootView: View {
         // The Inbox badge: unread messages, checked every 20 seconds (as on the web).
         .task {
             while !Task.isCancelled {
-                if let count = try? await InboxAPI.unread(session: session) { unread = count }
+                if let count = try? await InboxAPI.unread(session: session) {
+                    // A new message somewhere: the chime, when the member wants it.
+                    if count > unread, session.me?.notificationSoundEnabled == true, !Task.isCancelled { Chime.play() }
+                    unread = count
+                }
                 try? await Task.sleep(for: .seconds(20))
             }
         }

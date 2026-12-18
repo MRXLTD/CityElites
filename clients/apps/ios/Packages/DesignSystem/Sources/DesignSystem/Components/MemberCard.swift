@@ -27,9 +27,12 @@ public struct MemberCard: View {
     private let facts: [Fact]
     private let code: String
     private let finish: CardFinishTokens?
+    private let shimmer: String?
     private let landscape: Bool
 
-    public init(house: String, name: String, handle: String, tier: String, facts: [Fact], code: String, finish: String?, landscape: Bool = false) {
+    /// `shimmer`: sheen, holo, glitter or matte (nil = none, for thumbnails).
+    public init(house: String, name: String, handle: String, tier: String, facts: [Fact], code: String, finish: String?, shimmer: String? = nil, landscape: Bool = false) {
+        self.shimmer = shimmer
         self.house = house
         self.name = name
         self.handle = handle
@@ -82,6 +85,11 @@ public struct MemberCard: View {
             shape
                 .fill((finish?.background ?? theme.tokens.memberCard).gradient)
                 .shadow(theme.tokens.shadow.lg, theme: theme)
+        }
+        .overlay {
+            if let shimmer {
+                CardShimmer(shimmer).clipShape(shape)
+            }
         }
         .overlay { shape.strokeBorder(theme.border, lineWidth: 1) }
         .accessibilityElement(children: .combine)

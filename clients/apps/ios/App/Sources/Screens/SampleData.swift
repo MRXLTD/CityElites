@@ -183,6 +183,18 @@ enum Sample {
     // MARK: - Profiles
 
     static func profile(_ username: String) -> Profile? {
+        if username == handle {
+            let json = """
+            {"type": "influencer", "username": "\(handle)", "code": "MLEOM", "name": "\(member)", "image_url": null,
+             "bio": "Food and travel around the Baltics, one tasting menu at a time.", "place": "Rīga",
+             "niches": ["Food & Drink", "Travel"],
+             "socials": [{"platform": "instagram", "username": "leomarin", "followers": 48200}, {"platform": "tiktok", "username": "leo.marin", "followers": 12100}],
+             "audience": 60300, "locations": null, "open_invitations": null,
+             "standing": {"score": null, "rated": 4, "completed": 12, "badge": null},
+             "reply_time": "", "reply_minutes": 300, "items": [], "is_me": true, "can_invite": false}
+            """
+            return try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
+        }
         guard let brand = allInvitations.first(where: { $0.brand.username == username })?.brand else { return nil }
         let items = allInvitations.filter { $0.brand.username == username }
             .map { #"{"id": \#($0.id), "code": "\#($0.code)", "title": "\#($0.title)", "subtitle": "\#(brand.name)", "cover_url": null, "date": ""}"# }
@@ -195,5 +207,43 @@ enum Sample {
          "reply_time": "", "reply_minutes": 42, "items": [\(items)], "is_me": false, "can_invite": false}
         """
         return try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
+    }
+
+    // MARK: - Account
+
+    static var account: AccountData {
+        let json = """
+        {"user": \(meJSON),
+         "known_as": "Leo", "bio": null, "business_name": null, "contact_name": null, "contact_phone": null,
+         "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z"},
+                     {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null}],
+         "platforms": ["instagram", "tiktok", "youtube", "facebook", "x"],
+         "cities": [{"id": 1, "name": "Rīga", "country": "LV"}, {"id": 3, "name": "Lisbon", "country": "PT"}], "max_cities": 3,
+         "niches": [{"id": 1, "name": "Food & Drink"}, {"id": 2, "name": "Travel"}, {"id": 3, "name": "Fashion"}, {"id": 4, "name": "Wellness"}, {"id": 5, "name": "Lifestyle"}, {"id": 6, "name": "Culture"}],
+         "niche_ids": [1, 2], "max_niches": 8, "pending_email": null}
+        """
+        return try! APIClient.decoder.decode(AccountData.self, from: Data(json.utf8))
+    }
+
+    static let meJSON = """
+    {"id": 1, "code": "MLEOM", "name": "\(member)", "display_name": "\(member)", "username": "\(handle)", "email": "leo@example.com",
+     "account_type": "influencer", "approved": true, "theme_mode": "dark", "accent_color": "lime", "card_finish": "lime",
+     "card_shimmer": "sheen", "image_url": null, "home": {"city": "Rīga", "lat": 56.9496, "lng": 24.1052}}
+    """
+
+    // MARK: - Activity
+
+    static var activity: ActivityList {
+        let json = """
+        {"unread": 2, "data": [
+          {"id": 3, "type": "message", "category": "New Message", "title": "Harbour Baths sent you a message", "body": "See you at ten. Ask for Anna at the desk.",
+           "url": "/inbox/CSPAM", "image_url": null, "subject": {"name": "Harbour Baths", "username": "harbour-baths"}, "read": false, "created_at": "2026-12-18T08:40:00Z"},
+          {"id": 2, "type": "v2_reminder", "category": "Reminder", "title": "Spa morning is tomorrow", "body": "Show your card when you arrive.",
+           "url": "/bookings/CSPAM", "image_url": null, "subject": null, "read": false, "created_at": "2026-12-17T09:00:00Z"},
+          {"id": 1, "type": "v2_confirmed", "category": "Accepted", "title": "Old Town Wine Room confirmed your request", "body": "Wine pairing night",
+           "url": "/bookings/CWINE", "image_url": null, "subject": {"name": "Old Town Wine Room", "username": "old-town-wine-room"}, "read": true, "created_at": "2026-12-12T16:05:00Z"}
+        ]}
+        """
+        return try! APIClient.decoder.decode(ActivityList.self, from: Data(json.utf8))
     }
 }
