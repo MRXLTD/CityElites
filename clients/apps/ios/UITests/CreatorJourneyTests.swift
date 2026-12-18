@@ -51,22 +51,16 @@ final class CreatorJourneyTests: XCTestCase {
             allowLocationIfAsked()
             XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
-            // The list slides up over the map; the cards sit below the filters.
-            let card = text(containing: "Tasting menu for two")
-            var swipes = 0
-            // Clear of the floating tab bar too (a title under it is "hittable",
-            // but the tap lands on the bar).
-            let bar = app.tabBars.firstMatch
-            func clear() -> Bool {
-                card.exists && card.isHittable && (!bar.exists || card.frame.maxY < bar.frame.minY - 20)
-            }
-            while !clear() && swipes < 8 {
-                app.swipeUp()
-                swipes += 1
-            }
-            XCTAssertTrue(clear(), "Discover should list the tasting menu")
-            shot("04b-discover-scrolled")
-            card.tap()
+            // The cards sit below the filters, their titles beside the floating
+            // tab bar (a tap there lands on the bar), and a swipe that starts
+            // on the map pans the map instead of the list. So: tap the card's
+            // photo, its upper part, which is clear of the bar.
+            let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Tasting menu for two"))
+            XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20), "Discover should list the tasting menu")
+            // The card, not the map pin with the same title.
+            let card = cards.allElementsBoundByIndex.first { $0.frame.height > 100 } ?? cards.firstMatch
+            shot("04b-discover-card")
+            card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
             let request = button("Request a spot")
             XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
             shot("05-invitation")
