@@ -12,7 +12,9 @@ use Illuminate\Support\Carbon;
  * 2026-12-18). Only mutually rated collaborations count (blind rating).
  * Every rule of a status must hold, and the status is worked out afresh each
  * time, so it can go down as well as up. Members never see the percentage;
- * the app words the status.
+ * the app words the status. An admin may fix a creator's status
+ * (`influencer_profiles.status_override`); it then holds, whatever the rules
+ * say, until they set it back to automatic. `earned` keeps what the rules say.
  *
  * @phpstan-type Rating array{positive: bool, partner: int, at: Carbon|null}
  */
@@ -35,7 +37,7 @@ final class Reputation
         'city_elite' => ['rated' => 30, 'score' => 95, 'partners' => 10, 'no_show_months' => 12, 'active_months' => 6],
     ];
 
-    /** @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null} */
+    /** @return array{status: string, earned: string, set_by_admin: bool, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null} */
     public static function forCreator(InfluencerProfile $p): array
     {
         $legacy = Visit::with('application.campaign:id,brand_profile_id')
@@ -59,7 +61,25 @@ final class Reputation
         $noShows = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::NoShow->value)
             ->whereHas('slot', fn ($q) => $q->where('starts_at', '>=', now()->subMonths(12)))->count();
 
-        return self::standing($legacy->concat($v2)->values()->all(), $completed, $noShows);
+        return self::withOverride(self::standing($legacy->concat($v2)->values()->all(), $completed, $noShows), $p->status_override);
+    }
+
+    /**
+     * The rules' result, then an admin's fixed status on top (an unknown
+     * value is ignored).
+     *
+     * @param  array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}  $standing
+     * @return array{status: string, earned: string, set_by_admin: bool, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
+     */
+    public static function withOverride(array $standing, ?string $override): array
+    {
+        $earned = $standing['status'];
+        $fixed = in_array($override, self::STATUSES, true);
+        $status = $fixed ? $override : $earned;
+
+        return ['status' => $status, 'earned' => $earned, 'set_by_admin' => $fixed] + array_merge($standing, [
+            'badge' => $status === 'member' ? null : ['tier' => $status, 'label' => self::LABELS[$status]],
+        ]);
     }
 
     /**
@@ -86,6 +106,20 @@ final class Reputation
         }
 
         return ['status' => 'brand', 'score' => $score, 'rated' => $rated, 'partners' => 0, 'completed' => $completed, 'badge' => $badge];
+    }
+
+    /**
+     * What other members may see of a creator's standing: the status, never
+     * that an admin set it or what the rules would give.
+     *
+     * @param  array<string, mixed>  $standing
+     * @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
+     */
+    public static function forMembers(array $standing): array
+    {
+        unset($standing['earned'], $standing['set_by_admin']);
+
+        return $standing;
     }
 
     /** The status as members read it (client `standingLine()`). */

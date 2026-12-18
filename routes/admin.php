@@ -59,6 +59,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
 
     Route::post('/users/{user:code}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
     Route::post('/users/{user:code}/card', [UserController::class, 'updateCard'])->name('users.card.update');
+    Route::post('/users/{user:code}/creator-status', [UserController::class, 'updateCreatorStatus'])->name('users.status.update');
     Route::post('/users/{user:code}/crawl', [UserController::class, 'crawl'])->middleware('throttle:10,1')->name('users.crawl');
     Route::post('/users/{user:code}/content', [UserController::class, 'updateContent'])->name('users.content.update');
 

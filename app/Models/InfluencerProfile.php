@@ -51,7 +51,14 @@ class InfluencerProfile extends Model
     {
         return [
             'profile_completed_at' => 'datetime',
+            'status_override_at' => 'datetime',
         ];
+    }
+
+    /** The admin who fixed this creator's status (Reputation::withOverride). */
+    public function statusSetBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'status_override_by');
     }
 
     public function user(): BelongsTo

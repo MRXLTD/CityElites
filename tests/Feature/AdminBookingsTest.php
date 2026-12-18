@@ -10,6 +10,7 @@ use App\Models\AppNotification;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
+use App\Domain\Collaboration\Reputation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsMarketplace;
@@ -175,6 +176,36 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.users.card.update', $user), ['card_finish' => 'black', 'card_shimmer' => 'holo'])->assertSessionHas('admin_success');
         $this->actingAs($this->admin)->post(route('admin.users.card.update', $user), ['card_finish' => 'noir', 'card_shimmer' => 'holo'])->assertSessionHasErrors('card_finish');
         $this->assertSame(['black', 'holo'], [$user->fresh()->card_finish, $user->fresh()->card_shimmer]);
+    }
+
+    public function test_admin_fixes_a_creators_status_until_set_back_to_automatic(): void
+    {
+        $user = $this->creator->user;
+        $user->forceFill(['card_finish' => 'gold', 'card_shimmer' => 'glitter'])->save();
+
+        $this->actingAs($this->admin)->post(route('admin.users.status.update', $user), ['status' => 'city_elite'])->assertSessionHas('admin_success');
+        $profile = $this->creator->refresh();
+        $this->assertSame(['city_elite', $this->admin->id], [$profile->status_override, $profile->status_override_by]);
+        $standing = Reputation::forCreator($profile);
+        $this->assertSame(['city_elite', 'member', true], [$standing['status'], $standing['earned'], $standing['set_by_admin']]);
+
+        // The card follows: status, label and the City Elite finish.
+        $this->actingAs($user->fresh())->getJson('/api/v1/me/card')->assertJsonPath('tier', 'city_elite')->assertJsonPath('tier_label', 'Elite')->assertJsonPath('finish', 'gold');
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $user))->assertOk()->assertSee('Set by admin')->assertSee('Rules give');
+        // Members see the status, never that an admin set it.
+        $this->actingAs($this->makeInfluencer()->user)->getJson('/api/v1/profiles/'.$user->username)->assertJsonPath('standing.status', 'city_elite')->assertJsonMissingPath('standing.set_by_admin')->assertJsonMissingPath('standing.earned');
+
+        $this->actingAs($this->admin)->post(route('admin.users.status.update', $user), ['status' => 'legend'])->assertSessionHasErrors('status');
+        $support = User::factory()->create(['account_type' => 'admin']);
+        $support->forceFill(['admin_role' => 'support'])->save();
+        $this->actingAs($support)->post(route('admin.users.status.update', $user), ['status' => 'member']);
+        $this->assertSame('city_elite', $this->creator->refresh()->status_override);
+
+        $this->actingAs($this->admin)->post(route('admin.users.status.update', $user), ['status' => 'auto'])->assertSessionHas('admin_success');
+        $this->assertNull($this->creator->refresh()->status_override);
+        $this->actingAs($user->fresh())->getJson('/api/v1/me/card')->assertJsonPath('tier', 'member')->assertJsonPath('finish', 'standard');
+        // Both changes are in the admin log.
+        $this->assertSame(2, \App\Models\AdminAction::query()->where('action', 'users.status.update')->count());
     }
 
     public function test_admin_confirms_a_request_and_a_waitlisted_place_for_a_silent_party(): void

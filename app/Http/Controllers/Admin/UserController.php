@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
+use App\Domain\Collaboration\Reputation;
 use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
@@ -198,6 +199,28 @@ class UserController extends Controller
         $user->forceFill($data)->save();
 
         return back()->with('admin_success', 'Member card updated.');
+    }
+
+    /**
+     * Fixes a creator's status, or hands it back to the rules ('auto').
+     * Applies everywhere the status is read (card, finishes, profile, Instant
+     * Book) until set back.
+     */
+    public function updateCreatorStatus(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 404);
+        $data = $request->validate(['status' => ['required', Rule::in(['auto', ...Reputation::STATUSES])]]);
+        $fixed = $data['status'] === 'auto' ? null : $data['status'];
+
+        $user->influencerProfile->forceFill([
+            'status_override' => $fixed,
+            'status_override_at' => $fixed ? now() : null,
+            'status_override_by' => $fixed ? $request->user()->id : null,
+        ])->save();
+
+        return back()->with('admin_success', $fixed
+            ? 'Status set to '.Reputation::LABELS[$fixed].'. It stays until you set it back to automatic.'
+            : 'Status is automatic again: '.Reputation::LABELS[Reputation::forCreator($user->influencerProfile->refresh())['status']].'.');
     }
 
     /** The app's phone format (starts with +), except for an older value left as it was. */

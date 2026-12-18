@@ -239,7 +239,15 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   each status keeping those below: Member Standard + Matte (no shimmer
   block); Insider Rose gold, Desert, Glacier + Sheen; Club Emerald,
   Bordeaux, Sapphire + Holo; City Elite Black (white ink, accent glow bottom
-  right, token `glow`), Gold, Platinum + Glitter. A pick above the status is
+  right, token `glow`), Gold, Platinum + Glitter. **An admin can fix a creator's status**
+  (admin user page → Status: Automatic or one of the four; user request
+  2026-12-18): `influencer_profiles.status_override` (+ `_at`, `_by`),
+  applied in `Reputation::forCreator()` via `withOverride()` (keeps
+  `earned` and `set_by_admin` for admin), so the card, finishes, profile and
+  Instant Book all follow until set back to Automatic. Members never see that
+  it was set (`Reputation::forMembers()` on the profile API). Route
+  `admin.users.status.update` (`/creator-status`; `/status` is the account
+  approval). Test in `AdminBookingsTest`. A pick above the status is
   refused by `PATCH /me/preferences`; a member who drops keeps the pick in
   the DB but the card shows Standard/Matte (`CardStyle::shown()`). Card
   Settings groups finishes by status ("Your status" / "Reach
