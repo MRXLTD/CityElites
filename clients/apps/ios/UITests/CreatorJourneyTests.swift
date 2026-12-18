@@ -28,6 +28,7 @@ final class CreatorJourneyTests: XCTestCase {
             password.typeText("password")
             button("Log in").tap()
             XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 30), "Home should greet Mia")
+            dismissSavePassword()
         }
 
         // 2. Home and Activity.
@@ -222,6 +223,18 @@ final class CreatorJourneyTests: XCTestCase {
         while !element.isHittable && tries < 8 {
             app.swipeUp()
             tries += 1
+        }
+    }
+
+    /// iOS offers to save the password after a login; the journey says Not Now.
+    private func dismissSavePassword() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for source in [app!, springboard] {
+            let notNow = source.buttons["Not Now"]
+            if notNow.waitForExistence(timeout: 6) {
+                notNow.tap()
+                return
+            }
         }
     }
 
