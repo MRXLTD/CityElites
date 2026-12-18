@@ -1522,8 +1522,7 @@ activate-deactivate where meaningful).
   beside that file (tests used to fill the live folder), and the sandbox
   cannot write at all.
 - `Admin\DashboardController`: real counts only.
-- First admin: `admin@example.com` / `admin` / password `admin` — rotate
-  it; nothing enforces that.
+- Admin sign-in details are never written in the repository (it may be public).
 
 ## Standing gotchas
 
