@@ -1,4 +1,3 @@
-import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/plus-jakarta-sans';
 import { ApiProvider } from '@collabhub/features';
