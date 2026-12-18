@@ -20,7 +20,7 @@ struct HomeScreen: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            PageScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     LazyVGrid(columns: columns, spacing: 12) {
                         StatTile(value: figure(counts?.upcoming), label: "Upcoming")

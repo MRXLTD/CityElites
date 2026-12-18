@@ -19,7 +19,7 @@ struct BookingScreen: View {
     @State private var delivering = false
 
     var body: some View {
-        ScrollView {
+        PageScrollView {
             if let booking {
                 content(booking)
             } else if let failure {
@@ -377,7 +377,7 @@ struct DeliverySheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            PageScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     FilledField("Link to your post") {
                         TextField("", text: $url)

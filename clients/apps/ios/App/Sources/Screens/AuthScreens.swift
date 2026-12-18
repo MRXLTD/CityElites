@@ -31,7 +31,7 @@ struct AuthPage<Content: View>: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        ScrollView {
+        PageScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(title)

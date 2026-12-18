@@ -126,7 +126,7 @@ struct ProfileScreen: View {
     @State private var failure: String?
 
     var body: some View {
-        ScrollView {
+        PageScrollView {
             if let profile {
                 content(profile)
             } else if let failure {

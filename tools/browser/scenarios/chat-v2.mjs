@@ -4,7 +4,6 @@ export default async function ({ as, shot, step, expect }) {
     const mia = await as('guest');
     await mia.goto('/login');
     await mia.getByLabel('Email').fill('influencer@sandbox.test');
-    await mia.getByRole('button', { name: 'Continue' }).click();
     await mia.getByRole('button', { name: 'Log in with password' }).click();
     await mia.getByLabel('Password').fill('password'); // a whole password at once, as a saved one: signs in by itself
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();

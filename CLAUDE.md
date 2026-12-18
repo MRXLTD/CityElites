@@ -702,7 +702,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   once (autofill; a paste does not count on the web) the login is sent
   without a tap. Browse scenarios rely on it (`fill` is one change).
   **Email-code login (2026-12-18, web and iOS):** the login asks for the
-  email first; `POST /auth/login-code` (always 202, `resend_after` 30 s;
+  email first, then offers "Send me a code" (primary, Enter) or "Log in
+  with password" (no code is sent unless asked for; user decision); `POST /auth/login-code` (always 202, `resend_after` 30 s;
   unknown/suspended addresses get no mail; throttle `login-code` per IP plus
   per member 1/30 s, 10/hour) emails `LoginCodeMail` (code first in the
   subject so phones offer it above the keyboard; a "Log in" button =
@@ -1690,6 +1691,13 @@ activate-deactivate where meaningful).
   the app in Admin → Settings signed everyone out and lost the "saved"
   flash (looked like nothing saved). Admin Settings warns under the keys
   that still do this (APP_KEY, SESSION_*). Test `AdminSettingsSessionTest`.
+- **iOS scrolling pages use `PageScrollView`** (DesignSystem), never a bare
+  vertical `ScrollView {}`: SwiftUI copies a ScrollView's whole content on
+  the main thread's stack, and a long page built inline overflowed it
+  (EXC_BAD_ACCESS in `___chkstk_darwin` under
+  `SystemScrollViewContainer.adjustedContent`, every crash report of builds
+  10-38: booking, invitation, profile…). `PageScrollView` keeps the content
+  boxed (AnyView). Horizontal rows of cards may stay ScrollView.
 - **Blade**: never mix `@php(...)` and `@php … @endphp` in one file; never
   write a literal `@word` in any comment in a `.blade.php` file (Blade
   compiles it).

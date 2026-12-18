@@ -33,7 +33,7 @@ struct ThreadScreen: View {
 
     var body: some View {
         ScrollViewReader { reader in
-            ScrollView {
+            PageScrollView {
                 LazyVStack(spacing: 10) {
                     if let failure {
                         FormMessage(failure).padding(.vertical, 20)

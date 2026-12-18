@@ -65,7 +65,7 @@ struct DiscoverScreen: View {
             GeometryReader { geo in
                 let mapHeight = geo.size.height * 0.42 + geo.safeAreaInsets.top
                 ScrollViewReader { reader in
-                ScrollView {
+                PageScrollView {
                     VStack(spacing: 0) {
                         Color.clear.frame(height: 0)
                             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in

@@ -11,7 +11,7 @@ struct AppSettingsScreen: View {
 
     var body: some View {
         @Bindable var appearance = appearance
-        ScrollView {
+        PageScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Appearance")
