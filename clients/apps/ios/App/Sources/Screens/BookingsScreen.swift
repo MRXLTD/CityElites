@@ -43,7 +43,7 @@ struct BookingsScreen: View {
                     if let items {
                         if items.isEmpty {
                             EmptyList(
-                                systemImage: "ticket",
+                                systemImage: "calendar",
                                 title: "Nothing in \(scope.label.lowercased())",
                                 message: "Your bookings appear here as they move along."
                             )

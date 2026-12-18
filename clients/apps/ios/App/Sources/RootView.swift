@@ -26,7 +26,7 @@ struct RootView: View {
                 .tag(AppTab.discover)
             BookingsScreen(showsCard: $showsCard)
                 .frostedTabBar()
-                .tabItem { Label("Bookings", systemImage: "ticket") }
+                .tabItem { Label("Bookings", systemImage: "calendar") }
                 .tag(AppTab.bookings)
             InboxScreen(showsCard: $showsCard)
                 .frostedTabBar()

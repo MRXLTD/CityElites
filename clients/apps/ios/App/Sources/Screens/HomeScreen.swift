@@ -35,7 +35,7 @@ struct HomeScreen: View {
                             nextBooking(next)
                         } else if loaded {
                             Card {
-                                EmptyList(systemImage: "ticket", title: "Nothing booked yet", message: "Find an invitation you like and request a spot.")
+                                EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation you like and request a spot.")
                             }
                         } else {
                             ProgressView().frame(maxWidth: .infinity).padding(.vertical, 24)

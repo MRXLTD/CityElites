@@ -177,7 +177,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
                 </span>
               </button>
               <span className="md:hidden">
-                <BarButton icon="ticket" label={t('inbox.openBooking')} onClick={onOpenBooking} />
+                <BarButton icon="calendar" label={t('inbox.openBooking')} onClick={onOpenBooking} />
               </span>
               <span className="hidden md:block">
                 <Button size="bar" variant="secondary" onClick={onOpenBooking}>

@@ -101,7 +101,8 @@
 
     <link rel="apple-touch-icon"
           sizes="180x180"
-          href="{{ asset('gfx/app/icons/icon-192x192.png') }}">
+          href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
 
     @php
         $headingFont = config('app.font_heading');

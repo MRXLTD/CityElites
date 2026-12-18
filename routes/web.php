@@ -39,8 +39,11 @@ Route::get('/manifest.webmanifest', function () {
         'background_color' => '#000000',
         'theme_color' => '#000000',
         'icons' => [
-            ['src' => asset('gfx/app/icons/icon-192x192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
-            ['src' => asset('gfx/app/icons/icon-128x128.png'), 'sizes' => '128x128', 'type' => 'image/png'],
+            ['src' => asset('favicon.ico'), 'sizes' => '16x16 32x32', 'type' => 'image/x-icon'],
+            ['src' => asset('icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
+            ['src' => asset('icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png'],
+            ['src' => asset('icon-192-maskable.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ['src' => asset('icon-512-maskable.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
         ],
     ], 200, ['Content-Type' => 'application/manifest+json']);
 })->name('manifest');

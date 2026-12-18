@@ -47,7 +47,7 @@ const Gallery = lazy(() => import('./gallery/Gallery').then((m) => ({ default: m
 const nav: NavItem[] = [
   { href: '/', label: t('nav.home'), icon: 'home' },
   { href: '/discover', label: t('nav.discover'), icon: 'compass' },
-  { href: '/bookings', label: t('nav.bookings'), icon: 'ticket' },
+  { href: '/bookings', label: t('nav.bookings'), icon: 'calendar' },
   { href: '/inbox', label: t('nav.inbox'), icon: 'chat' },
   { href: '/me', label: t('nav.me'), icon: 'user' },
 ];
@@ -81,21 +81,31 @@ function useOpenUrl() {
   };
 }
 
-/** Applies the account's saved appearance once it loads, and chimes on new messages. */
-function AccountEffects() {
+/**
+ * The look belongs to the account: signed in, the member's saved mode and
+ * accent; signed out (logout, an ended session, a guest), the default look,
+ * whoever used this browser before. Runs on every page, the public ones too.
+ */
+function AppearanceFollowsAccount() {
   const me = useMe();
-  const { setMode, setAccent } = useTheme();
-  const unread = useUnread();
-  const seen = useRef<number | null>(null);
-  const applied = useRef<number | null>(null);
+  const { setAppearance } = useTheme();
+  const signedOut = me.isSuccess && !me.data;
+  const mode = me.data?.theme_mode as AppearanceMode | undefined;
+  const accent = me.data?.accent_color;
 
   useEffect(() => {
-    const u = me.data;
-    if (!u || applied.current === u.id) return;
-    applied.current = u.id;
-    setMode(u.theme_mode as AppearanceMode);
-    setAccent(u.accent_color);
-  }, [me.data, setMode, setAccent]);
+    if (signedOut) setAppearance(null);
+    else if (mode && accent) setAppearance({ mode, accent });
+  }, [signedOut, mode, accent, setAppearance]);
+
+  return null;
+}
+
+/** Chimes on new messages. */
+function AccountEffects() {
+  const me = useMe();
+  const unread = useUnread();
+  const seen = useRef<number | null>(null);
 
   useEffect(() => {
     const n = unread.data ?? 0;
@@ -421,57 +431,60 @@ function PassRoute() {
 export function App() {
   const navigate = useNavigate();
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/how-it-works" element={<SitePage page="how" />} />
-      <Route path="/about" element={<SitePage page="about" />} />
-      <Route path="/contact" element={<SitePage page="contact" />} />
-      <Route path="/join" element={<JoinRoute />} />
-      <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
-      <Route path="/welcome/:token" element={<WelcomeRoute />} />
-      <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} />} />
-      <Route path="/password/reset/:token" element={<ResetRoute />} />
-      <Route
-        path="/gallery"
-        element={
-          <Suspense fallback={<Splash />}>
-            <Gallery />
-          </Suspense>
-        }
-      />
-      <Route
-        element={
-          <RequireAuth>
-            <Shell />
-          </RequireAuth>
-        }
-      >
-        <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
-        <Route path="discover/:code?" element={<DiscoverRoute />} />
-        <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} />} />
-        <Route path="bookings/:code" element={<BookingRoute />} />
-        <Route path="bookings/:code/pass" element={<PassRoute />} />
-        <Route path="inbox" element={<InboxRoute />} />
-        <Route path="inbox/:code" element={<ThreadRoute />} />
-        <Route path="invitations" element={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} />} />
-        <Route path="invitations/new" element={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />} />
-        <Route path="invitations/:code" element={<HouseInvitationRoute />} />
-        <Route path="requests" element={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} />
-        <Route path="requests/:code" element={<RequestRoute />} />
-        <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} />
-        <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />
-        <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
-        <Route path="house" element={<MeRoute />} />
-        <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />
-        <Route path="me" element={<MeRoute />} />
-        <Route path="me/card" element={<Role brand={<Navigate to="/house" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
-        <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/${u}`)} />} />
-                <Route path="activity" element={<ActivityRoute />} />
-        <Route path="settings" element={<SettingsScreen />} />
-        {/* Members live at the root: /marex. Static paths above always win. */}
-        <Route path=":username" element={<ProfileRoute />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <AppearanceFollowsAccount />
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/how-it-works" element={<SitePage page="how" />} />
+        <Route path="/about" element={<SitePage page="about" />} />
+        <Route path="/contact" element={<SitePage page="contact" />} />
+        <Route path="/join" element={<JoinRoute />} />
+        <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
+        <Route path="/welcome/:token" element={<WelcomeRoute />} />
+        <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} />} />
+        <Route path="/password/reset/:token" element={<ResetRoute />} />
+        <Route
+          path="/gallery"
+          element={
+            <Suspense fallback={<Splash />}>
+              <Gallery />
+            </Suspense>
+          }
+        />
+        <Route
+          element={
+            <RequireAuth>
+              <Shell />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
+          <Route path="discover/:code?" element={<DiscoverRoute />} />
+          <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} />} />
+          <Route path="bookings/:code" element={<BookingRoute />} />
+          <Route path="bookings/:code/pass" element={<PassRoute />} />
+          <Route path="inbox" element={<InboxRoute />} />
+          <Route path="inbox/:code" element={<ThreadRoute />} />
+          <Route path="invitations" element={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} />} />
+          <Route path="invitations/new" element={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />} />
+          <Route path="invitations/:code" element={<HouseInvitationRoute />} />
+          <Route path="requests" element={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} />
+          <Route path="requests/:code" element={<RequestRoute />} />
+          <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} />
+          <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />
+          <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
+          <Route path="house" element={<MeRoute />} />
+          <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />
+          <Route path="me" element={<MeRoute />} />
+          <Route path="me/card" element={<Role brand={<Navigate to="/house" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
+          <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/${u}`)} />} />
+          <Route path="activity" element={<ActivityRoute />} />
+          <Route path="settings" element={<SettingsScreen />} />
+          {/* Members live at the root: /marex. Static paths above always win. */}
+          <Route path=":username" element={<ProfileRoute />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }
