@@ -62,7 +62,7 @@ struct HomeScreen: View {
                             .scrollClipDisabled()
                         }
                     }
-                }
+
                     if let activity, !activity.data.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(alignment: .firstTextBaseline) {
