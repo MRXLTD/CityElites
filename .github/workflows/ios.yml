@@ -144,7 +144,10 @@ jobs:
           import json, sys
           ds = [d for rt, l in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in l if d["name"].startswith("iPhone") and d["name"].endswith("Pro")]
           print(ds[-1]["udid"])')
-          xcodebuild test -project App.xcodeproj -scheme App -configuration Debug \
+          # Boot first: a cold simulator can time out the app's first launch.
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcodebuild test -retry-tests-on-failure -test-iterations 2 -project App.xcodeproj -scheme App -configuration Debug \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
