@@ -37,6 +37,8 @@ struct AccountData: Decodable, Sendable {
     let nicheIds: [Int]
     let maxNiches: Int
     let pendingEmail: String?
+    /// Cancel my card asks for the password when there is one, else an emailed code.
+    var hasPassword: Bool? = nil
 }
 
 struct AccountPatch: Encodable, Sendable {
@@ -55,7 +57,7 @@ struct SocialsBody: Encodable, Sendable {
 struct IdsBody: Encodable, Sendable { let ids: [Int] }
 struct EmailBody: Encodable, Sendable { let email: String }
 struct CodeBody: Encodable, Sendable { let code: String }
-struct PasswordBody: Encodable, Sendable { let password: String }
+struct CancelBody: Encodable, Sendable { let password: String?; let code: String?; let reason: String? }
 struct PendingEmail: Decodable, Sendable { let pendingEmail: String }
 struct CityResults: Decodable, Sendable { let data: [AccountData.City] }
 
@@ -109,9 +111,24 @@ enum AccountAPI {
         try await apply(session) { try await $0.post("account/email/verify", CodeBody(code: code)) }
     }
 
-    static func delete(password: String, _ session: Session) async throws {
+    /// Cancel my card: the password, or a code from `auth/login-code`; an optional reason. The server removes the account.
+    static func cancelCard(password: String?, code: String?, reason: String, _ session: Session) async throws {
         let api = try server(session)
-        _ = try await api.post("account/delete", PasswordBody(password: password), as: Empty.self)
+        let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        _ = try await api.post("account/delete", CancelBody(password: password, code: code, reason: trimmed.isEmpty ? nil : trimmed), as: Empty.self)
+    }
+
+    /// Pause membership: signed out everywhere; logging in again reactivates.
+    static func pause(_ session: Session) async throws {
+        let api = try server(session)
+        _ = try await api.post("account/pause", Empty(), as: Empty.self)
+    }
+
+    /// The code that confirms Cancel my card for a member without a password.
+    static func sendCode(_ session: Session) async throws {
+        let api = try server(session)
+        guard let email = session.me?.email else { return }
+        _ = try await api.post("auth/login-code", LoginCodeRequest(email: email, appScheme: nil), as: Empty.self)
     }
 
     private static func apply(_ session: Session, _ call: (APIClient) async throws -> AccountData) async throws -> AccountData {

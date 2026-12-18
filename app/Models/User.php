@@ -88,7 +88,8 @@ class User extends Authenticatable
     {
         while ($this->card_number === null) {
             $n = self::newCardNumber();
-            if (! self::query()->where('card_number', $n)->exists()) {
+            // Never a number in use or one a cancelled card had (user decision 2026-12-18).
+            if (! self::query()->where('card_number', $n)->exists() && ! \App\Models\CancelledCard::query()->where('card_number', $n)->exists()) {
                 $this->forceFill(['card_number' => $n])->save();
             }
         }
@@ -123,6 +124,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'suspended_at' => 'datetime',
+            'paused_at' => 'datetime',
+            'pause_warned_at' => 'datetime',
             'card_activated_at' => 'datetime',
             'username_selected_at' => 'datetime',
             'two_factor_secret' => 'encrypted',

@@ -11,7 +11,7 @@ struct DiscoverScreen: View {
     enum Show: String, CaseIterable, Identifiable {
         case eligible, all
         var id: String { rawValue }
-        var label: String { self == .eligible ? "Eligible" : "All" }
+        var label: String { self == .eligible ? "For you" : "All" }
     }
 
     enum Sort: String, CaseIterable, Identifiable {
@@ -345,7 +345,7 @@ struct InvitationCard: View {
             title: invitation.title,
             subtitle: invitation.brand.name,
             detail: detail,
-            tag: invitation.isIneligible ? "Ineligible" : (invitation.isNew ? "New" : nil),
+            tag: invitation.isIneligible ? "By invitation" : (invitation.isNew ? "New" : nil),
             seed: invitation.id,
             images: invitation.imageURLs,
             muted: invitation.isIneligible,

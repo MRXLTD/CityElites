@@ -95,8 +95,10 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/membership/{membershipRequest}/note', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'note'])->name('membership.note');
     Route::delete('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'destroy'])->name('membership.destroy');
 
+    Route::get('/cancelled-cards', [\App\Http\Controllers\Admin\CancelledCardController::class, 'index'])->name('cancelled.index');
     Route::get('/messages', [\App\Http\Controllers\Admin\ContactMessageController::class, 'index'])->name('contact.index');
     Route::get('/messages/{contactMessage}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'show'])->name('contact.show');
+    Route::post('/messages/{contactMessage}/reply', [\App\Http\Controllers\Admin\ContactMessageController::class, 'reply'])->name('contact.reply');
     Route::post('/messages/{contactMessage}/unread', [\App\Http\Controllers\Admin\ContactMessageController::class, 'unread'])->name('contact.unread');
     Route::delete('/messages/{contactMessage}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'destroy'])->name('contact.destroy');
 

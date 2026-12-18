@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Bookings: no-shows, expiry, auto-release (docs/architecture/collaboration.md), then the reminders.
         $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
         $schedule->command('collaborations:send-reminders')->dailyAt('09:00');
+        $schedule->command('members:sweep-paused')->dailyAt('10:00');
         // Follower crawler, every platform it can reach (also after signup and
         // profile saves: FollowerSync::afterResponse).
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();

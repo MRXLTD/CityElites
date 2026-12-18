@@ -81,11 +81,6 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       <Button variant="quiet" size="sm" className="whitespace-nowrap" onClick={nav.onLogin}>
         {t('auth.submit')}
       </Button>
-      <span className="hidden md:block">
-        <Button size="sm" className="whitespace-nowrap" onClick={nav.onJoin}>
-          {t('auth.requestMembership')}
-        </Button>
-      </span>
     </>
   );
 
@@ -186,8 +181,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
               <Button size="lg" onClick={() => { setOpen(false); nav.onNavigate('/'); }}>{t('site.openApp')}</Button>
             ) : (
               <>
-                <Button size="lg" onClick={() => { setOpen(false); nav.onJoin(); }}>{t('auth.requestMembership')}</Button>
-                <Button size="lg" variant="secondary" arrow={false} onClick={() => { setOpen(false); nav.onLogin(); }}>{t('site.login')}</Button>
+                <Button size="lg" onClick={() => { setOpen(false); nav.onLogin(); }}>{t('site.login')}</Button>
               </>
             )}
           </div>

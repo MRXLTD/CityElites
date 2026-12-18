@@ -4,7 +4,7 @@ import { useNotifications } from '../activity/queries';
 import { useLogout, useMe } from '../session';
 
 /** Me, laid out like iOS Settings: the account, then grouped rows. */
-export function MeScreen({ onLoggedOut, onSettings, onActivity, onAccount, onProfile, onLocations, onCardSettings }: { onLoggedOut: () => void; onSettings?: () => void; onActivity?: () => void; onAccount?: () => void; onProfile?: (username: string) => void; onLocations?: () => void; onCardSettings?: () => void }) {
+export function MeScreen({ onLoggedOut, onSettings, onActivity, onAccount, onProfile, onLocations, onCardSettings, onSupport }: { onSupport?: () => void; onLoggedOut: () => void; onSettings?: () => void; onActivity?: () => void; onAccount?: () => void; onProfile?: (username: string) => void; onLocations?: () => void; onCardSettings?: () => void }) {
   const me = useMe();
   const logout = useLogout();
   const notes = useNotifications();
@@ -54,6 +54,7 @@ export function MeScreen({ onLoggedOut, onSettings, onActivity, onAccount, onPro
           {row('bell', t('me.activity'), onActivity, unread > 0 ? <span className="flex h-6 min-w-6 items-center justify-center rounded-round bg-action-gradient px-2 text-xs text-action-fg">{unread}</span> : undefined)}
           {me.data?.account_type === 'influencer' && onCardSettings ? row('card', t('me.cardRow'), onCardSettings) : null}
           {row('gear', t('me.settings'), onSettings)}
+          {row('mail', t('me.supportRow'), onSupport)}
         </Card>
         <Card tone="list" padding="none">
           <button

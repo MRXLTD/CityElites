@@ -35,8 +35,32 @@ class Removal
         return self::bookings($subject)->whereIn('status', Status::activeValues())->orderBy('id')->get();
     }
 
-    public function user(User $user, string $reason = 'The account was closed'): void
+    /**
+     * Remove an account. With `$how` (member | inactive | admin) the holder is
+     * kept in `cancelled_cards` first (name, email, card number, status, their
+     * reason), so admin can review a later application and the number is never
+     * issued again (user decision 2026-12-18).
+     */
+    public function user(User $user, string $reason = 'The account was closed', ?string $how = null, ?string $memberReason = null): void
     {
+        if ($how !== null) {
+            $creator = $user->influencerProfile;
+            $status = $creator ? (string) (Reputation::forCreator($creator)['status'] ?? '') : '';
+            \App\Models\CancelledCard::query()->create([
+                'card_number' => $user->account_type === 'influencer' ? $user->card_number : null,
+                'code' => $user->code,
+                'account_type' => (string) $user->account_type,
+                'name' => (string) $user->displayName(),
+                'email' => (string) $user->email,
+                'username' => $user->username,
+                'status' => $status !== '' ? $status : null,
+                'how' => $how,
+                'reason' => filled($memberReason) ? trim((string) $memberReason) : null,
+                'joined_at' => $user->created_at,
+                'cancelled_at' => now(),
+            ]);
+        }
+
         $creator = $user->account_type === 'influencer';
         // The leaving member is the actor: only the other party is notified.
         $this->close($user, $user, $creator ? 'influencer' : 'brand', $reason, promote: $creator);

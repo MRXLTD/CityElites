@@ -23,11 +23,31 @@
                     <div class="border-top pt-3" style="white-space: pre-line;">{{ $m->message }}</div>
                 </div>
             </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h3 class="card-title">Reply by email</h3>
+                    @if ($m->replied_at)
+                        <div class="card-actions text-secondary">Last answered <time data-local datetime="{{ $m->replied_at->toIso8601String() }}">{{ $m->replied_at->format('M j, Y H:i') }}</time>@if ($m->repliedBy) by {{ $m->repliedBy->name }}@endif</div>
+                    @endif
+                </div>
+                <div class="card-body">
+                    @if ($m->reply)
+                        <div class="mb-3 p-3 bg-body-tertiary rounded" style="white-space: pre-line;">{{ $m->reply }}</div>
+                    @endif
+                    <form method="POST" action="{{ route('admin.contact.reply', $m) }}">
+                        @csrf
+                        <textarea class="form-control @error('reply') is-invalid @enderror" name="reply" rows="7" required placeholder="Your answer. It is sent from {{ config('app.support_email') }}, branded, with their message quoted below.">{{ old('reply') }}</textarea>
+                        @error('reply')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-hint mt-2">To {{ $m->email }}. They can reply to the email to carry on.</div>
+                        <button class="btn btn-primary mt-3" type="submit"><i class="ti ti-send"></i> Send reply</button>
+                    </form>
+                </div>
+            </div>
         </div>
         <div class="col-lg-4">
             <div class="card">
                 <div class="card-body d-flex flex-column gap-2">
-                    <a class="btn btn-primary" href="mailto:{{ $m->email }}?subject={{ rawurlencode('Re: your message to '.config('app.name')) }}"><i class="ti ti-mail"></i> Reply by email</a>
                     <form method="POST" action="{{ route('admin.contact.unread', $m) }}">
                         @csrf
                         <button class="btn btn-outline-secondary w-100" type="submit">Mark as unread</button>

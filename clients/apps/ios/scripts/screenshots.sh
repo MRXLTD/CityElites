@@ -61,6 +61,8 @@ for mode in dark light; do
   shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account
   shot "$mode-activity" -appearance.mode "$mode" -screenshot.tab me -screenshot.me activity
   shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings
+  shot "$mode-support" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support
+  shot "$mode-leave" -appearance.mode "$mode" -screenshot.tab me -screenshot.me leave
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 

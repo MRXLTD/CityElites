@@ -1,0 +1,82 @@
+import { t } from '@collabhub/i18n';
+import { Banner, Button, Card, CodeInput, PageHeader, TextArea, TextField } from '@collabhub/ui';
+import { useState } from 'react';
+import { errorMessage } from '../errors';
+import { useMe } from '../session';
+import { useAccount, useDeleteAccount, usePauseAccount, useSendLeaveCode } from './queries';
+
+/**
+ * Leave (user decision 2026-12-18): Pause membership (the accent choice:
+ * signing in again reactivates; after a year paused the card is cancelled,
+ * with an email a week before) or, muted, Cancel my card (password or an
+ * emailed code, optional reason). Both sign out.
+ */
+export function LeaveScreen({ onBack, onLeft }: { onBack: () => void; onLeft: () => void }) {
+  const me = useMe();
+  const account = useAccount();
+  const pause = usePauseAccount();
+  const remove = useDeleteAccount();
+  const sendCode = useSendLeaveCode();
+  const [cancelling, setCancelling] = useState(false);
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [reason, setReason] = useState('');
+  const hasPassword = account.data?.has_password ?? true;
+  const email = me.data?.email ?? '';
+
+  const cancel = (c?: string) =>
+    remove.mutate(
+      { ...(hasPassword ? { password } : { code: c ?? code }), reason: reason.trim() || undefined },
+      { onSuccess: onLeft, onError: () => setCode('') },
+    );
+
+  return (
+    <div className="mx-auto max-w-3xl pb-10">
+      <PageHeader title={t('leave.title')} onBack={onBack} backLabel={t('common.back')} />
+      <div className="flex flex-col gap-6 px-4 md:px-8">
+        <Card className="flex flex-col gap-4">
+          <p className="font-display text-2xl ch-head">{t('leave.pauseTitle')}</p>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-fg-muted">
+            <li>{t('leave.pause1')}</li>
+            <li>{t('leave.pause2')}</li>
+            <li>{t('leave.pause3')}</li>
+          </ul>
+          {pause.isError ? <Banner>{errorMessage(pause.error)}</Banner> : null}
+          <Button size="lg" disabled={pause.isPending} onClick={() => pause.mutate(undefined, { onSuccess: onLeft })}>
+            {t('leave.pause')}
+          </Button>
+        </Card>
+
+        {cancelling ? (
+          <Card className="flex flex-col gap-4">
+            <p className="font-display text-2xl ch-head">{t('leave.cancelTitle')}</p>
+            <p className="text-fg-muted">{t('leave.cancelBody')}</p>
+            <TextArea label={t('leave.reason')} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={2000} />
+            {remove.isError && !hasPassword ? <Banner>{errorMessage(remove.error)}</Banner> : null}
+            {hasPassword ? (
+              <>
+                <TextField label={t('account.password')} icon="lock" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={remove.isError ? errorMessage(remove.error) : undefined} />
+                <Button size="lg" variant="secondary" disabled={!password || remove.isPending} onClick={() => cancel()}>
+                  {t('leave.cancelNow')}
+                </Button>
+              </>
+            ) : sendCode.isSuccess ? (
+              <>
+                <p className="text-fg-muted">{t('leave.codeSent', { email })}</p>
+                <CodeInput label={t('leave.code')} value={code} onChange={setCode} onComplete={(c) => cancel(c)} disabled={remove.isPending} />
+              </>
+            ) : (
+              <Button size="lg" variant="secondary" disabled={sendCode.isPending || !email} onClick={() => sendCode.mutate(email)}>
+                {t('leave.sendCode')}
+              </Button>
+            )}
+          </Card>
+        ) : (
+          <button type="button" onClick={() => setCancelling(true)} className="tap self-center py-2 text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+            {t('leave.cancelLink')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -19,7 +19,12 @@
                 <div class="card-body">
                     <dl class="row mb-0">
                         <dt class="col-4">Name</dt><dd class="col-8">{{ $r->name }}</dd>
-                        <dt class="col-4">Email</dt><dd class="col-8">{{ $r->email }}</dd>
+                        <dt class="col-4">Email</dt><dd class="col-8">{{ $r->email }}
+                            @php $held = \App\Models\CancelledCard::forEmail($r->email); @endphp
+                            @if ($held)
+                                <div class="alert alert-warning mt-2 mb-0 py-2">Held a card before ({{ $held->card_number ? substr($held->card_number, 0, 4).' '.substr($held->card_number, 4) : $held->code }}), cancelled {{ $held->cancelled_at->format('M j, Y') }}: {{ strtolower(\App\Models\CancelledCard::HOW[$held->how] ?? $held->how) }}@if ($held->reason) ("{{ $held->reason }}")@endif. <a href="{{ route('admin.cancelled.index', ['q' => $r->email]) }}">See the record</a>.</div>
+                            @endif
+                        </dd>
                         @if ($r->isCreator())
                             <dt class="col-4">Username</dt><dd class="col-8">{{ $r->handle }}</dd>
                         @else

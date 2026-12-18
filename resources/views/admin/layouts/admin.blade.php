@@ -100,6 +100,7 @@
                                 ['admin.campaigns.index', ['admin.campaigns.index', 'admin.campaigns.edit'], 'stack-2', 'Collections', 0],
                                 ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
                                 ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
+                                ['admin.cancelled.index', ['admin.cancelled.*'], 'id-badge-off', 'Cancelled cards', 0],
                                 ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],
                                 ['admin.log.index', ['admin.log.*'], 'history', 'Log', 0],
                                 ['admin.applications.index', ['admin.applications.*'], 'archive', 'Legacy', 0],

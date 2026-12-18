@@ -48,7 +48,7 @@ class ClubController extends Controller
             ->select('influencer_profiles.*', DB::raw('COALESCE(aud.audience, 0) as audience'))
             ->leftJoinSub($audience, 'aud', 'aud.influencer_profile_id', '=', 'influencer_profiles.id')
             ->whereNotNull('influencer_profiles.profile_completed_at')
-            ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at'))
+            ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at'))
             ->when($f['q'] ?? null, function (Builder $q, string $term) use ($like) {
                 $t = '%'.$like(trim($term)).'%';
                 $q->where(fn (Builder $w) => $w->where('influencer_profiles.known_as', 'ilike', $t)

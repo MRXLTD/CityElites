@@ -56,6 +56,7 @@ struct MeScreen: View {
                         link("Card Settings", "person.text.rectangle", .cardSettings)
                     }
                     link("App Settings", "slider.horizontal.3", .appSettings)
+                    link("Support", "questionmark.bubble", .support)
                 }
 
                 Section("This build") {
@@ -108,6 +109,8 @@ struct MeScreen: View {
         case "account": return [.account]
         case "activity": return [.activity]
         case "card-settings": return [.cardSettings]
+        case "support": return [.support]
+        case "leave": return [.account, .leave]
         case "profile": return [.profile(Sample.handle)]
         default: return []
         }

@@ -368,7 +368,8 @@ class UserController extends Controller
             return back()->with('admin_error', 'At least one owner must remain.');
         }
 
-        $removal->user($user);
+        // The holder is kept (Admin → Cancelled cards); the number is never reused.
+        $removal->user($user, 'The account was closed', 'admin');
 
         return redirect()->route('admin.users.index')->with('admin_success', 'Account deleted.');
     }

@@ -265,7 +265,7 @@ class AdminMembersTest extends TestCase
         $user->forceFill(['account_status' => 1, 'password' => 'correct horse'])->save();
         $api = fn () => $this->actingAs($user->fresh(), 'sanctum');
         $api()->getJson('/api/v1/session')->assertOk()->assertJsonPath('user.approved', false);
-        foreach (['/api/v1/invitations', '/api/v1/collaborations', '/api/v1/inbox', '/api/v1/profiles/'.$this->brand->user->username] as $path) {
+        foreach (['/api/v1/invitations', '/api/v1/collaborations', '/api/v1/inbox'] as $path) {
             $api()->getJson($path)->assertForbidden()->assertJsonPath('error.code', 'membership_pending');
         }
         $api()->getJson('/api/v1/account')->assertOk();

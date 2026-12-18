@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Domain\Collaboration\Removal;
+use App\Domain\Identity\LoginCodes;
+use App\Domain\Membership\Leaving;
 use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
@@ -17,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -231,25 +233,58 @@ class AccountController extends Controller
     }
 
     /**
-     * Delete the account
+     * Cancel my card (Leave)
      *
-     * Needs the current password (in the body, never the URL). Everything the
-     * account owns is removed; live bookings are cancelled first, so the other
-     * party is told.
+     * Confirmed with the current password, or for a member without one (email
+     * code or card sign-in) with a `code` from `POST /auth/login-code`; an
+     * optional `reason`. The account goes (live bookings are cancelled first,
+     * so the other party is told); who held the card is kept for admin and
+     * the number is never issued again. Signs out.
      */
-    public function destroy(Request $request, Removal $removal): JsonResponse
+    public function destroy(Request $request, Leaving $leaving, LoginCodes $codes): JsonResponse
     {
-        $request->validate(['password' => ['required', 'string', 'current_password']]);
         $user = $request->user();
+        $data = $request->validate([
+            'password' => [Rule::requiredIf($user->password !== null), 'nullable', 'string'],
+            'code' => [Rule::requiredIf($user->password === null), 'nullable', 'string', 'size:6'],
+            'reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $ok = $user->password !== null
+            ? Hash::check((string) $data['password'], $user->password)
+            : $codes->verifyCode((string) $user->email, (string) $data['code'])?->is($user) === true;
+        if (! $ok) {
+            throw ValidationException::withMessages([$user->password !== null ? 'password' : 'code' => $user->password !== null ? 'That password is not right.' : 'That code is not right.']);
+        }
 
+        $this->signOutHere($request);
+        $leaving->cancel($user, $data['reason'] ?? null);
+
+        return response()->json(['deleted' => true]);
+    }
+
+    /**
+     * Pause membership (Leave)
+     *
+     * Signs out everywhere and sends nothing while paused; signing in again
+     * reactivates. A card paused for a year is cancelled (a warning email
+     * goes out a week before).
+     */
+    public function pause(Request $request, Leaving $leaving): JsonResponse
+    {
+        $user = $request->user();
+        $this->signOutHere($request);
+        $leaving->pause($user);
+
+        return response()->json(['paused' => true]);
+    }
+
+    private function signOutHere(Request $request): void
+    {
         if ($request->hasSession()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
-        $removal->user($user);
-
-        return response()->json(['deleted' => true]);
     }
 
     /** @return array<string, mixed> */
@@ -261,6 +296,8 @@ class AccountController extends Controller
 
         return [
             'user' => new UserResource($user),
+            /** Cancel my card asks for the password when there is one, else an emailed code. */
+            'has_password' => $user->password !== null,
             'known_as' => $creator?->known_as,
             'bio' => $creator?->bio,
             'business_name' => $brand?->business_name,

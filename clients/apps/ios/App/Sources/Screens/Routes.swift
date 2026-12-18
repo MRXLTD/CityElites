@@ -12,6 +12,8 @@ enum AppRoute: Hashable {
     case cardSettings
     case appSettings
     case server
+    case leave
+    case support
 }
 
 extension View {
@@ -28,6 +30,8 @@ extension View {
             case .cardSettings: CardSettingsScreen(showsCard: showsCard)
             case .appSettings: AppSettingsScreen()
             case .server: ServerCheckScreen()
+            case .leave: LeaveScreen()
+            case .support: SupportScreen()
             }
         }
     }

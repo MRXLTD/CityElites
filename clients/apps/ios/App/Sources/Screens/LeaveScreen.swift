@@ -1,0 +1,153 @@
+import DesignSystem
+import SwiftUI
+
+/// Leave (user decision 2026-12-18): Pause membership (the accent choice:
+/// logging in again reactivates; after a year paused the card is cancelled,
+/// with an email a week before) or, muted, Cancel my card (password or an
+/// emailed code, optional reason). Both sign out.
+struct LeaveScreen: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    @State private var hasPassword = true
+    @State private var cancelling = false
+    @State private var password = ""
+    @State private var code = ""
+    @State private var codeSent = false
+    @State private var shakes = 0
+    @State private var reason = ""
+    @State private var busy = false
+    @State private var failure: String?
+
+    var body: some View {
+        PageScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                pauseBlock
+                if cancelling {
+                    cancelBlock
+                } else {
+                    Button("Cancel my card") { withAnimation { cancelling = true } }
+                        .font(.footnote)
+                        .foregroundStyle(theme.fgMuted)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(20)
+        }
+        .background(theme.bg)
+        .foregroundStyle(theme.fg)
+        .navigationTitle("Leave \(AppConfig.displayName)")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            if let account = try? await AccountAPI.load(session) { hasPassword = account.hasPassword ?? true }
+        }
+    }
+
+    private var pauseBlock: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Pause membership").displayFont(26)
+            VStack(alignment: .leading, spacing: 8) {
+                bullet("You are signed out and receive nothing from us while paused.")
+                bullet("Log in again whenever you like: your membership and card come back at once.")
+                bullet("After a year without logging in, your card is cancelled. We email you a week before.")
+            }
+            Button { Task { await pause() } } label: {
+                Text("Pause membership").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.primary)
+            .disabled(busy)
+        }
+        .padding(20)
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
+    }
+
+    private var cancelBlock: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Cancel my card").displayFont(26)
+            Text("Your card, profile, bookings and messages are closed for good, and the card number is never used again. If you apply again later, your application is reviewed at our discretion and may not be eligible.")
+                .foregroundStyle(theme.fgMuted)
+            FilledField("Why are you leaving? (optional)", multiline: true) {
+                TextField("", text: $reason, axis: .vertical)
+                    .lineLimit(3...8)
+                    .padding(.vertical, 14)
+            }
+            if hasPassword {
+                FilledField("Password") {
+                    SecureField("", text: $password)
+                        .textContentType(.password)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                }
+                if let failure { FormMessage(failure) }
+                Button { Task { await cancel() } } label: {
+                    Text("Cancel my card").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+                .disabled(busy || password.isEmpty)
+            } else if codeSent {
+                Text("We sent a code to \(session.me?.email ?? "your email"). Enter it to cancel your card.")
+                    .foregroundStyle(theme.fgMuted)
+                CodeField(code: $code, shakes: shakes, disabled: busy) { typed in Task { await cancel(code: typed) } }
+                if let failure { FormMessage(failure) }
+            } else {
+                if let failure { FormMessage(failure) }
+                Button { Task { await sendCode() } } label: {
+                    Text("Email me a code to confirm").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+                .disabled(busy)
+            }
+        }
+        .padding(20)
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
+    }
+
+    private func bullet(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Circle().fill(theme.fgMuted).frame(width: 5, height: 5)
+            Text(text).foregroundStyle(theme.fgMuted)
+        }
+    }
+
+    private func pause() async {
+        busy = true
+        defer { busy = false }
+        do {
+            try await AccountAPI.pause(session)
+            await signedOut()
+        } catch {
+            session.handle(error)
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+        }
+    }
+
+    private func sendCode() async {
+        busy = true
+        defer { busy = false }
+        do {
+            try await AccountAPI.sendCode(session)
+            failure = nil
+            codeSent = true
+        } catch {
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+        }
+    }
+
+    private func cancel(code typed: String? = nil) async {
+        busy = true
+        defer { busy = false }
+        do {
+            try await AccountAPI.cancelCard(password: hasPassword ? password : nil, code: hasPassword ? nil : typed, reason: reason, session)
+            await signedOut()
+        } catch {
+            password = ""
+            code = ""
+            shakes += 1
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+        }
+    }
+
+    /// The server already ended every session; forget the token here.
+    private func signedOut() async {
+        await session.logOut()
+    }
+}
