@@ -59,7 +59,13 @@ struct DiscoverScreen: View {
         NavigationStack(path: $path) {
             Group {
                 if showsMap {
-                    DiscoverMap(items: shown.map(\.item), center: origin?.point)
+                    // Inside a (still) scroll view, the bar keeps the heading
+                    // font, as it does over the list.
+                    ScrollView {
+                        DiscoverMap(items: shown.map(\.item), center: origin?.point)
+                            .containerRelativeFrame([.horizontal, .vertical])
+                    }
+                    .scrollDisabled(true)
                 } else {
                     list
                 }
