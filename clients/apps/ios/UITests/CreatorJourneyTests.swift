@@ -35,8 +35,7 @@ final class CreatorJourneyTests: XCTestCase {
         step("Home") {
             XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
             shot("02-home")
-            button(beginning: "Activity").tap()
-            XCTAssertTrue(title("Activity").waitForExistence(timeout: 15), "Activity should open")
+            tap(button(beginning: "Activity"), until: title("Activity"), "Activity should open")
             shot("03-activity")
             back()
         }
@@ -200,6 +199,15 @@ final class CreatorJourneyTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
     }
 
+    /// Taps, and taps again if a system prompt swallowed the first one.
+    private func tap(_ element: XCUIElement, until result: XCUIElement, _ message: String) {
+        for _ in 0..<3 {
+            if element.waitForExistence(timeout: 10) { element.tap() }
+            if result.waitForExistence(timeout: 8) { return }
+        }
+        XCTFail(message)
+    }
+
     /// A page title, large or in the bar.
     private func title(_ value: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", value)).firstMatch
@@ -233,6 +241,7 @@ final class CreatorJourneyTests: XCTestCase {
             let notNow = source.buttons["Not Now"]
             if notNow.waitForExistence(timeout: 6) {
                 notNow.tap()
+                sleep(2)
                 return
             }
         }
