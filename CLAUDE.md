@@ -606,7 +606,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (unsigned) and `screenshots` (`scripts/screenshots.sh`, launch args
   `-screenshot.tab`, `-appearance.mode`). Repo variables `APP_NAME`,
   `API_BASE_URL` name the build; unset = "Preview", no server (sample
-  data, no login). Strings are inline until en.ts is generated for iOS.
+  data, no login). Strings are inline until en.ts is generated for iOS. Bookings' icon is a
+  calendar on web and iOS (user decision 2026-12-18; never a ticket).
   **Signed in (2026-12-17):** `App/Sources/Core` = `APIClient` (snake_case
   JSON, `{error:{code,message}}` → `APIError`), `TokenStore` (Keychain,
   this device only), `Session` (preview/starting/signedOut/offline/
@@ -1430,8 +1431,10 @@ needs that pass (see "Open items").
   Logout deletes that device's row (session `push_endpoint` + `Logout`
   listener in `AppServiceProvider`); re-login re-attaches it only for
   users who opted in on that device (localStorage). Manifest is the
-  dynamic `/manifest.webmanifest` route (name from `APP_NAME`; icons are
-  still AppKit's demo icons — replace with real branding). Tests swap in
+  dynamic `/manifest.webmanifest` route (name from `APP_NAME`; icons are the
+  "CE" app icon set from the user, 2026-12-18: `public/favicon.ico`,
+  `apple-touch-icon.png`, `icon-192/512(-maskable).png`; the iOS app's is
+  `Assets.xcassets/AppIcon.appiconset`, one 1024px image). Tests swap in
   `Tests\Fakes\FakeWebPushService`; `phpunit.xml` blanks the keys.
 
 ## Security & ops

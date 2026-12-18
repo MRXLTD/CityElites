@@ -30,13 +30,21 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
   const me = useMe();
   const save = useSavePreferences();
   const toast = useToast();
-  const { mode, setMode } = useTheme();
+  const { mode, setMode, setAppearance } = useTheme();
   const push = usePush(me.data?.push_key);
   const saved = { onSuccess: () => toast.show(t('settings.saved')), onError: () => toast.show(t('errors.unknown'), 'error') };
+  // The look shows at once; when the account refuses it, it goes back to the account's.
+  const look = {
+    ...saved,
+    onError: () => {
+      saved.onError();
+      if (me.data) setAppearance({ mode: me.data.theme_mode as AppearanceMode, accent: me.data.accent_color });
+    },
+  };
 
   const pickMode = (m: AppearanceMode) => {
     setMode(m);
-    save.mutate({ theme_mode: m }, saved);
+    save.mutate({ theme_mode: m }, look);
   };
   const pushHint =
     push.state === 'ios-install' ? t('settings.pushIos') : push.state === 'unsupported' ? t('settings.pushUnsupported') : push.state === 'blocked' ? t('settings.pushBlocked') : t('settings.pushHint');
@@ -67,7 +75,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
         <Section title={t('settings.accent')}>
           <Card tone="list" padding="none">
             <div className="p-4">
-              <AccentPicker label={t('settings.accent')} onPick={(name) => save.mutate({ accent_color: name }, saved)} />
+              <AccentPicker label={t('settings.accent')} onPick={(name) => save.mutate({ accent_color: name }, look)} />
             </div>
           </Card>
         </Section>

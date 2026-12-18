@@ -81,7 +81,7 @@ export function HomeScreen({
           ) : null}
           {upcoming.isSuccess && !next ? (
             <Card padding="none">
-              <EmptyState icon="ticket" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />
+              <EmptyState icon="calendar" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />
             </Card>
           ) : null}
         </section>

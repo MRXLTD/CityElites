@@ -9,7 +9,7 @@ import { Avatar, Button, Card, EmptyState, Icon, ListRow, MemberCard, Pill, Prog
 const nav: { icon: IconName; label: string; current?: boolean }[] = [
   { icon: 'home', label: t('nav.home'), current: true },
   { icon: 'compass', label: t('nav.discover') },
-  { icon: 'ticket', label: t('nav.bookings') },
+  { icon: 'calendar', label: t('nav.bookings') },
   { icon: 'chat', label: t('nav.inbox') },
   { icon: 'user', label: t('nav.me') },
 ];

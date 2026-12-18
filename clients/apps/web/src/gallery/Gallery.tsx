@@ -124,7 +124,7 @@ export function Gallery() {
                   <Skeleton className="h-4 w-1/2" />
                 </Card>
                 <Card padding="none">
-                  <EmptyState icon="ticket" title="No bookings yet" body="Request an invitation and it appears here." />
+                  <EmptyState icon="calendar" title="No bookings yet" body="Request an invitation and it appears here." />
                 </Card>
               </div>
             </Section>

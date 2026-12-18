@@ -63,7 +63,7 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code:
         ) : null}
         {query.isSuccess && items.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon="ticket" title={t('bookings.emptyTitle', { scope: scopeName(scope) })} body={t('bookings.emptyBody')} />
+            <EmptyState icon="calendar" title={t('bookings.emptyTitle', { scope: scopeName(scope) })} body={t('bookings.emptyBody')} />
           </Card>
         ) : null}
       </div>

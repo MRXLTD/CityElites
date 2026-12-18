@@ -81,7 +81,7 @@ struct ThreadScreen: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: AppRoute.booking(code)) {
-                    Image(systemName: "ticket")
+                    Image(systemName: "calendar")
                 }
                 .accessibilityLabel("Open booking")
             }

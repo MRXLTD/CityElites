@@ -55,7 +55,7 @@ targets:
       base:
         PRODUCT_NAME: App
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme:
       testTargets: [AppUITests]
   # The creator journey (UITests/), run by the iOS workflow against a test
