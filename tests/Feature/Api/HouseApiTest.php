@@ -82,7 +82,7 @@ class HouseApiTest extends TestCase
 
     public function test_an_invitation_has_at_most_four_niches(): void
     {
-        $ids = collect(range(1, 5))->map(fn ($i) => \App\Models\ContentNiche::query()->create(['name' => "Extra $i", 'slug' => "extra-$i", 'sort_order' => 50 + $i])->id);
+        $ids = collect(range(1, 5))->map(fn ($i) => ContentNiche::query()->create(['name' => "Extra $i", 'slug' => "extra-$i", 'sort_order' => 50 + $i])->id);
         $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['niche_ids' => $ids->all()]))->assertStatus(422);
         $this->asBrand()->getJson('/api/v1/house/options')->assertJsonPath('limits.max_niches', 4);
         $this->publish(['niche_ids' => $ids->take(4)->all()]);

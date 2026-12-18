@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\House;
 
 use App\Http\Controllers\Controller;
+use App\Models\Campaign;
 use App\Models\ContentNiche;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class LookupController extends Controller
                 'min_followers' => (int) config('app.min_followers_threshold'),
                 'description_min' => (int) config('app.description_min_length'),
                 'description_max' => (int) config('app.description_max_length'),
-                'max_niches' => \App\Models\Campaign::MAX_NICHES,
+                'max_niches' => Campaign::MAX_NICHES,
             ],
         ]);
     }
