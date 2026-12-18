@@ -35,7 +35,7 @@ final class CreatorJourneyTests: XCTestCase {
             XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
             shot("02-home")
             button(beginning: "Activity").tap()
-            XCTAssertTrue(app.navigationBars["Activity"].waitForExistence(timeout: 15))
+            XCTAssertTrue(title("Activity").waitForExistence(timeout: 15), "Activity should open")
             shot("03-activity")
             back()
         }
@@ -166,7 +166,7 @@ final class CreatorJourneyTests: XCTestCase {
             back()
 
             button(beginning: "App Settings").tap()
-            XCTAssertTrue(app.navigationBars["App Settings"].waitForExistence(timeout: 10))
+            XCTAssertTrue(title("App Settings").waitForExistence(timeout: 10), "App Settings should open")
             shot("21-app-settings")
             back()
 
@@ -197,6 +197,11 @@ final class CreatorJourneyTests: XCTestCase {
 
     private func button(beginning label: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
+    }
+
+    /// A page title, large or in the bar.
+    private func title(_ value: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", value)).firstMatch
     }
 
     private func segment(_ label: String) -> XCUIElement {
