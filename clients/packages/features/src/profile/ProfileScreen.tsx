@@ -241,7 +241,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
                   role="radio"
                   aria-checked={where === l.id}
                   onClick={() => setWhere(l.id)}
-                  className={cx('ch-caps tap rounded-sm px-4 py-2.5 text-2xs outline-focus ring-1 focus-visible:outline-2', where === l.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
+                  className={cx('ch-caps tap rounded-control px-4 py-2.5 text-2xs outline-focus ring-1 focus-visible:outline-2', where === l.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
                 >
                   {l.city ?? l.address}
                 </button>

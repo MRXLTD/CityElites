@@ -177,8 +177,8 @@ struct DiscoverScreen: View {
                 .padding(.horizontal, 14)
                 .frame(height: 36)
                 .foregroundStyle(on ? theme.actionFg : theme.fg)
-                .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.sm))
-                .overlay { if !on { TokenShape(theme.radius.sm).strokeBorder(theme.borderStrong, lineWidth: 1) } }
+                .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.control))
+                .overlay { if !on { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) } }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

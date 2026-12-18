@@ -24,7 +24,7 @@ export function TextField({ label, icon, hint, error, hideLabel, className, ...r
       </label>
       <div
         className={cx(
-          'flex h-12 items-center gap-3 rounded-md bg-surface px-4 ring-1 ring-inset transition-colors transition-base focus-within:ring-2 focus-within:ring-focus',
+          'flex h-12 items-center gap-3 rounded-control bg-surface px-4 ring-1 ring-inset transition-colors transition-base focus-within:ring-2 focus-within:ring-focus',
           error ? 'ring-negative' : 'ring-border',
         )}
       >

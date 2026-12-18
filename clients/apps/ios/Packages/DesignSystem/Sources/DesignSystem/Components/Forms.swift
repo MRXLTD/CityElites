@@ -1,14 +1,18 @@
 import SwiftUI
 
 /// A filled field with its label in small caps above it (the web's TextField).
-/// Put a TextField or SecureField inside.
+/// Put a TextField or SecureField inside. A single line is a capsule, like the
+/// buttons (iOS 26); a field that grows to several lines (`multiline`) keeps
+/// rounded corners, as text that wraps does not sit in a capsule.
 public struct FilledField<Content: View>: View {
     @Environment(\.theme) private var theme
     private let label: String
     private let content: Content
+    private let multiline: Bool
 
-    public init(_ label: String, @ViewBuilder content: () -> Content) {
+    public init(_ label: String, multiline: Bool = false, @ViewBuilder content: () -> Content) {
         self.label = label
+        self.multiline = multiline
         self.content = content()
     }
 
@@ -24,11 +28,13 @@ public struct FilledField<Content: View>: View {
                 .tint(theme.accent)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
-                .background(theme.surface, in: TokenShape(theme.radius.control))
-                .overlay { TokenShape(theme.radius.control).strokeBorder(theme.border, lineWidth: 1) }
+                .background(theme.surface, in: TokenShape(radius))
+                .overlay { TokenShape(radius).strokeBorder(theme.border, lineWidth: 1) }
                 .accessibilityLabel(label)
         }
     }
+
+    private var radius: Double { multiline ? theme.radius.lg : theme.radius.control }
 }
 
 /// A short message under a form: what went wrong, in the negative colour.

@@ -40,7 +40,7 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           key={o.value}
           value={o.value}
           className={cx(
-            'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-4 py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
+            'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-4 py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
             block && 'flex-1',
             iconsOnPhones && 'max-md:px-0',
           )}
