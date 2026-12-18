@@ -1,0 +1,228 @@
+import XCTest
+
+/// The whole creator side, tapped through like a member would, against the
+/// test server CI starts on this Mac (`browser:seed --reference=fixture --ios`):
+/// Mia (influencer@sandbox.test) with a booking today, one to deliver,
+/// one to rate and open dates to request. Every step leaves a screenshot in
+/// the test results; a missing screen fails the run.
+@MainActor
+final class CreatorJourneyTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launch()
+    }
+
+    func testCreatorFromAToZ() throws {
+        // 1. Log in.
+        step("Log in") {
+            let email = app.textFields.firstMatch
+            XCTAssertTrue(email.waitForExistence(timeout: 20), "The login screen should show")
+            shot("01-login")
+            email.tap()
+            email.typeText("influencer@sandbox.test")
+            let password = app.secureTextFields.firstMatch
+            password.tap()
+            password.typeText("password")
+            button("Log in").tap()
+            XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 30), "Home should greet Mia")
+        }
+
+        // 2. Home and Activity.
+        step("Home") {
+            XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
+            shot("02-home")
+            button(beginning: "Activity").tap()
+            XCTAssertTrue(app.navigationBars["Activity"].waitForExistence(timeout: 15))
+            shot("03-activity")
+            back()
+        }
+
+        // 3. Discover, an invitation, and a request.
+        step("Discover and request") {
+            app.tabBars.buttons["Discover"].tap()
+            allowLocationIfAsked()
+            let card = text(containing: "Tasting menu for two")
+            XCTAssertTrue(card.waitForExistence(timeout: 20), "Discover should list the tasting menu")
+            shot("04-discover")
+            card.tap()
+            let request = button("Request a spot")
+            XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
+            shot("05-invitation")
+            let slot = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'left'")).firstMatch
+            scrollTo(slot)
+            slot.tap()
+            let location = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Rua do Porto' OR label ==[c] 'Lisbon'")).firstMatch
+            if location.exists { scrollTo(location); location.tap() }
+            request.tap()
+            XCTAssertTrue(text(containing: "Request sent").waitForExistence(timeout: 20), "The request should be sent")
+            shot("06-requested")
+        }
+
+        // 4. Today's booking: card, PIN, another date.
+        step("Today's booking") {
+            app.tabBars.buttons["Bookings"].tap()
+            segment("Upcoming").tap()
+            let booking = text(containing: "Sunday Brunch Club")
+            XCTAssertTrue(booking.waitForExistence(timeout: 20))
+            shot("07-bookings")
+            booking.tap()
+            XCTAssertTrue(button("Show card").waitForExistence(timeout: 20), "Today's booking shows the card")
+            shot("08-booking-today")
+
+            button("Show card").tap()
+            sleep(2)
+            shot("09-my-card")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+
+            let pin = button("Show PIN")
+            XCTAssertTrue(pin.waitForExistence(timeout: 10))
+            pin.tap()
+            XCTAssertTrue(text(containing: "Expires in").waitForExistence(timeout: 15), "The PIN should show with its countdown")
+            shot("10-pin")
+
+            let change = button("Change date")
+            scrollTo(change)
+            change.tap()
+            let option = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] '11:00'")).firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 10), "Another date should be offered")
+            option.tap()
+            XCTAssertTrue(button("Withdraw").waitForExistence(timeout: 20), "The proposal should be pending")
+            shot("11-new-date-proposed")
+            back()
+        }
+
+        // 5. Deliver content and rate.
+        step("Deliver and rate") {
+            segment("Delivery").tap()
+            let booking = text(containing: "Wine pairing night")
+            XCTAssertTrue(booking.waitForExistence(timeout: 20))
+            booking.tap()
+            let submit = button("Submit delivery")
+            XCTAssertTrue(submit.waitForExistence(timeout: 20))
+            submit.tap()
+            let link = app.textFields.firstMatch
+            XCTAssertTrue(link.waitForExistence(timeout: 10))
+            link.tap()
+            link.typeText("https://instagram.com/p/ci-journey")
+            shot("12-delivery-sheet")
+            button("Send").tap()
+            XCTAssertTrue(text(containing: "ci-journey").waitForExistence(timeout: 20), "The delivery should show on the booking")
+            let yes = button("Yes")
+            scrollTo(yes)
+            yes.tap()
+            XCTAssertTrue(text(containing: "Ratings stay hidden").waitForExistence(timeout: 20), "The rating should be saved")
+            shot("13-delivered-and-rated")
+            back()
+        }
+
+        // 6. The conversation.
+        step("Inbox") {
+            app.tabBars.buttons["Inbox"].tap()
+            let row = text(containing: "Sunday Brunch Club")
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "The inbox should list a conversation")
+            shot("14-inbox")
+            row.tap()
+            let composer = app.textFields["Write a message"]
+            XCTAssertTrue(composer.waitForExistence(timeout: 20))
+            composer.tap()
+            composer.typeText("Hello from the iOS journey")
+            button("Send").tap()
+            XCTAssertTrue(text(containing: "Hello from the iOS journey").waitForExistence(timeout: 20), "The message should appear")
+            shot("15-thread")
+            back()
+        }
+
+        // 7. Me: profile, account, card, settings, log out.
+        step("Me") {
+            app.tabBars.buttons["Me"].tap()
+            XCTAssertTrue(text(containing: "View my profile").waitForExistence(timeout: 15))
+            shot("16-me")
+
+            text(containing: "View my profile").tap()
+            XCTAssertTrue(button("Edit profile").waitForExistence(timeout: 20), "Your own profile offers Edit profile")
+            shot("17-my-profile")
+            back()
+
+            button(beginning: "Account").tap()
+            let knownAs = app.textFields["Known as"]
+            XCTAssertTrue(knownAs.waitForExistence(timeout: 20), "Account should load")
+            shot("18-account")
+            knownAs.tap()
+            knownAs.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "Mia Tested")
+            app.buttons.matching(NSPredicate(format: "label == 'Save'")).firstMatch.tap()
+            XCTAssertTrue(text(containing: "Saved").waitForExistence(timeout: 20), "Details should save")
+            shot("19-account-saved")
+            back()
+
+            button(beginning: "Card Settings").tap()
+            let noir = button("Noir")
+            XCTAssertTrue(noir.waitForExistence(timeout: 20))
+            noir.tap()
+            sleep(2)
+            shot("20-card-settings")
+            back()
+
+            button(beginning: "App Settings").tap()
+            XCTAssertTrue(app.navigationBars["App Settings"].waitForExistence(timeout: 10))
+            shot("21-app-settings")
+            back()
+
+            let logOut = button("Log out")
+            scrollTo(logOut)
+            logOut.tap()
+            XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
+            shot("22-logged-out")
+        }
+    }
+
+    // MARK: Helpers
+
+    private func step(_ name: String, _ body: () throws -> Void) rethrows {
+        try XCTContext.runActivity(named: name) { _ in try body() }
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func button(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+    }
+
+    private func button(beginning label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
+    }
+
+    private func segment(_ label: String) -> XCUIElement {
+        app.segmentedControls.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
+    }
+
+    private func text(containing value: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", value)).firstMatch
+    }
+
+    private func back() {
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        if back.waitForExistence(timeout: 5) { back.tap() }
+    }
+
+    private func scrollTo(_ element: XCUIElement) {
+        var tries = 0
+        while !element.isHittable && tries < 8 {
+            app.swipeUp()
+            tries += 1
+        }
+    }
+
+    private func allowLocationIfAsked() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'While Using'")).firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+    }
+}
