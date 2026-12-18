@@ -18,7 +18,7 @@ final class CreatorJourneyTests: XCTestCase {
     func testCreatorFromAToZ() throws {
         // 1. Log in with the emailed code (read from the test server's mail
         // log; the code boxes sign in by themselves).
-        step("Log in") {
+        try step("Log in") {
             let email = app.textFields.firstMatch
             XCTAssertTrue(email.waitForExistence(timeout: 20), "The login screen should show")
             shot("01-login")
