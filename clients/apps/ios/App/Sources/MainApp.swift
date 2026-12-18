@@ -6,6 +6,7 @@ struct MainApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var appearance: AppearanceStore
     @State private var session: Session
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Typography.registerFonts()
@@ -26,6 +27,11 @@ struct MainApp: App {
             .task { await session.restore() }
             // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
+            // The home-screen icon's E follows the accent colour.
+            .onChange(of: appearance.accentName, initial: true) { _, accent in AccentIcon.follow(accent) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { AccentIcon.follow(appearance.accentName) }
+            }
         }
     }
 }

@@ -1538,7 +1538,14 @@ needs that pass (see "Open items").
   dynamic `/manifest.webmanifest` route (name from `APP_NAME`; icons are the
   "CE" app icon set from the user, 2026-12-18: `public/favicon.ico`,
   `apple-touch-icon.png`, `icon-192/512(-maskable).png`; the iOS app's is
-  `Assets.xcassets/AppIcon.appiconset`, one 1024px image). Tests swap in
+  `Assets.xcassets/AppIcon.appiconset`, one 1024px image). **The iOS icon's E
+  and bottom glow follow the accent** (user request 2026-12-18): alternate
+  icons `AppIcon-<accent>` (lime = main) made by
+  `clients/apps/ios/scripts/accent-icons.php` from the base icon and
+  accents.ts (rerun when either changes), listed in project.yml
+  `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`; `AccentIcon.follow()`
+  on accent change and on becoming active (iOS shows its own note on each
+  change; skipped under screenshot flags). The web's installed icon cannot change. Tests swap in
   `Tests\Fakes\FakeWebPushService`; `phpunit.xml` blanks the keys.
 
 ## Security & ops
