@@ -1,9 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, CodeInput, Icon, Skeleton, TextField } from '@collabhub/ui';
+import { Banner, Button, CodeInput, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { HandleRow } from '../account/HandleRow';
 import { errorMessage } from '../errors';
-import { isPlatform, platformName, PLATFORMS, type Platform } from '../format';
+import { PLATFORMS } from '../format';
 import { useConfirmBrand, useJoinOptions, useRegisterBrand, useSubmitJoin } from './queries';
 
 type Social = { platform: string; username: string };
@@ -43,18 +44,19 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
   const options = useJoinOptions();
   const submit = useSubmitJoin();
   const [f, setF] = useState({ name: '', email: '', city: '' });
-  const [socials, setSocials] = useState<Social[]>([{ platform: 'instagram', username: '' }]);
+  // Every platform listed once; empty = not added (user decision 2026-12-18).
+  const [handles, setHandles] = useState<Record<string, string>>({});
+  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const [niches, setNiches] = useState<number[]>([]);
-  // One account per platform: a platform that is taken is not offered again.
   const platforms = (options.data?.platforms ?? [...PLATFORMS]).map(String);
-  const taken = (p: string) => socials.some((s) => s.platform === p);
-  const nextPlatform = platforms.find((p) => !taken(p));
+  const clean = (v: string) => v.trim().replace(/^@/, '');
+  const socials: Social[] = platforms.filter((p) => clean(handles[p] ?? '') !== '').map((p) => ({ platform: p, username: clean(handles[p] ?? '') }));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const max = options.data?.max_niches ?? 4;
 
   const send = (e: FormEvent) => {
     e.preventDefault();
-    submit.mutate({ ...f, socials: socials.filter((s) => s.username).map((s) => ({ platform: s.platform, username: s.username })), niche_ids: niches }, { onSuccess: onSent });
+    submit.mutate({ ...f, socials, niche_ids: niches }, { onSuccess: onSent });
   };
 
   return (
@@ -66,30 +68,26 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.platforms')}</legend>
         <p className="px-1 text-sm text-fg-muted">{t('join.platformsHint')}</p>
-        {socials.map((s, i) => (
-          <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface-raised p-4 ring-1 ring-border">
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('join.platform')}>
-              {platforms.filter((p) => p === s.platform || !taken(p)).map((p) => (
-                <button
-                  key={String(p)}
-                  type="button"
-                  aria-pressed={s.platform === p}
-                  onClick={() => setSocials((l) => l.map((x, j) => (j === i ? { ...x, platform: String(p) } : x)))}
-                  className="ch-caps flex grow items-center justify-center gap-2 rounded-control bg-transparent px-4 py-2.5 text-center text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
-                >
-                  {isPlatform(String(p)) ? <Icon name={String(p) as Platform} size="sm" /> : null}
-                  {platformName(String(p))}
-                </button>
-              ))}
-            </div>
-            <TextField label={t('join.account')} icon="at" value={s.username} onChange={(e) => setSocials((l) => l.map((x, j) => (j === i ? { ...x, username: e.target.value } : x)))} />
-          </div>
-        ))}
-        {nextPlatform ? (
-          <Button variant="secondary" size="sm" onClick={() => setSocials((l) => [...l, { platform: nextPlatform, username: '' }])}>
-            {t('join.addPlatform')}
-          </Button>
-        ) : null}
+        <ul className="flex flex-col gap-3">
+          {platforms.map((p) => {
+            const value = handles[p] ?? '';
+            const added = clean(value) !== '';
+            return (
+              <li key={p}>
+                <HandleRow
+                  ref={(el) => {
+                    inputs.current[p] = el;
+                  }}
+                  platform={p}
+                  value={value}
+                  added={added}
+                  onChange={(v) => setHandles((h) => ({ ...h, [p]: v }))}
+                  onButton={() => (added ? setHandles((h) => ({ ...h, [p]: '' })) : inputs.current[p]?.focus())}
+                />
+              </li>
+            );
+          })}
+        </ul>
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
@@ -113,7 +111,7 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
       </fieldset>
 
       {submit.isError ? <Banner>{errorMessage(submit.error)}</Banner> : null}
-      <Button type="submit" size="lg" disabled={submit.isPending || niches.length === 0}>
+      <Button type="submit" size="lg" disabled={submit.isPending || niches.length === 0 || socials.length === 0}>
         {submit.isPending ? t('join.sending') : t('join.submit')}
       </Button>
     </form>

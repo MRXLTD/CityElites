@@ -1,8 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Icon, cx, useToast } from '@collabhub/ui';
+import { useToast } from '@collabhub/ui';
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
-import { isPlatform, platformName } from '../format';
+import { HandleRow } from './HandleRow';
 import { useUpdateSocials } from './queries';
 
 export interface SavedSocial {
@@ -49,43 +49,20 @@ export function SocialsSection({ platforms, saved }: { platforms: string[]; save
         const add = () => (clean(value) === '' ? inputs.current[p]?.focus() : send(handles));
         return (
           <li key={p}>
-            <label
-              className={cx(
-                'flex h-12 items-center gap-2 rounded-control bg-surface pr-1.5 pl-4 ring-1 ring-inset ring-border transition-colors transition-base focus-within:ring-2 focus-within:ring-focus',
-                !added && value === '' && 'text-fg-subtle',
-              )}
-            >
-              {isPlatform(p) ? <Icon name={p} size="sm" className={added || value !== '' ? 'text-fg' : 'text-fg-subtle'} /> : null}
-              <span aria-hidden className="text-fg-muted">@</span>
-              <input
-                ref={(el) => {
-                  inputs.current[p] = el;
-                }}
-                aria-label={t('account.handleFor', { platform: platformName(p) })}
-                placeholder={platformName(p)}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={value}
-                onChange={(e) => setHandles((h) => ({ ...h, [p]: e.target.value.replace(/^@/, '') }))}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && clean(value) !== '' && !unchanged) send(handles);
-                }}
-                className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-subtle"
-              />
-              <button
-                type="button"
-                disabled={save.isPending}
-                onClick={unchanged ? remove : add}
-                aria-label={t(unchanged ? 'account.removeHandle' : 'account.addHandle', { platform: platformName(p) })}
-                className={cx(
-                  'tap grid size-9 shrink-0 place-items-center rounded-round outline-focus focus-visible:outline-2',
-                  unchanged ? 'bg-surface-raised text-fg-muted' : 'bg-action-gradient text-action-fg',
-                )}
-              >
-                <Icon name={unchanged ? 'minus' : 'plus'} size="sm" />
-              </button>
-            </label>
+            <HandleRow
+              ref={(el) => {
+                inputs.current[p] = el;
+              }}
+              platform={p}
+              value={value}
+              added={unchanged}
+              disabled={save.isPending}
+              onChange={(v) => setHandles((h) => ({ ...h, [p]: v }))}
+              onButton={unchanged ? remove : add}
+              onEnter={() => {
+                if (clean(value) !== '' && !unchanged) send(handles);
+              }}
+            />
           </li>
         );
       })}
