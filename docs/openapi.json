@@ -29,6 +29,10 @@
                                         "user": {
                                             "$ref": "#/components/schemas/UserResource"
                                         },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -187,6 +191,7 @@
                                     },
                                     "required": [
                                         "user",
+                                        "has_password",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -269,6 +274,10 @@
                                         "user": {
                                             "$ref": "#/components/schemas/UserResource"
                                         },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -427,6 +436,7 @@
                                     },
                                     "required": [
                                         "user",
+                                        "has_password",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -457,25 +467,39 @@
         "/account/delete": {
             "post": {
                 "operationId": "v1.account.destroy",
-                "description": "Needs the current password (in the body, never the URL). Everything the\naccount owns is removed; live bookings are cancelled first, so the other\nparty is told.",
-                "summary": "Delete the account",
+                "description": "Confirmed with the current password, or for a member without one (email\ncode or card sign-in) with a `code` from `POST /auth/login-code`; an\noptional `reason`. The account goes (live bookings are cancelled first,\nso the other party is told); who held the card is kept for admin and\nthe number is never issued again. Signs out.",
+                "summary": "Cancel my card (Leave)",
                 "tags": [
                     "Account"
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
                                     "password": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "minLength": 6,
+                                        "maxLength": 6
+                                    },
+                                    "reason": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 2000
                                     }
-                                },
-                                "required": [
-                                    "password"
-                                ]
+                                }
                             }
                         }
                     }
@@ -527,6 +551,58 @@
                 }
             }
         },
+        "/account/pause": {
+            "post": {
+                "operationId": "v1.account.pause",
+                "description": "Signs out everywhere and sends nothing while paused; signing in again\nreactivates. A card paused for a year is cancelled (a warning email\ngoes out a week before).",
+                "summary": "Pause membership (Leave)",
+                "tags": [
+                    "Account"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "paused": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "paused"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/account/photo": {
             "post": {
                 "operationId": "v1.account.photo",
@@ -566,6 +642,10 @@
                                     "properties": {
                                         "user": {
                                             "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
                                         "known_as": {
                                             "type": [
@@ -725,6 +805,7 @@
                                     },
                                     "required": [
                                         "user",
+                                        "has_password",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -833,6 +914,10 @@
                                         "user": {
                                             "$ref": "#/components/schemas/UserResource"
                                         },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -991,6 +1076,7 @@
                                     },
                                     "required": [
                                         "user",
+                                        "has_password",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -1083,6 +1169,10 @@
                                         "user": {
                                             "$ref": "#/components/schemas/UserResource"
                                         },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1241,6 +1331,7 @@
                                     },
                                     "required": [
                                         "user",
+                                        "has_password",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -1444,6 +1535,10 @@
                                         "user": {
                                             "$ref": "#/components/schemas/UserResource"
                                         },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1602,6 +1697,7 @@
                                     },
                                     "required": [
                                         "user",
+                                        "has_password",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -1764,6 +1860,10 @@
                                         "user": {
                                             "$ref": "#/components/schemas/UserResource"
                                         },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1922,6 +2022,7 @@
                                     },
                                     "required": [
                                         "user",
+                                        "has_password",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -7044,7 +7145,7 @@
         "/profiles/{username}": {
             "get": {
                 "operationId": "v1.profiles.show",
-                "description": "A creator or brand by username, or by public code (a scanned member\ncard holds `/MXXXX`): identity, socials, standing (score, badge,\ncompleted, reply time) and their invitations or past work.",
+                "description": "A creator or brand by username, or by public code (a scanned member\ncard holds `/MXXXX`): identity, socials, standing (score, badge,\ncompleted, reply time) and their invitations or past work. Public\n(user decision 2026-12-18): guests see it too, signed in or not.",
                 "summary": "Public profile",
                 "tags": [
                     "Profile"
@@ -7485,8 +7586,24 @@
                             }
                         }
                     },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -7732,6 +7849,82 @@
                     }
                 },
                 "security": []
+            }
+        },
+        "/support": {
+            "post": {
+                "operationId": "v1.support.store",
+                "description": "`message`: what happened, in the member's words (10 to 4000 characters).",
+                "summary": "Ask for help",
+                "tags": [
+                    "Support"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "message": {
+                                        "type": "string",
+                                        "minLength": 10,
+                                        "maxLength": 4000
+                                    }
+                                },
+                                "required": [
+                                    "message"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "received"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         }
     },
@@ -8453,7 +8646,8 @@
                             "creator",
                             "brand",
                             "press",
-                            "other"
+                            "other",
+                            "support"
                         ]
                     },
                     "company": {

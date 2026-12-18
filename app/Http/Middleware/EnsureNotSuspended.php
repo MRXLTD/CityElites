@@ -16,6 +16,12 @@ class EnsureNotSuspended
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // A paused member who signs in again is back (pausing signed them out
+        // everywhere, so any signed-in request means a new sign-in).
+        if ($request->user()?->paused_at !== null) {
+            app(\App\Domain\Membership\Leaving::class)->resume($request->user());
+        }
+
         if (! $request->user()?->isSuspended() || $request->routeIs('logout', 'api.v1.auth.logout')) {
             return $next($request);
         }

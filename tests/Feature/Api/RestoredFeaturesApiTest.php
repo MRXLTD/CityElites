@@ -163,9 +163,10 @@ class RestoredFeaturesApiTest extends TestCase
         $this->assertNull($u->fresh());
     }
 
-    public function test_profiles_are_members_only_and_hide_suspended_accounts(): void
+    public function test_profiles_are_public_and_hide_suspended_accounts(): void
     {
-        $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertUnauthorized();
+        $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertOk()
+            ->assertJsonPath('is_me', false)->assertJsonPath('can_invite', false);
         Sanctum::actingAs($this->brand->user);
         $this->creator->user->forceFill(['suspended_at' => now()])->save();
         $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertNotFound();

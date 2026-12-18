@@ -92,9 +92,11 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   tall (`lg:h-dvh lg:-mb-10` cancels the shell padding), the map fills its side
   and only the list column scrolls) + Sort (near
   me/newest/oldest, device location → saved city fallback banner) + Show
-  (Eligible first and selected by default, then All; user decisions) + niche pills; cards never
-  say "Eligible": an ineligible invitation gets a neutral glass "Ineligible"
-  tag and greyscale photos (`PhotoCard tagTone="neutral" muted`), others may
+  ("For you" first and selected by default, then All; user decisions; words
+  "For you"/"By invitation" since 2026-12-18) + niche pills (For you: All
+  niches + the member's own (`/me` `niches`); All: every niche); cards never
+  say "Eligible": an ineligible invitation gets a neutral glass "By invitation"
+  tag, greyscale photos and a muted map pin (`PhotoCard tagTone="neutral" muted`), others may
   show "New"; invitation detail as a drawer over
   Discover (`/discover/:code`); Home dashboard (stat tiles, next booking, "new
   for you this week", recommendations, recent activity); Activity screen
@@ -107,10 +109,13 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Restored, round 2** (2026-11-19): Account (`/me/account`; API
   `GET|PATCH /account`, `POST /account/photo` (500² centre crop),
   `PUT /account/socials`, `POST /account/email` + `/email/verify`
-  (EmailChangeService OTP), `POST /account/delete` (password in body);
-  same rules as the legacy AccountSettingsController). Public profiles
-  (`/members/:username`, `GET /profiles/{username}`, members-only, hides
-  suspended) with standing from `Domain\Collaboration\Reputation` (legacy
+  (EmailChangeService OTP); no username changes (user decision
+  2026-12-18, PATCH ignores it); leaving: see "Leave and Support" under
+  Joining). Public profiles
+  (`/{username}`, `GET /profiles/{username}`, public since 2026-12-18:
+  guests get the site menu in the shell, "Log in" as the shell action and a
+  marquee bar "Collaborate with me/us" (in a portal) → `/join/brand` or
+  `/join`; hides suspended and paused) with standing from `Domain\Collaboration\Reputation` (legacy
   rated visits + v2 ratings; Trusted ≥70%/3, Top Rated ≥90%/10), badges on
   Desk requests, booking creator cards and Discover/brand. Brand invites a
   creator from the profile (`POST /house/invitations/{offer}/invite`, with
@@ -305,7 +310,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   in equal grid columns, pill rows `lg:grow` (phones keep scrolling rows).
   Six phone tabs (brands) use `NavItem.shortLabel` ("Invites") and tighter
   tracking. Me/House list Profile, Account, (Locations for brands),
-  then Activity, (Card Settings for creators), "App Settings". Top-bar
+  then Activity, (Card Settings for creators), "App Settings", Support.
+  Disabled buttons stay solid (primary = the accent darkened, never faded;
+  user decision 2026-12-18, web and iOS). Top-bar
   text buttons use `Button size="bar"` and status pills `Pill size="bar"`
   (48px, like `BarButton`). Counts on invitations use `countLine` ("One
   request", "None booked"). App Settings has no Dark mode switch
@@ -490,9 +497,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   1,950 2K, 9,950 10K, 11,550 11.6K, 999,950 1M; tests
   `features/tests/format.test.ts`). Used everywhere a count is shown
   (profiles, Club, Desk via `audienceLine`).
-  **Account → Social accounts** = one tab per platform (`SegmentedControl
-  iconsOnPhones`: icons only below md), the selected platform's handle, one
-  "Save all accounts" (empty = removed). Saving re-counts every handle at
+  **Account → Social accounts** = one row per platform (user decision
+  2026-12-18, web and iOS): icon, "@", the handle field and a round button:
+  accent "+" adds/saves, muted "−" removes a saved handle (and saves). Saving re-counts every handle at
   once (`FollowerSync::crawlCreator`, Bright Data included, 15-min reuse,
   10/hour). Settings show no follower counts (user decision; the profile
   does) (`SocialsSection`). Weekly for Bright Data via its fresh_hours.
@@ -913,7 +920,31 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   work. Brands from older brand requests get a welcome without a card.
   Live: `MEMBERSHIP_OPEN_REGISTRATION=false` (Fortify `/register` refused).
   Tests `MembershipTest`. **Approval, decline and codes send real emails.**
-- **Inbox/chat backend (2026-11-17):** `app/Domain/Messaging` (`ThreadService` decides who may write: one message per side while a request is undecided, open once confirmed, closed after cancel/decline, 14 days after completion; edit/unsend 15 min; admin remove). Tables `collab_messages`, `collab_reads`. API: `GET /inbox`, `/inbox/summary`, `/collaborations/{id}/thread?after=&since=&wait=` (long-poll up to 20s: the realtime channel, swappable for Reverb), `POST .../messages` (text + photo), `PATCH|DELETE /messages/{id}`, `GET /messages/{id}/attachment` (private disk). Admin: messages + Remove on `/admin/collaborations/{id}`. SPA: `/app/inbox` (list with unread pills) and `/app/inbox/:id` (thread: bubbles, photo attach, unsend, seen, lock banner) in `packages/features/src/inbox`; `useThread` is the only realtime transport (long-poll loop); nav badge via `useUnread` (20s). Journey: `bin/browse run chat-v2`. Not built: message edit UI (API exists), typing indicator, event cards in the thread.
+- **Leave and Support (2026-12-18, user decisions):** Account ends with a
+  small "Leave {app}" link → `/me/leave` (iOS `AppRoute.leave`): **Pause
+  membership** (accent; `POST /account/pause`: `users.paused_at`, signed out
+  everywhere, no push, hidden from Discover/Club/profiles; any signed-in
+  request afterwards clears it in `EnsureNotSuspended`, i.e. logging in
+  reactivates) or a muted **Cancel my card** (`POST /account/delete`:
+  password, or for members without one a `code` from `/auth/login-code`;
+  optional `reason`; account payload `has_password`). `Domain\Membership\
+  Leaving`; `members:sweep-paused` daily 10:00 emails `PausedCardWarningMail`
+  (Reactivate = log in) 7 days before a year paused, then cancels.
+  `Removal::user(..., $how, $reason)` first writes `cancelled_cards` (holder,
+  email, card number, status, reason; how member|inactive|admin; admin
+  deletions too); `User::cardNumber()` never reissues one. Admin → Cancelled
+  cards (`/admin/cancelled-cards`); the join review flags an email that held
+  a card. **Support**: Me → Support (`/me/support`, iOS `.support`) →
+  `POST /support` (throttle 10/h) = a `contact_messages` row, topic
+  `support`, + `SupportRequestMail` to `SUPPORT_EMAIL` (reply-to the
+  member). Admin → Messages → a message → Reply by email: `SupportReplyMail`,
+  branded, from and reply-to SUPPORT_EMAIL (live info@), member's words
+  quoted; stored as `reply/replied_at/replied_by`. Tests `SupportApiTest`,
+  `LeavingApiTest`; journey `leave-v2` (reseed after).
+- **Signup pages are separate** (2026-12-18): `/join` creators, `/join/brand`
+  brands (old `?as=brand` still works); the site header has no Request
+  membership button. Journey `join-v2` follows the current flow.
+- **Inbox/chat backend (2026-11-17):** `app/Domain/Messaging` (`ThreadService` decides who may write: nobody while a request is undecided until the brand taps Start conversation (`POST /collaborations/{code}/conversation`, action `start_conversation`, `conversation_opened_at`; user decision 2026-12-18), open once confirmed, closed after cancel/decline, 14 days after completion; edit/unsend 15 min; admin remove). Tables `collab_messages`, `collab_reads`. API: `GET /inbox`, `/inbox/summary`, `/collaborations/{id}/thread?after=&since=&wait=` (long-poll up to 20s: the realtime channel, swappable for Reverb), `POST .../messages` (text + photo), `PATCH|DELETE /messages/{id}`, `GET /messages/{id}/attachment` (private disk). Admin: messages + Remove on `/admin/collaborations/{id}`. SPA: `/app/inbox` (list with unread pills) and `/app/inbox/:id` (thread: bubbles, photo attach, unsend, seen, lock banner) in `packages/features/src/inbox`; `useThread` is the only realtime transport (long-poll loop); nav badge via `useUnread` (20s). Journey: `bin/browse run chat-v2`. Not built: message edit UI (API exists), typing indicator, event cards in the thread.
 - **v2 gotchas:** `SpaController::__invoke()` takes no arguments — Laravel passes route parameters (`{any}`, `{token}`) positionally, so use `page($status)` for a non-200; the sandbox's `php -S` cannot serve SPA deep links (production
   can), so scenarios navigate inside the app; API resources read
   `request()` not the injected FormRequest clone (share data via
@@ -1546,7 +1577,8 @@ needs that pass (see "Open items").
   `clients/apps/ios/scripts/accent-icons.php` from the base icon and
   accents.ts (rerun when either changes), listed in project.yml
   `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`; `AccentIcon.follow()`
-  on accent change and on becoming active (iOS shows its own note on each
+  only when App Settings → "Apply to app icon" is ticked (off by default,
+  user decision 2026-12-18; otherwise the lime icon), on becoming active (iOS shows its own note on each
   change; skipped under screenshot flags). The web's installed icon cannot change. Tests swap in
   `Tests\Fakes\FakeWebPushService`; `phpunit.xml` blanks the keys.
 

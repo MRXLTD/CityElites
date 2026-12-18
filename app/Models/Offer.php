@@ -111,7 +111,7 @@ class Offer extends Model
     {
         return $query->bookable()
             ->whereHas('campaign', fn ($q) => $q->where('status', 'active')
-                ->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at')))
+                ->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')))
             ->whereHas('bookingSlots', fn ($s) => $s->where('is_blackout', false)->where('starts_at', '>', now()));
     }
 

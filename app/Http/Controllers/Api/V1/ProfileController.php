@@ -19,14 +19,16 @@ class ProfileController extends Controller
      *
      * A creator or brand by username, or by public code (a scanned member
      * card holds `/MXXXX`): identity, socials, standing (score, badge,
-     * completed, reply time) and their invitations or past work.
+     * completed, reply time) and their invitations or past work. Public
+     * (user decision 2026-12-18): guests see it too, signed in or not.
      */
     public function show(Request $request, string $username): JsonResponse
     {
         $user = User::query()
             ->when(PublicCode::isCode($username), fn ($q) => $q->where('code', $username), fn ($q) => $q->where('username', strtolower($username)))
-            ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->firstOrFail();
-        $viewer = $request->user();
+            ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->whereNull('paused_at')->firstOrFail();
+        // Guests too: the viewer may be nobody (cookie session or bearer token otherwise).
+        $viewer = $request->user('sanctum') ?? $request->user();
 
         if ($user->account_type === 'influencer') {
             $p = $user->influencerProfile()->with(['socials', 'locations.location', 'niches.contentNiche'])->firstOrFail();
@@ -59,8 +61,8 @@ class ProfileController extends Controller
                     'cover_url' => $c->offer->featureImageUrl() ?? $c->offer->campaign->featureImageUrl(),
                     'date' => (string) $c->completed_at?->toIso8601String(),
                 ])->values()->all(),
-                'is_me' => $viewer->id === $user->id,
-                'can_invite' => $viewer->account_type === 'brand',
+                'is_me' => $viewer?->id === $user->id,
+                'can_invite' => $viewer?->account_type === 'brand',
             ]);
         }
 
@@ -94,7 +96,7 @@ class ProfileController extends Controller
                 'cover_url' => $o->featureImageUrl() ?? $o->campaign->featureImageUrl(),
                 'date' => (string) $o->visit_window_start?->toIso8601String(),
             ])->values()->all(),
-            'is_me' => $viewer->id === $user->id,
+            'is_me' => $viewer?->id === $user->id,
             'can_invite' => false,
         ]);
     }

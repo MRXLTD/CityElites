@@ -28,6 +28,8 @@ import {
   useMe,
   ActivityScreen,
   AccountScreen,
+  LeaveScreen,
+  SupportScreen,
   ProfileScreen,
   SettingsScreen,
   useNotifications,
@@ -148,7 +150,7 @@ function useSiteNav(): SiteNav {
   useEffect(() => {
     if (navType !== 'POP') window.scrollTo(0, 0);
   }, [pathname, navType]);
-  return { onNavigate: (path) => navigate(path), onJoin: () => navigate('/join'), onJoinBrand: () => navigate('/join?as=brand'), onLogin: () => navigate('/login') };
+  return { onNavigate: (path) => navigate(path), onJoin: () => navigate('/join'), onJoinBrand: () => navigate('/join/brand'), onLogin: () => navigate('/login') };
 }
 
 function Landing() {
@@ -164,8 +166,9 @@ function SitePage({ page }: { page: 'how' | 'about' | 'contact' }) {
 function JoinRoute() {
   const navigate = useNavigate();
   const location = useLocation();
-  const as = new URLSearchParams(location.search).get('as') === 'brand' ? 'brand' : 'creator';
-  return <JoinScreen key={as} initialType={as} onSent={() => navigate('/join/received')} onRegistered={() => navigate('/', { replace: true })} onLogin={() => navigate('/login')} />;
+  // Old links (/join?as=brand) still land on the brand page.
+  const as = location.pathname === '/join/brand' || new URLSearchParams(location.search).get('as') === 'brand' ? 'brand' : 'creator';
+  return <JoinScreen key={as} type={as} onSent={() => navigate('/join/received')} onRegistered={() => navigate('/', { replace: true })} onLogin={() => navigate('/login')} />;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -173,10 +176,60 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
   if (me.isPending) return <Splash />;
   // Guests at the front door get the landing page; anywhere else, log in first.
-  if (!me.data) return location.pathname === '/' ? <Landing /> : <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (!me.data) {
+    if (location.pathname === '/') return <Landing />;
+    // Profiles are public (user decision 2026-12-18): a guest at /{username} sees it.
+    if (isProfilePath(location.pathname)) return <GuestProfile />;
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
   if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
   if (!me.data.approved) return <Pending />;
   return children;
+}
+
+/** A single segment that is no page of the app: a member's profile. */
+function isProfilePath(path: string) {
+  const m = /^\/([A-Za-z0-9-]+)\/?$/.exec(path);
+  return !!m && !SPA.includes(`/${m[1]}`);
+}
+
+/** The site's pages, as the guest's menu on a public profile. */
+const siteNav: NavItem[] = [
+  { href: '/', label: t('site.nav.home'), icon: 'home' },
+  { href: '/how-it-works', label: t('site.nav.how'), icon: 'list' },
+  { href: '/about', label: t('site.nav.about'), icon: 'star' },
+  { href: '/contact', label: t('site.nav.contact'), icon: 'mail' },
+];
+
+/**
+ * A public profile for guests (user decision 2026-12-18): the app's shell with
+ * the site's menu, "Log in" where members have My Card, and a sticky bar on
+ * the marquee video: a creator's leads brands to join, a brand's leads
+ * creators to apply.
+ */
+function GuestProfile() {
+  const navigate = useNavigate();
+  const username = useLocation().pathname.replace(/^\/|\/$/g, '');
+  return (
+    <AppShell
+      items={siteNav}
+      current=""
+      onNavigate={(href) => navigate(href)}
+      brand={<Wordmark {...wordmarkParts()} />}
+      brandMark={<Wordmark compact {...wordmarkParts()} />}
+      navLabel={t('site.nav.label')}
+      routeKey={username}
+      action={{ label: t('site.login'), icon: 'user', onClick: () => navigate('/login', { state: { from: `/${username}` } }) }}
+    >
+      <ProfileScreen
+        username={username}
+        onBack={() => navigate('/')}
+        onOpenItem={() => navigate('/login', { state: { from: `/${username}` } })}
+        onResolved={(u) => navigate(`/${u}`, { replace: true })}
+        onCollaborate={(type) => navigate(type === 'brand' ? '/join' : '/join/brand')}
+      />
+    </AppShell>
+  );
 }
 
 /** Not approved yet: the only screen there is. */
@@ -424,6 +477,7 @@ function MeRoute() {
       onProfile={(u) => navigate(`/${u}`)}
       onLocations={() => navigate('/house/locations')}
       onCardSettings={() => navigate('/me/card')}
+      onSupport={() => navigate('/me/support')}
     />
   );
 }
@@ -460,6 +514,7 @@ export function App() {
         <Route path="/about" element={<SitePage page="about" />} />
         <Route path="/contact" element={<SitePage page="contact" />} />
         <Route path="/join" element={<JoinRoute />} />
+        <Route path="/join/brand" element={<JoinRoute />} />
         <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
         <Route path="/welcome/:token" element={<WelcomeRoute />} />
         <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} />} />
@@ -498,7 +553,9 @@ export function App() {
           <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />
           <Route path="me" element={<MeRoute />} />
           <Route path="me/card" element={<Role brand={<Navigate to="/house" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
-          <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onDeleted={() => navigate('/login', { replace: true })} onViewProfile={(u) => navigate(`/${u}`)} />} />
+          <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
+          <Route path="me/leave" element={<LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate('/login', { replace: true })} />} />
+          <Route path="me/support" element={<SupportScreen onBack={() => navigate(-1)} />} />
           <Route path="activity" element={<ActivityRoute />} />
           <Route path="settings" element={<SettingsScreen />} />
           {/* Members live at the root: /marex. Static paths above always win. */}

@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Domain\Membership;
+
+use App\Domain\Collaboration\Removal;
+use App\Mail\PausedCardWarningMail;
+use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * Leaving the club (user decision 2026-12-18): pause, or cancel the card.
+ *
+ * Pause: signed out everywhere, no notifications sent; signing in again
+ * reactivates (EnsureNotSuspended clears it on the next signed-in request).
+ * A card paused for a year is cancelled, with a branded warning email
+ * (Reactivate button) a week before. Cancel: the account goes (Removal), its
+ * holder is kept in cancelled_cards.
+ */
+class Leaving
+{
+    public const PAUSE_DAYS = 365;
+
+    public const WARN_DAYS_BEFORE = 7;
+
+    public function __construct(private readonly Removal $removal) {}
+
+    public function pause(User $user): void
+    {
+        $user->forceFill(['paused_at' => now(), 'pause_warned_at' => null])->saveQuietly();
+        $user->signOutEverywhere();
+    }
+
+    public function resume(User $user): void
+    {
+        if ($user->paused_at !== null) {
+            $user->forceFill(['paused_at' => null, 'pause_warned_at' => null])->saveQuietly();
+        }
+    }
+
+    public function cancel(User $user, ?string $reason, string $how = 'member'): void
+    {
+        $this->removal->user($user, 'The member left', $how, $reason);
+    }
+
+    /** Daily: warn a week before a year paused, then cancel. @return array{warned: int, cancelled: int} */
+    public function sweep(): array
+    {
+        $warned = 0;
+        $cancelled = 0;
+        $warnBefore = now()->subDays(self::PAUSE_DAYS - self::WARN_DAYS_BEFORE);
+
+        User::query()->whereNotNull('paused_at')->whereNull('pause_warned_at')->where('paused_at', '<=', $warnBefore)
+            ->each(function (User $user) use (&$warned) {
+                Mail::to($user->email)->send(new PausedCardWarningMail($user, $user->paused_at->copy()->addDays(self::PAUSE_DAYS)));
+                $user->forceFill(['pause_warned_at' => now()])->saveQuietly();
+                $warned++;
+            });
+
+        User::query()->whereNotNull('paused_at')->whereNotNull('pause_warned_at')
+            ->where('paused_at', '<=', now()->subDays(self::PAUSE_DAYS))
+            ->where('pause_warned_at', '<=', now()->subDays(self::WARN_DAYS_BEFORE))
+            ->each(function (User $user) use (&$cancelled) {
+                $this->cancel($user, null, 'inactive');
+                $cancelled++;
+            });
+
+        return ['warned' => $warned, 'cancelled' => $cancelled];
+    }
+}

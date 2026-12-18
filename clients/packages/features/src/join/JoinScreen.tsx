@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, CodeInput, Icon, SegmentedControl, Skeleton, TextField } from '@collabhub/ui';
+import { Banner, Button, CodeInput, Icon, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
@@ -14,27 +14,17 @@ type Social = { platform: string; username: string };
  * approval emails their card. Brands register (business, name, email),
  * confirm the email with a code and start at once.
  */
-export function JoinScreen({ onSent, onRegistered, onLogin, initialType = 'creator' }: { onSent: () => void; onRegistered: () => void; onLogin: () => void; initialType?: 'creator' | 'brand' }) {
-  const [type, setType] = useState<'creator' | 'brand'>(initialType);
+/**
+ * Joining: two separate pages (user decision 2026-12-18), `/join` for
+ * creators (an application) and `/join/brand` for brands (register with an
+ * email code). No switch between them on the page.
+ */
+export function JoinScreen({ onSent, onRegistered, onLogin, type = 'creator' }: { onSent: () => void; onRegistered: () => void; onLogin: () => void; type?: 'creator' | 'brand' }) {
 
   return (
     <AuthPage long={type === 'creator'}>
       <div className="flex flex-col gap-8">
         <AuthHeading title={type === 'brand' ? t('join.brandTitle') : t('join.title')}>{type === 'brand' ? t('join.brandSubtitle') : t('join.subtitle')}</AuthHeading>
-
-        <div className="flex flex-col gap-2">
-          <span className="ch-caps px-1 text-2xs text-fg-muted">{t('join.iAm')}</span>
-          <SegmentedControl
-            block
-            label={t('join.iAm')}
-            value={type}
-            onValueChange={setType}
-            options={[
-              { value: 'creator', label: t('join.creator') },
-              { value: 'brand', label: t('join.brand') },
-            ]}
-          />
-        </div>
 
         {type === 'creator' ? <CreatorForm onSent={onSent} /> : <BrandForm onRegistered={onRegistered} />}
 

@@ -62,9 +62,6 @@ private struct AccountForm: View {
     @State private var cityQuery = ""
     @State private var cityResults: [AccountData.City] = []
     @State private var nicheIds: Set<Int> = []
-    // Deletion
-    @State private var deleting = false
-    @State private var password = ""
 
     @State private var busy: String?
     @State private var errors: [String: String] = [:]
@@ -82,7 +79,7 @@ private struct AccountForm: View {
                 citiesSection
                 nichesSection
             }
-            deleteSection
+            leaveSection
         }
         .scrollContentBackground(.hidden)
         .background(theme.bg)
@@ -92,13 +89,6 @@ private struct AccountForm: View {
         .onChange(of: photoItem) { Task { await uploadPhoto() } }
         .task(id: cityQuery) { await searchCities() }
         .sensoryFeedback(.success, trigger: saved)
-        .alert("Delete account", isPresented: $deleting) {
-            SecureField("Password", text: $password)
-            Button("Delete my account", role: .destructive) { Task { await deleteAccount() } }
-            Button("Cancel", role: .cancel) { password = "" }
-        } message: {
-            Text("Enter your password to delete your account. This removes your account, bookings and messages for good.")
-        }
     }
 
     // MARK: Sections
@@ -324,16 +314,15 @@ private struct AccountForm: View {
         }
     }
 
-    private var deleteSection: some View {
+    /// Small and quiet (user decision 2026-12-18): leads to Pause or Cancel my card.
+    private var leaveSection: some View {
         Section {
-            Button("Delete my account", role: .destructive) { deleting = true }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(theme.surface)
-            message("delete")
-        } header: {
-            header("Delete account")
-        } footer: {
-            Text("Removes your account, bookings and messages for good.")
+            NavigationLink(value: AppRoute.leave) {
+                Text("Leave \(AppConfig.displayName)")
+                    .font(.footnote)
+                    .foregroundStyle(theme.fgMuted)
+            }
+            .listRowBackground(Color.clear)
         }
     }
 
@@ -419,8 +408,6 @@ private struct AccountForm: View {
         }
     }
 
-    }
-
     private func uploadPhoto() async {
         guard let photoItem else { return }
         await run("photo") {
@@ -486,17 +473,4 @@ private struct AccountForm: View {
         await run("niches") { try await AccountAPI.niches(ordered, session) }
     }
 
-    private func deleteAccount() async {
-        let typed = password
-        password = ""
-        busy = "delete"
-        defer { busy = nil }
-        do {
-            try await AccountAPI.delete(password: typed, session)
-            await session.logOut()
-        } catch {
-            session.handle(error)
-            errors["delete"] = (error as? APIError)?.message ?? error.localizedDescription
-        }
-    }
 }

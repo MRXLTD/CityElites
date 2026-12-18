@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\SupportReplyMail;
 use App\Models\ContactMessage;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Messages sent from the public Contact page. */
+/** Messages sent from the public Contact page and Support requests from the app. */
 class ContactMessageController extends Controller
 {
     public function index(Request $request): View
@@ -44,6 +46,20 @@ class ContactMessageController extends Controller
         }
 
         return view('admin.contact.show', ['m' => $contactMessage->load('user')]);
+    }
+
+    /**
+     * Answer by email: branded, from the support address, the member's own
+     * message quoted below; the reply is kept on the message. Answering again
+     * sends a new email.
+     */
+    public function reply(Request $request, ContactMessage $contactMessage): RedirectResponse
+    {
+        $data = $request->validate(['reply' => ['required', 'string', 'min:2', 'max:8000']]);
+        $contactMessage->forceFill(['reply' => trim($data['reply']), 'replied_at' => now(), 'replied_by' => $request->user()->id, 'read_at' => $contactMessage->read_at ?? now()])->save();
+        Mail::to($contactMessage->email, $contactMessage->name)->send(new SupportReplyMail($contactMessage));
+
+        return redirect()->route('admin.contact.show', $contactMessage)->with('admin_success', 'Reply sent to '.$contactMessage->email.'.');
     }
 
     public function unread(ContactMessage $contactMessage): RedirectResponse

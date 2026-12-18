@@ -156,6 +156,10 @@ class AppNotification extends Model
      */
     public function deliverPush(User $recipient): void
     {
+        // Nothing reaches a paused member (user decision 2026-12-18).
+        if ($recipient->paused_at !== null) {
+            return;
+        }
         app(WebPushService::class)->sendToUser($recipient, [
             'title' => $this->title,
             'body' => $this->type === 'message' ? $this->body : trim($this->category().' · '.$this->body, ' ·'),

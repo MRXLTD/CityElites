@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Icon, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
+import { Avatar, Banner, Button, Icon, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { errorMessage } from '../errors';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
 import { useHouseInvitations } from '../house/queries';
@@ -13,6 +14,7 @@ export function ProfileScreen({
   onOpenItem,
   onEdit,
   onResolved,
+  onCollaborate,
 }: {
   username: string;
   onBack: () => void;
@@ -20,6 +22,8 @@ export function ProfileScreen({
   onEdit?: () => void;
   /** Opened by a member code (a scanned card): called with the real username so the address can show it. */
   onResolved?: (username: string) => void;
+  /** Guests: the sticky "Collaborate with me/us" bar on the marquee video (user decision 2026-12-18). */
+  onCollaborate?: (type: 'influencer' | 'brand') => void;
 }) {
   const q = useProfile(username);
   const [inviting, setInviting] = useState(false);
@@ -33,7 +37,7 @@ export function ProfileScreen({
   const s = p.standing;
 
   return (
-    <div className="relative mx-auto max-w-5xl pb-10">
+    <div className={cx('relative mx-auto max-w-5xl', onCollaborate ? 'pb-32' : 'pb-10')}>
       {/* The member's photo, blurred, from the very top of the screen (under the bar),
           fading into the page: no box around it (user decision 2026-12-18, as on iOS). */}
       <div aria-hidden="true" className="bar-bleed pointer-events-none absolute inset-x-0 top-0 h-96 overflow-hidden">
@@ -120,6 +124,21 @@ export function ProfileScreen({
         </section>
       </div>
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
+      {/* In a portal: the page transition's transform would trap `fixed`. On
+          phones it sits above the tab bar, left of the Log in button. */}
+      {onCollaborate
+        ? createPortal(
+            <button
+              type="button"
+              onClick={() => onCollaborate(p.type)}
+              className="tap bottom-tabbar fixed right-20 left-3 z-20 mb-3 flex h-14 items-center overflow-hidden rounded-round outline-focus focus-visible:outline-2 md:right-8 md:bottom-8 md:left-32 md:mb-0 lg:left-72"
+            >
+              <span className="sr-only">{p.type === 'brand' ? t('profile.collaborateUs') : t('profile.collaborateMe')}</span>
+              <Marquee items={[p.type === 'brand' ? t('profile.collaborateUs') : t('profile.collaborateMe')]} videoSrc="/gfx/video/landing-strip.mp4" />
+            </button>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

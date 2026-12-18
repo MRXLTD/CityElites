@@ -40,12 +40,36 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Delete the account
-         * @description Needs the current password (in the body, never the URL). Everything the
-         *     account owns is removed; live bookings are cancelled first, so the other
-         *     party is told.
+         * Cancel my card (Leave)
+         * @description Confirmed with the current password, or for a member without one (email
+         *     code or card sign-in) with a `code` from `POST /auth/login-code`; an
+         *     optional `reason`. The account goes (live bookings are cancelled first,
+         *     so the other party is told); who held the card is kept for admin and
+         *     the number is never issued again. Signs out.
          */
         post: operations["v1.account.destroy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause membership (Leave)
+         * @description Signs out everywhere and sends nothing while paused; signing in again
+         *     reactivates. A card paused for a year is cancelled (a warning email
+         *     goes out a week before).
+         */
+        post: operations["v1.account.pause"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1434,7 +1458,8 @@ export interface paths {
          * Public profile
          * @description A creator or brand by username, or by public code (a scanned member
          *     card holds `/MXXXX`): identity, socials, standing (score, badge,
-         *     completed, reply time) and their invitations or past work.
+         *     completed, reply time) and their invitations or past work. Public
+         *     (user decision 2026-12-18): guests see it too, signed in or not.
          */
         get: operations["v1.profiles.show"];
         put?: never;
@@ -1505,6 +1530,26 @@ export interface paths {
         get: operations["v1.session"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for help
+         * @description `message`: what happened, in the member's words (10 to 4000 characters).
+         */
+        post: operations["v1.support.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1681,7 +1726,7 @@ export interface components {
              * @description Who is writing: creator, brand, press or other.
              * @enum {string}
              */
-            topic: "creator" | "brand" | "press" | "other";
+            topic: "creator" | "brand" | "press" | "other" | "support";
             /** @description Business or publication, optional. */
             company?: string | null;
             message: string;
@@ -2001,6 +2046,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2069,6 +2116,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2119,10 +2168,12 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": {
-                    password: string;
+                    password?: string | null;
+                    code?: string | null;
+                    reason?: string | null;
                 };
             };
         };
@@ -2139,6 +2190,40 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        paused: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -2179,6 +2264,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2260,6 +2347,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2340,6 +2429,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2476,6 +2567,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2598,6 +2691,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -5113,7 +5208,18 @@ export interface operations {
                     };
                 };
             };
-            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.house.scan.card": {
@@ -5228,6 +5334,48 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"] | null;
+                    };
+                };
+            };
+        };
+    };
+    "v1.support.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "received";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

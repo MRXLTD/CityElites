@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\SessionController;
+use App\Http\Controllers\Api\V1\SupportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('health', HealthController::class)->name('api.v1.health');
 Route::get('session', SessionController::class)->name('api.v1.session');
+// Profiles are public (user decision 2026-12-18): guests see them on the web.
+Route::get('profiles/{username}', [ProfileController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.profiles.show');
 Route::get('join/options', [JoinController::class, 'options'])->name('api.v1.join.options');
 Route::post('join', [JoinController::class, 'store'])->middleware('throttle:join')->name('api.v1.join.store');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('api.v1.contact.store');
@@ -51,10 +54,12 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
     Route::get('account', [AccountController::class, 'show'])->name('api.v1.account.show');
     Route::post('account/delete', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('api.v1.account.destroy');
+    Route::post('account/pause', [AccountController::class, 'pause'])->middleware('throttle:5,1')->name('api.v1.account.pause');
 });
 
 Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
     Route::get('me/card', CardController::class)->name('api.v1.me.card');
+    Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,60')->name('api.v1.support.store');
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');
@@ -63,7 +68,6 @@ Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
     Route::put('account/cities', [AccountController::class, 'cities'])->name('api.v1.account.cities');
     Route::post('account/email', [AccountController::class, 'requestEmail'])->middleware('throttle:email-code')->name('api.v1.account.email');
     Route::post('account/email/verify', [AccountController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('api.v1.account.email.verify');
-    Route::get('profiles/{username}', [ProfileController::class, 'show'])->name('api.v1.profiles.show');
     Route::get('notifications', [NotificationController::class, 'index'])->name('api.v1.notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('api.v1.notifications.read');
 

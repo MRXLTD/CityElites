@@ -50,16 +50,36 @@ export function useVerifyEmail() {
   return useAccountWrite(async (code: string) => unwrap(await api.POST('/account/email/verify', { body: { code } })));
 }
 
+/** Cancel my card: the password, or an emailed code for members without one; an optional reason. */
 export function useDeleteAccount() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (password: string) => unwrap(await api.POST('/account/delete', { body: { password } })),
+    mutationFn: async (body: { password?: string; code?: string; reason?: string }) => unwrap(await api.POST('/account/delete', { body: body as never })),
     onSuccess: () => {
       qc.setQueryData(['me'], null);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
     },
   });
+}
+
+/** Pause membership: signs out everywhere; signing in again reactivates. */
+export function usePauseAccount() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/account/pause', { body: {} as never })),
+    onSuccess: () => {
+      qc.setQueryData(['me'], null);
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+    },
+  });
+}
+
+/** An emailed code to confirm Cancel my card (members without a password). */
+export function useSendLeaveCode() {
+  const api = useApi();
+  return useMutation({ mutationFn: async (email: string) => unwrap(await api.POST('/auth/login-code', { body: { email } as never })) });
 }
 
 export function useUpdateNiches() {

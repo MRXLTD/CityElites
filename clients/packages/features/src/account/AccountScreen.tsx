@@ -5,7 +5,7 @@ import { errorMessage } from '../errors';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
 import { SocialsSection } from './SocialsSection';
-import { useAccount, useDeleteAccount, useRequestEmail, useUpdateAccount, useUploadPhoto, useVerifyEmail } from './queries';
+import { useAccount, useRequestEmail, useUpdateAccount, useUploadPhoto, useVerifyEmail } from './queries';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -17,23 +17,20 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-/** Account Settings, as in the original app: photo, details, email, cities, socials, delete. */
-export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: () => void; onDeleted: () => void; onViewProfile?: (username: string) => void }) {
+/** Account Settings, as in the original app: photo, details, email, cities, socials, and a quiet way to leave. */
+export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () => void; onLeave?: () => void; onViewProfile?: (username: string) => void }) {
   const q = useAccount();
   const toast = useToast();
   const update = useUpdateAccount();
   const photo = useUploadPhoto();
   const requestEmail = useRequestEmail();
   const verifyEmail = useVerifyEmail();
-  const remove = useDeleteAccount();
   const fileRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [emailOpen, setEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState<string | null>(null);
-  const [delOpen, setDelOpen] = useState(false);
-  const [password, setPassword] = useState('');
 
   const a = q.data;
   useEffect(() => {
@@ -135,11 +132,12 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
           </Section>
         ) : null}
 
-        <Section title={t('account.danger')} hint={t('account.deleteHint')}>
-          <button type="button" onClick={() => setDelOpen(true)} className="tap text-left font-display text-base text-negative outline-focus focus-visible:outline-2">
-            {t('account.danger')}
+        {/* Small and quiet (user decision 2026-12-18): leads to Pause or Cancel my card. */}
+        {onLeave ? (
+          <button type="button" onClick={onLeave} className="tap self-center py-2 text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+            {t('me.leaveRow')}
           </button>
-        </Section>
+        ) : null}
       </div>
 
       <Sheet open={emailOpen} onOpenChange={(o) => { setEmailOpen(o); if (!o) { setSent(null); setCode(''); } }} title={t('account.changeEmail')} closeLabel={t('common.close')}>
@@ -163,14 +161,6 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
         </div>
       </Sheet>
 
-      <Sheet open={delOpen} onOpenChange={setDelOpen} title={t('account.danger')} description={t('account.deleteConfirm')} closeLabel={t('common.close')}>
-        <div className="flex flex-col gap-4">
-          <TextField label={t('account.password')} icon="lock" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={fieldError(remove.error, 'password')} />
-          <Button size="lg" disabled={!password || remove.isPending} onClick={() => remove.mutate(password, { onSuccess: onDeleted })}>
-            {t('account.deleteNow')}
-          </Button>
-        </div>
-      </Sheet>
     </div>
   );
 }
