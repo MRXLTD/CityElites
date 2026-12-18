@@ -32,6 +32,10 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/security/confirm', [SecurityController::class, 'confirm'])->name('security.confirm');
     Route::post('/security/codes', [SecurityController::class, 'codes'])->name('security.codes');
     Route::post('/security/disable', [SecurityController::class, 'disable'])->name('security.disable');
+    Route::post('/security/email', [SecurityController::class, 'email'])->middleware('throttle:5,1')->name('security.email');
+    Route::post('/security/email/confirm', [SecurityController::class, 'confirmEmail'])->middleware('throttle:10,1')->name('security.email.confirm');
+    Route::post('/security/email/cancel', [SecurityController::class, 'cancelEmail'])->name('security.email.cancel');
+    Route::post('/security/password', [SecurityController::class, 'password'])->middleware('throttle:10,1')->name('security.password');
     Route::get('/two-factor', [SecurityController::class, 'challenge'])->name('two-factor.challenge');
     Route::post('/two-factor', [SecurityController::class, 'verify'])->name('two-factor.verify');
     Route::post('/users/{user:code}/role', [UserController::class, 'updateRole'])->name('users.role');
