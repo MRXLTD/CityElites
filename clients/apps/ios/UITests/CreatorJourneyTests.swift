@@ -98,9 +98,9 @@ final class CreatorJourneyTests: XCTestCase {
 
             let change = button("Change date")
             scrollTo(change)
-            change.tap()
             let option = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] '11:00'")).firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 10), "Another date should be offered")
+            // Retried: a system prompt can interrupt the first tap.
+            tap(change, until: option, "Another date should be offered")
             option.tap()
             XCTAssertTrue(button("Withdraw").waitForExistence(timeout: 20), "The proposal should be pending")
             shot("11-new-date-proposed")
