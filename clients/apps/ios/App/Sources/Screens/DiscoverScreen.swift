@@ -3,9 +3,10 @@ import DesignSystem
 import MapKit
 import SwiftUI
 
-/// Discover (the web's /discover): open invitations, eligible first, sorted
-/// near the member (device location, else the saved city), newest or oldest;
-/// search, niche filter, and a map of where they are.
+/// Discover (the web's /discover): the map across the top, and the list
+/// sliding up over it as it scrolls (the map fades out as it is covered).
+/// Open invitations, eligible first, sorted near the member (device location,
+/// else the saved city), newest or oldest; search and a niche filter.
 struct DiscoverScreen: View {
     enum Show: String, CaseIterable, Identifiable {
         case eligible, all
@@ -47,52 +48,51 @@ struct DiscoverScreen: View {
     @State private var sort: Sort = .near
     @State private var niche: String?
     @State private var query = ""
-    @State private var showsMap = LaunchOptions.discoverMap
     @State private var items: [Invitation]?
     @State private var failure: String?
     @State private var origin: Origin?
     @State private var path: [AppRoute] = LaunchOptions.openInvitation.map { [.invitation($0)] }
         ?? LaunchOptions.openProfile.map { [.profile($0)] } ?? []
     @State private var locator = LocationFetcher()
+    /// How far the list has scrolled up over the map (0 at rest).
+    @State private var scrolled: CGFloat = 0
+    @State private var restY: CGFloat?
+
+    /// How far the list's rounded top reaches over the map (the web's -mt-6).
+    private let overlap: CGFloat = 24
 
     var body: some View {
         NavigationStack(path: $path) {
-            Group {
-                if showsMap {
-                    // Inside a (still) scroll view, the bar keeps the heading
-                    // font, as it does over the list.
-                    ScrollView {
-                        DiscoverMap(items: shown.map(\.item), center: origin?.point)
-                            .containerRelativeFrame([.horizontal, .vertical])
+            GeometryReader { geo in
+                let mapHeight = geo.size.height * 0.42 + geo.safeAreaInsets.top
+                ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 0)
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in
+                                if restY == nil { restY = y }
+                                scrolled = max(0, (restY ?? y) - y)
+                            }
+                        mapBlock(height: mapHeight, topInset: geo.safeAreaInsets.top)
+                        sheet
+                            .frame(minHeight: geo.size.height + geo.safeAreaInsets.top, alignment: .top)
+                            .background(theme.bg, in: UnevenRoundedRectangle(topLeadingRadius: theme.radius.xl, topTrailingRadius: theme.radius.xl, style: .continuous))
+                            .padding(.top, -overlap)
+                            .zIndex(1)
                     }
-                    .scrollDisabled(true)
-                } else {
-                    list
+                }
+                .ignoresSafeArea(.container, edges: .top)
+                .scrollDismissesKeyboard(.interactively)
+                .task(id: items?.count) {
+                    // Screenshots: the list part-way over the map.
+                    guard LaunchOptions.discoverScrolled, items?.isEmpty == false else { return }
+                    try? await Task.sleep(for: .milliseconds(600))
+                    withAnimation { reader.scrollTo("results", anchor: .center) }
+                }
                 }
             }
             .background(theme.bg)
-            .navigationTitle("Discover")
-            .searchable(text: $query, prompt: "Brands, places, experiences")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Sort by", selection: $sort) {
-                            ForEach(Sort.allCases) { Text($0.label).tag($0) }
-                        }
-                    } label: {
-                        Image(systemName: "arrow.up.arrow.down")
-                    }
-                    .accessibilityLabel("Sort by")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showsMap.toggle()
-                    } label: {
-                        Image(systemName: showsMap ? "list.bullet" : "map")
-                    }
-                    .accessibilityLabel(showsMap ? "List" : "Map")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
             .task(id: LoadKey(show: show, query: query)) {
                 if !query.isEmpty { try? await Task.sleep(for: .milliseconds(350)) }
@@ -111,50 +111,140 @@ struct DiscoverScreen: View {
         let query: String
     }
 
+    // MARK: - Map
+
+    /// The map stays where it is while the list slides up over it, and fades
+    /// out over its own height as it is covered (the web's useMapFade).
+    private func mapBlock(height: CGFloat, topInset: CGFloat) -> some View {
+        let fade = min(1, scrolled / max(1, height - overlap))
+        return DiscoverMap(items: shown.map(\.item), center: origin?.point, bottomInset: overlap + 12)
+            .frame(height: height)
+            .overlay(alignment: .topTrailing) {
+                GlassIconButton("Use my location", systemImage: "location") {
+                    sort = .near
+                    Task { await locate() }
+                }
+                .padding(.trailing, 16)
+                .padding(.top, topInset + 8)
+            }
+            .offset(y: scrolled)
+            .opacity(1 - fade)
+            .allowsHitTesting(fade < 1)
+    }
+
     // MARK: - List
 
-    private var list: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+    private var sheet: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                if let line = locationLine {
+                    Text(line)
+                        .controlLabel(size: 11)
+                        .foregroundStyle(theme.accent)
+                }
+                Text("Discover")
+                    .displayFont(40, relativeTo: .largeTitle)
+                    .foregroundStyle(theme.fg)
+                    .accessibilityAddTraits(.isHeader)
+                if items != nil {
+                    Text(shown.count == 1 ? "1 result" : "\(shown.count) results")
+                        .font(.subheadline)
+                        .foregroundStyle(theme.fgMuted)
+                }
+            }
+            if let note = locationBanner {
+                Label(note, systemImage: "location")
+                    .font(.footnote)
+                    .foregroundStyle(theme.fg)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(theme.accent.opacity(0.12), in: TokenShape(theme.radius.lg))
+            }
+
+            searchField
+
+            filter("Sort by") {
+                Picker("Sort by", selection: $sort) {
+                    ForEach(Sort.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            filter("Show") {
                 Picker("Show", selection: $show) {
                     ForEach(Show.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
-
-                if !niches.isEmpty {
-                    nichePills
-                }
-                if let note = originNote {
-                    Label(note, systemImage: "location")
-                        .font(.footnote)
-                        .foregroundStyle(theme.fgMuted)
-                }
-                if let failure {
-                    FormMessage(failure)
-                }
-
-                if let items {
-                    if shown.isEmpty {
-                        EmptyList(
-                            systemImage: "sparkles",
-                            title: "Nothing here yet",
-                            message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche or search."
-                        )
-                    }
-                    LazyVStack(spacing: 28) {
-                        ForEach(shown) { entry in
-                            NavigationLink(value: AppRoute.invitation(entry.item.code)) {
-                                InvitationCard(invitation: entry.item, km: entry.km)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                } else if failure == nil {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-                }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 32)
+
+            if !niches.isEmpty {
+                nichePills
+            }
+            if let failure {
+                FormMessage(failure)
+            }
+
+            if let items {
+                if shown.isEmpty {
+                    EmptyList(
+                        systemImage: "sparkles",
+                        title: "Nothing here yet",
+                        message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche or search."
+                    )
+                }
+                LazyVStack(spacing: 28) {
+                    ForEach(shown) { entry in
+                        NavigationLink(value: AppRoute.invitation(entry.item.code)) {
+                            InvitationCard(invitation: entry.item, km: entry.km)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 8)
+                .id("results")
+            } else if failure == nil {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, overlap)
+        .padding(.bottom, 32)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(theme.fgMuted)
+            TextField("Brands, places, experiences", text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(theme.fgSubtle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .font(.body)
+        .foregroundStyle(theme.fg)
+        .tint(theme.accent)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 52)
+        .background(theme.surface, in: TokenShape(theme.radius.control))
+        .overlay { TokenShape(theme.radius.control).strokeBorder(theme.border, lineWidth: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Search")
+    }
+
+    private func filter<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .controlLabel(size: 11)
+                .foregroundStyle(theme.fgMuted)
+                .padding(.leading, 4)
+                .accessibilityHidden(true)
+            content()
         }
     }
 
@@ -212,13 +302,23 @@ struct DiscoverScreen: View {
         return list
     }
 
-    private var originNote: String? {
+    /// The line over the title: where "Near me" measures from.
+    private var locationLine: String? {
         guard sort == .near, let origin else { return nil }
         switch origin {
         case .device: return "Showing invitations near you"
-        case .city(let city, _, let denied):
-            return denied ? "Location access denied. Showing results near your saved city instead." : "Showing invitations near \(city)"
+        case .city(let city, _, let denied): return denied ? nil : "Showing invitations near \(city)"
+        case .none: return nil
+        }
+    }
+
+    /// Said in a banner when the device location could not be used.
+    private var locationBanner: String? {
+        guard sort == .near, let origin else { return nil }
+        switch origin {
+        case .city(_, _, denied: true): return "Location access denied. Showing results near your saved city instead."
         case .none: return "Location unavailable. Sorted by newest instead."
+        default: return nil
         }
     }
 
@@ -294,6 +394,8 @@ struct DiscoverMap: View {
     @Environment(\.theme) private var theme
     let items: [Invitation]
     let center: CLLocation?
+    /// Room kept at the bottom for whatever covers the map's lower edge.
+    var bottomInset: CGFloat = 16
 
     @State private var position: MapCameraPosition = .automatic
     @State private var selected: String?
@@ -356,11 +458,12 @@ struct DiscoverMap: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
-                .padding(.bottom, 96)
+                .padding(.bottom, bottomInset)
             }
         }
         .onAppear { frame() }
         .onChange(of: items.map(\.id)) { frame() }
+        .onChange(of: center?.coordinate.latitude) { frame() }
     }
 
     private var pins: [Pin] {

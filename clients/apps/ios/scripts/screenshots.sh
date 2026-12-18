@@ -51,7 +51,7 @@ for mode in dark light; do
   shot "$mode-forgot" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth forgot
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
-  shot "$mode-map" -appearance.mode "$mode" -screenshot.tab discover -screenshot.map YES
+  shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled YES
   shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
   shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
   shot "$mode-my-profile" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile
