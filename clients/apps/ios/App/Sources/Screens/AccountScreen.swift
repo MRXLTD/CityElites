@@ -205,8 +205,9 @@ private struct AccountForm: View {
                 }
             }
             .pickerStyle(.segmented)
-            .listRowBackground(theme.bg)
-            .listRowInsets(EdgeInsets())
+            // Inside the section's card, like the rows under it.
+            .listRowBackground(theme.surface)
+            .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             HStack(spacing: 4) {
                 Text("@").foregroundStyle(theme.fgMuted)
                 TextField("\(Platform.name(platform)) handle", text: Binding(
@@ -302,9 +303,10 @@ private struct AccountForm: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            .padding(.vertical, 6)
-            .listRowBackground(theme.bg)
-            .listRowInsets(EdgeInsets())
+            .padding(.vertical, 4)
+            // Inside the section's card, like the Save row under it.
+            .listRowBackground(theme.surface)
+            .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
             saveButton("niches", disabled: nicheIds.isEmpty || nicheIds == Set(account.nicheIds)) { await saveNiches() }
             message("niches")
         } header: {
