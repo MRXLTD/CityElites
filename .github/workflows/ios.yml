@@ -173,6 +173,10 @@ jobs:
                       shutil.move(src, os.path.join("journey", name + os.path.splitext(src)[1]))
           PY
           cp ../../../storage/logs/serve.log ../../../storage/logs/laravel.log journey/ 2>/dev/null || true
+          # Crash reports from the simulator's apps land on the Mac.
+          mkdir -p journey/crashes
+          find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer journey.xcresult -exec cp {} journey/crashes/ \; 2>/dev/null || true
+          find ~/Library/Logs/DiagnosticReports -name 'App*.ips' -mmin -120 -exec cp {} journey/crashes/ \; 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
