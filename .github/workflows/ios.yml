@@ -158,12 +158,14 @@ jobs:
           [ -d journey.xcresult ] && xcrun xcresulttool export attachments --path journey.xcresult --output-path journey || true
           # Name each file after its step (manifest.json maps them).
           python3 - <<'PY' || true
-          import json, os, shutil
+          import json, os, re, shutil
           m = json.load(open("journey/manifest.json"))
           for test in m:
               for a in test.get("attachments", []):
                   src = os.path.join("journey", a["exportedFileName"])
                   name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_0_")[0]
+                  # Artifact names refuse " : < > | * ? and the like.
+                  name = re.sub(r'[^A-Za-z0-9 ._-]+', '', name).strip() or a["exportedFileName"]
                   if os.path.exists(src):
                       shutil.move(src, os.path.join("journey", name + os.path.splitext(src)[1]))
           PY
