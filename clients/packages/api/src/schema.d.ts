@@ -1588,10 +1588,7 @@ export interface components {
                 /** @description Their audience: followers on every platform together. */
                 followers: number;
                 platforms: string[];
-                /**
-                 * @description Reputation badge (Well regarded / City Elite), shown when a brand decides.
-                 *     The seal beside a name: from Insider up.
-                 */
+                /** @description Reputation badge (Well regarded / City Elite), shown when a brand decides. */
                 badge: {
                     tier: string;
                     label: string;
@@ -5047,7 +5044,6 @@ export interface operations {
                             rated: number;
                             partners: number;
                             completed: number;
-                            /** @description The seal beside a name: from Insider up. */
                             badge: {
                                 tier: string;
                                 label: string;

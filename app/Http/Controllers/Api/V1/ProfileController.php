@@ -47,7 +47,7 @@ class ProfileController extends Controller
                 'audience' => $p->audience(),
                 'locations' => null,
                 'open_invitations' => null,
-                'standing' => Reputation::forCreator($p),
+                'standing' => Reputation::forMembers(Reputation::forCreator($p)),
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
                 'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),

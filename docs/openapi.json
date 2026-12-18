@@ -7348,7 +7348,6 @@
                                                                 "object",
                                                                 "null"
                                                             ],
-                                                            "description": "The seal beside a name: from Insider up.",
                                                             "properties": {
                                                                 "tier": {
                                                                     "type": "string"
@@ -8098,7 +8097,7 @@
                                     "object",
                                     "null"
                                 ],
-                                "description": "Reputation badge (Well regarded / City Elite), shown when a brand decides.\nThe seal beside a name: from Insider up.",
+                                "description": "Reputation badge (Well regarded / City Elite), shown when a brand decides.",
                                 "properties": {
                                     "tier": {
                                         "type": "string"
