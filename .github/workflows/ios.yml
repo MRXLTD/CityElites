@@ -147,7 +147,7 @@ jobs:
           xcodebuild test -project App.xcodeproj -scheme App -configuration Debug \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
             | xcbeautify --renderer github-actions
 
       - name: Screenshots from the journey
