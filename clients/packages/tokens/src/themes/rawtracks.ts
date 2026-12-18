@@ -2,7 +2,7 @@ import type { Theme } from '../types';
 
 /**
  * Rawtracks language (Qode Interactive music theme, purchased licence):
- * pure black ground, one electric lime, Space Grotesk light headings,
+ * pure black ground, one electric lime, Plus Jakarta Sans light headings,
  * Inter body (user decision 2026-11-20, was Heebo), square controls, tracked uppercase labels, hairline borders.
  * Mockups and rationale: design/rawtracks/.
  */
@@ -44,14 +44,14 @@ export const rawtracks: Theme = {
       'radial-gradient(70% 38% at 80% 0%,rgba(255,255,255,0.10),transparent 70%),radial-gradient(60% 30% at 0% 100%,color-mix(in srgb,var(--ch-color-action) 7%,transparent),transparent 70%)',
   },
   font: {
-    display: "'Space Grotesk Variable','Space Grotesk',system-ui,sans-serif",
+    display: "'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif",
     body: "'Inter Variable','Inter',system-ui,sans-serif",
   },
   type: { displayWeight: '300', controlTransform: 'uppercase', controlTracking: '0.1em', controlWeight: '500' },
-  // App shapes (rounded, pill controls) carrying the Rawtracks colour and type:
-  // Apple-style rounding on everything (user decision 2026-12-18, ends the
-  // sharp-corner trial). iOS draws these as continuous corners.
-  radius: { sm: '10px', md: '14px', lg: '20px', xl: '28px', pill: '9999px', control: '9999px', round: '9999px', member: '28px' },
+  // Apple-style rounding on everything (user decisions 2026-12-18): buttons
+  // and fields are the same rounded rectangle (control = md), never pills;
+  // pill is for tags and counts. iOS draws these as continuous corners.
+  radius: { sm: '10px', md: '14px', lg: '20px', xl: '28px', pill: '9999px', control: '14px', round: '9999px', member: '28px' },
   shadow: {
     sm: '0 1px 2px rgba(0,0,0,0.6)',
     md: '0 12px 32px -12px rgba(0,0,0,0.8)',

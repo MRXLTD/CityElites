@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Type on iOS (user decision 2026-12-17): headings in the theme's display face
-/// (Space Grotesk, light), everything else in Apple's system font (SF Pro).
+/// (Plus Jakarta Sans, light), everything else in Apple's system font (SF Pro).
 public enum Typography {
     /// Registers the bundled fonts once, before any view draws. Call at app start.
     @MainActor
@@ -20,11 +20,11 @@ public enum Typography {
 
     /// PostScript names of the bundled faces, by family and weight.
     static func postScriptName(family: String, weight: Int) -> String? {
-        guard family == "Space Grotesk" else { return nil }
+        guard family == "Plus Jakarta Sans" else { return nil }
         switch weight {
-        case ..<350: return "SpaceGrotesk-Light"
-        case ..<450: return "SpaceGrotesk-Regular"
-        default: return "SpaceGrotesk-Medium"
+        case ..<350: return "PlusJakartaSans-Light"
+        case ..<450: return "PlusJakartaSans-Regular"
+        default: return "PlusJakartaSans-Medium"
         }
     }
 

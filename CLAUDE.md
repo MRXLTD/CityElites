@@ -44,11 +44,14 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   phone `.../LgmdvfutaTafccbnFeugkg`, desktop `.../F7q3FQQrs4ER1YkP5DG2uc`,
   remaining screens `.../412bpFVtPE7GMdxJKFCr8v`.
 - **Design status (2026-11-19):** "app-ified" Rawtracks. Default theme
-  **`rawtracks`** (dark: black, lime `#f1fc00`, Space Grotesk 300 headings,
+  **`rawtracks`** (dark: black, lime `#f1fc00`, Plus Jakarta Sans 300 headings
+  (was Space Grotesk; user decision 2026-12-18, web and iOS),
   Inter body (was Heebo; user decision 2026-11-20), uppercase tracked labels) + **`rawtracks-light`**; shapes are
-  iOS-like (rounded cards, pill controls): Apple-style rounding on
-  everything rectangular, web and iOS (user decision 2026-12-18, ended the
-  sharp-corner trial; iOS draws continuous corners); circles (icon buttons, dots,
+  Apple-style rounding on everything rectangular, web and iOS (user
+  decisions 2026-12-18, ended the sharp-corner trial; iOS draws continuous
+  corners). Buttons and fields are the same rounded rectangle (`control` =
+  14px), never pills; segmented controls and filter chips are rounded
+  rectangles too (`rounded-sm` inside); `pill` is for tags and counts; circles (icon buttons, dots,
   accent swatches) use the `round` radius token, round in every theme but
   studio. The phone tab bar (and its active tab) also uses `round`: always a
   rounded glass pill (user decision 2026-11-20). The member card (`MemberPass`, its skeletons) uses `member`, always
@@ -571,7 +574,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   where it fits better. Same `/api/v1` (bearer tokens: login with
   `device_name`). Not Inertia (native apps can't use page props).
   iOS decisions (user, 2026-12-17): body text in Apple's system font (SF
-  Pro; Inter stays on the web), headings keep Space Grotesk; the bottom tab
+  Pro; Inter stays on the web), headings in Plus Jakarta Sans; the bottom tab
   bar is the system glass tab bar, as in modern iOS apps (not the web's
   black pill). **Minimum iOS 17, every feature on every version**; the look
   may differ slightly by version: iOS 26+ gets Apple's Liquid Glass, iOS
@@ -587,8 +590,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (creator tabs on sample data, App Settings, My Card, a server check).
   `Generated/Tokens.swift` is written by `packages/tokens/scripts/swift.ts`
   during `tokens:build` (Rawtracks dark + light, accents, card finishes;
-  it refuses values it cannot convert; CI fails when it is stale). Space
-  Grotesk static TTFs (OFL) are bundled in the package. `.github/workflows/
+  it refuses values it cannot convert; CI fails when it is stale). Plus
+  Jakarta Sans static TTFs (OFL, Light/Regular/Medium) are bundled in the package. `.github/workflows/
   ios.yml` (macos-26, iOS-path pushes to master) uploads artifacts `ipa`
   (unsigned) and `screenshots` (`scripts/screenshots.sh`, launch args
   `-screenshot.tab`, `-appearance.mode`). Repo variables `APP_NAME`,
