@@ -228,9 +228,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   The card is sized to its stage (ui `card-stage` = size container,
   `card-fit*` use `cqh`), never the viewport; card-v2 checks it stays whole
   on a turned phone and a short (SE) phone.
-  **Standing in words** (user decision 2026-11-20): members never see a
+  **Status in words** (user decision 2026-11-20; members see the word
+  "Status", never "Standing", user decision 2026-12-18): members never see a
   score, rate or "%". `features/src/format.ts` words them: standing
-  (New to the club / Building their standing / Well regarded / City
+  (New to the club / Building their status / Well regarded / City
   Elite (top rank, named after the product; user decision 2026-11-23), from the Reputation badge tier; seal icon via `StandingSeal`),
   collaborations (spelled out one to nine, digits from 10), replies (from
   `reply_minutes`, the shared `HasReplyTimeStat::averageReplyMinutes()`
@@ -649,7 +650,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (user decision 2026-12-18): joining is on the web only; the login has no
   "Request membership" link and no subtitle line.
   **Profiles (2026-12-18):** `ProfileScreen` (`AppRoute.profile`), standing
-  in words (`StandingText`, mirrors format.ts).
+  in words (`StandingText`, mirrors format.ts). The blurred photo behind
+  the profile block runs from the top of the screen (under the bar) and
+  fades into the page below the block.
   **Creator side complete (2026-12-18):** Account (`AccountScreen`: photo,
   details, username, email code, socials, cities, niches, delete; `Core/
   Account.swift`), Activity (`ActivityScreen`; `ActivityAPI.route()` maps a

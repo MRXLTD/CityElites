@@ -51,7 +51,7 @@ final class Reputation
      */
     public static function words(array $standing): string
     {
-        return $standing['badge']['label'] ?? ($standing['rated'] < 3 ? 'New to the club' : 'Building their standing');
+        return $standing['badge']['label'] ?? ($standing['rated'] < 3 ? 'New to the club' : 'Building their status');
     }
 
     /**

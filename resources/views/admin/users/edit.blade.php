@@ -312,7 +312,7 @@
 
             @if ($editedUser->account_type !== 'admin')
                 <div class="card mb-3">
-                    <div class="card-header"><h3 class="card-title">{{ $editedUser->account_type === 'influencer' ? 'Member Card & Standing' : 'Standing' }}</h3></div>
+                    <div class="card-header"><h3 class="card-title">{{ $editedUser->account_type === 'influencer' ? 'Member Card & Status' : 'Status' }}</h3></div>
                     <div class="card-body">
                         <dl class="row mb-3">
                             <dt class="col-6">Code</dt><dd class="col-6"><code>{{ $editedUser->code }}</code></dd>
@@ -321,7 +321,7 @@
                                 <dt class="col-6">Tier</dt><dd class="col-6">{{ ucfirst((string) $tier) }}</dd>
                             @endif
                             @if ($standing)
-                                <dt class="col-6">Standing</dt><dd class="col-6">{{ \App\Domain\Collaboration\Reputation::words($standing) }}</dd>
+                                <dt class="col-6">Status</dt><dd class="col-6">{{ \App\Domain\Collaboration\Reputation::words($standing) }}</dd>
                                 <dt class="col-6">Score</dt><dd class="col-6">{{ $standing['score'] === null ? '—' : $standing['score'].'%' }} <span class="text-secondary small">({{ $standing['rated'] }} rated, {{ $standing['completed'] }} completed)</span></dd>
                             @endif
                             <dt class="col-6">Bookings</dt><dd class="col-6"><a href="{{ route('admin.collaborations.index', ['q' => $editedUser->code]) }}">{{ $live }} open</a></dd>
