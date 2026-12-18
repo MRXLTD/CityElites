@@ -12,7 +12,7 @@ consolidated on 2026-08-19 (from ~4,350 lines) and again on 2026-10-01 (from
 root-cause narrative, is in git history (`git log -p CLAUDE.md`) if you
 ever need the "why" behind a rule.
 
-**Latest handover:** `docs/handover/HANDOVER-2026-11-19.md` (uncommitted
+**Latest handover:** `docs/handover/HANDOVER-2026-12-18.md` (uncommitted
 state, live changes, next steps) and `docs/handover/CONTINUE-PROMPT.md`.
 
 ## What this is
