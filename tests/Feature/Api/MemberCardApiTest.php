@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Models\InfluencerProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -101,7 +102,7 @@ class MemberCardApiTest extends TestCase
     }
 
     /** $count positive, mutually rated collaborations spread over $brands brands. */
-    private function rate(\App\Models\InfluencerProfile $creator, int $count, int $brands): void
+    private function rate(InfluencerProfile $creator, int $count, int $brands): void
     {
         $owners = collect(range(1, $brands))->map(fn () => $this->makeBrand());
         for ($i = 0; $i < $count; $i++) {

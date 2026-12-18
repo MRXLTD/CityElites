@@ -11,6 +11,8 @@ use App\Http\Requests\Api\V1\Join\AcceptRequest;
 use App\Http\Requests\Api\V1\Join\JoinRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\ContentNiche;
+use App\Models\InfluencerProfile;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,7 +38,7 @@ class JoinController extends Controller
     {
         return response()->json([
             'niches' => ContentNiche::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($n) => ['id' => (int) $n->id, 'name' => (string) $n->name])->all(),
-            'max_niches' => \App\Models\InfluencerProfile::MAX_NICHES,
+            'max_niches' => InfluencerProfile::MAX_NICHES,
             'platforms' => AccountController::PLATFORMS,
         ]);
     }
@@ -103,7 +105,7 @@ class JoinController extends Controller
     }
 
     /** A bearer token for a native app (`device_name`), else the web session. */
-    public static function startSession(\App\Models\User $user, Request $request): ?string
+    public static function startSession(User $user, Request $request): ?string
     {
         if ($request->filled('device_name')) {
             return $user->createToken((string) $request->input('device_name'))->plainTextToken;
