@@ -20,7 +20,9 @@ export default async function ({ as, shot, step, expect, allow }) {
     await page.getByLabel('Email').fill('influencer@sandbox.test');
     await shot(page, 'code-1-email');
     const before = lastMail().code;
-    await page.getByRole('button', { name: 'Send me a code' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await shot(page, 'code-1b-choose');
+    await page.getByRole('button', { name: 'Receive a code' }).click();
     await page.getByRole('heading', { name: 'Check your email' }).waitFor();
     await sleep(500);
     const { code } = lastMail();
@@ -47,6 +49,7 @@ export default async function ({ as, shot, step, expect, allow }) {
     await other.getByLabel('Email').fill('influencer2@sandbox.test');
     const mailsBefore = lastMail().code;
     // The password choice sends no code (user decision 2026-12-18).
+    await other.getByRole('button', { name: 'Continue' }).click();
     await other.getByRole('button', { name: 'Log in with password' }).click();
     await other.getByRole('heading', { name: 'Enter your password' }).waitFor();
     await sleep(500);
@@ -57,7 +60,8 @@ export default async function ({ as, shot, step, expect, allow }) {
     const asker = await as('guest');
     await asker.goto('/login');
     await asker.getByLabel('Email').fill('influencer2@sandbox.test');
-    await asker.getByRole('button', { name: 'Send me a code' }).click();
+    await asker.getByRole('button', { name: 'Continue' }).click();
+    await asker.getByRole('button', { name: 'Receive a code' }).click();
     await asker.getByRole('heading', { name: 'Check your email' }).waitFor();
     await sleep(500);
     const { token } = lastMail();

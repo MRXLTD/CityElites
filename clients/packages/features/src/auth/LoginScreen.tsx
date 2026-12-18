@@ -7,12 +7,11 @@ import {
     useRef,
     useState,
     type FormEvent,
-    type MouseEvent,
 } from "react";
 import { errorMessage } from "../errors";
 import { useLogin, useLoginWithCode, useSendLoginCode } from "../session";
 
-type Step = "email" | "code" | "password";
+type Step = "email" | "choose" | "code" | "password";
 
 /**
  * Log in in three steps: the email, then the emailed 6-digit code (it signs
@@ -72,15 +71,11 @@ export function LoginScreen({
             },
         );
 
+    /** After the email comes the choice: a code or the password. No code is
+     *  sent unless asked for (user decision 2026-12-18). */
     const submitEmail = (e: FormEvent) => {
         e.preventDefault();
-        sendCode();
-    };
-
-    /** The other choice on the email step: no code is sent (user decision 2026-12-18). */
-    const choosePassword = (e: MouseEvent<HTMLButtonElement>) => {
-        if (!e.currentTarget.form?.reportValidity()) return;
-        setStep("password");
+        setStep("choose");
     };
 
     const complete = useCallback(
@@ -129,24 +124,9 @@ export function LoginScreen({
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                         />
-                        <div className="flex flex-col gap-3">
-                            <Button
-                                type="submit"
-                                size="lg"
-                                disabled={send.isPending}
-                            >
-                                {t("auth.sendMeCode")}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                size="lg"
-                                arrow={false}
-                                onClick={choosePassword}
-                            >
-                                {t("auth.withPassword")}
-                            </Button>
-                        </div>
+                        <Button type="submit" size="lg">
+                            {t("common.continue")}
+                        </Button>
                         {onActivate ? (
                             <Button
                                 variant="secondary"
@@ -170,6 +150,41 @@ export function LoginScreen({
                             </p>
                         ) : null}
                     </form>
+                ) : null}
+
+                {step === "choose" ? (
+                    <div key="choose" className="ch-step-in flex flex-col gap-8">
+                        <AuthHeading title={t("auth.chooseTitle")}>
+                            {t("auth.loggingInAs", { email })}
+                        </AuthHeading>
+                        {send.error ? (
+                            <Banner>{errorMessage(send.error)}</Banner>
+                        ) : null}
+                        <div className="flex flex-col gap-3">
+                            <Button
+                                size="lg"
+                                disabled={send.isPending}
+                                onClick={() => sendCode()}
+                            >
+                                {t("auth.receiveCode")}
+                            </Button>
+                            <Button
+                                variant="secondary"
+                                size="lg"
+                                arrow={false}
+                                onClick={() => setStep("password")}
+                            >
+                                {t("auth.withPassword")}
+                            </Button>
+                        </div>
+                        <button
+                            type="button"
+                            className={`${link} self-center`}
+                            onClick={() => setStep("email")}
+                        >
+                            {t("auth.otherEmail")}
+                        </button>
+                    </div>
                 ) : null}
 
                 {step === "code" ? (
