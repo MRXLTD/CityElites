@@ -12,6 +12,8 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('log in through the app (cookie session + CSRF)');
     await page.getByLabel('Email').fill('influencer@sandbox.test');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Log in with password' }).click();
     await page.getByLabel('Password').fill('password');
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();

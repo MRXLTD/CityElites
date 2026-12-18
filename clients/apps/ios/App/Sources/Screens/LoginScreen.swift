@@ -1,20 +1,27 @@
 import DesignSystem
 import SwiftUI
 
-/// Log in with email and password (the web's login page) on the web's
-/// backdrop; no app name (people know which app they opened). Forgotten
-/// passwords have a screen of their own; joining is on the web only.
+/// Log in in three steps, as on the web: the email, then the emailed 6-digit
+/// code (the keyboard offers it from Mail or Messages; it signs in by itself
+/// once the last digit is in), or the password instead. The email's button
+/// opens the app and signs in (`Session.open`). On the web's backdrop with
+/// the photo; no app name. Joining is on the web only.
 struct LoginScreen: View {
     private enum Field { case email, password }
+    enum Step: String { case email, code, password }
 
     @Environment(Session.self) private var session
     @Environment(\.theme) private var appTheme
     /// The login is always dark (it sits on a dark photo).
     private var theme: Theme { appTheme.dark }
     @State private var path: [AuthRoute] = LaunchOptions.authRoute.map { [$0] } ?? []
-    @State private var email = ""
+    @State private var step: Step = LaunchOptions.loginStep
+    @State private var email = LaunchOptions.loginStep == .email ? "" : "mia@example.com"
+    @State private var code = ""
+    @State private var shakes = 0
     @State private var password = ""
     @State private var showsPassword = false
+    @State private var wait = 0
     @FocusState private var focus: Field?
 
     var body: some View {
@@ -35,94 +42,200 @@ struct LoginScreen: View {
         }
     }
 
-    /// The photo fills the top; Welcome back and the form sit at the bottom,
+    /// The photo fills the top; the title and the step sit at the bottom,
     /// where it has faded to black (the keyboard scrolls them into view).
     private var form: some View {
         GeometryReader { geo in
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                Spacer(minLength: 120)
-                Text("Welcome back")
-                    .displayFont(40)
-                    .foregroundStyle(theme.fg)
-
-                VStack(spacing: 20) {
-                    FilledField("Email") {
-                        TextField("", text: $email)
-                            .textContentType(.username)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .submitLabel(.next)
-                            .focused($focus, equals: .email)
-                            .onSubmit { focus = .password }
-                    }
-                    FilledField("Password") {
-                        // No autocorrect, capitals or smart punctuation: iOS must
-                        // send the password exactly as typed (a ' must not become ’).
-                        HStack(spacing: 8) {
-                            Group {
-                                if showsPassword {
-                                    TextField("", text: $password)
-                                } else {
-                                    SecureField("", text: $password)
-                                }
-                            }
-                            .textContentType(.password)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .submitLabel(.go)
-                            .focused($focus, equals: .password)
-                            .onSubmit(submit)
-                            Button {
-                                showsPassword.toggle()
-                            } label: {
-                                Image(systemName: showsPassword ? "eye.slash" : "eye")
-                                    .foregroundStyle(theme.fgMuted)
-                                    .frame(width: 44, height: 44)
-                            }
-                            .accessibilityLabel(showsPassword ? "Hide password" : "Show password")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    Spacer(minLength: 120)
+                    Group {
+                        switch step {
+                        case .email: emailStep
+                        case .code: codeStep
+                        case .password: passwordStep
                         }
                     }
-                    if let error = session.loginError {
-                        FormMessage(error)
-                    }
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
                 }
-
-                VStack(spacing: 16) {
-                    Button(action: submit) {
-                        if session.isWorking {
-                            ProgressView().tint(theme.actionFg)
-                        } else {
-                            Text("Log in")
-                        }
-                    }
-                    .buttonStyle(.primary)
-                    .disabled(!canSubmit)
-
-                    Button("Forgot password?") { path.append(.forgot) }
-                        .font(.subheadline)
-                        .foregroundStyle(theme.accent)
-                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottom)
+                .animation(.smooth(duration: 0.3), value: step)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottom)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .background(LoginBackdrop())
         .toolbar(.hidden, for: .navigationBar)
+        .task(id: wait) {
+            guard wait > 0 else { return }
+            try? await Task.sleep(for: .seconds(1))
+            wait -= 1
+        }
     }
 
-    private var canSubmit: Bool {
-        !session.isWorking && email.contains("@") && !password.isEmpty
+    // MARK: Steps
+
+    private var emailStep: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            heading("Welcome back", "We will email you a code to log in.")
+            VStack(spacing: 20) {
+                FilledField("Email") {
+                    TextField("", text: $email)
+                        .textContentType(.username)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.continue)
+                        .focused($focus, equals: .email)
+                        .onSubmit(sendCode)
+                }
+                if let error = session.loginError {
+                    FormMessage(error)
+                }
+            }
+            primary("Continue", enabled: validEmail, action: sendCode)
+        }
     }
 
-    private func submit() {
-        guard canSubmit else { return }
+    private var codeStep: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            heading("Check your email", "We sent a 6-digit code to \(email). It works for 10 minutes.")
+            VStack(spacing: 16) {
+                CodeField(code: $code, shakes: shakes, disabled: session.isWorking, onComplete: verify)
+                if let error = session.loginError {
+                    FormMessage(error)
+                }
+                Group {
+                    if session.isWorking {
+                        Text("Logging in…").foregroundStyle(theme.accent)
+                    } else if wait > 0 {
+                        Text("Send a new code in 0:\(String(format: "%02d", wait))").foregroundStyle(theme.fgMuted)
+                    } else {
+                        Button("Send a new code", action: sendCode).foregroundStyle(theme.accent)
+                    }
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity)
+            }
+            VStack(spacing: 16) {
+                Button("Log in with password") { go(.password) }
+                    .buttonStyle(.secondary)
+                Button("Use a different email") { go(.email) }
+                    .font(.subheadline)
+                    .foregroundStyle(theme.accent)
+            }
+        }
+    }
+
+    private var passwordStep: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            heading("Enter your password", "Logging in as \(email).")
+            VStack(spacing: 20) {
+                FilledField("Password") {
+                    // No autocorrect, capitals or smart punctuation: iOS must
+                    // send the password exactly as typed (a ' must not become ’).
+                    HStack(spacing: 8) {
+                        Group {
+                            if showsPassword {
+                                TextField("", text: $password)
+                            } else {
+                                SecureField("", text: $password)
+                            }
+                        }
+                        .textContentType(.password)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.go)
+                        .focused($focus, equals: .password)
+                        .onSubmit(submitPassword)
+                        Button {
+                            showsPassword.toggle()
+                        } label: {
+                            Image(systemName: showsPassword ? "eye.slash" : "eye")
+                                .foregroundStyle(theme.fgMuted)
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(showsPassword ? "Hide password" : "Show password")
+                    }
+                }
+                if let error = session.loginError {
+                    FormMessage(error)
+                }
+            }
+            VStack(spacing: 16) {
+                primary("Log in", enabled: !password.isEmpty, action: submitPassword)
+                HStack {
+                    Button("Email me a code") { wait > 0 ? go(.code) : sendCode() }
+                    Spacer()
+                    Button("Forgot password?") { path.append(.forgot) }
+                }
+                .font(.subheadline)
+                .foregroundStyle(theme.accent)
+            }
+        }
+    }
+
+    // MARK: Parts
+
+    private func heading(_ title: String, _ lead: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .displayFont(40)
+                .foregroundStyle(theme.fg)
+                .accessibilityAddTraits(.isHeader)
+            Text(lead)
+                .foregroundStyle(theme.fgMuted)
+        }
+    }
+
+    private func primary(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if session.isWorking {
+                ProgressView().tint(theme.actionFg)
+            } else {
+                Text(title)
+            }
+        }
+        .buttonStyle(.primary)
+        .disabled(!enabled || session.isWorking)
+    }
+
+    // MARK: Actions
+
+    private var validEmail: Bool { email.contains("@") && email.contains(".") }
+
+    private func go(_ next: Step) {
+        session.loginError = nil
+        step = next
+        focus = next == .password ? .password : (next == .email ? .email : nil)
+    }
+
+    private func sendCode() {
+        guard validEmail, !session.isWorking else { return }
+        focus = nil
+        Task {
+            if let seconds = await session.requestCode(email: email) {
+                wait = seconds
+                code = ""
+                go(.code)
+            }
+        }
+    }
+
+    private func verify(_ value: String) {
+        Task {
+            if await !session.logIn(email: email, code: value) {
+                code = ""
+                shakes += 1
+            }
+        }
+    }
+
+    private func submitPassword() {
+        guard !password.isEmpty, !session.isWorking else { return }
         focus = nil
         Task { await session.logIn(email: email, password: password) }
     }

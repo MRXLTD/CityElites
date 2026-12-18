@@ -43,6 +43,27 @@ struct LoginRequest: Encodable, Sendable {
     let deviceName: String
 }
 
+/// `POST /auth/login-code`: the app's URL scheme makes the emailed link open the app.
+struct LoginCodeRequest: Encodable, Sendable {
+    let email: String
+    let appScheme: String?
+}
+
+struct LoginCodeSent: Decodable, Sendable {
+    let resendAfter: Int?
+}
+
+struct LoginCodeVerify: Encodable, Sendable {
+    let email: String
+    let code: String
+    let deviceName: String
+}
+
+struct LoginLinkVerify: Encodable, Sendable {
+    let token: String
+    let deviceName: String
+}
+
 /// `PATCH /me/preferences`: only the fields that changed.
 struct PreferencesPatch: Encodable, Sendable {
     var themeMode: String?

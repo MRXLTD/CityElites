@@ -649,6 +649,28 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   password is an app screen (`AuthScreens.swift`). **No sign-up in the app**
   (user decision 2026-12-18): joining is on the web only; the login has no
   "Request membership" link and no subtitle line.
+  **Email-code login (2026-12-18, web and iOS):** the login asks for the
+  email first; `POST /auth/login-code` (always 202, `resend_after` 30 s;
+  unknown/suspended addresses get no mail; throttle `login-code` per IP plus
+  per member 1/30 s, 10/hour) emails `LoginCodeMail` (code first in the
+  subject so phones offer it above the keyboard; a "Log in" button =
+  `/login/link/{token}`). `Domain\Identity\LoginCodes`: 6 digits, 10 min,
+  5 tries, one-time, HMAC-hashed in `login_codes`, a new code ends the last.
+  `POST /auth/login-code/verify {email, code}` and `/auth/login-link
+  {token}` answer like `/auth/login` (`device_name` = bearer token). The
+  link page signs in only from JS (mail scanners open links), after the
+  session check settles; with `?app=<scheme>` (only schemes in
+  `IOS_URL_SCHEMES`, the iOS bundle ids) on an iPhone it opens
+  `<scheme>://login/<token>` (iOS `Session.open`, `onOpenURL`;
+  `CFBundleURLTypes` = the bundle id). Code boxes: web ui `CodeInput`
+  (one input, `one-time-code`), iOS DesignSystem `CodeField`
+  (`.oneTimeCode`); both sign in at the 6th digit and shake on a wrong one.
+  "Log in with password" stays. Mail goes out with the live SMTP settings
+  (`MAIL_*` in Admin → Settings). Tests `LoginCodeApiTest`, journey
+  `login-code-v2`; the iOS UI journey logs in with the code from the CI
+  server's mail log (`TEST_RUNNER_MAIL_LOG`); other scenarios press
+  "Log in with password". Browse scenarios can `allow(/pattern/)` an
+  expected refusal.
   **Profiles (2026-12-18):** `ProfileScreen` (`AppRoute.profile`), standing
   in words (`StandingText`, mirrors format.ts). The blurred photo behind
   the profile block runs from the top of the screen (under the bar) and

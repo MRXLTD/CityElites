@@ -24,6 +24,8 @@ struct MainApp: App {
             .environment(session)
             .preferredColorScheme(appearance.preferredScheme)
             .task { await session.restore() }
+            // The emailed sign-in button (<bundle id>://login/<token>).
+            .onOpenURL { session.open($0) }
         }
     }
 }
@@ -71,6 +73,8 @@ enum LaunchOptions {
     static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
     static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
+    /// `-screenshot.loginStep code|password` opens that step of the login (screenshots).
+    static var loginStep: LoginScreen.Step { LoginScreen.Step(rawValue: UserDefaults.standard.string(forKey: "screenshot.loginStep") ?? "") ?? .email }
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
     /// Opens a page of Me: account, activity, card-settings or profile.
     static var openMePage: String? { UserDefaults.standard.string(forKey: "screenshot.me") }

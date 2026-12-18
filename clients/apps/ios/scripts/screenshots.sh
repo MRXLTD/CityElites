@@ -48,6 +48,8 @@ for mode in dark light; do
   shot "$mode-card" -appearance.mode "$mode" -screenshot.card YES
   shot "$mode-card-landscape" -appearance.mode "$mode" -screenshot.card YES -screenshot.landscape YES
   shot "$mode-login" -appearance.mode "$mode" -screenshot.login YES
+  shot "$mode-login-code" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep code
+  shot "$mode-login-password" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep password
   shot "$mode-forgot" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth forgot
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST

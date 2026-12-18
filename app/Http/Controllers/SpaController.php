@@ -31,11 +31,29 @@ class SpaController extends Controller
         // application-name meta the client reads), so APP_NAME in .env renames
         // it without a rebuild.
         $html = str_replace('%APP_NAME%', e((string) config('app.name')), (string) file_get_contents($index));
+        $html = str_replace('</head>', self::appearanceMeta().'</head>', $html);
 
         return response($html, $status, [
             'Content-Type' => 'text/html; charset=UTF-8',
-            'Cache-Control' => 'no-cache',
+            // The page carries the signed-in member's appearance: never a shared cache.
+            'Cache-Control' => 'no-cache, private',
         ]);
+    }
+
+    /**
+     * Appearance belongs to the account: the signed-in member's mode and
+     * accent ride in the page, so the first paint already has them (the
+     * client's ThemeProvider reads this meta). Guests get none, so they always
+     * see the default look, whoever used the browser before.
+     */
+    private static function appearanceMeta(): string
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return '';
+        }
+
+        return sprintf('<meta name="appearance" data-mode="%s" data-accent="%s" />', e((string) $user->theme_mode), e((string) $user->accent_color));
     }
 
     /** Sandbox only (route exists only when SPA_BUILD_PATH is set). */

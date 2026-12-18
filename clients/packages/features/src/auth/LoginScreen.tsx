@@ -1,52 +1,274 @@
-import { t } from '@collabhub/i18n';
-import { Banner, Button, TextField } from '@collabhub/ui';
-import { AuthHeading, AuthPage } from './AuthPage';
-import { useState, type FormEvent } from 'react';
-import { errorMessage } from '../errors';
-import { useLogin } from '../session';
+import { t } from "@collabhub/i18n";
+import { Banner, Button, CodeInput, TextField, useToast } from "@collabhub/ui";
+import { AuthHeading, AuthPage } from "./AuthPage";
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type FormEvent,
+} from "react";
+import { errorMessage } from "../errors";
+import { useLogin, useLoginWithCode, useSendLoginCode } from "../session";
 
-export function LoginScreen({ onDone, onJoin, onForgot }: { onDone: () => void; onJoin?: () => void; onForgot?: () => void }) {
-  const login = useLogin();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const failure = login.error ? errorMessage(login.error) : null;
+type Step = "email" | "code" | "password";
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    login.mutate({ email, password }, { onSuccess: onDone });
-  };
+/**
+ * Log in in three steps: the email, then the emailed 6-digit code (it signs
+ * in by itself once the last digit is in, and the phone can offer it above
+ * the keyboard), or the password instead. The email also carries a one-time
+ * sign-in button (LoginLinkScreen).
+ */
+export function LoginScreen({
+    onDone,
+    onJoin,
+    onForgot,
+}: {
+    onDone: () => void;
+    onJoin?: () => void;
+    onForgot?: () => void;
+}) {
+    const [step, setStep] = useState<Step>("email");
+    const [email, setEmail] = useState("");
+    const [code, setCode] = useState("");
+    const [password, setPassword] = useState("");
+    const [wait, setWait] = useState(0);
+    const [wrong, setWrong] = useState(0);
+    const send = useSendLoginCode();
+    const verify = useLoginWithCode();
+    const login = useLogin();
+    const toast = useToast();
+    const frame = useRef<HTMLDivElement>(null);
 
-  return (
-    <AuthPage>
-        <form onSubmit={submit} className="flex flex-col gap-8">
-          <AuthHeading title={t('auth.title')}>{t('auth.subtitle')}</AuthHeading>
-          {failure ? <Banner>{failure}</Banner> : null}
-          <TextField label={t('auth.email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <TextField
-            label={t('auth.password')}
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {onForgot ? (
-            <button type="button" onClick={onForgot} className="-mt-4 self-start text-sm text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-              {t('auth.forgot')}
-            </button>
-          ) : null}
-          <Button type="submit" size="lg" disabled={login.isPending}>
-            {login.isPending ? t('auth.signingIn') : t('auth.submit')}
-          </Button>
-          {onJoin ? (
-            <p className="text-sm text-fg-muted">
-              {t('auth.newHere')}{' '}
-              <button type="button" onClick={onJoin} className="text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-                {t('auth.requestMembership')}
-              </button>
-            </p>
-          ) : null}
-        </form>
-    </AuthPage>
-  );
+    // Each step puts the cursor in its field (not on first load: the page title reads first).
+    const moved = useRef(false);
+    useEffect(() => {
+        if (moved.current && step !== "code")
+            frame.current
+                ?.querySelector<HTMLInputElement>("input:not([hidden])")
+                ?.focus();
+        moved.current = true;
+    }, [step]);
+
+    useEffect(() => {
+        if (wait <= 0) return;
+        const id = window.setTimeout(() => setWait((w) => w - 1), 1000);
+        return () => window.clearTimeout(id);
+    }, [wait]);
+
+    const sendCode = (then?: () => void) =>
+        send.mutate(
+            { email },
+            {
+                onSuccess: (data) => {
+                    setWait(data.resend_after ?? 30);
+                    setCode("");
+                    setStep("code");
+                    then?.();
+                },
+            },
+        );
+
+    const submitEmail = (e: FormEvent) => {
+        e.preventDefault();
+        sendCode();
+    };
+
+    const complete = useCallback(
+        (value: string) =>
+            verify.mutate(
+                { email, code: value },
+                {
+                    onSuccess: onDone,
+                    onError: () => {
+                        setWrong((n) => n + 1);
+                        setCode("");
+                    },
+                },
+            ),
+        [email, verify, onDone],
+    );
+
+    const submitPassword = (e: FormEvent) => {
+        e.preventDefault();
+        login.mutate({ email, password }, { onSuccess: onDone });
+    };
+
+    const link =
+        "text-sm text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2";
+
+    return (
+        <AuthPage>
+            <div ref={frame}>
+                {step === "email" ? (
+                    <form
+                        key="email"
+                        onSubmit={submitEmail}
+                        className="ch-step-in flex flex-col gap-8"
+                    >
+                        <AuthHeading title={t("auth.title")}>
+                            {t("auth.subtitle")}
+                        </AuthHeading>
+                        {send.error ? (
+                            <Banner>{errorMessage(send.error)}</Banner>
+                        ) : null}
+                        <TextField
+                            label={t("auth.email")}
+                            type="email"
+                            autoComplete="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                        />
+                        <Button
+                            type="submit"
+                            size="lg"
+                            disabled={send.isPending}
+                        >
+                            {t("common.continue")}
+                        </Button>
+                        {onJoin ? (
+                            <p className="text-sm text-fg-muted">
+                                {t("auth.newHere")}{" "}
+                                <button
+                                    type="button"
+                                    onClick={onJoin}
+                                    className={link}
+                                >
+                                    {t("auth.requestMembership")}
+                                </button>
+                            </p>
+                        ) : null}
+                    </form>
+                ) : null}
+
+                {step === "code" ? (
+                    <div key="code" className="ch-step-in flex flex-col gap-8">
+                        <AuthHeading title={t("auth.codeTitle")}>
+                            {t("auth.codeSent", { email })}
+                        </AuthHeading>
+                        {verify.error ? (
+                            <Banner>{errorMessage(verify.error)}</Banner>
+                        ) : null}
+                        <div className="flex flex-col gap-4">
+                            <CodeInput
+                                key={wrong}
+                                label={t("auth.codeLabel")}
+                                value={code}
+                                onChange={setCode}
+                                onComplete={complete}
+                                disabled={verify.isPending}
+                                invalid={wrong > 0 && code === ""}
+                                focusOnMount
+                            />
+                            <p
+                                className="text-center text-sm text-fg-muted"
+                                aria-live="polite"
+                            >
+                                {verify.isPending ? (
+                                    <span className="text-accent">
+                                        {t("auth.signingIn")}
+                                    </span>
+                                ) : wait > 0 ? (
+                                    t("auth.resendIn", {
+                                        time: `0:${String(wait).padStart(2, "0")}`,
+                                    })
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className={link}
+                                        disabled={send.isPending}
+                                        onClick={() =>
+                                            sendCode(() =>
+                                                toast.show(t("auth.resent")),
+                                            )
+                                        }
+                                    >
+                                        {t("auth.resend")}
+                                    </button>
+                                )}
+                            </p>
+                        </div>
+                        <Button
+                            variant="secondary"
+                            size="lg"
+                            arrow={false}
+                            onClick={() => setStep("password")}
+                        >
+                            {t("auth.withPassword")}
+                        </Button>
+                        <button
+                            type="button"
+                            className={`${link} self-center`}
+                            onClick={() => setStep("email")}
+                        >
+                            {t("auth.otherEmail")}
+                        </button>
+                    </div>
+                ) : null}
+
+                {step === "password" ? (
+                    <form
+                        key="password"
+                        onSubmit={submitPassword}
+                        className="ch-step-in flex flex-col gap-8"
+                    >
+                        <AuthHeading title={t("auth.passwordTitle")}>
+                            {t("auth.loggingInAs", { email })}
+                        </AuthHeading>
+                        {login.error ? (
+                            <Banner>{errorMessage(login.error)}</Banner>
+                        ) : null}
+                        <TextField
+                            label={t("auth.password")}
+                            type="password"
+                            autoComplete="current-password"
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                        />
+                        {/* The email rides along hidden, so password managers match the account. */}
+                        <input
+                            type="email"
+                            name="email"
+                            autoComplete="username"
+                            value={email}
+                            readOnly
+                            hidden
+                        />
+                        <Button
+                            type="submit"
+                            size="lg"
+                            disabled={login.isPending}
+                        >
+                            {login.isPending
+                                ? t("auth.signingIn")
+                                : t("auth.submit")}
+                        </Button>
+                        <div className="flex items-center justify-between">
+                            <button
+                                type="button"
+                                className={link}
+                                disabled={send.isPending}
+                                onClick={() =>
+                                    wait > 0 ? setStep("code") : sendCode()
+                                }
+                            >
+                                {t("auth.emailCode")}
+                            </button>
+                            {onForgot ? (
+                                <button
+                                    type="button"
+                                    onClick={onForgot}
+                                    className={link}
+                                >
+                                    {t("auth.forgot")}
+                                </button>
+                            ) : null}
+                        </div>
+                    </form>
+                ) : null}
+            </div>
+        </AuthPage>
+    );
 }

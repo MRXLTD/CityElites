@@ -10,6 +10,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('banner').getByRole('button', { name: 'Log in' }).click();
     await page.waitForURL('**/login');
     await page.getByLabel('Email').fill('brand@sandbox.test');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Log in with password' }).click();
     await page.getByLabel('Password').fill('password');
     await page.getByRole('button', { name: 'Log in' }).click();
     await page.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();

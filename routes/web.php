@@ -63,7 +63,7 @@ if (config('app.spa_build')) {
     Route::get('/app-sandbox/assets/{path}', [SpaController::class, 'asset'])->where('path', '.*');
 }
 
-foreach (['/', '/how-it-works', '/about', '/contact', '/login', '/join', '/join/{any}', '/welcome/{token}', '/password/forgot', '/password/reset/{token}', '/discover', '/discover/{any}', '/card', '/club', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/house/{any}', '/me', '/me/{any}', '/activity', '/settings', '/gallery'] as $spaPath) {
+foreach (['/', '/how-it-works', '/about', '/contact', '/login', '/login/link/{token}', '/join', '/join/{any}', '/welcome/{token}', '/password/forgot', '/password/reset/{token}', '/discover', '/discover/{any}', '/card', '/club', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/house/{any}', '/me', '/me/{any}', '/activity', '/settings', '/gallery'] as $spaPath) {
     $route = Route::get($spaPath, SpaController::class)->where('any', '.*');
     if ($spaPath === '/login') {
         $route->name('login');

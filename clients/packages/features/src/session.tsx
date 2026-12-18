@@ -23,6 +23,33 @@ export function useLogin() {
   });
 }
 
+/** Emails a 6-digit code and a one-time sign-in link (always 202). */
+export function useSendLoginCode() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (body: { email: string }) => unwrap(await api.POST('/auth/login-code', { body })),
+  });
+}
+
+export function useLoginWithCode() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { email: string; code: string }) => unwrap(await api.POST('/auth/login-code/verify', { body })),
+    onSuccess: (data) => qc.setQueryData(['me'], data.user),
+  });
+}
+
+/** The emailed sign-in link's token. */
+export function useLoginWithLink() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { token: string }) => unwrap(await api.POST('/auth/login-link', { body })),
+    onSuccess: (data) => qc.setQueryData(['me'], data.user),
+  });
+}
+
 export function useForgotPassword() {
   const api = useApi();
   return useMutation({
