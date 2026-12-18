@@ -2,7 +2,7 @@ import type { Theme } from '../types';
 
 /**
  * Rawtracks language (Qode Interactive music theme, purchased licence):
- * pure black ground, one electric lime, Plus Jakarta Sans light headings,
+  * pure black ground, one electric lime, Plus Jakarta Sans medium headings,
  * Inter body (user decision 2026-11-20, was Heebo), square controls, tracked uppercase labels, hairline borders.
  * Mockups and rationale: design/rawtracks/.
  */
@@ -47,7 +47,7 @@ export const rawtracks: Theme = {
     display: "'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif",
     body: "'Inter Variable','Inter',system-ui,sans-serif",
   },
-  type: { displayWeight: '300', controlTransform: 'uppercase', controlTracking: '0.1em', controlWeight: '500' },
+  type: { displayWeight: '500', controlTransform: 'uppercase', controlTracking: '0.1em', controlWeight: '500' },
   // Apple's iOS shapes (user decision 2026-12-18): controls (buttons,
   // single-line fields, segmented controls, chips) are capsules; containers
   // (cards, sheets, lists) and multi-line text are rounded rectangles, nested

@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Type on iOS (user decision 2026-12-17): headings in the theme's display face
-/// (Plus Jakarta Sans, light), everything else in Apple's system font (SF Pro).
+/// (Plus Jakarta Sans at the theme's display weight: Rawtracks 500), everything else in Apple's system font (SF Pro).
 public enum Typography {
     /// Registers the bundled fonts once, before any view draws. Call at app start.
     @MainActor
@@ -49,7 +49,7 @@ public enum Typography {
            let font = UIFont(name: name, size: size) {
             return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
         }
-        return .systemFont(ofSize: size, weight: .light)
+        return .systemFont(ofSize: size, weight: tokens.type.displayWeight >= 450 ? .medium : tokens.type.displayWeight >= 350 ? .regular : .light)
     }
 
     static func weight(_ css: Int) -> Font.Weight {
