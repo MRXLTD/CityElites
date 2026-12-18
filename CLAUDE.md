@@ -44,8 +44,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   phone `.../LgmdvfutaTafccbnFeugkg`, desktop `.../F7q3FQQrs4ER1YkP5DG2uc`,
   remaining screens `.../412bpFVtPE7GMdxJKFCr8v`.
 - **Design status (2026-11-19):** "app-ified" Rawtracks. Default theme
-  **`rawtracks`** (dark: black, lime `#f1fc00`, Plus Jakarta Sans 300 headings
-  (was Space Grotesk; user decision 2026-12-18, web and iOS),
+  **`rawtracks`** (dark: black, lime `#f1fc00`, Plus Jakarta Sans headings at
+  500 (was Space Grotesk, then 300; user decisions 2026-12-18, web and iOS:
+  token `displayWeight`, which every `.font-display` line follows on the web
+  and `displayFont` on iOS (bundled Medium face)),
   Inter body (was Heebo; user decision 2026-11-20), uppercase tracked labels) + **`rawtracks-light`**; shapes are
   Apple's iOS shape rules, web and iOS (user decision 2026-12-18,
   "follow all iOS guidelines"; ended the sharp-corner trial): controls are
@@ -903,7 +905,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   card drawn in Standard with the card number and an "Activate your card"
   button. **Activate your card** (user decision 2026-12-18: the card number
   alone, no email): web `/activate` and `/activate/:number`, iOS
-  `ActivateCardScreen` (a button under Continue on the login).
+  `ActivateCardScreen`; on the login's email page "Activate your card" and
+  "Forgot password?" are one row of links under Continue, web and iOS (user
+  decision 2026-12-18; iOS opens its own screen, never the site).
   `POST /auth/activate {card_number}` signs in once (`users.card_activated_
   at`); only an approved creator's unopened card, within 30 days of the last
   welcome sent (`membership_requests.invited_at`, `AuthController::

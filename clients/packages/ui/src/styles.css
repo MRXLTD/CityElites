@@ -80,7 +80,10 @@
 }
 @utility ch-head { font-weight: var(--ch-type-display-weight); }
 @layer base {
-  h1, h2, h3, h4 { font-weight: var(--ch-type-display-weight); }
+  /* Every line in the display face takes the theme's display weight (Rawtracks
+     500 since 2026-12-18: 300 looked too thin), headings or not; a font-*
+     utility on the element still wins. */
+  h1, h2, h3, h4, .font-display { font-weight: var(--ch-type-display-weight); }
 }
 @utility transition-slow {
   transition-duration: var(--ch-motion-slow);

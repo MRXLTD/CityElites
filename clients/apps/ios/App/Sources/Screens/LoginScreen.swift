@@ -101,9 +101,17 @@ struct LoginScreen: View {
                     FormMessage(error)
                 }
             }
-            primary("Continue", enabled: validEmail, action: chooseHow)
-            Button("Activate your card") { path.append(.activate) }
-                .buttonStyle(.secondary)
+            VStack(spacing: 16) {
+                primary("Continue", enabled: validEmail, action: chooseHow)
+                // Links, not buttons (user decision 2026-12-18): beside Forgot password.
+                HStack {
+                    Button("Activate your card") { path.append(.activate) }
+                    Spacer()
+                    Button("Forgot password?") { path.append(.forgot) }
+                }
+                .font(.subheadline)
+                .foregroundStyle(theme.accent)
+            }
         }
     }
 

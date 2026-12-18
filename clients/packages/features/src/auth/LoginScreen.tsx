@@ -127,15 +127,20 @@ export function LoginScreen({
                         <Button type="submit" size="lg">
                             {t("common.continue")}
                         </Button>
-                        {onActivate ? (
-                            <Button
-                                variant="secondary"
-                                size="lg"
-                                arrow={false}
-                                onClick={onActivate}
-                            >
-                                {t("auth.activateCard")}
-                            </Button>
+                        {/* Links, not buttons (user decision 2026-12-18): beside Forgot password. */}
+                        {onActivate || onForgot ? (
+                            <div className="flex items-center justify-between">
+                                {onActivate ? (
+                                    <button type="button" onClick={onActivate} className={link}>
+                                        {t("auth.activateCard")}
+                                    </button>
+                                ) : <span />}
+                                {onForgot ? (
+                                    <button type="button" onClick={onForgot} className={link}>
+                                        {t("auth.forgot")}
+                                    </button>
+                                ) : null}
+                            </div>
                         ) : null}
                         {onJoin ? (
                             <p className="text-sm text-fg-muted">
