@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Domain\Identity;
+
+use App\Mail\LoginCodeMail;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+
+/**
+ * Passwordless login. Asking for a code emails a 6-digit code and a one-time
+ * sign-in link (both valid MINUTES minutes, either one spends both). A code
+ * allows MAX_ATTEMPTS wrong tries. Nothing tells the asker whether the email
+ * belongs to a member: unknown and suspended addresses get no email and the
+ * same answer.
+ */
+class LoginCodes
+{
+    public const MINUTES = 10;
+
+    public const MAX_ATTEMPTS = 5;
+
+    /** Seconds before another code may be sent to the same member. */
+    public const RESEND_SECONDS = 30;
+
+    /** Codes per member per hour. */
+    public const PER_HOUR = 10;
+
+    /**
+     * Emails a code and a link. `$appScheme` is the iPhone app's URL scheme
+     * when the app asked (the link then opens the app); it must be listed in
+     * services.ios.url_schemes, else the link signs in on the web.
+     */
+    public function send(string $email, ?string $appScheme = null): void
+    {
+        $user = User::findByEmail($email);
+        if (! $user || $user->isSuspended() || $this->throttled($user)) {
+            return;
+        }
+
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $token = Str::random(48);
+
+        DB::transaction(function () use ($user, $code, $token) {
+            // One open code at a time: a new one replaces the last.
+            LoginCode::query()->where('user_id', $user->id)->whereNull('used_at')->update(['used_at' => now()]);
+            LoginCode::query()->create([
+                'user_id' => $user->id,
+                'code_hash' => $this->hash($code),
+                'link_hash' => $this->hash($token),
+                'expires_at' => now()->addMinutes(self::MINUTES),
+            ]);
+        });
+
+        $scheme = $appScheme && in_array($appScheme, self::appSchemes(), true) ? $appScheme : null;
+        $url = url('/login/link/'.$token).($scheme ? '?app='.rawurlencode($scheme) : '');
+
+        Mail::to($user->email)->send(new LoginCodeMail($user, $code, $url));
+    }
+
+    /** The member, if the code is right and still open; counts a wrong try. */
+    public function verifyCode(string $email, string $code): ?User
+    {
+        $user = User::findByEmail($email);
+        if (! $user) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($user, $code) {
+            $login = LoginCode::query()->where('user_id', $user->id)->whereNull('used_at')
+                ->latest('id')->lockForUpdate()->first();
+            if (! $login || ! $login->isOpen()) {
+                return null;
+            }
+            if (! hash_equals($login->code_hash, $this->hash(preg_replace('/\D/', '', $code)))) {
+                $login->increment('attempts');
+
+                return null;
+            }
+            $login->forceFill(['used_at' => now()])->save();
+
+            return $user;
+        });
+    }
+
+    /** The member, if the link is unused and open. */
+    public function verifyLink(string $token): ?User
+    {
+        return DB::transaction(function () use ($token) {
+            $login = LoginCode::query()->where('link_hash', $this->hash($token))->lockForUpdate()->first();
+            if (! $login || ! $login->isOpen()) {
+                return null;
+            }
+            $login->forceFill(['used_at' => now()])->save();
+
+            return $login->user;
+        });
+    }
+
+    /** @return list<string> */
+    public static function appSchemes(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) config('services.ios.url_schemes')))));
+    }
+
+    private function throttled(User $user): bool
+    {
+        $recent = LoginCode::query()->where('user_id', $user->id)->where('created_at', '>', now()->subHour());
+
+        return (clone $recent)->where('created_at', '>', now()->subSeconds(self::RESEND_SECONDS))->exists()
+            || $recent->count() >= self::PER_HOUR;
+    }
+
+    private function hash(string $value): string
+    {
+        return hash_hmac('sha256', $value, (string) config('app.key'));
+    }
+}

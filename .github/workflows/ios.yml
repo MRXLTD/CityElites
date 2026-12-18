@@ -147,6 +147,8 @@ jobs:
           # Boot first: a cold simulator can time out the app's first launch.
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
+          # The test reads the login code from the server's mail log.
+          export TEST_RUNNER_MAIL_LOG="$GITHUB_WORKSPACE/storage/logs/laravel.log"
           xcodebuild test -retry-tests-on-failure -test-iterations 2 -project App.xcodeproj -scheme App -configuration Debug \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \

@@ -61,25 +61,77 @@ final class Session {
     }
 
     func logIn(email: String, password: String) async {
+        await authenticate { api in
+            try await api.post("auth/login", LoginRequest(email: Self.clean(email), password: password, deviceName: Self.deviceName))
+        }
+    }
+
+    /// Emails a 6-digit code and a sign-in link that opens this app. Returns
+    /// the seconds to wait before asking again, or nil when it failed.
+    func requestCode(email: String) async -> Int? {
         guard let api else {
             loginError = "This build has no server."
-            return
+            return nil
         }
         isWorking = true
         loginError = nil
         defer { isWorking = false }
         do {
-            let body = LoginRequest(email: email.trimmingCharacters(in: .whitespacesAndNewlines), password: password, deviceName: Self.deviceName)
-            let response: LoginResponse = try await api.post("auth/login", body)
+            let sent: LoginCodeSent = try await api.post("auth/login-code", LoginCodeRequest(email: Self.clean(email), appScheme: Bundle.main.bundleIdentifier))
+            return sent.resendAfter ?? 30
+        } catch {
+            loginError = (error as? APIError)?.message ?? error.localizedDescription
+            return nil
+        }
+    }
+
+    /// The emailed code. False when it was wrong (the screen shakes).
+    @discardableResult
+    func logIn(email: String, code: String) async -> Bool {
+        await authenticate { api in
+            try await api.post("auth/login-code/verify", LoginCodeVerify(email: Self.clean(email), code: code, deviceName: Self.deviceName))
+        }
+    }
+
+    /// The emailed sign-in button: the link `<bundle id>://login/<token>`.
+    func open(_ url: URL) {
+        guard url.scheme == Bundle.main.bundleIdentifier, url.host() == "login", me == nil else { return }
+        let token = url.lastPathComponent
+        guard !token.isEmpty, token != "/" else { return }
+        Task {
+            await authenticate { api in
+                try await api.post("auth/login-link", LoginLinkVerify(token: token, deviceName: Self.deviceName))
+            }
+        }
+    }
+
+    /// Runs one sign-in request and keeps the token it returns.
+    @discardableResult
+    private func authenticate(_ request: (APIClient) async throws -> LoginResponse) async -> Bool {
+        guard let api else {
+            loginError = "This build has no server."
+            return false
+        }
+        isWorking = true
+        loginError = nil
+        defer { isWorking = false }
+        do {
+            let response = try await request(api)
             guard let token = response.token else {
                 loginError = "Something went wrong. Please try again."
-                return
+                return false
             }
             api.tokens.save(token)
             signIn(response.user)
+            return true
         } catch {
             loginError = (error as? APIError)?.message ?? error.localizedDescription
+            return false
         }
+    }
+
+    private static func clean(_ email: String) -> String {
+        email.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Revokes this device's token on the server, then forgets it here

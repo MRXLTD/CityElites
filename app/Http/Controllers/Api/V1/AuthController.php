@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Domain\Identity\LoginCodes;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
@@ -44,6 +45,82 @@ class AuthController extends Controller
             return response()->json(['error' => ['code' => 'account_suspended', 'message' => 'Your account has been suspended.']], 403);
         }
         RateLimiter::clear($key);
+
+        return $this->signIn($user, $request);
+    }
+
+    /**
+     * Email a login code
+     *
+     * Emails a 6-digit code and a one-time sign-in link, both valid 10
+     * minutes. Always answers 202 (the same for any address), with how many
+     * seconds to wait before asking again. The iPhone app sends `app_scheme`
+     * so the emailed link opens the app.
+     *
+     * @unauthenticated
+     */
+    public function sendCode(Request $request, LoginCodes $codes): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'app_scheme' => ['nullable', 'string', 'max:100'],
+        ]);
+        $codes->send($data['email'], $data['app_scheme'] ?? null);
+
+        return response()->json(['status' => 'sent', 'resend_after' => LoginCodes::RESEND_SECONDS, 'expires_in' => LoginCodes::MINUTES * 60], 202);
+    }
+
+    /**
+     * Log in with a code
+     *
+     * The emailed 6-digit code. Same answer as Log in; send `device_name` for a
+     * bearer token. Five wrong tries spend the code.
+     *
+     * @unauthenticated
+     */
+    public function verifyCode(Request $request, LoginCodes $codes): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'code' => ['required', 'string', 'max:12'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $user = $codes->verifyCode($data['email'], $data['code']);
+        if (! $user) {
+            return response()->json(['error' => ['code' => 'invalid_code', 'message' => 'That code is not right or has expired.']], 422);
+        }
+
+        return $this->signIn($user, $request);
+    }
+
+    /**
+     * Log in with a link
+     *
+     * The token from the emailed sign-in link (/login/link/{token}). Same
+     * answer as Log in; send `device_name` for a bearer token.
+     *
+     * @unauthenticated
+     */
+    public function verifyLink(Request $request, LoginCodes $codes): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'max:100'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $user = $codes->verifyLink($data['token']);
+        if (! $user) {
+            return response()->json(['error' => ['code' => 'invalid_link', 'message' => 'This link has been used or has expired. Ask for a new code.']], 422);
+        }
+
+        return $this->signIn($user, $request);
+    }
+
+    /** A bearer token for a native app (`device_name`), else the web session. */
+    private function signIn(User $user, Request $request): JsonResponse
+    {
+        if ($user->isSuspended()) {
+            return response()->json(['error' => ['code' => 'account_suspended', 'message' => 'Your account has been suspended.']], 403);
+        }
 
         $token = null;
         if ($request->filled('device_name')) {

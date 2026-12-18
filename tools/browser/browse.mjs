@@ -63,6 +63,7 @@ function widthsFrom(spec) {
 
 // ---------------------------------------------------------------- session
 const problems = [];
+const allowed = [];
 const report = { pages: [], problems };
 
 class Session {
@@ -222,6 +223,9 @@ async function cmdRun(session, args) {
         shot,
         step: (msg) => console.log(`step: ${msg}`),
         expect: (cond, msg) => { if (!cond) throw new Error(`expectation failed: ${msg}`); },
+        // A refusal the scenario provokes on purpose (a wrong code): matching
+        // problems are not counted.
+        allow: (pattern) => allowed.push(pattern),
         args,
     });
 }
@@ -254,6 +258,9 @@ try {
     await browser.close();
 }
 
+for (let i = problems.length - 1; i >= 0; i--) {
+    if (allowed.some((re) => re.test(problems[i].detail))) problems.splice(i, 1);
+}
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 if (problems.length) {

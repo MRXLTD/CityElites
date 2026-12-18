@@ -164,7 +164,7 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.campaigns.offers.edit', [$this->offer->campaign_id, $this->offer]))
             ->assertOk()->assertSee('Add date')->assertDontSee('Timing Mode');
         $this->actingAs($this->admin)->get(route('admin.campaigns.edit', $this->offer->campaign_id))->assertOk()->assertSee('1 booking(s)', false);
-        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Member Card &amp; Standing', false)->assertSee($this->creator->user->code);
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Member Card &amp; Status', false)->assertSee($this->creator->user->code);
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Bookings')->assertSee('Requests waiting');
     }
 

@@ -51,6 +51,12 @@ targets:
         # the CI Mac (127.0.0.1). Every real server is https.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # The emailed sign-in button opens the app: <bundle id>://login/<token>
+        # (the server only links to schemes listed in IOS_URL_SCHEMES).
+        CFBundleURLTypes:
+          - CFBundleURLName: login
+            CFBundleURLSchemes:
+              - $(PRODUCT_BUNDLE_IDENTIFIER)
     settings:
       base:
         PRODUCT_NAME: App

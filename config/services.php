@@ -41,6 +41,13 @@ return [
         'fake' => (bool) env('LOCATIONIQ_FAKE', false),
     ],
 
+    // The iPhone app's URL schemes (comma-separated). A login link asked for
+    // from the app opens the app through one of these; any other scheme is
+    // refused, so the link signs in on the web instead.
+    'ios' => [
+        'url_schemes' => env('IOS_URL_SCHEMES', ''),
+    ],
+
     // Web push. Blank keys = push disabled (no prompt, nothing sent).
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),

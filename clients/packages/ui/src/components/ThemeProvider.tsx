@@ -3,6 +3,12 @@ import { accents, defaultAccent, defaultTheme, rawtracks, rawtracksLight, themes
 
 export type AppearanceMode = 'auto' | 'light' | 'dark';
 
+/** A member's look: saved on their account, never in the browser. */
+export interface Appearance {
+  mode: AppearanceMode;
+  accent: string;
+}
+
 interface ThemeContextValue {
   theme: Theme;
   themes: readonly Theme[];
@@ -13,28 +19,52 @@ interface ThemeContextValue {
   accent: Accent;
   accents: readonly Accent[];
   setAccent: (name: string) => void;
+  /** The signed-in account's appearance; null (signed out) restores the default look. */
+  setAppearance: (next: Appearance | null) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-// Bumped when the default changes, so an older saved choice does not hide it.
-const STORAGE_KEY = 'collabhub.appearance.v3';
+const MODES: readonly AppearanceMode[] = ['auto', 'light', 'dark'];
+const defaultAppearance: Appearance = { mode: 'dark', accent: defaultAccent.name };
 
-interface Saved {
-  mode: AppearanceMode;
-  accent: string;
-  pinned: string | null;
+/** Unknown values fall back to the default look. */
+function normalise(next: Partial<Appearance> | null | undefined): Appearance {
+  const mode = MODES.find((m) => m === next?.mode) ?? defaultAppearance.mode;
+  const accent = accents.find((a) => a.name === next?.accent)?.name ?? defaultAppearance.accent;
+  return { mode, accent };
 }
 
-function load(): Saved {
-  const fallback: Saved = { mode: 'dark', accent: defaultAccent.name, pinned: null };
+/**
+ * The page tells us who is looking: the server writes the signed-in member's
+ * appearance into <meta name="appearance"> (SpaController), so their first
+ * paint is already theirs; a guest's page has none and gets the default.
+ */
+function fromPage(): Appearance {
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get('theme');
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Saved> | null;
-    const base = { ...fallback, ...(saved ?? {}) };
-    if (fromUrl && themes.some((t) => t.name === fromUrl)) return { ...base, pinned: fromUrl };
-    return base;
+    const meta = document.querySelector('meta[name="appearance"]');
+    return normalise({ mode: meta?.getAttribute('data-mode') as AppearanceMode | undefined, accent: meta?.getAttribute('data-accent') ?? undefined });
   } catch {
-    return fallback;
+    return defaultAppearance;
+  }
+}
+
+function pinnedFromUrl(): string | null {
+  try {
+    const name = new URLSearchParams(window.location.search).get('theme');
+    return name && themes.some((t) => t.name === name) ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Builds before 2026-12-18 kept the last member's look in the browser, where a guest would inherit it. */
+function forgetStoredAppearance() {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith('collabhub.appearance')) window.localStorage.removeItem(key);
+    }
+  } catch {
+    /* storage can be blocked */
   }
 }
 
@@ -52,8 +82,11 @@ function prefersDark(): boolean {
  * themselves live in @collabhub/tokens.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [saved, setSaved] = useState<Saved>(load);
+  const [appearance, setAppearanceState] = useState<Appearance>(fromPage);
+  const [pinned, setPinned] = useState<string | null>(pinnedFromUrl);
   const [systemDark, setSystemDark] = useState(prefersDark);
+
+  useEffect(forgetStoredAppearance, []);
 
   useEffect(() => {
     let mq: MediaQueryList | null = null;
@@ -67,10 +100,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mq?.removeEventListener('change', on);
   }, []);
 
+  const { mode } = appearance;
   const theme =
-    (saved.pinned ? themes.find((t) => t.name === saved.pinned) : undefined) ??
-    (saved.mode === 'light' || (saved.mode === 'auto' && !systemDark) ? rawtracksLight : saved.mode === 'auto' || saved.mode === 'dark' ? rawtracks : defaultTheme);
-  const accent = accents.find((a) => a.name === saved.accent) ?? defaultAccent;
+    (pinned ? themes.find((t) => t.name === pinned) : undefined) ??
+    (mode === 'light' || (mode === 'auto' && !systemDark) ? rawtracksLight : mode === 'auto' || mode === 'dark' ? rawtracks : defaultTheme);
+  const accent = accents.find((a) => a.name === appearance.accent) ?? defaultAccent;
   // Accent swatches recolour the Rawtracks themes only; pinned design themes keep their own.
   const recolour = theme === rawtracks || theme === rawtracksLight;
 
@@ -96,27 +130,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme.colorScheme);
   }, [theme, accent, recolour]);
 
-  const persist = useCallback((next: Saved) => {
-    setSaved(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode: next.mode, accent: next.accent, pinned: null }));
-    } catch {
-      /* storage can be blocked */
-    }
+  // Updates are functional: the account's mode and accent arrive together.
+  const setAppearance = useCallback((next: Appearance | null) => setAppearanceState(normalise(next)), []);
+  const setMode = useCallback((m: AppearanceMode) => {
+    setPinned(null);
+    setAppearanceState((a) => normalise({ ...a, mode: m }));
   }, []);
+  const setAccent = useCallback((name: string) => setAppearanceState((a) => normalise({ ...a, accent: name })), []);
 
   const value = useMemo<ThemeContextValue>(
-    () => ({
-      theme,
-      themes,
-      setTheme: (name) => setSaved((s) => ({ ...s, pinned: name })),
-      mode: saved.mode,
-      setMode: (mode) => persist({ ...saved, mode, pinned: null }),
-      accent,
-      accents,
-      setAccent: (name) => persist({ ...saved, accent: name }),
-    }),
-    [theme, saved, accent, persist],
+    () => ({ theme, themes, setTheme: setPinned, mode, setMode, accent, accents, setAccent, setAppearance }),
+    [theme, mode, setMode, accent, setAccent, setAppearance],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

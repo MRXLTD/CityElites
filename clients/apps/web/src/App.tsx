@@ -12,6 +12,7 @@ import {
   InvitationScreen,
   JoinScreen,
   LoginScreen,
+  LoginLinkScreen,
   LandingScreen,
   HowItWorksScreen,
   AboutScreen,
@@ -32,7 +33,7 @@ import {
 } from '@collabhub/features';
 import { AppShell, Avatar, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
 
 // The brand screens are a separate chunk: creators never download them.
 const DeskScreen = lazy(() => import('@collabhub/features/house').then((m) => ({ default: m.DeskScreen })));
@@ -251,6 +252,14 @@ function Role({ creator, brand }: { creator: ReactNode; brand: ReactNode }) {
   return me.data?.account_type === 'brand' ? brand : creator;
 }
 
+/** The emailed one-time sign-in link. */
+function LoginLink() {
+  const navigate = useNavigate();
+  const { token = '' } = useParams();
+  const [params] = useSearchParams();
+  return <LoginLinkScreen token={token} app={params.get('app')} onDone={() => navigate('/', { replace: true })} onLogin={() => navigate('/login', { replace: true })} />;
+}
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -435,6 +444,7 @@ export function App() {
       <AppearanceFollowsAccount />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/login/link/:token" element={<LoginLink />} />
         <Route path="/how-it-works" element={<SitePage page="how" />} />
         <Route path="/about" element={<SitePage page="about" />} />
         <Route path="/contact" element={<SitePage page="contact" />} />

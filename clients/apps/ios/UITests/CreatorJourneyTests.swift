@@ -16,17 +16,20 @@ final class CreatorJourneyTests: XCTestCase {
     }
 
     func testCreatorFromAToZ() throws {
-        // 1. Log in.
+        // 1. Log in with the emailed code (read from the test server's mail
+        // log; the code boxes sign in by themselves).
         step("Log in") {
             let email = app.textFields.firstMatch
             XCTAssertTrue(email.waitForExistence(timeout: 20), "The login screen should show")
             shot("01-login")
             email.tap()
             email.typeText("influencer@sandbox.test")
-            let password = app.secureTextFields.firstMatch
-            password.tap()
-            password.typeText("password")
-            button("Log in").tap()
+            button("Continue").tap()
+            XCTAssertTrue(title("Check your email").waitForExistence(timeout: 20), "The code step should show")
+            XCTAssertTrue(button("Log in with password").exists)
+            shot("01b-login-code")
+            let code = try XCTUnwrap(emailedCode(), "The test server should have emailed a code")
+            app.textFields.firstMatch.typeText(code)
             XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 30), "Home should greet Mia")
             dismissSavePassword()
         }
@@ -289,6 +292,20 @@ final class CreatorJourneyTests: XCTestCase {
     }
 
     /// iOS offers to save the password after a login; the journey says Not Now.
+    /// The last login code in the test server's mail log (MAIL_LOG, passed
+    /// as TEST_RUNNER_MAIL_LOG; the simulator reads the Mac's files).
+    private func emailedCode() -> String? {
+        guard let path = ProcessInfo.processInfo.environment["MAIL_LOG"] else { return nil }
+        for _ in 0 ..< 20 {
+            if let log = try? String(contentsOfFile: path, encoding: .utf8),
+               let match = log.matches(of: #/Subject: (\d{6}) is your /#).last {
+                return String(match.1)
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return nil
+    }
+
     private func dismissSavePassword() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for source in [app!, springboard] {
