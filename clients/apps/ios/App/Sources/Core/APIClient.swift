@@ -46,6 +46,10 @@ struct APIClient: Sendable {
         try await send("PATCH", path, body: body, as: type)
     }
 
+    func put<T: Decodable & Sendable>(_ path: String, _ body: some Encodable & Sendable, as type: T.Type = T.self) async throws -> T {
+        try await send("PUT", path, body: body, as: type)
+    }
+
     func delete<T: Decodable & Sendable>(_ path: String, as type: T.Type = T.self) async throws -> T {
         try await send("DELETE", path, body: Optional<Empty>.none, as: type)
     }

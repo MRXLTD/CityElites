@@ -14,6 +14,8 @@ struct Me: Codable, Sendable, Equatable {
     let accentColor: String
     let cardFinish: String
     let cardShimmer: String
+    /// Play a chime when a new message arrives.
+    let notificationSoundEnabled: Bool?
     let imageUrl: String?
     /// The saved home city: Discover's "Near me" when location is off.
     let home: Home?
@@ -47,6 +49,7 @@ struct PreferencesPatch: Encodable, Sendable {
     var accentColor: String?
     var cardFinish: String?
     var cardShimmer: String?
+    var notificationSoundEnabled: Bool?
 }
 
 /// `GET /me/card`: the creator's member card.

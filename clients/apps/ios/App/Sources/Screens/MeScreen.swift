@@ -1,53 +1,65 @@
 import DesignSystem
 import SwiftUI
 
-enum MeRoute: Hashable {
-    case settings, server
-}
-
+/// Me: the account, then Profile, Account, Activity, Card Settings (creators)
+/// and App Settings, as the web's /me.
 struct MeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
-    @State private var path: [MeRoute] = LaunchOptions.opensSettings ? [.settings] : []
+    @Binding var showsCard: Bool
+    @State private var path: [AppRoute] = MeScreen.startPath
+    @State private var unread = 0
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
                 Section {
-                    HStack(spacing: 16) {
-                        Avatar(name: name, imageURL: session.me?.imageURL, size: 112)
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(name)
-                                .displayFont(26)
-                                .foregroundStyle(theme.fg)
-                            Text("@\(session.me?.username ?? Sample.handle)")
-                                .font(.subheadline)
-                                .foregroundStyle(theme.fgMuted)
-                            if session.me == nil {
-                                Pill("Well regarded", tone: .accent)
+                    NavigationLink(value: AppRoute.profile(username)) {
+                        HStack(spacing: 16) {
+                            Avatar(name: name, imageURL: session.me?.imageURL, size: 72)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(name)
+                                    .displayFont(24)
+                                    .foregroundStyle(theme.fg)
+                                Text("@\(username)")
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.fgMuted)
+                                Text("View my profile")
+                                    .font(.footnote)
+                                    .foregroundStyle(theme.accent)
                             }
                         }
+                        .padding(.vertical, 6)
                     }
-                    .padding(.vertical, 8)
-                    .listRowBackground(theme.bg)
+                    .listRowBackground(theme.surface)
                 }
 
                 Section {
-                    row("Profile", systemImage: "person")
-                    row("Account", systemImage: "gearshape")
-                    row("Activity", systemImage: "bell")
-                    row("Card Settings", systemImage: "person.text.rectangle")
-                    NavigationLink(value: MeRoute.settings) {
-                        Label("App Settings", systemImage: "slider.horizontal.3")
+                    link("Account", "gearshape", .account)
+                    NavigationLink(value: AppRoute.activity) {
+                        HStack {
+                            Label("Activity", systemImage: "bell")
+                            Spacer()
+                            if unread > 0 {
+                                Text("\(unread)")
+                                    .font(.caption.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(theme.actionFg)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 2)
+                                    .background(theme.action, in: Capsule())
+                                    .accessibilityLabel("\(unread) unread")
+                            }
+                        }
                     }
                     .listRowBackground(theme.surface)
+                    if session.me?.isBrand != true {
+                        link("Card Settings", "person.text.rectangle", .cardSettings)
+                    }
+                    link("App Settings", "slider.horizontal.3", .appSettings)
                 }
 
                 Section("This build") {
-                    NavigationLink(value: MeRoute.server) {
-                        Label("Server check", systemImage: "antenna.radiowaves.left.and.right")
-                    }
-                    .listRowBackground(theme.surface)
+                    link("Server check", "antenna.radiowaves.left.and.right", .server)
                     LabeledContent("Version", value: AppConfig.version)
                         .listRowBackground(theme.surface)
                 }
@@ -72,26 +84,32 @@ struct MeScreen: View {
             .background(theme.bg)
             .foregroundStyle(theme.fg)
             .navigationTitle("Me")
-            .navigationDestination(for: MeRoute.self) { route in
-                switch route {
-                case .settings: AppSettingsScreen()
-                case .server: ServerCheckScreen()
-                }
+            .appRoutes(showsCard: $showsCard)
+            .task(id: path.count) {
+                // Back on Me (after Activity marked everything read): count again.
+                if path.isEmpty { unread = await ActivityAPI.unread(session) }
             }
         }
     }
 
     private var name: String { session.me?.displayName ?? Sample.member }
+    private var username: String { session.me?.username ?? Sample.handle }
 
-    /// Rows that open screens still to come (Profile, Account and so on).
-    private func row(_ title: String, systemImage: String) -> some View {
-        HStack {
+    private func link(_ title: String, _ systemImage: String, _ route: AppRoute) -> some View {
+        NavigationLink(value: route) {
             Label(title, systemImage: systemImage)
-            Spacer()
-            Text("Soon")
-                .font(.footnote)
-                .foregroundStyle(theme.fgSubtle)
         }
         .listRowBackground(theme.surface)
+    }
+
+    private static var startPath: [AppRoute] {
+        if LaunchOptions.opensSettings { return [.appSettings] }
+        switch LaunchOptions.openMePage {
+        case "account": return [.account]
+        case "activity": return [.activity]
+        case "card-settings": return [.cardSettings]
+        case "profile": return [.profile(Sample.handle)]
+        default: return []
+        }
     }
 }

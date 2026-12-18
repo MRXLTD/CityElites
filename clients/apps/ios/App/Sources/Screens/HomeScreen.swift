@@ -13,6 +13,7 @@ struct HomeScreen: View {
     @State private var eligible: Int?
     @State private var next: Booking?
     @State private var fresh: [Invitation] = []
+    @State private var activity: ActivityList?
     @State private var loaded = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
@@ -62,6 +63,27 @@ struct HomeScreen: View {
                         }
                     }
                 }
+                    if let activity, !activity.data.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .firstTextBaseline) {
+                                SectionTitle("Recent activity")
+                                Spacer()
+                                NavigationLink("See all", value: AppRoute.activity)
+                                    .font(.subheadline)
+                                    .foregroundStyle(theme.accent)
+                            }
+                            VStack(spacing: 0) {
+                                ForEach(activity.data.prefix(5)) { item in
+                                    if let route = ActivityAPI.route(item.url) {
+                                        NavigationLink(value: route) { ActivityRow(item: item) }.buttonStyle(.plain)
+                                    } else {
+                                        ActivityRow(item: item)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 32)
             }
@@ -69,6 +91,14 @@ struct HomeScreen: View {
             .navigationTitle(greeting)
             .appRoutes(showsCard: $showsCard)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: AppRoute.activity) {
+                        Image(systemName: (activity?.unread ?? 0) > 0 ? "bell.badge" : "bell")
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(theme.accent, theme.fg)
+                    }
+                    .accessibilityLabel((activity?.unread ?? 0) > 0 ? "Activity, \(activity?.unread ?? 0) unread" : "Activity")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showsCard = true
@@ -150,6 +180,7 @@ struct HomeScreen: View {
         } catch {
             session.handle(error)
         }
+        activity = try? await ActivityAPI.list(session)
         loaded = true
     }
 }

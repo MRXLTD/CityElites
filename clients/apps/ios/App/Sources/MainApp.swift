@@ -72,4 +72,6 @@ enum LaunchOptions {
     static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
+    /// Opens a page of Me: account, activity, card-settings or profile.
+    static var openMePage: String? { UserDefaults.standard.string(forKey: "screenshot.me") }
 }
