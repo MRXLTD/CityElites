@@ -896,7 +896,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   An address that already has an account gets a normal login code instead,
   and the same box signs it in (nobody learns who is a member).
   **Creators apply** with the least we need to check them: name, email,
-  city, handles (counted by the crawler), 1-4 niches (first = main). No
+  city, handles (counted by the crawler; every platform one `HandleRow`,
+  the same row as Account → Social accounts: "+" opens an empty one, "−"
+  clears a typed one; no platform pills; user decision 2026-12-18), 1-4 niches (first = main). No
   "why", no username (it starts as their first handle, `usernameFrom()`), no
   screenshot field in the form (API still takes `proof`). Table
   `membership_requests`, admin queue `/admin/membership` (approve /

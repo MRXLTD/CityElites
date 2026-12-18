@@ -18,7 +18,14 @@ export default async function ({ as, go, shot, step, expect }) {
     await guest.getByLabel('Your name').fill('Elena Vasiljeva');
     await guest.getByLabel('Email').fill('elena@example.test');
     await guest.getByLabel('City').fill('Riga');
-    await guest.getByLabel('Account name').fill('elena.v');
+    // Every platform is one row (no pills): type a handle, the + turns into −.
+    expect(await guest.getByRole('group', { name: 'Platform', exact: true }).count() === 0, 'no platform pills');
+    await guest.getByLabel('Instagram handle').fill('elena.v');
+    await guest.getByRole('button', { name: 'Remove Instagram' }).waitFor();
+    await guest.getByRole('button', { name: 'Add TikTok' }).click();
+    await guest.getByLabel('TikTok handle').fill('elena.tt');
+    await guest.getByRole('button', { name: 'Remove TikTok' }).click();
+    expect(await guest.getByLabel('TikTok handle').inputValue() === '', 'minus clears the handle');
     expect(await guest.getByLabel('Followers').count() === 0, 'nobody types a follower count');
     expect(await guest.getByLabel('Username').count() === 0, 'no username on the form');
     const niches = guest.locator('fieldset').filter({ has: guest.getByText('Niches', { exact: true }) });
