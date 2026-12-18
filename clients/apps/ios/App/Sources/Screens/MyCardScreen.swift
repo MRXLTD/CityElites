@@ -70,7 +70,7 @@ struct MyCardScreen: View {
                         .controlLabel(size: 13)
                         .foregroundStyle(.white)
                         .frame(width: 200, height: 48)
-                        .overlay { Rectangle().strokeBorder(.white.opacity(0.4), lineWidth: 1) }
+                        .overlay { Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1) }
                 }
                 .buttonStyle(.plain)
             }

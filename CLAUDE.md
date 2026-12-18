@@ -46,9 +46,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
 - **Design status (2026-11-19):** "app-ified" Rawtracks. Default theme
   **`rawtracks`** (dark: black, lime `#f1fc00`, Space Grotesk 300 headings,
   Inter body (was Heebo; user decision 2026-11-20), uppercase tracked labels) + **`rawtracks-light`**; shapes are
-  iOS-like (rounded cards, pill controls) — **sharp-corner trial live
-  2026-11-20**: Rawtracks radius tokens sm..xl, pill and control are 0
-  (old values in a comment beside them); circles (icon buttons, dots,
+  iOS-like (rounded cards, pill controls): Apple-style rounding on
+  everything rectangular, web and iOS (user decision 2026-12-18, ended the
+  sharp-corner trial; iOS draws continuous corners); circles (icon buttons, dots,
   accent swatches) use the `round` radius token, round in every theme but
   studio. The phone tab bar (and its active tab) also uses `round`: always a
   rounded glass pill (user decision 2026-11-20). The member card (`MemberPass`, its skeletons) uses `member`, always
@@ -193,7 +193,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   card}` → `CollaborationMachine::checkInByCard()` (card must be that
   booking's creator, on the day). Fallback: a per-booking PIN, unchanged
   rules (10 min, throttled, burns after misses) — the creator taps "Show
-  PIN" under the card (`TodayPins`, outside the tap-to-dismiss area) →
+  PIN" beside "Show card" on the booking and on Home's next booking
+  (`PinAction`; **never on the card screen**, user decision 2026-12-17, iOS
+  too) →
   `POST /collaborations/{code}/pass` returns `{pin, expires_at}` only;
   brand picks the arrival + types it (`POST /house/scan {collaboration_id,
   code}`). The `checked_in` event payload records `method` card|pin.
@@ -211,6 +213,9 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (`User::cardNumber()`), shown as two blocks of four; never the M-code.
   Card follows the screen orientation (`portrait:`/`landscape:`; denser on
   short screens) and fills the app, never the browser's full-screen mode.
+  The card is sized to its stage (ui `card-stage` = size container,
+  `card-fit*` use `cqh`), never the viewport; card-v2 checks it stays whole
+  on a turned phone and a short (SE) phone.
   **Standing in words** (user decision 2026-11-20): members never see a
   score, rate or "%". `features/src/format.ts` words them: standing
   (New to the club / Building their standing / Well regarded / City
@@ -559,8 +564,72 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (`/api/v1`, OpenAPI, domain modules Identity/Offers/Bookings/Messaging/
   Payments/Membership/Alerts). New React + TypeScript client workspace
   (`clients/packages/{tokens,ui,api,i18n,features}`, `clients/apps/{web,
-  mobile}`). Store apps via **Capacitor** in year one; React Native stays an
-  option. Not Inertia (native apps can't use page props).
+  mobile}`). **The iOS app is fully native** (SwiftUI, no web views; user
+  decision 2026-12-17, replaces the Capacitor plan): the look and feel of
+  the web app (tokens, fonts, accents, glass bars, member card), not a
+  pixel copy; native iOS behaviour (sheets, navigation, gestures) wins
+  where it fits better. Same `/api/v1` (bearer tokens: login with
+  `device_name`). Not Inertia (native apps can't use page props).
+  iOS decisions (user, 2026-12-17): body text in Apple's system font (SF
+  Pro; Inter stays on the web), headings keep Space Grotesk; the bottom tab
+  bar is the system glass tab bar, as in modern iOS apps (not the web's
+  black pill). **Minimum iOS 17, every feature on every version**; the look
+  may differ slightly by version: iOS 26+ gets Apple's Liquid Glass, iOS
+  17–25 frosted glass (blur material + the theme's tint). Version checks
+  live only in the design-system package, never in screens. No Mac:
+  GitHub repo + GitHub Actions macOS runners build an unsigned IPA; the user installs it with iLoader under a free Apple ID (no
+  Apple Developer account for now: apps expire after 7 days, no push
+  notifications). The App Store needs the paid account later.
+  **iOS skeleton (2026-12-17):** `clients/apps/ios` = XcodeGen
+  `project.yml` (the .xcodeproj and Info.plist are generated, not in git),
+  `Packages/DesignSystem` (theme, `glassSurface`/`frostedTabBar`, type,
+  components; the only place with iOS version checks) and `App/Sources`
+  (creator tabs on sample data, App Settings, My Card, a server check).
+  `Generated/Tokens.swift` is written by `packages/tokens/scripts/swift.ts`
+  during `tokens:build` (Rawtracks dark + light, accents, card finishes;
+  it refuses values it cannot convert; CI fails when it is stale). Space
+  Grotesk static TTFs (OFL) are bundled in the package. `.github/workflows/
+  ios.yml` (macos-26, iOS-path pushes to master) uploads artifacts `ipa`
+  (unsigned) and `screenshots` (`scripts/screenshots.sh`, launch args
+  `-screenshot.tab`, `-appearance.mode`). Repo variables `APP_NAME`,
+  `API_BASE_URL` name the build; unset = "Preview", no server (sample
+  data, no login). Strings are inline until en.ts is generated for iOS.
+  **Signed in (2026-12-17):** `App/Sources/Core` = `APIClient` (snake_case
+  JSON, `{error:{code,message}}` → `APIError`), `TokenStore` (Keychain,
+  this device only), `Session` (preview/starting/signedOut/offline/
+  signedIn; 401 anywhere signs out; the account's theme/accent apply on
+  sign-in, App Settings saves them via PATCH /me/preferences), `SessionGate`
+  (login, PendingScreen for unapproved, a holding screen for brands).
+  Me shows the account + Log out. My Card = `GET /me/card` in DesignSystem
+  `MemberCard` (the web's MemberPass: upright, landscape when the phone
+  turns; bare QR in the card's ink via CoreImage). Only My Card may turn:
+  Info.plist lists portrait + landscape, `Orientation` (AppDelegate mask)
+  unlocks while it is open. Screenshot flags `-screenshot.login`,
+  `-screenshot.landscape` (simctl saves turned shots sideways).
+  **Bookings on real data (2026-12-17):** `Core/Bookings.swift` (Booking =
+  CollaborationResource, `BookingsAPI`, `BookingText` = the web's words and
+  `formatSlot`); list with Upcoming/Requests/Delivery/Past + counts, booking
+  page (actions from `available_actions`; Show card + `PinAction` on the
+  visit day), Home figures and next booking. Without a server, the same
+  screens run on `Sample.allBookings` (API-shaped JSON). The screenshot
+  build is always serverless (`API_BASE_URL=""` in ios.yml); the IPA uses
+  the repo variables (set 2026-12-17: City Elites, live server). Flags
+  `-screenshot.bookings <scope>`, `-screenshot.booking <code>`.
+  **Discover, invitation, Inbox on real data (2026-12-17):** `Core/
+  Invitations.swift` (+ `LocationFetcher`; Near me = device, else
+  `me.home`), `Core/Messages.swift` (inbox, thread long poll, multipart
+  photo/file, location, edit/unsend, private attachments via
+  `APIClient.data(sitePath:)`); routes `AppRoute` (`Routes.swift`). Map =
+  MapKit greyscale (`saturation(0)`) with accent pins drawn over it via
+  MapReader. Inbox tab badge polls `inbox/summary` every 20s. Login has no
+  app name, the web's distressed photo (dark; `AuthBackdrop`), a show-
+  password eye and autocorrect off (iOS changed typed passwords); Forgot
+  password and Request membership are app screens (`AuthScreens.swift`).
+  **Profiles (2026-12-18):** `ProfileScreen` (`AppRoute.profile`), standing
+  in words (`StandingText`, mirrors format.ts). Known: the Discover large
+  title over the map is still the system font (fonts on the bar's
+  standard appearance and a still ScrollView did not help).
+  Next: brand screens.
 - **Reskin rules (enforced by lint/tests):** semantic tokens only (no hex,
   raw px or arbitrary values outside the token package); themes are token
   files; headless a11y primitives + thin styled layer; layout patterns not
@@ -588,9 +657,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Commands: `bin/verify --clients` (lint, types, token tests), `bin/verify
   --e2e` (adds axe accessibility + per-theme screenshot tests),
   `npm --prefix clients run dev` (gallery), `DB_DATABASE=influencer_testing
-  php artisan scramble:export --path=docs/openapi.json && npm --prefix clients
-  run api:generate` after any API change (the testing DB keeps the output
-  deterministic) (a test fails if the file is stale).
+  DESCRIPTION_MIN_LENGTH=30 DESCRIPTION_MAX_LENGTH=500 php artisan
+  scramble:export --path=docs/openapi.json && npm --prefix clients run
+  api:generate` after any API change (testing DB and code-default limits keep
+  the output the same everywhere; a test fails if the file is stale).
   Chromium for Playwright lives in `clients/.browsers` (gitignored); restore with
   `PLAYWRIGHT_BROWSERS_PATH=clients/.browsers npx playwright install chromium`.
 - **Domain core landed (2026-11-17):** `app/Domain/Collaboration/` —
@@ -604,7 +674,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `{error:{code,message,context}}` (see bootstrap/app.php). API v1 now has
   auth/login+logout, invitations (list/show), collaborations (list/show/
   request/accept/decline/cancel/pass/check-in/delivery/approve).
-- **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/discover*` (Discover; was `/explore` until 2026-11-20, which now 301s via `LinkRedirectController::explore`, stored notification links rewritten by migration `2026_11_20_130000`), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. Guests are redirected to `/login`. `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB.
+- **Root cutover (2026-11-17):** the React app now serves the site root: `/`, `/login`, `/join*`, `/welcome/:token`, `/discover*` (Discover; was `/explore` until 2026-11-20, which now 301s via `LinkRedirectController::explore`, stored notification links rewritten by migration `2026_11_20_130000`), `/bookings*`, `/requests*`, `/invitations*`, `/inbox*`, `/scan`, `/house`, `/me`, `/gallery` (list in `routes/web.php`, all in `User::RESERVED_USERNAMES`; a later same-URI Laravel route overrides an earlier one, so never reuse a legacy path). Built assets stay at `/app/assets` (`VITE_BASE=/app/`, router basename empty via `VITE_ROUTER_BASE`); old `/app/...` URLs redirect to the root path. Guests are redirected to `/login`. `demo:v2 seed|remove` creates/deletes tagged `@demo.collabhub.test` accounts on the live DB. `demo:riga seed|remove` (seeded on live 2026-12-04): 18 made-up brands (`@riga.demo.test`, unusable passwords) with 34 invitations across Riga, densest in Vecrīga/Centrs, covering every type, reward mix, follower floor, platform, guests, location mode, date style, gallery size, collections and one paused; checked against the Builder's rules; photos from the Unsplash CDN cached in `storage/app/demo-photos`; remove goes through `Removal` and deletes their photos. Test `DemoRigaTest`.
 - **Public codes in URLs (2026-11-20):** no numeric IDs in user-facing URLs. `App\Support\PublicCode`: 5 capital letters, prefix + 4 from `ABCDEFGHJKLMNPQRSTUVWXYZ` (no I/O). Prefixes: **B** brand, **M** creator, **A** admin (users.code), **E** invitation (offers.code), **C** collaboration (collaborations.code — one code for its booking, request AND chat: `/bookings/CXXXX`, `/requests/CXXXX`, `/inbox/CXXXX`). Trait `Models\Concerns\HasPublicCode` fills it on create; routes opt in per parameter with `{offer:code}` / `{collaboration:code}` / `{user:code}` (API v1 and admin users/offers/collaborations). Resources expose `code` next to `id`; the SPA navigates and calls the API with codes only. Still numeric (internal, not in scope): campaigns, legacy applications/conversations/visits, membership requests, locations, slots, messages, push devices. Profiles are **`/{username}`** at the root (React app, members only); `/BXXXX`/`/MXXXX` and old `/members/{username}` redirect there. Old numeric app links (`/bookings/12`, `/discover/7` or `/explore/7`, `/bookings/12/pass`) 301 to codes via `LinkRedirectController` (booking codes only to the two parties). Migration `2026_11_20_100000_add_public_codes` backfilled codes and rewrote stored `app_notifications.url`.
 - **Legacy UI retired (2026-11-20):** the Blade/AppKit screens are no longer reachable. `Http\Middleware\RetireLegacyUi` (global) 301s every legacy page to its place in the new app (`/dashboard`→`/`, `/classic/discover`→`/discover`, `/offers*`→`/bookings`, `/applications*`→`/requests`, `/chats*`→`/inbox`, `/campaigns*`→`/invitations` (a legacy offer edit URL → its E-code), `/notifications`→`/activity`, `/account`→`/me/account`, `/app-settings`→`/settings`, `/register`→`/join`, `/forgot-password`→`/password/forgot`, `/reset-password/{t}`→`/password/reset/{t}`) and 404s legacy endpoints. `/onboarding/location*` → `/house/locations`. The code stays as a reference: `LEGACY_UI=true` (set in the bin/browse sandbox and phpunit.xml) keeps it all served, with the legacy profile at `/classic/{username}` and the legacy Discover at `/classic/discover`. Password reset is in the React app (`/password/forgot`, `/password/reset/:token`, API `POST /auth/forgot-password` (always 202) and `/auth/reset-password`; reset emails link there via `ResetPassword::createUrlUsing`). Fortify's POST `/register` is refused on live (`MEMBERSHIP_OPEN_REGISTRATION=false` since 2026-11-24; Settings → Club rules).
 - **Creator app preview (was at `/app/`, now root, see above) (2026-11-17):** log in with any
@@ -726,7 +796,18 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `/var/www/vhosts/server.woop.cc/influencer/pwa`. Site runs as the Plesk
   user `s2.labs.internationa_1dpxh8lcchd` (owner of `artisan`).
 - Git: real history since 2026-08-14 — commit normally. Main branch
-  `main`, working branch `master`.
+  `main`, working branch `master`. GitHub: private `MRXLTD/CityElites`
+  (remote `origin`, first push 2026-12-17; `gh` signed in as root with a
+  fine-grained token for that repo; commits as MRXLTD's noreply address).
+  CI = `.github/workflows/ci.yml` (GitHub has no .env: the backend job
+  makes an APP_KEY, copies .env.example and writes a page shell at
+  `public/app/index.html`; `docs/openapi.json` is title "API", server
+  `/api/v1` via a Scramble transformer in AppServiceProvider, so the export
+  is the same everywhere). History was rewritten 2026-12-17 to drop
+  `.claude/settings.local.json` (it held the LocationIQ key; now ignored),
+  so commit hashes in older notes no longer exist (pre-rewrite bundle in
+  `storage/app/git-backups/`). Never commit keys. Pushing `master` is how
+  the iOS app gets built (the agreed loop); `main` is synced now and then.
 - Auth: Laravel Fortify (registration, login, password reset only — see
   Security) + this app's own 4-digit email OTP verification.
 - Frontend: **AppKit** (purchased Bootstrap + vanilla-JS mobile theme),

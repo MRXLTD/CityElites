@@ -36,7 +36,7 @@ public extension Tokens {
     actionGradient: LinearGradientToken(angle: 180.0, stops: [GradientStop(RGBA(0.9451, 0.9882, 0.0, 1.0), 0.0), GradientStop(RGBA(0.9451, 0.9882, 0.0, 1.0), 1.0)]),
     memberCard: LinearGradientToken(angle: 125.0, stops: [GradientStop(RGBA(0.9725, 1.0, 0.3608, 1.0), 0.0), GradientStop(RGBA(0.9451, 0.9882, 0.0, 1.0), 0.45), GradientStop(RGBA(0.8314, 0.8706, 0.0, 1.0), 1.0)]),
     displayFamily: "Space Grotesk",
-    radius: ThemeRadii(sm: 0.0, md: 0.0, lg: 0.0, xl: 0.0, pill: 0.0, control: 0.0, round: 9999.0, member: 28.0),
+    radius: ThemeRadii(sm: 10.0, md: 14.0, lg: 20.0, xl: 28.0, pill: 9999.0, control: 9999.0, round: 9999.0, member: 28.0),
     type: ThemeType(displayWeight: 300, controlUppercase: true, controlTrackingEm: 0.1, controlWeight: 500),
     shadow: ThemeShadows(
       sm: ShadowToken(x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: .fixed(RGBA(0.0, 0.0, 0.0, 0.6))),
@@ -82,7 +82,7 @@ public extension Tokens {
     actionGradient: LinearGradientToken(angle: 180.0, stops: [GradientStop(RGBA(0.9451, 0.9882, 0.0, 1.0), 0.0), GradientStop(RGBA(0.9451, 0.9882, 0.0, 1.0), 1.0)]),
     memberCard: LinearGradientToken(angle: 125.0, stops: [GradientStop(RGBA(0.9725, 1.0, 0.3608, 1.0), 0.0), GradientStop(RGBA(0.9451, 0.9882, 0.0, 1.0), 0.45), GradientStop(RGBA(0.8314, 0.8706, 0.0, 1.0), 1.0)]),
     displayFamily: "Space Grotesk",
-    radius: ThemeRadii(sm: 0.0, md: 0.0, lg: 0.0, xl: 0.0, pill: 0.0, control: 0.0, round: 9999.0, member: 28.0),
+    radius: ThemeRadii(sm: 10.0, md: 14.0, lg: 20.0, xl: 28.0, pill: 9999.0, control: 9999.0, round: 9999.0, member: 28.0),
     type: ThemeType(displayWeight: 300, controlUppercase: true, controlTrackingEm: 0.1, controlWeight: 500),
     shadow: ThemeShadows(
       sm: ShadowToken(x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: .fixed(RGBA(0.0, 0.0, 0.0, 0.06))),
