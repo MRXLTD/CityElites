@@ -105,9 +105,9 @@ struct LoginScreen: View {
                 primary("Continue", enabled: validEmail, action: chooseHow)
                 // Links, not buttons (user decision 2026-12-18): beside Forgot password.
                 HStack {
-                    Button("Activate your card") { path.append(.activate) }
-                    Spacer()
                     Button("Forgot password?") { path.append(.forgot) }
+                    Spacer()
+                    Button("Activate your card") { path.append(.activate) }
                 }
                 .font(.subheadline)
                 .foregroundStyle(theme.accent)

@@ -908,8 +908,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   card drawn in Standard with the card number and an "Activate your card"
   button. **Activate your card** (user decision 2026-12-18: the card number
   alone, no email): web `/activate` and `/activate/:number`, iOS
-  `ActivateCardScreen`; on the login's email page "Activate your card" and
-  "Forgot password?" are one row of links under Continue, web and iOS (user
+  `ActivateCardScreen`; on the login's email page "Forgot password?" (left) and
+  "Activate your card" (right) are one row of links under Continue, web and iOS (user
   decision 2026-12-18; iOS opens its own screen, never the site).
   `POST /auth/activate {card_number}` signs in once (`users.card_activated_
   at`); only an approved creator's unopened card, within 30 days of the last
