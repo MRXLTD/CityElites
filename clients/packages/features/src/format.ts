@@ -70,6 +70,19 @@ export const spelled = (n: number): string => (n >= 1 && n <= 9 ? t(`numbers.${n
 export const collaborationsLine = (n: number): string =>
   n <= 0 ? t('standing.noCollabs') : n === 1 ? t('standing.oneCollab') : t('standing.collabs', { count: spelled(n) });
 
+/** How quickly they reply, as a short bound for the profile row: <1 hour … <3 weeks, 3 weeks+. */
+export const replyShort = (minutes: number | null | undefined): string => {
+  if (minutes === null || minutes === undefined) return t('standing.replyNone');
+  const h = minutes / 60;
+  if (h < 1) return t('standing.replyUnder1h');
+  if (h < 2) return t('standing.replyUnder2h');
+  if (h < 24) return t('standing.replyUnder1d');
+  if (h < 72) return t('standing.replyUnder3d');
+  if (h < 168) return t('standing.replyUnder1w');
+  if (h < 504) return t('standing.replyUnder3w');
+  return t('standing.replyOver3w');
+};
+
 export const replyLine = (minutes: number | null | undefined): string => {
   if (minutes === null || minutes === undefined) return t('standing.replyUnknown');
   if (minutes < 60) return t('standing.replyHour');
@@ -78,9 +91,27 @@ export const replyLine = (minutes: number | null | undefined): string => {
   return t('standing.replySlow');
 };
 
-/** From the reputation badge tier and how many visits were rated. */
-export const standingLine = (tier: string | null | undefined, rated: number): string =>
-  tier === 'gold' ? t('standing.elite') : tier === 'silver' ? t('standing.well') : rated < 3 ? t('standing.new') : t('standing.building');
+const creatorStatuses = ['member', 'insider', 'club', 'city_elite'] as const;
+type CreatorStatus = (typeof creatorStatuses)[number];
+const isCreatorStatus = (s: string | null | undefined): s is CreatorStatus => (creatorStatuses as readonly (string | null | undefined)[]).includes(s);
+
+/**
+ * The status in words. Creators: Member, Insider, Club or City Elite (badge
+ * tier, or `status` member). Brands keep the earlier scale until they get
+ * their own (badge gold/silver, else how many visits were rated).
+ */
+export const standingLine = (tier: string | null | undefined, rated: number, status?: string | null): string =>
+  isCreatorStatus(tier)
+    ? t(`tier.${tier}`)
+    : tier === 'gold'
+      ? t('standing.elite')
+      : tier === 'silver'
+        ? t('standing.well')
+        : status === 'member'
+          ? t('tier.member')
+          : rated < 3
+            ? t('standing.new')
+            : t('standing.building');
 
 /**
  * Follower counts in short (user decision 2026-12-04): one decimal, rounded

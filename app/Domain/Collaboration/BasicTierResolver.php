@@ -8,6 +8,6 @@ class BasicTierResolver implements TierResolver
 {
     public function tierFor(InfluencerProfile $creator): string
     {
-        return 'member';
+        return Reputation::forCreator($creator)['status'];
     }
 }

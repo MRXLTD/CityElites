@@ -30,7 +30,7 @@ public struct MemberCard: View {
     private let shimmer: String?
     private let landscape: Bool
 
-    /// `shimmer`: sheen, holo, glitter or matte (nil = none, for thumbnails).
+    /// `shimmer`: matte, sheen, holo or glitter (nil = none, for thumbnails).
     public init(house: String, name: String, handle: String, tier: String, facts: [Fact], code: String, finish: String?, shimmer: String? = nil, landscape: Bool = false) {
         self.shimmer = shimmer
         self.house = house
@@ -84,6 +84,7 @@ public struct MemberCard: View {
             // The shadow belongs to the card's shape only, not to its text.
             shape
                 .fill((finish?.background ?? theme.tokens.memberCard).gradient)
+                .overlay { if let finish { CardFinishGlow(finish).clipShape(shape) } }
                 .shadow(theme.tokens.shadow.lg, theme: theme)
         }
         .overlay {

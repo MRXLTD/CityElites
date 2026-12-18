@@ -30,7 +30,7 @@
                             <dt class="col-4">Address</dt><dd class="col-8">{{ $r->details['address'] ?? '—' }}</dd>
                         @endif
                         <dt class="col-4">City</dt><dd class="col-8">{{ $r->details['city'] ?? '—' }}</dd>
-                        <dt class="col-4">Why</dt><dd class="col-8">{{ $r->details['why'] ?? '' }}</dd>
+                        @if (! empty($r->details['why']))<dt class="col-4">Why</dt><dd class="col-8">{{ $r->details['why'] }}</dd>@endif
                         <dt class="col-4">Sent</dt><dd class="col-8">@include('admin.partials.when', ['at' => $r->created_at]) from {{ $r->ip }}</dd>
                     </dl>
                 </div>
@@ -106,10 +106,16 @@
                         @if ($r->decision_reason)<p class="text-secondary">{{ $r->decision_reason }}</p>@endif
                         @if ($r->status === 'approved' && ! $r->accepted_at)
                             <p class="text-secondary">Invitation {{ $r->invite_expires_at?->isPast() ? 'expired' : 'expires' }} @include('admin.partials.when', ['at' => $r->invite_expires_at, 'day' => true]).</p>
-                            <form method="POST" action="{{ route('admin.membership.resend', $r) }}">@csrf<button class="btn btn-outline-secondary" type="submit">Send a fresh invitation</button></form>
+                            <form method="POST" action="{{ route('admin.membership.resend', $r) }}">@csrf<button class="btn btn-outline-secondary" type="submit">Create the account and send the welcome</button></form>
                         @elseif ($r->accepted_at)
                             <p class="text-success mb-0">Account created @include('admin.partials.when', ['at' => $r->accepted_at]).</p>
+                            @if ($r->user && $r->user->account_type === 'influencer')
+                                <p class="text-secondary mb-0">{{ $r->user->card_activated_at ? 'Card activated' : 'Card not activated yet' }}@if ($r->user->card_activated_at) @include('admin.partials.when', ['at' => $r->user->card_activated_at])@endif.</p>
+                            @endif
                             @if ($r->user)<a class="btn btn-outline-secondary mt-2" href="{{ route('admin.users.edit', $r->user) }}">Open member</a>@endif
+                            @if ($r->user && ! $r->user->card_activated_at)
+                                <form method="POST" action="{{ route('admin.membership.resend', $r) }}" class="mt-2">@csrf<button class="btn btn-outline-secondary" type="submit">Send the welcome email again</button></form>
+                            @endif
                         @endif
                         @if (! $r->accepted_at)
                             <form method="POST" action="{{ route('admin.membership.reopen', $r) }}" class="mt-2" onsubmit="return confirm(@js($r->status === 'approved' ? 'Withdraw this approval? The invitation link stops working.' : 'Put this request back in the queue?'))">@csrf<button class="btn btn-outline-secondary" type="submit">{{ $r->status === 'approved' ? 'Withdraw the approval' : 'Reconsider' }}</button></form>

@@ -80,7 +80,7 @@ class CampaignController extends Controller
             'description' => ['required', 'string', 'min:'.config('app.description_min_length'), 'max:'.config('app.description_max_length')],
             'feature_image' => ['nullable', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
             'status' => ['required', 'in:active,inactive'],
-            'niches' => ['required', 'array', 'min:1'],
+            'niches' => ['required', 'array', 'min:1', 'max:'.\App\Models\Campaign::MAX_NICHES],
             'niches.*' => ['integer', 'distinct', 'exists:content_niches,id'],
         ]);
 

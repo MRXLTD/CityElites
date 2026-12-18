@@ -200,7 +200,7 @@ final class CreatorJourneyTests: XCTestCase {
             shot("16-me")
 
             text(containing: "View my profile").tap()
-            XCTAssertTrue(button("Edit profile").waitForExistence(timeout: 20), "Your own profile offers Edit profile")
+            XCTAssertTrue(button("Edit").waitForExistence(timeout: 20), "Your own profile offers Edit")
             shot("17-my-profile")
             back()
 

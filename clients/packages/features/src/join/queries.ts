@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiFailure, unwrap, useApi } from '../api';
 
 export function useJoinOptions() {
@@ -6,21 +6,13 @@ export function useJoinOptions() {
   return useQuery({ queryKey: ['join', 'options'], queryFn: async () => unwrap(await api.GET('/join/options')), staleTime: 10 * 60_000 });
 }
 
+/** A creator's request (brands register with useRegisterBrand). */
 export type JoinForm = {
-  type: 'creator' | 'brand';
   email: string;
   name: string;
   city: string;
-  why: string;
-  handle?: string;
-  socials?: { platform: string; username: string }[];
-  niche_ids?: number[];
-  proof?: File | null;
-  business_name?: string;
-  phone?: string;
-  website?: string;
-  registration_number?: string;
-  address?: string;
+  socials: { platform: string; username: string }[];
+  niche_ids: number[];
 };
 
 /** Laravel reads nested arrays from bracket names: socials[0][platform]. */
@@ -41,6 +33,24 @@ export function useSubmitJoin() {
   return useMutation({
     mutationFn: async (form: JoinForm) =>
       unwrap(await api.POST('/join', { body: form as never, bodySerializer: () => toFormData(form), headers: { 'Content-Type': null as never } })),
+  });
+}
+
+/** A brand registers: a code is emailed to confirm the address. */
+export function useRegisterBrand() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (body: { business_name: string; name: string; email: string }) => unwrap(await api.POST('/join/brand', { body })),
+  });
+}
+
+/** The emailed code opens the brand account and signs in. */
+export function useConfirmBrand() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { email: string; code: string }) => unwrap(await api.POST('/join/brand/verify', { body })),
+    onSuccess: (data) => qc.setQueryData(['me'], data.user),
   });
 }
 

@@ -11,6 +11,8 @@ struct Profile: Decodable, Sendable {
 
     struct Standing: Decodable, Sendable {
         struct Badge: Decodable, Sendable { let tier: String; let label: String }
+        /// Creators: member, insider, club or city_elite; brands: "brand".
+        let status: String?
         let rated: Int
         let completed: Int
         let badge: Badge?
@@ -48,14 +50,34 @@ struct Profile: Decodable, Sendable {
     var isBrand: Bool { type == "brand" }
 }
 
-/// The web's words for standing (format.ts): never a score, rate or "%".
+/// The web's words for status (format.ts): never a score, rate or "%".
 enum StandingText {
+    static let statuses = ["member": "Member", "insider": "Insider", "club": "Club", "city_elite": "City Elite"]
+
+    /// Creators: Member, Insider, Club or City Elite. Brands keep the earlier
+    /// scale until they get their own set.
     static func standing(_ s: Profile.Standing) -> String {
+        if let tier = s.badge?.tier, let word = statuses[tier] { return word }
         switch s.badge?.tier {
         case "gold": return "City Elite"
         case "silver": return "Well regarded"
-        default: return s.rated < 3 ? "New to the club" : "Building their status"
+        default:
+            if s.status == "member" { return "Member" }
+            return s.rated < 3 ? "New to the club" : "Building their status"
         }
+    }
+
+    /// The profile row's short bound (`replyShort()`): <1 hour … 3 weeks+.
+    static func replyShort(_ minutes: Int?) -> String {
+        guard let minutes else { return "Not yet" }
+        let h = Double(minutes) / 60
+        if h < 1 { return "<1 hour" }
+        if h < 2 { return "<2 hours" }
+        if h < 24 { return "<1 day" }
+        if h < 72 { return "<3 days" }
+        if h < 168 { return "<1 week" }
+        if h < 504 { return "<3 weeks" }
+        return "3 weeks+"
     }
 
     static func collaborations(_ n: Int) -> String {
@@ -118,7 +140,7 @@ struct ProfileScreen: View {
         .toolbar {
             if profile?.isMe == true {
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: AppRoute.account) { Text("Edit profile") }
+                    NavigationLink(value: AppRoute.account) { Text("Edit") }
                 }
             }
         }
@@ -130,40 +152,48 @@ struct ProfileScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             hero(p)
 
-            if !p.isBrand, !p.socials.isEmpty {
-                HStack(spacing: 0) {
-                    ForEach(p.socials, id: \.self) { social in
-                        Button {
-                            if let url = Self.platformURL(social) { openURL(url) }
-                        } label: {
-                            VStack(spacing: 4) {
-                                Text(StandingText.short(social.followers))
-                                    .displayFont(22, relativeTo: .title3)
-                                    .foregroundStyle(theme.fg)
-                                Text(Platform.name(social.platform))
-                                    .controlLabel(size: 10)
-                                    .foregroundStyle(theme.fgMuted)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers")
-                    }
+            // One row, like the audience: status in words, the count, a reply bound.
+            VStack(spacing: 14) {
+                Divider().overlay(theme.border)
+                HStack(alignment: .top, spacing: 0) {
+                    stat("Status", StandingText.standing(p.standing), seal: p.standing.badge != nil)
+                    stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
+                    stat("Replies", StandingText.replyShort(p.replyMinutes))
                 }
-                .padding(.vertical, 14)
-                .background(theme.surface, in: TokenShape(theme.radius.lg))
-                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
             }
 
-            VStack(spacing: 0) {
-                statement("Status", StandingText.standing(p.standing))
-                Divider().overlay(theme.border)
-                statement("Collaborations", StandingText.collaborations(p.standing.completed))
-                Divider().overlay(theme.border)
-                statement("Replies", StandingText.replies(p.replyMinutes))
+            if !p.isBrand, !p.socials.isEmpty {
+                // As on the web: each platform's logo over its count, side by side.
+                VStack(alignment: .leading, spacing: 12) {
+                    Divider().overlay(theme.border)
+                    Text("Audience")
+                        .controlLabel(size: 10)
+                        .foregroundStyle(theme.fgMuted)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 0) {
+                        ForEach(p.socials, id: \.self) { social in
+                            Button {
+                                if let url = Self.platformURL(social) { openURL(url) }
+                            } label: {
+                                VStack(spacing: 8) {
+                                    Image("Platform-\(social.platform)")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 20, height: 20)
+                                        .foregroundStyle(theme.fgMuted)
+                                    Text(StandingText.short(social.followers))
+                                        .displayFont(22, relativeTo: .title3)
+                                        .foregroundStyle(theme.fg)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers")
+                        }
+                    }
+                }
             }
-            .background(theme.surface, in: TokenShape(theme.radius.lg))
-            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
 
             if let bio = p.bio, !bio.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -177,13 +207,16 @@ struct ProfileScreen: View {
                 if p.items.isEmpty {
                     Text("Nothing to show yet.").font(.subheadline).foregroundStyle(theme.fgMuted)
                 }
-                ForEach(p.items) { item in
-                    let card = PhotoCard(title: item.title, subtitle: item.subtitle, detail: "", seed: item.id,
-                                         images: [item.coverUrl].compactMap { $0 }.compactMap(URL.init(string:)))
-                    if p.isBrand && session.me?.isCreator != false {
-                        NavigationLink(value: AppRoute.invitation(item.code)) { card }.buttonStyle(.plain)
-                    } else {
-                        card
+                // Two columns, as on the web.
+                LazyVGrid(columns: Self.grid, alignment: .leading, spacing: 20) {
+                    ForEach(p.items) { item in
+                        let card = PhotoCard(title: item.title, subtitle: item.subtitle, detail: "", seed: item.id,
+                                             images: [item.coverUrl].compactMap { $0 }.compactMap(URL.init(string:)), compact: true)
+                        if p.isBrand && session.me?.isCreator != false {
+                            NavigationLink(value: AppRoute.invitation(item.code)) { card }.buttonStyle(.plain)
+                        } else {
+                            card
+                        }
                     }
                 }
             }
@@ -252,16 +285,22 @@ struct ProfileScreen: View {
         return parts.joined(separator: " · ")
     }
 
-    private func statement(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+    static let grid = [GridItem(.flexible(), spacing: 12, alignment: .top), GridItem(.flexible(), spacing: 12, alignment: .top)]
+
+    private func stat(_ label: String, _ value: String, seal: Bool = false) -> some View {
+        VStack(spacing: 8) {
             Text(label).controlLabel(size: 10).foregroundStyle(theme.fgMuted)
-            Spacer(minLength: 8)
-            Text(value)
-                .displayFont(17, relativeTo: .body)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(theme.fg)
+            HStack(spacing: 5) {
+                if seal { Image(systemName: "checkmark.seal.fill").font(.footnote).foregroundStyle(theme.accent) }
+                Text(value)
+                    .displayFont(20, relativeTo: .title3)
+                    .foregroundStyle(theme.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
         }
-        .padding(16)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private func load() async {

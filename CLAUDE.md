@@ -212,17 +212,39 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   brand picks the arrival + types it (`POST /house/scan {collaboration_id,
   code}`). The `checked_in` event payload records `method` card|pin.
   `pass_token` is no longer written. Journey `bin/browse run scan-card-v2`
-  (stubs BarcodeDetector on the fake camera). Finishes (7, `tokens/src/cardFinishes.ts`, contrast-
+  (stubs BarcodeDetector on the fake camera). Finishes (10, `tokens/src/cardFinishes.ts`, contrast-
   tested, list mirrored in `User::CARD_FINISHES` and checked by a test) and
-  shimmers (sheen/holo/glitter/matte, CSS in ui styles.css) are saved as
+  shimmers (matte/sheen/holo/glitter, CSS in ui styles.css) are saved as
   `users.card_finish`/`card_shimmer` via `PATCH /me/preferences`; picked in
   Card Settings (`/me/card`, a row on Me; live preview + Open My Card), not
   App Settings. Absolute full screen
   (Fullscreen API where allowed; leaving it closes), any tap dismisses.
   Shimmer follows the device tilt (`useTiltLight`, deviceorientation;
   iPhone permission asked on the My Card tap) and animates by itself on
-  static devices. Card number = `users.card_number`, 8 random digits
-  (`User::cardNumber()`), shown as two blocks of four; never the M-code.
+  static devices. Card number = `users.card_number` (`User::cardNumber()`,
+  `newCardNumber()`; user decision 2026-12-18): first block = two random
+  digits in a random pattern 1212/1111/1122/2211/2121 (first digit never 0),
+  then 3 random digits and a Luhn check digit (`isCardNumber()`); shown as
+  two blocks of four; never the M-code. Migration `2026_12_18_120000`
+  reissued every existing number.
+  **Creator statuses and card styles** (user decisions 2026-12-18):
+  Member / Insider / Club / City Elite, `Reputation::RULES` (every rule
+  must hold, recalculated each time, so it can drop): Insider 5+ counted
+  (mutually rated) collaborations, 80%+ positive; Club 15+, 88%+, 5+
+  different brands; City Elite 30+, 95%+, 10+ brands, no no-show in 12
+  months, a counted collaboration in the last 6 months. Brands keep the old
+  scale (`status: 'brand'`) until their own set is chosen. The card prints
+  the status top right (`/me/card` `tier_label`; City Elite prints "Elite").
+  `Domain\Collaboration\CardStyle`: finishes and shimmers unlock by status,
+  each status keeping those below: Member Standard + Matte (no shimmer
+  block); Insider Rose gold, Desert, Glacier + Sheen; Club Emerald,
+  Bordeaux, Sapphire + Holo; City Elite Black (white ink, accent glow bottom
+  right, token `glow`), Gold, Platinum + Glitter. A pick above the status is
+  refused by `PATCH /me/preferences`; a member who drops keeps the pick in
+  the DB but the card shows Standard/Matte (`CardStyle::shown()`). Card
+  Settings groups finishes by status ("Your status" / "Reach
+  X"), locked ones dimmed, never lock icons (user decision). iOS launch
+  flag `-screenshot.status member|insider|club|city_elite` (sample card).
   Card follows the screen orientation (`portrait:`/`landscape:`; denser on
   short screens) and fills the app, never the browser's full-screen mode.
   The card is sized to its stage (ui `card-stage` = size container,
@@ -236,7 +258,17 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   collaborations (spelled out one to nine, digits from 10), replies (from
   `reply_minutes`, the shared `HasReplyTimeStat::averageReplyMinutes()`
   over legacy chats and v2 threads), "An audience of 129K" (K/M kept),
-  request welcome. Shown with the ui `Statement` block; admin keeps figures.
+  request welcome. The profile shows Status, Collaborations (the number)
+  and Replies (`replyShort()`: <1 hour, <2 hours, <1 day, <3 days, <1 week,
+  <3 weeks, 3 weeks+) in one row under Audience (user decision 2026-12-18);
+  admin keeps figures.
+  **Grids** (user decision 2026-12-18): Discover and profile collaborations
+  / open invitations are two columns (`PhotoCard compact` on iOS); Home "New
+  for you" is a swipe row of grid-size cards (two and a peek). Next booking,
+  Bookings, Inbox, Activity and the invitation page stay full width.
+  Discover has no search (web and iOS). Card photos are preloaded: the web
+  `Carousel` loads every photo once the first has; iOS `PhotoCache`
+  (DesignSystem) caches and prefetches a carousel's photos.
   **Card details** (user decisions 2026-11-20): tier as plain text; bare
   QR in the card's ink (`QrCode bare level="L"`, URL upper-cased for
   alphanumeric mode, a version-2 code; dark finishes give inverted codes,
@@ -288,15 +320,19 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   decision 2026-11-21, the upload crop), Home's row cards `w-64`. Admin offer edit lists the
   gallery (remove ticks, add photos, max 4 besides the cover). Sandbox:
   "Tasting menu for two" has four photos.
-  **Profile hero** (2026-11-21): `PageHeader hero` replaces the large title
-  with the page's own block; profiles show photo left and, right of it, name
-  then @handle, place, then creators' audience (`audienceLine`) with each
-  platform's logo and count in short (48K), or brands' open
-  invitations (`countLine`), their location count when more than one and
-  the niches of their open invitations; then seal and niches. "House" means
-  a brand's own space, never the platform ("New to the club"). All on the member's photo blurred (`blur-lg`, a token: the
-  token package replaces Tailwind's blur scale, so only `blur-sm|md|lg`
-  exist) under a `bg-bg/65` tint; Edit profile / Invite sit in the bar.
+  **Profile hero** (2026-11-21; reworked 2026-12-18, user decisions, web as
+  on iOS): `PageHeader hero` replaces the large title with the page's own
+  block, NOT boxed in a card: photo left and, right of it, name, @handle,
+  place, then in the accent creators' `audienceLine` ("An audience of 60.3K")
+  or brands' open invitations (`countLine`, plus their location count when
+  more than one), then the niches as one caps line joined by " · " (never
+  pills: they take too much room). The member's photo, blurred (`blur-lg`,
+  a token: only `blur-sm|md|lg` exist) under a `bg-bg/65` tint, runs from the
+  very top of the screen under the bar (`bar-bleed`, absolute in the page)
+  and fades into the page. Below: the Status / Collaborations / Replies row,
+  then Audience. The bar button on your own profile says "Edit" (Invite for
+  brands). "House" means a brand's own space, never the platform ("New to
+  the club").
   **Navigation** (2026-11-21): booking/request detail has Conversation
   (`/inbox/CXXXX`); Back on booking, request, pass, thread and brand
   invitation pages returns to the previous page (`useBack(fallback)` in
@@ -351,7 +387,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
     `brand_locations.timezone` (set from the coordinates by `Timezones::near()`
     on save), `Collaboration::timezone()/isVisitDay()/visitOn()`. Never use
     `isToday()` or a UTC day on a slot. Tests `LocalDayTest`.
-  - Account → Niches (`PUT /account/niches`, 1 to 8); brands edit a date
+  - Account → Niches (`PUT /account/niches`, 1 to 4: `InfluencerProfile::
+    MAX_NICHES`; an invitation also has at most 4, `Campaign::MAX_NICHES`,
+    user decision 2026-12-18; migration `2026_12_18_130000` kept the first
+    four); brands edit a date
     (`EditSlotSheet`, day and time fixed once someone is booked or waiting).
     A join request's city becomes the home city; its handles are counted
     right away (`FollowerSync::lookupHandles()`), "Count now" in admin.
@@ -648,7 +687,12 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   password eye and autocorrect off (iOS changed typed passwords); Forgot
   password is an app screen (`AuthScreens.swift`). **No sign-up in the app**
   (user decision 2026-12-18): joining is on the web only; the login has no
-  "Request membership" link and no subtitle line.
+  "Request membership" link, but has "Activate your card"
+  (`ActivateCardScreen`, as on the web).
+  **Saved passwords sign in by themselves** (user decision 2026-12-18, web
+  and iOS): when the password field goes from empty to a whole password at
+  once (autofill; a paste does not count on the web) the login is sent
+  without a tap. Browse scenarios rely on it (`fill` is one change).
   **Email-code login (2026-12-18, web and iOS):** the login asks for the
   email first; `POST /auth/login-code` (always 202, `resend_after` 30 s;
   unknown/suspended addresses get no mail; throttle `login-code` per IP plus
@@ -820,25 +864,42 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   the booking counts (offer `collaborations()` cascades). Tests
   `AdminBookingsTest`.
   Browser journeys: `bin/browse run creator-v2` and `brand-v2`.
-- **Request to join (2026-11-17):** `app/Domain/Membership` (`MembershipService`),
-  table `membership_requests`. Public API `/api/v1/join` (options, request,
-  invitation, accept), SPA screens `/app/join`, `/app/join/received`,
-  `/app/welcome/:token` (set password). A request stores the evidence
-  (creator: handle, socials with followers, niches, optional audience
-  screenshot on the private disk; brand: business, phone, registration no.,
-  website). Always answers 202 so emails cannot be probed; one open request
-  per email; 5/hour per IP. Admin queue at `/admin/membership` (Pending/
-  Waitlisted/Approved/Declined tabs, evidence, approve / waitlist / decline
-  with reason templates in `config/membership.php` or the reviewer's own
-  words, private note, resend invite, reconsider / withdraw, delete). Approval
-  emails a one-time link (hashed token, 14 days); choosing a password creates
-  the account with `account_status` 2 and signs in. Creators arrive with a
-  complete profile (socials, niches, username); brands arrive with their
-  profile but still add locations (Desk shows a "Finish setting up" banner
-  linking to the legacy `/onboarding/location`). **Approval and decline send
-  real emails.** Joining is by request only on live
-  (`MEMBERSHIP_OPEN_REGISTRATION=false`, `CreateNewUser` refuses). Sandbox journey: `bin/browse run join-v2`
-  (reads the invitation link from the mail log).
+- **Joining (reworked 2026-12-18, user decisions):** `app/Domain/Membership`.
+  **Brands register and start at once**: `/join?as=brand` (business name,
+  their name, email) → `POST /join/brand` (always 202) emails a 6-digit code
+  (`JoinCodeMail`, the login email's look without a button; nothing stored
+  but a 30-min cache entry, `BrandSignup`) → `POST /join/brand/verify` opens
+  the account (`MembershipService::registerBrand`, approved, no password:
+  email-code login) and signs in; the Desk then asks for photo + locations.
+  An address that already has an account gets a normal login code instead,
+  and the same box signs it in (nobody learns who is a member).
+  **Creators apply** with the least we need to check them: name, email,
+  city, handles (counted by the crawler), 1-4 niches (first = main). No
+  "why", no username (it starts as their first handle, `usernameFrom()`), no
+  screenshot field in the form (API still takes `proof`). Table
+  `membership_requests`, admin queue `/admin/membership` (approve /
+  waitlist / decline with templates or own words, note, reconsider, delete).
+  **Approval opens the account at once** and emails `MembershipWelcome`: the
+  card drawn in Standard with the card number and an "Activate your card"
+  button. **Activate your card** (user decision 2026-12-18: the card number
+  alone, no email): web `/activate` and `/activate/:number`, iOS
+  `ActivateCardScreen` (a button under Continue on the login).
+  `POST /auth/activate {card_number}` signs in once (`users.card_activated_
+  at`); only an approved creator's unopened card, within 30 days of the last
+  welcome sent (`membership_requests.invited_at`, `AuthController::
+  ACTIVATION_DAYS`); `GET /me/card` also sets it (others may have seen the
+  number). Misses: 5/hour per IP, 200/hour in all; throttle 10/min; error
+  `invalid_card`. The email's button = `MembershipWelcome::activationUrl()`
+  = `/activate/{number}?app=<first IOS_URL_SCHEMES>`: on an iPhone the page
+  opens `<scheme>://activate/<number>` and the app activates by itself
+  (`Session.open`, signed out only), with "Activate on this browser
+  instead"; elsewhere the number is filled in and one tap activates (never
+  by itself: mail scanners open links). After that: email codes.
+  Admin can resend the welcome until the card is used. Older approvals that
+  sent a set-password link (`/welcome/:token`, `POST /join/accept`) still
+  work. Brands from older brand requests get a welcome without a card.
+  Live: `MEMBERSHIP_OPEN_REGISTRATION=false` (Fortify `/register` refused).
+  Tests `MembershipTest`. **Approval, decline and codes send real emails.**
 - **Inbox/chat backend (2026-11-17):** `app/Domain/Messaging` (`ThreadService` decides who may write: one message per side while a request is undecided, open once confirmed, closed after cancel/decline, 14 days after completion; edit/unsend 15 min; admin remove). Tables `collab_messages`, `collab_reads`. API: `GET /inbox`, `/inbox/summary`, `/collaborations/{id}/thread?after=&since=&wait=` (long-poll up to 20s: the realtime channel, swappable for Reverb), `POST .../messages` (text + photo), `PATCH|DELETE /messages/{id}`, `GET /messages/{id}/attachment` (private disk). Admin: messages + Remove on `/admin/collaborations/{id}`. SPA: `/app/inbox` (list with unread pills) and `/app/inbox/:id` (thread: bubbles, photo attach, unsend, seen, lock banner) in `packages/features/src/inbox`; `useThread` is the only realtime transport (long-poll loop); nav badge via `useUnread` (20s). Journey: `bin/browse run chat-v2`. Not built: message edit UI (API exists), typing indicator, event cards in the thread.
 - **v2 gotchas:** `SpaController::__invoke()` takes no arguments — Laravel passes route parameters (`{any}`, `{token}`) positionally, so use `page($status)` for a non-200; the sandbox's `php -S` cannot serve SPA deep links (production
   can), so scenarios navigate inside the app; API resources read

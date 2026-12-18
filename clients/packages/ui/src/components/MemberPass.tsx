@@ -1,5 +1,5 @@
 import { useCallback, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { cardFinishes } from '@collabhub/tokens';
+import { cardFinishBackground, cardFinishes } from '@collabhub/tokens';
 import { cx } from '../cx';
 import { Glitter, type GlitterHandle } from './Glitter';
 import { useTiltLight } from './tiltLight';
@@ -37,10 +37,10 @@ export interface MemberPassProps {
  * device it animates by itself, and the card leans towards the pointer (not
  * for reduced-motion users).
  */
-export function MemberPass({ brand, name, handle, photo, badge, facts, code, label, finish, shimmer = 'sheen', compact, dense, className }: MemberPassProps) {
+export function MemberPass({ brand, name, handle, photo, badge, facts, code, label, finish, shimmer = 'matte', compact, dense, className }: MemberPassProps) {
   // The finish replaces the card tokens on this card only (and its badge follows).
   const f = cardFinishes.find((x) => x.name === finish);
-  const style = f ? ({ '--ch-gradient-member-card': f.background, '--ch-color-on-member-card': f.ink, '--ch-color-member-card-edge': f.edge } as CSSProperties) : undefined;
+  const style = f ? ({ '--ch-gradient-member-card': cardFinishBackground(f), '--ch-color-on-member-card': f.ink, '--ch-color-member-card-edge': f.edge } as CSSProperties) : undefined;
   const ref = useRef<HTMLDivElement>(null);
   // On phones the shimmer follows the device's tilt; elsewhere it animates on its own.
   const glitter = useRef<GlitterHandle>(null);

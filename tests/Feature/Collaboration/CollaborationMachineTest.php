@@ -214,7 +214,7 @@ class CollaborationMachineTest extends TestCase
     public function test_instant_book_respects_the_minimum_tier(): void
     {
         $this->makeEligible();
-        $slot = $this->slot(['instant_book' => true, 'instant_min_tier' => 'icon', 'capacity' => 2]);
+        $slot = $this->slot(['instant_book' => true, 'instant_min_tier' => 'club', 'capacity' => 2]);
 
         $this->assertSame(Status::Requested, $this->request($slot)->status);
     }

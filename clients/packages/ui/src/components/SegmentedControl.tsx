@@ -11,6 +11,8 @@ export interface SegmentedOption<T extends string> {
   count?: number;
   /** Accessible wording of the count, e.g. "3 waiting". */
   countLabel?: string;
+  /** Dimmed and not selectable (not unlocked yet). */
+  locked?: boolean;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -39,10 +41,12 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
+          disabled={o.locked}
           className={cx(
             'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-4 py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
-            block && 'flex-1',
+            block && 'min-w-0 flex-1 px-2',
             iconsOnPhones && 'max-md:px-0',
+            o.locked && 'cursor-not-allowed opacity-45 hover:text-fg-muted',
           )}
         >
           {o.icon ? <Icon name={o.icon} size="sm" /> : null}

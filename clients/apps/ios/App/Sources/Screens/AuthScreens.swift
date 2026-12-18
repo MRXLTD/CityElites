@@ -57,6 +57,59 @@ struct AuthPage<Content: View>: View {
 /// Joining is on the web only (user decision 2026-12-18): no sign-up in the app.
 enum AuthRoute: String, Hashable {
     case forgot
+    case activate
+}
+
+// MARK: - Activate your card
+
+/// A newly approved creator enters the email their welcome was sent to and
+/// the card number in it, and is signed in. Works once (user decision
+/// 2026-12-18); after that they log in with an emailed code.
+struct ActivateCardScreen: View {
+    @Environment(Session.self) private var session
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @State private var number = ""
+    @FocusState private var focused: Bool
+
+    private var digits: String { number.filter(\.isNumber) }
+
+    var body: some View {
+        AuthPage(title: "Activate your card", subtitle: "Enter the card number from your welcome email.") {
+            VStack(spacing: 20) {
+                FilledField("Card number") {
+                    TextField("0000 0000", text: $number)
+                        .keyboardType(.numberPad)
+                        .monospacedDigit()
+                        .focused($focused)
+                        // Shown as the card prints it: two blocks of four.
+                        .onChange(of: number) { _, new in
+                            let d = String(new.filter(\.isNumber).prefix(8))
+                            let shown = d.count > 4 ? "\(d.prefix(4)) \(d.dropFirst(4))" : d
+                            if shown != new { number = shown }
+                        }
+                }
+                if let error = session.loginError {
+                    FormMessage(error)
+                }
+                Button {
+                    Task { await session.activate(cardNumber: digits) }
+                } label: {
+                    if session.isWorking { ProgressView().tint(theme.actionFg) } else { Text("Activate") }
+                }
+                .buttonStyle(.primary)
+                .disabled(session.isWorking || digits.count != 8)
+
+                Button("Back to log in") { dismiss() }
+                    .font(.subheadline)
+                    .foregroundStyle(theme.accent)
+            }
+        }
+        .onAppear {
+            session.loginError = nil
+            focused = true
+        }
+    }
 }
 
 // MARK: - Forgot password

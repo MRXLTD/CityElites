@@ -6,7 +6,7 @@ import SwiftUI
 /// Discover (the web's /discover): the map across the top, and the list
 /// sliding up over it as it scrolls (the map fades out as it is covered).
 /// Open invitations, eligible first, sorted near the member (device location,
-/// else the saved city), newest or oldest; search and a niche filter.
+/// else the saved city), newest or oldest; a niche filter.
 struct DiscoverScreen: View {
     enum Show: String, CaseIterable, Identifiable {
         case eligible, all
@@ -47,7 +47,6 @@ struct DiscoverScreen: View {
     @State private var show: Show = .eligible
     @State private var sort: Sort = .near
     @State private var niche: String?
-    @State private var query = ""
     @State private var items: [Invitation]?
     @State private var failure: String?
     @State private var origin: Origin?
@@ -94,21 +93,12 @@ struct DiscoverScreen: View {
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
-            .task(id: LoadKey(show: show, query: query)) {
-                if !query.isEmpty { try? await Task.sleep(for: .milliseconds(350)) }
-                guard !Task.isCancelled else { return }
-                await load()
-            }
+            .task(id: show) { await load() }
             .task(id: sort) {
                 if sort == .near, origin == nil { await locate() }
             }
             .refreshable { await load() }
         }
-    }
-
-    private struct LoadKey: Equatable {
-        let show: Show
-        let query: String
     }
 
     // MARK: - Map
@@ -161,8 +151,6 @@ struct DiscoverScreen: View {
                     .background(theme.accent.opacity(0.12), in: TokenShape(theme.radius.lg))
             }
 
-            searchField
-
             filter("Sort by") {
                 Picker("Sort by", selection: $sort) {
                     ForEach(Sort.allCases) { Text($0.label).tag($0) }
@@ -188,13 +176,14 @@ struct DiscoverScreen: View {
                     EmptyList(
                         systemImage: "sparkles",
                         title: "Nothing here yet",
-                        message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche or search."
+                        message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche."
                     )
                 }
-                LazyVStack(spacing: 28) {
+                // Two columns (user decision 2026-12-18), as the web does on phones.
+                LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
                     ForEach(shown) { entry in
                         NavigationLink(value: AppRoute.invitation(entry.item.code)) {
-                            InvitationCard(invitation: entry.item, km: entry.km)
+                            InvitationCard(invitation: entry.item, km: entry.km, compact: true)
                         }
                         .buttonStyle(.plain)
                     }
@@ -208,33 +197,6 @@ struct DiscoverScreen: View {
         .padding(.horizontal, 20)
         .padding(.top, overlap)
         .padding(.bottom, 32)
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(theme.fgMuted)
-            TextField("Brands, places, experiences", text: $query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-            if !query.isEmpty {
-                Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(theme.fgSubtle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
-            }
-        }
-        .font(.body)
-        .foregroundStyle(theme.fg)
-        .tint(theme.accent)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 52)
-        .background(theme.surface, in: TokenShape(theme.radius.control))
-        .overlay { TokenShape(theme.radius.control).strokeBorder(theme.border, lineWidth: 1) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Search")
     }
 
     private func filter<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -326,7 +288,7 @@ struct DiscoverScreen: View {
 
     private func load() async {
         do {
-            let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: query, session: session)
+            let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: "", session: session)
             items = loaded
             failure = nil
             if let niche, !loaded.contains(where: { $0.niches.contains(niche) }) { self.niche = nil }
@@ -362,6 +324,8 @@ struct DiscoverScreen: View {
 struct InvitationCard: View {
     let invitation: Invitation
     var km: Double?
+    /// Grid size (Discover, Home's row).
+    var compact = false
 
     var body: some View {
         PhotoCard(
@@ -371,7 +335,8 @@ struct InvitationCard: View {
             tag: invitation.isIneligible ? "Ineligible" : (invitation.isNew ? "New" : nil),
             seed: invitation.id,
             images: invitation.imageURLs,
-            muted: invitation.isIneligible
+            muted: invitation.isIneligible,
+            compact: compact
         )
     }
 

@@ -318,11 +318,10 @@
                             <dt class="col-6">Code</dt><dd class="col-6"><code>{{ $editedUser->code }}</code></dd>
                             @if ($editedUser->account_type === 'influencer')
                                 <dt class="col-6">Card number</dt><dd class="col-6">{{ trim(chunk_split($editedUser->cardNumber(), 4, ' ')) }}</dd>
-                                <dt class="col-6">Tier</dt><dd class="col-6">{{ ucfirst((string) $tier) }}</dd>
                             @endif
                             @if ($standing)
                                 <dt class="col-6">Status</dt><dd class="col-6">{{ \App\Domain\Collaboration\Reputation::words($standing) }}</dd>
-                                <dt class="col-6">Score</dt><dd class="col-6">{{ $standing['score'] === null ? '—' : $standing['score'].'%' }} <span class="text-secondary small">({{ $standing['rated'] }} rated, {{ $standing['completed'] }} completed)</span></dd>
+                                <dt class="col-6">Score</dt><dd class="col-6">{{ $standing['score'] === null ? '—' : $standing['score'].'%' }} <span class="text-secondary small">({{ $standing['rated'] }} rated{{ $standing['partners'] ? ' with '.$standing['partners'].' '.($editedUser->account_type === 'brand' ? 'creators' : 'brands') : '' }}, {{ $standing['completed'] }} completed)</span></dd>
                             @endif
                             <dt class="col-6">Bookings</dt><dd class="col-6"><a href="{{ route('admin.collaborations.index', ['q' => $editedUser->code]) }}">{{ $live }} open</a></dd>
                             @if ($editedUser->account_type === 'brand')<dt class="col-6">Invitations</dt><dd class="col-6"><a href="{{ route('admin.invitations.index', ['q' => $editedUser->code]) }}">See all</a></dd>@endif
@@ -335,16 +334,23 @@
                                 @csrf
                                 <label class="form-label mb-0">Card finish</label>
                                 <select name="card_finish" class="form-select">
-                                    @foreach (\App\Models\User::CARD_FINISHES as $finish)
-                                        <option value="{{ $finish }}" {{ $editedUser->card_finish === $finish ? 'selected' : '' }}>{{ ucfirst($finish) }}</option>
+                                    @foreach (\App\Domain\Collaboration\CardStyle::FINISHES as $status => $finishes)
+                                        <optgroup label="{{ \App\Domain\Collaboration\Reputation::LABELS[$status] }}">
+                                            @foreach ($finishes as $finish)
+                                                <option value="{{ $finish }}" {{ $editedUser->card_finish === $finish ? 'selected' : '' }}>{{ \App\Domain\Collaboration\CardStyle::LABELS[$finish] }}</option>
+                                            @endforeach
+                                        </optgroup>
                                     @endforeach
                                 </select>
                                 <label class="form-label mb-0">Shimmer</label>
                                 <select name="card_shimmer" class="form-select">
-                                    @foreach (\App\Models\User::CARD_SHIMMERS as $shimmer)
-                                        <option value="{{ $shimmer }}" {{ $editedUser->card_shimmer === $shimmer ? 'selected' : '' }}>{{ ucfirst($shimmer) }}</option>
+                                    @foreach (\App\Domain\Collaboration\CardStyle::SHIMMERS as $status => $shimmers)
+                                        @foreach ($shimmers as $shimmer)
+                                            <option value="{{ $shimmer }}" {{ $editedUser->card_shimmer === $shimmer ? 'selected' : '' }}>{{ \App\Domain\Collaboration\CardStyle::LABELS[$shimmer] }} ({{ \App\Domain\Collaboration\Reputation::LABELS[$status] }})</option>
+                                        @endforeach
                                     @endforeach
                                 </select>
+                                <p class="text-secondary small mb-0">The card shows a finish or shimmer only while the member's status includes it; until then it shows Standard and Matte.</p>
                                 <button type="submit" class="btn btn-outline-primary">Save card</button>
                             </form>
                         @endif

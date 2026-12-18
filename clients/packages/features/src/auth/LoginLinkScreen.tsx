@@ -5,7 +5,7 @@ import { AuthHeading, AuthPage } from './AuthPage';
 import { useLoginWithLink, useMe } from '../session';
 
 /** iPhones and iPads (iPadOS reports itself as a Mac with touch). */
-function isAppleMobile(): boolean {
+export function isAppleMobile(): boolean {
   const ua = navigator.userAgent;
   return /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
 }

@@ -24,7 +24,7 @@ struct MainApp: App {
             .environment(session)
             .preferredColorScheme(appearance.preferredScheme)
             .task { await session.restore() }
-            // The emailed sign-in button (<bundle id>://login/<token>).
+            // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
         }
     }
@@ -78,4 +78,6 @@ enum LaunchOptions {
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
     /// Opens a page of Me: account, activity, card-settings or profile.
     static var openMePage: String? { UserDefaults.standard.string(forKey: "screenshot.me") }
+    /// The preview card's status: member, insider (default), club or city_elite.
+    static var sampleStatus: String { UserDefaults.standard.string(forKey: "screenshot.status") ?? "insider" }
 }

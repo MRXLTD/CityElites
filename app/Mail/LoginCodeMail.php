@@ -26,7 +26,7 @@ class LoginCodeMail extends Mailable
         return new Content(
             html: 'emails.auth.login-code',
             text: 'emails.auth.login-code-text',
-            with: ['wordmark' => self::wordmark((string) config('app.name')), 'minutes' => \App\Domain\Identity\LoginCodes::MINUTES],
+            with: ['wordmark' => self::wordmark((string) config('app.name')), 'minutes' => \App\Domain\Identity\LoginCodes::MINUTES, 'join' => false, 'email' => $this->user->email],
         );
     }
 

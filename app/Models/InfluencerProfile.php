@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class InfluencerProfile extends Model
 {
     /** Niches a creator can have (join form, admin). */
-    public const MAX_NICHES = 8;
+    /** A creator's niches, at most (user decision 2026-12-18). */
+    public const MAX_NICHES = 4;
 
     /**
      * Replaces the handles, one per platform. A handle that did not change is

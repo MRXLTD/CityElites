@@ -284,16 +284,22 @@ public struct AccentTokens: Sendable, Hashable, Identifiable {
 public struct CardFinishTokens: Sendable, Hashable, Identifiable {
     public let name: String
     public let label: String
+    /** The status that unlocks it: member, insider, club or city_elite. */
+    public let status: String
     public let background: LinearGradientToken
+    /** A radial glow from the bottom right corner, when the finish has one. */
+    public let glow: RGBA?
     public let ink: RGBA
     public let edge: RGBA
 
     public var id: String { name }
 
-    public init(name: String, label: String, background: LinearGradientToken, ink: RGBA, edge: RGBA) {
+    public init(name: String, label: String, status: String, background: LinearGradientToken, glow: RGBA? = nil, ink: RGBA, edge: RGBA) {
         self.name = name
         self.label = label
+        self.status = status
         self.background = background
+        self.glow = glow
         self.ink = ink
         self.edge = edge
     }

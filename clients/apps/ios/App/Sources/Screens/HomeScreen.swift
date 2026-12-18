@@ -49,11 +49,12 @@ struct HomeScreen: View {
                                 .font(.subheadline)
                                 .foregroundStyle(theme.fgMuted)
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 16) {
+                                // Grid-sized cards: two in view, a third peeking.
+                                HStack(alignment: .top, spacing: 12) {
                                     ForEach(fresh) { item in
                                         NavigationLink(value: AppRoute.invitation(item.code)) {
-                                            InvitationCard(invitation: item)
-                                                .frame(width: 256)
+                                            InvitationCard(invitation: item, compact: true)
+                                                .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
                                         }
                                         .buttonStyle(.plain)
                                     }
@@ -116,7 +117,7 @@ struct HomeScreen: View {
     /// "Hello, Leo."
     private var greeting: String {
         let name = session.me?.displayName ?? Sample.member
-        return "Hello, \(name.split(separator: " ").first.map(String.init) ?? name)."
+        return "Hello, \(name.split(separator: " ").first.map(String.init) ?? name)"
     }
 
     private func figure(_ value: Int?) -> String {

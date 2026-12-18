@@ -1,7 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { rewardsLine } from '../rewards';
-import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, TextField, cx, type MapPin } from '@collabhub/ui';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, type MapPin } from '@collabhub/ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm, formatDay, standingLine } from '../format';
 import { useMe } from '../session';
@@ -15,7 +15,7 @@ type Located = 'asking' | 'device' | 'home' | 'none';
 const WEEK = 7 * 86400_000;
 
 /**
- * Discover, as in the original app: a map of every brand location, then search,
+ * Discover, as in the original app: a map of every brand location, then
  * Sort (near me / newest / oldest), Show (eligible first and default / all) and
  * the content niche. Phones and tablets keep the map pinned at the top while
  * the list slides up over it, fading the map out as you scroll (and back in
@@ -23,16 +23,14 @@ const WEEK = 7 * 86400_000;
  */
 export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const me = useMe();
-  const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('near');
   const [show, setShow] = useState<Show>('eligible');
   const [niche, setNiche] = useState<string | null>(null);
   const [where, setWhere] = useState<Where>(null);
   const [located, setLocated] = useState<Located>('asking');
-  const deferred = useDeferredValue(q);
   const mapBox = useRef<HTMLDivElement>(null);
   useMapFade(mapBox);
-  const query = useInvitations({ q: deferred });
+  const query = useInvitations({});
   const all = useMemo(() => query.data?.data ?? [], [query.data]);
   const home = me.data?.home ?? null;
 
@@ -126,8 +124,6 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
           </div>
           {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
           {located === 'none' && sort === 'near' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
-
-          <TextField label={t('discover.search')} hideLabel icon="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
 
           <div className="grid gap-3 md:grid-cols-2 md:gap-4">
             <Filter label={t('discover.sortLabel')}>

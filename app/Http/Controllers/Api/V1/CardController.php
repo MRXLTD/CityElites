@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
-use App\Domain\Collaboration\TierResolver;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,16 +17,29 @@ class CardController extends Controller
      * code holds `url` (the member's public code link): scanned by a brand,
      * in the app or with a phone camera, it opens the member's profile.
      *
-     * @response array{code: string, number: string, name: string, handle: string, image_url: string|null, member_since: string, tier: string, badge: array{tier: string, label: string}|null, completed: int, finish: string, shimmer: string, url: string}
+     * `tier` is the member's status (member, insider, club, city_elite) and
+     * `tier_label` what the card prints top right (City Elite prints "Elite",
+     * the card already says the app's name). `finish`/`shimmer` are what the
+     * card shows: the member's pick while their status allows it, else
+     * Standard and Matte. `unlocked` lists what they can pick now.
+     *
+     * @response array{code: string, number: string, name: string, handle: string, image_url: string|null, member_since: string, tier: string, tier_label: string, badge: array{tier: string, label: string}|null, completed: int, finish: string, shimmer: string, unlocked: array{finishes: list<string>, shimmers: list<string>}, url: string}
      */
-    public function __invoke(Request $request, TierResolver $tiers): JsonResponse
+    public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user();
         $p = $user->influencerProfile;
         abort_unless($user->account_type === 'influencer' && $p, 403);
+        // Once the card has been on a screen, others may have seen its number:
+        // it no longer activates the account (see AuthController::activate).
+        if (! $user->card_activated_at) {
+            $user->forceFill(['card_activated_at' => now()])->save();
+        }
 
         $standing = Reputation::forCreator($p);
         $badge = $standing['badge'] ? ['tier' => (string) $standing['badge']['tier'], 'label' => (string) $standing['badge']['label']] : null;
+        $status = (string) $standing['status'];
+        $shown = CardStyle::shown($user, $status);
 
         return response()->json([
             'code' => (string) $user->code,
@@ -36,11 +49,13 @@ class CardController extends Controller
             'handle' => (string) $user->username,
             'image_url' => $p->profileImageUrl(),
             'member_since' => (string) $user->created_at->toIso8601String(),
-            'tier' => (string) $tiers->tierFor($p),
+            'tier' => $status,
+            'tier_label' => $status === 'city_elite' ? 'Elite' : Reputation::LABELS[$status],
             'badge' => $badge,
             'completed' => (int) $standing['completed'],
-            'finish' => (string) ($user->card_finish ?: 'lime'),
-            'shimmer' => (string) ($user->card_shimmer ?: 'sheen'),
+            'finish' => $shown['finish'],
+            'shimmer' => $shown['shimmer'],
+            'unlocked' => ['finishes' => CardStyle::finishesFor($status), 'shimmers' => CardStyle::shimmersFor($status)],
             'url' => url('/'.$user->code),
         ]);
     }

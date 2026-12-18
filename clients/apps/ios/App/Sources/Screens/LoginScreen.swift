@@ -5,7 +5,8 @@ import SwiftUI
 /// code (the keyboard offers it from Mail or Messages; it signs in by itself
 /// once the last digit is in), or the password instead. The email's button
 /// opens the app and signs in (`Session.open`). On the web's backdrop with
-/// the photo; no app name. Joining is on the web only.
+/// the photo; no app name. Joining is on the web only; a newly approved
+/// creator activates their card here (`ActivateCardScreen`).
 struct LoginScreen: View {
     private enum Field { case email, password }
     enum Step: String { case email, code, password }
@@ -37,6 +38,7 @@ struct LoginScreen: View {
                 .navigationDestination(for: AuthRoute.self) { route in
                     switch route {
                     case .forgot: ForgotPasswordScreen()
+                    case .activate: ActivateCardScreen()
                     }
                 }
         }
@@ -80,7 +82,7 @@ struct LoginScreen: View {
 
     private var emailStep: some View {
         VStack(alignment: .leading, spacing: 28) {
-            heading("Welcome back", "We will email you a code to log in.")
+            heading("Welcome", "We will email you a code to log in.")
             VStack(spacing: 20) {
                 FilledField("Email") {
                     TextField("", text: $email)
@@ -97,6 +99,8 @@ struct LoginScreen: View {
                 }
             }
             primary("Continue", enabled: validEmail, action: sendCode)
+            Button("Activate your card") { path.append(.activate) }
+                .buttonStyle(.secondary)
         }
     }
 
@@ -151,6 +155,11 @@ struct LoginScreen: View {
                         .submitLabel(.go)
                         .focused($focus, equals: .password)
                         .onSubmit(submitPassword)
+                        // A saved password arrives whole (typing adds one character at a
+                        // time): log in at once, no separate tap (user decision 2026-12-18).
+                        .onChange(of: password) { old, new in
+                            if old.isEmpty && new.count > 1 { submitPassword() }
+                        }
                         Button {
                             showsPassword.toggle()
                         } label: {

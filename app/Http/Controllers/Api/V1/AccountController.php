@@ -138,7 +138,7 @@ class AccountController extends Controller
     /**
      * Replace niches (creators)
      *
-     * What they create about: one to eight of the club's niches.
+     * What they create about: one to four of the club's niches.
      */
     public function niches(Request $request): JsonResponse
     {

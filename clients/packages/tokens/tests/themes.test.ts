@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, accents, cardFinishes, rawtracks, rawtracksLight, themes } from '../src/index';
+import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, accents, cardFinishes, cardShimmers, cardStatuses, shimmerStatus, statusAllows, rawtracks, rawtracksLight, themes } from '../src/index';
 
 type Rgba = [number, number, number, number];
 
@@ -97,11 +97,20 @@ describe.each(accents.map((a) => [a.name, a] as const))('accent %s', (_name, a) 
   });
 });
 
+it('unlocks one shimmer per status and groups every finish under one', () => {
+  expect(cardShimmers.map((s) => shimmerStatus[s])).toEqual([...cardStatuses]);
+  for (const status of cardStatuses) expect(cardFinishes.some((f) => f.status === status)).toBe(true);
+  expect(statusAllows('club', 'insider')).toBe(true);
+  expect(statusAllows('insider', 'club')).toBe(false);
+  expect(statusAllows('unknown', 'member')).toBe(true);
+});
+
 describe.each(cardFinishes.map((f) => [f.name, f] as const))('card finish %s', (_name, f) => {
   it('keeps the ink readable on every part of the card', () => {
     const stops = f.background.match(/#[0-9a-f]{6}/gi) ?? [];
     expect(stops.length).toBeGreaterThan(1);
     for (const stop of stops) expect(ratio(parse(f.ink), parse(stop)), `ink on ${stop}`).toBeGreaterThanOrEqual(4.5);
+    if (f.glow) expect(ratio(parse(f.ink), over(parse(f.glow), parse(stops[stops.length - 1]!))), 'ink on the glow').toBeGreaterThanOrEqual(4.5);
   });
   it('keeps the badge readable', () => {
     expect(ratio(parse(f.edge), parse(f.ink))).toBeGreaterThanOrEqual(4.5);

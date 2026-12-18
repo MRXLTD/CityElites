@@ -23,10 +23,12 @@ export function LoginScreen({
     onDone,
     onJoin,
     onForgot,
+    onActivate,
 }: {
     onDone: () => void;
     onJoin?: () => void;
     onForgot?: () => void;
+    onActivate?: () => void;
 }) {
     const [step, setStep] = useState<Step>("email");
     const [email, setEmail] = useState("");
@@ -127,6 +129,16 @@ export function LoginScreen({
                         >
                             {t("common.continue")}
                         </Button>
+                        {onActivate ? (
+                            <Button
+                                variant="secondary"
+                                size="lg"
+                                arrow={false}
+                                onClick={onActivate}
+                            >
+                                {t("auth.activateCard")}
+                            </Button>
+                        ) : null}
                         {onJoin ? (
                             <p className="text-sm text-fg-muted">
                                 {t("auth.newHere")}{" "}
@@ -225,7 +237,16 @@ export function LoginScreen({
                             autoComplete="current-password"
                             required
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(e) => {
+                                const value = e.target.value;
+                                // A saved password arrives whole (typing adds one character at a
+                                // time): log in at once, no separate tap (user decision 2026-12-18).
+                                const kind = (e.nativeEvent as InputEvent).inputType;
+                                const filled = password === "" && value.length > 1 && kind !== "insertFromPaste";
+                                setPassword(value);
+                                if (filled && !login.isPending)
+                                    login.mutate({ email, password: value }, { onSuccess: onDone });
+                            }}
                         />
                         {/* The email rides along hidden, so password managers match the account. */}
                         <input

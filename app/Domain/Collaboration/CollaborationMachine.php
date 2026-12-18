@@ -875,8 +875,8 @@ class CollaborationMachine
         if ($minTier === null) {
             return true;
         }
-        $rank = ['member' => 0, 'insider' => 1, 'icon' => 2];
-
-        return ($rank[$this->tiers->tierFor($creator)] ?? 0) >= ($rank[$minTier] ?? 0);
+        return in_array($minTier, Reputation::STATUSES, true)
+            ? Reputation::atLeast($this->tiers->tierFor($creator), $minTier)
+            : $minTier === 'member';
     }
 }

@@ -100,7 +100,8 @@ export function Gallery() {
                 <Pill tone="warning">Pending</Pill>
                 <TierBadge tier="member" label={t('tier.member')} />
                 <TierBadge tier="insider" label={t('tier.insider')} />
-                <TierBadge tier="icon" label={t('tier.icon')} />
+                <TierBadge tier="club" label={t('tier.club')} />
+                <TierBadge tier="city_elite" label={t('tier.city_elite')} />
               </div>
             </Section>
 

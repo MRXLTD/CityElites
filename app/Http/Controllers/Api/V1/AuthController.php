@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -114,6 +115,60 @@ class AuthController extends Controller
 
         return $this->signIn($user, $request);
     }
+
+    /**
+     * Activate your card
+     *
+     * A newly approved creator signs in with the card number from their
+     * welcome email, nothing else (user decision 2026-12-18). It works once,
+     * within ACTIVATION_DAYS of the welcome email, and not after the card has been
+     * opened in the app (others may have seen it). Because the number alone
+     * is the key, misses are counted per address (5 an hour) and for
+     * everyone together (GLOBAL_MISSES an hour, then activation pauses; the
+     * email code still works). Same answer as Log in.
+     *
+     * @unauthenticated
+     */
+    public function activate(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'card_number' => ['required', 'string', 'max:20'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $ipMisses = 'card-activate-ip:'.sha1((string) $request->ip());
+        $allMisses = 'card-activate-all:'.now()->format('YmdH');
+        $refused = fn () => response()->json(['error' => ['code' => 'invalid_card', 'message' => 'That card number is not waiting to be activated. Check it in your welcome email, or log in with your email.']], 422);
+        if ((int) Cache::get($ipMisses, 0) >= 5 || (int) Cache::get($allMisses, 0) >= self::GLOBAL_MISSES) {
+            return $refused();
+        }
+
+        $number = preg_replace('/\D/', '', $data['card_number']);
+        $user = strlen($number) === 8 && User::isCardNumber($number)
+            ? User::query()->where('card_number', $number)->where('account_type', 'influencer')->whereNull('card_activated_at')
+                // Within ACTIVATION_DAYS of the last welcome email (an admin can send it again).
+                ->whereExists(fn ($q) => $q->from('membership_requests')->whereColumn('membership_requests.user_id', 'users.id')
+                    ->where('membership_requests.invited_at', '>', now()->subDays(self::ACTIVATION_DAYS)))
+                ->first()
+            : null;
+        if (! $user || ! $user->isApproved()) {
+            foreach ([[$ipMisses, now()->addHour()], [$allMisses, now()->addHours(2)]] as [$key, $ttl]) {
+                Cache::add($key, 0, $ttl);
+                Cache::increment($key);
+            }
+
+            return $refused();
+        }
+
+        $user->forceFill(['card_activated_at' => now()])->save();
+
+        return $this->signIn($user, $request);
+    }
+
+    /** How long after the welcome email the card number activates the account. */
+    public const ACTIVATION_DAYS = 30;
+
+    /** Wrong card numbers an hour, from everyone, before activation pauses. */
+    public const GLOBAL_MISSES = 200;
 
     /** A bearer token for a native app (`device_name`), else the web session. */
     private function signIn(User $user, Request $request): JsonResponse

@@ -289,7 +289,8 @@ class AdminMembersTest extends TestCase
     {
         $ids = collect(range(1, 9))->map(fn ($i) => \App\Models\ContentNiche::query()->create(['name' => "Niche $i", 'slug' => "n$i", 'sort_order' => $i])->id);
         $api = fn () => $this->actingAs($this->creator->user, 'sanctum');
-        $api()->putJson('/api/v1/account/niches', ['ids' => $ids->take(3)->all()])->assertOk()->assertJsonPath('niche_ids', $ids->take(3)->all())->assertJsonPath('max_niches', 8);
+        $api()->putJson('/api/v1/account/niches', ['ids' => $ids->take(3)->all()])->assertOk()->assertJsonPath('niche_ids', $ids->take(3)->all())->assertJsonPath('max_niches', 4);
+        $api()->putJson('/api/v1/account/niches', ['ids' => $ids->take(5)->all()])->assertStatus(422); // at most four
         $api()->putJson('/api/v1/account/niches', ['ids' => $ids->all()])->assertStatus(422);
         $api()->putJson('/api/v1/account/niches', ['ids' => []])->assertStatus(422);
         $this->actingAs($this->brand->user, 'sanctum')->putJson('/api/v1/account/niches', ['ids' => [$ids[0]]])->assertForbidden();

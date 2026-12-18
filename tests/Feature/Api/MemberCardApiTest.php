@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Collaboration\Collaboration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -26,13 +27,16 @@ class MemberCardApiTest extends TestCase
             ->assertJsonPath('name', 'Mia Travels')
             ->assertJsonPath('handle', $creator->user->username)
             ->assertJsonPath('tier', 'member')
+            ->assertJsonPath('tier_label', 'Member')
             ->assertJsonPath('badge', null)
-            ->assertJsonPath('finish', 'lime')
-            ->assertJsonPath('shimmer', 'sheen')
+            ->assertJsonPath('finish', 'standard')
+            ->assertJsonPath('shimmer', 'matte')
+            ->assertJsonPath('unlocked', ['finishes' => ['standard'], 'shimmers' => ['matte']])
             ->json();
         $this->assertStringEndsWith("/{$code}", $card['url']);
         $this->assertMatchesRegularExpression('/^M[A-HJ-NP-Z]{4}$/', $code);
         $this->assertMatchesRegularExpression('/^[1-9]\d{7}$/', $card['number']);
+        $this->assertTrue(User::isCardNumber($card['number']));
         $this->getJson('/api/v1/me/card')->assertJsonPath('number', $card['number']); // kept for good
 
         // A brand scanning it: the app looks the code up, a phone camera follows the link.
@@ -56,15 +60,59 @@ class MemberCardApiTest extends TestCase
         $this->getJson('/api/v1/profiles/MZZZZ')->assertNotFound();
     }
 
-    public function test_members_choose_a_finish_and_shimmer(): void
+    public function test_finishes_and_shimmers_unlock_with_status(): void
     {
         $creator = $this->makeInfluencer();
         Sanctum::actingAs($creator->user);
-        $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'champagne', 'card_shimmer' => 'holo'])->assertOk()
-            ->assertJsonPath('card_finish', 'champagne')->assertJsonPath('card_shimmer', 'holo');
-        $this->getJson('/api/v1/me/card')->assertJsonPath('finish', 'champagne')->assertJsonPath('shimmer', 'holo');
+
+        // A Member has Standard and Matte only.
+        $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'standard', 'card_shimmer' => 'matte'])->assertOk();
+        $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'glacier'])->assertStatus(422)
+            ->assertJsonPath('errors.card_finish.0', 'Glacier comes with Insider status.');
+        $this->patchJson('/api/v1/me/preferences', ['card_shimmer' => 'sheen'])->assertStatus(422);
         $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'plaid'])->assertStatus(422);
         $this->patchJson('/api/v1/me/preferences', ['card_shimmer' => 'disco'])->assertStatus(422);
+
+        // Club: everything up to Club, nothing of City Elite's.
+        $this->rate($creator, 15, 5);
+        $this->getJson('/api/v1/me/card')->assertJsonPath('tier', 'club')->assertJsonPath('tier_label', 'Club')
+            ->assertJsonPath('unlocked.shimmers', ['matte', 'sheen', 'holo']);
+        $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'sapphire', 'card_shimmer' => 'holo'])->assertOk()
+            ->assertJsonPath('card_finish', 'sapphire');
+        $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'black'])->assertStatus(422);
+        $this->getJson('/api/v1/me/card')->assertJsonPath('finish', 'sapphire')->assertJsonPath('shimmer', 'holo');
+
+        // Dropping back: the card shows Standard and Matte, the pick is kept.
+        $creator->user->forceFill(['card_finish' => 'sapphire'])->save();
+        Collaboration::query()->where('influencer_profile_id', $creator->id)->update(['brand_rates_creator' => false]);
+        $this->getJson('/api/v1/me/card')->assertJsonPath('tier', 'member')
+            ->assertJsonPath('finish', 'standard')->assertJsonPath('shimmer', 'matte');
+        $this->assertSame('sapphire', $creator->user->fresh()->card_finish);
+    }
+
+    public function test_city_elite_prints_elite_on_the_card(): void
+    {
+        $creator = $this->makeInfluencer();
+        $this->rate($creator, 30, 10);
+        Sanctum::actingAs($creator->user);
+        $this->getJson('/api/v1/me/card')->assertJsonPath('tier', 'city_elite')->assertJsonPath('tier_label', 'Elite')
+            ->assertJsonPath('badge.label', 'City Elite');
+        $this->patchJson('/api/v1/me/preferences', ['card_finish' => 'black', 'card_shimmer' => 'glitter'])->assertOk();
+    }
+
+    /** $count positive, mutually rated collaborations spread over $brands brands. */
+    private function rate(\App\Models\InfluencerProfile $creator, int $count, int $brands): void
+    {
+        $owners = collect(range(1, $brands))->map(fn () => $this->makeBrand());
+        for ($i = 0; $i < $count; $i++) {
+            $brand = $owners[$i % $brands];
+            $offer = $this->makeOffer($brand);
+            Collaboration::query()->forceCreate([
+                'offer_id' => $offer->id, 'brand_profile_id' => $brand->id, 'influencer_profile_id' => $creator->id,
+                'status' => 'completed', 'initiated_by' => 'creator', 'brand_rates_creator' => true, 'creator_rates_brand' => true,
+                'brand_rated_at' => now()->subDays(3), 'creator_rated_at' => now()->subDays(3),
+            ]);
+        }
     }
 
     public function test_the_server_and_client_list_the_same_finishes(): void

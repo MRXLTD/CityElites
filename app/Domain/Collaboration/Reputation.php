@@ -5,32 +5,70 @@ namespace App\Domain\Collaboration;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Visit;
+use Illuminate\Support\Carbon;
 
 /**
- * Collaboration score and badge, combining the original app's rated visits
- * with v2 collaborations. Only mutually rated visits count (blind rating),
- * and the thresholds are the original ones: Well regarded (was Trusted) at
- * 70% with 3+ rated, City Elite (was Top Rated) at 90% with 10+.
- * Members never see the percentage; the app words the standing.
+ * A member's status: Member, Insider, Club or City Elite (user decision
+ * 2026-12-18). Only mutually rated collaborations count (blind rating).
+ * Every rule of a status must hold, and the status is worked out afresh each
+ * time, so it can go down as well as up. Members never see the percentage;
+ * the app words the status.
  *
- * @phpstan-type Standing array{score: int|null, rated: int, completed: int, badge: array{tier: string, label: string}|null}
+ * @phpstan-type Rating array{positive: bool, partner: int, at: Carbon|null}
  */
 final class Reputation
 {
-    /** @return array{score: int|null, rated: int, completed: int, badge: array{tier: string, label: string}|null} */
+    /** Lowest to highest. */
+    public const STATUSES = ['member', 'insider', 'club', 'city_elite'];
+
+    public const LABELS = ['member' => 'Member', 'insider' => 'Insider', 'club' => 'Club', 'city_elite' => 'City Elite'];
+
+    /**
+     * What each status asks for: counted collaborations, share rated
+     * positively (%), different partners (brands for a creator, creators for
+     * a brand), no no-show in the last N months, and a counted collaboration
+     * in the last N months.
+     */
+    public const RULES = [
+        'insider' => ['rated' => 5, 'score' => 80, 'partners' => 0, 'no_show_months' => null, 'active_months' => null],
+        'club' => ['rated' => 15, 'score' => 88, 'partners' => 5, 'no_show_months' => null, 'active_months' => null],
+        'city_elite' => ['rated' => 30, 'score' => 95, 'partners' => 10, 'no_show_months' => 12, 'active_months' => 6],
+    ];
+
+    /** @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null} */
     public static function forCreator(InfluencerProfile $p): array
     {
-        $legacy = Visit::whereHas('application', fn ($q) => $q->where('influencer_profile_id', $p->id))
-            ->whereNotNull('brand_rated_influencer_at')->whereNotNull('influencer_rated_brand_at')->pluck('brand_rated_influencer');
+        $legacy = Visit::with('application.campaign:id,brand_profile_id')
+            ->whereHas('application', fn ($q) => $q->where('influencer_profile_id', $p->id))
+            ->whereNotNull('brand_rated_influencer_at')->whereNotNull('influencer_rated_brand_at')->get()
+            ->map(fn (Visit $v) => [
+                'positive' => (bool) $v->brand_rated_influencer,
+                'partner' => (int) $v->application?->campaign?->brand_profile_id,
+                'at' => self::later($v->brand_rated_influencer_at, $v->influencer_rated_brand_at),
+            ]);
         $v2 = Collaboration::query()->where('influencer_profile_id', $p->id)
-            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')->pluck('brand_rates_creator');
+            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')
+            ->get(['brand_profile_id', 'brand_rates_creator', 'brand_rated_at', 'creator_rated_at'])
+            ->map(fn (Collaboration $c) => [
+                'positive' => (bool) $c->brand_rates_creator,
+                'partner' => (int) $c->brand_profile_id,
+                'at' => self::later($c->brand_rated_at, $c->creator_rated_at),
+            ]);
         $completed = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)->count()
             + $p->completedApplicationsCount();
+        $noShows = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::NoShow->value)
+            ->whereHas('slot', fn ($q) => $q->where('starts_at', '>=', now()->subMonths(12)))->count();
 
-        return self::standing($legacy->merge($v2)->map(fn ($v) => (bool) $v)->all(), $completed);
+        return self::standing($legacy->concat($v2)->values()->all(), $completed, $noShows);
     }
 
-    /** @return array{score: int|null, rated: int, completed: int, badge: array{tier: string, label: string}|null} */
+    /**
+     * Brands keep the earlier scale until they get their own set of statuses
+     * (pending the user's pick): Well regarded at 70% with 3+ counted, the
+     * top seal at 90% with 10+.
+     *
+     * @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
+     */
     public static function forBrand(BrandProfile $p): array
     {
         $legacy = Visit::whereHas('application.campaign', fn ($q) => $q->where('brand_profile_id', $p->id))
@@ -39,27 +77,7 @@ final class Reputation
             ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')->pluck('creator_rates_brand');
         $completed = Collaboration::query()->where('brand_profile_id', $p->id)->where('status', Status::Completed->value)->count()
             + $p->completedCollaborationsCount();
-
-        return self::standing($legacy->merge($v2)->map(fn ($v) => (bool) $v)->all(), $completed);
-    }
-
-    /**
-     * The standing as members read it (client `standingLine()`): the badge, or
-     * how far they are from one.
-     *
-     * @param  array{rated: int, badge: array{tier: string, label: string}|null}  $standing
-     */
-    public static function words(array $standing): string
-    {
-        return $standing['badge']['label'] ?? ($standing['rated'] < 3 ? 'New to the club' : 'Building their status');
-    }
-
-    /**
-     * @param  list<bool>  $ratings
-     * @return array{score: int|null, rated: int, completed: int, badge: array{tier: string, label: string}|null}
-     */
-    public static function standing(array $ratings, int $completed): array
-    {
+        $ratings = $legacy->merge($v2)->map(fn ($v) => (bool) $v)->all();
         $rated = count($ratings);
         $score = $rated ? (int) round(count(array_filter($ratings)) / $rated * 100) : null;
         $badge = null;
@@ -67,6 +85,65 @@ final class Reputation
             $badge = $score >= 90 && $rated >= 10 ? ['tier' => 'gold', 'label' => 'City Elite'] : ($score >= 70 ? ['tier' => 'silver', 'label' => 'Well regarded'] : null);
         }
 
-        return ['score' => $score, 'rated' => $rated, 'completed' => $completed, 'badge' => $badge];
+        return ['status' => 'brand', 'score' => $score, 'rated' => $rated, 'partners' => 0, 'completed' => $completed, 'badge' => $badge];
+    }
+
+    /** The status as members read it (client `standingLine()`). */
+    public static function words(array $standing): string
+    {
+        if (($standing['status'] ?? null) === 'brand') {
+            return $standing['badge']['label'] ?? ($standing['rated'] < 3 ? 'New to the club' : 'Building their status');
+        }
+
+        return self::LABELS[$standing['status'] ?? 'member'] ?? 'Member';
+    }
+
+    /**
+     * @param  list<Rating|bool>  $ratings  counted collaborations (a bare bool = positive or not, from one partner, now)
+     * @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
+     */
+    public static function standing(array $ratings, int $completed, int $recentNoShows = 0, ?Carbon $now = null): array
+    {
+        $now ??= now();
+        $ratings = array_map(fn ($r) => is_bool($r) ? ['positive' => $r, 'partner' => 0, 'at' => $now] : $r, $ratings);
+        $rated = count($ratings);
+        $score = $rated ? (int) floor(count(array_filter($ratings, fn ($r) => $r['positive'])) / $rated * 100) : null;
+        $partners = count(array_unique(array_filter(array_column($ratings, 'partner'))));
+        $latest = collect($ratings)->pluck('at')->filter()->max();
+
+        $status = 'member';
+        foreach (self::RULES as $name => $rule) {
+            $ok = $rated >= $rule['rated'] && $score !== null && $score >= $rule['score'] && $partners >= $rule['partners']
+                && ($rule['no_show_months'] === null || $recentNoShows === 0)
+                && ($rule['active_months'] === null || ($latest !== null && $latest->greaterThanOrEqualTo($now->copy()->subMonths($rule['active_months']))));
+            if (! $ok) {
+                break;
+            }
+            $status = $name;
+        }
+
+        return [
+            'status' => $status,
+            'score' => $score,
+            'rated' => $rated,
+            'partners' => $partners,
+            'completed' => $completed,
+            // The seal beside a name: from Insider up.
+            'badge' => $status === 'member' ? null : ['tier' => $status, 'label' => self::LABELS[$status]],
+        ];
+    }
+
+    /** True when $status is at least $min. */
+    public static function atLeast(string $status, string $min): bool
+    {
+        return array_search($status, self::STATUSES, true) >= array_search($min, self::STATUSES, true);
+    }
+
+    private static function later(mixed $a, mixed $b): ?Carbon
+    {
+        $a = $a ? Carbon::parse($a) : null;
+        $b = $b ? Carbon::parse($b) : null;
+
+        return $a && $b ? ($a->greaterThan($b) ? $a : $b) : ($a ?? $b);
     }
 }
