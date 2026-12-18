@@ -25,7 +25,7 @@ export function NichesSection({ niches, initial, max }: { niches: { id: number; 
               aria-pressed={on}
               disabled={!on && full}
               onClick={() => setChosen((l) => (on ? l.filter((x) => x !== n.id) : [...l, n.id]))}
-              className="ch-caps grow rounded-control bg-transparent px-4 py-2.5 text-center text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 disabled:text-fg-muted aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+              className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-center text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 disabled:text-fg-muted aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
             >
               {n.name}
             </button>

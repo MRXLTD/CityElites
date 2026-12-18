@@ -309,7 +309,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   the shell's `@container`) while Back/title keep to the page column; chat
   header uses an icon button for Open booking on phones. Controls spread
   across the width: SegmentedControls `block`, side-by-side filter groups
-  in equal grid columns, pill rows `lg:grow` (phones keep scrolling rows).
+  in equal grid columns; pills keep their own width and wrap, never
+  stretched to fill a row (user decision 2026-12-18; phones keep scrolling rows).
   Six phone tabs (brands) use `NavItem.shortLabel` ("Invites") and tighter
   tracking. Me/House list Profile, Account, (Locations for brands),
   then Activity, (Card Settings for creators), "App Settings", Support.
