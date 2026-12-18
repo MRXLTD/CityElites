@@ -210,20 +210,26 @@ struct ThreadScreen: View {
 
     @ViewBuilder
     private var composer: some View {
+        let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if let thread {
             VStack(spacing: 8) {
                 if let sendError {
                     FormMessage(sendError)
                 }
                 if thread.canSend {
-                    HStack(alignment: .bottom, spacing: 10) {
+                    // One pill, as in Instagram: attach on the left, Send on the
+                    // right. Return adds a line; only Send sends.
+                    HStack(alignment: .bottom, spacing: 4) {
                         Menu {
                             Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
                             Button { picksFile = true } label: { Label("File", systemImage: "doc") }
                             Button { Task { await sendPlace() } } label: { Label("Location", systemImage: "location") }
                         } label: {
                             Image(systemName: "plus")
-                                .font(.title3)
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(theme.actionFg)
+                                .frame(width: 36, height: 36)
+                                .background(theme.action, in: Circle())
                                 .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel("Attach")
@@ -231,23 +237,27 @@ struct ThreadScreen: View {
 
                         TextField("Write a message", text: $draft, axis: .vertical)
                             .lineLimit(1...6)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 11)
-                            .background(theme.surface, in: TokenShape(theme.radius.lg))
+                            .padding(.vertical, 12)
+                            .frame(minHeight: 44)
 
                         Button {
                             Task { await sendText() }
                         } label: {
                             Image(systemName: sending ? "ellipsis" : "arrow.up")
-                                .font(.headline)
+                                .font(.system(size: 16, weight: .bold))
                                 .foregroundStyle(theme.actionFg)
-                                .frame(width: 44, height: 44)
+                                .frame(width: 36, height: 36)
                                 .background(theme.action, in: Circle())
+                                .opacity(empty && !sending ? 0.4 : 1)
+                                .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel("Send")
-                        .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(sending || empty)
                     }
+                    .padding(4)
                     .foregroundStyle(theme.fg)
+                    .tint(theme.accent)
+                    .glassSurface(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 } else {
                     Label(InboxText.lock(thread.lockReason), systemImage: "lock")
                         .font(.footnote)
@@ -257,7 +267,6 @@ struct ThreadScreen: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .glassSurface(Rectangle())
         }
     }
 

@@ -67,6 +67,10 @@ final class CreatorJourneyTests: XCTestCase {
             request.tap()
             XCTAssertTrue(text(containing: "Request sent").waitForExistence(timeout: 20), "The request should be sent")
             shot("06-requested")
+            tap(button("View booking"), until: button("Conversation"), "View booking should open the request")
+            shot("06b-view-booking")
+            back()
+            back()
         }
 
         // 4. Today's booking: card, PIN, another date.
@@ -123,6 +127,43 @@ final class CreatorJourneyTests: XCTestCase {
             yes.tap()
             XCTAssertTrue(text(containing: "Ratings stay hidden").waitForExistence(timeout: 20), "The rating should be saved")
             shot("13-delivered-and-rated")
+            back()
+        }
+
+        // 5b. Every list opens its bookings (the requested one included).
+        step("Every bookings tab") {
+            for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
+                segment(scope).tap()
+                sleep(2)
+                let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting' OR label CONTAINS[c] 'Brunch' OR label CONTAINS[c] 'Wine'")).firstMatch
+                guard row.waitForExistence(timeout: 10) else {
+                    XCTAssertNotEqual(scope, "Requests", "Requests should list the new request")
+                    shot("13b-\(scope.lowercased())-empty")
+                    continue
+                }
+                tap(row, until: button("Conversation"), "\(scope): the booking should open")
+                assertRunning("\(scope) booking")
+                shot("13b-\(scope.lowercased())-booking")
+                back()
+            }
+        }
+
+        // 5c. Home: the next booking and a notification.
+        step("Home links") {
+            app.tabBars.buttons["Home"].tap()
+            let next = text(containing: "Sunday Brunch Club")
+            XCTAssertTrue(next.waitForExistence(timeout: 20), "Home should show the next booking")
+            tap(next, until: button("Conversation"), "The next booking should open")
+            assertRunning("next booking")
+            back()
+            tap(button(beginning: "Activity"), until: title("Activity"), "Activity should open")
+            let notification = app.collectionViews.buttons.firstMatch
+            XCTAssertTrue(notification.waitForExistence(timeout: 15), "Activity should list a notification")
+            notification.tap()
+            sleep(3)
+            assertRunning("notification")
+            shot("13c-notification")
+            back()
             back()
         }
 
@@ -187,6 +228,11 @@ final class CreatorJourneyTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// A crash ends the app: say where.
+    private func assertRunning(_ place: String) {
+        XCTAssertEqual(app.state, .runningForeground, "The app should still be running after opening the \(place)")
+    }
 
     private func step(_ name: String, _ body: () throws -> Void) rethrows {
         try XCTContext.runActivity(named: name) { _ in try body() }
