@@ -92,6 +92,7 @@
                         @php
                             $pendingRequests = \App\Domain\Membership\MembershipRequest::query()->where('status', 'pending')->count();
                             $unreadMessages = \App\Models\ContactMessage::query()->whereNull('read_at')->count();
+                            $awaitingSupport = \App\Domain\SupportDesk\SupportTicket::query()->whereNull('closed_at')->awaitingStaff()->count();
                             $nav = [
                                 ['admin.dashboard', ['admin.dashboard'], 'dashboard', 'Dashboard', 0],
                                 ['admin.membership.index', ['admin.membership.*'], 'user-check', 'Requests', $pendingRequests],
@@ -99,6 +100,7 @@
                                 ['admin.invitations.index', ['admin.invitations.*', 'admin.campaigns.offers.*'], 'sparkles', 'Invitations', 0],
                                 ['admin.campaigns.index', ['admin.campaigns.index', 'admin.campaigns.edit'], 'stack-2', 'Collections', 0],
                                 ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
+                                ['admin.support.index', ['admin.support.*'], 'lifebuoy', 'Support', $awaitingSupport],
                                 ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
                                 ['admin.cancelled.index', ['admin.cancelled.*'], 'id-badge-off', 'Cancelled cards', 0],
                                 ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],

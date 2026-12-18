@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class LogAdminAction
 {
-    private const NEVER = ['_token', '_method', 'password', 'current_password', 'password_confirmation', 'code', 'secret', 'env', 'tz', 'reply'];
+    private const NEVER = ['_token', '_method', 'password', 'current_password', 'password_confirmation', 'code', 'secret', 'env', 'tz', 'reply', 'body'];
 
     public function handle(Request $request, Closure $next): Response
     {

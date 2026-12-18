@@ -14,6 +14,8 @@ enum AppRoute: Hashable {
     case server
     case leave
     case support
+    case supportNew
+    case supportTicket(String)
 }
 
 extension View {
@@ -32,6 +34,8 @@ extension View {
             case .server: ServerCheckScreen()
             case .leave: LeaveScreen()
             case .support: SupportScreen()
+            case .supportNew: SupportNewScreen()
+            case .supportTicket(let code): SupportThreadScreen(code: code)
             }
         }
     }

@@ -236,6 +236,7 @@ class AppNotification extends Model
             'v2_delivered' => 'Content delivered',
             'v2_changes_requested' => 'Changes requested',
             'v2_completed', 'v2_auto_released' => 'Completed',
+            'support_reply', 'support_closed' => 'Support',
             'v2_reschedule_requested', 'v2_rescheduled', 'v2_reschedule_declined' => 'Date',
             'v2_ratings_revealed' => 'Ratings',
             'v2_reminder' => 'Reminder',

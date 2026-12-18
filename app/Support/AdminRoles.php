@@ -17,7 +17,7 @@ final class AdminRoles
     public const HELP = [
         'owner' => 'Everything, including Settings and admin accounts.',
         'manager' => 'Members, invitations and bookings. No Settings, no admin accounts.',
-        'support' => 'Requests to join, messages and bookings. Reads the rest, changes nothing there.',
+        'support' => 'Requests to join, messages, Support and bookings. Reads the rest, changes nothing there.',
     ];
 
     /** Their own sign-in security is everyone's. */
@@ -25,7 +25,7 @@ final class AdminRoles
 
     private const OWNER_ONLY = ['admin.settings.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
 
-    private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
+    private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.support.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
 
     public static function allows(User $admin, string $route, bool $reading = true, mixed $target = null): bool
     {

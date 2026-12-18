@@ -1546,10 +1546,105 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ask for help
-         * @description `message`: what happened, in the member's words (10 to 4000 characters).
+         * The old one-shot request (app builds up to 43): opens a ticket
+         * @description `message`: 10 to 4000 characters.
+         */
+        post: operations["v1.support.legacy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your Support requests, newest activity first */
+        get: operations["v1.support.index"];
+        put?: never;
+        /**
+         * Open a Support request
+         * @description `body`: what happened, in the member's words (10 to 4000 characters);
+         *     optionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,
+         *     text, zip, 10 MB). Returns the conversation.
          */
         post: operations["v1.support.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets/{ticket}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Support conversation
+         * @description Every message, oldest first (`after`: only those after this id, for
+         *     polling). Marks the team's messages read.
+         */
+        get: operations["v1.support.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets/{ticket}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write in a Support request (refused once it is closed: `ticket_closed`) */
+        post: operations["v1.support.message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/tickets/{ticket}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a Support request (it cannot be reopened) */
+        post: operations["v1.support.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/messages/{message}/attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a Support photo or file (its member only) */
+        get: operations["v1.support.attachment"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1906,6 +2001,40 @@ export interface components {
                 /** @description What the creator receives. For custom terms, anything involving money is agreed between you and the creator directly. */
                 details: string;
             }[];
+        };
+        /** SupportMessageResource */
+        SupportMessageResource: {
+            id: number;
+            mine: boolean;
+            staff: boolean;
+            body: string | null;
+            photo_url: string | null;
+            file: {
+                url: string | null;
+                name: string;
+                mime: string;
+            } | null;
+            location: null;
+            edited: boolean;
+            created_at: string;
+            changeable: boolean;
+        };
+        /** SupportTicketResource */
+        SupportTicketResource: {
+            code: string;
+            subject: string;
+            open: boolean;
+            /**
+             * @description Who closed it: `you` or `support`; null while open.
+             * @enum {string|null}
+             */
+            closed_by: "support" | "you" | null;
+            closed_at: string | null;
+            last_message: string | null | "Photo";
+            last_from_support: boolean;
+            last_at: string;
+            unread: number;
+            created_at: string;
         };
         /** ThreadMessageResource */
         ThreadMessageResource: {
@@ -5339,7 +5468,7 @@ export interface operations {
             };
         };
     };
-    "v1.support.store": {
+    "v1.support.legacy": {
         parameters: {
             query?: never;
             header?: never;
@@ -5379,6 +5508,238 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.support.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `SupportTicketResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SupportTicketResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.support.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 8192 kilobytes.
+                     */
+                    photo?: string | null;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 10240 kilobytes.
+                     */
+                    file?: string | null;
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        subject: string;
+                        open: boolean;
+                        /** @enum {string|null} */
+                        closed_by: "support" | "you" | null;
+                        closed_at: string | null;
+                        created_at: string;
+                        messages: unknown[];
+                        /** @description The team has read your messages up to this id. */
+                        staff_read_up_to: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.support.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket code */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        subject: string;
+                        open: boolean;
+                        /** @enum {string|null} */
+                        closed_by: "support" | "you" | null;
+                        closed_at: string | null;
+                        created_at: string;
+                        messages: unknown[];
+                        /** @description The team has read your messages up to this id. */
+                        staff_read_up_to: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.support.message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket code */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 8192 kilobytes.
+                     */
+                    photo?: string | null;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 10240 kilobytes.
+                     */
+                    file?: string | null;
+                    body?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description `SupportMessageResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessageResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.support.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ticket code */
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        subject: string;
+                        open: boolean;
+                        /** @enum {string|null} */
+                        closed_by: "support" | "you" | null;
+                        closed_at: string | null;
+                        created_at: string;
+                        messages: unknown[];
+                        /** @description The team has read your messages up to this id. */
+                        staff_read_up_to: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.support.attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The message ID */
+                message: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
 }

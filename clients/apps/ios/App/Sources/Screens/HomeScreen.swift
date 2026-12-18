@@ -16,17 +16,17 @@ struct HomeScreen: View {
     @State private var activity: ActivityList?
     @State private var loaded = false
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        StatTile(value: figure(counts?.upcoming), label: "Upcoming")
-                        StatTile(value: figure(counts?.requests), label: "Requests")
-                        StatTile(value: figure(completed), label: "Completed")
-                        StatTile(value: figure(eligible), label: "Eligible now")
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        StatTile(value: figure(counts?.upcoming), label: "Upcoming", compact: true)
+                        StatTile(value: figure(counts?.requests), label: "Requests", compact: true)
+                        StatTile(value: figure(completed), label: "Completed", compact: true)
+                        StatTile(value: figure(eligible), label: "Eligible now", compact: true)
                     }
 
                     VStack(alignment: .leading, spacing: 12) {

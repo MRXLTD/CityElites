@@ -19,10 +19,7 @@ struct AppSettingsScreen: View {
                     Text("Appearance")
                         .controlLabel()
                         .foregroundStyle(theme.fgMuted)
-                    Picker("Appearance", selection: $appearance.mode) {
-                        ForEach(AppearanceMode.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    TabSlider("Appearance", selection: $appearance.mode, options: AppearanceMode.allCases.map { (value: $0, label: $0.label) })
                 }
 
                 VStack(alignment: .leading, spacing: 12) {

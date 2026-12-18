@@ -5,7 +5,7 @@
 
 @section('content')
 
-    <p class="text-secondary">Sent from the public Contact page, and Support requests from the app. Answer from a message: the reply is emailed, branded, from {{ config('app.support_email') }}.</p>
+    <p class="text-secondary">Sent from the public Contact page (Support requests from the app are under Support). Answer from a message: the reply is emailed, branded, from {{ config('app.support_email') }}.</p>
 
     <ul class="nav nav-tabs mb-3">
         @foreach (['unread' => ['Unread', $unread], 'all' => ['All', $total]] as $value => [$label, $n])

@@ -52,10 +52,10 @@ export function HomeScreen({
       />
       <div className="flex flex-col gap-10 px-4 md:px-8">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label={t('home.statUpcoming')} value={count(upcoming)} highlight onClick={onBookings} />
-          <Stat label={t('home.statRequests')} value={count(requests)} onClick={onBookings} />
-          <Stat label={t('home.statCompleted')} value={count(past)} onClick={onBookings} />
-          <Stat label={t('home.statEligible')} value={invitations.data ? eligible.length : '–'} onClick={onBrowse} />
+          <Stat size="sm" label={t('home.statUpcoming')} value={count(upcoming)} highlight onClick={onBookings} />
+          <Stat size="sm" label={t('home.statRequests')} value={count(requests)} onClick={onBookings} />
+          <Stat size="sm" label={t('home.statCompleted')} value={count(past)} onClick={onBookings} />
+          <Stat size="sm" label={t('home.statEligible')} value={invitations.data ? eligible.length : '–'} onClick={onBrowse} />
         </div>
 
         <section className="flex flex-col gap-3">

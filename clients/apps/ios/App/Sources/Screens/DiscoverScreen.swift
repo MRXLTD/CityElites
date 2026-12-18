@@ -157,16 +157,10 @@ struct DiscoverScreen: View {
             }
 
             filter("Sort by") {
-                Picker("Sort by", selection: $sort) {
-                    ForEach(Sort.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                TabSlider("Sort by", selection: $sort, options: Sort.allCases.map { (value: $0, label: $0.label) })
             }
             filter("Show") {
-                Picker("Show", selection: $show) {
-                    ForEach(Show.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                TabSlider("Show", selection: $show, options: Show.allCases.map { (value: $0, label: $0.label) })
             }
 
             if !niches.isEmpty {

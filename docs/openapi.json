@@ -7853,9 +7853,9 @@
         },
         "/support": {
             "post": {
-                "operationId": "v1.support.store",
-                "description": "`message`: what happened, in the member's words (10 to 4000 characters).",
-                "summary": "Ask for help",
+                "operationId": "v1.support.legacy",
+                "description": "`message`: 10 to 4000 characters.",
+                "summary": "The old one-shot request (app builds up to 43): opens a ticket",
                 "tags": [
                     "Support"
                 ],
@@ -7920,6 +7920,494 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/support/tickets": {
+            "get": {
+                "operationId": "v1.support.index",
+                "summary": "Your Support requests, newest activity first",
+                "tags": [
+                    "Support"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `SupportTicketResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/SupportTicketResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.support.store",
+                "description": "`body`: what happened, in the member's words (10 to 4000 characters);\noptionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,\ntext, zip, 10 MB). Returns the conversation.",
+                "summary": "Open a Support request",
+                "tags": [
+                    "Support"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "photo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    },
+                                    "file": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    },
+                                    "body": {
+                                        "type": "string",
+                                        "minLength": 10,
+                                        "maxLength": 4000
+                                    }
+                                },
+                                "required": [
+                                    "body"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "subject": {
+                                            "type": "string"
+                                        },
+                                        "open": {
+                                            "type": "boolean"
+                                        },
+                                        "closed_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "support",
+                                                "you",
+                                                null
+                                            ]
+                                        },
+                                        "closed_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_at": {
+                                            "type": "string"
+                                        },
+                                        "messages": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "staff_read_up_to": {
+                                            "type": "integer",
+                                            "description": "The team has read your messages up to this id."
+                                        }
+                                    },
+                                    "required": [
+                                        "code",
+                                        "subject",
+                                        "open",
+                                        "closed_by",
+                                        "closed_at",
+                                        "created_at",
+                                        "messages",
+                                        "staff_read_up_to"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/support/tickets/{ticket}": {
+            "get": {
+                "operationId": "v1.support.show",
+                "description": "Every message, oldest first (`after`: only those after this id, for\npolling). Marks the team's messages read.",
+                "summary": "A Support conversation",
+                "tags": [
+                    "Support"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "description": "The ticket code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "subject": {
+                                            "type": "string"
+                                        },
+                                        "open": {
+                                            "type": "boolean"
+                                        },
+                                        "closed_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "support",
+                                                "you",
+                                                null
+                                            ]
+                                        },
+                                        "closed_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_at": {
+                                            "type": "string"
+                                        },
+                                        "messages": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "staff_read_up_to": {
+                                            "type": "integer",
+                                            "description": "The team has read your messages up to this id."
+                                        }
+                                    },
+                                    "required": [
+                                        "code",
+                                        "subject",
+                                        "open",
+                                        "closed_by",
+                                        "closed_at",
+                                        "created_at",
+                                        "messages",
+                                        "staff_read_up_to"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/support/tickets/{ticket}/messages": {
+            "post": {
+                "operationId": "v1.support.message",
+                "summary": "Write in a Support request (refused once it is closed: `ticket_closed`)",
+                "tags": [
+                    "Support"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "description": "The ticket code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "photo": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    },
+                                    "file": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 10240 kilobytes."
+                                    },
+                                    "body": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 4000
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`SupportMessageResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SupportMessageResource"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/support/tickets/{ticket}/close": {
+            "post": {
+                "operationId": "v1.support.close",
+                "summary": "Close a Support request (it cannot be reopened)",
+                "tags": [
+                    "Support"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "description": "The ticket code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "subject": {
+                                            "type": "string"
+                                        },
+                                        "open": {
+                                            "type": "boolean"
+                                        },
+                                        "closed_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "support",
+                                                "you",
+                                                null
+                                            ]
+                                        },
+                                        "closed_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_at": {
+                                            "type": "string"
+                                        },
+                                        "messages": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "staff_read_up_to": {
+                                            "type": "integer",
+                                            "description": "The team has read your messages up to this id."
+                                        }
+                                    },
+                                    "required": [
+                                        "code",
+                                        "subject",
+                                        "open",
+                                        "closed_by",
+                                        "closed_at",
+                                        "created_at",
+                                        "messages",
+                                        "staff_read_up_to"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/support/messages/{message}/attachment": {
+            "get": {
+                "operationId": "v1.support.attachment",
+                "summary": "Download a Support photo or file (its member only)",
+                "tags": [
+                    "Support"
+                ],
+                "parameters": [
+                    {
+                        "name": "message",
+                        "in": "path",
+                        "required": true,
+                        "description": "The message ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -9426,6 +9914,155 @@
                     "rewards"
                 ],
                 "title": "StoreInvitationRequest"
+            },
+            "SupportMessageResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "mine": {
+                        "type": "boolean"
+                    },
+                    "staff": {
+                        "type": "boolean"
+                    },
+                    "body": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "photo_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "file": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "mime": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "name",
+                            "mime"
+                        ]
+                    },
+                    "location": {
+                        "type": "null"
+                    },
+                    "edited": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "changeable": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "mine",
+                    "staff",
+                    "body",
+                    "photo_url",
+                    "file",
+                    "location",
+                    "edited",
+                    "created_at",
+                    "changeable"
+                ],
+                "title": "SupportMessageResource"
+            },
+            "SupportTicketResource": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": "string"
+                    },
+                    "open": {
+                        "type": "boolean"
+                    },
+                    "closed_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Who closed it: `you` or `support`; null while open.",
+                        "enum": [
+                            "support",
+                            "you",
+                            null
+                        ]
+                    },
+                    "closed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_message": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "Photo"
+                                ]
+                            }
+                        ]
+                    },
+                    "last_from_support": {
+                        "type": "boolean"
+                    },
+                    "last_at": {
+                        "type": "string"
+                    },
+                    "unread": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "subject",
+                    "open",
+                    "closed_by",
+                    "closed_at",
+                    "last_message",
+                    "last_from_support",
+                    "last_at",
+                    "unread",
+                    "created_at"
+                ],
+                "title": "SupportTicketResource"
             },
             "ThreadMessageResource": {
                 "type": "object",

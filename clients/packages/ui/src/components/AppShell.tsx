@@ -40,6 +40,8 @@ export interface AppShellProps {
   account?: { name: string; detail?: string; avatar: ReactNode; href: string };
   /** Changes on every route, so each page slides in like a native push. */
   routeKey?: string;
+  /** A strip fixed flush to the bottom edge, full width (beside the rail or sidebar); the phone tab bar and action sit above it. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -50,7 +52,7 @@ export interface AppShellProps {
  *  - desktop (lg +): a sidebar with labels, secondary items and the account.
  * Pure presentation: routing is injected.
  */
-export function AppShell({ items, secondaryItems = [], current, onNavigate, brand, brandMark, navLabel, action, account, routeKey, children }: AppShellProps) {
+export function AppShell({ items, secondaryItems = [], current, onNavigate, brand, brandMark, navLabel, action, account, routeKey, footer, children }: AppShellProps) {
   const go = (href: string) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -169,14 +171,15 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
           type="button"
           onClick={action.onClick}
           aria-label={action.label}
-          className="bottom-tabbar fixed right-4 z-30 mb-3 flex size-14 items-center justify-center rounded-round bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2 md:hidden"
+          className={cx(footer ? 'bottom-tabbar-strip' : 'bottom-tabbar', 'fixed right-4 z-30 mb-3 flex size-14 items-center justify-center rounded-round bg-action-gradient text-action-fg shadow-glow outline-focus active:scale-95 focus-visible:outline-2 md:hidden')}
         >
           <Icon name={action.icon} size="lg" />
         </button>
       ) : null}
 
       {/* Phone tab bar */}
-      <nav aria-label={navLabel} className="tap bottom-safe fixed inset-x-3 z-30 md:hidden">
+      {footer ? <div className="fixed inset-x-0 bottom-0 z-20 pb-safe md:left-24 lg:left-64">{footer}</div> : null}
+      <nav aria-label={navLabel} className={cx('tap fixed inset-x-3 z-30 md:hidden', footer ? 'bottom-safe-strip' : 'bottom-safe')}>
         {/* Always a rounded glass pill, whatever the theme's corners (user decision 2026-11-20). */}
         <div className="glass glass-bar mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border">
           {items.map((it) => {

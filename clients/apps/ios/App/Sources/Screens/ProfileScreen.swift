@@ -250,8 +250,9 @@ struct ProfileScreen: View {
                 }
             }
         }
-        .padding(20)
-        .padding(.bottom, 24)
+        .padding(.horizontal, 20)
+        .padding(.top, 2)
+        .padding(.bottom, 44)
     }
 
     @Environment(\.openURL) private var openURL
@@ -277,7 +278,9 @@ struct ProfileScreen: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(18)
+        // Close under the bar (user decision 2026-12-18: up a little).
+        .padding(.horizontal, 18)
+        .padding(.bottom, 18)
         .frame(maxWidth: .infinity)
         // Where the block ends on screen: the wash behind the page follows it.
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { heroBottom = $0 }
