@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { replyShort, shortCount } from '../src/format';
+import { isCardNumber, replyShort, shortCount } from '../src/format';
 
 describe('shortCount (follower counts, one decimal rounded half up)', () => {
   it.each([
@@ -41,4 +41,9 @@ describe('replyShort', () => {
       '3 weeks+',
     ]);
   });
+});
+
+describe('isCardNumber (mirrors User::isCardNumber)', () => {
+  it.each(['12123451', '1212 3451', '33330002', '77881233', '90909094'])('accepts %s', (n) => expect(isCardNumber(n)).toBe(true));
+  it.each(['12123452', '1234 5678', '02123451', '1212345', '121234510', 'abcd1234'])('refuses %s', (n) => expect(isCardNumber(n)).toBe(false));
 });

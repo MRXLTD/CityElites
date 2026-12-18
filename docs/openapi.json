@@ -7611,7 +7611,7 @@
         "/house/scan/{member}": {
             "get": {
                 "operationId": "v1.house.scan.card",
-                "description": "`member` is the code in the card's QR (MXXXX). Returns who it belongs to\nand their bookings with you that can be checked in today. Nothing changes\nuntil you confirm with POST /house/scan.",
+                "description": "`member` is the code in the card's QR (MXXXX) or the card number typed\nby staff (8 digits, spaces allowed; checked before any lookup: a number\nthat fails the check is `pass_invalid_number`). Returns who it belongs to\nand their bookings with you that can be checked in today. Nothing changes\nuntil you confirm with POST /house/scan.",
                 "summary": "Look up a scanned Member card",
                 "tags": [
                     "Scan"
@@ -7750,8 +7750,15 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "The creator's PIN for this booking.",
+                                        "description": "The creator's PIN for this booking (older clients only).",
                                         "maxLength": 16
+                                    },
+                                    "typed": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ],
+                                        "description": "true when staff typed the card number instead of scanning."
                                     }
                                 },
                                 "required": [
@@ -8739,6 +8746,44 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "images": {
+                                "type": "array",
+                                "description": "The cover first, then up to four more photos.",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "brief": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "rewards": {
+                                "type": "array",
+                                "description": "What the creator receives, in the brand's order, with the brand's words.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": "string"
+                                        },
+                                        "details": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "details"
+                                    ]
+                                }
                             }
                         },
                         "required": [
@@ -8747,7 +8792,11 @@
                             "title",
                             "collaboration_type",
                             "reward_types",
-                            "cover_url"
+                            "cover_url",
+                            "images",
+                            "description",
+                            "brief",
+                            "rewards"
                         ]
                     },
                     "brand": {
@@ -8870,11 +8919,19 @@
                             },
                             "address": {
                                 "type": "string"
+                            },
+                            "lat": {
+                                "type": "number"
+                            },
+                            "lng": {
+                                "type": "number"
                             }
                         },
                         "required": [
                             "id",
-                            "address"
+                            "address",
+                            "lat",
+                            "lng"
                         ]
                     },
                     "confirmed_at": {

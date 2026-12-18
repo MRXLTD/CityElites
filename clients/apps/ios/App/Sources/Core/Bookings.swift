@@ -8,6 +8,17 @@ struct Booking: Decodable, Sendable, Identifiable {
         let title: String
         let collaborationType: String?
         let coverUrl: String?
+        /// The invitation's photos, description, brief and rewards (servers
+        /// before build 45 send none of them).
+        let images: [String]?
+        let description: String?
+        let brief: String?
+        let rewards: [Invitation.Reward]?
+
+        var imageURLs: [URL] {
+            let list = (images ?? []).isEmpty ? [coverUrl].compactMap { $0 } : (images ?? [])
+            return list.compactMap(URL.init(string:))
+        }
     }
 
     struct Brand: Decodable, Sendable {
@@ -30,6 +41,8 @@ struct Booking: Decodable, Sendable, Identifiable {
 
     struct Location: Decodable, Sendable {
         let address: String
+        let lat: Double?
+        let lng: Double?
     }
 
     struct Delivery: Decodable, Sendable {

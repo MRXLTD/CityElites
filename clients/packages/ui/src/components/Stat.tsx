@@ -15,10 +15,10 @@ export function Stat({ value, label, highlight, onClick, size }: StatProps) {
   const body = (
     <>
       <span className="ch-caps block text-2xs text-fg-muted">{label}</span>
-      <span className={cx(size === 'sm' ? 'mt-1.5 text-2xl md:text-3xl' : 'mt-3 text-4xl', 'block font-display ch-head leading-none tracking-tight', highlight ? 'text-accent' : 'text-fg')}>{value}</span>
+      <span className={cx(size === 'sm' ? 'mt-1 text-xl md:text-2xl' : 'mt-3 text-4xl', 'block font-display ch-head leading-none tracking-tight', highlight ? 'text-accent' : 'text-fg')}>{value}</span>
     </>
   );
-  const cls = cx('tap block w-full rounded-lg bg-surface text-left ring-1 ring-border', size === 'sm' ? 'px-4 py-3' : 'p-4');
+  const cls = cx('tap block w-full rounded-lg bg-surface text-left ring-1 ring-border', size === 'sm' ? 'px-3 py-2.5' : 'p-4');
   return onClick ? (
     <button type="button" onClick={onClick} className={cx(cls, 'outline-focus transition-transform transition-base active:scale-95 focus-visible:outline-2')}>
       {body}

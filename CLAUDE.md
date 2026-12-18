@@ -205,7 +205,18 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   lock). `GET /me/card`; the QR holds `url('/'.code)` (MXXXX); the profile
   API accepts codes and the SPA replaces the URL with the username; a phone
   camera follows the link.
-  **The card is the visit pass (user decision 2026-11-20):** no per-visit QR
+  **No PIN any more (user decision 2026-12-18):** creators only show the
+  card; the brand scans it or types the card number on Scan (checked by
+  `isCardNumber()` in format.ts before any lookup; `GET /house/scan/{number}`
+  accepts the 8 digits, error `pass_invalid_number`; check-in `typed: true`
+  records method `card_number`). The PIN route stays for older builds.
+  **Booking page = the invitation's look** (user decision 2026-12-18, web and
+  iOS): photos, brand, title, status, When/Where (map link)/Guests/Type,
+  actions, description, brief, What you receive; the booking API's `offer`
+  carries images/description/brief/rewards, `location` lat/lng. Creators see
+  no timeline or note. Change date is dimmed when no other date is open.
+  Home's four tiles open their lists (web `/bookings?scope=`).
+    **The card is the visit pass (user decision 2026-11-20):** no per-visit QR
   passes any more. "Show card" (booking, Home) opens `/card` (old
   `/bookings/CXXXX/pass` redirects there). Brand Scan reads the card
   (`memberCodeIn`) → `GET /house/scan/{member}` (who + their confirmed

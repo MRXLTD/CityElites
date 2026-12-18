@@ -282,6 +282,25 @@ class HouseApiTest extends TestCase
         $this->assertSame('card', $c->fresh()->events->firstWhere('type', 'checked_in')->payload['method']);
     }
 
+    public function test_staff_can_type_the_card_number_which_is_checked_first(): void
+    {
+        [$c] = $this->confirmedToday();
+        $number = $this->creator->user->cardNumber();
+        $spaced = substr($number, 0, 4).' '.substr($number, 4);
+        $wrong = substr($number, 0, 7).(((int) $number[7] + 1) % 10);
+
+        $this->asBrand()->getJson('/api/v1/house/scan/'.$wrong)->assertStatus(422)->assertJsonPath('error.code', 'pass_invalid_number');
+        $this->asBrand()->getJson('/api/v1/house/scan/'.rawurlencode($spaced))
+            ->assertOk()
+            ->assertJsonPath('member.code', $this->creator->user->code)
+            ->assertJsonPath('member.username', $this->creator->user->username)
+            ->assertJsonPath('bookings.0.id', $c->id);
+
+        $this->asBrand()->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => $this->creator->user->code, 'typed' => true])
+            ->assertOk()->assertJsonPath('status', 'checked_in');
+        $this->assertSame('card_number', $c->fresh()->events->firstWhere('type', 'checked_in')->payload['method']);
+    }
+
     public function test_the_card_must_be_this_bookings_creator(): void
     {
         [$c] = $this->confirmedToday();

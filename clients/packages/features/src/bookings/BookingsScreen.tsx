@@ -8,7 +8,9 @@ import { useCollaborationCounts, useCollaborations, type Scope } from './queries
 const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
 
 export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code: string) => void; side?: 'influencer' | 'brand' }) {
-  const [scope, setScope] = useState<Scope>(side === 'brand' ? 'requests' : 'upcoming');
+  // Home's tiles open a list: /bookings?scope=requests.
+  const asked = new URLSearchParams(window.location.search).get('scope');
+  const [scope, setScope] = useState<Scope>(asked && ['upcoming', 'requests', 'delivery', 'past', 'today'].includes(asked) ? (asked as Scope) : side === 'brand' ? 'requests' : 'upcoming');
   const query = useCollaborations(scope);
   const items = query.data?.data ?? [];
   const counts = useCollaborationCounts().data;

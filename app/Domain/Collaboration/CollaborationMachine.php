@@ -528,9 +528,9 @@ class CollaborationMachine
      * The brand scanned the creator's Member card, compared the photo and
      * confirmed. The card must belong to this booking's creator, on the day.
      */
-    public function checkInByCard(Collaboration $collaboration, User $actor, string $memberCode): Collaboration
+    public function checkInByCard(Collaboration $collaboration, User $actor, string $memberCode, string $method = 'card'): Collaboration
     {
-        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $memberCode) {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $memberCode, $method) {
             if ($actor->id !== $c->brandUserId()) {
                 throw CollaborationException::forbidden('brand_only');
             }
@@ -543,7 +543,7 @@ class CollaborationMachine
                 throw CollaborationException::pass('not_today');
             }
 
-            return $this->arrive($c, $actor, 'card');
+            return $this->arrive($c, $actor, in_array($method, ['card', 'card_number'], true) ? $method : 'card');
         });
     }
 

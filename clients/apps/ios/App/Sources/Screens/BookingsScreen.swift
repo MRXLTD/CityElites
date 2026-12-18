@@ -21,7 +21,8 @@ struct BookingsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @Binding var showsCard: Bool
-    @State private var scope: Scope = LaunchOptions.bookingsScope
+    /// Held by RootView, so Home's tiles can open a list.
+    @Binding var scope: Scope
     @State private var items: [Booking]?
     @State private var counts: BookingCounts?
     @State private var failure: String?

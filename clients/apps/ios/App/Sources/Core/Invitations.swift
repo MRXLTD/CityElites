@@ -125,6 +125,16 @@ struct RequestBody: Encodable, Sendable {
 
 /// The web's words for invitations (en.ts `invitation.*`, `rewards.*`).
 enum InvitationText {
+    /// "Review", "Advertisement", "Attendance" (en.ts `collabType.*`).
+    static func type(_ type: String?) -> String? {
+        switch type {
+        case "review": return "Review"
+        case "advertisement": return "Advertisement"
+        case "attendance": return "Attendance"
+        default: return nil
+        }
+    }
+
     static func reward(_ type: String) -> String {
         switch type {
         case "experience": return "Experience"

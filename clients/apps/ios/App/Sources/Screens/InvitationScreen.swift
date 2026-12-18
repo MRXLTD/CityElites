@@ -79,14 +79,13 @@ struct InvitationScreen: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(booked == nil ? "Your request" : "Request sent").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                            Pill(BookingText.status(mine.status), tone: .accent)
+                            Pill(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
                         }
-                        Spacer()
+                        Spacer(minLength: 12)
                         NavigationLink(value: AppRoute.booking(mine.code)) {
                             Text("View booking")
                         }
-                        .buttonStyle(.secondary)
-                        .fixedSize()
+                        .buttonStyle(.secondaryCompact)
                     }
                 }
             } else if booked == nil, inv.eligibility?.mayRequest ?? true {
@@ -124,28 +123,7 @@ struct InvitationScreen: View {
     }
 
     private func rewards(_ inv: Invitation) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("What you receive").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-            ForEach(inv.rewards, id: \.self) { reward in
-                Card {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(InvitationText.reward(reward.type))
-                            .displayFont(18, relativeTo: .headline)
-                            .foregroundStyle(theme.fg)
-                        Text(reward.details).font(.subheadline).foregroundStyle(theme.fgMuted)
-                        if reward.type == "custom" {
-                            Text("Agreed directly between you and \(inv.brand.name). \(AppConfig.displayName) is not part of any payment.")
-                                .font(.footnote).foregroundStyle(theme.fgSubtle)
-                        }
-                        if reward.type == "gift_card" {
-                            Text("Issued and honoured by \(inv.brand.name).")
-                                .font(.footnote).foregroundStyle(theme.fgSubtle)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
+        RewardsSection(rewards: inv.rewards, brand: inv.brand.name)
     }
 
     @ViewBuilder
@@ -289,6 +267,39 @@ struct InvitationScreen: View {
         } catch {
             session.handle(error)
             sendError = (error as? APIError)?.message ?? error.localizedDescription
+        }
+    }
+}
+
+/// "What you receive": one card per reward, in the brand's words (the
+/// invitation and the booking pages).
+struct RewardsSection: View {
+    @Environment(\.theme) private var theme
+    let rewards: [Invitation.Reward]
+    let brand: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("What you receive").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            ForEach(rewards, id: \.self) { reward in
+                Card {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(InvitationText.reward(reward.type))
+                            .displayFont(18, relativeTo: .headline)
+                            .foregroundStyle(theme.fg)
+                        Text(reward.details).font(.subheadline).foregroundStyle(theme.fgMuted)
+                        if reward.type == "custom" {
+                            Text("Agreed directly between you and \(brand). \(AppConfig.displayName) is not part of any payment.")
+                                .font(.footnote).foregroundStyle(theme.fgSubtle)
+                        }
+                        if reward.type == "gift_card" {
+                            Text("Issued and honoured by \(brand).")
+                                .font(.footnote).foregroundStyle(theme.fgSubtle)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
     }
 }

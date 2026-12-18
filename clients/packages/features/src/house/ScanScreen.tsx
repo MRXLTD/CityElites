@@ -1,9 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, ListRow, PageHeader, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, PageHeader, TextField } from '@collabhub/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useCollaborations } from '../bookings/queries';
 import { errorMessage } from '../errors';
-import { formatSlot, standingLine } from '../format';
+import { formatSlot, isCardNumber, standingLine } from '../format';
 import { useCardLookup, useScan } from './queries';
 import { startScanner } from './scanner';
 
@@ -12,21 +11,21 @@ export const memberCodeIn = (text: string): string | null => text.trim().toUpper
 
 /**
  * Checks visitors in. The creator shows their Member card: the camera reads
- * it, the screen shows whose card it is with today's booking, and staff check
- * them in after comparing the photo. Typing the creator's PIN for a booking is
- * the fallback. Host mode will reuse this screen.
+ * it (or staff type its card number, checked on the spot), the screen shows
+ * whose card it is with today's booking, and staff check them in after
+ * comparing the photo. No PIN (user decision 2026-12-18).
  */
 export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOpenProfile?: (code: string) => void }) {
   const scan = useScan();
   const lookup = useCardLookup();
-  const arrivals = useCollaborations('today');
   const video = useRef<HTMLVideoElement>(null);
   const stop = useRef<(() => void) | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [notCard, setNotCard] = useState(false);
-  const [pin, setPin] = useState('');
-  const [picked, setPicked] = useState<number | null>(null);
+  const [number, setNumber] = useState('');
+  const [typed, setTyped] = useState(false);
+  const numberOk = isCardNumber(number);
   const { mutate: find } = lookup;
 
   const start = useCallback(async () => {
@@ -42,6 +41,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
         stop.current?.();
         stop.current = null;
         setCameraOn(false);
+        setTyped(false);
         find(member);
       });
       stop.current = handle.stop;
@@ -57,14 +57,13 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
   const again = () => {
     scan.reset();
     lookup.reset();
-    setPin('');
-    setPicked(null);
+    setNumber('');
+    setTyped(false);
     setNotCard(false);
   };
 
   const done = scan.data;
   const found = lookup.data;
-  const people = arrivals.data?.data ?? [];
 
   if (done) {
     return (
@@ -110,7 +109,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
                     <p className="font-display">{c.offer.title}</p>
                     <p className="text-sm text-fg-muted">{c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : ''}{c.party_size > 1 ? ` · ${t('scan.party', { count: c.party_size })}` : ''}</p>
                   </div>
-                  <Button size="lg" disabled={scan.isPending} onClick={() => scan.mutate({ collaboration_id: c.id, card: found.member.code })}>
+                  <Button size="lg" disabled={scan.isPending} onClick={() => scan.mutate({ collaboration_id: c.id, card: found.member.code, typed })}>
                     {t('scan.checkIn')}
                   </Button>
                 </Card>
@@ -151,26 +150,31 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
         {lookup.isError ? <Banner>{errorMessage(lookup.error)}</Banner> : null}
         {scan.isError ? <Banner>{errorMessage(scan.error)}</Banner> : null}
 
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-lg ch-head">{t('scan.orPin')}</h2>
-          {people.length === 0 ? <p className="text-sm text-fg-muted">{t('scan.noArrivals')}</p> : null}
-          <Card tone="list" padding="none">
-            {people.map((c) => (
-              <ListRow
-                key={c.id}
-                title={c.creator.name ?? ''}
-                subtitle={`${c.offer.title}${c.slot ? ` · ${formatSlot(c.slot.starts_at, c.slot.any_time)}` : ''}`}
-                leading={<Avatar name={c.creator.name ?? ''} size="sm" src={c.creator.image_url ?? undefined} />}
-                trailing={picked === c.id ? <span className="text-xs text-accent">✓</span> : undefined}
-                onClick={() => setPicked(c.id)}
-              />
-            ))}
-          </Card>
-          <TextField label={t('scan.pin')} icon="lock" inputMode="numeric" maxLength={4} autoComplete="one-time-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
-          <Button size="lg" disabled={pin.length !== 4 || picked === null || scan.isPending} onClick={() => picked !== null && scan.mutate({ collaboration_id: picked, code: pin })}>
-            {t('scan.checkIn')}
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (numberOk) {
+              setTyped(true);
+              find(number.replace(/\s+/g, ''));
+            }
+          }}
+        >
+          <h2 className="font-display text-lg ch-head">{t('scan.orNumber')}</h2>
+          <TextField
+            label={t('scan.number')}
+            icon="card"
+            inputMode="numeric"
+            autoComplete="off"
+            hint={t('scan.numberHint')}
+            value={number}
+            onChange={(e) => setNumber(e.target.value.replace(/[^\d ]/g, '').slice(0, 9))}
+            error={number.replace(/\s+/g, '').length === 8 && !numberOk ? t('scan.numberWrong') : undefined}
+          />
+          <Button type="submit" size="lg" disabled={!numberOk || lookup.isPending}>
+            {t('scan.find')}
           </Button>
-        </section>
+        </form>
       </div>
     </div>
   );

@@ -63,6 +63,7 @@ struct LeaveScreen: View {
             .disabled(busy)
         }
         .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: TokenShape(theme.radius.lg))
     }
 
@@ -104,6 +105,7 @@ struct LeaveScreen: View {
             }
         }
         .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: TokenShape(theme.radius.lg))
     }
 

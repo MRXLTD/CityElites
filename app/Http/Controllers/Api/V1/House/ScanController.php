@@ -17,8 +17,9 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Check-in at the door. The creator shows their Member card: the brand scans
- * it, compares the photo, and confirms one of today's bookings. A per-booking
- * PIN, created by the creator on the day, is the fallback.
+ * it (or types its card number when the camera cannot read it), compares the
+ * photo, and confirms one of today's bookings (user decision 2026-12-18: no
+ * PIN in the apps any more; the `code` route stays for older clients).
  */
 class ScanController extends Controller
 {
@@ -29,7 +30,9 @@ class ScanController extends Controller
     /**
      * Look up a scanned Member card
      *
-     * `member` is the code in the card's QR (MXXXX). Returns who it belongs to
+     * `member` is the code in the card's QR (MXXXX) or the card number typed
+     * by staff (8 digits, spaces allowed; checked before any lookup: a number
+     * that fails the check is `pass_invalid_number`). Returns who it belongs to
      * and their bookings with you that can be checked in today. Nothing changes
      * until you confirm with POST /house/scan.
      *
@@ -41,7 +44,16 @@ class ScanController extends Controller
         abort_unless($brand, 403);
         $this->throttle($request);
 
-        $user = User::query()->where('code', strtoupper($member))->where('account_type', 'influencer')->whereNull('suspended_at')->first();
+        $digits = preg_replace('/\s+/', '', $member);
+        if (ctype_digit($digits)) {
+            if (! User::isCardNumber($digits)) {
+                RateLimiter::hit('collab-checkin:'.$request->user()->id, 60);
+                throw CollaborationException::pass('invalid_number');
+            }
+            $user = User::query()->where('card_number', $digits)->where('account_type', 'influencer')->whereNull('suspended_at')->first();
+        } else {
+            $user = User::query()->where('code', strtoupper($member))->where('account_type', 'influencer')->whereNull('suspended_at')->first();
+        }
         if (! $user?->influencerProfile) {
             RateLimiter::hit('collab-checkin:'.$request->user()->id, 60);
             throw CollaborationException::pass('unknown_card');
@@ -76,8 +88,10 @@ class ScanController extends Controller
             'collaboration_id' => ['required', 'integer'],
             /** The member code from the scanned card (MXXXX). */
             'card' => ['nullable', 'required_without:code', 'string', 'max:16'],
-            /** The creator's PIN for this booking. */
+            /** The creator's PIN for this booking (older clients only). */
             'code' => ['nullable', 'required_without:card', 'string', 'max:16'],
+            /** true when staff typed the card number instead of scanning. */
+            'typed' => ['nullable', 'boolean'],
         ]);
         $user = $request->user();
         $brand = $user->brandProfile;
@@ -91,7 +105,7 @@ class ScanController extends Controller
         }
 
         $checkedIn = ! empty($data['card'])
-            ? $this->machine->checkInByCard($collaboration, $user, $data['card'])
+            ? $this->machine->checkInByCard($collaboration, $user, $data['card'], ! empty($data['typed']) ? 'card_number' : 'card')
             : $this->machine->checkIn($collaboration, $user, $data['code']);
         $checkedIn->load([...self::WITH, 'events']);
 

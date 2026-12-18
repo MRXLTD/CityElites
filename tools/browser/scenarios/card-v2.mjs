@@ -7,8 +7,8 @@ export default async function ({ as, shot, step, expect }) {
     await mia.goto('/');
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
     await shot(mia, 'card-0-home-action');
-    // Today's booking on Home: Show card, and beside it the PIN fallback.
-    await mia.getByRole('button', { name: 'Show PIN' }).first().waitFor();
+    // Today's booking on Home: Show card only (no PIN since 2026-12-18).
+    expect((await mia.getByRole('button', { name: 'Show PIN' }).count()) === 0, 'no PIN on Home');
     await mia.getByRole('button', { name: 'My Card' }).filter({ visible: true }).first().click();
     // The full-screen card (Card Settings also shows a small preview).
     const card = mia.getByRole('dialog', { name: 'My Card' }).getByRole('region', { name: /member card of/ });

@@ -102,7 +102,7 @@ export function useScan() {
   const qc = useQueryClient();
   return useMutation({
     /** One of today's bookings, with the scanned card's member code or the creator's PIN. */
-    mutationFn: async (body: { collaboration_id: number; card?: string; code?: string }) => unwrap(await api.POST('/house/scan', { body })),
+    mutationFn: async (body: { collaboration_id: number; card?: string; code?: string; typed?: boolean }) => unwrap(await api.POST('/house/scan', { body })),
     onSuccess: () => {
       refresh();
       void qc.invalidateQueries({ queryKey: ['collaborations'] });

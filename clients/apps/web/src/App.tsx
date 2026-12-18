@@ -461,7 +461,7 @@ function HomeRoute() {
       onBrowse={() => navigate('/discover')}
       onPass={showCard}
       onOpenInvitation={(code) => navigate(`/discover/${code}`)}
-      onBookings={() => navigate('/bookings')}
+      onBookings={(scope) => navigate(`/bookings?scope=${scope}`)}
       onActivity={() => navigate('/activity')}
       onOpenUrl={open}
     />

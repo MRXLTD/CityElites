@@ -158,3 +158,26 @@ export const platformUrl = (p: string, handle: string): string | null => {
 };
 /** "Instagram", "TikTok", "X"… (the platform's own spelling). */
 export const platformName = (p: string): string => (isPlatform(p) ? t(`club.platforms.${p}`) : p);
+
+/**
+ * A card number as printed (User::isCardNumber): 8 digits, the first four in
+ * one of the patterns 1111 / 1212 / 2121 / 1122 / 2211, the last a Luhn check
+ * digit. Staff typing a number see a mistake before anything is looked up.
+ */
+export function isCardNumber(value: string): boolean {
+  const n = value.replace(/\s+/g, '');
+  if (!/^[1-9]\d{7}$/.test(n)) return false;
+  const [a, b, c, d] = n.slice(0, 4).split('');
+  const pattern = (a === b && b === c && c === d) || (a !== b && c === a && d === b) || (a === b && c !== a && c === d);
+  if (!pattern) return false;
+  let sum = 0;
+  n.slice(0, 7).split('').reverse().forEach((ch, i) => {
+    let v = Number(ch);
+    if (i % 2 === 0) {
+      v *= 2;
+      if (v > 9) v -= 9;
+    }
+    sum += v;
+  });
+  return String((10 - (sum % 10)) % 10) === n[7];
+}
