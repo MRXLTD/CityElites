@@ -236,7 +236,7 @@ struct InvitationScreen: View {
             }
         }
 
-        FilledField("A note to the brand") {
+        FilledField("A note to the brand", multiline: true) {
             TextField("Say hello, and why you would be a good fit.", text: $note, axis: .vertical)
                 .lineLimit(3...8)
                 .padding(.vertical, 12)

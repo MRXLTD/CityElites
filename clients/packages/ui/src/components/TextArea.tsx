@@ -21,7 +21,7 @@ export function TextArea({ label, hint, error, className, rows = 4, ...rest }: T
         rows={rows}
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? hintId : undefined}
-        className="w-full resize-none rounded-md bg-surface p-4 text-base text-fg ring-1 ring-inset ring-border outline-none transition-colors transition-base placeholder:text-fg-subtle focus:ring-2 focus:ring-focus"
+        className="w-full resize-none rounded-lg bg-surface p-4 text-base text-fg ring-1 ring-inset ring-border outline-none transition-colors transition-base placeholder:text-fg-subtle focus:ring-2 focus:ring-focus"
         {...rest}
       />
       {message ? (

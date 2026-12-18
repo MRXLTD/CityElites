@@ -386,7 +386,7 @@ struct DeliverySheet: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
-                    FilledField("Note") {
+                    FilledField("Note", multiline: true) {
                         TextField("", text: $note, axis: .vertical)
                             .lineLimit(3...8)
                             .padding(.vertical, 12)

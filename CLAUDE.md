@@ -47,11 +47,13 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **`rawtracks`** (dark: black, lime `#f1fc00`, Plus Jakarta Sans 300 headings
   (was Space Grotesk; user decision 2026-12-18, web and iOS),
   Inter body (was Heebo; user decision 2026-11-20), uppercase tracked labels) + **`rawtracks-light`**; shapes are
-  Apple-style rounding on everything rectangular, web and iOS (user
-  decisions 2026-12-18, ended the sharp-corner trial; iOS draws continuous
-  corners). Buttons and fields are the same rounded rectangle (`control` =
-  14px), never pills; segmented controls and filter chips are rounded
-  rectangles too (`rounded-sm` inside); `pill` is for tags and counts; circles (icon buttons, dots,
+  Apple's iOS shape rules, web and iOS (user decision 2026-12-18,
+  "follow all iOS guidelines"; ended the sharp-corner trial): controls are
+  capsules (`control` = 9999px: buttons, single-line fields incl. the file
+  field, segmented controls, filter chips); containers (cards, sheets,
+  lists) and multi-line text (web `TextArea`, iOS `FilledField(multiline:)`)
+  are rounded rectangles (`lg`); nested shapes stay concentric; iOS draws
+  continuous corners. `pill` is for tags and counts; circles (icon buttons, dots,
   accent swatches) use the `round` radius token, round in every theme but
   studio. The phone tab bar (and its active tab) also uses `round`: always a
   rounded glass pill (user decision 2026-11-20). The member card (`MemberPass`, its skeletons) uses `member`, always

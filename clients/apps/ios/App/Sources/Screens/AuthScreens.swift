@@ -242,7 +242,7 @@ struct JoinScreen: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    FilledField("Why do you want to join?") {
+                    FilledField("Why do you want to join?", multiline: true) {
                         TextField("", text: $why, axis: .vertical)
                             .lineLimit(4...10)
                             .padding(.vertical, 12)
@@ -338,8 +338,8 @@ struct JoinScreen: View {
                             .padding(.horizontal, 14)
                             .frame(height: 40)
                             .foregroundStyle(on ? theme.actionFg : theme.fg)
-                            .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.sm))
-                            .overlay { if !on { TokenShape(theme.radius.sm).strokeBorder(theme.borderStrong, lineWidth: 1) } }
+                            .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.control))
+                            .overlay { if !on { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) } }
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])

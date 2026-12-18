@@ -27,7 +27,7 @@ function Pills<T extends string | number>({ label, value, options, onChange }: {
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'ch-caps shrink-0 rounded-sm px-4 py-2 text-center text-2xs lg:grow outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
+            'ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs lg:grow outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
             value === o.value ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
           )}
         >
