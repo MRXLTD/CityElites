@@ -137,8 +137,14 @@ final class CreatorJourneyTests: XCTestCase {
 
         // 5b. Every list opens its bookings (the requested one included).
         step("Every bookings tab") {
-            // The rated booking was opened from Home: go to the Bookings tab first.
-            app.tabBars.buttons["Bookings"].tap()
+            // The rated booking was opened from Home: go to the Bookings tab
+            // first (retried: a tap during the pop animation can be lost).
+            let tab = app.tabBars.buttons["Bookings"]
+            for _ in 0..<5 where !tab.isSelected {
+                tab.tap()
+                sleep(1)
+            }
+            XCTAssertTrue(tab.isSelected, "The Bookings tab should open")
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
                 sleep(2)
