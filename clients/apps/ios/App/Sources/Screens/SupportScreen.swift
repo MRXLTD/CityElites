@@ -47,7 +47,7 @@ struct SupportScreen: View {
         .sensoryFeedback(.success, trigger: sent)
     }
 
-    private struct Body: Encodable, Sendable { let message: String }
+    private struct SupportRequest: Encodable, Sendable { let message: String }
 
     private func send() async {
         guard let api = session.api, session.me != nil else {
@@ -57,7 +57,7 @@ struct SupportScreen: View {
         sending = true
         defer { sending = false }
         do {
-            _ = try await api.post("support", Body(message: trimmed), as: Empty.self)
+            _ = try await api.post("support", SupportRequest(message: trimmed), as: Empty.self)
             failure = nil
             sent = true
         } catch {
