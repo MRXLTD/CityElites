@@ -636,7 +636,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `APIClient.data(sitePath:)`); routes `AppRoute` (`Routes.swift`). Map =
   MapKit greyscale (`saturation(0)`) with accent pins drawn over it via
   MapReader. Inbox tab badge polls `inbox/summary` every 20s. Login has no
-  app name, the web's black backdrop with its two glows (`AuthBackdrop`), a show-
+  app name, a photo across the top fading to black with Welcome back and
+  the form at the bottom, always dark (`LoginBackdrop`, asset `LoginPhoto`,
+  user decision 2026-12-18; Forgot password keeps `AuthBackdrop`, black with
+  the two glows), a show-
   password eye and autocorrect off (iOS changed typed passwords); Forgot
   password is an app screen (`AuthScreens.swift`). **No sign-up in the app**
   (user decision 2026-12-18): joining is on the web only; the login has no
