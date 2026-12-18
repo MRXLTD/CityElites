@@ -20,7 +20,7 @@
 @utility card-fit { width: min(100%, 28rem, calc(100cqh * 0.63)); }
 @utility card-fit-wide { width: min(100%, 46rem, calc(100cqh * 1.586)); }
 @utility bg-backdrop { background-image: var(--ch-gradient-backdrop); }
-/* Sign-in, password and join screens: the distressed texture under the accent tint.
+/* Sign-in, password and join screens: black with the backdrop's grey and accent glows.
    Dark schemes only (the texture is near-black); light schemes keep the plain backdrop. */
 @utility bg-auth {
   background-image: var(--ch-gradient-backdrop);
@@ -29,18 +29,18 @@
     isolation: isolate;
     background: black;
   }
-  /* The texture fills the screen and stays put while long pages (Join) scroll
-     over it: a fixed layer, not background-attachment (iPhone Safari ignores that). */
+  /* Plain black with the backdrop's two glows, grey at the top, the accent at
+     the bottom (user decision 2026-12-18: no photo). A fixed layer, so it stays
+     put while long pages (Join) scroll over it; not background-attachment,
+     which iPhone Safari ignores. */
   [data-scheme='dark'] &::before {
     content: '';
     position: fixed;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image: var(--ch-gradient-backdrop), url('/gfx/images/landing/distressed.webp');
-    background-size: cover; /* one value for every layer: the tint variable holds two gradients */
+    background-image: var(--ch-gradient-backdrop);
     background-repeat: no-repeat;
-    background-position: center;
   }
 }
 @utility thread-height { height: calc(100dvh - 7rem); }

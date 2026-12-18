@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 
 /**
  * The one frame for every signed-out screen (log in, password forgot/reset,
- * join, request received, welcome): the distressed backdrop, the wordmark
+ * join, request received, welcome): the plain backdrop (black and two glows), the wordmark
  * top left, and a single centred column with no box around it. Short screens
  * sit in the middle of the page; long ones (join) start at the top.
  */

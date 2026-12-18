@@ -3,8 +3,8 @@ import PhotosUI
 import SwiftUI
 
 /// The signed-out screens' background, as on the web (`bg-auth`): in dark
-/// schemes the distressed photo under the backdrop tint, in light the tint
-/// alone on the page colour.
+/// schemes black with a grey glow at the top and the accent's at the bottom,
+/// in light the tint alone on the page colour.
 struct AuthBackdrop: View {
     @Environment(\.theme) private var theme
 
@@ -12,12 +12,6 @@ struct AuthBackdrop: View {
         ZStack {
             if theme.isDark {
                 Color.black
-                Image("AuthBackdrop")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                    .clipped()
-                    .accessibilityHidden(true)
                 RadialGradient(colors: [Color.white.opacity(0.10), .clear], center: UnitPoint(x: 0.8, y: 0), startRadius: 0, endRadius: 420)
                 RadialGradient(colors: [theme.action.opacity(0.07), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 360)
             } else {

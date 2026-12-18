@@ -75,10 +75,17 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (`packages/tokens/src/accents.ts`, 11 incl. lime default; per-scheme
   fill/text values, contrast-tested) applied as CSS-var overrides; saved to
   the account via `PATCH /api/v1/me/preferences` (`theme_mode`,
-  `accent_color` in `User::ACCENT_COLORS`, `notification_sound_enabled`) and
-  re-applied on login (`AccountEffects` in App.tsx). Defaults dark + lime
-  (migrations moved old 'auto'/'blue' defaults). Local cache key
-  `collabhub.appearance.v3`.
+  `accent_color` in `User::ACCENT_COLORS`, `notification_sound_enabled`).
+  **The look belongs to the account only (user decision 2026-12-18):**
+  nothing is kept in the browser (old `collabhub.appearance*` keys are
+  deleted on load). `SpaController` writes the signed-in member's
+  `<meta name="appearance" data-mode data-accent>` into the page (first
+  paint is theirs; `Cache-Control: no-cache, private`); guests get none.
+  `AppearanceFollowsAccount` (App.tsx, every route incl. the site pages)
+  calls `useTheme().setAppearance()`: the account's values when signed in,
+  `null` = the default look (dark + lime) once signed out. App Settings
+  shows a pick at once and reverts to the account's on a failed save.
+  Test `AppearanceTest`; journey `bin/browse run appearance-v2`.
   **Restored from the original app** (2026-11-19): Discover map (phones/tablets:
   sticky at the top, the list slides over it and its opacity follows the scroll
   over the map's height, `useMapFade`; desktop: the page is exactly one screen
@@ -471,7 +478,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   brand. Every signed-out screen (login, password forgot/reset, join,
   received, welcome) uses `AuthPage` (features/auth: wordmark top left, one
   unboxed max-w-md column, `long` for join) on ui `bg-auth`
-  (`/gfx/images/landing/distressed.webp` under the backdrop tint on a
+  (black with the backdrop's grey top and accent bottom glows, no photo (user
+  decision 2026-12-18, iOS too), on a
   fixed `::before` layer that fills the screen while long pages scroll over
   it, never tiled; not background-attachment, which iOS ignores; dark schemes only, light keeps
   `bg-backdrop`). `--ch-gradient-backdrop` holds TWO gradients, so a
@@ -627,7 +635,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `APIClient.data(sitePath:)`); routes `AppRoute` (`Routes.swift`). Map =
   MapKit greyscale (`saturation(0)`) with accent pins drawn over it via
   MapReader. Inbox tab badge polls `inbox/summary` every 20s. Login has no
-  app name, the web's distressed photo (dark; `AuthBackdrop`), a show-
+  app name, the web's black backdrop with its two glows (`AuthBackdrop`), a show-
   password eye and autocorrect off (iOS changed typed passwords); Forgot
   password and Request membership are app screens (`AuthScreens.swift`).
   **Profiles (2026-12-18):** `ProfileScreen` (`AppRoute.profile`), standing
@@ -645,6 +653,18 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `AppRoute` cases (`.account`, `.activity`, `.cardSettings`, `.appSettings`,
   `.server`). Booking replies were checked against every live status.
   Screenshot flag `-screenshot.me account|activity|card-settings|profile`.
+  **Creator journey in CI (2026-12-18):** job `journey` in ios.yml starts a
+  throwaway server on the Mac (Homebrew PostgreSQL, `php artisan serve` on
+  127.0.0.1:8765, `browser:seed --reference=fixture --ios`; the snapshot of
+  niches/segments/larger cities is `database/fixtures/reference.json`, `--ios`
+  adds Mia's booking to deliver, one to rate and a second brunch date) and runs
+  `UITests/CreatorJourneyTests` (XCUITest, target `AppUITests`): login,
+  Activity, Discover request, today's booking (card, PIN, new date), delivery
+  and rating, Inbox message, Me pages, log out; artifact `journey` = a
+  screenshot per step. The app may use plain http only to local addresses
+  (`NSAllowsLocalNetworking`). The simulator build is ad-hoc signed (unsigned
+  builds have no Keychain); `TokenStore` keeps the token in memory if the
+  Keychain refuses. iOS's Save Password prompt is dismissed by the test.
   Next: brand screens.
 - **Reskin rules (enforced by lint/tests):** semantic tokens only (no hex,
   raw px or arbitrary values outside the token package); themes are token
