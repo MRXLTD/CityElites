@@ -137,6 +137,8 @@ final class CreatorJourneyTests: XCTestCase {
 
         // 5b. Every list opens its bookings (the requested one included).
         step("Every bookings tab") {
+            // The rated booking was opened from Home: go to the Bookings tab first.
+            app.tabBars.buttons["Bookings"].tap()
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
                 sleep(2)
