@@ -6,22 +6,81 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Models\AdminAction;
 use App\Models\User;
+use App\Services\EmailChangeService;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Laravel\Fortify\RecoveryCode;
 use Laravel\Fortify\TwoFactorAuthenticationProvider;
 
-/** An admin's own two-factor sign-in (an authenticator app), and the step that asks for it. */
+/**
+ * An admin's own sign-in: email (changed with a code sent to the new
+ * address), password, two-factor sign-in (an authenticator app) and the step
+ * that asks for it.
+ */
 class SecurityController extends Controller
 {
     public function __construct(private readonly TwoFactorAuthenticationProvider $totp) {}
+
+    /** Sends a code to the new address; the email changes once it is typed in. */
+    public function email(Request $request, EmailChangeService $emails): RedirectResponse
+    {
+        $admin = $request->user();
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($admin->id), 'different:current_email'],
+        ], [], ['email' => 'new email']);
+        $email = mb_strtolower(trim($data['email']));
+        if (User::findByEmail($email) !== null) {
+            throw ValidationException::withMessages(['email' => 'Another account already uses this email.']);
+        }
+        $emails->requestChange($admin, $email);
+
+        return redirect()->route('admin.security.index')->with('admin_success', 'A code is on its way to '.$email.'.');
+    }
+
+    public function confirmEmail(Request $request, EmailChangeService $emails): RedirectResponse
+    {
+        $admin = $request->user();
+        $old = $admin->email;
+        $emails->confirmChange($admin, (string) $request->validate(['code' => ['required', 'string', 'max:10']])['code']);
+        // The old address hears about it, in case it was not them.
+        Mail::raw('The email for your '.config('app.name').' admin account was changed to '.$admin->email.'. If this was not you, contact the site owner at once.', fn ($m) => $m->to($old)->subject('Your admin email was changed'));
+
+        return redirect()->route('admin.security.index')->with('admin_success', 'Your email is now '.$admin->email.'.');
+    }
+
+    public function cancelEmail(Request $request, EmailChangeService $emails): RedirectResponse
+    {
+        $emails->cancelChange($request->user());
+
+        return redirect()->route('admin.security.index')->with('admin_success', 'Email change cancelled.');
+    }
+
+    /** A new password signs every other device out; this one stays signed in. */
+    public function password(Request $request): RedirectResponse
+    {
+        $admin = $request->user();
+        // Its own error bag: the email form also asks for the current password.
+        $data = $request->validateWithBag('password', [
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', Password::min(12), 'confirmed', 'different:current_password'],
+        ]);
+        $admin->forceFill(['password' => Hash::make($data['password'])])->save();
+        $admin->signOutEverywhere($request->session()->getId());
+
+        return redirect()->route('admin.security.index')->with('admin_success', 'Password changed. Other devices are signed out.');
+    }
 
     public function index(Request $request): View
     {

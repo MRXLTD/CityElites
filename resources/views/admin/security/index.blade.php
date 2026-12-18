@@ -57,6 +57,48 @@
             </div>
         </div>
         <div class="col-lg-5 mt-3 mt-lg-0">
+            <div class="card mb-3">
+                <div class="card-header"><h3 class="card-title">Email</h3></div>
+                <div class="card-body d-flex flex-column gap-3">
+                    <p class="mb-0">You sign in with <strong>{{ $admin->email }}</strong>.</p>
+                    @if ($admin->pending_email)
+                        <form method="POST" action="{{ route('admin.security.email.confirm') }}" class="d-flex flex-column gap-2">
+                            @csrf
+                            <label class="form-label mb-0" for="email-code">Code sent to {{ $admin->pending_email }}</label>
+                            <input id="email-code" name="code" class="form-control @error('code') is-invalid @enderror" inputmode="numeric" autocomplete="one-time-code" required>
+                            @error('code')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            <button class="btn btn-primary" type="submit">Change email</button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.security.email.cancel') }}">@csrf<button class="btn btn-link px-0" type="submit">Cancel the change</button></form>
+                    @else
+                        <form method="POST" action="{{ route('admin.security.email') }}" class="d-flex flex-column gap-2">
+                            @csrf
+                            <input type="hidden" name="current_email" value="{{ $admin->email }}">
+                            <label class="form-label mb-0" for="new-email">New email</label>
+                            <input id="new-email" type="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" autocomplete="email" required>
+                            @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            <input type="password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" placeholder="Your password" autocomplete="current-password" required>
+                            @error('current_password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                            <button class="btn btn-outline-primary" type="submit">Send a code to the new email</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header"><h3 class="card-title">Password</h3></div>
+                <div class="card-body">
+                    <form method="POST" action="{{ route('admin.security.password') }}" class="d-flex flex-column gap-2">
+                        @csrf
+                        <input type="password" name="current_password" class="form-control @error('current_password', 'password') is-invalid @enderror" placeholder="Current password" autocomplete="current-password" required>
+                        @error('current_password', 'password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        <input type="password" name="password" class="form-control @error('password', 'password') is-invalid @enderror" placeholder="New password (12 characters or more)" autocomplete="new-password" minlength="12" required>
+                        @error('password', 'password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        <input type="password" name="password_confirmation" class="form-control" placeholder="New password again" autocomplete="new-password" required>
+                        <button class="btn btn-outline-primary" type="submit">Change password</button>
+                        <p class="text-secondary small mb-0">Every other device you are signed in on is signed out.</p>
+                    </form>
+                </div>
+            </div>
             <div class="card">
                 <div class="card-header"><h3 class="card-title">Your role</h3></div>
                 <div class="card-body"><strong>{{ \App\Support\AdminRoles::LABELS[$admin->adminRole()] }}</strong><p class="text-secondary mb-0">{{ \App\Support\AdminRoles::HELP[$admin->adminRole()] }}</p></div>

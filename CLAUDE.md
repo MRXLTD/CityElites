@@ -839,7 +839,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (`users.admin_role`, null = owner; `Support\AdminRoles`, by route name;
   give a new admin route its place there; one owner always remains).
   Two-factor (authenticator app, recovery codes) is each admin's choice at
-  `/admin/security` (their name in the top bar); `EnsureAdminAccess` asks for
+  `/admin/security` (their name in the top bar; it also changes their own
+  email, with a 4-digit code sent to the new address via `EmailChangeService`
+  and a note to the old one, and password, 12+ characters with the current
+  one, signing other devices out; test `AdminOwnAccountTest`); `EnsureAdminAccess` asks for
   it once per sign-in and checks the role; an owner can reset a colleague's.
   **Log** (`/admin/log`, `admin_actions`): `LogAdminAction` records every
   non-GET that ends in an `admin_success` flash, so an admin action must
