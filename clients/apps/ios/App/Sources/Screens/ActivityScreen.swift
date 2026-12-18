@@ -82,7 +82,7 @@ struct ActivityScreen: View {
                 .listStyle(.plain)
                 .refreshable { await load() }
             } else if let failure {
-                ScrollView { FormMessage(failure).padding(20) }
+                PageScrollView { FormMessage(failure).padding(20) }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }

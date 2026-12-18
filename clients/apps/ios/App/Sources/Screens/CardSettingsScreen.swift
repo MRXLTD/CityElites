@@ -26,7 +26,7 @@ struct CardSettingsScreen: View {
     private func isOpen(_ s: String) -> Bool { (Tokens.cardStatuses.firstIndex(of: s) ?? 0) <= rank }
 
     var body: some View {
-        ScrollView {
+        PageScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 preview
 

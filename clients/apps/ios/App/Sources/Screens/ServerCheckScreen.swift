@@ -20,7 +20,7 @@ struct ServerCheckScreen: View {
     @SwiftUI.State private var state: State = .idle
 
     var body: some View {
-        ScrollView {
+        PageScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Card {
                     VStack(alignment: .leading, spacing: 8) {

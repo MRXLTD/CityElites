@@ -20,7 +20,7 @@ struct InvitationScreen: View {
     @State private var booked: String?
 
     var body: some View {
-        ScrollView {
+        PageScrollView {
             if let invitation {
                 content(invitation)
             } else if let failure {

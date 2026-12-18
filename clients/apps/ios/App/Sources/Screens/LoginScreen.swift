@@ -1,7 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// Log in in three steps, as on the web: the email, then the emailed 6-digit
+/// Log in in three steps, as on the web: the email (then "Send me a code" or
+/// "Log in with password"; no code is sent unless asked for), then the emailed 6-digit
 /// code (the keyboard offers it from Mail or Messages; it signs in by itself
 /// once the last digit is in), or the password instead. The email's button
 /// opens the app and signs in (`Session.open`). On the web's backdrop with
@@ -48,7 +49,7 @@ struct LoginScreen: View {
     /// where it has faded to black (the keyboard scrolls them into view).
     private var form: some View {
         GeometryReader { geo in
-            ScrollView {
+            PageScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     Spacer(minLength: 120)
                     Group {
@@ -82,7 +83,7 @@ struct LoginScreen: View {
 
     private var emailStep: some View {
         VStack(alignment: .leading, spacing: 28) {
-            heading("Welcome", "We will email you a code to log in.")
+            heading("Welcome", "Log in with a code we email you, or with your password.")
             VStack(spacing: 20) {
                 FilledField("Email") {
                     TextField("", text: $email)
@@ -98,7 +99,13 @@ struct LoginScreen: View {
                     FormMessage(error)
                 }
             }
-            primary("Continue", enabled: validEmail, action: sendCode)
+            // Two choices; no code is sent unless asked for (user decision 2026-12-18).
+            VStack(spacing: 12) {
+                primary("Send me a code", enabled: validEmail, action: sendCode)
+                Button("Log in with password") { go(.password) }
+                    .buttonStyle(.secondary)
+                    .disabled(!validEmail || session.isWorking)
+            }
             Button("Activate your card") { path.append(.activate) }
                 .buttonStyle(.secondary)
         }

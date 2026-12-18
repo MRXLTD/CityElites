@@ -29,7 +29,7 @@ struct BookingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollView {
+            PageScrollView {
                 VStack(spacing: 12) {
                     Picker("Bookings", selection: $scope) {
                         ForEach(Scope.allCases) { Text(label(for: $0)).tag($0) }

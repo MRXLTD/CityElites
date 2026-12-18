@@ -15,7 +15,7 @@ struct AccountScreen: View {
             if let account {
                 AccountForm(account: account) { self.account = $0 }
             } else if let failure {
-                ScrollView { FormMessage(failure).padding(20) }
+                PageScrollView { FormMessage(failure).padding(20) }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }

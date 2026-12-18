@@ -7,6 +7,7 @@ import {
     useRef,
     useState,
     type FormEvent,
+    type MouseEvent,
 } from "react";
 import { errorMessage } from "../errors";
 import { useLogin, useLoginWithCode, useSendLoginCode } from "../session";
@@ -76,6 +77,12 @@ export function LoginScreen({
         sendCode();
     };
 
+    /** The other choice on the email step: no code is sent (user decision 2026-12-18). */
+    const choosePassword = (e: MouseEvent<HTMLButtonElement>) => {
+        if (!e.currentTarget.form?.reportValidity()) return;
+        setStep("password");
+    };
+
     const complete = useCallback(
         (value: string) =>
             verify.mutate(
@@ -122,13 +129,24 @@ export function LoginScreen({
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                         />
-                        <Button
-                            type="submit"
-                            size="lg"
-                            disabled={send.isPending}
-                        >
-                            {t("common.continue")}
-                        </Button>
+                        <div className="flex flex-col gap-3">
+                            <Button
+                                type="submit"
+                                size="lg"
+                                disabled={send.isPending}
+                            >
+                                {t("auth.sendMeCode")}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="lg"
+                                arrow={false}
+                                onClick={choosePassword}
+                            >
+                                {t("auth.withPassword")}
+                            </Button>
+                        </div>
                         {onActivate ? (
                             <Button
                                 variant="secondary"

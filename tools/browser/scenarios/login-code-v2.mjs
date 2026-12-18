@@ -20,7 +20,7 @@ export default async function ({ as, shot, step, expect, allow }) {
     await page.getByLabel('Email').fill('influencer@sandbox.test');
     await shot(page, 'code-1-email');
     const before = lastMail().code;
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Send me a code' }).click();
     await page.getByRole('heading', { name: 'Check your email' }).waitFor();
     await sleep(500);
     const { code } = lastMail();
@@ -45,12 +45,20 @@ export default async function ({ as, shot, step, expect, allow }) {
     const other = await as('guest');
     await other.goto('/login');
     await other.getByLabel('Email').fill('influencer2@sandbox.test');
-    await other.getByRole('button', { name: 'Continue' }).click();
+    const mailsBefore = lastMail().code;
+    // The password choice sends no code (user decision 2026-12-18).
     await other.getByRole('button', { name: 'Log in with password' }).click();
     await other.getByRole('heading', { name: 'Enter your password' }).waitFor();
+    await sleep(500);
+    if (lastMail().code !== mailsBefore) throw new Error('choosing the password sent a code');
     await shot(other, 'code-5-password');
 
     step('the emailed link signs in on the web');
+    const asker = await as('guest');
+    await asker.goto('/login');
+    await asker.getByLabel('Email').fill('influencer2@sandbox.test');
+    await asker.getByRole('button', { name: 'Send me a code' }).click();
+    await asker.getByRole('heading', { name: 'Check your email' }).waitFor();
     await sleep(500);
     const { token } = lastMail();
     expect(token, 'the email carries a sign-in link');

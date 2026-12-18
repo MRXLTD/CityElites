@@ -16,7 +16,9 @@ enum AccentIcon {
         guard Tokens.accents.contains(where: { $0.name == accent }) else { return }
         let wanted: String? = accent == Tokens.accents[0].name ? nil : "AppIcon-\(accent)"
         guard app.alternateIconName != wanted else { return }
-        app.setAlternateIconName(wanted) { _ in }
+        // The async form: the completion form may call back off the main thread,
+        // which Swift 6 stops the app for.
+        Task { try? await app.setAlternateIconName(wanted) }
     }
 
     private static var launchedForScreenshots: Bool {
