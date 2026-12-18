@@ -131,7 +131,7 @@
                     <div class="card-header"><h3 class="card-title">Ratings</h3></div>
                     <form method="POST" action="{{ route('admin.collaborations.rate', $c) }}" class="card-body">
                         @csrf
-                        <p class="text-secondary">Would they work together again? Changing an answer changes standing at once. "Not rated" lets that side rate again. Members see the answers only when both are in.</p>
+                        <p class="text-secondary">Would they work together again? Changing an answer changes status at once. "Not rated" lets that side rate again. Members see the answers only when both are in.</p>
                         <div class="row g-2">
                             @foreach (['brand_rates_creator' => 'The brand about the creator', 'creator_rates_brand' => 'The creator about the brand'] as $field => $text)
                                 <div class="col-sm-6">

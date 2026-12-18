@@ -35,7 +35,7 @@ export default async function ({ as, shot, step, expect }) {
     const items = await audience.getByRole('link').count();
     expect(items >= 3, `audience shows each platform (${items})`);
     expect(await audience.getByText('<1K').count() + await audience.getByText(/^\d+(\.\d)?[KM]$/).count() === items, 'every count is rounded');
-    const [aTop, sTop] = await Promise.all([audience.boundingBox(), page.getByText('Standing', { exact: true }).first().boundingBox()]);
+    const [aTop, sTop] = await Promise.all([audience.boundingBox(), page.getByText('Status', { exact: true }).first().boundingBox()]);
     expect(aTop && sTop && aTop.y < sTop.y, 'audience sits above Standing');
     expect(await page.getByText(/An audience of/).count() === 0, 'no audience line on the top card');
     await audience.scrollIntoViewIfNeeded();

@@ -54,7 +54,7 @@ enum StandingText {
         switch s.badge?.tier {
         case "gold": return "City Elite"
         case "silver": return "Well regarded"
-        default: return s.rated < 3 ? "New to the club" : "Building their standing"
+        default: return s.rated < 3 ? "New to the club" : "Building their status"
         }
     }
 
@@ -94,7 +94,7 @@ enum StandingText {
 }
 
 /// A member's profile (the web's /{username}): photo, name, place, audience
-/// or open invitations, standing in words, and their recent work.
+/// or open invitations, status in words, and their recent work.
 struct ProfileScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -156,7 +156,7 @@ struct ProfileScreen: View {
             }
 
             VStack(spacing: 0) {
-                statement("Standing", StandingText.standing(p.standing))
+                statement("Status", StandingText.standing(p.standing))
                 Divider().overlay(theme.border)
                 statement("Collaborations", StandingText.collaborations(p.standing.completed))
                 Divider().overlay(theme.border)
@@ -217,14 +217,26 @@ struct ProfileScreen: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity)
-        .background {
-            ZStack {
-                if let url = p.imageUrl.flatMap(URL.init(string:)) {
-                    RemotePhoto(url: url).blur(radius: 24).opacity(0.5)
+        .background(alignment: .bottom) {
+            // The member's photo, blurred, from the very top of the screen
+            // (under the bar) to past the block, where it fades into the page.
+            if let url = p.imageUrl.flatMap(URL.init(string:)) {
+                ZStack {
+                    RemotePhoto(url: url).blur(radius: 40, opaque: true).opacity(0.55)
+                    theme.bg.opacity(0.55)
                 }
-                theme.bg.opacity(0.65)
+                .padding(.top, -600)
+                .padding(.bottom, -72)
+                .padding(.horizontal, -20)
+                .mask {
+                    LinearGradient(
+                        stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
-            .clipShape(TokenShape(theme.radius.lg))
         }
     }
 

@@ -164,7 +164,7 @@
                 </div>
                 <div class="card-body">
                     @unless (config('app.legacy_ui'))
-                        <p class="text-secondary">From the retired app. Members cannot see it any more, so its status is final; only its visit's ratings still count towards standing.</p>
+                        <p class="text-secondary">From the retired app. Members cannot see it any more, so its status is final; only its visit's ratings still count towards status.</p>
                     @endunless
                     @if (config('app.legacy_ui'))
                     <form method="POST" action="{{ route('admin.applications.status', $application) }}" class="mb-3">
