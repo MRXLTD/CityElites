@@ -10,8 +10,9 @@ export const en = {
   tier: { member: 'Member', insider: 'Insider', club: 'Club', city_elite: 'City Elite' },
   auth: {
     title: 'Welcome',
-    subtitle: 'Log in with a code we email you, or with your password.',
-    sendMeCode: 'Send me a code',
+    subtitle: 'Enter your email to log in.',
+    chooseTitle: 'How would you like to log in?',
+    receiveCode: 'Receive a code',
     codeTitle: 'Check your email',
     codeSent: 'We sent a 6-digit code to {email}. It works for 10 minutes.',
     codeLabel: 'Login code',

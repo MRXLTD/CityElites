@@ -251,19 +251,21 @@ struct ProfileScreen: View {
         .padding(18)
         .frame(maxWidth: .infinity)
         .background(alignment: .bottom) {
-            // The member's photo, blurred, from the very top of the screen
-            // (under the bar) to past the block, where it fades into the page.
+            // The member's photo as a boundless wash (user decision 2026-12-18):
+            // blurred far past recognition, wider than the screen and from
+            // above its top (under the bar), so no edge of it ever shows, then
+            // fading slowly into the page below the block.
             if let url = p.imageUrl.flatMap(URL.init(string:)) {
                 ZStack {
-                    RemotePhoto(url: url).blur(radius: 40, opaque: true).opacity(0.55)
-                    theme.bg.opacity(0.55)
+                    RemotePhoto(url: url).blur(radius: 90).opacity(0.7)
+                    theme.bg.opacity(0.45)
                 }
                 .padding(.top, -600)
-                .padding(.bottom, -72)
-                .padding(.horizontal, -20)
+                .padding(.bottom, -110)
+                .padding(.horizontal, -140)
                 .mask {
                     LinearGradient(
-                        stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                        stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62), .init(color: .clear, location: 1)],
                         startPoint: .top, endPoint: .bottom
                     )
                 }

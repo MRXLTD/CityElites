@@ -1,8 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// Log in in three steps, as on the web: the email (then "Send me a code" or
-/// "Log in with password"; no code is sent unless asked for), then the emailed 6-digit
+/// Log in in steps, as on the web: the email, then a choice ("Receive a code"
+/// or "Log in with password"; no code is sent unless asked for), then the emailed 6-digit
 /// code (the keyboard offers it from Mail or Messages; it signs in by itself
 /// once the last digit is in), or the password instead. The email's button
 /// opens the app and signs in (`Session.open`). On the web's backdrop with
@@ -10,7 +10,7 @@ import SwiftUI
 /// creator activates their card here (`ActivateCardScreen`).
 struct LoginScreen: View {
     private enum Field { case email, password }
-    enum Step: String { case email, code, password }
+    enum Step: String { case email, choose, code, password }
 
     @Environment(Session.self) private var session
     @Environment(\.theme) private var appTheme
@@ -55,6 +55,7 @@ struct LoginScreen: View {
                     Group {
                         switch step {
                         case .email: emailStep
+                        case .choose: chooseStep
                         case .code: codeStep
                         case .password: passwordStep
                         }
@@ -83,7 +84,7 @@ struct LoginScreen: View {
 
     private var emailStep: some View {
         VStack(alignment: .leading, spacing: 28) {
-            heading("Welcome", "Log in with a code we email you, or with your password.")
+            heading("Welcome", "Enter your email to log in.")
             VStack(spacing: 20) {
                 FilledField("Email") {
                     TextField("", text: $email)
@@ -93,21 +94,36 @@ struct LoginScreen: View {
                         .autocorrectionDisabled()
                         .submitLabel(.continue)
                         .focused($focus, equals: .email)
-                        .onSubmit(sendCode)
+                        .onSubmit(chooseHow)
                 }
                 if let error = session.loginError {
                     FormMessage(error)
                 }
             }
-            // Two choices; no code is sent unless asked for (user decision 2026-12-18).
-            VStack(spacing: 12) {
-                primary("Send me a code", enabled: validEmail, action: sendCode)
-                Button("Log in with password") { go(.password) }
-                    .buttonStyle(.secondary)
-                    .disabled(!validEmail || session.isWorking)
-            }
+            primary("Continue", enabled: validEmail, action: chooseHow)
             Button("Activate your card") { path.append(.activate) }
                 .buttonStyle(.secondary)
+        }
+    }
+
+    /// After the email: a code or the password. No code is sent unless asked
+    /// for (user decision 2026-12-18).
+    private var chooseStep: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            heading("How would you like to log in?", "Logging in as \(email).")
+            if let error = session.loginError {
+                FormMessage(error)
+            }
+            VStack(spacing: 12) {
+                primary("Receive a code", enabled: true, action: sendCode)
+                Button("Log in with password") { go(.password) }
+                    .buttonStyle(.secondary)
+                    .disabled(session.isWorking)
+            }
+            Button("Use a different email") { go(.email) }
+                .font(.subheadline)
+                .foregroundStyle(theme.accent)
+                .frame(maxWidth: .infinity)
         }
     }
 
@@ -227,6 +243,11 @@ struct LoginScreen: View {
         session.loginError = nil
         step = next
         focus = next == .password ? .password : (next == .email ? .email : nil)
+    }
+
+    private func chooseHow() {
+        guard validEmail else { return }
+        go(.choose)
     }
 
     private func sendCode() {
