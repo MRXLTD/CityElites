@@ -635,7 +635,11 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   photo/file, location, edit/unsend, private attachments via
   `APIClient.data(sitePath:)`); routes `AppRoute` (`Routes.swift`). Map =
   MapKit greyscale (`saturation(0)`) with accent pins drawn over it via
-  MapReader. Inbox tab badge polls `inbox/summary` every 20s. Login has no
+  MapReader. Discover is laid out as on the web (user decision 2026-12-18):
+  no bar, the map across the top 42% (under the status bar), the list's
+  rounded sheet scrolls up over it while the map stays put and fades over
+  its own height; title, search, Sort/Show and niches are in the sheet (no
+  map toggle; screenshot flag `-screenshot.scrolled`). Inbox tab badge polls `inbox/summary` every 20s. Login has no
   app name, a photo across the top fading to black with Welcome back and
   the form at the bottom, always dark (`LoginBackdrop`, asset `LoginPhoto`,
   user decision 2026-12-18; Forgot password keeps `AuthBackdrop`, black with
@@ -645,9 +649,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   (user decision 2026-12-18): joining is on the web only; the login has no
   "Request membership" link and no subtitle line.
   **Profiles (2026-12-18):** `ProfileScreen` (`AppRoute.profile`), standing
-  in words (`StandingText`, mirrors format.ts). Known: the Discover large
-  title over the map is still the system font (fonts on the bar's
-  standard appearance and a still ScrollView did not help).
+  in words (`StandingText`, mirrors format.ts).
   **Creator side complete (2026-12-18):** Account (`AccountScreen`: photo,
   details, username, email code, socials, cities, niches, delete; `Core/
   Account.swift`), Activity (`ActivityScreen`; `ActivityAPI.route()` maps a

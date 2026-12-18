@@ -44,9 +44,17 @@ final class CreatorJourneyTests: XCTestCase {
         step("Discover and request") {
             app.tabBars.buttons["Discover"].tap()
             allowLocationIfAsked()
-            let card = text(containing: "Tasting menu for two")
-            XCTAssertTrue(card.waitForExistence(timeout: 20), "Discover should list the tasting menu")
+            XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
+            // The list slides up over the map; the cards sit below the filters.
+            let card = text(containing: "Tasting menu for two")
+            var swipes = 0
+            while !(card.exists && card.isHittable) && swipes < 8 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(card.isHittable, "Discover should list the tasting menu")
+            shot("04b-discover-scrolled")
             card.tap()
             let request = button("Request a spot")
             XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
