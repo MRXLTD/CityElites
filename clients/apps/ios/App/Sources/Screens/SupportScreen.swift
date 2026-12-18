@@ -12,7 +12,7 @@ struct SupportScreen: View {
     @State private var failure: String?
 
     private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var email: String { session.me?.email ?? "your email" }
+    private var email: String? { session.me?.email }
 
     var body: some View {
         PageScrollView {
@@ -20,10 +20,10 @@ struct SupportScreen: View {
                 if sent {
                     Text("Sent")
                         .displayFont(28)
-                    Text("Thank you. We will answer at \(email), usually within a day.")
+                    Text(email.map { "Thank you. We will answer at \($0), usually within a day." } ?? "Thank you. We will answer by email, usually within a day.")
                         .foregroundStyle(theme.fgMuted)
                 } else {
-                    Text("Tell us what happened and what you were trying to do. We answer by email at \(email).")
+                    Text("Tell us what happened and what you were trying to do. " + (email.map { "We answer by email at \($0)." } ?? "We answer by email."))
                         .foregroundStyle(theme.fgMuted)
                     FilledField("How can we help?", multiline: true) {
                         TextField("", text: $message, axis: .vertical)
