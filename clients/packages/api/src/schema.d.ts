@@ -101,7 +101,7 @@ export interface paths {
         get?: never;
         /**
          * Replace niches (creators)
-         * @description What they create about: one to eight of the club's niches.
+         * @description What they create about: one to four of the club's niches.
          */
         put: operations["v1.account.niches"];
         post?: never;
@@ -255,6 +255,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate your card
+         * @description A newly approved creator signs in with the card number from their
+         *     welcome email, nothing else (user decision 2026-12-18). It works once,
+         *     within ACTIVATION_DAYS of the welcome email, and not after the card has been
+         *     opened in the app (others may have seen it). Because the number alone
+         *     is the key, misses are counted per address (5 an hour) and for
+         *     everyone together (GLOBAL_MISSES an hour, then activation pauses; the
+         *     email code still works). Same answer as Log in.
+         */
+        post: operations["v1.auth.activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login-link": {
         parameters: {
             query?: never;
@@ -350,6 +376,12 @@ export interface paths {
          * @description The creator's member card, shown full screen at the door. Its QR
          *     code holds `url` (the member's public code link): scanned by a brand,
          *     in the app or with a phone camera, it opens the member's profile.
+         *
+         *     `tier` is the member's status (member, insider, club, city_elite) and
+         *     `tier_label` what the card prints top right (City Elite prints "Elite",
+         *     the card already says the app's name). `finish`/`shimmer` are what the
+         *     card shows: the member's pick while their status allows it, else
+         *     Standard and Matte. `unlocked` lists what they can pick now.
          */
         get: operations["v1.me.card"];
         put?: never;
@@ -1001,6 +1033,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/join/brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a brand
+         * @description Emails a 6-digit code to confirm the address; nothing is stored until
+         *     it is entered (POST /join/brand/verify). Always answers 202, the same for
+         *     any address (one that already has an account gets a login code).
+         */
+        post: operations["v1.join.brand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/join/brand/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a brand's email
+         * @description Opens the brand account and signs in (as Log in; `device_name` for a
+         *     bearer token). Five wrong tries spend the code.
+         */
+        post: operations["v1.join.brand.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/join/invitation/{token}": {
         parameters: {
             query?: never;
@@ -1319,7 +1394,8 @@ export interface paths {
         /**
          * Update preferences
          * @description Appearance (auto/light/dark), accent colour, the message chime and the
-         *     member card's finish and shimmer.
+         *     member card's finish and shimmer (a creator's status must have unlocked
+         *     them: GET /me/card `unlocked`).
          *     Send only the fields that change.
          */
         patch: operations["v1.me.preferences"];
@@ -1512,17 +1588,13 @@ export interface components {
                 /** @description Their audience: followers on every platform together. */
                 followers: number;
                 platforms: string[];
-                /** @description Reputation badge (Well regarded / City Elite), shown when a brand decides. */
+                /**
+                 * @description Reputation badge (Well regarded / City Elite), shown when a brand decides.
+                 *     The seal beside a name: from Insider up.
+                 */
                 badge: {
-                    /** @constant */
-                    tier: "gold";
-                    /** @constant */
-                    label: "City Elite";
-                } | {
-                    /** @constant */
-                    tier: "silver";
-                    /** @constant */
-                    label: "Well regarded";
+                    tier: string;
+                    label: string;
                 } | null;
             };
             slot: {
@@ -1680,18 +1752,22 @@ export interface components {
         /** JoinRequest */
         JoinRequest: {
             /** @enum {string} */
-            type: "creator" | "brand";
+            type?: "creator";
             /** Format: email */
             email: string;
             name: string;
             city: string;
-            why: string;
-            business_name: string;
-            phone: string;
-            /** Format: uri */
-            website?: string | null;
-            registration_number?: string | null;
-            address?: string | null;
+            socials: {
+                /** @enum {string} */
+                platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
+                username: string;
+            }[];
+            niche_ids: number[];
+            /**
+             * Format: binary
+             * @description Optional: a screenshot of your audience statistics.
+             */
+            proof?: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1826,6 +1902,7 @@ export interface components {
             theme_mode: string;
             accent_color: string;
             notification_sound_enabled: boolean;
+            /** @description The member's pick; the card shows it while their status allows (GET /me/card). */
             card_finish: string;
             card_shimmer: string;
             image_url: string | null;
@@ -1937,7 +2014,7 @@ export interface operations {
                         }[];
                         niche_ids: number[];
                         /** @constant */
-                        max_niches: 8;
+                        max_niches: 4;
                         pending_email: string | null;
                     };
                 };
@@ -2006,7 +2083,7 @@ export interface operations {
                         }[];
                         niche_ids: number[];
                         /** @constant */
-                        max_niches: 8;
+                        max_niches: 4;
                         pending_email: string | null;
                     };
                 };
@@ -2116,7 +2193,7 @@ export interface operations {
                         }[];
                         niche_ids: number[];
                         /** @constant */
-                        max_niches: 8;
+                        max_niches: 4;
                         pending_email: string | null;
                     };
                 };
@@ -2197,7 +2274,7 @@ export interface operations {
                         }[];
                         niche_ids: number[];
                         /** @constant */
-                        max_niches: 8;
+                        max_niches: 4;
                         pending_email: string | null;
                     };
                 };
@@ -2277,7 +2354,7 @@ export interface operations {
                         }[];
                         niche_ids: number[];
                         /** @constant */
-                        max_niches: 8;
+                        max_niches: 4;
                         pending_email: string | null;
                     };
                 };
@@ -2413,7 +2490,7 @@ export interface operations {
                         }[];
                         niche_ids: number[];
                         /** @constant */
-                        max_niches: 8;
+                        max_niches: 4;
                         pending_email: string | null;
                     };
                 };
@@ -2535,7 +2612,7 @@ export interface operations {
                         }[];
                         niche_ids: number[];
                         /** @constant */
-                        max_niches: 8;
+                        max_niches: 4;
                         pending_email: string | null;
                     };
                 };
@@ -2673,6 +2750,63 @@ export interface operations {
                     /** Format: email */
                     email: string;
                     code: string;
+                    device_name?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        token: string;
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "account_suspended";
+                            /** @constant */
+                            message: "Your account has been suspended.";
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    card_number: string;
                     device_name?: string | null;
                 };
             };
@@ -2908,6 +3042,7 @@ export interface operations {
                         image_url: string | null;
                         member_since: string;
                         tier: string;
+                        tier_label: string;
                         badge: {
                             tier: string;
                             label: string;
@@ -2915,6 +3050,10 @@ export interface operations {
                         completed: number;
                         finish: string;
                         shimmer: string;
+                        unlocked: {
+                            finishes: string[];
+                            shimmers: string[];
+                        };
                         url: string;
                     };
                 };
@@ -4036,9 +4175,8 @@ export interface operations {
                             id: number;
                             name: string;
                         }[];
+                        max_niches: number;
                         platforms: string[];
-                        why_min: number;
-                        why_max: number;
                     };
                 };
             };
@@ -4053,7 +4191,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["JoinRequest"];
+                "multipart/form-data": components["schemas"]["JoinRequest"];
             };
         };
         responses: {
@@ -4063,6 +4201,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": 202;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.join.brand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    business_name: string;
+                    /** @description The person registering. */
+                    name: string;
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.join.brand.verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    code: string;
+                    device_name?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        token: string | null;
+                    };
                 };
             };
             422: components["responses"]["ValidationException"];
@@ -4333,6 +4557,7 @@ export interface operations {
                             min_followers: number;
                             description_min: number;
                             description_max: number;
+                            max_niches: number;
                         };
                     };
                 };
@@ -4711,9 +4936,9 @@ export interface operations {
                     accent_color?: "lime" | "blue" | "purple" | "pink" | "red" | "orange" | "yellow" | "green" | "teal" | "indigo" | "gray";
                     notification_sound_enabled?: boolean;
                     /** @enum {string} */
-                    card_finish?: "lime" | "noir" | "pearl" | "champagne" | "chrome" | "rose" | "midnight";
+                    card_finish?: "standard" | "rose" | "desert" | "glacier" | "emerald" | "bordeaux" | "sapphire" | "black" | "gold" | "platinum";
                     /** @enum {string} */
-                    card_shimmer?: "sheen" | "holo" | "glitter" | "matte";
+                    card_shimmer?: "matte" | "sheen" | "holo" | "glitter";
                 };
             };
         };
@@ -4766,8 +4991,12 @@ export interface operations {
                         };
                         open_invitations: number;
                         standing: {
+                            /** @constant */
+                            status: "brand";
                             score: number | null;
                             rated: number;
+                            /** @constant */
+                            partners: 0;
                             completed: number;
                             badge: {
                                 /** @constant */
@@ -4813,19 +5042,15 @@ export interface operations {
                         locations: null;
                         open_invitations: null;
                         standing: {
+                            status: string;
                             score: number | null;
                             rated: number;
+                            partners: number;
                             completed: number;
+                            /** @description The seal beside a name: from Insider up. */
                             badge: {
-                                /** @constant */
-                                tier: "gold";
-                                /** @constant */
-                                label: "City Elite";
-                            } | {
-                                /** @constant */
-                                tier: "silver";
-                                /** @constant */
-                                label: "Well regarded";
+                                tier: string;
+                                label: string;
                             } | null;
                         };
                         reply_time: string;

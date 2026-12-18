@@ -15,11 +15,15 @@ export interface CarouselProps {
 /**
  * Swipe through photos: native horizontal scrolling with snap points, so a
  * finger or a trackpad moves it. The dots show where you are and jump to a
- * photo; one photo shows no dots.
+ * photo; one photo shows no dots. Every photo is loaded as soon as the first
+ * one is (user decision 2026-12-18: no empty slide while swiping).
  */
 export function Carousel({ images, label, photoLabel, muted, className }: CarouselProps) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  // Once the first photo has loaded (the card is on screen), the others load
+  // too, so a swipe never shows an empty slide.
+  const [warm, setWarm] = useState(false);
   const many = images.length > 1;
 
   const go = (e: MouseEvent, i: number) => {
@@ -43,7 +47,8 @@ export function Carousel({ images, label, photoLabel, muted, className }: Carous
             key={`${src}-${i}`}
             src={src}
             alt=""
-            loading={i === 0 ? undefined : 'lazy'}
+            loading={i === 0 || warm ? 'eager' : 'lazy'}
+            onLoad={i === 0 && many ? () => setWarm(true) : undefined}
             draggable={false}
             className={cx('size-full shrink-0 snap-center object-cover transition-[filter] transition-base', muted && 'grayscale')}
           />

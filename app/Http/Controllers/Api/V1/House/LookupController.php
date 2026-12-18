@@ -14,7 +14,7 @@ class LookupController extends Controller
      *
      * Niches, the brand's own locations and the limits the builder must obey.
      *
-     * @response array{niches: array<int, array{id: int, name: string}>, platforms: list<string>, locations: array<int, array{id: int, address: string, city: string|null}>, limits: array{min_followers: int, description_min: int, description_max: int}}
+     * @response array{niches: array<int, array{id: int, name: string}>, platforms: list<string>, locations: array<int, array{id: int, address: string, city: string|null}>, limits: array{min_followers: int, description_min: int, description_max: int, max_niches: int}}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -29,6 +29,7 @@ class LookupController extends Controller
                 'min_followers' => (int) config('app.min_followers_threshold'),
                 'description_min' => (int) config('app.description_min_length'),
                 'description_max' => (int) config('app.description_max_length'),
+                'max_niches' => \App\Models\Campaign::MAX_NICHES,
             ],
         ]);
     }

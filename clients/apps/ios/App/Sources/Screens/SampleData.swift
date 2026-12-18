@@ -1,3 +1,4 @@
+import DesignSystem
 import Foundation
 
 /// Stand-in content for the skeleton, so each screen shows its real layout.
@@ -5,14 +6,28 @@ import Foundation
 enum Sample {
     static let member = "Leo Marin"
     static let handle = "leomarin"
-    static let cardNumber = "4821 0937"
+    static let cardNumber = "7272 3364"
 
-    /// The preview's member card (`GET /me/card` in a signed-in build).
-    static let card = MemberCardData(
-        code: "MLEOM", number: "48210937", name: member, handle: handle, imageUrl: nil,
-        memberSince: "2026-12-01T09:00:00Z", tier: "insider", badge: nil, completed: 12,
-        finish: "lime", shimmer: "sheen", url: "https://example.com/MLEOM"
-    )
+    /// The preview's member card (`GET /me/card` in a signed-in build), at
+    /// the status `-screenshot.status` names (Insider by default).
+    static var card: MemberCardData {
+        let status = LaunchOptions.sampleStatus
+        let rank = Tokens.cardStatuses.firstIndex(of: status) ?? 0
+        let open = Tokens.cardStatuses.prefix(rank + 1)
+        let finishes = Tokens.cardFinishes.filter { open.contains($0.status) }.map(\.name)
+        let shimmers = Array(Tokens.cardShimmers.prefix(rank + 1))
+        let picks = ["member": ("standard", "matte"), "insider": ("glacier", "sheen"), "club": ("sapphire", "holo"), "city_elite": ("black", "sheen")]
+        let pick = picks[status] ?? ("standard", "matte")
+        let label = ["member": "Member", "insider": "Insider", "club": "Club", "city_elite": "Elite"][status] ?? "Member"
+        let badgeLabel = ["insider": "Insider", "club": "Club", "city_elite": "City Elite"][status]
+        return MemberCardData(
+            code: "MLEOM", number: "72723364", name: member, handle: handle, imageUrl: nil,
+            memberSince: "2026-12-01T09:00:00Z", tier: status, tierLabel: label,
+            badge: badgeLabel.map { .init(tier: status, label: $0) }, completed: 12,
+            finish: pick.0, shimmer: pick.1, unlocked: .init(finishes: finishes, shimmers: shimmers),
+            url: "https://example.com/MLEOM"
+        )
+    }
 
     // MARK: - Bookings (the same JSON the API sends, so previews use the real screens)
 

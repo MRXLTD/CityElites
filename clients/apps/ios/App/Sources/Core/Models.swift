@@ -59,6 +59,12 @@ struct LoginCodeVerify: Encodable, Sendable {
     let deviceName: String
 }
 
+/// `POST /auth/activate`: the welcome email's address and the card number.
+struct CardActivation: Encodable, Sendable {
+    let cardNumber: String
+    let deviceName: String
+}
+
 struct LoginLinkVerify: Encodable, Sendable {
     let token: String
     let deviceName: String
@@ -87,13 +93,24 @@ struct MemberCardData: Decodable, Sendable, Equatable {
     let handle: String
     let imageUrl: String?
     let memberSince: String
+    /// The member's status: member, insider, club or city_elite.
     let tier: String
+    /// What the card prints top right: Member, Insider, Club or Elite.
+    let tierLabel: String
     let badge: Badge?
     let completed: Int
+    /// What the card shows: their pick while their status allows it.
     let finish: String
     let shimmer: String
+    /// What their status lets them pick.
+    let unlocked: Unlocked
     /// What the QR code holds: the member's public link.
     let url: String
+
+    struct Unlocked: Decodable, Sendable, Equatable {
+        let finishes: [String]
+        let shimmers: [String]
+    }
 
     /// "4821 0937"
     var numberInBlocks: String {
@@ -107,7 +124,4 @@ struct MemberCardData: Decodable, Sendable, Equatable {
         guard let date = parser.date(from: memberSince) else { return "" }
         return date.formatted(.dateTime.month(.abbreviated).year())
     }
-
-    /// Member, Insider or Icon.
-    var tierLabel: String { tier.prefix(1).uppercased() + tier.dropFirst() }
 }

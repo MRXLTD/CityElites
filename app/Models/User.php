@@ -24,19 +24,63 @@ class User extends Authenticatable
 {
     /** Accent swatches (App Settings). lime is the Rawtracks default; the rest are the original iOS set. */
     /** Member card finishes and shimmers: names match clients/packages/tokens/src/cardFinishes.ts. */
-    public const CARD_FINISHES = ['lime', 'noir', 'pearl', 'champagne', 'chrome', 'rose', 'midnight'];
+    public const CARD_FINISHES = ['standard', 'rose', 'desert', 'glacier', 'emerald', 'bordeaux', 'sapphire', 'black', 'gold', 'platinum'];
 
-    public const CARD_SHIMMERS = ['sheen', 'holo', 'glitter', 'matte'];
+    /** In the order statuses unlock them (CardStyle). */
+    public const CARD_SHIMMERS = ['matte', 'sheen', 'holo', 'glitter'];
 
-    /** 8 random digits (shown as two blocks of four), never starting with 0. */
+    /** Patterns of the card number's first block: 1 and 2 stand for two different random digits. */
+    public const CARD_NUMBER_PATTERNS = ['1212', '1111', '1122', '2211', '2121'];
+
+    /**
+     * 8 digits, shown as two blocks of four (user decision 2026-12-18): the
+     * first block is two random digits in a random pattern (1212, 1111, 1122,
+     * 2211, 2121; never starting with 0), then three random digits and a Luhn
+     * check digit, so a mistyped number is caught at once.
+     */
     public static function newCardNumber(): string
     {
-        $n = (string) random_int(1, 9);
-        for ($i = 0; $i < 7; $i++) {
-            $n .= (string) random_int(0, 9);
+        $pattern = self::CARD_NUMBER_PATTERNS[random_int(0, count(self::CARD_NUMBER_PATTERNS) - 1)];
+        do {
+            $one = random_int(0, 9);
+            $two = random_int(0, 9);
+            $first = strtr($pattern, ['1' => (string) $one, '2' => (string) $two]);
+        } while ($one === $two || $first[0] === '0');
+        $n = $first.random_int(0, 9).random_int(0, 9).random_int(0, 9);
+
+        return $n.self::luhnDigit($n);
+    }
+
+    /** True for a well-formed card number (pattern and check digit). */
+    public static function isCardNumber(string $n): bool
+    {
+        if (! preg_match('/^[1-9]\d{7}$/', $n)) {
+            return false;
+        }
+        [$a, $b, $c, $d] = str_split(substr($n, 0, 4));
+        $ok = ($a === $b && $b === $c && $c === $d)       // 1111
+            || ($a !== $b && $c === $a && $d === $b)       // 1212, 2121
+            || ($a === $b && $c !== $a && $c === $d);      // 1122, 2211
+
+        return $ok && self::luhnDigit(substr($n, 0, 7)) === $n[7];
+    }
+
+    /** The Luhn check digit for a string of digits. */
+    public static function luhnDigit(string $digits): string
+    {
+        $sum = 0;
+        foreach (array_reverse(str_split($digits)) as $i => $d) {
+            $d = (int) $d;
+            if ($i % 2 === 0) {
+                $d *= 2;
+                if ($d > 9) {
+                    $d -= 9;
+                }
+            }
+            $sum += $d;
         }
 
-        return $n;
+        return (string) ((10 - $sum % 10) % 10);
     }
 
     /** The member card's number, assigned on first use and kept for good. */
@@ -79,6 +123,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'suspended_at' => 'datetime',
+            'card_activated_at' => 'datetime',
             'username_selected_at' => 'datetime',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
@@ -267,7 +312,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'about', 'about-us', 'contact', 'terms', 'privacy',
+        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'activate', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'about', 'about-us', 'contact', 'terms', 'privacy',
     ];
 
     /**

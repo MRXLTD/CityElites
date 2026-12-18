@@ -3,7 +3,7 @@
 namespace App\Domain\Membership;
 
 use App\Mail\MembershipDecision;
-use App\Mail\MembershipInvite;
+use App\Mail\MembershipWelcome;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Location;
@@ -15,9 +15,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Joining the club is by request. A person (or brand) asks, a human reviews,
- * approval sends a one-time link, and choosing a password at that link
- * proves the email address and creates the account.
+ * Creators join by request (brands register themselves: BrandSignup). A
+ * creator asks with the least we need to check them (name, email, city,
+ * handles, niches), a human reviews, and approval creates the account at
+ * once and emails a welcome with their card number, which activates the
+ * account once (AuthController::activate; user decision 2026-12-18). Older
+ * approvals that sent a set-password link still work (accept()).
  */
 class MembershipService
 {
@@ -36,58 +39,53 @@ class MembershipService
             return null;
         }
 
-        $creator = $data['type'] === 'creator';
-        $details = $creator
-            ? [
-                'city' => $data['city'],
-                'why' => $data['why'],
-                'socials' => collect($data['socials'])->map(fn ($s) => [
-                    'platform' => $s['platform'],
-                    'username' => ltrim(Str::lower(trim($s['username'])), '@'),
-                ])->values()->all(),
-                'niche_ids' => array_map('intval', $data['niche_ids']),
-            ]
-            : [
-                'city' => $data['city'],
-                'why' => $data['why'],
-                'phone' => $data['phone'] ?? null,
-                'website' => $data['website'] ?? null,
-                'registration_number' => $data['registration_number'] ?? null,
-                'address' => $data['address'] ?? null,
-            ];
+        $socials = collect($data['socials'])->map(fn ($s) => [
+            'platform' => $s['platform'],
+            'username' => ltrim(Str::lower(trim($s['username'])), '@'),
+        ])->values()->all();
+        $details = [
+            'city' => $data['city'],
+            'socials' => $socials,
+            'niche_ids' => array_map('intval', $data['niche_ids']),
+        ];
 
         $request = MembershipRequest::query()->create([
-            'type' => $data['type'],
+            'type' => 'creator',
             'email' => $email,
             'name' => trim($data['name']),
-            'handle' => $creator ? Str::lower($data['handle']) : null,
-            'business_name' => $creator ? null : trim($data['business_name']),
+            // The username they will start with: their first handle (changeable in Account).
+            'handle' => self::usernameFrom($socials[0]['username'] ?? '', $data['name']),
+            'business_name' => null,
             'details' => $details,
             'proof_path' => $proof ? $proof->store('membership-proofs', 'local') : null,
             'ip' => $ip,
         ]);
 
         // Reviewers see real follower counts, not only handles.
-        if ($creator) {
-            \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($details['socials']));
-        }
+        \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($details['socials']));
 
         return $request;
     }
 
-    public function approve(MembershipRequest $request, User $admin, ?string $note = null): void
+    /** Approves: the account is created now and the welcome email carries the card number. */
+    public function approve(MembershipRequest $request, User $admin, ?string $note = null): User
     {
         $this->review($request, $admin, 'approved', null, $note);
-        $this->sendInvite($request);
+
+        return $this->welcome($request);
     }
 
-    /** A fresh link for an approved request that has not been used (the old one stops working). */
+    /**
+     * Sends the welcome email again (creating the account first for an older
+     * approval that only had a link). Not once the member has used the app.
+     */
     public function resend(MembershipRequest $request): void
     {
-        if ($request->status !== 'approved' || $request->accepted_at) {
+        $user = $request->user;
+        if ($request->status !== 'approved' || ($request->accepted_at && (! $user || $user->card_activated_at))) {
             throw MembershipException::notReviewable();
         }
-        $this->sendInvite($request);
+        $this->welcome($request);
     }
 
     /** @param string $reason  a key from config('membership.waitlist_reasons') or free text */
@@ -165,6 +163,7 @@ class MembershipService
             }
 
             $user = $request->isCreator() ? $this->createCreator($request, $password) : $this->createBrand($request, $password);
+            $user->forceFill(['card_activated_at' => now()])->save();
 
             $request->forceFill(['accepted_at' => now(), 'user_id' => $user->id, 'invite_token_hash' => null])->save();
 
@@ -194,44 +193,91 @@ class MembershipService
         ])->save();
     }
 
-    private function sendInvite(MembershipRequest $request): void
+    /** Creates the account if there is none yet, then emails the welcome (with the card number for creators). */
+    private function welcome(MembershipRequest $request): User
     {
-        $token = Str::random(40);
-        $request->forceFill([
-            'invite_token_hash' => hash('sha256', $token),
-            'invite_expires_at' => now()->addDays((int) config('membership.invite_days')),
-            'invited_at' => now(),
-        ])->save();
+        $user = DB::transaction(function () use ($request) {
+            $request->refresh();
+            if ($request->accepted_at && $request->user) {
+                return $request->user;
+            }
+            if (User::query()->whereRaw('lower(email) = ?', [Str::lower($request->email)])->exists()) {
+                throw MembershipException::emailTaken();
+            }
+            $user = $request->isCreator() ? $this->createCreator($request) : $this->createBrand($request);
+            $user->cardNumber();
+            $request->forceFill([
+                'accepted_at' => now(),
+                'user_id' => $user->id,
+                'invite_token_hash' => null,
+                'invited_at' => now(),
+            ])->save();
 
-        Mail::to($request->email)->send(new MembershipInvite($request, url('/welcome/'.$token)));
+            return $user;
+        });
+
+        if ($request->isCreator()) {
+            \App\Domain\Social\FollowerSync::afterResponse($user->influencerProfile?->id);
+        }
+        // The card number activates for 30 days from the latest welcome email.
+        $request->forceFill(['invited_at' => now()])->save();
+        Mail::to($user->email)->send(new MembershipWelcome($user));
+
+        return $user;
     }
 
-    private function newUser(MembershipRequest $request, string $username, string $name, string $password): User
+    /**
+     * A brand that registered on the site (BrandSignup proved the email):
+     * approved at once, finishes its profile (photo, locations) in the app.
+     */
+    public function registerBrand(string $email, string $name, string $businessName): User
+    {
+        return DB::transaction(function () use ($email, $name, $businessName) {
+            if (User::query()->whereRaw('lower(email) = ?', [Str::lower($email)])->exists()) {
+                throw MembershipException::emailTaken();
+            }
+            $user = $this->newUser(Str::lower($email), 'brand', User::generateUsernameFrom($businessName), $name);
+            BrandProfile::forceCreate(['user_id' => $user->id, 'business_name' => $businessName, 'contact_name' => $name]);
+
+            return $user;
+        });
+    }
+
+    /** No password: members log in with an emailed code (they may set one with Forgot password). */
+    private function newUser(string $email, string $type, string $username, string $name, ?string $password = null): User
     {
         $user = new User;
         $user->forceFill([
             'name' => $name,
             'username' => $username,
             'username_selected_at' => now(),
-            'email' => $request->email,
+            'email' => $email,
             'email_verified_at' => now(),
-            'password' => $password,
-            'account_type' => $request->isCreator() ? 'influencer' : 'brand',
-            // 2 = reviewed by an admin (see CLAUDE.md). The link proved the address.
+            'password' => $password ?? Str::random(48),
+            'account_type' => $type,
+            // 2 = approved (see CLAUDE.md). The emailed code or card proves the address.
             'account_status' => 2,
         ])->save();
 
         return $user;
     }
 
-    private function createCreator(MembershipRequest $request, string $password): User
+    /** A username from a handle ("Mia.Travels" → "mia-travels"), else from the name; never taken or reserved. */
+    public static function usernameFrom(string $handle, string $name): string
     {
-        $username = $request->handle;
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', Str::lower(Str::ascii($handle))), '-');
+
+        return User::generateUsernameFrom(strlen($slug) >= 3 ? Str::limit($slug, 26, '') : $name);
+    }
+
+    private function createCreator(MembershipRequest $request, ?string $password = null): User
+    {
+        $username = $request->handle ?: self::usernameFrom('', $request->name);
         while (User::query()->where('username', $username)->exists() || in_array($username, User::reservedUsernames(), true)) {
-            $username = Str::limit($request->handle, 26, '').'-'.random_int(100, 999);
+            $username = Str::limit($username, 26, '').'-'.random_int(100, 999);
         }
 
-        $user = $this->newUser($request, $username, $request->name, $password);
+        $user = $this->newUser($request->email, 'influencer', $username, $request->name, $password);
         $details = $request->details;
 
         $profile = InfluencerProfile::forceCreate(['user_id' => $user->id, 'profile_completed_at' => now()]);
@@ -262,9 +308,9 @@ class MembershipService
         return filled($country) ? $named()->whereRaw('lower(country) = ?', [Str::lower($country)])->first() : $named()->first();
     }
 
-    private function createBrand(MembershipRequest $request, string $password): User
+    private function createBrand(MembershipRequest $request, ?string $password = null): User
     {
-        $user = $this->newUser($request, User::generateUsernameFrom($request->business_name ?: $request->name), $request->name, $password);
+        $user = $this->newUser($request->email, 'brand', User::generateUsernameFrom($request->business_name ?: $request->name), $request->name, $password);
 
         // Locations and a profile picture finish the setup (not collected in the request).
         BrandProfile::forceCreate([

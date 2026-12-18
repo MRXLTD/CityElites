@@ -51,6 +51,7 @@ for mode in dark light; do
   shot "$mode-login-code" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep code
   shot "$mode-login-password" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep password
   shot "$mode-forgot" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth forgot
+  shot "$mode-activate" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth activate
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
   shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled YES
@@ -65,3 +66,9 @@ done
 
 # One accent other than lime, to see the swatch carry through.
 shot "dark-home-blue" -appearance.mode dark -appearance.accent blue -screenshot.tab home
+
+# Card Settings and My Card at each status (sample card; -screenshot.status).
+for status in member insider club city_elite; do
+  shot "dark-card-settings-$status" -appearance.mode dark -screenshot.tab me -screenshot.me card-settings -screenshot.status "$status"
+  shot "dark-card-$status" -appearance.mode dark -screenshot.card YES -screenshot.status "$status"
+done

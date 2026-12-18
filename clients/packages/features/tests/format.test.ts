@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortCount } from '../src/format';
+import { replyShort, shortCount } from '../src/format';
 
 describe('shortCount (follower counts, one decimal rounded half up)', () => {
   it.each([
@@ -25,5 +25,20 @@ describe('shortCount (follower counts, one decimal rounded half up)', () => {
     [999_950_000, '1B'],
   ])('%i → %s', (n, out) => {
     expect(shortCount(n)).toBe(out);
+  });
+});
+
+describe('replyShort', () => {
+  it('gives a short upper bound', () => {
+    expect([null, 20, 90, 300, 2000, 5000, 25000, 40000].map((m) => replyShort(m))).toEqual([
+      'Not yet',
+      '<1 hour',
+      '<2 hours',
+      '<1 day',
+      '<3 days',
+      '<1 week',
+      '<3 weeks',
+      '3 weeks+',
+    ]);
   });
 });

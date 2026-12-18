@@ -6,8 +6,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByLabel('Email').fill('influencer@sandbox.test');
     await mia.getByRole('button', { name: 'Continue' }).click();
     await mia.getByRole('button', { name: 'Log in with password' }).click();
-    await mia.getByLabel('Password').fill('password');
-    await mia.getByRole('button', { name: 'Log in' }).click();
+    await mia.getByLabel('Password').fill('password'); // a whole password at once, as a saved one: signs in by itself
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
 
     step('creator opens the inbox and the confirmed brunch thread');

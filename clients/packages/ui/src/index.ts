@@ -16,7 +16,7 @@ export { EmptyState, type EmptyStateProps } from './components/EmptyState';
 export { TierBadge, type Tier, type TierBadgeProps } from './components/TierBadge';
 export { MemberCard, type MemberCardProps } from './components/MemberCard';
 export { MemberPass, type MemberPassProps } from './components/MemberPass';
-export { CardFinishPicker } from './components/CardFinishPicker';
+export { CardFinishPicker, type CardFinishGroup } from './components/CardFinishPicker';
 export { requestTiltPermission, tiltNeedsPermission } from './components/tiltLight';
 export { Sheet, type SheetProps } from './components/Sheet';
 export { ThemeProvider, useTheme, type Appearance, type AppearanceMode } from './components/ThemeProvider';

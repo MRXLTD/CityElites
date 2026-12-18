@@ -12,8 +12,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByLabel('Email').fill('brand@sandbox.test');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByRole('button', { name: 'Log in with password' }).click();
-    await page.getByLabel('Password').fill('password');
-    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.getByLabel('Password').fill('password'); // a whole password at once, as a saved one: signs in by itself
     await page.getByRole('heading', { name: 'Harbour Kitchen' }).waitFor();
     await shot(page, 'b-1-desk');
 

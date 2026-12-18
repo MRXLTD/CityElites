@@ -176,7 +176,7 @@
                                         },
                                         "max_niches": {
                                             "type": "integer",
-                                            "const": 8
+                                            "const": 4
                                         },
                                         "pending_email": {
                                             "type": [
@@ -421,7 +421,7 @@
                                         },
                                         "max_niches": {
                                             "type": "integer",
-                                            "const": 8
+                                            "const": 4
                                         },
                                         "pending_email": {
                                             "type": [
@@ -719,7 +719,7 @@
                                         },
                                         "max_niches": {
                                             "type": "integer",
-                                            "const": 8
+                                            "const": 4
                                         },
                                         "pending_email": {
                                             "type": [
@@ -985,7 +985,7 @@
                                         },
                                         "max_niches": {
                                             "type": "integer",
-                                            "const": 8
+                                            "const": 4
                                         },
                                         "pending_email": {
                                             "type": [
@@ -1048,7 +1048,7 @@
         "/account/niches": {
             "put": {
                 "operationId": "v1.account.niches",
-                "description": "What they create about: one to eight of the club's niches.",
+                "description": "What they create about: one to four of the club's niches.",
                 "summary": "Replace niches (creators)",
                 "tags": [
                     "Account"
@@ -1066,7 +1066,7 @@
                                             "type": "integer"
                                         },
                                         "minItems": 1,
-                                        "maxItems": 8,
+                                        "maxItems": 4,
                                         "uniqueItems": true
                                     }
                                 },
@@ -1235,7 +1235,7 @@
                                         },
                                         "max_niches": {
                                             "type": "integer",
-                                            "const": 8
+                                            "const": 4
                                         },
                                         "pending_email": {
                                             "type": [
@@ -1596,7 +1596,7 @@
                                         },
                                         "max_niches": {
                                             "type": "integer",
-                                            "const": 8
+                                            "const": 4
                                         },
                                         "pending_email": {
                                             "type": [
@@ -1916,7 +1916,7 @@
                                         },
                                         "max_niches": {
                                             "type": "integer",
-                                            "const": 8
+                                            "const": 4
                                         },
                                         "pending_email": {
                                             "type": [
@@ -2211,6 +2211,121 @@
                                 "required": [
                                     "email",
                                     "code"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "error": {
+                                            "type": "object",
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "const": "account_suspended"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Your account has been suspended."
+                                                }
+                                            },
+                                            "required": [
+                                                "code",
+                                                "message"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "error"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/auth/activate": {
+            "post": {
+                "operationId": "v1.auth.activate",
+                "description": "A newly approved creator signs in with the card number from their\nwelcome email, nothing else (user decision 2026-12-18). It works once,\nwithin ACTIVATION_DAYS of the welcome email, and not after the card has been\nopened in the app (others may have seen it). Because the number alone\nis the key, misses are counted per address (5 an hour) and for\neveryone together (GLOBAL_MISSES an hour, then activation pauses; the\nemail code still works). Same answer as Log in.",
+                "summary": "Activate your card",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "card_number": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "device_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "card_number"
                                 ]
                             }
                         }
@@ -2608,7 +2723,7 @@
         "/me/card": {
             "get": {
                 "operationId": "v1.me.card",
-                "description": "The creator's member card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.",
+                "description": "The creator's member card, shown full screen at the door. Its QR\ncode holds `url` (the member's public code link): scanned by a brand,\nin the app or with a phone camera, it opens the member's profile.\n\n`tier` is the member's status (member, insider, club, city_elite) and\n`tier_label` what the card prints top right (City Elite prints \"Elite\",\nthe card already says the app's name). `finish`/`shimmer` are what the\ncard shows: the member's pick while their status allows it, else\nStandard and Matte. `unlocked` lists what they can pick now.",
                 "summary": "My member card",
                 "tags": [
                     "Card"
@@ -2645,6 +2760,9 @@
                                         "tier": {
                                             "type": "string"
                                         },
+                                        "tier_label": {
+                                            "type": "string"
+                                        },
                                         "badge": {
                                             "type": [
                                                 "object",
@@ -2672,6 +2790,27 @@
                                         "shimmer": {
                                             "type": "string"
                                         },
+                                        "unlocked": {
+                                            "type": "object",
+                                            "properties": {
+                                                "finishes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "shimmers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "finishes",
+                                                "shimmers"
+                                            ]
+                                        },
                                         "url": {
                                             "type": "string"
                                         }
@@ -2684,10 +2823,12 @@
                                         "image_url",
                                         "member_since",
                                         "tier",
+                                        "tier_label",
                                         "badge",
                                         "completed",
                                         "finish",
                                         "shimmer",
+                                        "unlocked",
                                         "url"
                                     ]
                                 }
@@ -5196,24 +5337,20 @@
                                                 ]
                                             }
                                         },
+                                        "max_niches": {
+                                            "type": "integer"
+                                        },
                                         "platforms": {
                                             "type": "array",
                                             "items": {
                                                 "type": "string"
                                             }
-                                        },
-                                        "why_min": {
-                                            "type": "integer"
-                                        },
-                                        "why_max": {
-                                            "type": "integer"
                                         }
                                     },
                                     "required": [
                                         "niches",
-                                        "platforms",
-                                        "why_min",
-                                        "why_max"
+                                        "max_niches",
+                                        "platforms"
                                     ]
                                 }
                             }
@@ -5233,7 +5370,7 @@
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "$ref": "#/components/schemas/JoinRequest"
                             }
@@ -5248,6 +5385,175 @@
                                 "schema": {
                                     "type": "integer",
                                     "const": 202
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/join/brand": {
+            "post": {
+                "operationId": "v1.join.brand",
+                "description": "Emails a 6-digit code to confirm the address; nothing is stored until\nit is entered (POST /join/brand/verify). Always answers 202, the same for\nany address (one that already has an account gets a login code).",
+                "summary": "Register a brand",
+                "tags": [
+                    "Join"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "business_name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 255
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "description": "The person registering.",
+                                        "minLength": 2,
+                                        "maxLength": 255
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "business_name",
+                                    "name",
+                                    "email"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 202
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/join/brand/verify": {
+            "post": {
+                "operationId": "v1.join.brand.verify",
+                "description": "Opens the brand account and signs in (as Log in; `device_name` for a\nbearer token). Five wrong tries spend the code.",
+                "summary": "Confirm a brand's email",
+                "tags": [
+                    "Join"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 12
+                                    },
+                                    "device_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "code"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "token": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "token"
+                                    ]
                                 }
                             }
                         }
@@ -5839,12 +6145,16 @@
                                                 },
                                                 "description_max": {
                                                     "type": "integer"
+                                                },
+                                                "max_niches": {
+                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [
                                                 "min_followers",
                                                 "description_min",
-                                                "description_max"
+                                                "description_max",
+                                                "max_niches"
                                             ]
                                         }
                                     },
@@ -6610,7 +6920,7 @@
         "/me/preferences": {
             "patch": {
                 "operationId": "v1.me.preferences",
-                "description": "Appearance (auto/light/dark), accent colour, the message chime and the\nmember card's finish and shimmer.\nSend only the fields that change.",
+                "description": "Appearance (auto/light/dark), accent colour, the message chime and the\nmember card's finish and shimmer (a creator's status must have unlocked\nthem: GET /me/card `unlocked`).\nSend only the fields that change.",
                 "summary": "Update preferences",
                 "tags": [
                     "Preferences"
@@ -6651,22 +6961,25 @@
                                     "card_finish": {
                                         "type": "string",
                                         "enum": [
-                                            "lime",
-                                            "noir",
-                                            "pearl",
-                                            "champagne",
-                                            "chrome",
+                                            "standard",
                                             "rose",
-                                            "midnight"
+                                            "desert",
+                                            "glacier",
+                                            "emerald",
+                                            "bordeaux",
+                                            "sapphire",
+                                            "black",
+                                            "gold",
+                                            "platinum"
                                         ]
                                     },
                                     "card_shimmer": {
                                         "type": "string",
                                         "enum": [
+                                            "matte",
                                             "sheen",
                                             "holo",
-                                            "glitter",
-                                            "matte"
+                                            "glitter"
                                         ]
                                     }
                                 }
@@ -6792,6 +7105,10 @@
                                                 "standing": {
                                                     "type": "object",
                                                     "properties": {
+                                                        "status": {
+                                                            "type": "string",
+                                                            "const": "brand"
+                                                        },
                                                         "score": {
                                                             "type": [
                                                                 "integer",
@@ -6800,6 +7117,10 @@
                                                         },
                                                         "rated": {
                                                             "type": "integer"
+                                                        },
+                                                        "partners": {
+                                                            "type": "integer",
+                                                            "const": 0
                                                         },
                                                         "completed": {
                                                             "type": "integer"
@@ -6847,8 +7168,10 @@
                                                         }
                                                     },
                                                     "required": [
+                                                        "status",
                                                         "score",
                                                         "rated",
+                                                        "partners",
                                                         "completed",
                                                         "badge"
                                                     ]
@@ -7002,6 +7325,9 @@
                                                 "standing": {
                                                     "type": "object",
                                                     "properties": {
+                                                        "status": {
+                                                            "type": "string"
+                                                        },
                                                         "score": {
                                                             "type": [
                                                                 "integer",
@@ -7011,54 +7337,37 @@
                                                         "rated": {
                                                             "type": "integer"
                                                         },
+                                                        "partners": {
+                                                            "type": "integer"
+                                                        },
                                                         "completed": {
                                                             "type": "integer"
                                                         },
                                                         "badge": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "object",
-                                                                    "properties": {
-                                                                        "tier": {
-                                                                            "type": "string",
-                                                                            "const": "gold"
-                                                                        },
-                                                                        "label": {
-                                                                            "type": "string",
-                                                                            "const": "City Elite"
-                                                                        }
-                                                                    },
-                                                                    "required": [
-                                                                        "tier",
-                                                                        "label"
-                                                                    ]
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "description": "The seal beside a name: from Insider up.",
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string"
                                                                 },
-                                                                {
-                                                                    "type": "object",
-                                                                    "properties": {
-                                                                        "tier": {
-                                                                            "type": "string",
-                                                                            "const": "silver"
-                                                                        },
-                                                                        "label": {
-                                                                            "type": "string",
-                                                                            "const": "Well regarded"
-                                                                        }
-                                                                    },
-                                                                    "required": [
-                                                                        "tier",
-                                                                        "label"
-                                                                    ]
-                                                                },
-                                                                {
-                                                                    "type": "null"
+                                                                "label": {
+                                                                    "type": "string"
                                                                 }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "label"
                                                             ]
                                                         }
                                                     },
                                                     "required": [
+                                                        "status",
                                                         "score",
                                                         "rated",
+                                                        "partners",
                                                         "completed",
                                                         "badge"
                                                     ]
@@ -7785,45 +8094,22 @@
                                 }
                             },
                             "badge": {
-                                "description": "Reputation badge (Well regarded / City Elite), shown when a brand decides.",
-                                "anyOf": [
-                                    {
-                                        "type": "object",
-                                        "properties": {
-                                            "tier": {
-                                                "type": "string",
-                                                "const": "gold"
-                                            },
-                                            "label": {
-                                                "type": "string",
-                                                "const": "City Elite"
-                                            }
-                                        },
-                                        "required": [
-                                            "tier",
-                                            "label"
-                                        ]
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "Reputation badge (Well regarded / City Elite), shown when a brand decides.\nThe seal beside a name: from Insider up.",
+                                "properties": {
+                                    "tier": {
+                                        "type": "string"
                                     },
-                                    {
-                                        "type": "object",
-                                        "properties": {
-                                            "tier": {
-                                                "type": "string",
-                                                "const": "silver"
-                                            },
-                                            "label": {
-                                                "type": "string",
-                                                "const": "Well regarded"
-                                            }
-                                        },
-                                        "required": [
-                                            "tier",
-                                            "label"
-                                        ]
-                                    },
-                                    {
-                                        "type": "null"
+                                    "label": {
+                                        "type": "string"
                                     }
+                                },
+                                "required": [
+                                    "tier",
+                                    "label"
                                 ]
                             }
                         },
@@ -8534,8 +8820,7 @@
                     "type": {
                         "type": "string",
                         "enum": [
-                            "creator",
-                            "brand"
+                            "creator"
                         ]
                     },
                     "email": {
@@ -8552,50 +8837,60 @@
                         "type": "string",
                         "maxLength": 120
                     },
-                    "why": {
-                        "type": "string",
-                        "minLength": 20,
-                        "maxLength": 500
+                    "socials": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "platform": {
+                                    "type": "string",
+                                    "enum": [
+                                        "instagram",
+                                        "tiktok",
+                                        "youtube",
+                                        "facebook",
+                                        "x"
+                                    ]
+                                },
+                                "username": {
+                                    "type": "string",
+                                    "maxLength": 60
+                                }
+                            },
+                            "required": [
+                                "platform",
+                                "username"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "uniqueItems": true
                     },
-                    "business_name": {
-                        "type": "string",
-                        "maxLength": 255
+                    "niche_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "uniqueItems": true
                     },
-                    "phone": {
-                        "type": "string",
-                        "maxLength": 32
-                    },
-                    "website": {
+                    "proof": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "uri",
-                        "maxLength": 255
-                    },
-                    "registration_number": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "maxLength": 40
-                    },
-                    "address": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "maxLength": 255
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Optional: a screenshot of your audience statistics."
                     }
                 },
                 "required": [
-                    "type",
                     "email",
                     "name",
                     "city",
-                    "why",
-                    "business_name",
-                    "phone"
+                    "socials",
+                    "niche_ids"
                 ],
                 "title": "JoinRequest"
             },
@@ -8773,7 +9068,8 @@
                         "items": {
                             "type": "integer"
                         },
-                        "minItems": 1
+                        "minItems": 1,
+                        "maxItems": 4
                     },
                     "allow_ineligible_to_apply": {
                         "type": [
@@ -9107,7 +9403,8 @@
                         "type": "boolean"
                     },
                     "card_finish": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "The member's pick; the card shows it while their status allows (GET /me/card)."
                     },
                     "card_shimmer": {
                         "type": "string"

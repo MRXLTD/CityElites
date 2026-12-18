@@ -4,9 +4,9 @@ namespace App\Domain\Collaboration;
 
 use App\Models\InfluencerProfile;
 
-/** Membership tiers arrive in a later phase; until then everyone is a Member. */
+/** A creator's status (Reputation::STATUSES), as the card and Instant Book read it. */
 interface TierResolver
 {
-    /** One of: member, insider, icon. */
+    /** One of: member, insider, club, city_elite. */
     public function tierFor(InfluencerProfile $creator): string;
 }

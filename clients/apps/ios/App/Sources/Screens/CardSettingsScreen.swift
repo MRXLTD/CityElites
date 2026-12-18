@@ -3,42 +3,65 @@ import SwiftUI
 
 /// Card Settings (the web's /me/card): the card's finish and shimmer, with a
 /// live preview, saved to the account so the web shows the same card.
+/// Finishes are grouped by the status that unlocks them (locked ones dimmed);
+/// shimmers unlock one per status, so a Member (Matte only) has no choice.
 struct CardSettingsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @Binding var showsCard: Bool
 
     @State private var card: MemberCardData?
-    @State private var finish = "lime"
-    @State private var shimmer = "sheen"
+    @State private var finish = "standard"
+    @State private var shimmer = "matte"
     @State private var failure: String?
 
-    private static let shimmers = [("sheen", "Sheen"), ("holo", "Holo"), ("glitter", "Glitter"), ("matte", "Matte")]
+    private static let shimmerNames = ["matte": "Matte", "sheen": "Sheen", "holo": "Holo", "glitter": "Glitter"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
+
+    private var status: String { (card ?? Sample.card).tier }
+    private var rank: Int { Tokens.cardStatuses.firstIndex(of: status) ?? 0 }
+    private var nextStatus: String? { rank + 1 < Tokens.cardStatuses.count ? Tokens.cardStatuses[rank + 1] : nil }
+    private var openShimmers: [String] { Array(Tokens.cardShimmers.prefix(rank + 1)) }
+    private func name(_ status: String) -> String { StandingText.statuses[status] ?? status }
+    private func isOpen(_ s: String) -> Bool { (Tokens.cardStatuses.firstIndex(of: s) ?? 0) <= rank }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 preview
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
                     label("Finish")
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        ForEach(Tokens.cardFinishes, id: \.name) { item in
-                            swatch(item)
-                        }
+                    ForEach(Tokens.cardStatuses, id: \.self) { group in
+                        finishGroup(group)
+                    }
+                    if status == "member", let next = nextStatus {
+                        let finishes = Tokens.cardFinishes.filter { $0.status == next }.map(\.label)
+                        Text("Reach \(name(next)) to unlock \(finishes.formatted(.list(type: .and))) and the \(Self.shimmerNames[Tokens.cardShimmers[rank + 1]] ?? "") shimmer.")
+                            .font(.footnote)
+                            .foregroundStyle(theme.fgMuted)
+                            .padding(.top, 8)
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 12) {
-                    label("Shimmer")
-                    Picker("Shimmer", selection: $shimmer) {
-                        ForEach(Self.shimmers, id: \.0) { Text($0.1).tag($0.0) }
-                    }
-                    .pickerStyle(.segmented)
-                    Text("The light follows your phone as you tilt it.")
+                if status != "member" {
+                    VStack(alignment: .leading, spacing: 12) {
+                        label("Shimmer")
+                        // Every shimmer is shown; those above the status are dimmed and cannot be picked.
+                        SegmentedPicker(selection: $shimmer, options: Tokens.cardShimmers.map {
+                            .init($0, Self.shimmerNames[$0] ?? $0, enabled: openShimmers.contains($0))
+                        })
+                        .accessibilityLabel("Shimmer")
+                        Group {
+                            if let next = nextStatus {
+                                Text("The light follows your phone as you tilt it. \(Self.shimmerNames[Tokens.cardShimmers[rank + 1]] ?? "") unlocks at \(name(next)).")
+                            } else {
+                                Text("The light follows your phone as you tilt it.")
+                            }
+                        }
                         .font(.footnote)
                         .foregroundStyle(theme.fgMuted)
+                    }
                 }
 
                 Button {
@@ -80,7 +103,32 @@ struct CardSettingsScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func swatch(_ item: CardFinishTokens) -> some View {
+    /// One status's finishes: its name, whether it is theirs, or still to reach (nothing for one already passed).
+    private func finishGroup(_ group: String) -> some View {
+        let open = isOpen(group)
+        let note = group == status ? "Your status" : open ? "" : "Reach \(name(group))"
+        return VStack(alignment: .leading, spacing: 12) {
+            Divider().overlay(theme.border).opacity(group == Tokens.cardStatuses.first ? 0 : 1)
+            HStack(alignment: .firstTextBaseline) {
+                Text(name(group))
+                    .displayFont(18, relativeTo: .headline)
+                    .foregroundStyle(group == "city_elite" ? theme.accent : theme.fg)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(group == status ? theme.accent : theme.fgMuted)
+            }
+            LazyVGrid(columns: columns, spacing: 16) {
+                ForEach(Tokens.cardFinishes.filter { $0.status == group }, id: \.name) { item in
+                    swatch(item, open: open, note: note)
+                }
+            }
+        }
+        .padding(.top, 8)
+    }
+
+    private func swatch(_ item: CardFinishTokens, open: Bool, note: String) -> some View {
         let on = item.name == finish
         return Button {
             finish = item.name
@@ -88,6 +136,7 @@ struct CardSettingsScreen: View {
             VStack(spacing: 8) {
                 TokenShape(10)
                     .fill(item.background.gradient)
+                    .overlay { CardFinishGlow(item).clipShape(TokenShape(10)) }
                     .aspectRatio(MemberCard.ratio, contentMode: .fit)
                     .overlay { TokenShape(10).strokeBorder(on ? theme.fg : theme.border, lineWidth: on ? 2 : 1) }
                     .overlay {
@@ -95,15 +144,17 @@ struct CardSettingsScreen: View {
                             Image(systemName: "checkmark").font(.footnote.bold()).foregroundStyle(item.ink.color)
                         }
                     }
+                    .opacity(open ? 1 : 0.35)
                 Text(item.label)
                     .font(.caption)
-                    .foregroundStyle(on ? theme.fg : theme.fgMuted)
+                    .foregroundStyle(on ? theme.fg : open ? theme.fgMuted : theme.fgSubtle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(item.label)
+        .disabled(!open)
+        .accessibilityLabel(open ? item.label : "\(item.label), \(note)")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -147,6 +198,7 @@ struct CardSettingsScreen: View {
 extension MemberCardData {
     func with(finish: String, shimmer: String) -> MemberCardData {
         MemberCardData(code: code, number: number, name: name, handle: handle, imageUrl: imageUrl, memberSince: memberSince,
-                       tier: tier, badge: badge, completed: completed, finish: finish, shimmer: shimmer, url: url)
+                       tier: tier, tierLabel: tierLabel, badge: badge, completed: completed, finish: finish, shimmer: shimmer,
+                       unlocked: unlocked, url: url)
     }
 }

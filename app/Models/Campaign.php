@@ -9,6 +9,9 @@ use Illuminate\Support\Collection;
 
 class Campaign extends Model
 {
+    /** An invitation's (collection's) niches, at most (user decision 2026-12-18). */
+    public const MAX_NICHES = 4;
+
     protected $fillable = [
         'brand_profile_id',
         'name',

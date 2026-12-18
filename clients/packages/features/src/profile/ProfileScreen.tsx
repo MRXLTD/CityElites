@@ -1,9 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Icon, PageHeader, PhotoCard, Pill, Sheet, Skeleton, Statement, TextArea, useToast, cx } from '@collabhub/ui';
+import { Avatar, Banner, Button, Icon, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
-import { collaborationsLine, countLine, formatDay, formatSlot, replyLine, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
-import { StandingSeal } from '../standing';
+import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
 
@@ -34,7 +33,14 @@ export function ProfileScreen({
   const s = p.standing;
 
   return (
-    <div className="mx-auto max-w-5xl pb-10">
+    <div className="relative mx-auto max-w-5xl pb-10">
+      {/* The member's photo, blurred, from the very top of the screen (under the bar),
+          fading into the page: no box around it (user decision 2026-12-18, as on iOS). */}
+      <div aria-hidden="true" className="bar-bleed pointer-events-none absolute inset-x-0 top-0 h-96 overflow-hidden">
+        {p.image_url ? <img src={p.image_url} alt="" className="absolute inset-0 size-full scale-150 object-cover opacity-80 blur-lg" /> : null}
+        <div className="absolute inset-0 bg-bg/65" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-bg to-transparent" />
+      </div>
       <PageHeader
         title={p.name}
         onBack={onBack}
@@ -47,53 +53,47 @@ export function ProfileScreen({
           ) : undefined
         }
         hero={
-          // The member's own photo, blurred, sets the profile card apart from the rest of the page.
-          <div className="relative mx-4 overflow-hidden rounded-xl ring-1 ring-border md:mx-8">
-            {p.image_url ? <img src={p.image_url} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-150 object-cover opacity-80 blur-lg" /> : null}
-            <div className="absolute inset-0 bg-bg/65" aria-hidden="true" />
-            <div className="relative flex items-start gap-4 p-4 md:gap-6 md:p-6">
-              <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" className="shadow-lg" />
-              <div className="min-w-0 flex-1">
-                <h1 className="font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
-                <p className="ch-caps mt-1 truncate text-xs text-accent">@{p.username}</p>
-                {p.place ? <p className="mt-2 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
-                {/* Brands: their places and what is open now (creators' audience sits under the card). */}
-                {p.type === 'brand' ? (
-                  <div className="mt-2">
-                    <p className="font-display text-base text-fg md:text-lg">
-                      {countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}
-                    </p>
-                    {p.locations && p.locations.count > 1 ? (
-                      <p className="ch-caps mt-0.5 text-2xs text-fg-muted">{countLine(p.locations.count, 'profile.locationsOne', 'profile.locationsMany')}</p>
-                    ) : null}
-                  </div>
-                ) : null}
-                {s.badge ? (
-                  <span className="mt-2 inline-flex">
-                    <StandingSeal badge={s.badge} />
-                  </span>
-                ) : null}
-                {p.niches.length ? (
-                  <div className="mt-3 flex flex-wrap gap-1.5 md:gap-2">
-                    {p.niches.map((n) => (
-                      <Pill key={n}>{n}</Pill>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
+          <div className="relative flex items-center gap-5 px-5 pt-2 md:gap-8 md:px-8 md:pt-6">
+            <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" className="shadow-lg" />
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
+              <p className="mt-1 truncate text-sm text-fg-muted md:text-base">@{p.username}</p>
+              {p.place ? <p className="mt-0.5 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
+              {p.type === 'influencer' ? (
+                <p className="mt-0.5 text-sm text-accent md:text-base">{audienceLine(p.audience ?? 0)}</p>
+              ) : (
+                <>
+                  <p className="mt-0.5 text-sm text-accent md:text-base">{countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}</p>
+                  {p.locations && p.locations.count > 1 ? (
+                    <p className="mt-0.5 text-sm text-fg-muted">{countLine(p.locations.count, 'profile.locationsOne', 'profile.locationsMany')}</p>
+                  ) : null}
+                </>
+              )}
+              {/* Niches as one quiet line, not pills (user decision 2026-12-18: pills take too much room). */}
+              {p.niches.length ? <p className="ch-caps mt-2 text-2xs text-fg-muted">{p.niches.join(' · ')}</p> : null}
             </div>
           </div>
         }
       />
-      <div className="mt-8 flex flex-col gap-8 px-4 md:px-8">
-        {p.type === 'influencer' && p.socials.length ? <AudienceRow socials={p.socials as Social[]} /> : null}
+      <div className="relative mt-8 flex flex-col gap-8 px-4 md:px-8">
+        {/* One row, like the audience: status in words (never a score), the count, a reply bound. */}
+        <ul aria-label={t('standing.title')} className="flex border-t border-border pt-4">
+          {[
+            { label: t('standing.title'), value: standingLine(s.badge?.tier, s.rated, s.status), seal: !!s.badge },
+            { label: t('standing.collaborations'), value: s.completed.toLocaleString('en-GB'), seal: false },
+            { label: t('standing.replies'), value: replyShort(p.reply_minutes), seal: false },
+          ].map((x) => (
+            <li key={x.label} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
+              <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
+              <span className="flex items-center gap-1.5 font-display text-xl leading-none tracking-tight text-fg">
+                {x.seal ? <Icon name="seal" size="sm" className="text-accent" /> : null}
+                {x.value}
+              </span>
+            </li>
+          ))}
+        </ul>
 
-        {/* Standing in words: members never see a score or a percentage. */}
-        <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
-          <Statement label={t('standing.title')} value={standingLine(s.badge?.tier, s.rated)} mark={s.badge ? <Icon name="seal" size="sm" className="text-accent" /> : undefined} />
-          <Statement label={t('standing.collaborations')} value={collaborationsLine(s.completed)} />
-          <Statement label={t('standing.replies')} value={replyLine(p.reply_minutes)} />
-        </div>
+        {p.type === 'influencer' && p.socials.length ? <AudienceRow socials={p.socials as Social[]} /> : null}
 
         {p.bio ? (
           <section className="flex flex-col gap-2">

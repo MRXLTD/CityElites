@@ -59,7 +59,7 @@ class MembershipRequestController extends Controller
     {
         $data = $request->validate(['admin_note' => ['nullable', 'string', 'max:2000']]);
 
-        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $data['admin_note'] ?? null), 'Approved. An invitation was emailed to '.$membershipRequest->email.'.');
+        return $this->decide($request, fn () => $this->membership->approve($membershipRequest, $request->user(), $data['admin_note'] ?? null), 'Approved. The account is open and a welcome'.($membershipRequest->isCreator() ? ' with the card number' : '').' was emailed to '.$membershipRequest->email.'.');
     }
 
     public function waitlist(Request $request, MembershipRequest $membershipRequest): RedirectResponse
@@ -78,7 +78,7 @@ class MembershipRequestController extends Controller
 
     public function resend(Request $request, MembershipRequest $membershipRequest): RedirectResponse
     {
-        return $this->decide($request, fn () => $this->membership->resend($membershipRequest), 'A fresh invitation was emailed. The old link no longer works.');
+        return $this->decide($request, fn () => $this->membership->resend($membershipRequest), 'The welcome email was sent again.');
     }
 
     /** Count the applicant's handles now. */

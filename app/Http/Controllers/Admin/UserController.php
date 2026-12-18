@@ -123,7 +123,6 @@ class UserController extends Controller
             'selectedNicheIds' => $user->influencerProfile?->niches->pluck('content_niche_id')->all() ?? [],
             // The member as the app shows them: standing (figures here, words in the app), tier, recent notifications.
             'standing' => $user->influencerProfile ? \App\Domain\Collaboration\Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? \App\Domain\Collaboration\Reputation::forBrand($user->brandProfile) : null),
-            'tier' => $user->influencerProfile ? app(\App\Domain\Collaboration\TierResolver::class)->tierFor($user->influencerProfile) : null,
             'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
             'live' => Removal::liveCount($user),
             'missing' => self::missingFromProfile($user),

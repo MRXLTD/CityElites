@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Collaboration\CardStyle;
+use App\Domain\Collaboration\Reputation;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PreferencesController extends Controller
 {
@@ -14,7 +17,8 @@ class PreferencesController extends Controller
      * Update preferences
      *
      * Appearance (auto/light/dark), accent colour, the message chime and the
-     * member card's finish and shimmer.
+     * member card's finish and shimmer (a creator's status must have unlocked
+     * them: GET /me/card `unlocked`).
      * Send only the fields that change.
      */
     public function __invoke(Request $request): UserResource
@@ -27,7 +31,18 @@ class PreferencesController extends Controller
             'card_shimmer' => ['sometimes', 'string', Rule::in(User::CARD_SHIMMERS)],
         ]);
 
-        $request->user()->update($data);
+        $user = $request->user();
+        if (isset($data['card_finish']) || isset($data['card_shimmer'])) {
+            $status = $user->influencerProfile ? Reputation::forCreator($user->influencerProfile)['status'] : 'member';
+            foreach (['card_finish' => CardStyle::finishesFor($status), 'card_shimmer' => CardStyle::shimmersFor($status)] as $field => $open) {
+                if (isset($data[$field]) && ! in_array($data[$field], $open, true)) {
+                    $needs = CardStyle::statusFor($data[$field]);
+                    throw ValidationException::withMessages([$field => CardStyle::LABELS[$data[$field]].' comes with '.Reputation::LABELS[$needs].' status.']);
+                }
+            }
+        }
+
+        $user->update($data);
 
         return new UserResource($request->user()->fresh());
     }

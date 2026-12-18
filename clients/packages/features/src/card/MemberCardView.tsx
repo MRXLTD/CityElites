@@ -1,16 +1,13 @@
 import { t } from '@collabhub/i18n';
 import { MemberPass, QrCode } from '@collabhub/ui';
-import { standingLine } from '../format';
 import type { useCard } from './queries';
 
 type Card = NonNullable<ReturnType<typeof useCard>['data']>;
-type Tier = 'member' | 'insider' | 'icon';
 
 const since = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' });
 
 /** The member's card from their card data, in the chosen finish and shimmer. */
 export function MemberCardView({ card, finish, shimmer, compact, dense }: { card: Card; finish?: string; shimmer?: string; compact?: boolean; dense?: boolean }) {
-  const tier = card.tier as Tier;
   return (
     <MemberPass
       compact={compact}
@@ -21,7 +18,8 @@ export function MemberCardView({ card, finish, shimmer, compact, dense }: { card
       brand={t('card.brand')}
       name={card.name}
       handle={card.handle}
-      badge={<span className="ch-caps text-xs font-semibold tracking-widest">{card.badge ? standingLine(card.badge.tier, 10) : t(`tier.${tier}`)}</span>}
+      // The member's status; City Elite prints "Elite" (the card already carries the app's name).
+      badge={<span className="ch-caps text-xs font-semibold tracking-widest">{card.tier_label}</span>}
       facts={[
         { label: t('card.number'), value: card.number.replace(/(\d{4})(?=\d)/g, '$1 ') },
         { label: t('card.since'), value: since.format(new Date(card.member_since)) },

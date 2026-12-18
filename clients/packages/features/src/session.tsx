@@ -40,6 +40,16 @@ export function useLoginWithCode() {
   });
 }
 
+/** "Activate your card": the card number from the welcome email, once. */
+export function useActivateCard() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { card_number: string }) => unwrap(await api.POST('/auth/activate', { body })),
+    onSuccess: (data) => qc.setQueryData(['me'], data.user),
+  });
+}
+
 /** The emailed sign-in link's token. */
 export function useLoginWithLink() {
   const api = useApi();

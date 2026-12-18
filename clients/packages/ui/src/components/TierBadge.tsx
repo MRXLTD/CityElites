@@ -1,6 +1,6 @@
 import { cx } from '../cx';
 
-export type Tier = 'member' | 'insider' | 'icon';
+export type Tier = 'member' | 'insider' | 'club' | 'city_elite';
 
 export interface TierBadgeProps {
   tier: Tier;

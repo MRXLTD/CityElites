@@ -10,6 +10,7 @@ import {
   ThreadScreen,
   useUnread,
   InvitationScreen,
+  ActivateScreen,
   JoinScreen,
   LoginScreen,
   LoginLinkScreen,
@@ -164,7 +165,7 @@ function JoinRoute() {
   const navigate = useNavigate();
   const location = useLocation();
   const as = new URLSearchParams(location.search).get('as') === 'brand' ? 'brand' : 'creator';
-  return <JoinScreen key={as} initialType={as} onSent={() => navigate('/join/received')} onLogin={() => navigate('/login')} />;
+  return <JoinScreen key={as} initialType={as} onSent={() => navigate('/join/received')} onRegistered={() => navigate('/', { replace: true })} onLogin={() => navigate('/login')} />;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -252,6 +253,14 @@ function Role({ creator, brand }: { creator: ReactNode; brand: ReactNode }) {
   return me.data?.account_type === 'brand' ? brand : creator;
 }
 
+/** Activate your card; the welcome email's button brings the number (and the app's scheme). */
+function Activate() {
+  const navigate = useNavigate();
+  const { number = '' } = useParams();
+  const [params] = useSearchParams();
+  return <ActivateScreen initialNumber={number} app={params.get('app')} onDone={() => navigate('/', { replace: true })} onLogin={() => navigate('/login')} />;
+}
+
 /** The emailed one-time sign-in link. */
 function LoginLink() {
   const navigate = useNavigate();
@@ -264,7 +273,7 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
-  return <LoginScreen onDone={() => navigate(from, { replace: true })} onJoin={() => navigate('/join')} onForgot={() => navigate('/password/forgot')} />;
+  return <LoginScreen onDone={() => navigate(from, { replace: true })} onJoin={() => navigate('/join')} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
 }
 
 /**
@@ -445,6 +454,8 @@ export function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/login/link/:token" element={<LoginLink />} />
+        <Route path="/activate" element={<Activate />} />
+        <Route path="/activate/:number" element={<Activate />} />
         <Route path="/how-it-works" element={<SitePage page="how" />} />
         <Route path="/about" element={<SitePage page="about" />} />
         <Route path="/contact" element={<SitePage page="contact" />} />

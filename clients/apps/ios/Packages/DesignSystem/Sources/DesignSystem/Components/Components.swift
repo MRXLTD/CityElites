@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // The first shared components, mirroring packages/ui on the web in look,
 // not in markup. Every colour, radius and type choice comes from the theme.
@@ -248,8 +249,10 @@ public struct PhotoCard: View {
     private let seed: Int
     private let images: [URL]
     private let muted: Bool
+    private let compact: Bool
 
-    public init(title: String, subtitle: String, detail: String, tag: String? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false) {
+    /// `compact`: the grid size (two columns), with smaller type.
+    public init(title: String, subtitle: String, detail: String, tag: String? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false, compact: Bool = false) {
         self.title = title
         self.subtitle = subtitle
         self.detail = detail
@@ -257,30 +260,36 @@ public struct PhotoCard: View {
         self.seed = seed
         self.images = images
         self.muted = muted
+        self.compact = compact
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             PhotoCarousel(images: images, seed: seed, muted: muted)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(alignment: .topLeading) {
                     if let tag {
-                        PhotoTag(tag).padding(10)
+                        PhotoTag(tag).padding(compact ? 6 : 10)
                     }
                 }
-                .clipShape(TokenShape(theme.radius.lg))
-            VStack(alignment: .leading, spacing: 4) {
+                .clipShape(TokenShape(compact ? theme.radius.md : theme.radius.lg))
+            VStack(alignment: .leading, spacing: compact ? 2 : 4) {
                 Text(title)
-                    .displayFont(20, relativeTo: .title3)
+                    .displayFont(compact ? 16 : 20, relativeTo: compact ? .callout : .title3)
                     .foregroundStyle(theme.fg)
                     .multilineTextAlignment(.leading)
+                    .lineLimit(compact ? 2 : nil)
                 Text(subtitle)
-                    .font(.subheadline)
+                    .font(compact ? .caption : .subheadline)
                     .foregroundStyle(theme.fgMuted)
-                Text(detail)
-                    .controlLabel(size: 11)
-                    .foregroundStyle(theme.accent)
-                    .padding(.top, 2)
+                    .lineLimit(compact ? 1 : nil)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .controlLabel(size: compact ? 9 : 11)
+                        .foregroundStyle(theme.accent)
+                        .lineLimit(compact ? 2 : nil)
+                        .padding(.top, 2)
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -317,13 +326,17 @@ public struct PhotoCarousel: View {
             }
         }
         .saturation(muted ? 0 : 1)
+        // Every photo of the gallery, before the first swipe.
+        .task(id: images) { PhotoCache.shared.prefetch(images) }
     }
 }
 
-/// One photo from a URL, filling its frame.
+/// One photo from a URL, filling its frame. Shown at once when it is already
+/// in memory (PhotoCache), with a placeholder only while it first loads.
 public struct RemotePhoto: View {
     private let url: URL
     private let seed: Int
+    @State private var image: UIImage?
 
     public init(url: URL, seed: Int = 0) {
         self.url = url
@@ -331,18 +344,23 @@ public struct RemotePhoto: View {
     }
 
     public var body: some View {
+        let shown = image ?? PhotoCache.shared.cached(url)
         Color.clear
             .overlay {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        PhotoPlaceholder(seed: seed)
-                    }
+                if let shown {
+                    Image(uiImage: shown).resizable().scaledToFill().transition(.opacity)
+                } else {
+                    PhotoPlaceholder(seed: seed)
                 }
             }
+            .animation(.easeOut(duration: 0.2), value: shown != nil)
             .clipped()
             .accessibilityHidden(true)
+            .task(id: url) {
+                if PhotoCache.shared.cached(url) == nil {
+                    image = await PhotoCache.shared.load(url)
+                }
+            }
     }
 }
 
@@ -436,8 +454,31 @@ public struct MemberCardFace: View {
             // The shadow belongs to the card's shape only, not to its badge and text.
             shape
                 .fill((finish?.background ?? theme.tokens.memberCard).gradient)
+                .overlay { if let finish { CardFinishGlow(finish).clipShape(shape) } }
                 .shadow(theme.tokens.shadow.lg, theme: theme)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A finish's glow from the bottom right corner (Black's lime), as the web
+/// draws it: transparent at 60% of the card's diagonal. Nothing for finishes
+/// without one.
+public struct CardFinishGlow: View {
+    private let finish: CardFinishTokens
+
+    public init(_ finish: CardFinishTokens) {
+        self.finish = finish
+    }
+
+    public var body: some View {
+        if let glow = finish.glow {
+            GeometryReader { geo in
+                let diagonal = (geo.size.width * geo.size.width + geo.size.height * geo.size.height).squareRoot()
+                RadialGradient(colors: [glow.color, glow.color.opacity(0)], center: .bottomTrailing, startRadius: 0, endRadius: diagonal * 0.6)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }

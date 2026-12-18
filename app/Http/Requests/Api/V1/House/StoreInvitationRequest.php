@@ -27,7 +27,7 @@ class StoreInvitationRequest extends FormRequest
             'min_followers' => ['required', 'integer', 'min:'.(int) config('app.min_followers_threshold')],
             'platforms' => ['required', 'array', 'min:1'],
             'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
-            'niche_ids' => ['required', 'array', 'min:1'],
+            'niche_ids' => ['required', 'array', 'min:1', 'max:'.\App\Models\Campaign::MAX_NICHES],
             'niche_ids.*' => ['integer', 'exists:content_niches,id'],
             'allow_ineligible_to_apply' => ['nullable', 'boolean'],
             'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],

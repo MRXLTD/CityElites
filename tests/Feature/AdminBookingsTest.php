@@ -172,9 +172,9 @@ class AdminBookingsTest extends TestCase
     {
         $user = $this->creator->user;
 
-        $this->actingAs($this->admin)->post(route('admin.users.card.update', $user), ['card_finish' => 'noir', 'card_shimmer' => 'holo'])->assertSessionHas('admin_success');
-        $this->actingAs($this->admin)->post(route('admin.users.card.update', $user), ['card_finish' => 'gold', 'card_shimmer' => 'holo'])->assertSessionHasErrors('card_finish');
-        $this->assertSame(['noir', 'holo'], [$user->fresh()->card_finish, $user->fresh()->card_shimmer]);
+        $this->actingAs($this->admin)->post(route('admin.users.card.update', $user), ['card_finish' => 'black', 'card_shimmer' => 'holo'])->assertSessionHas('admin_success');
+        $this->actingAs($this->admin)->post(route('admin.users.card.update', $user), ['card_finish' => 'noir', 'card_shimmer' => 'holo'])->assertSessionHasErrors('card_finish');
+        $this->assertSame(['black', 'holo'], [$user->fresh()->card_finish, $user->fresh()->card_shimmer]);
     }
 
     public function test_admin_confirms_a_request_and_a_waitlisted_place_for_a_silent_party(): void

@@ -10,7 +10,9 @@ import { slotFields } from '../format';
 type Slot = { day: string; at: string; capacity: number; instant_book: boolean };
 const PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
 
-function Chips<T extends string | number>({ items, selected, onToggle }: { items: { value: T; label: string }[]; selected: T[]; onToggle: (v: T) => void }) {
+/** Pills to pick from; with `max`, the others are disabled once that many are picked. */
+function Chips<T extends string | number>({ items, selected, onToggle, max }: { items: { value: T; label: string }[]; selected: T[]; onToggle: (v: T) => void; max?: number }) {
+  const full = max !== undefined && selected.length >= max;
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((it) => (
@@ -18,8 +20,9 @@ function Chips<T extends string | number>({ items, selected, onToggle }: { items
           key={String(it.value)}
           type="button"
           aria-pressed={selected.includes(it.value)}
+          disabled={full && !selected.includes(it.value)}
           onClick={() => onToggle(it.value)}
-          className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
+          className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
         >
           {it.label}
         </button>
@@ -139,7 +142,8 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
         </Group>
 
         <Group title={t('builder.niches')}>
-          <Chips items={o.niches.map((n) => ({ value: n.id, label: n.name }))} selected={niches} onToggle={(v) => setNiches((l) => toggle(l, v))} />
+          <Chips items={o.niches.map((n) => ({ value: n.id, label: n.name }))} selected={niches} max={o.limits.max_niches} onToggle={(v) => setNiches((l) => toggle(l, v))} />
+          <p className="text-sm text-fg-muted">{t('builder.nichesHint', { max: o.limits.max_niches })}</p>
         </Group>
 
         <Group title={t('builder.guests')}>

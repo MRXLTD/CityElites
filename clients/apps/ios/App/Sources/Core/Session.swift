@@ -93,15 +93,35 @@ final class Session {
         }
     }
 
-    /// The emailed sign-in button: the link `<bundle id>://login/<token>`.
+    /// Activate your card: the welcome email's address and card number sign a
+    /// newly approved creator in, once. False when they do not match.
+    @discardableResult
+    func activate(cardNumber: String) async -> Bool {
+        await authenticate { api in
+            try await api.post("auth/activate", CardActivation(cardNumber: cardNumber.filter(\.isNumber), deviceName: Self.deviceName))
+        }
+    }
+
+    /// Links from our emails: the sign-in button `<bundle id>://login/<token>`
+    /// and the welcome email's `<bundle id>://activate/<card number>`, which
+    /// activates the card at once (only while signed out).
     func open(_ url: URL) {
-        guard url.scheme == Bundle.main.bundleIdentifier, url.host() == "login", me == nil else { return }
-        let token = url.lastPathComponent
-        guard !token.isEmpty, token != "/" else { return }
-        Task {
-            await authenticate { api in
-                try await api.post("auth/login-link", LoginLinkVerify(token: token, deviceName: Self.deviceName))
+        guard url.scheme?.lowercased() == Bundle.main.bundleIdentifier?.lowercased(), me == nil else { return }
+        let value = url.lastPathComponent
+        guard !value.isEmpty, value != "/" else { return }
+        switch url.host() {
+        case "login":
+            Task {
+                await authenticate { api in
+                    try await api.post("auth/login-link", LoginLinkVerify(token: value, deviceName: Self.deviceName))
+                }
             }
+        case "activate":
+            let digits = value.filter(\.isNumber)
+            guard digits.count == 8 else { return }
+            Task { await activate(cardNumber: digits) }
+        default:
+            return
         }
     }
 
