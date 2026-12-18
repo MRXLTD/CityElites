@@ -39,7 +39,9 @@ use Illuminate\Support\Str;
  */
 class BrowserSeed extends Command
 {
-    protected $signature = 'browser:seed';
+    protected $signature = 'browser:seed
+        {--reference=live : live = copy reference tables from the live DB; fixture = load database/fixtures/reference.json (CI, no live DB)}
+        {--ios : also give Mia a booking to deliver, one to rate and a second date to move to (the iOS UI journey)}';
 
     protected $description = 'Reset and seed the influencer_browser sandbox database for bin/browse.';
 
@@ -57,7 +59,8 @@ class BrowserSeed extends Command
         $this->copyReferenceData();
 
         $niches = DB::table('content_niches')->orderBy('sort_order')->pluck('id');
-        $covers = collect(File::files(storage_path('app/public/campaigns')))
+        $coverDir = storage_path('app/public/campaigns');
+        $covers = collect(File::isDirectory($coverDir) ? File::files($coverDir) : [])
             ->map(fn ($f) => 'storage/campaigns/'.$f->getFilename())->sort()->values();
         $cover = fn (int $i) => $covers->isEmpty() ? null : $covers[$i % $covers->count()];
 
@@ -160,13 +163,59 @@ class BrowserSeed extends Command
             \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $ad->id, 'type' => $type, 'to_status' => $type]);
         }
 
+        if ($this->option('ios')) {
+            $this->iosJourney($brand, $harbour, $mia, $brunchOffer, $dinnerDate);
+        }
+
         $this->info('Sandbox seeded: brand@sandbox.test / influencer@sandbox.test / influencer2@sandbox.test / admin@sandbox.test (password: password).');
 
         return self::SUCCESS;
     }
 
+    /**
+     * Mia's extra bookings for the iOS UI journey: one visited yesterday (to
+     * deliver, on the wine night so the tasting menu stays
+     * free to request), one completed (to rate), and a second brunch date so today's
+     * booking can be moved.
+     */
+    private function iosJourney(BrandProfile $brand, BrandLocation $harbour, InfluencerProfile $mia, Offer $brunch, Offer $dinner): void
+    {
+        $slot = fn (Offer $offer, $at) => \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => $at, 'capacity' => 3, 'party_size_max' => 2]);
+        $slot($brunch, now()->addDays(6)->setTime(11, 0));
+
+        $booking = function (Offer $offer, $at, \App\Domain\Collaboration\Status $status, array $extra, array $events) use ($slot, $brand, $harbour, $mia) {
+            $c = \App\Domain\Collaboration\Collaboration::query()->create([
+                'offer_id' => $offer->id, 'offer_slot_id' => $slot($offer, $at)->id, 'influencer_profile_id' => $mia->id,
+                'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
+                'status' => $status, 'initiated_by' => 'influencer', 'party_size' => 1, 'confirmed_at' => now()->subDays(4),
+            ] + $extra);
+            foreach ($events as $type) {
+                \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $c->id, 'type' => $type, 'to_status' => $type]);
+            }
+        };
+
+        $booking($dinner, now()->subDay()->setTime(19, 30), \App\Domain\Collaboration\Status::CheckedIn,
+            ['checked_in_at' => now()->subDay()], ['requested', 'confirmed', 'checked_in']);
+        $booking($brunch, now()->subDays(3)->setTime(11, 0), \App\Domain\Collaboration\Status::Completed,
+            ['checked_in_at' => now()->subDays(3), 'completed_at' => now()->subDays(3)], ['requested', 'confirmed', 'checked_in', 'completed']);
+    }
+
     private function copyReferenceData(): void
     {
+        if ($this->option('reference') === 'fixture') {
+            // CI has no live DB: a snapshot of niches, audience segments and
+            // the larger cities (database/fixtures/reference.json).
+            $data = json_decode(File::get(database_path('fixtures/reference.json')), true, flags: JSON_THROW_ON_ERROR);
+            foreach (['content_niches', 'audience_segments', 'locations'] as $table) {
+                foreach (array_chunk($data[$table], 500) as $rows) {
+                    DB::table($table)->insert($rows);
+                }
+                DB::statement("SELECT setval(pg_get_serial_sequence('{$table}', 'id'), COALESCE((SELECT MAX(id) FROM {$table}), 1))");
+            }
+
+            return;
+        }
+
         config(['database.connections.live_readonly' => array_merge(config('database.connections.pgsql'), ['database' => 'influencer'])]);
         $live = DB::connection('live_readonly');
 

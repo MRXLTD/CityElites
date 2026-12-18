@@ -10,6 +10,8 @@ on:
     branches: [master]
     paths:
       - 'clients/apps/ios/**'
+      - 'app/Console/Commands/BrowserSeed.php'
+      - 'database/fixtures/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 
@@ -80,5 +82,97 @@ jobs:
         with:
           name: screenshots
           path: clients/apps/ios/shots
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The creator side tapped through in the simulator, against a throwaway
+  # copy of the server on this Mac (PostgreSQL + `php artisan serve`, seeded
+  # by `browser:seed --reference=fixture --ios`). Never the live server.
+  journey:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      APP_NAME: ${{ vars.APP_NAME || 'Preview' }}
+      APP_ENV: local
+      APP_DEBUG: 'true'
+      APP_URL: http://127.0.0.1:8765
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: influencer_browser
+      DB_PASSWORD: ''
+      MAIL_MAILER: log
+      SOCIALS_ENABLED: 'false'
+      LOCATIONIQ_FAKE: 'true'
+      LEGACY_UI: 'true'
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, gd, mbstring, intl
+          coverage: none
+
+      - name: PostgreSQL
+        run: |
+          brew install postgresql@16 xcodegen
+          PG=$(brew --prefix postgresql@16)/bin
+          echo "$PG" >> "$GITHUB_PATH"
+          brew services start postgresql@16
+          for i in $(seq 1 30); do "$PG/pg_isready" -h 127.0.0.1 && break; sleep 1; done
+          "$PG/createdb" -h 127.0.0.1 influencer_browser
+          echo "DB_USERNAME=$(whoami)" >> "$GITHUB_ENV"
+
+      - name: Test server
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          php artisan browser:seed --reference=fixture --ios
+          nohup php artisan serve --host=127.0.0.1 --port=8765 > storage/logs/serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/v1/health && break; sleep 1; done
+
+      - name: Run the creator journey
+        working-directory: clients/apps/ios
+        run: |
+          set -o pipefail
+          xcodegen generate
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          ds = [d for rt, l in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in l if d["name"].startswith("iPhone") and d["name"].endswith("Pro")]
+          print(ds[-1]["udid"])')
+          xcodebuild test -project App.xcodeproj -scheme App -configuration Debug \
+            -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
+            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+
+      - name: Screenshots from the journey
+        if: always()
+        working-directory: clients/apps/ios
+        run: |
+          mkdir -p journey
+          [ -d journey.xcresult ] && xcrun xcresulttool export attachments --path journey.xcresult --output-path journey || true
+          # Name each file after its step (manifest.json maps them).
+          python3 - <<'PY' || true
+          import json, os, shutil
+          m = json.load(open("journey/manifest.json"))
+          for test in m:
+              for a in test.get("attachments", []):
+                  src = os.path.join("journey", a["exportedFileName"])
+                  name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_0_")[0]
+                  if os.path.exists(src):
+                      shutil.move(src, os.path.join("journey", name + os.path.splitext(src)[1]))
+          PY
+          cp ../../../storage/logs/serve.log ../../../storage/logs/laravel.log journey/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journey
+          path: clients/apps/ios/journey
           if-no-files-found: ignore
           retention-days: 14
