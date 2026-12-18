@@ -275,7 +275,7 @@ final class CreatorJourneyTests: XCTestCase {
     }
 
     private func segment(_ label: String) -> XCUIElement {
-        app.segmentedControls.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
+        app.descendants(matching: .any).matching(identifier: "tabslider").buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
     }
 
     private func text(containing value: String) -> XCUIElement {

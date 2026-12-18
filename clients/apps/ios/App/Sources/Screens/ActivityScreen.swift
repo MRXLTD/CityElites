@@ -52,6 +52,7 @@ enum ActivityAPI {
         switch (parts.first, parts.count) {
         case ("bookings", 2), ("requests", 2), ("bookings", 3): return .booking(parts[1])
         case ("inbox", 2): return .thread(parts[1])
+        case ("me", 3) where parts[1] == "support": return .supportTicket(parts[2])
         case ("discover", 2), ("explore", 2): return .invitation(parts[1])
         case (nil, _): return nil
         // A section of the app (older notifications link to a list, such as

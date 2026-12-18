@@ -20,15 +20,21 @@ struct LeaveScreen: View {
 
     var body: some View {
         PageScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                pauseBlock
+            VStack(alignment: .leading, spacing: 20) {
+                // Pause is open by default; opening one collapses the other
+                // into a button (user decision 2026-12-18).
                 if cancelling {
+                    Button { withAnimation { cancelling = false } } label: {
+                        Text("Pause membership").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.primary)
                     cancelBlock
                 } else {
-                    Button("Cancel my card") { withAnimation { cancelling = true } }
-                        .font(.footnote)
-                        .foregroundStyle(theme.fgMuted)
-                        .frame(maxWidth: .infinity)
+                    pauseBlock
+                    Button { withAnimation { cancelling = true } } label: {
+                        Text("Cancel my card").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.secondary)
                 }
             }
             .padding(20)

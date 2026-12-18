@@ -31,10 +31,7 @@ struct BookingsScreen: View {
         NavigationStack(path: $path) {
             PageScrollView {
                 VStack(spacing: 12) {
-                    Picker("Bookings", selection: $scope) {
-                        ForEach(Scope.allCases) { Text(label(for: $0)).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    TabSlider("Bookings", selection: $scope, options: Scope.allCases.map { (value: $0, label: label(for: $0)) })
                     .padding(.bottom, 12)
 
                     if let failure {
@@ -125,11 +122,8 @@ struct BookingRow: View {
                         .foregroundStyle(theme.fg)
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    if booking.showsCard {
-                        Pill("Show card", tone: .accent)
-                    } else {
-                        Pill(BookingText.status(booking.status), tone: BookingText.tone(booking.status))
-                    }
+                    // A confirmed booking says so in green, like Completed (user decision 2026-12-18).
+                    Pill(BookingText.status(booking.status), tone: BookingText.tone(booking.status))
                 }
                 Text(booking.offer.title)
                     .font(.subheadline)

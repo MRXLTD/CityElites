@@ -2,44 +2,142 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\SupportDesk\SupportDesk;
+use App\Domain\SupportDesk\SupportMessage;
+use App\Domain\SupportDesk\SupportTicket;
 use App\Http\Controllers\Controller;
-use App\Mail\SupportRequestMail;
-use App\Models\ContactMessage;
+use App\Http\Resources\Api\V1\SupportMessageResource;
+use App\Http\Resources\Api\V1\SupportTicketResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Support from the app (Me → Support, user decision 2026-12-18): the member
- * describes the problem; it lands in Admin → Messages (topic `support`) and is
- * emailed to the support address. The answer goes back by email.
+ * Support as conversations (Me → Support, user decision 2026-12-18): each
+ * request is a thread with the team, like a booking's chat. Either side can
+ * close it; a closed request can be read but not answered or reopened.
  */
 class SupportController extends Controller
 {
+    public function __construct(private readonly SupportDesk $desk) {}
+
+    /** Your Support requests, newest activity first */
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $tickets = SupportTicket::query()
+            ->where('user_id', $request->user()->id)
+            ->orderByRaw('closed_at is not null')
+            ->orderByDesc('last_message_at')
+            ->get();
+
+        return SupportTicketResource::collection($tickets);
+    }
+
     /**
-     * Ask for help
+     * Open a Support request
      *
-     * `message`: what happened, in the member's words (10 to 4000 characters).
+     * `body`: what happened, in the member's words (10 to 4000 characters);
+     * optionally one `photo` (jpg, png, webp, 8 MB) or `file` (pdf, office,
+     * text, zip, 10 MB). Returns the conversation.
      */
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate(['message' => ['required', 'string', 'min:10', 'max:4000']]);
-        $user = $request->user();
+        $data = $request->validate($this->rules() + ['body' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
+        $ticket = $this->desk->open($request->user(), $data['body'], $request->file('photo'), $request->file('file'));
 
-        $m = ContactMessage::create([
-            'name' => (string) $user->displayName(),
-            'email' => (string) $user->email,
-            'topic' => 'support',
-            'company' => $user->account_type === 'brand' ? $user->brandProfile?->business_name : null,
-            'message' => trim($data['message']),
-            'user_id' => $user->id,
-            'ip' => $request->ip(),
-        ]);
+        return response()->json($this->thread($request, $ticket), 201);
+    }
 
-        if (filled(config('app.support_email'))) {
-            Mail::to((string) config('app.support_email'))->send(new SupportRequestMail($m));
-        }
+    /**
+     * The old one-shot request (app builds up to 43): opens a ticket.
+     *
+     * `message`: 10 to 4000 characters.
+     */
+    public function legacy(Request $request): JsonResponse
+    {
+        $data = $request->validate(['message' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
+        $this->desk->open($request->user(), $data['message']);
 
         return response()->json(['status' => 'received'], 201);
+    }
+
+    /**
+     * A Support conversation
+     *
+     * Every message, oldest first (`after`: only those after this id, for
+     * polling). Marks the team's messages read.
+     */
+    public function show(Request $request, SupportTicket $ticket): JsonResponse
+    {
+        $this->authorizeOwner($request, $ticket);
+
+        return response()->json($this->thread($request, $ticket, (int) $request->query('after', 0)));
+    }
+
+    /** Write in a Support request (refused once it is closed: `ticket_closed`) */
+    public function message(Request $request, SupportTicket $ticket): JsonResponse
+    {
+        $this->authorizeOwner($request, $ticket);
+        $data = $request->validate($this->rules() + ['body' => ['nullable', 'string', 'max:'.SupportDesk::BODY_MAX]]);
+        $message = $this->desk->write($ticket, $request->user(), false, $data['body'] ?? null, $request->file('photo'), $request->file('file'));
+
+        return (new SupportMessageResource($message))->response()->setStatusCode(201);
+    }
+
+    /** Close a Support request (it cannot be reopened) */
+    public function close(Request $request, SupportTicket $ticket): JsonResponse
+    {
+        $this->authorizeOwner($request, $ticket);
+        $this->desk->close($ticket, $request->user(), false);
+
+        return response()->json($this->thread($request, $ticket->fresh()));
+    }
+
+    /** Download a Support photo or file (its member only) */
+    public function attachment(Request $request, SupportMessage $message): StreamedResponse
+    {
+        $this->authorizeOwner($request, $message->ticket);
+        abort_unless($message->attachment_path, 404);
+
+        return Storage::disk('local')->response($message->attachment_path, $message->attachment_name, [
+            'Content-Type' => $message->attachment_mime ?: 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ], $message->attachment_name !== null ? 'attachment' : 'inline');
+    }
+
+    /** @return array<string, mixed> */
+    private function thread(Request $request, SupportTicket $ticket, int $after = 0): array
+    {
+        $messages = $ticket->messages()->where('id', '>', $after)->get();
+        $this->desk->markReadByMember($ticket);
+
+        return [
+            'code' => $ticket->code,
+            'subject' => $ticket->subject,
+            'open' => ! $ticket->isClosed(),
+            'closed_by' => $ticket->isClosed() ? ($ticket->closed_by_staff ? 'support' : 'you') : null,
+            'closed_at' => $ticket->closed_at?->toIso8601String(),
+            'created_at' => $ticket->created_at->toIso8601String(),
+            'messages' => SupportMessageResource::collection($messages)->resolve($request),
+            /** The team has read your messages up to this id. */
+            'staff_read_up_to' => (int) $ticket->staff_read_up_to,
+        ];
+    }
+
+    /** @return array<string, list<string>> */
+    private function rules(): array
+    {
+        return [
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip', 'max:10240'],
+        ];
+    }
+
+    private function authorizeOwner(Request $request, ?SupportTicket $ticket): void
+    {
+        abort_unless($ticket && $ticket->user_id === $request->user()->id, 404);
     }
 }

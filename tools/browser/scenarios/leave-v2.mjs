@@ -1,6 +1,5 @@
 // This round's member pieces (2026-12-18): a public profile for guests (site
-// menu, Log in, the Collaborate bar), Me → Support with an admin reply by
-// email, and Account → Leave: Pause (signing in again brings the member back)
+// menu, Log in, the Collaborate bar) and Account → Leave: Pause (signing in again brings the member back)
 // and Cancel my card (the admin keeps the holder). Reseed after.
 export default async function ({ as, go, shot, step, expect, allow }) {
     allow(/404 GET .*\/mia-travels|status of 404/);
@@ -12,23 +11,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await guest.getByRole('button', { name: /Collaborate with me/ }).first().click();
     await guest.waitForURL('**/join/brand');
 
-    step('a creator asks for help');
     const mia = await as('influencer');
-    await go(mia, '/me');
-    await mia.getByRole('button', { name: 'Support' }).click();
-    await mia.getByLabel('How can we help?').fill('My card does not open on my phone after the update.');
-    await shot(mia, 'l-2-support');
-    await mia.getByRole('button', { name: 'Send' }).click();
-    await mia.getByText('Sent', { exact: true }).waitFor();
-
-    step('the admin answers by email');
-    const admin = await as('admin');
-    await go(admin, '/admin/messages');
-    await admin.getByRole('row', { name: /Mia/ }).getByRole('link', { name: /Open/ }).first().click();
-    await admin.getByPlaceholder(/Your answer/).fill('Please update the app and open it again.');
-    await admin.getByRole('button', { name: /Send reply/ }).click();
-    await admin.getByText(/Reply sent to influencer@sandbox.test/).waitFor();
-    await shot(admin, 'l-3-replied', { full: true });
 
     step('the creator pauses the membership');
     await go(mia, '/me/account');
@@ -37,6 +20,9 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(mia, 'l-4-leave');
     await mia.getByRole('button', { name: 'Cancel my card' }).click();
     await shot(mia, 'l-5-cancel-open', { full: true });
+    expect(await mia.getByText('You are signed out and receive nothing').count() === 0, 'opening Cancel collapses Pause');
+    await mia.getByRole('button', { name: 'Pause membership' }).click();
+    await mia.getByText('You are signed out and receive nothing').waitFor();
     await mia.getByRole('button', { name: 'Pause membership' }).click();
     await mia.waitForURL('**/login');
 
@@ -66,6 +52,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await leo.waitForURL('**/login');
 
     step('the admin keeps the holder');
+    const admin = await as('admin');
     await go(admin, '/admin/cancelled-cards');
     await admin.getByText('Moving abroad').waitFor();
     await shot(admin, 'l-6-cancelled');

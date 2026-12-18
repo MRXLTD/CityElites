@@ -110,6 +110,8 @@ struct MeScreen: View {
         case "activity": return [.activity]
         case "card-settings": return [.cardSettings]
         case "support": return [.support]
+        case "support-new": return [.support, .supportNew]
+        case "support-thread": return [.support, .supportTicket("TCARD")]
         case "leave": return [.account, .leave]
         case "profile": return [.profile(Sample.handle)]
         default: return []

@@ -96,6 +96,11 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::delete('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'destroy'])->name('membership.destroy');
 
     Route::get('/cancelled-cards', [\App\Http\Controllers\Admin\CancelledCardController::class, 'index'])->name('cancelled.index');
+    Route::get('/support', [\App\Http\Controllers\Admin\SupportTicketController::class, 'index'])->name('support.index');
+    Route::get('/support/{ticket:code}', [\App\Http\Controllers\Admin\SupportTicketController::class, 'show'])->name('support.show');
+    Route::post('/support/{ticket:code}/reply', [\App\Http\Controllers\Admin\SupportTicketController::class, 'reply'])->name('support.reply');
+    Route::post('/support/{ticket:code}/close', [\App\Http\Controllers\Admin\SupportTicketController::class, 'close'])->name('support.close');
+    Route::get('/support-messages/{message}/attachment', [\App\Http\Controllers\Admin\SupportTicketController::class, 'attachment'])->name('support.attachment');
     Route::get('/messages', [\App\Http\Controllers\Admin\ContactMessageController::class, 'index'])->name('contact.index');
     Route::get('/messages/{contactMessage}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'show'])->name('contact.show');
     Route::post('/messages/{contactMessage}/reply', [\App\Http\Controllers\Admin\ContactMessageController::class, 'reply'])->name('contact.reply');

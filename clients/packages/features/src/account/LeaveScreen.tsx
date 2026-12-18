@@ -34,18 +34,25 @@ export function LeaveScreen({ onBack, onLeft }: { onBack: () => void; onLeft: ()
     <div className="mx-auto max-w-3xl pb-10">
       <PageHeader title={t('leave.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-6 px-4 md:px-8">
-        <Card className="flex flex-col gap-4">
-          <p className="font-display text-2xl ch-head">{t('leave.pauseTitle')}</p>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-fg-muted">
-            <li>{t('leave.pause1')}</li>
-            <li>{t('leave.pause2')}</li>
-            <li>{t('leave.pause3')}</li>
-          </ul>
-          {pause.isError ? <Banner>{errorMessage(pause.error)}</Banner> : null}
-          <Button size="lg" disabled={pause.isPending} onClick={() => pause.mutate(undefined, { onSuccess: onLeft })}>
+        {/* Pause is open by default; opening one collapses the other into a button (user decision 2026-12-18). */}
+        {cancelling ? (
+          <Button size="lg" onClick={() => setCancelling(false)}>
             {t('leave.pause')}
           </Button>
-        </Card>
+        ) : (
+          <Card className="flex flex-col gap-4">
+            <p className="font-display text-2xl ch-head">{t('leave.pauseTitle')}</p>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-fg-muted">
+              <li>{t('leave.pause1')}</li>
+              <li>{t('leave.pause2')}</li>
+              <li>{t('leave.pause3')}</li>
+            </ul>
+            {pause.isError ? <Banner>{errorMessage(pause.error)}</Banner> : null}
+            <Button size="lg" disabled={pause.isPending} onClick={() => pause.mutate(undefined, { onSuccess: onLeft })}>
+              {t('leave.pause')}
+            </Button>
+          </Card>
+        )}
 
         {cancelling ? (
           <Card className="flex flex-col gap-4">
@@ -72,9 +79,9 @@ export function LeaveScreen({ onBack, onLeft }: { onBack: () => void; onLeft: ()
             )}
           </Card>
         ) : (
-          <button type="button" onClick={() => setCancelling(true)} className="tap self-center py-2 text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+          <Button size="lg" variant="secondary" arrow={false} onClick={() => setCancelling(true)}>
             {t('leave.cancelLink')}
-          </button>
+          </Button>
         )}
       </div>
     </div>

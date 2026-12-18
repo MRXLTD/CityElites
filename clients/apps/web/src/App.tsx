@@ -30,7 +30,10 @@ import {
   AccountScreen,
   LeaveScreen,
   SupportScreen,
+  SupportNewScreen,
+  SupportThreadScreen,
   ProfileScreen,
+  CollaborateStrip,
   SettingsScreen,
   useNotifications,
 } from '@collabhub/features';
@@ -220,13 +223,14 @@ function GuestProfile() {
       navLabel={t('site.nav.label')}
       routeKey={username}
       action={{ label: t('site.login'), icon: 'user', onClick: () => navigate('/login', { state: { from: `/${username}` } }) }}
+      footer={<CollaborateStrip username={username} onCollaborate={(type) => navigate(type === 'brand' ? '/join' : '/join/brand')} />}
     >
       <ProfileScreen
         username={username}
         onBack={() => navigate('/')}
         onOpenItem={() => navigate('/login', { state: { from: `/${username}` } })}
         onResolved={(u) => navigate(`/${u}`, { replace: true })}
-        onCollaborate={(type) => navigate(type === 'brand' ? '/join' : '/join/brand')}
+        guest
       />
     </AppShell>
   );
@@ -248,7 +252,7 @@ function Shell() {
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n));
   const more = secondary.map((n) => (n.href === '/activity' ? { ...n, badge: (notes.data?.unread ?? 0) > 0 } : n));
   // The floating Scan button would cover the composer in a thread. On /scan it stays (no jump) and closes the scanner.
-  const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/');
+  const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/') || /^\/me\/support\/T/.test(location.pathname);
   const scanning = location.pathname === '/scan';
   const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
@@ -326,7 +330,7 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
-  return <LoginScreen onDone={() => navigate(from, { replace: true })} onJoin={() => navigate('/join')} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
+  return <LoginScreen onDone={() => navigate(from, { replace: true })} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
 }
 
 /**
@@ -356,6 +360,18 @@ function RequestRoute() {
 function InboxRoute() {
   const navigate = useNavigate();
   return <InboxScreen onOpen={(code) => navigate(`/inbox/${code}`)} />;
+}
+
+function SupportRoute() {
+  const navigate = useNavigate();
+  const back = useBack();
+  return <SupportScreen onBack={back('/me')} onNew={() => navigate('/me/support/new')} onOpen={(code) => navigate(`/me/support/${code}`)} />;
+}
+
+function SupportTicketRoute() {
+  const code = codeParam(useParams().code);
+  const back = useBack();
+  return <SupportThreadScreen code={code} onBack={back('/me/support')} />;
 }
 
 function ThreadRoute() {
@@ -555,7 +571,9 @@ export function App() {
           <Route path="me/card" element={<Role brand={<Navigate to="/house" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
           <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
           <Route path="me/leave" element={<LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate('/login', { replace: true })} />} />
-          <Route path="me/support" element={<SupportScreen onBack={() => navigate(-1)} />} />
+          <Route path="me/support" element={<SupportRoute />} />
+          <Route path="me/support/new" element={<SupportNewScreen onBack={() => navigate(-1)} onOpened={(code) => navigate(`/me/support/${code}`, { replace: true })} />} />
+          <Route path="me/support/:code" element={<SupportTicketRoute />} />
           <Route path="activity" element={<ActivityRoute />} />
           <Route path="settings" element={<SettingsScreen />} />
           {/* Members live at the root: /marex. Static paths above always win. */}

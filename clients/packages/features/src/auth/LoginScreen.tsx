@@ -21,12 +21,10 @@ type Step = "email" | "choose" | "code" | "password";
  */
 export function LoginScreen({
     onDone,
-    onJoin,
     onForgot,
     onActivate,
 }: {
     onDone: () => void;
-    onJoin?: () => void;
     onForgot?: () => void;
     onActivate?: () => void;
 }) {
@@ -141,18 +139,6 @@ export function LoginScreen({
                                     </button>
                                 ) : null}
                             </div>
-                        ) : null}
-                        {onJoin ? (
-                            <p className="text-sm text-fg-muted">
-                                {t("auth.newHere")}{" "}
-                                <button
-                                    type="button"
-                                    onClick={onJoin}
-                                    className={link}
-                                >
-                                    {t("auth.requestMembership")}
-                                </button>
-                            </p>
                         ) : null}
                     </form>
                 ) : null}

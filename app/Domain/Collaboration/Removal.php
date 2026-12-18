@@ -68,6 +68,7 @@ class Removal
         DB::transaction(function () use ($user) {
             // First, so the history goes with its booking instead of losing its actor halfway through the cascade.
             self::bookings($user)->delete();
+            \App\Domain\SupportDesk\SupportDesk::forget($user);
             $user->delete();
         });
     }

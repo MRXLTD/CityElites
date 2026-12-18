@@ -1,7 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Icon, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { errorMessage } from '../errors';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
 import { useHouseInvitations } from '../house/queries';
@@ -14,7 +13,7 @@ export function ProfileScreen({
   onOpenItem,
   onEdit,
   onResolved,
-  onCollaborate,
+  guest,
 }: {
   username: string;
   onBack: () => void;
@@ -22,8 +21,8 @@ export function ProfileScreen({
   onEdit?: () => void;
   /** Opened by a member code (a scanned card): called with the real username so the address can show it. */
   onResolved?: (username: string) => void;
-  /** Guests: the sticky "Collaborate with me/us" bar on the marquee video (user decision 2026-12-18). */
-  onCollaborate?: (type: 'influencer' | 'brand') => void;
+  /** A guest's view: no top bar, room for the Collaborate strip (`CollaborateStrip`, the shell's footer). */
+  guest?: boolean;
 }) {
   const q = useProfile(username);
   const [inviting, setInviting] = useState(false);
@@ -37,7 +36,7 @@ export function ProfileScreen({
   const s = p.standing;
 
   return (
-    <div className={cx('relative mx-auto max-w-5xl', onCollaborate ? 'pb-32' : 'pb-10')}>
+    <div className={cx('relative mx-auto max-w-5xl', guest ? 'pb-32' : 'pb-10')}>
       {/* The member's photo, blurred, from the very top of the screen (under the bar),
           fading into the page: no box around it (user decision 2026-12-18, as on iOS). */}
       <div aria-hidden="true" className="bar-bleed pointer-events-none absolute inset-x-0 top-0 h-96 overflow-hidden">
@@ -46,6 +45,7 @@ export function ProfileScreen({
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-bg to-transparent" />
       </div>
       <PageHeader
+        bar={!guest}
         title={p.name}
         onBack={onBack}
         backLabel={t('common.back')}
@@ -124,21 +124,6 @@ export function ProfileScreen({
         </section>
       </div>
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
-      {/* In a portal: the page transition's transform would trap `fixed`. On
-          phones it sits above the tab bar, left of the Log in button. */}
-      {onCollaborate
-        ? createPortal(
-            <button
-              type="button"
-              onClick={() => onCollaborate(p.type)}
-              className="tap bottom-tabbar fixed right-20 left-3 z-20 mb-3 flex h-14 items-center overflow-hidden rounded-round outline-focus focus-visible:outline-2 md:right-8 md:bottom-8 md:left-32 md:mb-0 lg:left-72"
-            >
-              <span className="sr-only">{p.type === 'brand' ? t('profile.collaborateUs') : t('profile.collaborateMe')}</span>
-              <Marquee items={[p.type === 'brand' ? t('profile.collaborateUs') : t('profile.collaborateMe')]} videoSrc="/gfx/video/landing-strip.mp4" />
-            </button>,
-            document.body,
-          )
-        : null}
     </div>
   );
 }
@@ -271,5 +256,22 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
         <TextArea label={t('profile.inviteNote')} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
     </Sheet>
+  );
+}
+
+/**
+ * Guests on a public profile (user decision 2026-12-18): "Collaborate with
+ * me/us" on the marquee video, a full-width strip flush to the bottom edge. A
+ * creator's leads brands to join, a brand's leads creators to apply.
+ */
+export function CollaborateStrip({ username, onCollaborate }: { username: string; onCollaborate: (type: 'influencer' | 'brand') => void }) {
+  const q = useProfile(username);
+  if (!q.data) return null;
+  const label = q.data.type === 'brand' ? t('profile.collaborateUs') : t('profile.collaborateMe');
+  return (
+    <button type="button" onClick={() => onCollaborate(q.data.type)} className="tap flex h-14 w-full items-center overflow-hidden outline-focus focus-visible:outline-2">
+      <span className="sr-only">{label}</span>
+      <Marquee items={[label]} videoSrc="/gfx/video/landing-strip.mp4" />
+    </button>
   );
 }

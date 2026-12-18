@@ -59,7 +59,13 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
 Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
     Route::get('me/card', CardController::class)->name('api.v1.me.card');
-    Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,60')->name('api.v1.support.store');
+    Route::post('support', [SupportController::class, 'legacy'])->middleware('throttle:10,60')->name('api.v1.support.legacy');
+    Route::get('support/tickets', [SupportController::class, 'index'])->name('api.v1.support.index');
+    Route::post('support/tickets', [SupportController::class, 'store'])->middleware('throttle:10,60')->name('api.v1.support.store');
+    Route::get('support/tickets/{ticket:code}', [SupportController::class, 'show'])->name('api.v1.support.show');
+    Route::post('support/tickets/{ticket:code}/messages', [SupportController::class, 'message'])->middleware('throttle:60,1')->name('api.v1.support.message');
+    Route::post('support/tickets/{ticket:code}/close', [SupportController::class, 'close'])->name('api.v1.support.close');
+    Route::get('support/messages/{message}/attachment', [SupportController::class, 'attachment'])->name('api.v1.support.attachment');
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');

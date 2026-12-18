@@ -115,8 +115,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   2026-12-18, PATCH ignores it); leaving: see "Leave and Support" under
   Joining). Public profiles
   (`/{username}`, `GET /profiles/{username}`, public since 2026-12-18:
-  guests get the site menu in the shell, "Log in" as the shell action and a
-  marquee bar "Collaborate with me/us" (in a portal) → `/join/brand` or
+  guests get the site menu in the shell, "Log in" as the shell action, no
+  top bar (`PageHeader bar={false}`) and the "Collaborate with me/us"
+  marquee as a full-width strip flush to the bottom edge (`CollaborateStrip`
+  in AppShell's `footer`; the phone tab bar sits above it) → `/join/brand` or
   `/join`; hides suspended and paused) with standing from `Domain\Collaboration\Reputation` (legacy
   rated visits + v2 ratings; Trusted ≥70%/3, Top Rated ≥90%/10), badges on
   Desk requests, booking creator cards and Discover/brand. Brand invites a
@@ -314,6 +316,12 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Six phone tabs (brands) use `NavItem.shortLabel` ("Invites") and tighter
   tracking. Me/House list Profile, Account, (Locations for brands),
   then Activity, (Card Settings for creators), "App Settings", Support.
+  iOS tab sliders are DesignSystem `TabSlider` (44pt options, the whole slot
+  taps, sliding accent capsule; never the system segmented Picker; user
+  decision 2026-12-18). Home's four stat tiles are the small size (web
+  `Stat size="sm"`, iOS `StatTile(compact:)`). Bookings rows show the status
+  pill (Confirmed in green), never "Show card". The web login has no
+  "Request membership" link (joining starts from the site's buttons).
   Disabled buttons stay solid (primary = the accent darkened, never faded;
   user decision 2026-12-18, web and iOS). Top-bar
   text buttons use `Button size="bar"` and status pills `Pill size="bar"`
@@ -941,12 +949,25 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   email, card number, status, reason; how member|inactive|admin; admin
   deletions too); `User::cardNumber()` never reissues one. Admin → Cancelled
   cards (`/admin/cancelled-cards`); the join review flags an email that held
-  a card. **Support**: Me → Support (`/me/support`, iOS `.support`) →
-  `POST /support` (throttle 10/h) = a `contact_messages` row, topic
-  `support`, + `SupportRequestMail` to `SUPPORT_EMAIL` (reply-to the
-  member). Admin → Messages → a message → Reply by email: `SupportReplyMail`,
-  branded, from and reply-to SUPPORT_EMAIL (live info@), member's words
-  quoted; stored as `reply/replied_at/replied_by`. Tests `SupportApiTest`,
+  a card. Leave: Pause is open by default; opening Cancel collapses Pause
+  into a button and back (user decision 2026-12-18, web and iOS).
+  **Support = conversations** (user decision 2026-12-18): `app/Domain/
+  SupportDesk` (`SupportTicket` code TXXXX, `SupportMessage`, `SupportDesk`
+  service). Me → Support lists the member's requests ("New request" at the
+  top once there is a history, in the middle when none); `/me/support/new`,
+  `/me/support/TXXXX` = a thread in the chat's look (web reuses inbox
+  `Bubble`; iOS `SupportThreadScreen`), text + one photo or file, polled
+  every 5 s. Either side closes; a closed request stays readable, never
+  answered or reopened (`ticket_closed`, 409). API `GET|POST /support/tickets`,
+  `GET /support/tickets/{code}?after=`, `POST .../messages`, `POST .../close`,
+  `GET /support/messages/{id}/attachment`; old `POST /support {message}`
+  (builds ≤43) opens a ticket. Member messages email `SupportTicketMail` to
+  SUPPORT_EMAIL; team answers notify (`support_reply`/`support_closed`, push)
+  and email `SupportTicketReplyMail` with a link to the thread. Admin →
+  Support (`/admin/support`: open / waiting for us / closed, answer with an
+  optional file and "close after", close). Admin → Messages is the site's
+  Contact form only (Reply by email, `SupportReplyMail`). Tests
+  `SupportApiTest`; journey `support-v2`. Tests `SupportApiTest`,
   `LeavingApiTest`; journey `leave-v2` (reseed after).
 - **Signup pages are separate** (2026-12-18): `/join` creators, `/join/brand`
   brands (old `?as=brand` still works); the site header has no Request

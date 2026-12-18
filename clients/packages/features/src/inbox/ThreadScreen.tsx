@@ -45,10 +45,11 @@ function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; ac
   );
 }
 
-function Bubble({ m, seen, onUnsend, onEdit }: { m: ThreadMessage; seen: boolean; onUnsend: () => void; onEdit: () => void }) {
+export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage; seen: boolean; onUnsend: () => void; onEdit: () => void; label?: string }) {
   const mapUrl = m.location ? `https://www.openstreetmap.org/?mlat=${m.location.lat}&mlon=${m.location.lng}#map=16/${m.location.lat}/${m.location.lng}` : null;
   return (
     <li className={m.mine ? 'flex flex-col items-end' : 'flex flex-col items-start'}>
+      {label ? <p className="ch-caps mb-1 text-2xs text-fg-muted">{label}</p> : null}
       <div
         className={cx(
           'max-w-xs rounded-lg px-4 py-3 text-sm md:max-w-md',
