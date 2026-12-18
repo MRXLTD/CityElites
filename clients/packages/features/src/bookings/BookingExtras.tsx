@@ -92,7 +92,8 @@ export function RescheduleCard({ c }: { c: C }) {
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      {/* No other open date: dimmed and not tappable (user decision 2026-12-18). */}
+      <Button variant="secondary" disabled={c.reschedule_options.length === 0} title={c.reschedule_options.length === 0 ? t('reschedule.none') : undefined} className={c.reschedule_options.length === 0 ? 'opacity-40' : undefined} onClick={() => setOpen(true)}>
         <Icon name="calendar" size="sm" />
         {t('reschedule.action')}
       </Button>

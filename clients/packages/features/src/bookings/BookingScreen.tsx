@@ -1,11 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot, isPlatform, platformName, statusLabel } from '../format';
 import { StandingSeal } from '../standing';
+import { RewardsList } from '../rewards';
 import { RatingCard, RescheduleCard } from './BookingExtras';
-import { PinAction } from './PinAction';
 import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
 
 export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversation }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void; onConversation?: () => void }) {
@@ -30,21 +30,32 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
   const c = query.data;
   const actions = c.available_actions as string[];
-  const other = (c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? '';
+  const brandSide = c.my_role === 'brand';
+  const other = (brandSide ? c.creator.name : c.brand.name) ?? '';
   const failure = [cancel, accept, decline, approve, startConversation].find((m) => m.isError)?.error;
 
   return (
     <div className="mx-auto max-w-4xl pb-10">
-      <PageHeader title={c.offer.title} subtitle={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="accent" size="bar">{statusLabel(c.status)}</Pill>} />
+      <PageHeader title={c.offer.title} eyebrow={brandSide ? undefined : c.brand.name} subtitle={brandSide ? other : undefined} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
+        {/* Laid out like the invitation it came from (user decision 2026-12-18). */}
+        <Cover src={c.offer.cover_url} images={c.offer.images} label={c.offer.title} photoLabel={(n) => t('discover.photoN', { n })} />
+
         <Card tone="list" padding="none" className="text-sm">
           <Line label={t('bookings.when')} value={c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : t('bookings.tbc')} />
-          {c.location ? <Line label={t('bookings.where')} value={c.location.address} /> : null}
-          <Line label={t('invitation.guests')} value={t('bookings.party', { count: c.party_size })} />
+          {c.location ? (
+            <Line
+              label={t('bookings.where')}
+              value={c.location.address}
+              href={c.location.lat != null && c.location.lng != null ? `https://www.openstreetmap.org/?mlat=${c.location.lat}&mlon=${c.location.lng}#map=17/${c.location.lat}/${c.location.lng}` : undefined}
+              hrefLabel={t('bookings.openMap')}
+            />
+          ) : null}
+          <Line label={t('invitation.guests')} value={c.party_size > 1 ? t('bookings.party', { count: c.party_size }) : t('bookings.justYou')} />
+          {typeLabel(c.offer.collaboration_type) ? <Line label={t('bookings.type')} value={typeLabel(c.offer.collaboration_type)!} /> : null}
         </Card>
 
         {(() => {
-          const brandSide = c.my_role === 'brand';
           const name = (brandSide ? c.creator.name : c.brand.name) ?? '';
           const username = brandSide ? c.creator.handle : c.brand.username;
           const badge = brandSide ? c.creator.badge : null;
@@ -74,7 +85,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
             </button>
           );
         })()}
-        {c.intro_note ? <Card padding="md" className="text-sm leading-relaxed">{c.intro_note}</Card> : null}
+        {brandSide && c.intro_note ? <Card padding="md" className="text-sm leading-relaxed">{c.intro_note}</Card> : null}
 
         {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
 
@@ -115,7 +126,6 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                 <Icon name="card" size="sm" />
                 {t('bookings.showCard')}
               </Button>
-              <PinAction code={c.code} />
             </>
           ) : null}
           {actions.includes('accept') ? (
@@ -178,7 +188,17 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
         <RatingCard c={c} />
 
-        {c.events && c.events.length > 0 ? (
+        {c.offer.description ? <p className="text-base leading-relaxed text-fg-muted">{c.offer.description}</p> : null}
+        {c.offer.brief ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="ch-caps text-xs text-fg-muted">{t('bookings.brief')}</h2>
+            <p className="whitespace-pre-line leading-relaxed">{c.offer.brief}</p>
+          </section>
+        ) : null}
+        <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} />
+
+        {/* The history stays on the brand's side only; creators see the booking as it is now. */}
+        {brandSide && c.events && c.events.length > 0 ? (
           <section>
             <h2 className="mb-3 font-display text-lg ch-head">{t('bookings.timeline')}</h2>
             <ol className="flex flex-col gap-3 border-l border-border-strong pl-5">
@@ -257,11 +277,22 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
+function Line({ label, value, href, hrefLabel }: { label: string; value: string; href?: string; hrefLabel?: string }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3.5">
       <span className="text-fg-muted">{label}</span>
-      <span className="text-right font-display">{value}</span>
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" title={hrefLabel} className="text-right font-display text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+          {value}
+        </a>
+      ) : (
+        <span className="text-right font-display">{value}</span>
+      )}
     </div>
   );
 }
+
+const typeLabel = (type: string | null | undefined): string | null =>
+  type === 'review' ? t('builder.typeReview') : type === 'advertisement' ? t('builder.typeAd') : type === 'attendance' ? t('builder.typeAttendance') : null;
+
+const statusTone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');

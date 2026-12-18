@@ -162,7 +162,7 @@
                             <div class="text-secondary small">
                                 {{ $actorName($e) }}
                                 @if ($e->from_status !== $e->to_status) &middot; @if ($e->from_status){{ $status($e->from_status) }} &rarr; @endif{{ $status($e->to_status) }}@endif
-                                @if (! empty($e->payload['method'])) &middot; by {{ $e->payload['method'] === 'card' ? 'Member card' : ($e->payload['method'] === 'pin' ? 'PIN' : 'admin') }}@endif
+                                @if (! empty($e->payload['method'])) &middot; by {{ match ($e->payload['method']) { 'card' => 'Member card', 'card_number' => 'card number', 'pin' => 'PIN', default => 'admin' } }}@endif
                                 @if (! empty($e->payload['starts_at'])) &middot; to {{ ! empty($e->payload['any_time']) ? \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->format('M j, Y').' (any time)' : '' }}@if (empty($e->payload['any_time']))<time data-local datetime="{{ $e->payload['starts_at'] }}">{{ \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->utc()->format('M j, Y H:i') }} UTC</time>@endif @endif
                                 @if (! empty($e->payload['late'])) &middot; late @endif
                                 @if (! empty($e->payload['reason'])) &middot; {{ $e->payload['reason'] }} @endif

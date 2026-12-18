@@ -78,7 +78,7 @@ final class CreatorJourneyTests: XCTestCase {
             back()
         }
 
-        // 4. Today's booking: card, PIN, another date.
+        // 4. Today's booking: card, another date.
         step("Today's booking") {
             app.tabBars.buttons["Bookings"].tap()
             segment("Upcoming").tap()
@@ -94,11 +94,7 @@ final class CreatorJourneyTests: XCTestCase {
             shot("09-my-card")
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
-            let pin = button("Show PIN")
-            XCTAssertTrue(pin.waitForExistence(timeout: 10))
-            pin.tap()
-            XCTAssertTrue(text(containing: "Expires in").waitForExistence(timeout: 15), "The PIN should show with its countdown")
-            shot("10-pin")
+            XCTAssertFalse(button("Show PIN").exists, "No PIN any more: the card only")
 
             let change = button("Change date")
             scrollTo(change)

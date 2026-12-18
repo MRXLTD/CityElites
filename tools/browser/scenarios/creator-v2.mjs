@@ -33,7 +33,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByText('Requested', { exact: true }).first().waitFor();
     await shot(page, 'v2-5-requested');
 
-    step('bookings: today’s confirmed booking offers the card and, beside it, a PIN');
+    step('bookings: today’s confirmed booking offers the card, and no PIN');
     await page.getByRole('link', { name: 'Bookings' }).filter({ visible: true }).first().click();
     await page.getByText('Sunday Brunch Club').first().waitFor();
     await shot(page, 'v2-6-bookings');
@@ -47,30 +47,23 @@ export default async function ({ as, go, shot, step, expect }) {
     await shot(page, 'v2-7-card');
     await myCard.getByRole('button', { name: 'Put the card away' }).click();
     await myCard.waitFor({ state: 'detached' });
-    // The card is the pass; the PIN is the fallback beside it, one per check-in.
-    await page.getByRole('button', { name: 'Show PIN' }).click();
-    const pin = await page.locator('[aria-label^="PIN "]').first().textContent();
-    expect(/^\d{4}$/.test((pin ?? '').trim()), `a four-digit PIN is shown (got "${pin}")`);
-    await shot(page, 'v2-7b-pin');
+    // The card is the pass (user decision 2026-12-18): no PIN anywhere.
+    expect((await page.getByRole('button', { name: /PIN/ }).count()) === 0, 'no PIN on the booking');
+    const cardNumber = await page.evaluate(async () => (await (await fetch('/api/v1/me/card', { credentials: 'include', headers: { Accept: 'application/json' } })).json()).number);
 
     step('the brand checks the creator in over the API');
     const brand = await as('brand');
     await go(brand, '/dashboard');
-    const result = await brand.evaluate(async ({ id, pin }) => {
-        const xsrf = async () => {
-            await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
-            return decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
-        };
-        const post = async (path, body) => {
-            const r = await fetch(`/api/v1/collaborations/${id}/${path}`, {
-                method: 'POST', credentials: 'include',
-                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': await xsrf() },
-                body: JSON.stringify(body ?? {}),
-            });
-            return { status: r.status, body: await r.json() };
-        };
-        return { checkIn: await post('check-in', { code: pin }) };
-    }, { id, pin: pin.trim() });
+    const result = await brand.evaluate(async ({ id, card }) => {
+        await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
+        const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
+        const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf };
+        // Staff type the card number: the lookup shows who it is, then check in.
+        const found = await (await fetch(`/api/v1/house/scan/${encodeURIComponent(card)}`, { credentials: 'include', headers })).json();
+        const booking = found.bookings.find((b) => b.code === id);
+        const r = await fetch('/api/v1/house/scan', { method: 'POST', credentials: 'include', headers, body: JSON.stringify({ collaboration_id: booking.id, card: found.member.code, typed: true }) });
+        return { checkIn: { status: r.status, body: await r.json() } };
+    }, { id, card: cardNumber });
     expect(result.checkIn.status === 200 && result.checkIn.body.status === 'checked_in', `check-in succeeded: ${JSON.stringify(result.checkIn)}`);
 
     step('creator sees the checked-in booking and submits proof');

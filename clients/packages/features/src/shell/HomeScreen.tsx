@@ -2,7 +2,6 @@ import { t } from '@collabhub/i18n';
 import { Avatar, BarButton, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard, Pill, Skeleton, Stat } from '@collabhub/ui';
 import { ActivityList } from '../activity/ActivityList';
 import { useNotifications } from '../activity/queries';
-import { PinAction } from '../bookings/PinAction';
 import { useCollaborations } from '../bookings/queries';
 import { rewardsLine } from '../rewards';
 import { useInvitations } from '../discover/queries';
@@ -25,7 +24,8 @@ export function HomeScreen({
   onBrowse: () => void;
   onPass: (code: string) => void;
   onOpenInvitation?: (code: string) => void;
-  onBookings?: () => void;
+  /** A tile was tapped: open Bookings on that list. */
+  onBookings?: (scope: 'upcoming' | 'requests' | 'past') => void;
   onActivity?: () => void;
   onOpenUrl?: (url: string) => void;
 }) {
@@ -52,9 +52,9 @@ export function HomeScreen({
       />
       <div className="flex flex-col gap-10 px-4 md:px-8">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat size="sm" label={t('home.statUpcoming')} value={count(upcoming)} highlight onClick={onBookings} />
-          <Stat size="sm" label={t('home.statRequests')} value={count(requests)} onClick={onBookings} />
-          <Stat size="sm" label={t('home.statCompleted')} value={count(past)} onClick={onBookings} />
+          <Stat size="sm" label={t('home.statUpcoming')} value={count(upcoming)} highlight onClick={() => onBookings?.('upcoming')} />
+          <Stat size="sm" label={t('home.statRequests')} value={count(requests)} onClick={() => onBookings?.('requests')} />
+          <Stat size="sm" label={t('home.statCompleted')} value={count(past)} onClick={() => onBookings?.('past')} />
           <Stat size="sm" label={t('home.statEligible')} value={invitations.data ? eligible.length : '–'} onClick={onBrowse} />
         </div>
 
@@ -70,13 +70,6 @@ export function HomeScreen({
                 trailing={next.available_actions.includes('pass') ? <Pill tone="accent">{t('home.showCard')}</Pill> : <Icon name="chevron" size="sm" className="text-fg-muted" />}
                 onClick={() => (next.available_actions.includes('pass') ? onPass(next.code) : onOpenBooking(next.code))}
               />
-              {next.available_actions.includes('pass') ? (
-                // On the visit day: the PIN beside the card, for when the card won't scan.
-                <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
-                  <p className="min-w-0 flex-1 text-xs text-fg-muted">{t('pass.todayHint')}</p>
-                  <PinAction code={next.code} />
-                </div>
-              ) : null}
             </Card>
           ) : null}
           {upcoming.isSuccess && !next ? (

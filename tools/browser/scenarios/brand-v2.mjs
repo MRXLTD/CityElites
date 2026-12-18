@@ -1,5 +1,10 @@
 // The brand side of the v2 app: desk, accept a request, publish an invitation,
-// manage dates, check a creator in by PIN, approve a delivery.
+// manage dates, check a creator in by typing their card number, approve a delivery.
+// Dates ahead of today, so the scenario never ages out.
+const ahead = (n) => new Date(Date.now() + n * 86400000);
+const day = (n) => ahead(n).toISOString().slice(0, 10);
+const label = (n) => ahead(n).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');
 
@@ -31,7 +36,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByLabel('Minimum followers').fill('5000');
     const niches = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Niches', exact: true }) });
     await niches.getByRole('button').first().click();
-    await page.getByLabel('Date', { exact: true }).fill('2026-12-05');
+    await page.getByLabel('Date', { exact: true }).fill(day(14));
     await page.getByLabel('Time', { exact: true }).fill('19:30');
     await page.getByRole('button', { name: 'Publish invitation' }).click();
     await page.getByText('Add a cover photo before publishing.').waitFor();
@@ -59,13 +64,13 @@ export default async function ({ as, go, shot, step, expect }) {
     await shot(page, 'b-3-invitation');
 
     step('add a second date without a time ("Any time"), then remove it');
-    await page.getByLabel('Date', { exact: true }).fill('2026-12-12');
+    await page.getByLabel('Date', { exact: true }).fill(day(21));
     await page.getByRole('button', { name: 'Add a date' }).click();
-    await page.getByText(/12 Dec · Any time/).first().waitFor();
+    await page.getByText(new RegExp(`${label(21)} · Any time`)).first().waitFor();
     await page.getByRole('button', { name: 'Remove' }).last().click();
-    await page.getByText(/12 Dec/).first().waitFor({ state: 'detached' });
+    await page.getByText(new RegExp(`${label(21)} · Any time`)).first().waitFor({ state: 'detached' });
 
-    step('the creator generates today’s pass');
+    step('the creator’s card number, and today’s booking');
     const creator = await as('influencer');
     await go(creator, '/dashboard');
     const pass = await creator.evaluate(async () => {
@@ -73,19 +78,26 @@ export default async function ({ as, go, shot, step, expect }) {
         const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);
         const list = await (await fetch('/api/v1/collaborations?scope=upcoming', { credentials: 'include', headers: { Accept: 'application/json' } })).json();
         const today = list.data.find((c) => c.available_actions.includes('pass'));
-        const r = await fetch(`/api/v1/collaborations/${today.code}/pass`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } });
-        return { id: today.code, ...(await r.json()) };
+        const card = await (await fetch('/api/v1/me/card', { credentials: 'include', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf } })).json();
+        return { id: today.code, number: card.number };
     });
-    expect(/^\d{4}$/.test(pass.pin), 'the creator received a PIN');
+    expect(/^\d{8}$/.test(pass.number), 'the creator has a card number');
 
-    step('the brand checks the creator in by PIN from the Scan screen');
+    step('the brand checks the creator in by typing the card number');
     await page.getByRole('link', { name: 'Desk' }).filter({ visible: true }).first().click();
     await page.getByRole('button', { name: 'Scan' }).filter({ visible: true }).first().click();
     await page.getByRole('heading', { name: 'Scan a card' }).waitFor();
-    await page.getByText('Mia Travels').first().click();
-    await page.getByLabel('PIN').fill(pass.pin);
+    const wrong = pass.number.slice(0, 7) + String((Number(pass.number[7]) + 1) % 10);
+    await page.getByLabel('Card number').fill(wrong);
+    await page.getByText('That card number is not right').waitFor();
+    expect(await page.getByRole('button', { name: 'Find member' }).isDisabled(), 'a wrong check digit is refused before any lookup');
+    await page.getByLabel('Card number').fill(pass.number);
     await shot(page, 'b-4-scan');
-    await page.getByRole('button', { name: 'Check in' }).click();
+    await page.getByRole('button', { name: 'Find member' }).click();
+    await page.getByText('Check that this is the person').waitFor();
+    await page.getByText('@mia-travels').first().waitFor();
+    await shot(page, 'b-4b-confirm');
+    await page.getByRole('button', { name: 'Check in' }).first().click();
     await page.getByText('Mia Travels is checked in').waitFor();
     await shot(page, 'b-5-checked-in');
 

@@ -7,6 +7,8 @@ struct HomeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @Binding var showsCard: Bool
+    /// A tile was tapped: a Bookings list, or nil for Discover.
+    var open: (BookingsScreen.Scope?) -> Void = { _ in }
 
     @State private var counts: BookingCounts?
     @State private var completed: Int?
@@ -23,10 +25,10 @@ struct HomeScreen: View {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     LazyVGrid(columns: columns, spacing: 10) {
-                        StatTile(value: figure(counts?.upcoming), label: "Upcoming", compact: true)
-                        StatTile(value: figure(counts?.requests), label: "Requests", compact: true)
-                        StatTile(value: figure(completed), label: "Completed", compact: true)
-                        StatTile(value: figure(eligible), label: "Eligible now", compact: true)
+                        tile(figure(counts?.upcoming), "Upcoming") { open(.upcoming) }
+                        tile(figure(counts?.requests), "Requests") { open(.requests) }
+                        tile(figure(completed), "Completed") { open(.past) }
+                        tile(figure(eligible), "Eligible now") { open(nil) }
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -156,13 +158,18 @@ struct HomeScreen: View {
                         Label("Show card", systemImage: "person.text.rectangle")
                     }
                     .buttonStyle(.primary)
-                    Text("Card won’t scan? Give the PIN instead")
-                        .font(.footnote)
-                        .foregroundStyle(theme.fgMuted)
-                    PinAction(code: c.code)
                 }
             }
         }
+    }
+
+    /// Home's small tiles (user decision 2026-12-18): each opens its list.
+    private func tile(_ value: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            StatTile(value: value, label: label, compact: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(label): \(value)")
     }
 
     private func load() async {

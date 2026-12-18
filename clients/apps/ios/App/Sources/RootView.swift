@@ -13,10 +13,13 @@ struct RootView: View {
     @State private var unread = 0
     @State private var tab: AppTab = LaunchOptions.tab
     @State private var showsCard = LaunchOptions.showsCard
+    @State private var bookingsScope: BookingsScreen.Scope = LaunchOptions.bookingsScope
 
     var body: some View {
         TabView(selection: $tab) {
-            HomeScreen(showsCard: $showsCard)
+            HomeScreen(showsCard: $showsCard, open: { scope in
+                if let scope { bookingsScope = scope; tab = .bookings } else { tab = .discover }
+            })
                 .frostedTabBar()
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
@@ -24,7 +27,7 @@ struct RootView: View {
                 .frostedTabBar()
                 .tabItem { Label("Discover", systemImage: "safari") }
                 .tag(AppTab.discover)
-            BookingsScreen(showsCard: $showsCard)
+            BookingsScreen(showsCard: $showsCard, scope: $bookingsScope)
                 .frostedTabBar()
                 .tabItem { Label("Bookings", systemImage: "calendar") }
                 .tag(AppTab.bookings)

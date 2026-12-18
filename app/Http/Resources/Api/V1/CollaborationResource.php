@@ -40,6 +40,12 @@ class CollaborationResource extends JsonResource
                 /** The reward types, in order. */
                 'reward_types' => collect($offer->rewardList())->pluck('type')->map(fn ($t) => (string) $t)->all(),
                 'cover_url' => $offer->featureImageUrl() ?? $offer->campaign->featureImageUrl(),
+                /** The cover first, then up to four more photos. */
+                'images' => collect($offer->imageUrls())->map(fn ($u) => (string) $u)->values()->all(),
+                'description' => $offer->campaign?->description === null ? null : (string) $offer->campaign->description,
+                'brief' => $offer->brand_brief === null ? null : (string) $offer->brand_brief,
+                /** What the creator receives, in the brand's order, with the brand's words. */
+                'rewards' => collect($offer->rewardList())->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->values()->all(),
             ],
             'brand' => [
                 'id' => $c->brand->id,
@@ -63,7 +69,12 @@ class CollaborationResource extends JsonResource
                 'starts_at' => $c->slot->starts_at->toIso8601String(),
                 'any_time' => (bool) $c->slot->any_time,
             ] : null,
-            'location' => $c->location ? ['id' => $c->location->id, 'address' => $c->location->formatted_address] : null,
+            'location' => $c->location ? [
+                'id' => $c->location->id,
+                'address' => $c->location->formatted_address,
+                'lat' => (float) $c->location->latitude,
+                'lng' => (float) $c->location->longitude,
+            ] : null,
             'confirmed_at' => $c->confirmed_at?->toIso8601String(),
             'checked_in_at' => $c->checked_in_at?->toIso8601String(),
             'delivered_at' => $c->delivered_at?->toIso8601String(),

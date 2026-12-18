@@ -1479,7 +1479,9 @@ export interface paths {
         };
         /**
          * Look up a scanned Member card
-         * @description `member` is the code in the card's QR (MXXXX). Returns who it belongs to
+         * @description `member` is the code in the card's QR (MXXXX) or the card number typed
+         *     by staff (8 digits, spaces allowed; checked before any lookup: a number
+         *     that fails the check is `pass_invalid_number`). Returns who it belongs to
          *     and their bookings with you that can be checked in today. Nothing changes
          *     until you confirm with POST /house/scan.
          */
@@ -1735,6 +1737,15 @@ export interface components {
                     [key: string]: string;
                 };
                 cover_url: string | null;
+                /** @description The cover first, then up to four more photos. */
+                images: string[];
+                description: string | null;
+                brief: string | null;
+                /** @description What the creator receives, in the brand's order, with the brand's words. */
+                rewards: {
+                    type: string;
+                    details: string;
+                }[];
             };
             brand: {
                 id: number;
@@ -1764,6 +1775,8 @@ export interface components {
             location: {
                 id: number;
                 address: string;
+                lat: number;
+                lng: number;
             } | null;
             confirmed_at: string | null;
             checked_in_at: string | null;
@@ -5413,8 +5426,10 @@ export interface operations {
                     collaboration_id: number;
                     /** @description The member code from the scanned card (MXXXX). */
                     card?: string | null;
-                    /** @description The creator's PIN for this booking. */
+                    /** @description The creator's PIN for this booking (older clients only). */
                     code?: string | null;
+                    /** @description true when staff typed the card number instead of scanning. */
+                    typed?: boolean | null;
                 };
             };
         };

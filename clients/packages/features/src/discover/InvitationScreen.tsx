@@ -110,7 +110,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
           <Card tone="glass" className="flex items-center justify-between gap-3">
             <div>
               <p className="ch-caps text-xs text-fg-muted">{t('invitation.yourRequest')}</p>
-              <Pill tone="accent" className="mt-2">
+              <Pill tone={['confirmed', 'completed', 'checked_in'].includes(inv.my_collaboration.status) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(inv.my_collaboration.status) ? 'negative' : 'accent'} className="mt-2">
                 {statusLabel(inv.my_collaboration.status)}
               </Pill>
             </div>

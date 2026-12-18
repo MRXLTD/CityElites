@@ -1,12 +1,15 @@
 import DesignSystem
 import SwiftUI
 
-/// One booking (the web's /bookings/CXXXX): when and where, the brand, and
-/// what the creator can do next. The server decides the actions
-/// (`available_actions`); this screen only shows them.
+/// One booking (the web's /bookings/CXXXX), laid out like the invitation it
+/// came from (user decision 2026-12-18): photos, brand and title, status,
+/// when / where / guests / type, what to do next, then the invitation's
+/// words and what you receive. No eligibility, date picker, note or
+/// timeline. The server decides the actions (`available_actions`).
 struct BookingScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
+    @Environment(\.openURL) private var openURL
     let code: String
     @Binding var showsCard: Bool
 
@@ -33,11 +36,6 @@ struct BookingScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if let booking {
-                    Pill(BookingText.status(booking.status), tone: BookingText.tone(booking.status))
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: AppRoute.thread(code)) {
                     Image(systemName: "bubble.left.and.bubble.right")
                 }
@@ -57,17 +55,29 @@ struct BookingScreen: View {
 
     @ViewBuilder
     private func content(_ c: Booking) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(c.offer.title)
-                .displayFont(32)
-                .foregroundStyle(theme.fg)
+        VStack(alignment: .leading, spacing: 22) {
+            PhotoCarousel(images: c.offer.imageURLs, seed: c.id)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(TokenShape(theme.radius.lg))
+
+            VStack(alignment: .leading, spacing: 10) {
+                NavigationLink(value: AppRoute.profile(c.brand.username)) {
+                    HStack(spacing: 6) {
+                        Text(c.brand.name)
+                        Image(systemName: "chevron.right")
+                    }
+                    .controlLabel(size: 11)
+                    .foregroundStyle(theme.accent)
+                }
+                .buttonStyle(.plain)
+                Text(c.offer.title)
+                    .displayFont(32)
+                    .foregroundStyle(theme.fg)
+                Pill(BookingText.status(c.status), tone: BookingText.tone(c.status))
+            }
 
             facts(c)
-            brand(c)
 
-            if let note = c.introNote, !note.isEmpty {
-                Card { Text(note).font(.subheadline).foregroundStyle(theme.fg) }
-            }
             if let notice {
                 Label(notice, systemImage: "checkmark.circle")
                     .font(.subheadline)
@@ -98,8 +108,19 @@ struct BookingScreen: View {
             if c.can("rate") || c.rating.mine != nil {
                 ratingCard(c)
             }
-            if let events = c.events, !events.isEmpty {
-                timeline(events)
+
+            if let description = c.offer.description, !description.isEmpty {
+                Text(description)
+                    .foregroundStyle(theme.fgMuted)
+            }
+            if let brief = c.offer.brief, !brief.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("The brief").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                    Text(brief).foregroundStyle(theme.fg)
+                }
+            }
+            if let rewards = c.offer.rewards, !rewards.isEmpty {
+                RewardsSection(rewards: rewards, brand: c.brand.name)
             }
         }
         .padding(20)
@@ -113,51 +134,43 @@ struct BookingScreen: View {
             fact("When", c.when)
             if let location = c.location {
                 Divider().overlay(theme.border)
-                fact("Where", location.address)
+                if let lat = location.lat, let lng = location.lng,
+                   let url = URL(string: "https://maps.apple.com/?ll=\(lat),\(lng)&q=\(location.address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") {
+                    Button { openURL(url) } label: {
+                        fact("Where", location.address, link: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens Maps")
+                } else {
+                    fact("Where", location.address)
+                }
             }
             Divider().overlay(theme.border)
-            fact("Guests", "Party of \(c.partySize)")
+            fact("Guests", c.partySize > 1 ? "Party of \(c.partySize)" : "Just you")
+            if let type = InvitationText.type(c.offer.collaborationType) {
+                Divider().overlay(theme.border)
+                fact("Type", type)
+            }
         }
         .background(theme.surface, in: TokenShape(theme.radius.lg))
         .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
     }
 
-    private func fact(_ label: String, _ value: String) -> some View {
+    private func fact(_ label: String, _ value: String, link: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(label).foregroundStyle(theme.fgMuted)
+            Text(label).font(.subheadline).foregroundStyle(theme.fgMuted)
             Spacer(minLength: 8)
-            Text(value).multilineTextAlignment(.trailing).foregroundStyle(theme.fg)
+            Text(value)
+                .displayFont(17, relativeTo: .body)
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(link ? theme.accent : theme.fg)
         }
-        .font(.subheadline)
         .padding(16)
+        .contentShape(Rectangle())
     }
 
-    private func brand(_ c: Booking) -> some View {
-        NavigationLink(value: AppRoute.profile(c.brand.username)) {
-            brandCard(c)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func brandCard(_ c: Booking) -> some View {
-        Card {
-            HStack(spacing: 14) {
-                Avatar(name: c.brand.name, imageURL: c.brand.imageUrl.flatMap(URL.init(string:)), size: 56)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(c.brand.name)
-                        .displayFont(20, relativeTo: .title3)
-                        .foregroundStyle(theme.fg)
-                    Text("@\(c.brand.username)")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
-            }
-        }
-    }
-
-    /// The buttons, in the web's order. On the visit day: Show card, and the PIN beside it.
+    /// The buttons, in the web's order. On the visit day: Show card (no PIN: the
+    /// brand scans the card or types its number; user decision 2026-12-18).
     @ViewBuilder
     private func actions(_ c: Booking) -> some View {
         VStack(spacing: 12) {
@@ -168,7 +181,6 @@ struct BookingScreen: View {
                     Label("Show card", systemImage: "person.text.rectangle")
                 }
                 .buttonStyle(.primary)
-                PinAction(code: c.code)
             }
             if c.can("accept") {
                 Button("Accept") { Task { await perform("accept", done: "Booking confirmed") } }
@@ -189,6 +201,10 @@ struct BookingScreen: View {
                     Label("Change date", systemImage: "calendar")
                 }
                 .buttonStyle(.secondary)
+                // No other open date: dimmed and not tappable (user decision 2026-12-18).
+                .disabled(c.rescheduleOptions.isEmpty)
+                .opacity(c.rescheduleOptions.isEmpty ? 0.45 : 1)
+                .accessibilityHint(c.rescheduleOptions.isEmpty ? "No other dates are open for this invitation." : "")
                 .confirmationDialog("Propose another date", isPresented: $choosesDate, titleVisibility: .visible) {
                     ForEach(c.rescheduleOptions) { option in
                         Button(BookingText.slot(option.startsAt, anyTime: option.anyTime)) {
@@ -196,9 +212,7 @@ struct BookingScreen: View {
                         }
                     }
                 } message: {
-                    Text(c.rescheduleOptions.isEmpty
-                        ? "No other dates are open for this invitation."
-                        : "The other side accepts or declines. Until then your booking stays as it is.")
+                    Text("The other side accepts or declines. Until then your booking stays as it is.")
                 }
             }
             if c.can("cancel") {
@@ -294,34 +308,6 @@ struct BookingScreen: View {
                 }
             }
         }
-    }
-
-    private func timeline(_ events: [Booking.Event]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Timeline")
-                .displayFont(22, relativeTo: .title3)
-                .foregroundStyle(theme.fg)
-            ForEach(Array(events.enumerated()), id: \.offset) { _, event in
-                HStack(alignment: .top, spacing: 12) {
-                    Circle()
-                        .fill(theme.accent)
-                        .frame(width: 8, height: 8)
-                        .padding(.top, 6)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(BookingText.event(event.type))
-                            .font(.subheadline)
-                            .foregroundStyle(theme.fg)
-                        Text(BookingText.moment(event.at))
-                            .font(.footnote)
-                            .foregroundStyle(theme.fgMuted)
-                        if let note = event.note, !note.isEmpty {
-                            Text(note).font(.footnote).foregroundStyle(theme.fgMuted)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(.top, 8)
     }
 
     // MARK: - Loading and actions

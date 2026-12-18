@@ -89,16 +89,23 @@ public struct PrimaryButtonStyle: ButtonStyle {
 }
 
 /// The quiet button: hairline outline, text in the foreground colour.
+/// `compact`: as wide as its words plus padding, 44pt tall (a button beside
+/// other content, e.g. "View booking" in a card).
 public struct SecondaryButtonStyle: ButtonStyle {
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var isEnabled
+    private let compact: Bool
 
-    public init() {}
+    public init(compact: Bool = false) {
+        self.compact = compact
+    }
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .controlLabel(size: 13)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .controlLabel(size: compact ? 12 : 13)
+            .lineLimit(1)
+            .padding(.horizontal, compact ? 18 : 0)
+            .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 44 : 52)
             .foregroundStyle(isEnabled ? theme.fg : theme.fgMuted)
             .background(configuration.isPressed ? theme.surfaceRaised : Color.clear, in: TokenShape(theme.radius.control))
             .overlay { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) }
@@ -111,6 +118,7 @@ public extension ButtonStyle where Self == PrimaryButtonStyle {
 
 public extension ButtonStyle where Self == SecondaryButtonStyle {
     static var secondary: SecondaryButtonStyle { SecondaryButtonStyle() }
+    static var secondaryCompact: SecondaryButtonStyle { SecondaryButtonStyle(compact: true) }
 }
 
 /// A figure with its label (Home and Desk tiles). `compact`: Home's smaller tiles (user decision 2026-12-18).
@@ -127,13 +135,13 @@ public struct StatTile: View {
     }
 
     public var body: some View {
-        Card(padding: compact ? 12 : 16) {
-            VStack(alignment: .leading, spacing: compact ? 3 : 6) {
+        Card(padding: compact ? 10 : 16) {
+            VStack(alignment: .leading, spacing: compact ? 2 : 6) {
                 Text(value)
-                    .displayFont(compact ? 24 : 34)
+                    .displayFont(compact ? 20 : 34)
                     .foregroundStyle(theme.fg)
                 Text(label)
-                    .controlLabel(size: compact ? 10 : 11)
+                    .controlLabel(size: compact ? 9 : 11)
                     .foregroundStyle(theme.fgMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
