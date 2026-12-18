@@ -53,14 +53,33 @@ class MessagingApiTest extends TestCase
         app(CollaborationMachine::class)->accept($this->collab->fresh(), $this->brand->user);
     }
 
-    public function test_before_a_decision_each_side_gets_one_message(): void
+    public function test_before_a_decision_nobody_writes_until_the_brand_starts_the_conversation(): void
     {
         $url = "/api/v1/collaborations/{$this->collab->code}/messages";
+        $start = "/api/v1/collaborations/{$this->collab->code}/conversation";
 
-        $this->as($this->creator)->postJson($url, ['body' => 'Hi, excited!'])->assertCreated();
-        $this->as($this->creator)->postJson($url, ['body' => 'Another'])->assertStatus(409)->assertJsonPath('error.code', 'awaiting_decision');
-        $this->as($this->brand)->postJson($url, ['body' => 'Welcome'])->assertCreated();
-        $this->as($this->brand)->postJson($url, ['body' => 'More'])->assertStatus(409);
+        $this->as($this->creator)->postJson($url, ['body' => 'Hi, excited!'])->assertStatus(409)->assertJsonPath('error.code', 'not_started');
+        $this->as($this->brand)->postJson($url, ['body' => 'Welcome'])->assertStatus(409)->assertJsonPath('error.code', 'not_started_brand');
+        $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}")
+            ->assertJsonPath('available_actions', fn ($a) => in_array('start_conversation', $a, true));
+
+        // Only the brand starts it.
+        $this->as($this->creator)->postJson($start)->assertStatus(403);
+        $this->as($this->brand)->postJson($start)->assertOk()
+            ->assertJsonPath('available_actions', fn ($a) => ! in_array('start_conversation', $a, true));
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $this->creator->user->id, 'type' => 'v2_conversation_opened']);
+
+        foreach (['a', 'b'] as $b) {
+            $this->as($this->creator)->postJson($url, ['body' => $b])->assertCreated();
+            $this->as($this->brand)->postJson($url, ['body' => $b])->assertCreated();
+        }
+    }
+
+    public function test_accepting_opens_the_conversation(): void
+    {
+        $this->confirm();
+        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'Hi'])->assertCreated();
+        $this->as($this->brand)->postJson("/api/v1/collaborations/{$this->collab->code}/conversation")->assertStatus(422);
     }
 
     public function test_after_confirmation_chat_is_open_and_after_decline_it_is_closed(): void
@@ -152,6 +171,7 @@ class MessagingApiTest extends TestCase
 
     public function test_a_message_notifies_the_other_party(): void
     {
+        $this->confirm();
         $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'Hello there'])->assertCreated();
 
         $n = AppNotification::query()->where('user_id', $this->brand->user_id)->where('type', 'message')->first();

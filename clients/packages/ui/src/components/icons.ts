@@ -11,6 +11,7 @@ export const iconPaths = {
   close: 'M6 6l12 12M18 6L6 18',
   menu: 'M3 9h13M8 15h13',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   back: 'M15 5l-7 7 7 7',
   arrowUpRight: 'M7 17L17 7M8.5 7H17v8.5',

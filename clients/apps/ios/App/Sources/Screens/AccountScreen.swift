@@ -2,7 +2,7 @@ import DesignSystem
 import PhotosUI
 import SwiftUI
 
-/// Account (the web's /me/account): photo, details, username, email, social
+/// Account (the web's /me/account): photo, details, email, social
 /// accounts, cities, niches and account deletion, as an inset grouped list.
 struct AccountScreen: View {
     @Environment(\.theme) private var theme
@@ -48,7 +48,6 @@ private struct AccountForm: View {
     @State private var businessName = ""
     @State private var contactName = ""
     @State private var contactPhone = ""
-    @State private var username = ""
     // Email
     @State private var newEmail = ""
     @State private var pendingEmail: String?
@@ -57,7 +56,7 @@ private struct AccountForm: View {
     @State private var photoItem: PhotosPickerItem?
     // Socials: one handle per platform; empty = removed.
     @State private var handles: [String: String] = [:]
-    @State private var platform = "instagram"
+    @FocusState private var focusedPlatform: String?
     // Cities and niches
     @State private var cities: [AccountData.City] = []
     @State private var cityQuery = ""
@@ -77,7 +76,6 @@ private struct AccountForm: View {
         List {
             photoSection
             detailsSection
-            usernameSection
             emailSection
             if !isBrand {
                 socialsSection
@@ -144,29 +142,6 @@ private struct AccountForm: View {
         }
     }
 
-    private var usernameSection: some View {
-        Section {
-            HStack(spacing: 4) {
-                Text("@").foregroundStyle(theme.fgMuted)
-                TextField("Username", text: $username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .textContentType(.username)
-                    .onChange(of: username) {
-                        let cleaned = username.lowercased().replacingOccurrences(of: "@", with: "")
-                        if cleaned != username { username = cleaned }
-                    }
-            }
-            .listRowBackground(theme.surface)
-            saveButton("username", disabled: username == account.user.username) { await saveUsername() }
-            message("username")
-        } header: {
-            header("Username")
-        } footer: {
-            Text("Lowercase letters, numbers and hyphens. Your profile lives at /\(username.isEmpty ? account.user.username : username).")
-        }
-    }
-
     private var emailSection: some View {
         Section {
             LabeledContent("Current", value: account.user.email)
@@ -197,34 +172,67 @@ private struct AccountForm: View {
         }
     }
 
+    /// One block of fields, no tabs (user decision 2026-12-18): the
+    /// platform's logo, "@", the handle and a round button. Not added yet:
+    /// greyed, an accent "+" (focus the field, or save what was typed). Added:
+    /// a muted "−" that removes it.
     private var socialsSection: some View {
         Section {
-            Picker("Platform", selection: $platform) {
-                ForEach(account.platforms, id: \.self) { key in
-                    Text(Platform.name(key)).tag(key)
-                }
+            ForEach(account.platforms, id: \.self) { key in
+                socialRow(key)
             }
-            .pickerStyle(.segmented)
-            // Inside the section's card, like the rows under it.
-            .listRowBackground(theme.surface)
-            .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
-            HStack(spacing: 4) {
-                Text("@").foregroundStyle(theme.fgMuted)
-                TextField("\(Platform.name(platform)) handle", text: Binding(
-                    get: { handles[platform] ?? "" },
-                    set: { handles[platform] = $0.replacingOccurrences(of: "@", with: "").trimmingCharacters(in: .whitespaces) }
-                ))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            }
-            .listRowBackground(theme.surface)
-            saveButton("socials", title: "Save all accounts") { await saveSocials() }
             message("socials")
         } header: {
             header("Social accounts")
         } footer: {
             Text("We count your followers on each platform ourselves. Your audience decides which invitations you’re eligible for.")
         }
+    }
+
+    private func socialRow(_ key: String) -> some View {
+        let value = handles[key] ?? ""
+        let savedHandle = account.socials.first { $0.platform == key }?.username ?? ""
+        let unchanged = !savedHandle.isEmpty && value == savedHandle
+        let lit = !savedHandle.isEmpty || !value.isEmpty
+        return HStack(spacing: 8) {
+            Image("Platform-\(key)")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .foregroundStyle(lit ? theme.fg : theme.fgSubtle)
+            Text("@").foregroundStyle(theme.fgMuted)
+            TextField(Platform.name(key), text: Binding(
+                get: { handles[key] ?? "" },
+                set: { handles[key] = $0.replacingOccurrences(of: "@", with: "").trimmingCharacters(in: .whitespaces) }
+            ))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($focusedPlatform, equals: key)
+            .submitLabel(.done)
+            .onSubmit { if !value.isEmpty, !unchanged { Task { await saveSocials() } } }
+            .accessibilityLabel("\(Platform.name(key)) handle")
+            Button {
+                if unchanged {
+                    handles[key] = ""
+                    Task { await saveSocials() }
+                } else if value.isEmpty {
+                    focusedPlatform = key
+                } else {
+                    Task { await saveSocials() }
+                }
+            } label: {
+                Image(systemName: unchanged ? "minus" : "plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(unchanged ? theme.fgMuted : theme.actionFg)
+                    .frame(width: 34, height: 34)
+                    .background(unchanged ? theme.surfaceRaised : theme.action, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(busy != nil)
+            .accessibilityLabel(unchanged ? "Remove \(Platform.name(key))" : "Add \(Platform.name(key))")
+        }
+        .listRowBackground(theme.surface)
     }
 
     private var citiesSection: some View {
@@ -380,10 +388,8 @@ private struct AccountForm: View {
         businessName = a.businessName ?? ""
         contactName = a.contactName ?? ""
         contactPhone = a.contactPhone ?? ""
-        username = a.user.username
         pendingEmail = a.pendingEmail
         handles = Dictionary(uniqueKeysWithValues: a.socials.map { ($0.platform, $0.username) })
-        if let first = a.socials.first?.platform { platform = first }
         cities = a.cities
         nicheIds = Set(a.nicheIds)
     }
@@ -413,8 +419,6 @@ private struct AccountForm: View {
         }
     }
 
-    private func saveUsername() async {
-        await run("username") { try await AccountAPI.update(AccountPatch(username: username), session) }
     }
 
     private func uploadPhoto() async {

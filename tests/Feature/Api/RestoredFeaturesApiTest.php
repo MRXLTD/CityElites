@@ -113,10 +113,10 @@ class RestoredFeaturesApiTest extends TestCase
         $u = $this->creator->user;
         Sanctum::actingAs($u);
 
+        // Members cannot change their username (user decision 2026-12-18).
+        $before = $u->username;
         $this->patchJson('/api/v1/account', ['name' => 'Mia F', 'known_as' => 'Mia Eats', 'username' => '@Mia-Eats'])->assertOk()
-            ->assertJsonPath('known_as', 'Mia Eats')->assertJsonPath('user.username', 'mia-eats');
-        $this->patchJson('/api/v1/account', ['username' => 'inbox'])->assertStatus(422);
-        $this->patchJson('/api/v1/account', ['username' => 'bad name'])->assertStatus(422);
+            ->assertJsonPath('known_as', 'Mia Eats')->assertJsonPath('user.username', $before);
 
         $this->putJson('/api/v1/account/socials', ['socials' => [['platform' => 'instagram', 'username' => '@mia', 'following_count' => 12000]]])->assertOk()
             ->assertJsonPath('socials.0.username', 'mia')->assertJsonCount(1, 'socials');

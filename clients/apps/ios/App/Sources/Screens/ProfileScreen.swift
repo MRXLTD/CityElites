@@ -124,6 +124,8 @@ struct ProfileScreen: View {
 
     @State private var profile: Profile?
     @State private var failure: String?
+    /// The bottom of the profile block on screen (global), as it scrolls.
+    @State private var heroBottom: CGFloat = 0
 
     var body: some View {
         PageScrollView {
@@ -135,7 +137,34 @@ struct ProfileScreen: View {
                 ProgressView().padding(.top, 60)
             }
         }
-        .background(theme.bg)
+        .background {
+            // The member's photo as a boundless wash behind the whole screen
+            // (user decision 2026-12-18): from the very top (under the bar),
+            // the full width, blurred past recognition, fading into the page
+            // just below the profile block, and scrolling with it. Drawn
+            // behind the page, never inside the block, so nothing cuts its edges.
+            ZStack(alignment: .top) {
+                theme.bg
+                if let url = profile?.imageUrl.flatMap(URL.init(string:)), heroBottom > 0 {
+                    ZStack {
+                        RemotePhoto(url: url).blur(radius: 70).opacity(0.75)
+                        theme.bg.opacity(0.4)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: heroBottom + 40)
+                    .padding(.horizontal, -120)
+                    .mask {
+                        LinearGradient(
+                            stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.6), .init(color: .clear, location: 1)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
+            .ignoresSafeArea()
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if profile?.isMe == true {
@@ -250,29 +279,8 @@ struct ProfileScreen: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity)
-        .background(alignment: .bottom) {
-            // The member's photo as a boundless wash (user decision 2026-12-18):
-            // blurred far past recognition, wider than the screen and from
-            // above its top (under the bar), so no edge of it ever shows, then
-            // fading slowly into the page below the block.
-            if let url = p.imageUrl.flatMap(URL.init(string:)) {
-                ZStack {
-                    RemotePhoto(url: url).blur(radius: 90).opacity(0.7)
-                    theme.bg.opacity(0.45)
-                }
-                .padding(.top, -600)
-                .padding(.bottom, -110)
-                .padding(.horizontal, -140)
-                .mask {
-                    LinearGradient(
-                        stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.62), .init(color: .clear, location: 1)],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
+        // Where the block ends on screen: the wash behind the page follows it.
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { heroBottom = $0 }
     }
 
     private func subline(_ p: Profile) -> String {

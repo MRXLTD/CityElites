@@ -40,6 +40,7 @@ class Collaboration extends Model
             'checked_in_at' => 'datetime',
             'delivered_at' => 'datetime',
             'completed_at' => 'datetime',
+            'conversation_opened_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'pass_expires_at' => 'datetime',
             'brand_rates_creator' => 'boolean',
@@ -161,7 +162,7 @@ class Collaboration extends Model
      * What this user can do next. The API sends this list so clients never
      * re-derive business rules (the one place that decides is here).
      *
-     * @return list<string> accept, decline, cancel, pass, check_in, deliver, approve, request_changes, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
+     * @return list<string> accept, decline, cancel, start_conversation, pass, check_in, deliver, approve, request_changes, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
      */
     public function availableActionsFor(User $user): array
     {
@@ -182,6 +183,10 @@ class Collaboration extends Model
         $deciding = $user->id === $this->receiverUserId() && in_array($this->status, [Status::Requested, Status::Waitlisted], true);
         if (! $deciding && in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
             $actions[] = 'cancel';
+        }
+        // The brand opens an undecided request's conversation (user decision 2026-12-18).
+        if ($party === 'brand' && $this->conversation_opened_at === null && in_array($this->status, [Status::Requested, Status::Waitlisted], true)) {
+            $actions[] = 'start_conversation';
         }
         if ($party === 'influencer' && $this->status === Status::Confirmed && $today) {
             $actions[] = 'pass';

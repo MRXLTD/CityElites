@@ -40,6 +40,12 @@ enum ActivityAPI {
 
     /// Where a notification's link goes in the app: bookings and requests,
     /// conversations, invitations and profiles. Anything else stays put.
+    private static let sections: Set<String> = [
+        "activity", "settings", "me", "inbox", "bookings", "requests", "discover", "explore",
+        "card", "scan", "house", "club", "invitations", "login", "join", "activate",
+        "how-it-works", "about", "contact", "gallery", "admin", "password", "welcome",
+    ]
+
     static func route(_ url: String?) -> AppRoute? {
         guard let url, let path = URLComponents(string: url)?.path else { return nil }
         let parts = path.split(separator: "/").map(String.init)
@@ -47,7 +53,10 @@ enum ActivityAPI {
         case ("bookings", 2), ("requests", 2), ("bookings", 3): return .booking(parts[1])
         case ("inbox", 2): return .thread(parts[1])
         case ("discover", 2), ("explore", 2): return .invitation(parts[1])
-        case ("activity", _), ("settings", _), ("me", _), (nil, _): return nil
+        case (nil, _): return nil
+        // A section of the app (older notifications link to a list, such as
+        // /inbox), never a member called "inbox".
+        case (let first?, 1) where sections.contains(first): return nil
         case (let first?, 1): return .profile(first)
         default: return nil
         }
@@ -111,30 +120,40 @@ struct ActivityRow: View {
     @Environment(\.theme) private var theme
     let item: ActivityList.Item
 
+    /// Laid out like an Inbox row (user decision 2026-12-18): photo, the
+    /// title in bold with the time on the right, then the line below it.
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(spacing: 14) {
             if let subject = item.subject {
-                Avatar(name: subject.name, imageURL: item.imageUrl.flatMap(URL.init(string:)), size: 48)
+                Avatar(name: subject.name, imageURL: item.imageUrl.flatMap(URL.init(string:)), size: 56)
             } else {
                 Image(systemName: icon)
                     .font(.title3)
                     .foregroundStyle(theme.accent)
-                    .frame(width: 48, height: 48)
-                    .background(theme.surface, in: TokenShape(theme.radius.md))
+                    .frame(width: 56, height: 56)
+                    .background(theme.surface, in: Circle())
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.title)
-                    .font(.subheadline.weight(item.read ? .regular : .semibold))
-                    .foregroundStyle(theme.fg)
-                if let body = item.body, !body.isEmpty {
-                    Text(body).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(2)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(item.title)
+                        .font(.headline)
+                        .foregroundStyle(theme.fg)
+                        .lineLimit(2)
+                    Spacer(minLength: 8)
+                    Text(InboxText.when(item.createdAt))
+                        .font(.footnote)
+                        .foregroundStyle(item.read ? theme.fgSubtle : theme.accent)
                 }
-                Text(InboxText.when(item.createdAt)).font(.caption).foregroundStyle(theme.fgSubtle)
-            }
-            Spacer(minLength: 0)
-            if !item.read {
-                Circle().fill(theme.accent).frame(width: 8, height: 8).padding(.top, 6)
-                    .accessibilityLabel("Unread")
+                HStack(alignment: .top) {
+                    if let body = item.body, !body.isEmpty {
+                        Text(body).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(2)
+                    }
+                    Spacer(minLength: 8)
+                    if !item.read {
+                        Circle().fill(theme.action).frame(width: 10, height: 10).padding(.top, 5)
+                            .accessibilityLabel("Unread")
+                    }
+                }
             }
         }
         .padding(.vertical, 6)

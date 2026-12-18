@@ -27,8 +27,8 @@ struct MainApp: App {
             .task { await session.restore() }
             // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
-            // The home-screen icon's E follows the accent colour.
-            .onChange(of: appearance.accentName, initial: true) { _, accent in AccentIcon.follow(accent) }
+            // The home-screen icon's E follows the accent colour when the
+            // member asked for it (App Settings → Apply to app icon).
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { AccentIcon.follow(appearance.accentName) }
             }

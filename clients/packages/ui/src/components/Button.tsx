@@ -5,13 +5,14 @@ import { cx } from '../cx';
 import { Icon } from './Icon';
 
 const button = cva(
-  'ch-caps tap inline-flex items-center gap-3 rounded-control transition-colors transition-base outline-focus active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'ch-caps tap inline-flex items-center gap-3 rounded-control transition-colors transition-base outline-focus active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none',
   {
     variants: {
       variant: {
-        primary: 'bg-action-gradient text-action-fg shadow-glow',
-        secondary: 'bg-transparent text-fg ring-1 ring-inset ring-border-strong hover:ring-accent',
-        quiet: 'bg-surface-raised text-fg',
+        /** Not yet usable: solid, a darker shade of the accent (never see-through). */
+        primary: 'bg-action-gradient text-action-fg shadow-glow disabled:shadow-none disabled:brightness-50',
+        secondary: 'bg-transparent text-fg ring-1 ring-inset ring-border-strong hover:ring-accent disabled:text-fg-muted',
+        quiet: 'bg-surface-raised text-fg disabled:text-fg-muted',
       },
       size: {
         sm: 'justify-center px-3.5 py-2 text-2xs',

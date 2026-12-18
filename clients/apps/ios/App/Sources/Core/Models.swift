@@ -19,6 +19,8 @@ struct Me: Codable, Sendable, Equatable {
     let imageUrl: String?
     /// The saved home city: Discover's "Near me" when location is off.
     let home: Home?
+    /// A creator's niches in their order (Discover's Eligible pills).
+    var niches: [String]? = nil
 
     struct Home: Codable, Sendable, Equatable {
         let city: String

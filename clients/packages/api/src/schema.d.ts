@@ -24,7 +24,8 @@ export interface paths {
         /**
          * Update account details
          * @description Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,
-         *     `contact_phone` (starts with +). Optional `username` for both.
+         *     `contact_phone` (starts with +). The username cannot be changed by
+         *     members (user decision 2026-12-18; an admin can); a `username` sent is ignored.
          */
         patch: operations["v1.account.update"];
         trace?: never;
@@ -1283,6 +1284,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collaborations/{collaboration}/conversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the conversation (brand)
+         * @description Opens an undecided request's thread for both sides; accepting opens it
+         *     too. Returns the booking.
+         */
+        post: operations["v1.collaborations.conversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collaborations/{collaboration}/messages": {
         parameters: {
             query?: never;
@@ -1296,7 +1318,7 @@ export interface paths {
          * Send a message
          * @description Text, a photo (jpg, png, webp, up to 8 MB), a file (pdf, office, text,
          *     zip, up to 10 MB) or a location (`lat` + `lng`). While a request is
-         *     undecided each side may send one message.
+         *     undecided nobody writes until the brand starts the conversation.
          */
         post: operations["v1.messages.store"];
         delete?: never;
@@ -1909,6 +1931,8 @@ export interface components {
                 lat: number;
                 lng: number;
             } | null;
+            /** @description A creator's niches in their order (Discover's Eligible pills); empty for others. */
+            niches: unknown[];
             push_key: string | null;
         };
     };
@@ -2034,7 +2058,6 @@ export interface operations {
                     business_name?: string;
                     contact_name?: string | null;
                     contact_phone?: string | null;
-                    username?: string;
                 };
             };
         };
@@ -4710,6 +4733,31 @@ export interface operations {
                             at: string;
                         }[];
                     };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.collaborations.conversation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"];
                 };
             };
             401: components["responses"]["AuthenticationException"];

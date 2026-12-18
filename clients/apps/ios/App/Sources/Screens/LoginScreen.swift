@@ -1,5 +1,6 @@
 import DesignSystem
 import SwiftUI
+import UIKit
 
 /// Log in in steps, as on the web: the email, then a choice ("Receive a code"
 /// or "Log in with password"; no code is sent unless asked for), then the emailed 6-digit
@@ -282,6 +283,10 @@ struct LoginScreen: View {
 /// the form, with the accent's glow in the bottom corner (as `AuthBackdrop`).
 struct LoginBackdrop: View {
     @Environment(\.theme) private var theme
+    /// While the keyboard is up the form moves up over the light part of the
+    /// photo, so the photo dims to keep the text readable (user request
+    /// 2026-12-18), and comes back when the keyboard goes.
+    @State private var keyboardUp = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -300,8 +305,13 @@ struct LoginBackdrop: View {
                 ],
                 startPoint: .top, endPoint: .bottom
             )
+            // The whole photo dims, not only the part behind the form.
+            Color.black.opacity(keyboardUp ? 0.7 : 0)
             RadialGradient(colors: [theme.action.opacity(0.07), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 360)
         }
         .ignoresSafeArea()
+        .animation(.easeOut(duration: 0.25), value: keyboardUp)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
     }
 }
