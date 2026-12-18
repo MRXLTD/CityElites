@@ -130,14 +130,14 @@ export function LoginScreen({
                         {/* Links, not buttons (user decision 2026-12-18): beside Forgot password. */}
                         {onActivate || onForgot ? (
                             <div className="flex items-center justify-between">
-                                {onActivate ? (
-                                    <button type="button" onClick={onActivate} className={link}>
-                                        {t("auth.activateCard")}
-                                    </button>
-                                ) : <span />}
                                 {onForgot ? (
                                     <button type="button" onClick={onForgot} className={link}>
                                         {t("auth.forgot")}
+                                    </button>
+                                ) : <span />}
+                                {onActivate ? (
+                                    <button type="button" onClick={onActivate} className={link}>
+                                        {t("auth.activateCard")}
                                     </button>
                                 ) : null}
                             </div>
