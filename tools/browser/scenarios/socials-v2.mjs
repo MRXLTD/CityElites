@@ -1,5 +1,5 @@
-// Account → Social accounts as tabs with one Save, then the profile's audience
-// row (icons over rounded counts, above Standing; none on the top card).
+// Account → Social accounts as one block of fields (+ adds, − removes), then
+// the profile's audience row (icons over rounded counts, under the Status row).
 // Changes data: reseed after.
 //   bin/browse run socials-v2 --width mobile|desktop
 export default async function ({ as, shot, step, expect }) {
@@ -11,19 +11,18 @@ export default async function ({ as, shot, step, expect }) {
     await nav('Me').click();
     await page.getByRole('button', { name: 'Account' }).click();
     const socials = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Social accounts', exact: true }) });
-    await socials.getByRole('radio', { name: 'Instagram' }).waitFor();
+    await socials.getByLabel('Instagram handle').waitFor();
     await socials.scrollIntoViewIfNeeded();
-    await shot(page, 'socials-1-instagram');
+    await shot(page, 'socials-1-fields');
     expect(await socials.getByLabel('Instagram handle').inputValue() !== '', 'the saved Instagram handle is shown');
+    expect(await socials.getByRole('button', { name: 'Remove Instagram' }).count() === 1, 'a saved handle has −');
 
-    step('switch to YouTube and add a handle');
-    await socials.getByRole('radio', { name: 'YouTube' }).click();
+    step('add YouTube with its +');
     await socials.getByLabel('YouTube handle').fill('@miatravels');
-    await shot(page, 'socials-2-youtube');
-
-    step('one save for all');
-    await socials.getByRole('button', { name: 'Save all accounts' }).click();
+    await socials.getByRole('button', { name: 'Add YouTube' }).click();
     await page.getByText('Saved').first().waitFor();
+    await socials.getByRole('button', { name: 'Remove YouTube' }).waitFor();
+    await shot(page, 'socials-2-added');
     expect(await socials.getByText(/\d[\d,.]* followers/).count() === 0, 'settings show no counts');
 
     step('profile: audience row above standing, no counts on the card');
@@ -36,8 +35,7 @@ export default async function ({ as, shot, step, expect }) {
     expect(items >= 3, `audience shows each platform (${items})`);
     expect(await audience.getByText('<1K').count() + await audience.getByText(/^\d+(\.\d)?[KM]$/).count() === items, 'every count is rounded');
     const [aTop, sTop] = await Promise.all([audience.boundingBox(), page.getByText('Status', { exact: true }).first().boundingBox()]);
-    expect(aTop && sTop && aTop.y < sTop.y, 'audience sits above Standing');
-    expect(await page.getByText(/An audience of/).count() === 0, 'no audience line on the top card');
+    expect(aTop && sTop && aTop.y > sTop.y, 'audience sits under the Status row');
     await audience.scrollIntoViewIfNeeded();
     await shot(page, 'socials-3-profile');
 }

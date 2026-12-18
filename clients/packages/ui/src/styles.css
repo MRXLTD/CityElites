@@ -179,6 +179,7 @@
 .ch-map .leaflet-control-zoom a { background: var(--ch-color-surface-glass); color: var(--ch-color-fg); border-color: var(--ch-color-border); }
 .ch-pin { width: 1.75rem; height: 1.75rem; border-radius: 9999px; background: var(--ch-color-action); border: 3px solid var(--ch-color-bg); box-shadow: var(--ch-shadow-md); display: flex; align-items: center; justify-content: center; color: var(--ch-color-action-fg); font: 600 0.6875rem/1 var(--ch-font-display); }
 .ch-pin.is-active { transform: scale(1.25); }
+.ch-pin.is-muted { background: var(--ch-color-surface-raised); color: var(--ch-color-fg-muted); }
 .ch-me { width: 1rem; height: 1rem; border-radius: 9999px; background: var(--ch-color-fg); border: 3px solid var(--ch-color-bg); box-shadow: 0 0 0 6px var(--ch-color-accent-soft); }
 
 /* Toasts slide from the top, like iOS banners. */

@@ -45,7 +45,6 @@ struct AccountPatch: Encodable, Sendable {
     var businessName: String?
     var contactName: String?
     var contactPhone: String?
-    var username: String?
 }
 
 struct SocialsBody: Encodable, Sendable {

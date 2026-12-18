@@ -16,6 +16,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const approve = useAction(code, 'approve');
   const deliver = useDeliver(code);
   const requestChanges = useCollabPost<{ note: string }>(code, 'changes');
+  const startConversation = useCollabPost(code, 'conversation');
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [delivering, setDelivering] = useState(false);
@@ -30,7 +31,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const c = query.data;
   const actions = c.available_actions as string[];
   const other = (c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? '';
-  const failure = [cancel, accept, decline, approve].find((m) => m.isError)?.error;
+  const failure = [cancel, accept, decline, approve, startConversation].find((m) => m.isError)?.error;
 
   return (
     <div className="mx-auto max-w-4xl pb-10">
@@ -121,6 +122,13 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
             <Button onClick={() => accept.mutate()} disabled={accept.isPending}>
               <Icon name="check" size="sm" />
               {t('bookings.accept')}
+            </Button>
+          ) : null}
+          {actions.includes('start_conversation') ? (
+            // Opens the thread for both sides before deciding (user decision 2026-12-18).
+            <Button variant="secondary" onClick={() => startConversation.mutate(undefined, { onSuccess: () => onConversation?.() })} disabled={startConversation.isPending}>
+              <Icon name="chat" size="sm" />
+              {t('bookings.startConversation')}
             </Button>
           ) : null}
           {actions.includes('decline') ? (

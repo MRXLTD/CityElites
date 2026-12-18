@@ -212,7 +212,7 @@
             },
             "patch": {
                 "operationId": "v1.account.update",
-                "description": "Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,\n`contact_phone` (starts with +). Optional `username` for both.",
+                "description": "Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,\n`contact_phone` (starts with +). The username cannot be changed by\nmembers (user decision 2026-12-18; an admin can); a `username` sent is ignored.",
                 "summary": "Update account details",
                 "tags": [
                     "Account"
@@ -252,11 +252,6 @@
                                         ],
                                         "pattern": "^\\+[1-9][0-9().-]{6,28}$",
                                         "maxLength": 30
-                                    },
-                                    "username": {
-                                        "type": "string",
-                                        "pattern": "^[a-z0-9-]+$",
-                                        "maxLength": 255
                                     }
                                 }
                             }
@@ -6507,10 +6502,49 @@
                 }
             }
         },
+        "/collaborations/{collaboration}/conversation": {
+            "post": {
+                "operationId": "v1.collaborations.conversation",
+                "description": "Opens an undecided request's thread for both sides; accepting opens it\ntoo. Returns the booking.",
+                "summary": "Start the conversation (brand)",
+                "tags": [
+                    "Message"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CollaborationResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/collaborations/{collaboration}/messages": {
             "post": {
                 "operationId": "v1.messages.store",
-                "description": "Text, a photo (jpg, png, webp, up to 8 MB), a file (pdf, office, text,\nzip, up to 10 MB) or a location (`lat` + `lng`). While a request is\nundecided each side may send one message.",
+                "description": "Text, a photo (jpg, png, webp, up to 8 MB), a file (pdf, office, text,\nzip, up to 10 MB) or a location (`lat` + `lng`). While a request is\nundecided nobody writes until the brand starts the conversation.",
                 "summary": "Send a message",
                 "tags": [
                     "Message"
@@ -9437,6 +9471,11 @@
                             "lng"
                         ]
                     },
+                    "niches": {
+                        "type": "array",
+                        "description": "A creator's niches in their order (Discover's Eligible pills); empty for others.",
+                        "items": {}
+                    },
                     "push_key": {
                         "type": [
                             "string",
@@ -9462,6 +9501,7 @@
                     "card_shimmer",
                     "image_url",
                     "home",
+                    "niches",
                     "push_key"
                 ],
                 "title": "UserResource"

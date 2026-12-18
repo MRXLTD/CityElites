@@ -47,6 +47,10 @@ struct DiscoverScreen: View {
     @State private var show: Show = .eligible
     @State private var sort: Sort = .near
     @State private var niche: String?
+    /// Every niche of the club (the All tab's pills), from join/options.
+    @State private var allNiches: [String]?
+    /// Asks the map to move to the member (the locate button).
+    @State private var locateTick = 0
     @State private var items: [Invitation]?
     @State private var failure: String?
     @State private var origin: Origin?
@@ -107,11 +111,12 @@ struct DiscoverScreen: View {
     /// out over its own height as it is covered (the web's useMapFade).
     private func mapBlock(height: CGFloat, topInset: CGFloat) -> some View {
         let fade = min(1, scrolled / max(1, height - overlap))
-        return DiscoverMap(items: shown.map(\.item), center: origin?.point, bottomInset: overlap + 12)
+        return DiscoverMap(items: shown.map(\.item), center: origin?.point, bottomInset: overlap + 12, locateTick: locateTick)
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
                 GlassIconButton("Use my location", systemImage: "location") {
                     sort = .near
+                    locateTick &+= 1
                     Task { await locate() }
                 }
                 .padding(.trailing, 16)
@@ -238,8 +243,12 @@ struct DiscoverScreen: View {
 
     // MARK: - Filtering and sorting
 
+    /// Eligible: "All niches" and the member's own; All: every niche
+    /// (user decision 2026-12-18).
     private var niches: [String] {
-        Array(Set((items ?? []).flatMap(\.niches))).sorted()
+        let fromItems = Array(Set((items ?? []).flatMap(\.niches))).sorted()
+        if show == .eligible { return session.me?.niches ?? fromItems }
+        return allNiches ?? fromItems
     }
 
     struct Entry: Identifiable {
@@ -291,7 +300,11 @@ struct DiscoverScreen: View {
             let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: "", session: session)
             items = loaded
             failure = nil
-            if let niche, !loaded.contains(where: { $0.niches.contains(niche) }) { self.niche = nil }
+            if let niche, !niches.contains(niche) { self.niche = nil }
+            if allNiches == nil, let api = session.api {
+                struct Options: Decodable, Sendable { struct Niche: Decodable, Sendable { let name: String }; let niches: [Niche] }
+                allNiches = (try? await api.get("join/options", as: Options.self))?.niches.map(\.name)
+            }
         } catch is CancellationError {
         } catch {
             session.handle(error)
@@ -361,6 +374,8 @@ struct DiscoverMap: View {
     let center: CLLocation?
     /// Room kept at the bottom for whatever covers the map's lower edge.
     var bottomInset: CGFloat = 16
+    /// Bumped by the locate button: move to the member's location.
+    var locateTick = 0
 
     @State private var position: MapCameraPosition = .automatic
     @State private var selected: String?
@@ -383,8 +398,9 @@ struct DiscoverMap: View {
                             Button {
                                 selected = pin.id
                             } label: {
+                                // Not eligible (All tab): a muted pin (user decision 2026-12-18).
                                 Circle()
-                                    .fill(theme.action)
+                                    .fill(pin.item.isIneligible ? theme.surfaceRaised : theme.action)
                                     .frame(width: selected == pin.id ? 26 : 18, height: selected == pin.id ? 26 : 18)
                                     .overlay { Circle().strokeBorder(Color.black.opacity(0.6), lineWidth: 2) }
                                     .frame(width: 44, height: 44)
@@ -420,6 +436,8 @@ struct DiscoverMap: View {
                     }
                     .padding(12)
                     .glassSurface(TokenShape(theme.radius.lg))
+                    // The whole card opens the invitation, not only its photo.
+                    .contentShape(TokenShape(theme.radius.lg))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
@@ -429,6 +447,14 @@ struct DiscoverMap: View {
         .onAppear { frame() }
         .onChange(of: items.map(\.id)) { frame() }
         .onChange(of: center?.coordinate.latitude) { frame() }
+        .onChange(of: locateTick) {
+            // The member's location, close in; the system follows it once
+            // known (and falls back to the saved city when it is not allowed).
+            if let center {
+                position = .region(MKCoordinateRegion(center: center.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.03, longitudeDelta: 0.03)))
+            }
+            withAnimation { position = .userLocation(fallback: position) }
+        }
     }
 
     private var pins: [Pin] {

@@ -46,14 +46,14 @@ class AccountController extends Controller
      * Update account details
      *
      * Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,
-     * `contact_phone` (starts with +). Optional `username` for both.
+     * `contact_phone` (starts with +). The username cannot be changed by
+     * members (user decision 2026-12-18; an admin can); a `username` sent is ignored.
      */
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
         $brand = $user->account_type === 'brand';
         $request->merge(array_filter([
-            'username' => $request->has('username') ? strtolower(ltrim((string) $request->input('username'), '@')) : null,
             'contact_phone' => $request->has('contact_phone') ? preg_replace('/\s+/', '', (string) $request->input('contact_phone')) : null,
         ], fn ($v) => $v !== null));
 
@@ -63,12 +63,8 @@ class AccountController extends Controller
             'business_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:255'],
             'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', 'nullable', 'string', 'max:255'],
             'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', 'nullable', 'string', 'max:30', 'regex:/^\+[1-9][0-9().-]{6,28}$/'],
-            'username' => ['sometimes', 'required', 'string', 'max:255', 'regex:/^[a-z0-9-]+$/', Rule::unique('users', 'username')->ignore($user->id), Rule::notIn(User::reservedUsernames())],
         ]);
 
-        if (isset($data['username'])) {
-            $user->username = $data['username'];
-        }
         if ($brand && $user->brandProfile) {
             $user->brandProfile->fill(array_intersect_key($data, array_flip(['business_name', 'contact_name', 'contact_phone'])))->save();
             $user->name = $user->brandProfile->contact_name ?: $user->brandProfile->business_name;

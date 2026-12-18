@@ -234,7 +234,8 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
           </div>
         ) : null}
         {meta && !meta.can_send ? (
-          <Banner>{t(`inbox.lock.${meta.lock_reason ?? 'closed'}` as MessageKey)}</Banner>
+          // A quiet centred line, well clear of the tab bar (user decision 2026-12-18).
+          <p className="px-6 pt-2 pb-6 text-center text-sm text-fg-muted">{t(`inbox.lock.${meta.lock_reason ?? 'closed'}` as MessageKey)}</p>
         ) : (
           <form onSubmit={submit} className="glass flex items-end gap-2 rounded-xl p-1.5 shadow-md ring-1 ring-border">
             <input ref={photoPicker} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('inbox.attachPhoto')} onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); setFile(null); }} />

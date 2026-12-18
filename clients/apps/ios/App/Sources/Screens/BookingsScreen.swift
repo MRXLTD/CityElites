@@ -48,11 +48,17 @@ struct BookingsScreen: View {
                                 message: "Your bookings appear here as they move along."
                             )
                         }
-                        ForEach(items) { booking in
-                            NavigationLink(value: AppRoute.booking(booking.code)) {
-                                BookingRow(booking: booking)
+                        // Rows like the Inbox's, divided by hairlines (user decision 2026-12-18).
+                        VStack(spacing: 0) {
+                            ForEach(items) { booking in
+                                NavigationLink(value: AppRoute.booking(booking.code)) {
+                                    BookingRow(booking: booking)
+                                }
+                                .buttonStyle(.plain)
+                                if booking.id != items.last?.id {
+                                    Divider().overlay(theme.border).padding(.leading, 70)
+                                }
                             }
-                            .buttonStyle(.plain)
                         }
                     } else if failure == nil {
                         ProgressView().padding(.top, 40)
@@ -102,35 +108,43 @@ struct BookingsScreen: View {
     }
 }
 
-/// One booking in a list: title, brand, date and status.
+/// One booking in a list, laid out like an Inbox row (user decision
+/// 2026-12-18): the brand's photo, its name in bold with the status on the
+/// right, then the invitation and the date.
 struct BookingRow: View {
     @Environment(\.theme) private var theme
     let booking: Booking
 
     var body: some View {
-        Card {
-            HStack(alignment: .center, spacing: 12) {
-                Avatar(name: booking.brand.name, imageURL: booking.brand.imageUrl.flatMap(URL.init(string:)), size: 48)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(booking.offer.title)
-                        .displayFont(19, relativeTo: .title3)
-                        .foregroundStyle(theme.fg)
-                        .lineLimit(2)
+        HStack(spacing: 14) {
+            Avatar(name: booking.brand.name, imageURL: booking.brand.imageUrl.flatMap(URL.init(string:)), size: 56)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .center) {
                     Text(booking.brand.name)
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
-                    Text(booking.when)
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
+                        .font(.headline)
+                        .foregroundStyle(theme.fg)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    if booking.showsCard {
+                        Pill("Show card", tone: .accent)
+                    } else {
+                        Pill(BookingText.status(booking.status), tone: BookingText.tone(booking.status))
+                    }
                 }
-                Spacer(minLength: 8)
-                if booking.showsCard {
-                    Pill("Show card", tone: .accent)
-                } else {
-                    Pill(BookingText.status(booking.status), tone: BookingText.tone(booking.status))
-                }
+                Text(booking.offer.title)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.fg)
+                    .lineLimit(1)
+                Text(booking.when)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.fgMuted)
+                    .lineLimit(1)
             }
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(theme.fgSubtle)
         }
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 }

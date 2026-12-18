@@ -259,10 +259,14 @@ struct ThreadScreen: View {
                     .tint(theme.accent)
                     .glassSurface(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 } else {
-                    Label(InboxText.lock(thread.lockReason), systemImage: "lock")
+                    // A quiet centred line, well clear of the tab bar (user decision 2026-12-18).
+                    Text(InboxText.lock(thread.lockReason))
                         .font(.footnote)
                         .foregroundStyle(theme.fgMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 20)
                 }
             }
             .padding(.horizontal, 12)

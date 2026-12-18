@@ -91,6 +91,16 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) []]], $e->status);
         });
 
+        // A missing record in the API says so in words, never the model's
+        // class name ("No query results for model [App\\Models\\User]").
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
+            if (! $request->is('api/*') || ! $e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                return null;
+            }
+
+            return response()->json(['error' => ['code' => 'not_found', 'message' => 'This is no longer available.', 'context' => (object) []]], 404);
+        });
+
         // Plain form posts that hit a `throttle:` limiter (e.g. the OTP
         // sheet's Resend button) go back with the app's normal error toast
         // instead of a bare 429 page. fetch() callers still get JSON.

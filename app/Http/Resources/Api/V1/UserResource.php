@@ -50,6 +50,13 @@ class UserResource extends JsonResource
             },
             // Where "near me" falls back to when the device denies its location.
             'home' => $this->home(),
+            /** A creator's niches in their order (Discover's Eligible pills); empty for others. */
+            'niches' => $this->account_type === 'influencer'
+                ? array_values(array_filter(array_map(
+                    fn ($n) => (string) $n->contentNiche?->name,
+                    $this->influencerProfile?->niches()->with('contentNiche')->orderBy('id')->get()->all() ?? [],
+                )))
+                : [],
             'push_key' => config('services.webpush.public_key') ? (string) config('services.webpush.public_key') : null,
         ];
     }

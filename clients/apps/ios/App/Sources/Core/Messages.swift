@@ -82,7 +82,8 @@ struct UnreadSummary: Decodable, Sendable {
 enum InboxText {
     static func lock(_ reason: String?) -> String {
         switch reason {
-        case "awaiting_decision": return "You have sent your message. You can chat freely once the request is accepted."
+        case "not_started": return "The conversation opens when the brand starts it or accepts your request."
+        case "not_started_brand": return "The conversation opens once you start it or accept the request."
         case "closed": return "This conversation is closed."
         default: return "You can’t send messages here right now."
         }

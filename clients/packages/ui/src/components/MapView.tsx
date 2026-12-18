@@ -11,6 +11,8 @@ export interface MapPin {
   label: string;
   /** Short text inside the pin, for example the value. */
   short?: string;
+  /** Drawn muted (Discover's All tab: invitations the member is not eligible for). */
+  muted?: boolean;
 }
 
 export interface MapViewProps {
@@ -61,7 +63,7 @@ export function MapView({ pins, me, activeId, onSelect, label, className }: MapV
     g.clearLayers();
     const points: L.LatLngExpression[] = [];
     for (const p of pins) {
-      const icon = L.divIcon({ className: '', html: `<div class="ch-pin${p.id === activeId ? ' is-active' : ''}">${p.short ?? ''}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+      const icon = L.divIcon({ className: '', html: `<div class="ch-pin${p.id === activeId ? ' is-active' : ''}${p.muted ? ' is-muted' : ''}">${p.short ?? ''}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
       L.marker([p.lat, p.lng], { icon, title: p.label, keyboard: true }).on('click', () => select.current?.(p.id)).addTo(g);
       points.push([p.lat, p.lng]);
     }

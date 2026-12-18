@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm, formatDay, standingLine } from '../format';
 import { useMe } from '../session';
+import { useJoinOptions } from '../join/queries';
 import { useInvitations } from './queries';
 
 type Sort = 'near' | 'newest' | 'oldest';
@@ -62,7 +63,15 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me.isSuccess]);
 
-  const niches = useMemo(() => [...new Set(all.flatMap((i) => i.niches ?? []))].sort(), [all]);
+  // Eligible: only the member's own niches; All: every niche (user decision 2026-12-18).
+  const options = useJoinOptions();
+  const niches = useMemo(() => {
+    if (show === 'eligible') return ((me.data?.niches ?? []) as unknown[]).map(String);
+    return options.data?.niches.map((n) => n.name) ?? [...new Set(all.flatMap((i) => i.niches ?? []))].sort();
+  }, [show, me.data?.niches, options.data, all]);
+  useEffect(() => {
+    if (niche && !niches.includes(niche)) setNiche(null);
+  }, [niche, niches]);
 
   const items = useMemo(() => {
     const withDistance = all.map((inv) => ({
@@ -82,7 +91,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   }, [all, where, niche, show, sort]);
 
   const pins: MapPin[] = useMemo(
-    () => items.flatMap(({ inv }) => inv.locations.map((l) => ({ id: inv.id, lat: l.lat, lng: l.lng, label: `${inv.title}, ${inv.brand.name}` }))),
+    () => items.flatMap(({ inv }) => inv.locations.map((l) => ({ id: inv.id, lat: l.lat, lng: l.lng, label: `${inv.title}, ${inv.brand.name}`, muted: inv.eligibility ? !inv.eligibility.eligible : false }))),
     [items],
   );
 

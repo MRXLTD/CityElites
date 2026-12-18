@@ -160,7 +160,7 @@ class CollaborationApiTest extends TestCase
         // The brand sees the same collaboration and may accept or decline.
         $this->asBrand()->getJson("/api/v1/collaborations/{$id}")
             ->assertOk()
-            ->assertJsonPath('available_actions', ['accept', 'decline'])
+            ->assertJsonPath('available_actions', ['accept', 'decline', 'start_conversation'])
             ->assertJsonPath('events.0.type', 'requested');
 
         $this->asBrand()->postJson("/api/v1/collaborations/{$id}/accept")->assertOk()->assertJsonPath('status', 'confirmed');

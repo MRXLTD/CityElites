@@ -78,14 +78,20 @@ public struct PrimaryButtonStyle: ButtonStyle {
             .controlLabel(size: 13)
             .frame(maxWidth: .infinity, minHeight: 52)
             .foregroundStyle(theme.actionFg)
-            .background(theme.action, in: TokenShape(theme.radius.control))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            // Not yet usable: solid, a darker shade of the accent, never
+            // see-through (user decision 2026-12-18).
+            .background {
+                TokenShape(theme.radius.control).fill(theme.action)
+                    .overlay { if !isEnabled { TokenShape(theme.radius.control).fill(Color.black.opacity(0.55)) } }
+            }
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
 /// The quiet button: hairline outline, text in the foreground colour.
 public struct SecondaryButtonStyle: ButtonStyle {
     @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
 
     public init() {}
 
@@ -93,7 +99,7 @@ public struct SecondaryButtonStyle: ButtonStyle {
         configuration.label
             .controlLabel(size: 13)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .foregroundStyle(theme.fg)
+            .foregroundStyle(isEnabled ? theme.fg : theme.fgMuted)
             .background(configuration.isPressed ? theme.surfaceRaised : Color.clear, in: TokenShape(theme.radius.control))
             .overlay { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) }
     }

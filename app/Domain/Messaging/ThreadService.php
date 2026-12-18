@@ -21,9 +21,6 @@ class ThreadService
 
     public const AFTER_COMPLETION_DAYS = 14;
 
-    /** Before a request is decided each side gets a single message (no spam). */
-    public const PRE_DECISION_LIMIT = 1;
-
     /** Why this user cannot write now, or null when they can. */
     public function lockReason(Collaboration $c, User $user): ?string
     {
@@ -32,11 +29,43 @@ class ThreadService
         }
 
         return match ($c->status) {
-            Status::Requested, Status::Waitlisted => $this->sentCount($c, $user) >= self::PRE_DECISION_LIMIT ? 'awaiting_decision' : null,
+            // Before a decision nobody writes until the brand starts the
+            // conversation (user decision 2026-12-18).
+            Status::Requested, Status::Waitlisted => $c->conversation_opened_at !== null ? null
+                : ($c->partyOf($user) === 'brand' ? 'not_started_brand' : 'not_started'),
             Status::Confirmed, Status::CheckedIn, Status::Delivered, Status::Disputed => null,
             Status::Completed => ($c->completed_at && $c->completed_at->lt(now()->subDays(self::AFTER_COMPLETION_DAYS))) ? 'closed' : null,
             default => 'closed',
         };
+    }
+
+    /**
+     * The brand opens an undecided request's conversation for both sides.
+     * Once only; the creator is told.
+     */
+    public function start(Collaboration $c, User $user): Collaboration
+    {
+        if ($c->partyOf($user) !== 'brand') {
+            throw new MessagingException('brand_only', 'Only the brand can start the conversation.', 403);
+        }
+        if (! in_array($c->status, [Status::Requested, Status::Waitlisted], true)) {
+            throw new MessagingException('not_undecided', 'The conversation opens by itself once the request is accepted.', 422);
+        }
+        if ($c->conversation_opened_at === null) {
+            $c->forceFill(['conversation_opened_at' => now()])->save();
+            $brand = $c->brand->user;
+            AppNotification::send(
+                $c->influencer->user,
+                'v2_conversation_opened',
+                $brand->displayName().' opened the conversation',
+                $c->offer?->displayName(),
+                '/inbox/'.$c->code,
+                $brand->brandProfile?->profileImageUrl(),
+                $brand,
+            );
+        }
+
+        return $c;
     }
 
     /**
@@ -202,11 +231,6 @@ class ThreadService
         $row = DB::table('collab_messages')->where('collaboration_id', $c->id)->selectRaw('max(id) as i, max(updated_at) as u')->first();
 
         return ($row->i ?? 0).'|'.($row->u ?? '');
-    }
-
-    private function sentCount(Collaboration $c, User $user): int
-    {
-        return CollabMessage::query()->where('collaboration_id', $c->id)->where('sender_user_id', $user->id)->count();
     }
 
     private function assertOwnAndFresh(CollabMessage $message, User $user): void

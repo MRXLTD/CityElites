@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Http\Resources\Api\V1\ThreadMessageResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -156,7 +157,7 @@ class MessageController extends Controller
      *
      * Text, a photo (jpg, png, webp, up to 8 MB), a file (pdf, office, text,
      * zip, up to 10 MB) or a location (`lat` + `lng`). While a request is
-     * undecided each side may send one message.
+     * undecided nobody writes until the brand starts the conversation.
      */
     public function store(Request $request, Collaboration $collaboration): JsonResponse
     {
@@ -172,6 +173,21 @@ class MessageController extends Controller
         $message = $this->threads->send($collaboration, $request->user(), $data['body'] ?? null, $request->file('photo'), $request->file('file'), $location);
 
         return (new ThreadMessageResource($message))->response()->setStatusCode(201);
+    }
+
+    /**
+     * Start the conversation (brand)
+     *
+     * Opens an undecided request's thread for both sides; accepting opens it
+     * too. Returns the booking.
+     */
+    public function start(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $this->authorizeParty($collaboration, $request->user());
+
+        $c = $this->threads->start($collaboration, $request->user())->fresh(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location', 'events']);
+
+        return new CollaborationResource($c);
     }
 
     /** Edit a message (within 15 minutes) */

@@ -90,6 +90,7 @@ Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
     Route::get('inbox', [MessageController::class, 'inbox'])->name('api.v1.inbox.index');
     Route::get('inbox/summary', [MessageController::class, 'summary'])->name('api.v1.inbox.summary');
     Route::get('collaborations/{collaboration:code}/thread', [MessageController::class, 'thread'])->name('api.v1.thread.show');
+    Route::post('collaborations/{collaboration:code}/conversation', [MessageController::class, 'start'])->name('api.v1.collaborations.conversation');
     Route::post('collaborations/{collaboration:code}/messages', [MessageController::class, 'store'])->middleware('throttle:60,1')->name('api.v1.messages.store');
     Route::patch('messages/{message}', [MessageController::class, 'update'])->name('api.v1.messages.update');
     Route::delete('messages/{message}', [MessageController::class, 'destroy'])->name('api.v1.messages.destroy');

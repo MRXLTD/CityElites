@@ -17,7 +17,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-/** Account Settings, as in the original app: photo, details, username, email, cities, socials, delete. */
+/** Account Settings, as in the original app: photo, details, email, cities, socials, delete. */
 export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: () => void; onDeleted: () => void; onViewProfile?: (username: string) => void }) {
   const q = useAccount();
   const toast = useToast();
@@ -44,7 +44,6 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
       business_name: a.business_name ?? '',
       contact_name: a.contact_name ?? '',
       contact_phone: a.contact_phone ?? '',
-      username: a.user.username,
     });
   }, [a]);
 
@@ -109,13 +108,6 @@ export function AccountScreen({ onBack, onDeleted, onViewProfile }: { onBack?: (
             </>
           )}
           <Button onClick={saveDetails} disabled={update.isPending}>{t('account.save')}</Button>
-        </Section>
-
-        <Section title={t('account.username')}>
-          {field('username', t('account.username'), { icon: 'at', autoCapitalize: 'none', hint: t('account.usernameHint', { username: form.username || a.user.username }) })}
-          <Button onClick={() => update.mutate({ username: form.username ?? '' }, done)} disabled={update.isPending || form.username === a.user.username}>
-            {t('account.save')}
-          </Button>
         </Section>
 
         <Section title={t('account.email')}>

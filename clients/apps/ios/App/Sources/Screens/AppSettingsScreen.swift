@@ -1,11 +1,13 @@
 import DesignSystem
 import SwiftUI
+import UIKit
 
 /// App Settings: appearance and accent, as on the web (/settings).
 struct AppSettingsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(AppearanceStore.self) private var appearance
     @Environment(Session.self) private var session
+    @AppStorage(AccentIcon.key) private var iconFollowsAccent = false
 
     private let swatchColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 6)
 
@@ -52,6 +54,32 @@ struct AppSettingsScreen: View {
                             .accessibilityAddTraits(appearance.accentName == accent.name ? .isSelected : [])
                         }
                     }
+                    if UIApplication.shared.supportsAlternateIcons {
+                        Button {
+                            iconFollowsAccent.toggle()
+                        } label: {
+                            HStack(spacing: 12) {
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(iconFollowsAccent ? theme.action : Color.clear)
+                                    .strokeBorder(iconFollowsAccent ? Color.clear : theme.fgMuted, lineWidth: 1.5)
+                                    .frame(width: 24, height: 24)
+                                    .overlay {
+                                        if iconFollowsAccent {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 13, weight: .bold))
+                                                .foregroundStyle(theme.actionFg)
+                                        }
+                                    }
+                                Text("Apply to app icon")
+                                    .foregroundStyle(theme.fg)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 6)
+                        .accessibilityAddTraits(iconFollowsAccent ? .isSelected : [])
+                    }
                 }
 
                 if session.me != nil {
@@ -94,7 +122,11 @@ struct AppSettingsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         // Saved to the account, so the web and other devices follow.
         .onChange(of: appearance.mode) { Task { await session.saveAppearance() } }
-        .onChange(of: appearance.accentName) { Task { await session.saveAppearance() } }
+        .onChange(of: appearance.accentName) {
+            Task { await session.saveAppearance() }
+            if iconFollowsAccent { AccentIcon.follow(appearance.accentName) }
+        }
+        .onChange(of: iconFollowsAccent) { AccentIcon.follow(appearance.accentName) }
     }
 
     private func saveSound(_ on: Bool) async {
