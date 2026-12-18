@@ -36,9 +36,6 @@ struct InvitationScreen: View {
                 requestBar(invitation)
             }
         }
-        .navigationDestination(item: $booked) { code in
-            BookingScreen(code: code, showsCard: .constant(false))
-        }
         .task { await load() }
     }
 
@@ -81,7 +78,7 @@ struct InvitationScreen: View {
                 Card {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Your request").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                            Text(booked == nil ? "Your request" : "Request sent").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                             Pill(BookingText.status(mine.status), tone: .accent)
                         }
                         Spacer()
