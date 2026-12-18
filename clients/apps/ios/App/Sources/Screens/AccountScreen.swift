@@ -351,6 +351,7 @@ private struct AccountForm: View {
         } label: {
             HStack {
                 Text(busy == key ? "Saving" : (saved == key ? "Saved" : title))
+                    .foregroundStyle(disabled || busy != nil ? theme.fgSubtle : theme.accent)
                 Spacer()
                 if busy == key { ProgressView() } else if saved == key { Image(systemName: "checkmark") }
             }

@@ -106,17 +106,22 @@ public struct MemberCard: View {
                     .font((landscape ? Font.footnote : .subheadline).weight(.semibold))
                     .opacity(0.7)
             }
-            HStack(alignment: .top, spacing: 32) {
+            // Never cut short: on a small card (a preview, an SE) the facts shrink.
+            HStack(alignment: .top, spacing: landscape ? 20 : 32) {
                 ForEach(facts, id: \.self) { fact in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(fact.label)
                             .controlLabel(size: 10)
                             .opacity(0.7)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Text(fact.value)
                             .font(Typography.display(16, cssWeight: 500, theme: theme, relativeTo: .body))
                             .tracking(0.5)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
