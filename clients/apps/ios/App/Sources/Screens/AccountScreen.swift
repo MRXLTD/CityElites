@@ -21,7 +21,7 @@ struct AccountScreen: View {
             }
         }
         .background(theme.bg)
-        .navigationTitle("Account")
+        .navigationTitle("Your profile")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
     }
@@ -61,7 +61,8 @@ private struct AccountForm: View {
     @State private var cities: [AccountData.City] = []
     @State private var cityQuery = ""
     @State private var cityResults: [AccountData.City] = []
-    @State private var nicheIds: Set<Int> = []
+    /// In the member's order: the first is their main niche.
+    @State private var nicheIds: [Int] = []
 
     @State private var busy: String?
     @State private var errors: [String: String] = [:]
@@ -283,29 +284,66 @@ private struct AccountForm: View {
 
     private var nichesSection: some View {
         Section {
-            FlowLayout(spacing: 8) {
-                ForEach(account.niches) { niche in
-                    let on = nicheIds.contains(niche.id)
-                    Button {
-                        if on { nicheIds.remove(niche.id) } else if nicheIds.count < account.maxNiches { nicheIds.insert(niche.id) }
-                    } label: {
-                        Text(niche.name)
-                            .controlLabel(size: 11)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .foregroundStyle(on ? theme.actionFg : theme.fg)
-                            .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.control))
-                            .overlay { if !on { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) } }
+            // The chosen niches as removable pills in a field, the rest below,
+            // dimmed once the limit is reached (user decision 2026-12-19).
+            VStack(alignment: .leading, spacing: 14) {
+                FlowLayout(spacing: 8) {
+                    if nicheIds.isEmpty {
+                        Text("Choose from the list below.")
+                            .font(.subheadline)
+                            .foregroundStyle(theme.fgMuted)
+                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    ForEach(nicheIds, id: \.self) { id in
+                        if let niche = account.niches.first(where: { $0.id == id }) {
+                            HStack(spacing: 4) {
+                                Text(niche.name).controlLabel(size: 11)
+                                Button {
+                                    nicheIds.removeAll { $0 == id }
+                                } label: {
+                                    Image(systemName: "xmark").font(.caption2.weight(.bold))
+                                        .frame(width: 22, height: 22)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Remove \(niche.name)")
+                            }
+                            .padding(.leading, 12)
+                            .padding(.trailing, 6)
+                            .padding(.vertical, 5)
+                            .foregroundStyle(theme.actionFg)
+                            .background(theme.action, in: TokenShape(theme.radius.pill))
+                        }
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.borderStrong, lineWidth: 1) }
+
+                let full = nicheIds.count >= account.maxNiches
+                FlowLayout(spacing: 8) {
+                    ForEach(account.niches.filter { !nicheIds.contains($0.id) }) { niche in
+                        Button {
+                            nicheIds.append(niche.id)
+                        } label: {
+                            Text(niche.name)
+                                .controlLabel(size: 11)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .foregroundStyle(theme.fg)
+                                .overlay { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(full)
+                        .opacity(full ? 0.4 : 1)
+                    }
                 }
             }
             .padding(.vertical, 4)
             // Inside the section's card, like the Save row under it.
             .listRowBackground(theme.surface)
             .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-            saveButton("niches", disabled: nicheIds.isEmpty || nicheIds == Set(account.nicheIds)) { await saveNiches() }
+            saveButton("niches", disabled: nicheIds.isEmpty || nicheIds == account.nicheIds) { await saveNiches() }
             message("niches")
         } header: {
             header("Niches")
@@ -380,7 +418,7 @@ private struct AccountForm: View {
         pendingEmail = a.pendingEmail
         handles = Dictionary(uniqueKeysWithValues: a.socials.map { ($0.platform, $0.username) })
         cities = a.cities
-        nicheIds = Set(a.nicheIds)
+        nicheIds = a.nicheIds
     }
 
     private func run(_ key: String, _ work: () async throws -> AccountData?) async {
@@ -469,8 +507,7 @@ private struct AccountForm: View {
     }
 
     private func saveNiches() async {
-        let ordered = account.niches.map(\.id).filter { nicheIds.contains($0) }
-        await run("niches") { try await AccountAPI.niches(ordered, session) }
+        await run("niches") { try await AccountAPI.niches(nicheIds, session) }
     }
 
 }

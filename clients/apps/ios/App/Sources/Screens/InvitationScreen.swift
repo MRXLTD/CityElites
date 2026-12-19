@@ -60,19 +60,21 @@ struct InvitationScreen: View {
                 }
                 .buttonStyle(.plain)
                 Text(inv.title)
-                    .displayFont(32)
+                    .displayFont(28)
                     .foregroundStyle(theme.fg)
             }
 
-            facts(inv)
+            // Order (user decision 2026-12-19): eligibility, description,
+            // reach and guests, what you receive.
+            eligibility(inv)
 
             if let description = inv.description, !description.isEmpty {
                 Text(description)
                     .foregroundStyle(theme.fgMuted)
             }
 
+            facts(inv)
             rewards(inv)
-            eligibility(inv)
 
             if let mine = inv.myCollaboration {
                 Card {
@@ -96,18 +98,22 @@ struct InvitationScreen: View {
         .padding(.bottom, 24)
     }
 
+    @ViewBuilder
     private func facts(_ inv: Invitation) -> some View {
-        VStack(spacing: 0) {
-            row("Rewards", inv.rewardsLine)
-            if let min = inv.minFollowers, min > 0 {
-                Divider().overlay(theme.border)
-                row("Reach", "\(min.formatted(.number.locale(Locale(identifier: "en_GB"))))+ followers")
+        let reach = (inv.minFollowers ?? 0) > 0
+        if reach || inv.guestsAllowed > 0 {
+            VStack(spacing: 0) {
+                if let min = inv.minFollowers, min > 0 {
+                    row("Minimum reach", "\(StandingText.short(min))+")
+                }
+                if inv.guestsAllowed > 0 {
+                    if reach { Divider().overlay(theme.border) }
+                    row("Guests", "You plus \(inv.guestsAllowed)")
+                }
             }
-            Divider().overlay(theme.border)
-            row("Guests", "Plus \(inv.guestsAllowed)")
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
+            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
         }
-        .background(theme.surface, in: TokenShape(theme.radius.lg))
-        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
     }
 
     private func row(_ label: String, _ value: String) -> some View {
@@ -182,10 +188,11 @@ struct InvitationScreen: View {
 
         let maxParty = inv.slots.first(where: { $0.id == slotId })?.partySizeMax ?? inv.guestsAllowed + 1
         if maxParty > 1 {
+            // Additional guests, 0 to the number allowed; the party is you plus them.
             HStack {
-                Text("Party size").font(.subheadline).foregroundStyle(theme.fg)
+                Text("Additional guests").font(.subheadline).foregroundStyle(theme.fg)
                 Spacer()
-                Stepper("\(party)", value: $party, in: 1...maxParty)
+                Stepper("\(party - 1)", value: $party, in: 1...maxParty)
                     .fixedSize()
                     .foregroundStyle(theme.fg)
             }
@@ -248,6 +255,10 @@ struct InvitationScreen: View {
         do {
             invitation = try await InvitationsAPI.show(code, session: session)
             failure = nil
+            // A single open date is chosen for you (user decision 2026-12-19).
+            if slotId == nil, let slots = invitation?.slots, slots.count == 1, slots[0].remaining > 0 {
+                slotId = slots[0].id
+            }
         } catch {
             session.handle(error)
             failure = (error as? APIError)?.message ?? error.localizedDescription
@@ -285,7 +296,7 @@ struct RewardsSection: View {
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(InvitationText.reward(reward.type))
-                            .displayFont(18, relativeTo: .headline)
+                            .displayFont(17, relativeTo: .headline)
                             .foregroundStyle(theme.fg)
                         Text(reward.details).font(.subheadline).foregroundStyle(theme.fgMuted)
                         if reward.type == "custom" {

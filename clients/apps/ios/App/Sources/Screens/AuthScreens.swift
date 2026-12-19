@@ -35,7 +35,7 @@ struct AuthPage<Content: View>: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(title)
-                        .displayFont(40)
+                        .displayFont(34)
                         .foregroundStyle(theme.fg)
                     Text(subtitle)
                         .foregroundStyle(theme.fgMuted)

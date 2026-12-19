@@ -19,9 +19,9 @@ struct DiscoverScreen: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .near: return "Near me"
-            case .newest: return "Newest"
-            case .oldest: return "Oldest"
+            case .near: return "Near you"
+            case .newest: return "Latest"
+            case .oldest: return "Earliest"
             }
         }
     }
@@ -138,7 +138,7 @@ struct DiscoverScreen: View {
                         .foregroundStyle(theme.accent)
                 }
                 Text("Discover")
-                    .displayFont(40, relativeTo: .largeTitle)
+                    .displayFont(34, relativeTo: .largeTitle)
                     .foregroundStyle(theme.fg)
                     .accessibilityAddTraits(.isHeader)
                 if items != nil {
@@ -269,7 +269,10 @@ struct DiscoverScreen: View {
 
     /// The line over the title: where "Near me" measures from.
     private var locationLine: String? {
-        guard sort == .near, let origin else { return nil }
+        // One caption for every sort, so the list never jumps (user decision 2026-12-19).
+        if sort == .newest { return "Showing the latest invitations" }
+        if sort == .oldest { return "Showing the earliest invitations" }
+        guard let origin else { return nil }
         switch origin {
         case .device: return "Showing invitations near you"
         case .city(let city, _, let denied): return denied ? nil : "Showing invitations near \(city)"
@@ -339,7 +342,7 @@ struct InvitationCard: View {
             title: invitation.title,
             subtitle: invitation.brand.name,
             detail: detail,
-            tag: invitation.isIneligible ? "By invitation" : (invitation.isNew ? "New" : nil),
+            tag: invitation.isIneligible ? "On request" : (invitation.isInstant ? "Instant" : (invitation.isNew ? "New" : nil)),
             seed: invitation.id,
             images: invitation.imageURLs,
             muted: invitation.isIneligible,

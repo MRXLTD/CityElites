@@ -6,8 +6,8 @@ export default async function ({ as, shot, step, expect }) {
 
     step('me → account → cities');
     await page.goto('/');
-    await nav('Me').click();
-    await page.getByRole('button', { name: 'Account' }).click();
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Your profile' }).click();
     const cities = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Cities', exact: true }) });
     await cities.getByText('Lisbon').first().waitFor();
     await cities.scrollIntoViewIfNeeded();
@@ -31,8 +31,8 @@ export default async function ({ as, shot, step, expect }) {
     await shot(page, 'city-3-discover');
 
     step('restore Lisbon as home');
-    await nav('Me').click();
-    await page.getByRole('button', { name: 'Account' }).click();
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Your profile' }).click();
     await cities.getByRole('button', { name: 'Remove Barcelona' }).click();
     await cities.getByRole('button', { name: 'Save' }).click();
     await page.getByText('Saved').first().waitFor();

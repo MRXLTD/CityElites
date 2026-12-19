@@ -18,7 +18,7 @@ export default async function ({ as, shot, step, expect }) {
     await page.waitForTimeout(1200);
     await shot(page, 'shell-2-discover');
     await page.getByRole('radio', { name: 'All', exact: true }).click();
-    await page.getByRole('radio', { name: 'Newest' }).click();
+    await page.getByRole('radio', { name: 'Latest' }).click();
 
     step('the invitation opens as a drawer over Discover');
     await page.locator('button').filter({ hasText: 'Tasting menu for two' }).click();
@@ -33,13 +33,15 @@ export default async function ({ as, shot, step, expect }) {
     step('settings: light mode and a pink accent, saved to the account');
     await page.goto('/');
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
+    // Me is your own profile; its gear opens Settings (the sidebar links it on desktop).
     const settingsLink = page.getByRole('link', { name: 'Settings', exact: true }).filter({ visible: true });
     if (await settingsLink.count()) await settingsLink.first().click();
     else {
         await nav('Me').click();
-        await page.getByRole('button', { name: 'App settings' }).click();
+        await page.getByRole('button', { name: 'Settings', exact: true }).click();
     }
-    await page.getByRole('heading', { name: 'Settings' }).waitFor();
+    await page.getByRole('button', { name: 'App settings' }).click();
+    await page.getByRole('heading', { name: 'App settings' }).waitFor();
     await shot(page, 'shell-4-settings');
     const saved = page.waitForResponse((r) => r.url().includes('/api/v1/me/preferences') && r.request().method() === 'PATCH');
     await page.getByRole('radio', { name: 'Pink' }).click();
@@ -57,10 +59,12 @@ export default async function ({ as, shot, step, expect }) {
     await page.goto('/');
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
     await nav('Me').click();
+    await page.getByRole('heading', { name: 'Mia', exact: false }).first().waitFor();
+    await page.goto('/settings');
     await page.getByRole('button', { name: 'Log out' }).waitFor();
     await shot(page, 'shell-6-me');
-    await page.getByRole('button', { name: 'Activity' }).click();
-    await page.getByRole('heading', { name: 'Activity' }).waitFor();
+    await page.getByRole('button', { name: 'Recent Activity' }).click();
+    await page.getByRole('heading', { name: 'Recent Activity' }).waitFor();
     await page.waitForTimeout(400);
     await shot(page, 'shell-7-activity');
 

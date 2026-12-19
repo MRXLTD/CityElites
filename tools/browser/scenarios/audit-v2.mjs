@@ -15,14 +15,16 @@ export default async function ({ as, go, step, expect, shot }) {
     const mia = await as('influencer');
     await go(mia, '/me/account');
     await round(mia, 'account');
-    const group = mia.getByRole('group', { name: 'Niches' });
+    // The chosen niches sit in a field; the rest below (2026-12-19).
+    const group = mia.getByRole('group', { name: 'Add a niche' });
     await group.waitFor();
-    await group.locator('button[aria-pressed=false]').first().click();
+    await mia.getByRole('group', { name: 'Niches', exact: true }).getByRole('button', { name: /^Remove / }).first().click();
+    await group.getByRole('button').first().click();
     await group.locator('xpath=..').getByRole('button', { name: 'Save' }).click();
     await mia.getByText('Saved').first().waitFor();
     await group.scrollIntoViewIfNeeded();
     await shot(mia, 'niches');
-    await go(mia, '/me');
+    await go(mia, '/settings');
     await round(mia, 'me');
     await shot(mia, 'me-round');
     await go(mia, '/mia-travels');

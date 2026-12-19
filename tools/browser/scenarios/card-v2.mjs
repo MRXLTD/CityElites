@@ -77,10 +77,10 @@ export default async function ({ as, shot, step, expect }) {
     await card.click();
     await card.waitFor({ state: 'detached' });
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
-    // Card Settings lives on Me.
-    await mia.goto('/me');
-    await mia.getByText('Card Settings').click();
-    await mia.getByRole('heading', { name: 'Card Settings' }).waitFor();
+    // Card settings lives on Settings.
+    await mia.goto('/settings');
+    await mia.getByText('Card settings').click();
+    await mia.getByRole('heading', { name: 'Card settings' }).waitFor();
     await mia.getByRole('radio', { name: 'Champagne' }).click();
     await mia.getByText('Saved').first().waitFor();
     await mia.getByRole('radio', { name: 'Holo' }).click();
@@ -99,8 +99,8 @@ export default async function ({ as, shot, step, expect }) {
     step('glitter: random sparkles that catch the light as the phone tilts');
     await card.click(); // a tap puts the card away
     await card.waitFor({ state: 'detached' });
-    await mia.goto('/me');
-    await mia.getByText('Card Settings').click();
+    await mia.goto('/settings');
+    await mia.getByText('Card settings').click();
     await mia.getByRole('radio', { name: 'Glitter' }).click();
     await mia.waitForTimeout(600);
     await mia.getByRole('button', { name: 'Open My Card' }).click();

@@ -76,7 +76,7 @@ public struct PrimaryButtonStyle: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .controlLabel(size: 13)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(theme.actionFg)
             // Not yet usable: solid, a darker shade of the accent, never
             // see-through (user decision 2026-12-18).
@@ -89,7 +89,8 @@ public struct PrimaryButtonStyle: ButtonStyle {
 }
 
 /// The quiet button: hairline outline, text in the foreground colour.
-/// `compact`: as wide as its words plus padding, 44pt tall (a button beside
+/// Apple's sizes (user decision 2026-12-19): 50pt, `compact` 34pt.
+/// `compact`: as wide as its words plus padding (a button beside
 /// other content, e.g. "View booking" in a card).
 public struct SecondaryButtonStyle: ButtonStyle {
     @Environment(\.theme) private var theme
@@ -104,11 +105,14 @@ public struct SecondaryButtonStyle: ButtonStyle {
         configuration.label
             .controlLabel(size: compact ? 12 : 13)
             .lineLimit(1)
-            .padding(.horizontal, compact ? 18 : 0)
-            .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 44 : 52)
+            .padding(.horizontal, compact ? 14 : 0)
+            .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 34 : 50)
             .foregroundStyle(isEnabled ? theme.fg : theme.fgMuted)
             .background(configuration.isPressed ? theme.surfaceRaised : Color.clear, in: TokenShape(theme.radius.control))
             .overlay { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) }
+            // The tap area stays at least 44pt.
+            .padding(.vertical, compact ? 5 : 0)
+            .contentShape(Rectangle())
     }
 }
 
@@ -161,7 +165,7 @@ public struct SectionTitle: View {
 
     public var body: some View {
         Text(text)
-            .displayFont(24)
+            .displayFont(22)
             .foregroundStyle(theme.fg)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -459,7 +463,7 @@ public struct MemberCardFace: View {
             }
             Spacer()
             Text(name)
-                .displayFont(26)
+                .displayFont(22)
                 .foregroundStyle(ink)
             Text(cardNumber)
                 .font(.system(size: 15, weight: .medium, design: .monospaced))

@@ -89,7 +89,8 @@ public struct MemberCard: View {
         }
         .overlay {
             if let shimmer {
-                CardShimmer(shimmer).clipShape(shape)
+                // Light ink = a dark card: the light is milder there.
+                CardShimmer(shimmer, onDark: finish.map { ($0.ink.r + $0.ink.g + $0.ink.b) / 3 > 0.5 } ?? false).clipShape(shape)
             }
         }
         .overlay { shape.strokeBorder(theme.border, lineWidth: 1) }

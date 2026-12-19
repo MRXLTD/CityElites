@@ -5161,6 +5161,10 @@ export interface operations {
                             category: string;
                             /** @description Names and photos are the member's current ones, never what they were when it was sent. */
                             title: string;
+                            /** @description Line one: the member it is about (user decision 2026-12-19), else the title. */
+                            headline: string;
+                            /** @description Line two: what happened ("moved up from the waitlist"); null for rows about nobody and messages (the body is the line). */
+                            action: string | null;
                             body: string | null;
                             url: string | null;
                             image_url: string | null;

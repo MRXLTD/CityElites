@@ -16,6 +16,8 @@ struct HomeScreen: View {
     @State private var next: Booking?
     @State private var fresh: [Invitation] = []
     @State private var activity: ActivityList?
+    /// Open invitations that are not new this week (those have their own row).
+    @State private var openList: [Invitation] = []
     @State private var loaded = false
 
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
@@ -37,7 +39,7 @@ struct HomeScreen: View {
                             nextBooking(next)
                         } else if loaded {
                             Card {
-                                EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation you like and request a spot.")
+                                EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation you like and request a spot.", action: ("Browse invitations", { open(nil) }))
                             }
                         } else {
                             ProgressView().frame(maxWidth: .infinity).padding(.vertical, 24)
@@ -66,24 +68,27 @@ struct HomeScreen: View {
                         }
                     }
 
-                    if let activity, !activity.data.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
+                    if !openList.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
                             HStack(alignment: .firstTextBaseline) {
-                                SectionTitle("Recent activity")
+                                SectionTitle("Open invitations")
                                 Spacer()
-                                NavigationLink("See all", value: AppRoute.activity)
+                                Button("See all") { open(nil) }
                                     .font(.subheadline)
                                     .foregroundStyle(theme.accent)
                             }
-                            VStack(spacing: 0) {
-                                ForEach(activity.data.prefix(5)) { item in
-                                    if let route = ActivityAPI.route(item.url) {
-                                        NavigationLink(value: route) { ActivityRow(item: item) }.buttonStyle(.plain)
-                                    } else {
-                                        ActivityRow(item: item)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(alignment: .top, spacing: 12) {
+                                    ForEach(openList) { item in
+                                        NavigationLink(value: AppRoute.invitation(item.code)) {
+                                            InvitationCard(invitation: item, compact: true)
+                                                .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
+                                        }
+                                        .buttonStyle(.plain)
                                     }
                                 }
                             }
+                            .scrollClipDisabled()
                         }
                     }
                 }
@@ -184,11 +189,12 @@ struct HomeScreen: View {
             if let invitations = try? await open {
                 eligible = invitations.count
                 fresh = invitations.filter(\.isNew)
+                openList = Array(invitations.filter { !$0.isNew }.prefix(8))
             }
         } catch {
             session.handle(error)
         }
-        activity = try? await ActivityAPI.list(session)
+        activity = try? await ActivityAPI.list(session) // the bell's unread dot
         loaded = true
     }
 }

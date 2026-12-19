@@ -18,7 +18,7 @@ struct CardSettingsScreen: View {
     private static let shimmerNames = ["matte": "Matte", "sheen": "Sheen", "holo": "Holo", "glitter": "Glitter"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
 
-    private var status: String { (card ?? Sample.card).tier }
+    private var status: String { card?.tier ?? "member" }
     private var rank: Int { Tokens.cardStatuses.firstIndex(of: status) ?? 0 }
     private var nextStatus: String? { rank + 1 < Tokens.cardStatuses.count ? Tokens.cardStatuses[rank + 1] : nil }
     private var openShimmers: [String] { Array(Tokens.cardShimmers.prefix(rank + 1)) }
@@ -76,7 +76,7 @@ struct CardSettingsScreen: View {
             .padding(20)
         }
         .background(theme.bg)
-        .navigationTitle("Card Settings")
+        .navigationTitle("Card settings")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .onChange(of: finish) { old, _ in Task { await save(revert: { finish = old }) } }
@@ -85,9 +85,23 @@ struct CardSettingsScreen: View {
         .sensoryFeedback(.selection, trigger: shimmer)
     }
 
+    @ViewBuilder
     private var preview: some View {
-        let c = card ?? Sample.card
-        return MemberCard(
+        if let c = card {
+            cardPreview(c)
+        } else {
+            // A blank card until the member's own arrives, never someone else's (user decision 2026-12-19).
+            TokenShape(theme.radius.member)
+                .fill(theme.surface)
+                .aspectRatio(1.586, contentMode: .fit)
+                .frame(maxWidth: 420)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func cardPreview(_ c: MemberCardData) -> some View {
+        MemberCard(
             house: AppConfig.displayName,
             name: c.name,
             handle: c.handle,
@@ -111,7 +125,7 @@ struct CardSettingsScreen: View {
             Divider().overlay(theme.border).opacity(group == Tokens.cardStatuses.first ? 0 : 1)
             HStack(alignment: .firstTextBaseline) {
                 Text(name(group))
-                    .displayFont(18, relativeTo: .headline)
+                    .displayFont(17, relativeTo: .headline)
                     .foregroundStyle(group == "city_elite" ? theme.accent : theme.fg)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()

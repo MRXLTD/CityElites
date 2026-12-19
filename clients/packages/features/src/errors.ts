@@ -22,7 +22,7 @@ export function eligibilityMessages(reasons: {
 }): string[] {
   const out: string[] = [];
   if (!reasons.followers.ok && reasons.followers.need !== null) {
-    out.push(t('invitation.needFollowers', { count: (reasons.followers.need - reasons.followers.have).toLocaleString('en-GB') }));
+    out.push(t('invitation.needFollowers'));
   }
   if (!reasons.platform.ok) out.push(t('invitation.needPlatform', { platforms: reasons.platform.need.map((p) => platformName(String(p))).join(', ') }));
   if (!reasons.niche.ok) out.push(t('invitation.needNiche'));

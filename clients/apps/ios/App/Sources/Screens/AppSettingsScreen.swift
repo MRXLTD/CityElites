@@ -115,7 +115,7 @@ struct AppSettingsScreen: View {
             .padding(20)
         }
         .background(theme.bg)
-        .navigationTitle("App Settings")
+        .navigationTitle("App settings")
         .navigationBarTitleDisplayMode(.inline)
         // Saved to the account, so the web and other devices follow.
         .onChange(of: appearance.mode) { Task { await session.saveAppearance() } }

@@ -9,7 +9,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await guest.getByRole('button', { name: /Collaborate with me/ }).first().waitFor();
     await shot(guest, 'l-1-guest-profile');
     await guest.getByRole('button', { name: /Collaborate with me/ }).first().click();
-    await guest.waitForURL('**/join/brand');
+    await guest.waitForURL((u) => u.pathname === '/join/brand');
 
     const mia = await as('influencer');
 

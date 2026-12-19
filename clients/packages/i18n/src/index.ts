@@ -38,7 +38,7 @@ export function setAppName(value: string): void {
 export function wordmarkParts(): { lead: string; accent: string } {
   const full = appName();
   const space = full.lastIndexOf(' ');
-  if (space > 0) return { lead: full.slice(0, space).replace(/\s+/g, ''), accent: full.slice(space + 1) };
+  if (space > 0) return { lead: full.slice(0, space + 1), accent: full.slice(space + 1) };
   const camel = full.search(/[A-Z][^A-Z]*$/);
   if (camel > 0) return { lead: full.slice(0, camel), accent: full.slice(camel) };
   return { lead: full, accent: '' };

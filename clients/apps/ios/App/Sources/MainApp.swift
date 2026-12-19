@@ -7,6 +7,8 @@ struct MainApp: App {
     @State private var appearance: AppearanceStore
     @State private var session: Session
     @Environment(\.scenePhase) private var scenePhase
+    /// Over everything while the session starts, at least a second, then fades.
+    @State private var splash = !ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-screenshot.") }
 
     init() {
         Typography.registerFonts()
@@ -18,13 +20,26 @@ struct MainApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Themed(appearance) {
-                SessionGate()
+            ZStack {
+                Themed(appearance) {
+                    SessionGate()
+                }
+                if splash {
+                    SplashView(theme: appearance.theme(for: .dark))
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
             }
             .environment(appearance)
             .environment(session)
             .preferredColorScheme(appearance.preferredScheme)
-            .task { await session.restore() }
+            .task {
+                let start = Date()
+                await session.restore()
+                let left = 1 - Date().timeIntervalSince(start)
+                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                withAnimation(.easeOut(duration: 0.5)) { splash = false }
+            }
             // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
             // The home-screen icon's E follows the accent colour when the
@@ -33,6 +48,57 @@ struct MainApp: App {
                 if phase == .active { AccentIcon.follow(appearance.accentName) }
             }
         }
+    }
+}
+
+/// The crown mark (2026-12-19): the crown and the bar under it, each tinted.
+struct LogoMark: View {
+    let crown: Color
+    let bar: Color
+
+    var body: some View {
+        ZStack {
+            Image("MarkCrown").renderingMode(.template).resizable().scaledToFit().foregroundStyle(crown)
+            Image("MarkBar").renderingMode(.template).resizable().scaledToFit().foregroundStyle(bar)
+        }
+        .aspectRatio(777 / 517, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The launch splash (user decisions 2026-12-19): the crown mark over the name in bold Plus Jakarta
+/// Sans, its first word white and the rest in the member's accent (lime by
+/// default), on black with a grey glow top right and an accent glow bottom left.
+struct SplashView: View {
+    let theme: Theme
+
+    var body: some View {
+        let name = AppConfig.displayName.uppercased()
+        let cut = name.lastIndex(of: " ")
+        ZStack {
+            Color.black
+            RadialGradient(colors: [Color.white.opacity(0.12), .clear], center: UnitPoint(x: 1, y: 0), startRadius: 0, endRadius: 460)
+            RadialGradient(colors: [theme.action.opacity(0.22), .clear], center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 420)
+            VStack(spacing: 22) {
+                LogoMark(crown: theme.accent, bar: .white)
+                    .frame(height: 64)
+            Group {
+                if let cut {
+                    Text(name[..<cut]).foregroundStyle(Color.white) + Text(name[cut...]).foregroundStyle(theme.accent)
+                } else {
+                    Text(name).foregroundStyle(Color.white)
+                }
+            }
+            .font(Typography.display(34, cssWeight: 700, theme: theme))
+            .tracking(1)
+            .multilineTextAlignment(.center)
+            }
+            .padding(24)
+        }
+        .ignoresSafeArea()
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(AppConfig.displayName)
     }
 }
 

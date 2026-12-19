@@ -15,7 +15,7 @@ export default async function ({ as, shot, step, expect }) {
 
     const brand = await as('brand');
     await brand.goto('/activity');
-    await brand.getByRole('heading', { name: 'Activity' }).first().waitFor();
+    await brand.getByRole('heading', { name: 'Recent Activity' }).first().waitFor();
     await brand.getByText('See you on Sunday!').first().waitFor();
     const sizes = await brand.evaluate(() =>
         [...document.querySelectorAll('main button, [role=main] button, button')]

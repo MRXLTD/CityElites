@@ -34,6 +34,12 @@ class NotificationSubjectTest extends TestCase
         $this->assertSame('DJ Marex Kai requested a spot', $rows['v2_requested']['title']);
         $this->assertStringEndsWith('storage/influencers/new.webp', $rows['v2_requested']['image_url']);
         $this->assertSame('DJ Marex Kai', $rows['v2_requested']['subject']['name']);
+        // Two lines (user decision 2026-12-19): the member, then what happened.
+        $this->assertSame('DJ Marex Kai', $rows['v2_requested']['headline']);
+        $this->assertSame('requested a spot', $rows['v2_requested']['action']);
+        $this->assertNull($rows['message']['action']);
+        $this->assertSame('Visit reminder', $rows['v2_reminder']['headline']);
+        $this->assertNull($rows['v2_reminder']['action']);
         $this->assertSame('DJ Marex Kai', $rows['message']['title']);
         $this->assertStringEndsWith('new.webp', $rows['message']['image_url']);
         $this->assertSame('Visit reminder', $rows['v2_reminder']['title']);

@@ -1,4 +1,5 @@
 import DesignSystem
+import PhotosUI
 import SwiftUI
 
 /// `GET /profiles/{username}`: a member's public page.
@@ -126,6 +127,12 @@ struct ProfileScreen: View {
     @State private var failure: String?
     /// The bottom of the profile block on screen (global), as it scrolls.
     @State private var heroBottom: CGFloat = 0
+    /// Tapping the photo (user decision 2026-12-19): your own offers to change
+    /// it, anyone else's opens it large.
+    @State private var asksPhoto = false
+    @State private var picksPhoto = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var enlarged = false
 
     var body: some View {
         PageScrollView {
@@ -174,6 +181,31 @@ struct ProfileScreen: View {
             }
         }
         .task { await load() }
+        .confirmationDialog("Profile photo", isPresented: $asksPhoto, titleVisibility: .hidden) {
+            Button("Change photo") { picksPhoto = true }
+            if profile?.imageUrl != nil { Button("View photo") { enlarged = true } }
+        }
+        .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) { Task { await uploadPhoto() } }
+        .fullScreenCover(isPresented: $enlarged) {
+            if let url = profile?.imageUrl.flatMap(URL.init(string:)) {
+                PhotoViewer(url: url, name: profile?.name ?? "") { enlarged = false }
+            }
+        }
+    }
+
+    private func uploadPhoto() async {
+        guard let photoItem else { return }
+        defer { self.photoItem = nil }
+        do {
+            guard let data = try await photoItem.loadTransferable(type: Data.self),
+                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else { return }
+            _ = try await AccountAPI.photo(jpeg, session)
+            await load()
+        } catch {
+            session.handle(error)
+            failure = (error as? APIError)?.message ?? error.localizedDescription
+        }
     }
 
     @ViewBuilder
@@ -185,7 +217,7 @@ struct ProfileScreen: View {
             VStack(spacing: 14) {
                 Divider().overlay(theme.border)
                 HStack(alignment: .top, spacing: 0) {
-                    stat("Status", StandingText.standing(p.standing), seal: p.standing.badge != nil)
+                    stat("Status", StandingText.standing(p.standing), seal: ["city_elite", "gold"].contains(p.standing.badge?.tier ?? ""))
                     stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
                     stat("Replies", StandingText.replyShort(p.replyMinutes))
                 }
@@ -259,7 +291,13 @@ struct ProfileScreen: View {
 
     private func hero(_ p: Profile) -> some View {
         HStack(alignment: .center, spacing: 18) {
-            Avatar(name: p.name, imageURL: p.imageUrl.flatMap(URL.init(string:)), size: 112)
+            Button {
+                if p.isMe { asksPhoto = true } else if p.imageUrl != nil { enlarged = true }
+            } label: {
+                Avatar(name: p.name, imageURL: p.imageUrl.flatMap(URL.init(string:)), size: 112)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(p.isMe ? "Change your photo" : "View \(p.name)'s photo")
             VStack(alignment: .leading, spacing: 6) {
                 Text(p.name)
                     .displayFont(28)
@@ -307,7 +345,8 @@ struct ProfileScreen: View {
                 if seal { Image(systemName: "checkmark.seal.fill").font(.footnote).foregroundStyle(theme.accent) }
                 Text(value)
                     .displayFont(20, relativeTo: .title3)
-                    .foregroundStyle(theme.fg)
+                    // Only City Elite stands out: accent with the seal (user decision 2026-12-19).
+                    .foregroundStyle(seal ? theme.accent : theme.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -341,6 +380,41 @@ struct ProfileScreen: View {
         case "facebook": return URL(string: "https://www.facebook.com/\(handle)")
         case "x": return URL(string: "https://x.com/\(handle)")
         default: return nil
+        }
+    }
+}
+
+/// A member's photo, full screen on black; a tap or a swipe down closes it.
+struct PhotoViewer: View {
+    let url: URL
+    let name: String
+    let close: () -> Void
+    @State private var drag: CGFloat = 0
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(1 - min(0.6, abs(drag) / 600)).ignoresSafeArea()
+            AsyncImage(url: url) { image in
+                image.resizable().scaledToFit()
+            } placeholder: {
+                ProgressView().tint(.white)
+            }
+            .clipShape(Circle())
+            .padding(24)
+            .offset(y: drag)
+            .accessibilityLabel("\(name)'s photo")
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: close)
+        .gesture(DragGesture().onChanged { drag = $0.translation.height }.onEnded { v in
+            if abs(v.translation.height) > 120 { close() } else { withAnimation(.snappy) { drag = 0 } }
+        })
+        .overlay(alignment: .topTrailing) {
+            Button(action: close) {
+                Image(systemName: "xmark").font(.headline).foregroundStyle(.white).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Close")
+            .padding(8)
         }
     }
 }

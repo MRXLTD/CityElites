@@ -15,28 +15,48 @@ struct RootView: View {
     @State private var showsCard = LaunchOptions.showsCard
     @State private var bookingsScope: BookingsScreen.Scope = LaunchOptions.bookingsScope
 
+    /// Bumped to rebuild a tab at its first screen: the tab you leave, and a
+    /// tab tapped again (user decision 2026-12-19: a tab always opens at its start).
+    @State private var generation: [AppTab: Int] = [:]
+
+    private var selection: Binding<AppTab> {
+        Binding(get: { tab }, set: { new in
+            if new == tab {
+                generation[new, default: 0] += 1
+            } else {
+                generation[tab, default: 0] += 1
+                tab = new
+            }
+        })
+    }
+
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: selection) {
             HomeScreen(showsCard: $showsCard, open: { scope in
-                if let scope { bookingsScope = scope; tab = .bookings } else { tab = .discover }
+                if let scope { bookingsScope = scope; selection.wrappedValue = .bookings } else { selection.wrappedValue = .discover }
             })
+                .id(generation[.home, default: 0])
                 .frostedTabBar()
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
             DiscoverScreen(showsCard: $showsCard)
+                .id(generation[.discover, default: 0])
                 .frostedTabBar()
                 .tabItem { Label("Discover", systemImage: "safari") }
                 .tag(AppTab.discover)
-            BookingsScreen(showsCard: $showsCard, scope: $bookingsScope)
+            BookingsScreen(showsCard: $showsCard, scope: $bookingsScope, browse: { selection.wrappedValue = .discover })
+                .id(generation[.bookings, default: 0])
                 .frostedTabBar()
                 .tabItem { Label("Bookings", systemImage: "calendar") }
                 .tag(AppTab.bookings)
             InboxScreen(showsCard: $showsCard)
+                .id(generation[.inbox, default: 0])
                 .frostedTabBar()
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
                 .badge(unread)
                 .tag(AppTab.inbox)
             MeScreen(showsCard: $showsCard)
+                .id(generation[.me, default: 0])
                 .frostedTabBar()
                 .tabItem { Label("Me", systemImage: "person") }
                 .tag(AppTab.me)

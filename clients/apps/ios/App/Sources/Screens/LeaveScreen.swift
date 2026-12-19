@@ -50,7 +50,7 @@ struct LeaveScreen: View {
 
     private var pauseBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Pause membership").displayFont(26)
+            Text("Pause membership").displayFont(22)
             VStack(alignment: .leading, spacing: 8) {
                 bullet("You are signed out and receive nothing from us while paused.")
                 bullet("Log in again whenever you like: your membership and card come back at once.")
@@ -69,7 +69,7 @@ struct LeaveScreen: View {
 
     private var cancelBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Cancel my card").displayFont(26)
+            Text("Cancel my card").displayFont(22)
             Text("Your card, profile, bookings and messages are closed for good, and the card number is never used again. If you apply again later, your application is reviewed at our discretion and may not be eligible.")
                 .foregroundStyle(theme.fgMuted)
             FilledField("Why are you leaving? (optional)", multiline: true) {
