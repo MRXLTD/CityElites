@@ -18,10 +18,12 @@ const REWARDS = [
   { key: 'GiftCard', name: 'giftCard', photo: 'reward-gift' },
   { key: 'Custom', name: 'custom', photo: 'reward-custom' },
 ] as const;
-const STANDING = ['new', 'building', 'well', 'elite'] as const;
+/** The creator statuses, each with what earns it (Reputation::RULES). */
+const STANDING = ['member', 'insider', 'club', 'city_elite'] as const;
+const STANDING_HINT = { member: 'site.how.tierMemberBody', insider: 'site.how.tierInsiderBody', club: 'site.how.tierClubBody', city_elite: 'site.how.tierEliteBody' } as const;
 const STANDING_SIZE = ['text-2xl', 'text-3xl', 'text-4xl', 'text-5xl text-accent'] as const;
 const FAQ = ['1', '2', '3', '4', '5'] as const;
-const SLIDES = ['hero-dining', 'hero-chef', 'hero-phone'] as const;
+const SLIDES = ['hero-dining', 'hero-shopping', 'hero-phone'] as const;
 
 /**
  * /how-it-works: a hero slider, the steps as a list (pointing at one softens
@@ -130,11 +132,12 @@ export function HowItWorksScreen(nav: SiteNav) {
             <MemberPass
               compact
               shimmer="holo"
+              finish="emerald"
               label={t('card.cardLabel', { name: t('site.how.cardName') })}
               brand={t('card.brand')}
               name={t('site.how.cardName')}
               handle={t('site.how.cardHandle')}
-              badge={<span className="ch-caps text-xs font-semibold tracking-widest">{t('tier.member')}</span>}
+              badge={<span className="ch-caps text-xs font-semibold tracking-widest">{t('tier.club')}</span>}
               facts={[
                 { label: t('card.number'), value: '2048 1766' },
                 { label: t('card.since'), value: '2026' },
@@ -150,11 +153,15 @@ export function HowItWorksScreen(nav: SiteNav) {
         <Reveal as="p" className="mb-14 max-w-2xl text-fg-muted">
           {t('site.how.standingBody')}
         </Reveal>
-        <ol className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-4">
+        <ol className="grid gap-10 md:grid-cols-4 md:items-end md:gap-6">
           {STANDING.map((s, i) => (
-            <Reveal as="li" key={s} delay={i as 0 | 1 | 2 | 3} className="flex items-end gap-3">
-              <Icon name="seal" size={i === 3 ? 'lg' : 'md'} className={i === 3 ? 'text-accent' : 'text-fg-subtle'} />
-              <span className={cx('font-display ch-head leading-none', STANDING_SIZE[i])}>{t(`standing.${s}`)}</span>
+            <Reveal as="li" key={s} delay={i as 0 | 1 | 2 | 3} className="flex flex-col gap-3">
+              {/* Only City Elite carries the seal, in the accent (user decision 2026-12-19). */}
+              <span className="flex items-end gap-3">
+                {i === 3 ? <Icon name="seal" size="lg" className="text-accent" /> : null}
+                <span className={cx('font-display ch-head leading-none', STANDING_SIZE[i])}>{t(`tier.${s}`)}</span>
+              </span>
+              <span className="max-w-xs text-sm leading-relaxed text-fg-muted">{t(STANDING_HINT[s])}</span>
             </Reveal>
           ))}
         </ol>

@@ -659,7 +659,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   splash (`SplashView` in MainApp: bold Plus Jakarta (Bold face bundled),
   first word white, rest accent, ≥1 s, fades). Me (web) = your own profile
   (`/me` redirects; its gear opens `/settings`); `/settings` = the list in
-  this order: Recent Activity, Your profile, Card settings, App settings
+  this order (no Recent Activity: the sidebar and Home's bell lead there): Your profile, Card settings, App settings
   (`/settings/app`, legacy `/app-settings` too), Member Support, Log out as a
   small link; brands keep `/house`. iOS Me/Inbox/Bookings/Activity have no
   title; iOS Home has no Recent activity but an "Open invitations" row;
@@ -679,7 +679,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   titles 34/28/22/20/17, TabSlider 30pt on glass. Card shimmers (iOS):
   tilt follows the screen orientation, milder on dark cards, holo = pale
   foil lines, glitter = 1,800 fine flecks (grey grain on light cards).
-  Marquee words bold.
+  Marquee words bold. Favicon = the crown cropped close (`public/favicon.ico`, 16–64 px). The site's status scale shows the four creator statuses with what earns each; site copy follows card-number check-in, Instant Book and brands joining at once.
 - **Architecture:** keep Laravel + PostgreSQL as an API-first backend
   (`/api/v1`, OpenAPI, domain modules Identity/Offers/Bookings/Messaging/
   Payments/Membership/Alerts). New React + TypeScript client workspace
