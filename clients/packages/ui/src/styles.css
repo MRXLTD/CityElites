@@ -280,6 +280,8 @@
 /* The logo mark (2026-12-19): a crown in the accent over a bar in the text
    colour, drawn from two masks so it follows the accent and the theme. */
 .ch-mark { position: relative; display: inline-block; flex-shrink: 0; aspect-ratio: 777 / 517; height: 1em; }
+/* The crown as tall as the capitals (Plus Jakarta Sans cap height 745/1000), its bar on the baseline (the Wordmark aligns by baseline). */
+.ch-mark-cap { height: 0.745em; }
 .ch-mark > span { position: absolute; inset: 0; mask-size: contain; mask-repeat: no-repeat; mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
 .ch-mark-crown { background: var(--ch-color-accent); mask-image: url('/gfx/images/brand/mark-crown.png'); -webkit-mask-image: url('/gfx/images/brand/mark-crown.png'); }
 .ch-mark-bar { background: var(--ch-color-fg); mask-image: url('/gfx/images/brand/mark-bar.png'); -webkit-mask-image: url('/gfx/images/brand/mark-bar.png'); }
