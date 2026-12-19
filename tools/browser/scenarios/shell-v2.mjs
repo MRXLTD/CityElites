@@ -63,7 +63,7 @@ export default async function ({ as, shot, step, expect }) {
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Log out' }).waitFor();
     await shot(page, 'shell-6-me');
-    await page.getByRole('button', { name: 'Recent Activity' }).click();
+    await page.goto('/activity');
     await page.getByRole('heading', { name: 'Recent Activity' }).waitFor();
     await page.waitForTimeout(400);
     await shot(page, 'shell-7-activity');

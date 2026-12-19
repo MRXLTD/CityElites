@@ -47,7 +47,8 @@ export function MeScreen({ title, showAccount = true, onLoggedOut, onSettings, o
         ) : null}
         {/* Order and words (user decision 2026-12-19). */}
         <Card tone="list" padding="none">
-          {row('bell', t('me.activity'), onActivity, unread > 0 ? <span className="flex h-6 min-w-6 items-center justify-center rounded-round bg-action-gradient px-2 text-xs text-action-fg">{unread}</span> : undefined)}
+          {/* Not on /settings (user decision 2026-12-19): the sidebar and Home's bell lead there. */}
+          {showAccount && onActivity && row('bell', t('me.activity'), onActivity, unread > 0 ? <span className="flex h-6 min-w-6 items-center justify-center rounded-round bg-action-gradient px-2 text-xs text-action-fg">{unread}</span> : undefined)}
           {me.data?.account_type === 'brand' && onProfile ? row('star', t('me.profileRow'), () => onProfile(me.data!.username)) : null}
           {row('user', t('me.accountRow'), onAccount)}
           {me.data?.account_type === 'brand' ? row('pin', t('me.locationsRow'), onLocations) : null}

@@ -146,7 +146,9 @@ final class CreatorJourneyTests: XCTestCase {
                 sleep(2)
                 let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting' OR label CONTAINS[c] 'Brunch' OR label CONTAINS[c] 'Wine'")).firstMatch
                 guard row.waitForExistence(timeout: 10) else {
-                    XCTAssertNotEqual(scope, "Requests", "Requests should list the new request")
+                    // A date with Instant Book confirms the request at once, so it
+                    // may sit in Upcoming rather than Requests; Upcoming always has one.
+                    XCTAssertNotEqual(scope, "Upcoming", "Upcoming should list a booking")
                     shot("13b-\(scope.lowercased())-empty")
                     continue
                 }
