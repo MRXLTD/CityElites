@@ -71,7 +71,7 @@ struct BookingScreen: View {
                 }
                 .buttonStyle(.plain)
                 Text(c.offer.title)
-                    .displayFont(32)
+                    .displayFont(28)
                     .foregroundStyle(theme.fg)
                 Pill(BookingText.status(c.status), tone: BookingText.tone(c.status))
             }
@@ -93,7 +93,7 @@ struct BookingScreen: View {
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("\(c.brand.name) asked for changes")
-                            .displayFont(18, relativeTo: .headline)
+                            .displayFont(17, relativeTo: .headline)
                             .foregroundStyle(theme.fg)
                         Text(changes.note).font(.subheadline).foregroundStyle(theme.fgMuted)
                     }

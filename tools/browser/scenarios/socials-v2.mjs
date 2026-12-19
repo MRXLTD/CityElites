@@ -8,8 +8,8 @@ export default async function ({ as, shot, step, expect }) {
 
     step('me → account → social accounts');
     await page.goto('/');
-    await nav('Me').click();
-    await page.getByRole('button', { name: 'Account' }).click();
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Your profile' }).click();
     const socials = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Social accounts', exact: true }) });
     await socials.getByLabel('Instagram handle').waitFor();
     await socials.scrollIntoViewIfNeeded();

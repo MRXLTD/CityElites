@@ -205,7 +205,7 @@
 .ch-marquee-track { display: flex; width: max-content; animation: ch-marquee 40s linear infinite; }
 .ch-marquee:hover .ch-marquee-track { animation-play-state: paused; }
 .ch-marquee-run { display: flex; flex-shrink: 0; align-items: center; margin: 0; padding: 0; list-style: none; }
-.ch-marquee-item { display: flex; align-items: center; gap: 0.75rem; padding: 1.9375rem 0 1.9375rem 3.75rem; white-space: nowrap; font: 500 1.0625rem/1.176 var(--ch-font-display); text-transform: uppercase; }
+.ch-marquee-item { display: flex; align-items: center; gap: 0.75rem; padding: 1.9375rem 0 1.9375rem 3.75rem; white-space: nowrap; font: 700 1.0625rem/1.176 var(--ch-font-display); text-transform: uppercase; }
 .ch-marquee-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: currentColor; flex-shrink: 0; }
 @media (min-width: 681px) { .ch-marquee-item { padding-left: 5rem; } }
 @keyframes ch-marquee { from { transform: translateX(0); } to { transform: translateX(-25%); } }
@@ -276,3 +276,10 @@
   .ch-progress { animation: none; }
   .ch-fold, .ch-fold > *, .ch-plus::before, .ch-plus::after, .ch-focus-row { transition: none; }
 }
+
+/* The logo mark (2026-12-19): a crown in the accent over a bar in the text
+   colour, drawn from two masks so it follows the accent and the theme. */
+.ch-mark { position: relative; display: inline-block; flex-shrink: 0; aspect-ratio: 777 / 517; height: 1em; }
+.ch-mark > span { position: absolute; inset: 0; mask-size: contain; mask-repeat: no-repeat; mask-position: center; -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
+.ch-mark-crown { background: var(--ch-color-accent); mask-image: url('/gfx/images/brand/mark-crown.png'); -webkit-mask-image: url('/gfx/images/brand/mark-crown.png'); }
+.ch-mark-bar { background: var(--ch-color-fg); mask-image: url('/gfx/images/brand/mark-bar.png'); -webkit-mask-image: url('/gfx/images/brand/mark-bar.png'); }

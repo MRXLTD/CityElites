@@ -23,6 +23,8 @@ struct BookingsScreen: View {
     @Binding var showsCard: Bool
     /// Held by RootView, so Home's tiles can open a list.
     @Binding var scope: Scope
+    /// "Browse invitations" when Upcoming is empty: opens Discover.
+    var browse: () -> Void = {}
     @State private var items: [Booking]?
     @State private var counts: BookingCounts?
     @State private var failure: String?
@@ -42,8 +44,9 @@ struct BookingsScreen: View {
                         if items.isEmpty {
                             EmptyList(
                                 systemImage: "calendar",
-                                title: "Nothing in \(scope.label.lowercased())",
-                                message: "Your bookings appear here as they move along."
+                                title: scope == .upcoming ? "Nothing booked yet" : "Nothing in \(scope.label.lowercased())",
+                                message: scope == .upcoming ? "Find an invitation you like and request a spot." : "Your bookings appear here as they move along.",
+                                action: scope == .upcoming ? ("Browse invitations", browse) : nil
                             )
                         }
                         // Rows like the Inbox's, divided by hairlines (user decision 2026-12-18).
@@ -66,7 +69,7 @@ struct BookingsScreen: View {
                 .padding(.bottom, 32)
             }
             .background(theme.bg)
-            .navigationTitle("Bookings")
+            .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
             .refreshable { await load() }
             .onAppear { Task { await load() } }
@@ -150,6 +153,7 @@ struct EmptyList: View {
     let systemImage: String
     let title: String
     let message: String
+    var action: (title: String, run: () -> Void)?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -163,6 +167,11 @@ struct EmptyList: View {
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(theme.fgMuted)
+            if let action {
+                Button(action.title, action: action.run)
+                    .buttonStyle(.primary)
+                    .padding(.top, 8)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)

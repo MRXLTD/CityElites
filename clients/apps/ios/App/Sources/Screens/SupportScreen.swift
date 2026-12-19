@@ -27,10 +27,9 @@ struct SupportScreen: View {
                             ForEach(tickets) { row in
                                 NavigationLink(value: AppRoute.supportTicket(row.code)) { ticketRow(row) }
                                     .buttonStyle(.plain)
-                                if row.id != tickets.last?.id { Divider().overlay(theme.border).padding(.leading, 16) }
+                                if row.id != tickets.last?.id { Divider().overlay(theme.border).padding(.leading, 70) }
                             }
                         }
-                        .background(theme.surface, in: TokenShape(theme.radius.lg))
                     }
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
@@ -40,7 +39,7 @@ struct SupportScreen: View {
         }
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("Support")
+        .navigationTitle("Member Support")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .refreshable { await load() }
@@ -60,7 +59,7 @@ struct SupportScreen: View {
                 .foregroundStyle(theme.accent)
                 .frame(width: 60, height: 60)
                 .background(theme.accent.opacity(0.15), in: Circle())
-            Text("How can we help?").displayFont(26)
+            Text("How can we help?").displayFont(22)
             Text("Ask us anything about your membership, a booking or the app. Each request is a conversation with our team.")
                 .font(.subheadline)
                 .foregroundStyle(theme.fgMuted)
@@ -71,28 +70,46 @@ struct SupportScreen: View {
         .containerRelativeFrame(.vertical, alignment: .center) { length, _ in length * 0.75 }
     }
 
+    /// Laid out like an Inbox row (user decision 2026-12-19): the app's icon
+    /// as the team's photo, then the subject and the last message.
     private func ticketRow(_ row: SupportTicketRow) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
+            SupportAvatar(size: 56)
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.subject).font(.headline).lineLimit(1)
-                if let last = row.lastMessage {
-                    Text("\(row.lastFromSupport ? "Support" : "You"): \(last)")
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Member Support")
+                        .font(.headline)
+                        .foregroundStyle(theme.fg)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(InboxText.when(row.lastAt))
+                        .font(.footnote)
+                        .foregroundStyle(row.unread > 0 ? theme.accent : theme.fgSubtle)
+                }
+                Text(row.subject)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.fg)
+                    .lineLimit(1)
+                HStack(alignment: .top) {
+                    Text(row.lastMessage.map { (row.lastFromSupport ? "" : "You: ") + $0 } ?? "No messages yet")
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(InboxText.when(row.lastAt)).font(.caption).foregroundStyle(theme.fgMuted)
-                if row.unread > 0 {
-                    Pill("\(row.unread) new", tone: .accent)
-                } else if !row.open {
-                    Pill("Closed")
+                        .lineLimit(2)
+                    Spacer(minLength: 8)
+                    if row.unread > 0 {
+                        Text("\(row.unread)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(theme.actionFg)
+                            .frame(minWidth: 22, minHeight: 22)
+                            .background(theme.action, in: Capsule())
+                            .accessibilityLabel("\(row.unread) unread")
+                    } else if !row.open {
+                        Pill("Closed")
+                    }
                 }
             }
         }
-        .padding(16)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 
@@ -486,5 +503,20 @@ struct SupportThreadScreen: View {
             session.handle(error)
             sendError = (error as? APIError)?.message ?? error.localizedDescription
         }
+    }
+}
+
+/// The team's photo in Member Support: the app's icon in its standard colours,
+/// never the member's accent (user decision 2026-12-19).
+struct SupportAvatar: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("SupportAvatar")
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
     }
 }

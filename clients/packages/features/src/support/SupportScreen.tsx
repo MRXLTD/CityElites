@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, EmptyState, ListRow, PageHeader, Pill, Skeleton } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Pill, Skeleton } from '@collabhub/ui';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
 import { useSupportTickets } from './queries';
@@ -24,10 +24,12 @@ export function SupportScreen({ onBack, onNew, onOpen }: { onBack: () => void; o
             <Button size="lg" onClick={onNew}>{t('support.new')}</Button>
             <Card tone="list" padding="none">
               {rows.map((r) => (
+                // Laid out like an Inbox row, the app's icon as the team's photo (user decision 2026-12-19).
                 <ListRow
                   key={r.code}
-                  title={r.subject}
-                  subtitle={r.last_message ? `${r.last_from_support ? t('support.teamShort') : t('support.you')}: ${r.last_message}` : undefined}
+                  title={t('support.team')}
+                  subtitle={`${r.subject} · ${r.last_message ? `${r.last_from_support ? '' : `${t('support.you')}: `}${r.last_message}` : ''}`}
+                  leading={<Avatar name={t('support.team')} src="/icon-192.png" />}
                   trailing={
                     <>
                       {r.unread > 0 ? <Pill tone="accent">{t('support.unread', { count: r.unread })}</Pill> : null}

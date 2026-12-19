@@ -40,7 +40,7 @@ final class CreatorJourneyTests: XCTestCase {
         step("Home") {
             XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
             shot("02-home")
-            tap(button(beginning: "Activity"), until: title("Activity"), "Activity should open")
+            tap(button(beginning: "Activity"), until: app.navigationBars["Recent Activity"], "Activity should open")
             shot("03-activity")
             back()
         }
@@ -165,7 +165,7 @@ final class CreatorJourneyTests: XCTestCase {
             tap(next, until: button("Conversation"), "The next booking should open")
             assertRunning("next booking")
             back()
-            tap(button(beginning: "Activity"), until: title("Activity"), "Activity should open")
+            tap(button(beginning: "Activity"), until: app.navigationBars["Recent Activity"], "Activity should open")
             let notification = app.collectionViews.buttons.firstMatch
             XCTAssertTrue(notification.waitForExistence(timeout: 15), "Activity should list a notification")
             notification.tap()
@@ -204,7 +204,7 @@ final class CreatorJourneyTests: XCTestCase {
             shot("17-my-profile")
             back()
 
-            button(beginning: "Account").tap()
+            button(beginning: "Your profile").tap()
             let knownAs = app.textFields["Known as"]
             XCTAssertTrue(knownAs.waitForExistence(timeout: 20), "Account should load")
             shot("18-account")
@@ -215,7 +215,7 @@ final class CreatorJourneyTests: XCTestCase {
             shot("19-account-saved")
             back()
 
-            button(beginning: "Card Settings").tap()
+            button(beginning: "Card settings").tap()
             let noir = button("Noir")
             XCTAssertTrue(noir.waitForExistence(timeout: 20))
             noir.tap()
@@ -223,8 +223,8 @@ final class CreatorJourneyTests: XCTestCase {
             shot("20-card-settings")
             back()
 
-            button(beginning: "App Settings").tap()
-            XCTAssertTrue(title("App Settings").waitForExistence(timeout: 10), "App Settings should open")
+            button(beginning: "App settings").tap()
+            XCTAssertTrue(title("App settings").waitForExistence(timeout: 10), "App settings should open")
             shot("21-app-settings")
             back()
 

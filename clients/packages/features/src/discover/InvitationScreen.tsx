@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
 import { eligibilityMessages, errorMessage } from '../errors';
-import { formatSlot, statusLabel } from '../format';
-import { RewardsList, rewardsLine } from '../rewards';
+import { formatSlot, shortCount, statusLabel } from '../format';
+import { RewardsList } from '../rewards';
 import { StandingSeal } from '../standing';
 import { useInvitation } from './queries';
 
@@ -28,7 +28,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
       unwrap(
         await api.POST('/invitations/{offer}/requests', {
           params: { path: { offer: code } },
-          body: { slot_id: slotId ?? undefined, party_size: party, note: note || undefined, location_id: locationId ?? undefined },
+          body: { slot_id: slotId ?? (query.data?.slots.length === 1 ? query.data.slots[0]!.id : undefined), party_size: party, note: note || undefined, location_id: locationId ?? undefined },
         }),
       ),
     onSuccess: (c) => {
@@ -56,11 +56,14 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
   if (query.isError) return wrap(t('app.loading'), <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>);
 
   const inv = query.data;
-  const slot = inv.slots.find((s) => s.id === slotId);
+  const only = inv.slots.length === 1 && inv.slots[0]!.remaining > 0 ? inv.slots[0]!.id : null;
+  // A single open date is chosen for you (user decision 2026-12-19).
+  const chosen = slotId ?? only;
+  const slot = inv.slots.find((s) => s.id === chosen);
   const maxParty = slot?.party_size_max ?? inv.guests_allowed + 1;
   const reasons = inv.eligibility ? eligibilityMessages(inv.eligibility.reasons) : [];
   const needsLocation = inv.locations.length > 1;
-  const canSubmit = !inv.my_collaboration && slotId !== null && (!needsLocation || locationId !== null) && (inv.eligibility?.may_request ?? true);
+  const canSubmit = !inv.my_collaboration && chosen !== null && (!needsLocation || locationId !== null) && (inv.eligibility?.may_request ?? true);
 
   const cta = inv.my_collaboration ? undefined : (
     <Button size="lg" disabled={!canSubmit || request.isPending} onClick={() => request.mutate()}>
@@ -89,22 +92,24 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
       <div className={sheet ? 'flex flex-col gap-5' : 'flex flex-col gap-5 px-5 md:px-8'}>
         {sheet ? null : <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} />}
 
-        <Card tone="list" padding="none">
-          <Row label={t('invitation.value')} value={rewardsLine(inv.rewards)} />
-          {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: inv.min_followers.toLocaleString('en-GB') })} /> : null}
-          <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} />
-        </Card>
-
-        {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
-
-        <RewardsList rewards={inv.rewards} brand={inv.brand.name} />
-
+        {/* Order (user decision 2026-12-19): eligibility, description, reach and guests, what you receive. */}
         {inv.eligibility ? (
           <Banner tone={inv.eligibility.eligible ? 'accent' : 'negative'}>
             {inv.eligibility.eligible ? t('invitation.qualifies') : reasons.join(' ')}
             {!inv.eligibility.eligible && inv.eligibility.may_request ? ` ${t('invitation.mayRequest')}` : ''}
           </Banner>
         ) : null}
+
+        {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
+
+        {inv.min_followers || inv.guests_allowed > 0 ? (
+          <Card tone="list" padding="none">
+            {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
+            {inv.guests_allowed > 0 ? <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} /> : null}
+          </Card>
+        ) : null}
+
+        <RewardsList rewards={inv.rewards} brand={inv.brand.name} />
 
         {inv.my_collaboration ? (
           <Card tone="glass" className="flex items-center justify-between gap-3">
@@ -128,7 +133,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
                   <button
                     key={s.id}
                     type="button"
-                    aria-pressed={slotId === s.id}
+                    aria-pressed={chosen === s.id}
                     disabled={s.remaining === 0}
                     onClick={() => {
                       setSlotId(s.id);
@@ -147,7 +152,8 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
             </section>
 
             {maxParty > 1 ? (
-              <section className="flex items-center gap-3">
+              // Additional guests, 0 to the number allowed; the party is you plus them.
+              <section className="flex flex-wrap items-center gap-3">
                 <span className="text-sm font-display">{t('invitation.partySize')}</span>
                 {Array.from({ length: maxParty }, (_, i) => i + 1).map((n) => (
                   <button
@@ -157,7 +163,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
                     onClick={() => setParty(n)}
                     className="size-10 rounded-round bg-transparent font-display text-base text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                   >
-                    {n}
+                    {n - 1}
                   </button>
                 ))}
               </section>

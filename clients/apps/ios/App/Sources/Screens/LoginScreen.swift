@@ -223,8 +223,11 @@ struct LoginScreen: View {
 
     private func heading(_ title: String, _ lead: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            LogoMark(crown: theme.accent, bar: theme.fg)
+                .frame(height: 30)
+                .padding(.bottom, 4)
             Text(title)
-                .displayFont(40)
+                .displayFont(34)
                 .foregroundStyle(theme.fg)
                 .accessibilityAddTraits(.isHeader)
             Text(lead)

@@ -45,7 +45,7 @@ struct SupportThread: Decodable, Sendable {
 
 /// The web's words (en.ts `support.*`).
 enum SupportText {
-    static var team: String { "\(AppConfig.displayName) Support" }
+    static var team: String { "Member Support" }
 
     static func closed(by: String?, at: String?) -> String {
         let day = at.flatMap { BookingText.parse($0) }.map { $0.formatted(Date.FormatStyle().locale(Locale(identifier: "en_GB")).weekday(.abbreviated).day().month(.abbreviated)) } ?? ""

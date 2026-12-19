@@ -8,20 +8,32 @@ export interface WordmarkProps {
   compact?: boolean;
 }
 
-/** The text logo: one name, the second half in the accent colour. */
+/** The crown mark: accent crown over a bar in the text colour (`.ch-mark`, sized by font size). */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <span aria-hidden="true" className={`ch-mark ${className ?? ''}`}>
+      <span className="ch-mark-crown" />
+      <span className="ch-mark-bar" />
+    </span>
+  );
+}
+
+/** The text logo: the crown mark, then one name, the second half in the accent colour. */
 export function Wordmark({ lead, accent, size = 'md', compact }: WordmarkProps) {
   if (compact) {
     return (
-      <span aria-label={lead + accent} className="flex size-12 items-center justify-center rounded-round bg-surface font-display text-lg font-bold uppercase tracking-tighter text-fg ring-1 ring-border">
-        {lead.charAt(0)}
-        <span className="text-accent">{accent.charAt(0)}</span>
+      <span role="img" aria-label={lead + accent} className="flex size-12 items-center justify-center rounded-round bg-surface text-xl ring-1 ring-border">
+        <LogoMark />
       </span>
     );
   }
   return (
-    <span className={`font-display font-bold uppercase leading-none tracking-tighter text-fg ${size === 'lg' ? 'text-3xl' : 'text-xl lg:text-2xl'}`}>
-      {lead}
-      <span className="text-accent">{accent}</span>
+    <span className={`inline-flex items-center gap-2 font-display font-bold uppercase leading-none tracking-tighter text-fg ${size === 'lg' ? 'text-3xl' : 'text-xl lg:text-2xl'}`}>
+      <LogoMark className="-translate-y-px" />
+      <span>
+        {lead}
+        <span className="text-accent">{accent}</span>
+      </span>
     </span>
   );
 }

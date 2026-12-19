@@ -40,9 +40,11 @@ export function ActivityList({ limit, onOpen }: { limit?: number; onOpen: (url: 
           )}
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate font-display text-base text-fg">{n.title}</span>
+              <span className="min-w-0 flex-1 truncate font-display text-base text-fg">{n.headline}</span>
               <span className="shrink-0 text-xs text-fg-muted">{formatRelative(n.created_at)}</span>
             </span>
+            {/* The name first, then what happened (user decision 2026-12-19). */}
+            {n.action ? <span className="mt-0.5 line-clamp-2 block text-sm text-fg">{n.action}</span> : null}
             {n.body ? <span className="mt-0.5 line-clamp-2 block text-sm text-fg-muted">{n.body}</span> : null}
           </span>
           {!n.read ? <span aria-hidden="true" className="mt-2 size-2.5 shrink-0 rounded-round bg-accent" /> : null}

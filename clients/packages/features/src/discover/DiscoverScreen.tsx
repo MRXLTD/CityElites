@@ -95,8 +95,13 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
     [items],
   );
 
+  // One caption for every sort, so the list never jumps (user decision 2026-12-19).
   const locationLine =
-    located === 'device'
+    sort === 'newest'
+      ? t('discover.showingLatest')
+      : sort === 'oldest'
+        ? t('discover.showingEarliest')
+        : located === 'device'
       ? t('discover.nearYou')
       : located === 'home' && home
         ? t('discover.nearCity', { city: home.city })
@@ -195,7 +200,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                 images={inv.images}
                 src={inv.cover_url}
                 muted={ineligible}
-                tag={ineligible ? t('discover.ineligible') : fresh ? t('discover.newBadge') : undefined}
+                tag={ineligible ? t('discover.ineligible') : inv.slots.some((s) => s.instant_book && s.remaining > 0) ? t('discover.instantTag') : fresh ? t('discover.newBadge') : undefined}
                 tagTone={ineligible ? 'neutral' : 'accent'}
                 photoLabel={(n) => t('discover.photoN', { n })}
                 title={inv.title}

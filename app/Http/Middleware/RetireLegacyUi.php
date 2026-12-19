@@ -33,7 +33,7 @@ class RetireLegacyUi
         '#^/chats(/.*)?$#' => '/inbox',
         '#^/notifications$#' => '/activity',
         '#^/account(/.*)?$#' => '/me/account',
-        '#^/app-settings$#' => '/settings',
+        '#^/app-settings$#' => '/settings/app',
         '#^/influencers/\d+/.*$#' => '/',
         '#^/onboarding/(location|profile-image|complete)(/.*)?$#' => '/house/locations',
         '#^/onboarding/(username|about-you|socials|content|photo)(/.*)?$#' => '/',

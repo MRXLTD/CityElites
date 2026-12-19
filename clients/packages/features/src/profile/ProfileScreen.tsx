@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Icon, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
-import { useEffect, useState } from 'react';
+import { Avatar, Banner, BarButton, Button, Icon, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
+import { useEffect, useRef, useState } from 'react';
+import { useUploadPhoto } from '../account/queries';
 import { errorMessage } from '../errors';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
 import { useHouseInvitations } from '../house/queries';
@@ -12,9 +13,12 @@ export function ProfileScreen({
   onBack,
   onOpenItem,
   onEdit,
+  onSettings,
   onResolved,
   guest,
 }: {
+  /** Your own profile is the Me tab: Settings opens the list (user decision 2026-12-19). */
+  onSettings?: () => void;
   username: string;
   onBack: () => void;
   onOpenItem?: (code: string, type: 'influencer' | 'brand') => void;
@@ -26,6 +30,11 @@ export function ProfileScreen({
 }) {
   const q = useProfile(username);
   const [inviting, setInviting] = useState(false);
+  // Tapping the photo (user decision 2026-12-19): your own picks a new one, anyone else's opens it large.
+  const [enlarged, setEnlarged] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const upload = useUploadPhoto();
+  const toast = useToast();
   const resolved = q.data?.username;
   useEffect(() => {
     if (resolved && resolved !== username && onResolved) onResolved(resolved);
@@ -51,14 +60,38 @@ export function ProfileScreen({
         backLabel={t('common.back')}
         actions={
           p.is_me && onEdit ? (
-            <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
+            <>
+              {onSettings ? <BarButton icon="gear" label={t('nav.settings')} onClick={onSettings} /> : null}
+              <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
+            </>
           ) : p.can_invite && !p.is_me ? (
             <Button size="bar" onClick={() => setInviting(true)}>{t('profile.invite')}</Button>
           ) : undefined
         }
         hero={
           <div className="relative flex items-center gap-5 px-5 pt-2 md:gap-8 md:px-8 md:pt-6">
-            <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" className="shadow-lg" />
+            <button
+              type="button"
+              aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
+              disabled={!p.is_me && !p.image_url}
+              onClick={() => (p.is_me ? picker.current?.click() : setEnlarged(true))}
+              className="shrink-0 rounded-round outline-focus focus-visible:outline-2"
+            >
+              <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" className="shadow-lg" />
+            </button>
+            {p.is_me ? (
+              <input
+                ref={picker}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) upload.mutate(file, { onSuccess: () => { void q.refetch(); toast.show(t('account.saved')); }, onError: (err) => toast.show(errorMessage(err), 'error') });
+                }}
+              />
+            ) : null}
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
               <p className="mt-1 truncate text-sm text-fg-muted md:text-base">@{p.username}</p>
@@ -83,13 +116,14 @@ export function ProfileScreen({
         {/* One row, like the audience: status in words (never a score), the count, a reply bound. */}
         <ul aria-label={t('standing.title')} className="flex border-t border-border pt-4">
           {[
-            { label: t('standing.title'), value: standingLine(s.badge?.tier, s.rated, s.status), seal: !!s.badge },
+            { label: t('standing.title'), value: standingLine(s.badge?.tier, s.rated, s.status), seal: s.badge?.tier === 'city_elite' || s.badge?.tier === 'gold' },
             { label: t('standing.collaborations'), value: s.completed.toLocaleString('en-GB'), seal: false },
             { label: t('standing.replies'), value: replyShort(p.reply_minutes), seal: false },
           ].map((x) => (
             <li key={x.label} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
               <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
-              <span className="flex items-center gap-1.5 font-display text-xl leading-none tracking-tight text-fg">
+              {/* Only City Elite stands out: accent with the seal (user decision 2026-12-19). */}
+              <span className={`flex items-center gap-1.5 font-display text-xl leading-none tracking-tight ${x.seal ? 'text-accent' : 'text-fg'}`}>
                 {x.seal ? <Icon name="seal" size="sm" className="text-accent" /> : null}
                 {x.value}
               </span>
@@ -123,6 +157,9 @@ export function ProfileScreen({
           </div>
         </section>
       </div>
+      <Sheet open={enlarged} onOpenChange={setEnlarged} title={p.name} closeLabel={t('common.close')}>
+        {p.image_url ? <img src={p.image_url} alt={t('profile.viewPhoto', { name: p.name })} className="mx-auto aspect-square w-full max-w-md rounded-round object-cover" /> : null}
+      </Sheet>
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
     </div>
   );
@@ -271,7 +308,7 @@ export function CollaborateStrip({ username, onCollaborate }: { username: string
   return (
     <button type="button" onClick={() => onCollaborate(q.data.type)} className="tap flex h-14 w-full items-center overflow-hidden outline-focus focus-visible:outline-2">
       <span className="sr-only">{label}</span>
-      <Marquee items={[label]} videoSrc="/gfx/video/landing-strip.mp4" />
+      <Marquee className="w-full" items={[label]} videoSrc="/gfx/video/landing-strip.mp4" />
     </button>
   );
 }

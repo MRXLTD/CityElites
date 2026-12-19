@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// The app's segmented "tab slider" (Bookings' lists, Discover's Sort and
-/// Show, Appearance): taller than the system control, and every option's whole
-/// slot is its tap area, so a tap never lands in a gap (user decision
-/// 2026-12-18). The selected option is an accent capsule that slides.
+/// Show, Appearance): Apple's segmented-control size on Liquid Glass (frosted
+/// before iOS 26), and every option's whole slot is its tap area, so a tap
+/// never lands in a gap (user decisions 2026-12-18, 2026-12-19). The selected
+/// option is an accent capsule that slides.
 public struct TabSlider<Value: Hashable>: View {
     @Environment(\.theme) private var theme
     @Namespace private var namespace
@@ -31,7 +32,7 @@ public struct TabSlider<Value: Hashable>: View {
                         .minimumScaleFactor(0.7)
                         .foregroundStyle(selected ? theme.actionFg : theme.fgMuted)
                         .padding(.horizontal, 6)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 30)
                         .background {
                             if selected {
                                 Capsule().fill(theme.action).matchedGeometryEffect(id: "selected", in: namespace)
@@ -44,9 +45,8 @@ public struct TabSlider<Value: Hashable>: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(theme.surface, in: Capsule())
-        .overlay { Capsule().strokeBorder(theme.border, lineWidth: 1) }
+        .padding(3)
+        .glassSurface(Capsule(), interactive: true)
         .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)

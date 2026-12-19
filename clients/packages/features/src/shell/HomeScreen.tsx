@@ -112,8 +112,8 @@ export function HomeScreen({
                   images={inv.images}
                   src={inv.cover_url}
                   muted={inv.eligibility ? !inv.eligibility.eligible : false}
-                  tag={inv.eligibility && !inv.eligibility.eligible ? t('discover.ineligible') : undefined}
-                  tagTone="neutral"
+                  tag={inv.eligibility && !inv.eligibility.eligible ? t('discover.ineligible') : inv.slots.some((s) => s.instant_book && s.remaining > 0) ? t('discover.instantTag') : undefined}
+                  tagTone={inv.eligibility && !inv.eligibility.eligible ? 'neutral' : 'accent'}
                   photoLabel={(n) => t('discover.photoN', { n })}
                   title={inv.title}
                   meta={

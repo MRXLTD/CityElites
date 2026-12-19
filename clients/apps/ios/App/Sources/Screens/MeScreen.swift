@@ -19,7 +19,7 @@ struct MeScreen: View {
                             Avatar(name: name, imageURL: session.me?.imageURL, size: 72)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(name)
-                                    .displayFont(24)
+                                    .displayFont(22)
                                     .foregroundStyle(theme.fg)
                                 Text("@\(username)")
                                     .font(.subheadline)
@@ -34,11 +34,11 @@ struct MeScreen: View {
                     .listRowBackground(theme.surface)
                 }
 
+                // Order and words (user decision 2026-12-19).
                 Section {
-                    link("Account", "gearshape", .account)
                     NavigationLink(value: AppRoute.activity) {
                         HStack {
-                            Label("Activity", systemImage: "bell")
+                            Label("Recent Activity", systemImage: "bell")
                             Spacer()
                             if unread > 0 {
                                 Text("\(unread)")
@@ -52,11 +52,12 @@ struct MeScreen: View {
                         }
                     }
                     .listRowBackground(theme.surface)
+                    link("Your profile", "person.crop.circle", .account)
                     if session.me?.isBrand != true {
-                        link("Card Settings", "person.text.rectangle", .cardSettings)
+                        link("Card settings", "person.text.rectangle", .cardSettings)
                     }
-                    link("App Settings", "slider.horizontal.3", .appSettings)
-                    link("Support", "questionmark.bubble", .support)
+                    link("App settings", "slider.horizontal.3", .appSettings)
+                    link("Member Support", "bubble.left.and.text.bubble.right", .support)
                 }
 
                 Section("This build") {
@@ -65,26 +66,25 @@ struct MeScreen: View {
                         .listRowBackground(theme.surface)
                 }
 
-                if let me = session.me {
+                if session.me != nil {
+                    // A small link, like "Leave" (user decision 2026-12-19).
                     Section {
-                        Button(role: .destructive) {
+                        Button {
                             Task { await session.logOut() }
                         } label: {
                             Text("Log out")
-                                .frame(maxWidth: .infinity)
+                                .font(.footnote)
+                                .foregroundStyle(theme.fgMuted)
                         }
                         .disabled(session.isWorking)
-                        .listRowBackground(theme.surface)
-                    } footer: {
-                        Text("Signed in as \(me.email)")
-                            .foregroundStyle(theme.fgSubtle)
+                        .listRowBackground(Color.clear)
                     }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(theme.bg)
             .foregroundStyle(theme.fg)
-            .navigationTitle("Me")
+            .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
             .task(id: path.count) {
                 // Back on Me (after Activity marked everything read): count again.

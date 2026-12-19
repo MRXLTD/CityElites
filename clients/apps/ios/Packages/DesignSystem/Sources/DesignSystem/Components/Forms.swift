@@ -27,7 +27,7 @@ public struct FilledField<Content: View>: View {
                 .foregroundStyle(theme.fg)
                 .tint(theme.accent)
                 .padding(.horizontal, 16)
-                .frame(minHeight: 52)
+                .frame(minHeight: 50)
                 .background(theme.surface, in: TokenShape(radius))
                 .overlay { TokenShape(radius).strokeBorder(theme.border, lineWidth: 1) }
                 .accessibilityLabel(label)

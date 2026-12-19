@@ -27,6 +27,10 @@ class NotificationController extends Controller
                 'category' => (string) $n->category(),
                 // Names and photos are the member's current ones, never what they were when it was sent.
                 'title' => (string) $n->currentTitle(),
+                /** Line one: the member it is about (user decision 2026-12-19), else the title. */
+                'headline' => (string) ($n->subject ? $n->subject->displayName() : $n->currentTitle()),
+                /** Line two: what happened ("moved up from the waitlist"); null for rows about nobody and messages (the body is the line). */
+                'action' => $n->subject ? self::action($n->currentTitle(), (string) $n->subject->displayName()) : null,
                 'body' => $n->body === null ? null : (string) $n->body,
                 'url' => $n->url === null ? null : (string) $n->url,
                 'image_url' => ($img = $n->currentImageUrl()) === null ? null : (string) $img,
@@ -37,6 +41,18 @@ class NotificationController extends Controller
             ])->values()->all(),
             'unread' => (int) AppNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count(),
         ]);
+    }
+
+    /** The title without the member's name in front: "Mia moved up" → "moved up". */
+    private static function action(string $title, string $name): ?string
+    {
+        if ($name !== '' && str_starts_with($title, $name)) {
+            $rest = ltrim(substr($title, strlen($name)), ' ,:·-');
+
+            return $rest === '' ? null : $rest;
+        }
+
+        return $title;
     }
 
     /**

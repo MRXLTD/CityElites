@@ -650,6 +650,36 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `design/rawtracks/` (`ref/`, `shots/` gitignored); the theme zip must stay
   out of `public/`. Journey: `bin/browse run shell-v2 --width
   mobile|tablet|desktop`. Legacy Blade pages are not restyled. Not final.
+- **Decisions of 2026-12-19 (web and iOS unless noted):** logo = crown
+  mark (`public/gfx/images/brand/mark-{crown,bar}.png` masks: crown in the
+  accent, bar in the text colour; web ui `LogoMark` left of `Wordmark`, iOS
+  `LogoMark` + imagesets `MarkCrown`/`MarkBar` on the splash and login); app
+  icons/favicons are the crown set (iOS accent icons remade by
+  `accent-icons.php`). The wordmark keeps the space ("CITY ELITES"). iOS
+  splash (`SplashView` in MainApp: bold Plus Jakarta (Bold face bundled),
+  first word white, rest accent, ≥1 s, fades). Me (web) = your own profile
+  (`/me` redirects; its gear opens `/settings`); `/settings` = the list in
+  this order: Recent Activity, Your profile, Card settings, App settings
+  (`/settings/app`, legacy `/app-settings` too), Member Support, Log out as a
+  small link; brands keep `/house`. iOS Me/Inbox/Bookings/Activity have no
+  title; iOS Home has no Recent activity but an "Open invitations" row;
+  empty Upcoming offers Browse invitations. Bottom tabs reopen their first
+  screen (iOS `generation` ids). Activity rows: API `headline` (the member)
+  + `action` (rest of the title). Member Support: the app icon as avatar,
+  list in the Inbox look. Discover: Near you / Latest / Earliest with a
+  caption each; tags "On request" (ineligible) and "Instant". Invitation
+  page: eligibility under the title, description, Minimum reach `5.5K+` and
+  Guests "You plus N" (hidden at 0), What you receive; "Additional guests"
+  0…N, hidden when none allowed; a single open date is preselected. Niches
+  editor = chosen pills with × in a field, the rest below, dimmed at 4.
+  Status City Elite in the accent with the seal, others plain. Own profile
+  photo tap = change it; others' = enlarged. Collaborate strip passes
+  `?return=/{username}` (login and brand join come back; creator applications
+  do not). iOS sizes follow Apple: buttons 50pt (compact 34pt, 44pt tap),
+  titles 34/28/22/20/17, TabSlider 30pt on glass. Card shimmers (iOS):
+  tilt follows the screen orientation, milder on dark cards, holo = pale
+  foil lines, glitter = 1,800 fine flecks (grey grain on light cards).
+  Marquee words bold.
 - **Architecture:** keep Laravel + PostgreSQL as an API-first backend
   (`/api/v1`, OpenAPI, domain modules Identity/Offers/Bookings/Messaging/
   Payments/Membership/Alerts). New React + TypeScript client workspace

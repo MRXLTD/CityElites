@@ -99,11 +99,15 @@ struct Invitation: Decodable, Sendable, Identifiable {
     }
 
     /// The reasons a creator is not eligible, in the web's words.
+    /// A date that books at once (the "Instant" tag).
+    var isInstant: Bool { slots.contains { $0.instantBook && $0.remaining > 0 } }
+
     var ineligibleReasons: [String] {
         guard let r = eligibility?.reasons else { return [] }
         var out: [String] = []
         if !r.followers.ok, let need = r.followers.need {
-            out.append("You need \((need - r.followers.have).formatted(.number.locale(Locale(identifier: "en_GB")))) more followers.")
+            _ = need
+            out.append("This invitation requires a bigger audience.")
         }
         if !r.platform.ok {
             out.append("This invitation needs \(r.platform.need.map(Platform.name).joined(separator: ", ")).")

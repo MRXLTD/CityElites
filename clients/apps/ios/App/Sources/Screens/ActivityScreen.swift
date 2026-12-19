@@ -9,6 +9,9 @@ struct ActivityList: Decodable, Sendable {
         let type: String
         let category: String
         let title: String
+        /// Line one (the member) and two (what happened); older servers send neither.
+        let headline: String?
+        let action: String?
         let body: String?
         let url: String?
         let imageUrl: String?
@@ -99,7 +102,11 @@ struct ActivityScreen: View {
         }
         .scrollContentBackground(.hidden)
         .background(theme.bg)
-        .navigationTitle("Activity")
+        // No visible title (user decision 2026-12-19); the bar keeps the name
+        // for Back menus and VoiceOver.
+        .navigationTitle("Recent Activity")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) } }
         .task {
             await load()
             if (list?.unread ?? 0) > 0 { await ActivityAPI.markAllRead(session) }
@@ -136,7 +143,7 @@ struct ActivityRow: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(item.title)
+                    Text(item.headline ?? item.title)
                         .font(.headline)
                         .foregroundStyle(theme.fg)
                         .lineLimit(2)
@@ -146,8 +153,14 @@ struct ActivityRow: View {
                         .foregroundStyle(item.read ? theme.fgSubtle : theme.accent)
                 }
                 HStack(alignment: .top) {
-                    if let body = item.body, !body.isEmpty {
-                        Text(body).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(2)
+                    VStack(alignment: .leading, spacing: 2) {
+                        // The name first, then what happened (user decision 2026-12-19).
+                        if let action = item.action, !action.isEmpty {
+                            Text(action).font(.subheadline).foregroundStyle(theme.fg).lineLimit(2)
+                        }
+                        if let body = item.body, !body.isEmpty {
+                            Text(body).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(2)
+                        }
                     }
                     Spacer(minLength: 8)
                     if !item.read {

@@ -17,9 +17,9 @@ export default async function ({ as, shot, step, expect }) {
     step('account: edit known-as and socials, then see the public profile');
     await mia.goto('/');
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
-    await nav(mia, 'Me').click();
-    await mia.getByRole('button', { name: 'Account' }).click();
-    await mia.getByRole('heading', { name: 'Account', exact: true }).waitFor();
+    await mia.goto('/settings');
+    await mia.getByRole('button', { name: 'Your profile' }).click();
+    await mia.getByRole('heading', { name: 'Your profile', exact: true }).waitFor();
     await mia.getByLabel('Known as').fill('Mia Travels');
     await mia.getByRole('button', { name: 'Save' }).first().click();
     await mia.getByText('Saved').first().waitFor();

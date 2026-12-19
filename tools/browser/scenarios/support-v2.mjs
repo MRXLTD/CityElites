@@ -6,8 +6,8 @@ export default async function ({ as, go, shot, step, expect }) {
     const mia = await as('influencer');
 
     step('no history: New request in the middle');
-    await go(mia, '/me');
-    await mia.getByRole('button', { name: 'Support' }).click();
+    await go(mia, '/settings');
+    await mia.getByRole('button', { name: 'Member Support' }).click();
     await mia.getByRole('heading', { name: 'How can we help?' }).waitFor();
     await shot(mia, 's-1-empty');
 

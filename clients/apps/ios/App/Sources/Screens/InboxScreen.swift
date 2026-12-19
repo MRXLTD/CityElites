@@ -39,7 +39,7 @@ struct InboxScreen: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(theme.bg)
-            .navigationTitle("Inbox")
+            .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
             .refreshable { await load() }
             .onAppear { Task { await load() } }

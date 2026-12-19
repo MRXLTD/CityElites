@@ -27,7 +27,7 @@ export { Banner, type BannerProps } from './components/Banner';
 export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { QrCode, type QrCodeProps } from "./components/QrCode";
 export { FileField, type FileFieldProps } from "./components/FileField";
-export { Wordmark, type WordmarkProps } from "./components/Wordmark";
+export { LogoMark, Wordmark, type WordmarkProps } from "./components/Wordmark";
 export { Stat, type StatProps } from "./components/Stat";
 export { Statement, type StatementProps } from './components/Statement';
 export { Cover, type CoverProps } from "./components/Cover";

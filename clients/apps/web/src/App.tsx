@@ -171,7 +171,16 @@ function JoinRoute() {
   const location = useLocation();
   // Old links (/join?as=brand) still land on the brand page.
   const as = location.pathname === '/join/brand' || new URLSearchParams(location.search).get('as') === 'brand' ? 'brand' : 'creator';
-  return <JoinScreen key={as} type={as} onSent={() => navigate('/join/received')} onRegistered={() => navigate('/', { replace: true })} onLogin={() => navigate('/login')} />;
+  // From a profile's "Collaborate" strip: members who log in, and brands who register,
+  // come back to it; a creator's application does not (user decision 2026-12-19).
+  const back = returnPath(location.search);
+  return <JoinScreen key={as} type={as} onSent={() => navigate('/join/received')} onRegistered={() => navigate(back ?? '/', { replace: true })} onLogin={() => navigate('/login', { state: back ? { from: back } : undefined })} />;
+}
+
+/** A same-site path from ?return=, never another site. */
+function returnPath(search: string): string | null {
+  const r = new URLSearchParams(search).get('return');
+  return r && r.startsWith('/') && !r.startsWith('//') ? r : null;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -223,7 +232,7 @@ function GuestProfile() {
       navLabel={t('site.nav.label')}
       routeKey={username}
       action={{ label: t('site.login'), icon: 'user', onClick: () => navigate('/login', { state: { from: `/${username}` } }) }}
-      footer={<CollaborateStrip username={username} onCollaborate={(type) => navigate(type === 'brand' ? '/join' : '/join/brand')} />}
+      footer={<CollaborateStrip username={username} onCollaborate={(type) => navigate(`${type === 'brand' ? '/join' : '/join/brand'}?return=${encodeURIComponent(`/${username}`)}`)} />}
     >
       <ProfileScreen
         username={username}
@@ -249,7 +258,9 @@ function Shell() {
   const isBrand = me.data?.account_type === 'brand';
   const unread = useUnread();
   const notes = useNotifications();
-  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n));
+  // Me is the creator's own profile (user decision 2026-12-19); its settings live under Settings.
+  const mine = me.data && !isBrand ? `/${me.data.username}` : '/me';
+  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine } : n));
   const more = secondary.map((n) => (n.href === '/activity' ? { ...n, badge: (notes.data?.unread ?? 0) > 0 } : n));
   // The floating Scan button would cover the composer in a thread. On /scan it stays (no jump) and closes the scanner.
   const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/') || /^\/me\/support\/T/.test(location.pathname);
@@ -275,7 +286,7 @@ function Shell() {
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : '/me' } : undefined}
+      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : mine } : undefined}
       action={
         hideAction || !me.data
           ? undefined
@@ -329,7 +340,7 @@ function LoginLink() {
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const from = (location.state as { from?: string } | null)?.from ?? returnPath(location.search) ?? '/';
   return <LoginScreen onDone={() => navigate(from, { replace: true })} onForgot={() => navigate('/password/forgot')} onActivate={() => navigate('/activate')} />;
 }
 
@@ -365,7 +376,7 @@ function InboxRoute() {
 function SupportRoute() {
   const navigate = useNavigate();
   const back = useBack();
-  return <SupportScreen onBack={back('/me')} onNew={() => navigate('/me/support/new')} onOpen={(code) => navigate(`/me/support/${code}`)} />;
+  return <SupportScreen onBack={back('/settings')} onNew={() => navigate('/me/support/new')} onOpen={(code) => navigate(`/me/support/${code}`)} />;
 }
 
 function SupportTicketRoute() {
@@ -477,17 +488,29 @@ function ProfileRoute() {
       onBack={() => navigate(-1)}
       onOpenItem={(code) => navigate(`/discover/${code}`)}
       onEdit={() => navigate('/me/account')}
+      onSettings={() => navigate('/settings')}
       onResolved={(u) => navigate(`/${u}`, { replace: true })}
     />
   );
 }
 
+/** /me: a creator's own profile; /house: a brand's list (user decision 2026-12-19). */
 function MeRoute() {
+  const me = useMe();
+  if (me.data && me.data.account_type !== 'brand') return <Navigate to={`/${me.data.username}`} replace />;
+  return <SettingsListRoute />;
+}
+
+/** /settings: Recent Activity, Your profile, Card settings, App settings, Member Support. */
+function SettingsListRoute({ title }: { title?: string }) {
   const navigate = useNavigate();
+  const me = useMe();
   return (
     <MeScreen
+      title={title}
+      showAccount={me.data?.account_type === 'brand' && !title}
       onLoggedOut={() => navigate('/login', { replace: true })}
-      onSettings={() => navigate('/settings')}
+      onSettings={() => navigate('/settings/app')}
       onActivity={() => navigate('/activity')}
       onAccount={() => navigate('/me/account')}
       onProfile={(u) => navigate(`/${u}`)}
@@ -552,7 +575,7 @@ export function App() {
         >
           <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
           <Route path="discover/:code?" element={<DiscoverRoute />} />
-          <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} />} />
+          <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} onBrowse={() => navigate('/discover')} />} />
           <Route path="bookings/:code" element={<BookingRoute />} />
           <Route path="bookings/:code/pass" element={<PassRoute />} />
           <Route path="inbox" element={<InboxRoute />} />
@@ -575,7 +598,8 @@ export function App() {
           <Route path="me/support/new" element={<SupportNewScreen onBack={() => navigate(-1)} onOpened={(code) => navigate(`/me/support/${code}`, { replace: true })} />} />
           <Route path="me/support/:code" element={<SupportTicketRoute />} />
           <Route path="activity" element={<ActivityRoute />} />
-          <Route path="settings" element={<SettingsScreen />} />
+          <Route path="settings" element={<SettingsListRoute title={t('nav.settings')} />} />
+          <Route path="settings/app" element={<SettingsScreen onBack={() => navigate(-1)} />} />
           {/* Members live at the root: /marex. Static paths above always win. */}
           <Route path=":username" element={<ProfileRoute />} />
         </Route>

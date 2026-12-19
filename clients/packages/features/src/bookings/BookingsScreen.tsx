@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Card, EmptyState, ListRow, PageHeader, Pill, SegmentedControl, Skeleton, Icon } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Pill, SegmentedControl, Skeleton, Icon } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, statusLabel } from '../format';
@@ -7,7 +7,7 @@ import { useCollaborationCounts, useCollaborations, type Scope } from './queries
 
 const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
 
-export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code: string) => void; side?: 'influencer' | 'brand' }) {
+export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOpen: (code: string) => void; onBrowse?: () => void; side?: 'influencer' | 'brand' }) {
   // Home's tiles open a list: /bookings?scope=requests.
   const asked = new URLSearchParams(window.location.search).get('scope');
   const [scope, setScope] = useState<Scope>(asked && ['upcoming', 'requests', 'delivery', 'past', 'today'].includes(asked) ? (asked as Scope) : side === 'brand' ? 'requests' : 'upcoming');
@@ -65,7 +65,11 @@ export function BookingsScreen({ onOpen, side = 'influencer' }: { onOpen: (code:
         ) : null}
         {query.isSuccess && items.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon="calendar" title={t('bookings.emptyTitle', { scope: scopeName(scope) })} body={t('bookings.emptyBody')} />
+            {scope === 'upcoming' && side === 'influencer' && onBrowse ? (
+              <EmptyState icon="calendar" title={t('home.nothingBooked')} body={t('home.nothingBookedBody')} action={<Button onClick={onBrowse}>{t('home.browse')}</Button>} />
+            ) : (
+              <EmptyState icon="calendar" title={t('bookings.emptyTitle', { scope: scopeName(scope) })} body={t('bookings.emptyBody')} />
+            )}
           </Card>
         ) : null}
       </div>
