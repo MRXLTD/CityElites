@@ -205,14 +205,15 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
                 aria-current={active ? 'page' : undefined}
                 aria-label={it.shortLabel ? it.label : undefined}
                 className={cx(
-                  'ch-caps flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-round text-2xs outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
+                  // Small, untracked labels: a long one ("Requests") stays inside the round highlight.
+                  'ch-caps flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-round text-3xs tracking-normal outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
                   // The whole tab carries the active highlight, icon and label together.
                   active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
-                  // Six tabs: tighter tracking, and a long label gets a wider tab instead of being cut.
-                  items.length > 5 ? 'flex-auto tracking-normal' : 'flex-1',
+                  // Six tabs: a long label gets a wider tab instead of being cut.
+                  items.length > 5 ? 'flex-auto' : 'flex-1',
                 )}
               >
-                <span className="relative flex h-7 w-12 items-center justify-center">
+                <span className="relative flex size-7 items-center justify-center">
                   <Icon name={it.icon} />
                   {it.badge ? dot : null}
                 </span>

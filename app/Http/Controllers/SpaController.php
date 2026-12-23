@@ -33,6 +33,12 @@ class SpaController extends Controller
         $html = str_replace('%APP_NAME%', e((string) config('app.name')), (string) file_get_contents($index));
         $html = str_replace('</head>', self::appearanceMeta().'</head>', $html);
 
+        // Installed on an iPhone, a clock drawn over the page is always white:
+        // a member in light mode gets the phone's own status bar instead.
+        if (auth()->user()?->theme_mode === 'light') {
+            $html = str_replace('content="black-translucent"', 'content="default"', $html);
+        }
+
         return response($html, $status, [
             'Content-Type' => 'text/html; charset=UTF-8',
             // The page carries the signed-in member's appearance: never a shared cache.

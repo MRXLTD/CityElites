@@ -63,6 +63,8 @@
   font-weight: var(--ch-type-control-weight);
 }
 @utility text-2xs { font-size: 0.6875rem; line-height: 1rem; }
+/* The phone tab bar's labels (Apple's 10pt). */
+@utility text-3xs { font-size: 0.625rem; line-height: 0.875rem; }
 /* Native-app chrome: safe areas, a tab bar height everyone can reserve, no tap flash. */
 @utility pt-safe { padding-top: env(safe-area-inset-top); }
 @utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
@@ -105,7 +107,9 @@
 @keyframes ch-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ch-shimmer { 0%, 15% { transform: translateX(-45%); } 65%, 100% { transform: translateX(45%); } }
 
-.ch-page-in { animation: ch-page-in var(--ch-motion-base) var(--ch-motion-ease) both; }
+/* backwards, not both: an animation that stays applied after its end makes
+   Chrome draw the glass bars inside the page without their blur. */
+.ch-page-in { animation: ch-page-in var(--ch-motion-base) var(--ch-motion-ease) backwards; }
 .ch-sheet[data-state='open'] { animation: ch-sheet-in var(--ch-motion-base) var(--ch-motion-ease); }
 /* Drawers and dialogs dim AND blur the page behind them. Two differently named
    variables, as in glass: identical values get merged to -webkit- only (no blur in Chrome). */
@@ -179,6 +183,8 @@
 [data-scheme='dark'] .ch-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.85) contrast(0.9); }
 .ch-map .leaflet-control-attribution { background: var(--ch-color-surface-glass); color: var(--ch-color-fg-muted); font-size: 0.625rem; }
 .ch-map .leaflet-control-attribution a { color: var(--ch-color-fg-muted); }
+/* A map that runs up behind the clock of an installed app keeps its buttons below it. */
+@media (width < 48rem) { .ch-map-bleed .leaflet-top { top: env(safe-area-inset-top); } }
 .ch-map .leaflet-control-zoom { border: 0; box-shadow: var(--ch-shadow-md); }
 .ch-map .leaflet-control-zoom a { background: var(--ch-color-surface-glass); color: var(--ch-color-fg); border-color: var(--ch-color-border); }
 .ch-pin { width: 1.75rem; height: 1.75rem; border-radius: 9999px; background: var(--ch-color-action); border: 3px solid var(--ch-color-bg); box-shadow: var(--ch-shadow-md); display: flex; align-items: center; justify-content: center; color: var(--ch-color-action-fg); font: 600 0.6875rem/1 var(--ch-font-display); }

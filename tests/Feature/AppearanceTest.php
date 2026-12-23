@@ -24,7 +24,7 @@ class AppearanceTest extends TestCase
         parent::setUp();
         $this->spa = sys_get_temp_dir().'/spa-appearance-test-'.getmypid();
         @mkdir($this->spa);
-        file_put_contents($this->spa.'/index.html', '<html><head><title>%APP_NAME%</title></head><body></body></html>');
+        file_put_contents($this->spa.'/index.html', '<html><head><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /><title>%APP_NAME%</title></head><body></body></html>');
         config(['app.spa_build' => $this->spa, 'app.legacy_ui' => false]);
     }
 
@@ -42,6 +42,14 @@ class AppearanceTest extends TestCase
 
         $page->assertSee('<meta name="appearance" data-mode="light" data-accent="purple" /></head>', false);
         $this->assertStringContainsString('private', (string) $page->headers->get('Cache-Control'));
+        $page->assertSee('status-bar-style" content="default"', false);
+    }
+
+    public function test_the_clock_lies_over_the_page_only_where_the_page_is_dark(): void
+    {
+        $this->get('/discover')->assertSee('status-bar-style" content="black-translucent"', false);
+        $this->actingAs($this->makeUser('influencer', ['theme_mode' => 'dark']))->get('/discover')
+            ->assertSee('status-bar-style" content="black-translucent"', false);
     }
 
     public function test_a_profile_page_carries_the_viewers_appearance_not_the_profiles(): void

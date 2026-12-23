@@ -23,11 +23,13 @@ export interface MapViewProps {
   onSelect?: (id: number) => void;
   /** Accessible name for the map region. */
   label: string;
+  /** On phones the map starts at the very top of the screen: its buttons keep clear of the clock. */
+  bleeds?: boolean;
   className?: string;
 }
 
 /** The Discover map: OpenStreetMap tiles, one pin per brand location. */
-export function MapView({ pins, me, activeId, onSelect, label, className }: MapViewProps) {
+export function MapView({ pins, me, activeId, onSelect, label, bleeds, className }: MapViewProps) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -75,5 +77,5 @@ export function MapView({ pins, me, activeId, onSelect, label, className }: MapV
     else if (points.length > 1) m.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15, animate: false });
   }, [pins, me, activeId]);
 
-  return <div ref={host} role="region" aria-label={label} className={cx('ch-map overflow-hidden', className)} />;
+  return <div ref={host} role="region" aria-label={label} className={cx('ch-map overflow-hidden', bleeds && 'ch-map-bleed', className)} />;
 }
