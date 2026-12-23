@@ -15,7 +15,6 @@ struct HomeScreen: View {
     @State private var eligible: Int?
     @State private var next: Booking?
     @State private var fresh: [Invitation] = []
-    @State private var activity: ActivityList?
     /// Open invitations that are not new this week (those have their own row).
     @State private var openList: [Invitation] = []
     @State private var loaded = false
@@ -99,14 +98,6 @@ struct HomeScreen: View {
             .navigationTitle(greeting)
             .appRoutes(showsCard: $showsCard)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: AppRoute.activity) {
-                        Image(systemName: (activity?.unread ?? 0) > 0 ? "bell.badge" : "bell")
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(theme.accent, theme.fg)
-                    }
-                    .accessibilityLabel((activity?.unread ?? 0) > 0 ? "Activity, \(activity?.unread ?? 0) unread" : "Activity")
-                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showsCard = true
@@ -194,7 +185,6 @@ struct HomeScreen: View {
         } catch {
             session.handle(error)
         }
-        activity = try? await ActivityAPI.list(session) // the bell's unread dot
         loaded = true
     }
 }

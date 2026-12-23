@@ -1,8 +1,9 @@
 import DesignSystem
 import SwiftUI
 
-/// The creator's bookings (the web's /bookings): Upcoming, Requests, Delivery
-/// and Past, with counts; a booking opens its page.
+/// The bookings (the web's /bookings, a brand's /requests): Upcoming, Requests,
+/// Delivery and Past, with counts; a booking opens its page. A brand's list
+/// starts with Requests and shows the creators.
 struct BookingsScreen: View {
     enum Scope: String, CaseIterable, Identifiable {
         case upcoming, requests, delivery, past
@@ -25,6 +26,7 @@ struct BookingsScreen: View {
     @Binding var scope: Scope
     /// "Browse invitations" when Upcoming is empty: opens Discover.
     var browse: () -> Void = {}
+    var forBrand = false
     @State private var items: [Booking]?
     @State private var counts: BookingCounts?
     @State private var failure: String?
@@ -34,7 +36,7 @@ struct BookingsScreen: View {
         NavigationStack(path: $path) {
             PageScrollView {
                 VStack(spacing: 12) {
-                    TabSlider("Bookings", selection: $scope, options: Scope.allCases.map { (value: $0, label: label(for: $0)) })
+                    TabSlider("Bookings", selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) })
                     .padding(.bottom, 12)
 
                     if let failure {
@@ -44,9 +46,9 @@ struct BookingsScreen: View {
                         if items.isEmpty {
                             EmptyList(
                                 systemImage: "calendar",
-                                title: scope == .upcoming ? "Nothing booked yet" : "Nothing in \(scope.label.lowercased())",
-                                message: scope == .upcoming ? "Find an invitation you like and request a spot." : "Your bookings appear here as they move along.",
-                                action: scope == .upcoming ? ("Browse invitations", browse) : nil
+                                title: emptyTitle,
+                                message: scope == .upcoming && !forBrand ? "Find an invitation you like and request a spot." : forBrand ? "Creators’ requests and bookings appear here as they move along." : "Your bookings appear here as they move along.",
+                                action: scope == .upcoming && !forBrand ? ("Browse invitations", browse) : nil
                             )
                         }
                         // Rows like the Inbox's, divided by hairlines (user decision 2026-12-18).
@@ -82,6 +84,13 @@ struct BookingsScreen: View {
         }
     }
 
+    private var scopes: [Scope] { forBrand ? [.requests, .upcoming, .delivery, .past] : Scope.allCases }
+
+    private var emptyTitle: String {
+        if scope == .upcoming { return "Nothing booked yet" }
+        return forBrand && scope == .requests ? "No requests waiting" : "Nothing in \(scope.label.lowercased())"
+    }
+
     /// "Upcoming 2": the web's count bubble, in the segment's own text.
     private func label(for scope: Scope) -> String {
         let count: Int? = switch scope {
@@ -112,7 +121,7 @@ struct BookingsScreen: View {
 }
 
 /// One booking in a list, laid out like an Inbox row (user decision
-/// 2026-12-18): the brand's photo, its name in bold with the status on the
+/// 2026-12-18): the other side's photo, its name in bold with the status on the
 /// right, then the invitation and the date.
 struct BookingRow: View {
     @Environment(\.theme) private var theme
@@ -120,10 +129,10 @@ struct BookingRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Avatar(name: booking.brand.name, imageURL: booking.brand.imageUrl.flatMap(URL.init(string:)), size: 56)
+            Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .center) {
-                    Text(booking.brand.name)
+                    Text(booking.otherName)
                         .font(.headline)
                         .foregroundStyle(theme.fg)
                         .lineLimit(1)

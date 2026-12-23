@@ -253,8 +253,8 @@ enum Sample {
     static var activity: ActivityList {
         let json = """
         {"unread": 2, "data": [
-          {"id": 3, "type": "message", "category": "New Message", "title": "Harbour Baths sent you a message", "body": "See you at ten. Ask for Anna at the desk.",
-           "url": "/inbox/CSPAM", "image_url": null, "subject": {"name": "Harbour Baths", "username": "harbour-baths"}, "read": false, "created_at": "2026-12-18T08:40:00Z"},
+          {"id": 3, "type": "v2_reschedule", "category": "New Date", "title": "Harbour Baths proposed a new date", "body": "Spa morning",
+           "url": "/bookings/CSPAM", "image_url": null, "subject": {"name": "Harbour Baths", "username": "harbour-baths"}, "read": false, "created_at": "2026-12-18T08:40:00Z"},
           {"id": 2, "type": "v2_reminder", "category": "Reminder", "title": "Spa morning is tomorrow", "body": "Show your card when you arrive.",
            "url": "/bookings/CSPAM", "image_url": null, "subject": null, "read": false, "created_at": "2026-12-17T09:00:00Z"},
           {"id": 1, "type": "v2_confirmed", "category": "Accepted", "title": "Old Town Wine Room confirmed your request", "body": "Wine pairing night",

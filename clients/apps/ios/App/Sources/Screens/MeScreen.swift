@@ -1,14 +1,13 @@
 import DesignSystem
 import SwiftUI
 
-/// Me: the account, then Profile, Account, Activity, Card Settings (creators)
-/// and App Settings, as the web's /me.
+/// Me: the account, then Your profile, Card settings (creators) or Locations
+/// (brands), App settings and Support, as the web's /settings.
 struct MeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @Binding var showsCard: Bool
     @State private var path: [AppRoute] = MeScreen.startPath
-    @State private var unread = 0
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -36,24 +35,10 @@ struct MeScreen: View {
 
                 // Order and words (user decision 2026-12-19).
                 Section {
-                    NavigationLink(value: AppRoute.activity) {
-                        HStack {
-                            Label("Recent Activity", systemImage: "bell")
-                            Spacer()
-                            if unread > 0 {
-                                Text("\(unread)")
-                                    .font(.caption.weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(theme.actionFg)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 2)
-                                    .background(theme.action, in: Capsule())
-                                    .accessibilityLabel("\(unread) unread")
-                            }
-                        }
-                    }
-                    .listRowBackground(theme.surface)
                     link("Your profile", "person.crop.circle", .account)
-                    if session.me?.isBrand != true {
+                    if session.me?.isBrand == true {
+                        link("Locations", "mappin.and.ellipse", .locations)
+                    } else {
                         link("Card settings", "person.text.rectangle", .cardSettings)
                     }
                     link("App settings", "slider.horizontal.3", .appSettings)
@@ -86,10 +71,6 @@ struct MeScreen: View {
             .foregroundStyle(theme.fg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
-            .task(id: path.count) {
-                // Back on Me (after Activity marked everything read): count again.
-                if path.isEmpty { unread = await ActivityAPI.unread(session) }
-            }
         }
     }
 
@@ -107,7 +88,6 @@ struct MeScreen: View {
         if LaunchOptions.opensSettings { return [.appSettings] }
         switch LaunchOptions.openMePage {
         case "account": return [.account]
-        case "activity": return [.activity]
         case "card-settings": return [.cardSettings]
         case "support": return [.support]
         case "support-new": return [.support, .supportNew]

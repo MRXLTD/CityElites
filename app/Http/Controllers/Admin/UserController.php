@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
+use App\Domain\Collaboration\BrandLevel;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Api\V1\AccountController;
@@ -202,25 +203,29 @@ class UserController extends Controller
     }
 
     /**
-     * Fixes a creator's status, or hands it back to the rules ('auto').
-     * Applies everywhere the status is read (card, finishes, profile, Instant
-     * Book) until set back.
+     * Fixes a member's status (a creator's, or a brand's level), or hands it
+     * back to the rules ('auto'). Applies everywhere the status is read (card,
+     * finishes, profile, Instant Book) until set back.
      */
     public function updateCreatorStatus(Request $request, User $user): RedirectResponse
     {
-        abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 404);
-        $data = $request->validate(['status' => ['required', Rule::in(['auto', ...Reputation::STATUSES])]]);
+        $brand = $user->account_type === 'brand';
+        $profile = $brand ? $user->brandProfile : $user->influencerProfile;
+        abort_unless($profile !== null, 404);
+        $labels = $brand ? BrandLevel::ladder()->pluck('name', 'key')->all() : Reputation::LABELS;
+        $data = $request->validate(['status' => ['required', Rule::in(['auto', ...array_keys($labels)])]]);
         $fixed = $data['status'] === 'auto' ? null : $data['status'];
 
-        $user->influencerProfile->forceFill([
+        $profile->forceFill([
             'status_override' => $fixed,
             'status_override_at' => $fixed ? now() : null,
             'status_override_by' => $fixed ? $request->user()->id : null,
         ])->save();
+        $profile->refresh();
 
         return back()->with('admin_success', $fixed
-            ? 'Status set to '.Reputation::LABELS[$fixed].'. It stays until you set it back to automatic.'
-            : 'Status is automatic again: '.Reputation::LABELS[Reputation::forCreator($user->influencerProfile->refresh())['status']].'.');
+            ? 'Status set to '.$labels[$fixed].'. It stays until you set it back to automatic.'
+            : 'Status is automatic again: '.Reputation::words($brand ? Reputation::forBrand($profile) : Reputation::forCreator($profile)).'.');
     }
 
     /** The app's phone format (starts with +), except for an older value left as it was. */

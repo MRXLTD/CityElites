@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useUploadPhoto } from '../account/queries';
 import { errorMessage } from '../errors';
 import { StatusCrown } from '../standing';
-import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
+import { isTop } from '../standing';
+import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
 
@@ -117,7 +118,7 @@ export function ProfileScreen({
         {/* One row, like the audience: status in words (never a score), the count, a reply bound. */}
         <ul aria-label={t('standing.title')} className="flex border-t border-border pt-4">
           {[
-            { label: t('standing.title'), value: standingLine(s.badge?.tier, s.rated, s.status), seal: s.badge?.tier === 'city_elite' || s.badge?.tier === 'gold' },
+            { label: t('standing.title'), value: s.label, seal: isTop(s.badge) },
             { label: t('standing.collaborations'), value: s.completed.toLocaleString('en-GB'), seal: false },
             { label: t('standing.replies'), value: replyShort(p.reply_minutes), seal: false },
           ].map((x) => (

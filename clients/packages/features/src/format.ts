@@ -96,24 +96,6 @@ type CreatorStatus = (typeof creatorStatuses)[number];
 export const isCreatorStatus = (s: string | null | undefined): s is CreatorStatus => (creatorStatuses as readonly (string | null | undefined)[]).includes(s);
 
 /**
- * The status in words. Creators: Member, Insider, Club or City Elite (badge
- * tier, or `status` member). Brands keep the earlier scale until they get
- * their own (badge gold/silver, else how many visits were rated).
- */
-export const standingLine = (tier: string | null | undefined, rated: number, status?: string | null): string =>
-  isCreatorStatus(tier)
-    ? t(`tier.${tier}`)
-    : tier === 'gold'
-      ? t('standing.elite')
-      : tier === 'silver'
-        ? t('standing.well')
-        : status === 'member'
-          ? t('tier.member')
-          : rated < 3
-            ? t('standing.new')
-            : t('standing.building');
-
-/**
  * Follower counts in short (user decision 2026-12-04): one decimal, rounded
  * half up, in K, M or B; anything that rounds below 1K is "<1K".
  * 945 → <1K, 950 → 1K, 1,949 → 1.9K, 1,950 → 2K, 9,950 → 10K,

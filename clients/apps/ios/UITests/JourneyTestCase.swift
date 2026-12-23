@@ -1,0 +1,137 @@
+import XCTest
+
+/// What both journeys share: finding things the way a member would, a
+/// screenshot per step, and the emailed login code.
+@MainActor
+class JourneyTestCase: XCTestCase {
+    var app: XCUIApplication!
+
+    /// Logs in with the emailed code, read from the test server's mail log.
+    func logIn(as address: String, until arrived: XCUIElement) throws {
+        let email = app.textFields.firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 20), "The login screen should show")
+        shot("01-login")
+        email.tap()
+        email.typeText(address)
+        button("Continue").tap()
+        XCTAssertTrue(button("Log in with password").waitForExistence(timeout: 10), "The next step offers the password too")
+        button("Receive a code").tap()
+        XCTAssertTrue(title("Check your email").waitForExistence(timeout: 20), "The code step should show")
+        shot("01b-login-code")
+        let code = try XCTUnwrap(emailedCode(), "The test server should have emailed a code")
+        app.textFields.firstMatch.typeText(code)
+        XCTAssertTrue(arrived.waitForExistence(timeout: 30), "The first screen should show")
+        dismissSavePassword()
+    }
+
+    // MARK: Helpers
+
+    /// A crash ends the app: say where.
+    func assertRunning(_ place: String) {
+        XCTAssertEqual(app.state, .runningForeground, "The app should still be running after opening the \(place)")
+    }
+
+    func step(_ name: String, _ body: () throws -> Void) rethrows {
+        try XCTContext.runActivity(named: name) { _ in try body() }
+    }
+
+    func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func button(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+    }
+
+    func button(beginning label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
+    }
+
+    /// Taps, and taps again if a system prompt swallowed the first one.
+    func tap(_ element: XCUIElement, until result: XCUIElement, _ message: String) {
+        for _ in 0..<3 {
+            if element.waitForExistence(timeout: 10) { element.tap() }
+            if result.waitForExistence(timeout: 8) { return }
+        }
+        XCTFail(message)
+    }
+
+    /// A page title, large or in the bar.
+    func title(_ value: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", value)).firstMatch
+    }
+
+    func segment(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "tabslider").buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
+    }
+
+    func text(containing value: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", value)).firstMatch
+    }
+
+    func back() {
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        if back.waitForExistence(timeout: 5) { back.tap() }
+    }
+
+    func scrollTo(_ element: XCUIElement) {
+        var tries = 0
+        while !element.isHittable && tries < 8 {
+            app.swipeUp()
+            tries += 1
+        }
+    }
+
+    /// A text field, one line or many, by its label.
+    func field(_ label: String) -> XCUIElement {
+        let match = NSPredicate(format: "label ==[c] %@", label)
+        let many = app.textViews.matching(match).firstMatch
+        return many.exists ? many : app.textFields.matching(match).firstMatch
+    }
+
+    /// Scrolls to a field, focuses it and types.
+    func fill(_ label: String, _ text: String) {
+        _ = field(label).waitForExistence(timeout: 10)
+        let target = field(label)
+        scrollTo(target)
+        XCTAssertTrue(target.isHittable, "\(label) should be on screen")
+        target.tap()
+        target.typeText(text)
+    }
+
+    /// The last login code in the test server's mail log (MAIL_LOG, passed
+    /// as TEST_RUNNER_MAIL_LOG; the simulator reads the Mac's files).
+    func emailedCode() -> String? {
+        guard let path = ProcessInfo.processInfo.environment["MAIL_LOG"] else { return nil }
+        for _ in 0 ..< 20 {
+            if let log = try? String(contentsOfFile: path, encoding: .utf8),
+               let match = log.matches(of: #/Subject: (\d{6}) is your /#).last {
+                return String(match.1)
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return nil
+    }
+
+    /// iOS offers to save the password after a login; the journey says Not Now.
+    func dismissSavePassword() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for source in [app!, springboard] {
+            let notNow = source.buttons["Not Now"]
+            if notNow.waitForExistence(timeout: 6) {
+                notNow.tap()
+                sleep(2)
+                return
+            }
+        }
+    }
+
+    func allowLocationIfAsked() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'While Using'")).firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+    }
+}

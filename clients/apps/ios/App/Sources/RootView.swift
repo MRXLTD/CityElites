@@ -10,7 +10,7 @@ enum AppTab: String, CaseIterable {
 struct RootView: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
-    @State private var unread = 0
+    @State private var badge = InboxBadge()
     @State private var tab: AppTab = LaunchOptions.tab
     @State private var showsCard = LaunchOptions.showsCard
     @State private var bookingsScope: BookingsScreen.Scope = LaunchOptions.bookingsScope
@@ -49,11 +49,11 @@ struct RootView: View {
                 .frostedTabBar()
                 .tabItem { Label("Bookings", systemImage: "calendar") }
                 .tag(AppTab.bookings)
-            InboxScreen(showsCard: $showsCard)
+            InboxScreen(showsCard: $showsCard, badge: badge)
                 .id(generation[.inbox, default: 0])
                 .frostedTabBar()
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
-                .badge(unread)
+                .badge(badge.total)
                 .tag(AppTab.inbox)
             MeScreen(showsCard: $showsCard)
                 .id(generation[.me, default: 0])
@@ -64,16 +64,6 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showsCard) {
             MyCardScreen()
         }
-        // The Inbox badge: unread messages, checked every 20 seconds (as on the web).
-        .task {
-            while !Task.isCancelled {
-                if let count = try? await InboxAPI.unread(session: session) {
-                    // A new message somewhere: the chime, when the member wants it.
-                    if count > unread, session.me?.notificationSoundEnabled == true, !Task.isCancelled { Chime.play() }
-                    unread = count
-                }
-                try? await Task.sleep(for: .seconds(20))
-            }
-        }
+        .task { await badge.watch(session) }
     }
 }

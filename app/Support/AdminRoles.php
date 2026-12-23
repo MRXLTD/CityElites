@@ -15,7 +15,7 @@ final class AdminRoles
     public const LABELS = ['owner' => 'Owner', 'manager' => 'Manager', 'support' => 'Support'];
 
     public const HELP = [
-        'owner' => 'Everything, including Settings and admin accounts.',
+        'owner' => 'Everything, including Settings, brand levels and admin accounts.',
         'manager' => 'Members, invitations and bookings. No Settings, no admin accounts.',
         'support' => 'Requests to join, messages, Support and bookings. Reads the rest, changes nothing there.',
     ];
@@ -23,7 +23,7 @@ final class AdminRoles
     /** Their own sign-in security is everyone's. */
     private const EVERYONE = ['admin.dashboard', 'admin.security.*', 'admin.two-factor.*', 'admin.locations.search'];
 
-    private const OWNER_ONLY = ['admin.settings.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
+    private const OWNER_ONLY = ['admin.settings.*', 'admin.brand-levels.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
 
     private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.support.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
 

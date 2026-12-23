@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * the app words the status. An admin may fix a creator's status
  * (`influencer_profiles.status_override`); it then holds, whatever the rules
  * say, until they set it back to automatic. `earned` keeps what the rules say.
+ * Brands have their own levels, kept in the database (`BrandLevel`).
  *
  * @phpstan-type Rating array{positive: bool, partner: int, at: Carbon|null}
  */
@@ -83,40 +84,72 @@ final class Reputation
     }
 
     /**
-     * Brands keep the earlier scale until they get their own set of statuses
-     * (pending the user's pick): Well regarded at 70% with 3+ counted, the
-     * top seal at 90% with 10+.
+     * A brand's level (`brand_levels`, changed in Admin → Brand levels) from
+     * the same counted collaborations, seen from the creators' side: every
+     * requirement of a level and of those below it must hold. An admin may fix
+     * a brand's level (`brand_profiles.status_override`). `top` = the highest.
      *
-     * @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
+     * @return array{status: string, earned: string, set_by_admin: bool, label: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string, top: bool}|null}
      */
     public static function forBrand(BrandProfile $p): array
     {
-        $legacy = Visit::whereHas('application.campaign', fn ($q) => $q->where('brand_profile_id', $p->id))
-            ->whereNotNull('brand_rated_influencer_at')->whereNotNull('influencer_rated_brand_at')->pluck('influencer_rated_brand');
+        $legacy = Visit::with('application:id,influencer_profile_id')
+            ->whereHas('application.campaign', fn ($q) => $q->where('brand_profile_id', $p->id))
+            ->whereNotNull('brand_rated_influencer_at')->whereNotNull('influencer_rated_brand_at')->get()
+            ->map(fn (Visit $v) => [
+                'positive' => (bool) $v->influencer_rated_brand,
+                'partner' => (int) $v->application?->influencer_profile_id,
+                'at' => self::later($v->brand_rated_influencer_at, $v->influencer_rated_brand_at),
+            ]);
         $v2 = Collaboration::query()->where('brand_profile_id', $p->id)
-            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')->pluck('creator_rates_brand');
-        $completed = Collaboration::query()->where('brand_profile_id', $p->id)->where('status', Status::Completed->value)->count()
-            + $p->completedCollaborationsCount();
-        $ratings = $legacy->merge($v2)->map(fn ($v) => (bool) $v)->all();
-        $rated = count($ratings);
-        $score = $rated ? (int) round(count(array_filter($ratings)) / $rated * 100) : null;
-        $badge = null;
-        if ($score !== null && $rated >= 3) {
-            $badge = $score >= 90 && $rated >= 10 ? ['tier' => 'gold', 'label' => 'City Elite'] : ($score >= 70 ? ['tier' => 'silver', 'label' => 'Well regarded'] : null);
-        }
+            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')
+            ->get(['influencer_profile_id', 'creator_rates_brand', 'brand_rated_at', 'creator_rated_at'])
+            ->map(fn (Collaboration $c) => [
+                'positive' => (bool) $c->creator_rates_brand,
+                'partner' => (int) $c->influencer_profile_id,
+                'at' => self::later($c->brand_rated_at, $c->creator_rated_at),
+            ]);
+        $figures = self::standing($legacy->concat($v2)->values()->all(), Collaboration::query()->where('brand_profile_id', $p->id)->where('status', Status::Completed->value)->count()
+            + $p->completedCollaborationsCount());
+        $latest = $legacy->concat($v2)->pluck('at')->filter()->max();
 
-        return ['status' => 'brand', 'score' => $score, 'rated' => $rated, 'partners' => 0, 'completed' => $completed, 'badge' => $badge];
+        $levels = BrandLevel::ladder();
+        $earned = $levels->first();
+        foreach ($levels->skip(1) as $level) {
+            $ok = $figures['rated'] >= $level->min_rated && ($level->min_score === 0 || ($figures['score'] ?? -1) >= $level->min_score)
+                && $figures['partners'] >= $level->min_partners
+                && ($level->active_months === null || ($latest !== null && $latest->greaterThanOrEqualTo(now()->subMonths($level->active_months))))
+                && ($level->no_cancel_months === null || ! self::brandCancelledSince($p, now()->subMonths($level->no_cancel_months)));
+            if (! $ok) {
+                break;
+            }
+            $earned = $level;
+        }
+        $fixed = $p->status_override ? $levels->firstWhere('key', $p->status_override) : null;
+        $level = $fixed ?? $earned;
+
+        return ['status' => $level->key ?? 'member', 'earned' => $earned->key ?? 'member', 'set_by_admin' => $fixed !== null, 'label' => $level->name ?? self::LABELS['member'], 'badge' => $level === null || $level->is($levels->first()) ? null : [
+            'tier' => $level->key, 'label' => $level->name, 'top' => $level->is($levels->last()),
+        ]] + $figures;
+    }
+
+    /** The brand itself called off a confirmed booking. */
+    private static function brandCancelledSince(BrandProfile $p, Carbon $since): bool
+    {
+        return Collaboration::query()->where('brand_profile_id', $p->id)->where('status', Status::Cancelled->value)
+            ->where('cancelled_by', 'brand')->whereNotNull('confirmed_at')->where('cancelled_at', '>=', $since)->exists();
     }
 
     /**
-     * What other members may see of a creator's standing: the status, never
+     * What other members may see of a member's standing: the status, never
      * that an admin set it or what the rules would give.
      *
      * @param  array<string, mixed>  $standing
-     * @return array{status: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
+     * @return array{status: string, label: string, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
      */
     public static function forMembers(array $standing): array
     {
+        $standing['label'] = self::words($standing);
         unset($standing['earned'], $standing['set_by_admin']);
 
         return $standing;
@@ -125,11 +158,7 @@ final class Reputation
     /** The status as members read it (client `standingLine()`). */
     public static function words(array $standing): string
     {
-        if (($standing['status'] ?? null) === 'brand') {
-            return $standing['badge']['label'] ?? ($standing['rated'] < 3 ? 'New to the club' : 'Building their status');
-        }
-
-        return self::LABELS[$standing['status'] ?? 'member'] ?? 'Member';
+        return $standing['label'] ?? self::LABELS[$standing['status'] ?? 'member'] ?? 'Member';
     }
 
     /**

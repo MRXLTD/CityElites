@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import UIKit
 
 /// `GET /inbox`: one row per booking conversation, newest first.
@@ -74,8 +75,11 @@ struct ThreadState: Decodable, Sendable {
     let events: [Event]
 }
 
+/// `GET /inbox/summary`: the Inbox badge (both tabs), and each tab's share.
 struct UnreadSummary: Decodable, Sendable {
     let unread: Int
+    var messages: Int?
+    var updates: Int?
 }
 
 /// The web's words for the inbox (en.ts `inbox.*`).
@@ -111,6 +115,33 @@ enum InboxText {
 }
 
 /// Inbox calls. Without a server (a preview build) they use sample data.
+/// The Inbox tab's badge: unread messages and updates together, checked every
+/// 20 seconds (as on the web). A new message plays the chime when the member
+/// wants it; an update never does.
+@MainActor
+@Observable
+final class InboxBadge {
+    private(set) var total = 0
+    private(set) var messages = 0
+    private(set) var updates = 0
+
+    func watch(_ session: Session) async {
+        while !Task.isCancelled {
+            await refresh(session)
+            try? await Task.sleep(for: .seconds(20))
+        }
+    }
+
+    func refresh(_ session: Session) async {
+        guard let now = try? await InboxAPI.unread(session: session), !Task.isCancelled else { return }
+        let count = now.messages ?? now.unread
+        if count > messages, session.me?.notificationSoundEnabled == true { Chime.play() }
+        messages = count
+        updates = now.updates ?? 0
+        total = now.unread
+    }
+}
+
 @MainActor
 enum InboxAPI {
     struct TextBody: Encodable, Sendable { let body: String }
@@ -126,10 +157,12 @@ enum InboxAPI {
         return list.data
     }
 
-    static func unread(session: Session) async throws -> Int {
-        guard let api = session.api, session.me != nil else { return Sample.inbox.reduce(0) { $0 + $1.unread } }
-        let summary: UnreadSummary = try await api.get("inbox/summary")
-        return summary.unread
+    static func unread(session: Session) async throws -> UnreadSummary {
+        guard let api = session.api, session.me != nil else {
+            let messages = Sample.inbox.reduce(0) { $0 + $1.unread }
+            return UnreadSummary(unread: messages + Sample.activity.unread, messages: messages, updates: Sample.activity.unread)
+        }
+        return try await api.get("inbox/summary")
     }
 
     /// The first call (after 0) gives the latest 50; later ones wait up to

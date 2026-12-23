@@ -27,7 +27,6 @@ import {
   WelcomeScreen,
   useMe,
   useLogout,
-  ActivityScreen,
   AccountScreen,
   LeaveScreen,
   SupportScreen,
@@ -36,7 +35,6 @@ import {
   ProfileScreen,
   CollaborateStrip,
   SettingsScreen,
-  useNotifications,
 } from '@collabhub/features';
 import { AppShell, Avatar, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
@@ -66,15 +64,14 @@ const brandNav: NavItem[] = [
   { href: '/invitations', label: t('house.nav.invitations'), shortLabel: t('house.nav.invitationsShort'), icon: 'star' },
   { href: '/requests', label: t('house.nav.requests'), icon: 'users' },
   { href: '/inbox', label: t('house.nav.inbox'), icon: 'chat' },
-  { href: '/house', label: t('house.nav.house'), icon: 'user' },
+  { href: '/me', label: t('nav.me'), icon: 'user' },
 ];
 
 const secondary: NavItem[] = [
-  { href: '/activity', label: t('nav.activity'), icon: 'bell' },
   { href: '/settings', label: t('nav.settings'), icon: 'gear' },
 ];
 
-const SPA = ['/club', '/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/activity', '/settings', '/scan', '/me', '/house'];
+const SPA = ['/club', '/card', '/discover', '/bookings', '/requests', '/inbox', '/invitations', '/settings', '/scan', '/me', '/house'];
 
 /** In-app paths navigate in place; anything else (legacy pages) is a full load. */
 function useOpenUrl() {
@@ -84,7 +81,7 @@ function useOpenUrl() {
     // Old numeric links (/bookings/12) go through the server, which redirects them to codes.
     const numeric = /\/\d+(\/|$|\?)/.test(path);
     const member = /^\/[a-z0-9-]+$/.test(path);
-    if (!numeric && (path === '/' || member || SPA.some((p) => path === p || path.startsWith(`${p}/`)))) navigate(path);
+    if (!numeric && (path === '/' || member || SPA.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`)))) navigate(path);
     else window.location.assign(url);
   };
 }
@@ -116,7 +113,7 @@ function AccountEffects() {
   const seen = useRef<number | null>(null);
 
   useEffect(() => {
-    const n = unread.data ?? 0;
+    const n = unread.data?.messages ?? 0;
     if (seen.current !== null && n > seen.current && me.data?.notification_sound_enabled) {
       void new Audio('/gfx/sounds/chime-chat.mp3').play().catch(() => undefined);
     }
@@ -259,15 +256,13 @@ function Shell() {
   const logout = useLogout();
   const isBrand = me.data?.account_type === 'brand';
   const unread = useUnread();
-  const notes = useNotifications();
-  // Me is the creator's own profile (user decision 2026-12-19); its settings live under Settings.
-  const mine = me.data && !isBrand ? `/${me.data.username}` : '/me';
-  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine } : n));
-  const more = secondary.map((n) => (n.href === '/activity' ? { ...n, badge: (notes.data?.unread ?? 0) > 0 } : n));
+  // Me is the member's own profile, creators and brands alike; its settings live under Settings.
+  const mine = me.data ? `/${me.data.username}` : '/me';
+  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine } : n));
   // The floating Scan button would cover the composer in a thread. On /scan it stays (no jump) and closes the scanner.
   const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/') || /^\/me\/support\/T/.test(location.pathname);
   const scanning = location.pathname === '/scan';
-  const current = [...items, ...more].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
+  const current = [...items, ...secondary].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
   const routeKey = location.pathname.replace(/^\/discover\/[A-Z]{5}$/, '/discover');
   // A new page starts at the top; Back (POP) keeps the browser's own position.
@@ -281,14 +276,14 @@ function Shell() {
   return (
     <AppShell
       items={items}
-      secondaryItems={more}
+      secondaryItems={secondary}
       current={current}
       onNavigate={(href) => navigate(href)}
       brand={<Wordmark {...wordmarkParts()} />}
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
+      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
       action={
         hideAction || !me.data
           ? undefined
@@ -372,7 +367,16 @@ function RequestRoute() {
 
 function InboxRoute() {
   const navigate = useNavigate();
-  return <InboxScreen onOpen={(code) => navigate(`/inbox/${code}`)} />;
+  const open = useOpenUrl();
+  const [params, setParams] = useSearchParams();
+  return (
+    <InboxScreen
+      tab={params.get('tab') === 'updates' ? 'updates' : 'messages'}
+      onTab={(tab) => setParams(tab === 'updates' ? { tab } : {}, { replace: true })}
+      onOpen={(code) => navigate(`/inbox/${code}`)}
+      onOpenUrl={open}
+    />
+  );
 }
 
 function SupportRoute() {
@@ -441,16 +445,13 @@ function DiscoverRoute() {
 
 function DeskRoute() {
   const navigate = useNavigate();
-  const open = useOpenUrl();
   return (
     <DeskScreen
       onOpenRequest={(code) => navigate(`/requests/${code}`)}
-      onSeeRequests={() => navigate('/requests')}
+      onSeeRequests={(scope) => navigate(`/requests?scope=${scope}`)}
       onScan={() => navigate('/scan')}
       onSetup={() => navigate('/house/locations')}
       onOpenInvitation={(code) => navigate(`/invitations/${code}`)}
-      onActivity={() => navigate('/activity')}
-      onOpenUrl={open}
     />
   );
 }
@@ -466,7 +467,6 @@ function useShowCard() {
 
 function HomeRoute() {
   const navigate = useNavigate();
-  const open = useOpenUrl();
   const showCard = useShowCard();
   return (
     <HomeScreen
@@ -475,8 +475,6 @@ function HomeRoute() {
       onPass={showCard}
       onOpenInvitation={(code) => navigate(`/discover/${code}`)}
       onBookings={(scope) => navigate(`/bookings?scope=${scope}`)}
-      onActivity={() => navigate('/activity')}
-      onOpenUrl={open}
     />
   );
 }
@@ -484,11 +482,15 @@ function HomeRoute() {
 function ProfileRoute() {
   const username = useParams().username ?? '';
   const navigate = useNavigate();
+  const me = useMe();
+  // A brand's own invitations open their management page; another brand's have none for it.
+  const brand = me.data?.account_type === 'brand';
+  const own = me.data?.username === username;
   return (
     <ProfileScreen
       username={username}
       onBack={() => navigate(-1)}
-      onOpenItem={(code) => navigate(`/discover/${code}`)}
+      onOpenItem={brand ? (own ? (code) => navigate(`/invitations/${code}`) : undefined) : (code) => navigate(`/discover/${code}`)}
       onEdit={() => navigate('/me/account')}
       onSettings={() => navigate('/settings')}
       onResolved={(u) => navigate(`/${u}`, { replace: true })}
@@ -496,26 +498,20 @@ function ProfileRoute() {
   );
 }
 
-/** /me: a creator's own profile; /house: a brand's list (user decision 2026-12-19). */
+/** /me (and a brand's old /house): your own profile. Its gear opens /settings. */
 function MeRoute() {
   const me = useMe();
-  if (me.data && me.data.account_type !== 'brand') return <Navigate to={`/${me.data.username}`} replace />;
-  return <SettingsListRoute />;
+  return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings: Recent Activity, Your profile, Card settings, App settings, Member Support. */
-function SettingsListRoute({ title }: { title?: string }) {
+/** /settings: Your profile, Card settings (creators) or Locations (brands), App settings, Member Support. */
+function SettingsListRoute() {
   const navigate = useNavigate();
-  const me = useMe();
   return (
     <MeScreen
-      title={title}
-      showAccount={me.data?.account_type === 'brand' && !title}
       onLoggedOut={() => navigate('/login', { replace: true })}
       onSettings={() => navigate('/settings/app')}
-      onActivity={() => navigate('/activity')}
       onAccount={() => navigate('/me/account')}
-      onProfile={(u) => navigate(`/${u}`)}
       onLocations={() => navigate('/house/locations')}
       onCardSettings={() => navigate('/me/card')}
       onSupport={() => navigate('/me/support')}
@@ -523,9 +519,10 @@ function SettingsListRoute({ title }: { title?: string }) {
   );
 }
 
-function ActivityRoute() {
-  const open = useOpenUrl();
-  return <ActivityScreen onOpen={open} />;
+function LocationsRoute() {
+  const navigate = useNavigate();
+  const back = useBack();
+  return <LocationsScreen onBack={back('/settings')} onAccount={() => navigate('/me/account')} />;
 }
 
 function BookingRoute() {
@@ -591,16 +588,16 @@ export function App() {
           <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />
           <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
           <Route path="house" element={<MeRoute />} />
-          <Route path="house/locations" element={<LocationsScreen onBack={() => navigate('/house')} onAccount={() => navigate('/me/account')} />} />
+          <Route path="house/locations" element={<LocationsRoute />} />
           <Route path="me" element={<MeRoute />} />
-          <Route path="me/card" element={<Role brand={<Navigate to="/house" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
+          <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
           <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
           <Route path="me/leave" element={<LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate('/login', { replace: true })} />} />
           <Route path="me/support" element={<SupportRoute />} />
           <Route path="me/support/new" element={<SupportNewScreen onBack={() => navigate(-1)} onOpened={(code) => navigate(`/me/support/${code}`, { replace: true })} />} />
           <Route path="me/support/:code" element={<SupportTicketRoute />} />
-          <Route path="activity" element={<ActivityRoute />} />
-          <Route path="settings" element={<SettingsListRoute title={t('nav.settings')} />} />
+          <Route path="activity" element={<Navigate to="/inbox?tab=updates" replace />} />
+          <Route path="settings" element={<SettingsListRoute />} />
           <Route path="settings/app" element={<SettingsScreen onBack={() => navigate(-1)} />} />
           {/* Members live at the root: /marex. Static paths above always win. */}
           <Route path=":username" element={<ProfileRoute />} />

@@ -95,6 +95,11 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/membership/{membershipRequest}/note', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'note'])->name('membership.note');
     Route::delete('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'destroy'])->name('membership.destroy');
 
+    Route::get('/brand-levels', [\App\Http\Controllers\Admin\BrandLevelController::class, 'index'])->name('brand-levels.index');
+    Route::post('/brand-levels', [\App\Http\Controllers\Admin\BrandLevelController::class, 'update'])->name('brand-levels.update');
+    Route::post('/brand-levels/new', [\App\Http\Controllers\Admin\BrandLevelController::class, 'store'])->name('brand-levels.store');
+    Route::delete('/brand-levels/{brandLevel}', [\App\Http\Controllers\Admin\BrandLevelController::class, 'destroy'])->name('brand-levels.destroy');
+
     Route::get('/cancelled-cards', [\App\Http\Controllers\Admin\CancelledCardController::class, 'index'])->name('cancelled.index');
     Route::get('/support', [\App\Http\Controllers\Admin\SupportTicketController::class, 'index'])->name('support.index');
     Route::get('/support/{ticket:code}', [\App\Http\Controllers\Admin\SupportTicketController::class, 'show'])->name('support.show');

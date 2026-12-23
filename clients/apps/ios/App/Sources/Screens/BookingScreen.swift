@@ -20,6 +20,8 @@ struct BookingScreen: View {
     @State private var confirmsCancel = false
     @State private var choosesDate = false
     @State private var delivering = false
+    /// A brand sending advertisement content back.
+    @State private var sendingBack = false
 
     var body: some View {
         PageScrollView {
@@ -36,14 +38,24 @@ struct BookingScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: AppRoute.thread(code)) {
-                    Image(systemName: "bubble.left.and.bubble.right")
+                // Nothing to open yet while the brand can still start it.
+                if booking?.can("start_conversation") != true {
+                    NavigationLink(value: AppRoute.thread(code)) {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                    }
+                    .accessibilityLabel("Conversation")
                 }
-                .accessibilityLabel("Conversation")
             }
         }
         .task { await load() }
         .refreshable { await load() }
+        .sheet(isPresented: $sendingBack) {
+            if let booking {
+                ChangesSheet(creator: booking.creatorName) { note in
+                    await perform("changes", body: ChangesBody(note: note), done: "Sent back for changes")
+                }
+            }
+        }
         .sheet(isPresented: $delivering) {
             if let booking {
                 DeliverySheet(booking: booking) { url, note in
@@ -61,20 +73,24 @@ struct BookingScreen: View {
                 .clipShape(TokenShape(theme.radius.lg))
 
             VStack(alignment: .leading, spacing: 10) {
-                NavigationLink(value: AppRoute.profile(c.brand.username)) {
-                    HStack(spacing: 6) {
-                        Text(c.brand.name)
-                        Image(systemName: "chevron.right")
+                if !c.isBrandSide {
+                    NavigationLink(value: AppRoute.profile(c.brand.username)) {
+                        HStack(spacing: 6) {
+                            Text(c.brand.name)
+                            Image(systemName: "chevron.right")
+                        }
+                        .controlLabel(size: 11)
+                        .foregroundStyle(theme.accent)
                     }
-                    .controlLabel(size: 11)
-                    .foregroundStyle(theme.accent)
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 Text(c.offer.title)
                     .displayFont(28)
                     .foregroundStyle(theme.fg)
                 Pill(BookingText.status(c.status), tone: BookingText.tone(c.status))
             }
+
+            if c.isBrandSide { creatorCard(c) }
 
             facts(c)
 
@@ -92,7 +108,7 @@ struct BookingScreen: View {
             if let changes = c.changes, changes.open {
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(c.brand.name) asked for changes")
+                        Text(c.isBrandSide ? "You asked for changes" : "\(c.brand.name) asked for changes")
                             .displayFont(17, relativeTo: .headline)
                             .foregroundStyle(theme.fg)
                         Text(changes.note).font(.subheadline).foregroundStyle(theme.fgMuted)
@@ -120,7 +136,7 @@ struct BookingScreen: View {
                 }
             }
             if let rewards = c.offer.rewards, !rewards.isEmpty {
-                RewardsSection(rewards: rewards, brand: c.brand.name)
+                RewardsSection(rewards: rewards, brand: c.brand.name, title: c.isBrandSide ? "What the creator receives" : "What you receive")
             }
         }
         .padding(20)
@@ -128,6 +144,40 @@ struct BookingScreen: View {
     }
 
     // MARK: - Sections
+
+    /// Who asks or comes (brands): photo, status, audience and platforms; opens the profile.
+    private func creatorCard(_ c: Booking) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NavigationLink(value: AppRoute.profile(c.creator.handle)) {
+                HStack(spacing: 14) {
+                    Avatar(name: c.creatorName, imageURL: c.otherImage, size: 64)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(c.creatorName).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg).lineLimit(1)
+                            StatusCrown(badge: c.creator.badge)
+                        }
+                        Text(StandingText.audience(c.creator.followers)).font(.subheadline).foregroundStyle(theme.fgMuted)
+                        HStack(spacing: 10) {
+                            ForEach((c.creator.platforms ?? []).filter(Platform.all.contains), id: \.self) { p in
+                                Image("Platform-\(p)").resizable().scaledToFit().frame(width: 16, height: 16).foregroundStyle(theme.fgMuted)
+                                    .accessibilityLabel(Platform.name(p))
+                            }
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+                }
+                .padding(16)
+                .background(theme.surface, in: TokenShape(theme.radius.lg))
+                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if let note = c.introNote, !note.isEmpty {
+                Text("“\(note)”").foregroundStyle(theme.fgMuted)
+            }
+        }
+    }
 
     private func facts(_ c: Booking) -> some View {
         VStack(spacing: 0) {
@@ -146,7 +196,7 @@ struct BookingScreen: View {
                 }
             }
             Divider().overlay(theme.border)
-            fact("Guests", c.partySize > 1 ? "Party of \(c.partySize)" : "Just you")
+            fact("Guests", c.partySize > 1 ? "Party of \(c.partySize)" : c.isBrandSide ? "No extra guests" : "Just you")
             if let type = InvitationText.type(c.offer.collaborationType) {
                 Divider().overlay(theme.border)
                 fact("Type", type)
@@ -186,6 +236,25 @@ struct BookingScreen: View {
                 Button("Accept") { Task { await perform("accept", done: "Booking confirmed") } }
                     .buttonStyle(.primary)
             }
+            if c.can("check_in") {
+                NavigationLink(value: AppRoute.scan) { Label("Scan their card", systemImage: "qrcode.viewfinder") }
+                    .buttonStyle(.primary)
+            }
+            if c.can("approve") {
+                Button(c.contentApproval == true ? "Approve" : "Mark as completed") { Task { await perform("approve", done: "Completed") } }
+                    .buttonStyle(.primary)
+            }
+            if c.can("request_changes") {
+                Button("Request changes") { sendingBack = true }.buttonStyle(.secondary)
+            }
+            if c.can("start_conversation") {
+                Button {
+                    Task { await perform("conversation", done: "You can write to each other now") }
+                } label: {
+                    Label("Start conversation", systemImage: "bubble.left.and.bubble.right")
+                }
+                .buttonStyle(.secondary)
+            }
             if c.can("decline") {
                 Button("Decline") { Task { await perform("decline", done: "Declined") } }
                     .buttonStyle(.secondary)
@@ -212,7 +281,7 @@ struct BookingScreen: View {
                         }
                     }
                 } message: {
-                    Text("The other side accepts or declines. Until then your booking stays as it is.")
+                    Text("The other side accepts or declines. Until then the booking stays as it is.")
                 }
             }
             if c.can("cancel") {
@@ -220,12 +289,12 @@ struct BookingScreen: View {
                 Button(role: .destructive) {
                     confirmsCancel = true
                 } label: {
-                    Label(withdrawing ? "Withdraw request" : "Cancel booking", systemImage: "xmark")
+                    Label(withdrawing ? (c.isBrandSide ? "Withdraw invitation" : "Withdraw request") : "Cancel booking", systemImage: "xmark")
                 }
                 .buttonStyle(.secondary)
-                .confirmationDialog(withdrawing ? "Withdraw this request?" : "Cancel this booking?", isPresented: $confirmsCancel, titleVisibility: .visible) {
+                .confirmationDialog(withdrawing ? (c.isBrandSide ? "Withdraw this invitation?" : "Withdraw this request?") : "Cancel this booking?", isPresented: $confirmsCancel, titleVisibility: .visible) {
                     Button(withdrawing ? "Yes, withdraw" : "Yes, cancel", role: .destructive) {
-                        Task { await perform("cancel", done: withdrawing ? "Request withdrawn" : "Booking cancelled") }
+                        Task { await perform("cancel", done: withdrawing ? "Withdrawn" : "Booking cancelled") }
                     }
                     Button("Keep it", role: .cancel) {}
                 }
@@ -238,7 +307,7 @@ struct BookingScreen: View {
         let date = BookingText.slot(r.startsAt, anyTime: r.anyTime)
         return Card {
             VStack(alignment: .leading, spacing: 12) {
-                Text(r.byMe ? "You proposed \(date). Waiting for an answer." : "\(c.brand.name) proposed \(date).")
+                Text(r.byMe ? "You proposed \(date). Waiting for an answer." : "\(c.otherName) proposed \(date).")
                     .font(.subheadline)
                     .foregroundStyle(theme.fg)
                 if c.can("accept_reschedule") {
@@ -285,7 +354,7 @@ struct BookingScreen: View {
                     .displayFont(20, relativeTo: .title3)
                     .foregroundStyle(theme.fg)
                 if c.can("rate") {
-                    Text("Would you recommend \(c.brand.name)?")
+                    Text("Would you recommend \(c.otherName)?")
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
                     HStack(spacing: 12) {
@@ -300,7 +369,7 @@ struct BookingScreen: View {
                     Text("You said \(answer(mine)).").font(.subheadline).foregroundStyle(theme.fg)
                 }
                 if r.revealed, let theirs = r.theirs {
-                    Text("\(c.brand.name) said \(answer(theirs)).").font(.subheadline).foregroundStyle(theme.accent)
+                    Text("\(c.otherName) said \(answer(theirs)).").font(.subheadline).foregroundStyle(theme.accent)
                 } else if r.mine != nil {
                     Text("Thanks. Ratings stay hidden until both sides have rated.")
                         .font(.subheadline)
@@ -336,10 +405,47 @@ struct BookingScreen: View {
             booking = try await BookingsAPI.post(action, on: code, body: body, session: session)
             notice = done
             delivering = false
+            sendingBack = false
         } catch {
             session.handle(error)
             failure = (error as? APIError)?.message ?? error.localizedDescription
         }
+    }
+}
+
+/// What the creator should change (advertisement content only).
+struct ChangesSheet: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let creator: String
+    let send: @MainActor (String) async -> Void
+    @State private var note = ""
+    @State private var sending = false
+
+    var body: some View {
+        NavigationStack {
+            PageScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Tell \(creator) what to change. The booking goes back to them to resubmit.").foregroundStyle(theme.fgMuted)
+                    LongField("What should change?", text: $note, limit: 1000)
+                    Button("Send back") {
+                        Task {
+                            sending = true
+                            await send(note.trimmingCharacters(in: .whitespacesAndNewlines))
+                            sending = false
+                        }
+                    }
+                    .buttonStyle(.primary)
+                    .disabled(sending || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding(20)
+            }
+            .background(theme.bg)
+            .navigationTitle("Request changes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

@@ -10,15 +10,16 @@ use Illuminate\Http\Request;
 class NotificationController extends Controller
 {
     /**
-     * Notifications
+     * Updates
      *
-     * The 30 most recent notifications for the signed-in account, newest first,
-     * with the unread count.
+     * The 30 most recent updates for the signed-in account, newest first, with
+     * the unread count (the Inbox's Updates tab). Chat messages are not among
+     * them: they are in the conversations.
      */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $rows = AppNotification::query()->where('user_id', $user->id)->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(30)->get();
+        $rows = AppNotification::query()->where('user_id', $user->id)->updates()->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(30)->get();
 
         return response()->json([
             'data' => $rows->map(fn (AppNotification $n) => [
@@ -39,7 +40,7 @@ class NotificationController extends Controller
                 'read' => $n->read_at !== null,
                 'created_at' => (string) $n->created_at?->toIso8601String(),
             ])->values()->all(),
-            'unread' => (int) AppNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count(),
+            'unread' => (int) AppNotification::query()->where('user_id', $user->id)->updates()->whereNull('read_at')->count(),
         ]);
     }
 

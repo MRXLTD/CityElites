@@ -33,12 +33,19 @@ class BrandProfile extends Model
     {
         return [
             'profile_completed_at' => 'datetime',
+            'status_override_at' => 'datetime',
         ];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The admin who fixed this brand's level, if one did. */
+    public function statusSetBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'status_override_by');
     }
 
     /**

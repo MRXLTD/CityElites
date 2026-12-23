@@ -75,12 +75,12 @@ export function rewardsFromState(s: Partial<Record<RewardType, string>>): { type
   return REWARD_TYPES.filter((type) => s[type] !== undefined).map((type) => ({ type, details: s[type] ?? '' }));
 }
 
-/** What the creator reads on an invitation: each reward with the brand's words. */
-export function RewardsList({ rewards, brand }: { rewards: readonly Reward[]; brand: string }) {
+/** Each reward with the brand's words; `title` when the reader is the brand itself. */
+export function RewardsList({ rewards, brand, title }: { rewards: readonly Reward[]; brand: string; title?: string }) {
   if (!rewards.length) return null;
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="ch-caps text-xs text-fg-muted">{t('rewards.whatYouReceive')}</h3>
+      <h3 className="ch-caps text-xs text-fg-muted">{title ?? t('rewards.whatYouReceive')}</h3>
       <ul className="flex flex-col gap-3">
         {rewards.map((r) => (
           <li key={r.type} className="flex gap-4 rounded-lg bg-surface p-4 ring-1 ring-border">

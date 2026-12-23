@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { EditSlotSheet } from './EditSlotSheet';
 import { errorMessage } from '../errors';
-import { formatSlot, countLine, slotFields } from '../format';
-import { rewardsLine } from '../rewards';
+import { formatSlot, countLine, shortCount, slotFields } from '../format';
+import { RewardsList, rewardsLine } from '../rewards';
+import { useMe } from '../session';
 import { GalleryEditor } from './GalleryEditor';
 import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages, type HouseInvitation } from './queries';
 
@@ -21,6 +22,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const [editing, setEditing] = useState(false);
   const [slot, setSlot] = useState<HouseInvitation['slots'][number] | null>(null);
   const images = useSetImages(code);
+  const me = useMe();
   const toast = useToast();
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
@@ -93,9 +95,11 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
             ))}
           </Card>
           <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
-            <TextField label={t('builder.date')} icon="calendar" type="date" value={when} onChange={(e) => setWhen(e.target.value)} />
-            <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
-            <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+            <div className="grid gap-3 md:grid-cols-3">
+              <TextField label={t('builder.date')} icon="calendar" type="date" value={when} onChange={(e) => setWhen(e.target.value)} />
+              <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
+              <TextField label={t('builder.places')} icon="user" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
+            </div>
             <div className="flex items-center gap-3 text-sm font-display">
               <Switch id="instant-new" checked={instant} onCheckedChange={setInstant} label={t('builder.instantBook')} />
               <label htmlFor="instant-new">{t('builder.instantBook')}</label>
@@ -113,9 +117,31 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
             </Button>
           </div>
         </section>
+
+        {/* What creators read, in their order: reach and guests, what they receive, the brief. */}
+        <Card tone="list" padding="none" className="text-sm">
+          {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
+          <Row label={t('builder.guests')} value={inv.guests_allowed > 0 ? String(inv.guests_allowed) : t('invitations.noGuests')} />
+        </Card>
+        <RewardsList rewards={inv.rewards} brand={me.data?.display_name ?? ''} title={t('builder.rewards')} />
+        {inv.brief ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="ch-caps text-xs text-fg-muted">{t('builder.brief')}</h2>
+            <p className="whitespace-pre-line leading-relaxed">{inv.brief}</p>
+          </section>
+        ) : null}
       </div>
       <EditSlotSheet slot={slot} onClose={() => setSlot(null)} />
       <EditInvitationSheet inv={inv} open={editing} onOpenChange={setEditing} />
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+      <span className="text-fg-muted">{label}</span>
+      <span className="text-right font-display">{value}</span>
     </div>
   );
 }

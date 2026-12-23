@@ -31,6 +31,10 @@ struct Booking: Decodable, Sendable, Identifiable {
         let name: String?
         let handle: String
         let imageUrl: String?
+        /// Followers on every platform together, and which platforms.
+        let followers: Int?
+        let platforms: [String]?
+        let badge: MemberCardData.Badge?
     }
 
     struct Slot: Decodable, Sendable {
@@ -100,6 +104,16 @@ struct Booking: Decodable, Sendable, Identifiable {
     let availableActions: [String]
     let events: [Event]?
 
+    /// Advertisement content the brand signs off (and may send back).
+    let contentApproval: Bool?
+
+    /// The signed-in side is the brand: the other side is the creator.
+    var isBrandSide: Bool { myRole == "brand" }
+    var creatorName: String { creator.name ?? "@\(creator.handle)" }
+    var otherName: String { isBrandSide ? creatorName : brand.name }
+    var otherUsername: String { isBrandSide ? creator.handle : brand.username }
+    var otherImage: URL? { (isBrandSide ? creator.imageUrl : brand.imageUrl).flatMap(URL.init(string:)) }
+
     func can(_ action: String) -> Bool { availableActions.contains(action) }
 
     /// The visit day of a confirmed booking: the card (and the PIN beside it).
@@ -134,6 +148,10 @@ struct PassPin: Decodable, Sendable {
 struct DeliveryBody: Encodable, Sendable {
     let url: String?
     let note: String?
+}
+
+struct ChangesBody: Encodable, Sendable {
+    let note: String
 }
 
 struct RatingBody: Encodable, Sendable {

@@ -1297,7 +1297,8 @@ export interface paths {
         };
         /**
          * Unread count
-         * @description Cheap; the shell polls it for the navigation badge.
+         * @description Cheap; the shell polls it for the Inbox badge: unread messages plus
+         *     unread updates, and each on its own for the two tabs.
          */
         get: operations["v1.inbox.summary"];
         put?: never;
@@ -1418,9 +1419,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Notifications
-         * @description The 30 most recent notifications for the signed-in account, newest first,
-         *     with the unread count.
+         * Updates
+         * @description The 30 most recent updates for the signed-in account, newest first, with
+         *     the unread count (the Inbox's Updates tab). Chat messages are not among
+         *     them: they are in the conversations.
          */
         get: operations["v1.notifications.index"];
         put?: never;
@@ -1881,15 +1883,9 @@ export interface components {
                 name: string;
                 username: string;
                 badge: {
-                    /** @constant */
-                    tier: "gold";
-                    /** @constant */
-                    label: "City Elite";
-                } | {
-                    /** @constant */
-                    tier: "silver";
-                    /** @constant */
-                    label: "Well regarded";
+                    tier: string;
+                    label: string;
+                    top: boolean;
                 } | null;
                 image_url: string | null;
             };
@@ -5008,6 +5004,8 @@ export interface operations {
                 content: {
                     "application/json": {
                         unread: number;
+                        messages: number;
+                        updates: number;
                     };
                 };
             };
@@ -5362,23 +5360,16 @@ export interface operations {
                         };
                         open_invitations: number;
                         standing: {
-                            /** @constant */
-                            status: "brand";
+                            status: string;
+                            label: string;
                             score: number | null;
                             rated: number;
-                            /** @constant */
-                            partners: 0;
+                            partners: number;
                             completed: number;
                             badge: {
-                                /** @constant */
-                                tier: "gold";
-                                /** @constant */
-                                label: "City Elite";
-                            } | {
-                                /** @constant */
-                                tier: "silver";
-                                /** @constant */
-                                label: "Well regarded";
+                                tier: string;
+                                label: string;
+                                top: boolean;
                             } | null;
                         };
                         reply_time: string;
@@ -5422,6 +5413,7 @@ export interface operations {
                                 tier: string;
                                 label: string;
                             } | null;
+                            label: string;
                         };
                         reply_time: string;
                         /** @description Average reply time in minutes (null: nothing to measure yet); the app words it. */

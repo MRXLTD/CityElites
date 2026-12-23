@@ -5,14 +5,15 @@ import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { errorMessage } from '../errors';
 import { useHouseOptions, usePublish, type BuilderBody } from './queries';
-import { slotFields } from '../format';
+import { NichePicker } from '../account/NichePicker';
+import { platformName, slotFields } from '../format';
 
 type Slot = { day: string; at: string; capacity: number; instant_book: boolean };
-const PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
+/** Offer::GUESTS_MAX. */
+const GUESTS = [0, 1, 2, 3, 4, 5];
 
-/** Pills to pick from; with `max`, the others are disabled once that many are picked. */
-function Chips<T extends string | number>({ items, selected, onToggle, max }: { items: { value: T; label: string }[]; selected: T[]; onToggle: (v: T) => void; max?: number }) {
-  const full = max !== undefined && selected.length >= max;
+/** Pills to pick from. */
+function Chips<T extends string | number>({ items, selected, onToggle }: { items: { value: T; label: string }[]; selected: T[]; onToggle: (v: T) => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((it) => (
@@ -20,7 +21,6 @@ function Chips<T extends string | number>({ items, selected, onToggle, max }: { 
           key={String(it.value)}
           type="button"
           aria-pressed={selected.includes(it.value)}
-          disabled={full && !selected.includes(it.value)}
           onClick={() => onToggle(it.value)}
           className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
         >
@@ -137,17 +137,17 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
         </Group>
 
         <Group title={t('builder.minFollowers')}>
-          <TextField label={t('builder.minFollowers')} icon="user" type="number" min={o.limits.min_followers} hint={`≥ ${o.limits.min_followers.toLocaleString('en-GB')}`} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
-          <Chips items={PLATFORMS.map((p) => ({ value: p as string, label: p[0]!.toUpperCase() + p.slice(1) }))} selected={platforms} onToggle={(v) => setPlatforms((l) => toggle(l, v))} />
+          <TextField label={t('builder.minFollowers')} icon="user" type="number" min={o.limits.min_followers} hint={t('builder.minFollowersHint', { count: o.limits.min_followers.toLocaleString('en-GB') })} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
+          <Chips items={o.platforms.map((p) => ({ value: String(p), label: platformName(String(p)) }))} selected={platforms} onToggle={(v) => setPlatforms((l) => toggle(l, v))} />
         </Group>
 
         <Group title={t('builder.niches')}>
-          <Chips items={o.niches.map((n) => ({ value: n.id, label: n.name }))} selected={niches} max={o.limits.max_niches} onToggle={(v) => setNiches((l) => toggle(l, v))} />
+          <NichePicker niches={o.niches} chosen={niches} max={o.limits.max_niches} onChange={setNiches} />
           <p className="text-sm text-fg-muted">{t('builder.nichesHint', { max: o.limits.max_niches })}</p>
         </Group>
 
         <Group title={t('builder.guests')}>
-          <Chips items={[0, 1, 2, 3].map((n) => ({ value: n, label: String(n) }))} selected={[guests]} onToggle={setGuests} />
+          <Chips items={GUESTS.map((n) => ({ value: n, label: String(n) }))} selected={[guests]} onToggle={setGuests} />
         </Group>
 
         {o.locations.length > 1 ? (
@@ -167,9 +167,11 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
         <Group title={t('builder.dates')}>
           {slots.map((s, i) => (
             <div key={i} className="flex flex-col gap-3 rounded-lg bg-surface p-4 ring-1 ring-border">
-              <TextField label={t('builder.date')} icon="calendar" type="date" value={s.day} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} />
-              <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={s.at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
-              <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
+              <div className="grid gap-3 md:grid-cols-3">
+                <TextField label={t('builder.date')} icon="calendar" type="date" value={s.day} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} />
+                <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={s.at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
+                <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
+              </div>
               <div className="flex items-center justify-between gap-3 text-sm font-display">
                 <span className="flex items-center gap-3">
                   <Switch id={`instant-${i}`} checked={s.instant_book} onCheckedChange={(v) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, instant_book: v } : x)))} label={t('builder.instantBook')} />

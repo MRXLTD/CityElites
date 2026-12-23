@@ -65,7 +65,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
       <PageHeader
         title={t('account.title')}
         onBack={onBack}
-        backLabel={onBack ? t('me.title') : undefined}
+        backLabel={onBack ? t('nav.settings') : undefined}
         actions={onViewProfile ? <Button size="bar" variant="secondary" onClick={() => onViewProfile(a.user.username)}>{t('account.viewProfile')}</Button> : undefined}
       />
       <div className="flex flex-col gap-8 px-4 md:px-8">

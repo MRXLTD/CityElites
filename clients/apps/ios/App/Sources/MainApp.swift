@@ -143,6 +143,22 @@ enum LaunchOptions {
     /// `-screenshot.invitation ETAST`, `-screenshot.scrolled YES`, `-screenshot.thread CSPAM`.
     static var openInvitation: String? { UserDefaults.standard.string(forKey: "screenshot.invitation") }
     static var discoverScrolled: Bool { UserDefaults.standard.bool(forKey: "screenshot.scrolled") }
+    /// `-screenshot.updates YES`: the Inbox on its Updates tab.
+    static var showsUpdates: Bool { UserDefaults.standard.bool(forKey: "screenshot.updates") }
+    /// The brand journey: `-journey.scan <text>` hands the scanner a picture
+    /// of a dark card's code with that text, `-journey.photo YES` stands in for
+    /// the photo picker. The simulator has no camera.
+    static var scanDrill: String? { UserDefaults.standard.string(forKey: "journey.scan") }
+    @MainActor static var samplePhoto: UIImage? {
+        guard UserDefaults.standard.bool(forKey: "journey.photo") else { return nil }
+        let size = CGSize(width: 1500, height: 1500)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            for i in 0 ..< 10 {
+                UIColor(white: 0.15 + CGFloat(i) * 0.07, alpha: 1).setFill()
+                context.fill(CGRect(x: 0, y: CGFloat(i) * 150, width: size.width, height: 150))
+            }
+        }
+    }
     static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
     static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }

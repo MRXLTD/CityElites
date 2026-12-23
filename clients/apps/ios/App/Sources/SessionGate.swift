@@ -24,7 +24,7 @@ struct SessionGate: View {
                 if !me.approved {
                     PendingScreen()
                 } else if me.isBrand {
-                    BrandSoonScreen()
+                    BrandRootView()
                 } else {
                     RootView()
                 }
@@ -59,22 +59,6 @@ struct OfflineScreen: View {
         MessagePage(systemImage: "wifi.slash", title: "Can’t connect", message: message) {
             Button("Try again") { Task { await session.restore() } }
                 .buttonStyle(.primary)
-            Button("Log out") { Task { await session.logOut() } }
-                .buttonStyle(.secondary)
-        }
-    }
-}
-
-/// Brand accounts sign in, but their screens come after the creator's.
-struct BrandSoonScreen: View {
-    @Environment(Session.self) private var session
-
-    var body: some View {
-        MessagePage(
-            systemImage: "building.2",
-            title: "Brand tools are on the way",
-            message: "This version of the app is for creators. Use the website for your desk, invitations and scanning for now."
-        ) {
             Button("Log out") { Task { await session.logOut() } }
                 .buttonStyle(.secondary)
         }
