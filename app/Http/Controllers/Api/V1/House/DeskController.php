@@ -23,7 +23,7 @@ class DeskController extends Controller
      * arrivals to check in, deliveries to approve; plus how the brand is
      * doing (the original dashboard's figures).
      *
-     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitation: array{code: string, title: string, cover_url: string|null, requests: int}|null, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, requests: CollaborationResource[], arrivals: CollaborationResource[]}
+     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, requests: CollaborationResource[], arrivals: CollaborationResource[]}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -54,7 +54,7 @@ class DeskController extends Controller
     }
 
     /**
-     * @return array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitation: array{code: string, title: string, cover_url: string|null, requests: int}|null, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}
+     * @return array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}
      */
     private function insights(BrandProfile $brand): array
     {
@@ -88,7 +88,6 @@ class DeskController extends Controller
             'response_minutes' => ($m = $brand->averageReplyMinutes()) === null ? null : (int) round($m),
             'requests_this_week' => $mine()->where('initiated_by', 'influencer')->where('created_at', '>=', now()->subDays(7))->count(),
             'completed' => $mine()->where('status', Status::Completed->value)->count(),
-            'top_invitation' => $top[0] ?? null,
             'top_invitations' => $top,
         ];
     }

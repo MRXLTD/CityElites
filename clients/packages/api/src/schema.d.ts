@@ -4037,12 +4037,6 @@ export interface operations {
                             response_minutes: number | null;
                             requests_this_week: number;
                             completed: number;
-                            top_invitation: {
-                                code: string;
-                                title: string;
-                                cover_url: string | null;
-                                requests: number;
-                            } | null;
                             top_invitations: {
                                 code: string;
                                 title: string;
