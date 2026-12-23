@@ -90,11 +90,15 @@ class JourneyTestCase: XCTestCase {
         if back.waitForExistence(timeout: 5) { back.tap() }
     }
 
+    /// Down the page a third of a screen at a time, then back up: a full swipe
+    /// flies past a field in a long form.
     func scrollTo(_ element: XCUIElement) {
-        var tries = 0
-        while !element.isHittable && tries < 8 {
-            app.swipeUp()
-            tries += 1
+        for (from, to, times) in [(0.45, 0.2, 16), (0.25, 0.5, 20)] {
+            for _ in 0 ..< times {
+                if element.exists, element.isHittable { return }
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: from))
+                start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: to)), withVelocity: .default, thenHoldForDuration: 0.1)
+            }
         }
     }
 
@@ -111,6 +115,7 @@ class JourneyTestCase: XCTestCase {
         let target = field(label)
         scrollTo(target)
         XCTAssertTrue(target.isHittable, "\(label) should be on screen")
+        guard target.isHittable else { return }
         target.tap()
         target.typeText(text)
     }

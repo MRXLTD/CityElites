@@ -84,8 +84,7 @@ struct ActivateCardScreen: View {
                         .focused($focused)
                         // Shown as the card prints it: two blocks of four.
                         .onChange(of: number) { _, new in
-                            let d = String(new.filter(\.isNumber).prefix(8))
-                            let shown = d.count > 4 ? "\(d.prefix(4)) \(d.dropFirst(4))" : d
+                            let shown = MemberCardCode.shown(new)
                             if shown != new { number = shown }
                         }
                 }
