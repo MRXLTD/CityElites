@@ -17,7 +17,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await guest.getByRole('button', { name: 'Request membership' }).first().click();
     await guest.getByLabel('Your name').fill('Elena Vasiljeva');
     await guest.getByLabel('Email').fill('elena@example.test');
-    await guest.getByLabel('City').fill('Riga');
+    await guest.getByRole('textbox', { name: 'City' }).fill('Riga');
     // Every platform is one row (no pills): type a handle, the + turns into −.
     expect(await guest.getByRole('group', { name: 'Platform', exact: true }).count() === 0, 'no platform pills');
     await guest.getByLabel('Instagram handle').fill('elena.v');
