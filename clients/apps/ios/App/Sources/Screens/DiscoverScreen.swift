@@ -100,7 +100,9 @@ struct DiscoverScreen: View {
             .overlay(alignment: .top) {
                 GeometryReader { geo in
                     // From where the list has covered the map up to the clock.
-                    TopScrim().opacity(min(1, max(0, (scrolled - geo.size.height * Self.mapShare + overlap) / 16)))
+                    let under: CGFloat = scrolled + overlap - geo.size.height * Self.mapShare
+                    let cover: CGFloat = min(max(under / 16, 0), 1)
+                    TopScrim().opacity(Double(cover))
                 }
                 .allowsHitTesting(false)
             }
