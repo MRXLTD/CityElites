@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class CreatorJourneyTests: JourneyTestCase {
     override func setUp() async throws {
-        continueAfterFailure = false
+        continueAfterFailure = true
         app = XCUIApplication()
         app.launch()
     }

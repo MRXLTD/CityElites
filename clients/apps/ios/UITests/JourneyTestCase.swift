@@ -5,6 +5,7 @@ import XCTest
 @MainActor
 class JourneyTestCase: XCTestCase {
     var app: XCUIApplication!
+    private var failures = 0
 
     /// Logs in with the emailed code, read from the test server's mail log.
     func logIn(as address: String, until arrived: XCUIElement) throws {
@@ -22,6 +23,18 @@ class JourneyTestCase: XCTestCase {
         app.textFields.firstMatch.typeText(code)
         XCTAssertTrue(arrived.waitForExistence(timeout: 30), "The first screen should show")
         dismissSavePassword()
+    }
+
+    /// Every failure leaves a picture of the screen it happened on. The journey
+    /// goes on (a Mac is hard to come by), so one run shows all that is wrong.
+    nonisolated override func record(_ issue: XCTIssue) {
+        MainActor.assumeIsolated {
+            if app != nil, failures < 12 {
+                failures += 1
+                shot("99-failed-\(failures)")
+            }
+        }
+        super.record(issue)
     }
 
     // MARK: Helpers

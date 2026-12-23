@@ -281,10 +281,27 @@ private final class FrameReader: NSObject, AVCaptureVideoDataOutputSampleBufferD
 enum CardReader {
     static func read(_ image: CIImage, inverted: Bool) -> String? {
         let picture = inverted ? image.applyingFilter("CIColorInvert") : image
+        #if targetEnvironment(simulator)
+        // Vision's reader needs hardware the simulator does not have.
+        return simpleRead(picture)
+        #else
         let request = VNDetectBarcodesRequest()
         request.symbologies = [.qr]
-        try? VNImageRequestHandler(ciImage: picture, options: [:]).perform([request])
+        do {
+            try VNImageRequestHandler(ciImage: picture, options: [:]).perform([request])
+        } catch {
+            return simpleRead(picture)
+        }
         return request.results?.compactMap(\.payloadStringValue).first
+        #endif
+    }
+
+    /// Core Image's own QR reader, for when Vision cannot run.
+    private static func simpleRead(_ picture: CIImage) -> String? {
+        CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])?
+            .features(in: picture)
+            .compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+            .first
     }
 
     /// A light-on-dark code with this text, read back through the same path.
