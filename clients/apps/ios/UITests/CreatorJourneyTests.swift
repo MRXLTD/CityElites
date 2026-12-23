@@ -116,7 +116,7 @@ final class CreatorJourneyTests: JourneyTestCase {
         // 5b. Every list opens its bookings (the requested one included).
         step("Every bookings tab") {
             openTab("Bookings")
-            swipeThrough(["Upcoming", "Requests", "Delivery", "Past"])
+            swipeThrough(["Upcoming", "Requests", "Delivery", "Past"], shot: "13a-swiped")
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
                 sleep(2)
@@ -151,6 +151,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             let row = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The inbox should list a conversation")
             shot("14-inbox")
+            swipeThrough(["Messages", "Updates"], shot: "14a-inbox-swiped")
             segment("Updates").tap()
             let update = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Harbour Kitchen'")).firstMatch
             if update.waitForExistence(timeout: 10) {
