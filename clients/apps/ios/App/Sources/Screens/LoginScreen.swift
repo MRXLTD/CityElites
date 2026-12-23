@@ -52,7 +52,8 @@ struct LoginScreen: View {
         GeometryReader { geo in
             PageScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    Spacer(minLength: 120)
+                    // Small enough for the last link to stay above the keyboard.
+                    Spacer(minLength: 48)
                     Group {
                         switch step {
                         case .email: emailStep
