@@ -89,7 +89,7 @@ export default async function ({ as, shot, step, expect }) {
     const side = await mia.evaluate(() => {
         const h1 = document.querySelector('header h1');
         const h = h1.getBoundingClientRect();
-        const img = h1.parentElement.previousElementSibling.getBoundingClientRect();
+        const img = h1.parentElement.parentElement.querySelector('button').getBoundingClientRect();
         return h.left > img.right && h.top < img.bottom;
     });
     expect(side, 'name sits to the right of the photo');

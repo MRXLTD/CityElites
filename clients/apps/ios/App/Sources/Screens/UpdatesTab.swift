@@ -31,11 +31,6 @@ enum ActivityAPI {
         return try await api.get("notifications")
     }
 
-    static func unread(_ session: Session) async -> Int {
-        guard let api = session.api, session.me != nil else { return 2 }
-        return (try? await api.get("notifications", as: ActivityList.self).unread) ?? 0
-    }
-
     static func markAllRead(_ session: Session) async {
         guard let api = session.api, session.me != nil else { return }
         _ = try? await api.post("notifications/read", Empty(), as: Empty.self)
@@ -57,6 +52,9 @@ enum ActivityAPI {
         case ("inbox", 2): return .thread(parts[1])
         case ("me", 3) where parts[1] == "support": return .supportTicket(parts[2])
         case ("discover", 2), ("explore", 2): return .invitation(parts[1])
+        // A brand's own pages.
+        case ("invitations", 2): return .houseInvitation(parts[1])
+        case ("house", 2) where parts[1] == "locations": return .locations
         case (nil, _): return nil
         // A section of the app (older notifications link to a list, such as
         // /inbox), never a member called "inbox".
@@ -67,65 +65,7 @@ enum ActivityAPI {
     }
 }
 
-/// Activity: requests, bookings and messages, the newest first. Opening the
-/// screen marks everything read (as the web does).
-struct ActivityScreen: View {
-    @Environment(\.theme) private var theme
-    @Environment(Session.self) private var session
-    @State private var list: ActivityList?
-    @State private var failure: String?
-
-    var body: some View {
-        Group {
-            if let list, list.data.isEmpty {
-                ContentUnavailableView {
-                    Label("No notifications yet", systemImage: "bell")
-                } description: {
-                    Text("New messages, requests and booking updates show up here.")
-                }
-            } else if let list {
-                List(list.data) { item in
-                    if let route = ActivityAPI.route(item.url) {
-                        NavigationLink(value: route) { ActivityRow(item: item) }
-                            .listRowBackground(theme.bg)
-                            .listRowSeparator(item.id == list.data.first?.id ? .hidden : .automatic, edges: .top)
-                    } else {
-                        ActivityRow(item: item).listRowBackground(theme.bg)
-                            .listRowSeparator(item.id == list.data.first?.id ? .hidden : .automatic, edges: .top)
-                    }
-                }
-                .listStyle(.plain)
-                .refreshable { await load() }
-            } else if let failure {
-                PageScrollView { FormMessage(failure).padding(20) }
-            } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(theme.bg)
-        // No visible title (user decision 2026-12-19); the bar keeps the name
-        // for Back menus and VoiceOver.
-        .navigationTitle("Recent Activity")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) } }
-        .task {
-            await load()
-            if (list?.unread ?? 0) > 0 { await ActivityAPI.markAllRead(session) }
-        }
-    }
-
-    private func load() async {
-        do {
-            list = try await ActivityAPI.list(session)
-            failure = nil
-        } catch {
-            session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
-        }
-    }
-}
-
+/// One update in the Inbox.
 struct ActivityRow: View {
     @Environment(\.theme) private var theme
     let item: ActivityList.Item

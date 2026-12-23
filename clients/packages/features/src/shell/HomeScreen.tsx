@@ -1,7 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, BarButton, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard, Pill, Skeleton, Stat } from '@collabhub/ui';
-import { ActivityList } from '../activity/ActivityList';
-import { useNotifications } from '../activity/queries';
+import { Avatar, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard, Pill, Skeleton, Stat } from '@collabhub/ui';
 import { useCollaborations } from '../bookings/queries';
 import { rewardsLine } from '../rewards';
 import { useInvitations } from '../discover/queries';
@@ -10,15 +8,13 @@ import { useMe } from '../session';
 
 const WEEK = 7 * 86400_000;
 
-/** The creator dashboard: figures, next booking, new this week, recommendations, activity. */
+/** The creator dashboard: figures, next booking, new this week, recommendations. */
 export function HomeScreen({
   onOpenBooking,
   onBrowse,
   onPass,
   onOpenInvitation,
   onBookings,
-  onActivity,
-  onOpenUrl,
 }: {
   onOpenBooking: (code: string) => void;
   onBrowse: () => void;
@@ -26,15 +22,12 @@ export function HomeScreen({
   onOpenInvitation?: (code: string) => void;
   /** A tile was tapped: open Bookings on that list. */
   onBookings?: (scope: 'upcoming' | 'requests' | 'past') => void;
-  onActivity?: () => void;
-  onOpenUrl?: (url: string) => void;
 }) {
   const me = useMe();
   const upcoming = useCollaborations('upcoming');
   const requests = useCollaborations('requests');
   const past = useCollaborations('past');
   const invitations = useInvitations({});
-  const notes = useNotifications();
   const next = upcoming.data?.data[0];
   const first = (me.data?.name ?? '').split(' ')[0] ?? '';
   const all = invitations.data?.data ?? [];
@@ -45,11 +38,7 @@ export function HomeScreen({
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader
-        eyebrow={t('home.eyebrow')}
-        title={t('home.greeting', { name: first })}
-        actions={onActivity ? <BarButton icon="bell" label={t('nav.activity')} onClick={onActivity} badge={(notes.data?.unread ?? 0) > 0} /> : undefined}
-      />
+      <PageHeader eyebrow={t('home.eyebrow')} title={t('home.greeting', { name: first })} />
       <div className="flex flex-col gap-10 px-4 md:px-8">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat size="sm" label={t('home.statUpcoming')} value={count(upcoming)} highlight onClick={() => onBookings?.('upcoming')} />
@@ -127,20 +116,6 @@ export function HomeScreen({
                 />
               ))}
             </div>
-          </section>
-        ) : null}
-
-        {onOpenUrl ? (
-          <section className="flex flex-col gap-3">
-            <div className="flex items-end justify-between gap-4">
-              <h2 className="font-display text-2xl ch-head tracking-tight">{t('activity.recent')}</h2>
-              {onActivity ? (
-                <button type="button" onClick={onActivity} className="ch-caps text-2xs text-accent outline-focus focus-visible:outline-2">
-                  {t('activity.seeAll')}
-                </button>
-              ) : null}
-            </div>
-            <ActivityList limit={5} onOpen={onOpenUrl} />
           </section>
         ) : null}
       </div>

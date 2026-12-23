@@ -6,9 +6,7 @@ import XCTest
 /// one to rate and open dates to request. Every step leaves a screenshot in
 /// the test results; a missing screen fails the run.
 @MainActor
-final class CreatorJourneyTests: XCTestCase {
-    private var app: XCUIApplication!
-
+final class CreatorJourneyTests: JourneyTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
@@ -19,30 +17,14 @@ final class CreatorJourneyTests: XCTestCase {
         // 1. Log in with the emailed code (read from the test server's mail
         // log; the code boxes sign in by themselves).
         try step("Log in") {
-            let email = app.textFields.firstMatch
-            XCTAssertTrue(email.waitForExistence(timeout: 20), "The login screen should show")
-            shot("01-login")
-            email.tap()
-            email.typeText("influencer@sandbox.test")
-            button("Continue").tap()
-            XCTAssertTrue(button("Log in with password").waitForExistence(timeout: 10), "The next step offers the password too")
-            button("Receive a code").tap()
-            XCTAssertTrue(title("Check your email").waitForExistence(timeout: 20), "The code step should show")
-            XCTAssertTrue(button("Log in with password").exists)
-            shot("01b-login-code")
-            let code = try XCTUnwrap(emailedCode(), "The test server should have emailed a code")
-            app.textFields.firstMatch.typeText(code)
-            XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 30), "Home should greet Mia")
-            dismissSavePassword()
+            try logIn(as: "influencer@sandbox.test", until: text(containing: "Hello,"))
         }
 
-        // 2. Home and Activity.
+        // 2. Home: no bell any more, updates live in the Inbox.
         step("Home") {
             XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
             shot("02-home")
-            tap(button(beginning: "Activity"), until: app.navigationBars["Recent Activity"], "Activity should open")
-            shot("03-activity")
-            back()
+            XCTAssertFalse(button(beginning: "Activity").exists, "Home has no bell")
         }
 
         // 3. Discover, an invitation, and a request.
@@ -159,22 +141,13 @@ final class CreatorJourneyTests: XCTestCase {
             }
         }
 
-        // 5c. Home: the next booking and a notification.
+        // 5c. Home: the next booking.
         step("Home links") {
             app.tabBars.buttons["Home"].tap()
             let next = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(next.waitForExistence(timeout: 20), "Home should show the next booking")
             tap(next, until: button("Conversation"), "The next booking should open")
             assertRunning("next booking")
-            back()
-            tap(button(beginning: "Activity"), until: app.navigationBars["Recent Activity"], "Activity should open")
-            let notification = app.collectionViews.buttons.firstMatch
-            XCTAssertTrue(notification.waitForExistence(timeout: 15), "Activity should list a notification")
-            notification.tap()
-            sleep(3)
-            assertRunning("notification")
-            shot("13c-notification")
-            back()
             back()
         }
 
@@ -184,6 +157,21 @@ final class CreatorJourneyTests: XCTestCase {
             let row = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The inbox should list a conversation")
             shot("14-inbox")
+            segment("Updates").tap()
+            let update = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Harbour Kitchen'")).firstMatch
+            if update.waitForExistence(timeout: 10) {
+                shot("14b-updates")
+                update.tap()
+                sleep(3)
+                assertRunning("update")
+                shot("14c-update-opened")
+                back()
+            } else {
+                XCTAssertTrue(text(containing: "No updates yet").exists, "Updates should list or say there are none")
+                shot("14b-updates-empty")
+            }
+            segment("Messages").tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 20))
             row.tap()
             let composer = app.textFields["Write a message"]
             XCTAssertTrue(composer.waitForExistence(timeout: 20))
@@ -236,99 +224,5 @@ final class CreatorJourneyTests: XCTestCase {
             XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
             shot("22-logged-out")
         }
-    }
-
-    // MARK: Helpers
-
-    /// A crash ends the app: say where.
-    private func assertRunning(_ place: String) {
-        XCTAssertEqual(app.state, .runningForeground, "The app should still be running after opening the \(place)")
-    }
-
-    private func step(_ name: String, _ body: () throws -> Void) rethrows {
-        try XCTContext.runActivity(named: name) { _ in try body() }
-    }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    private func button(_ label: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
-    }
-
-    private func button(beginning label: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
-    }
-
-    /// Taps, and taps again if a system prompt swallowed the first one.
-    private func tap(_ element: XCUIElement, until result: XCUIElement, _ message: String) {
-        for _ in 0..<3 {
-            if element.waitForExistence(timeout: 10) { element.tap() }
-            if result.waitForExistence(timeout: 8) { return }
-        }
-        XCTFail(message)
-    }
-
-    /// A page title, large or in the bar.
-    private func title(_ value: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", value)).firstMatch
-    }
-
-    private func segment(_ label: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "tabslider").buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
-    }
-
-    private func text(containing value: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", value)).firstMatch
-    }
-
-    private func back() {
-        let back = app.navigationBars.buttons.element(boundBy: 0)
-        if back.waitForExistence(timeout: 5) { back.tap() }
-    }
-
-    private func scrollTo(_ element: XCUIElement) {
-        var tries = 0
-        while !element.isHittable && tries < 8 {
-            app.swipeUp()
-            tries += 1
-        }
-    }
-
-    /// iOS offers to save the password after a login; the journey says Not Now.
-    /// The last login code in the test server's mail log (MAIL_LOG, passed
-    /// as TEST_RUNNER_MAIL_LOG; the simulator reads the Mac's files).
-    private func emailedCode() -> String? {
-        guard let path = ProcessInfo.processInfo.environment["MAIL_LOG"] else { return nil }
-        for _ in 0 ..< 20 {
-            if let log = try? String(contentsOfFile: path, encoding: .utf8),
-               let match = log.matches(of: #/Subject: (\d{6}) is your /#).last {
-                return String(match.1)
-            }
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        return nil
-    }
-
-    private func dismissSavePassword() {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for source in [app!, springboard] {
-            let notNow = source.buttons["Not Now"]
-            if notNow.waitForExistence(timeout: 6) {
-                notNow.tap()
-                sleep(2)
-                return
-            }
-        }
-    }
-
-    private func allowLocationIfAsked() {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'While Using'")).firstMatch
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
     }
 }

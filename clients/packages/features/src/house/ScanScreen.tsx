@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, PageHeader, TextField } from '@collabhub/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
-import { formatSlot, isCardNumber, standingLine } from '../format';
+import { formatSlot, isCardNumber } from '../format';
 import { useCardLookup, useScan } from './queries';
 import { startScanner } from './scanner';
 
@@ -93,7 +93,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
             <Avatar name={found.member.name} size="lg" src={found.member.image_url} />
             <div>
               <p className="font-display text-2xl ch-head">{found.member.name}</p>
-              <p className="text-sm text-fg-muted">@{found.member.username}{found.member.badge ? ` · ${standingLine(found.member.badge.tier, 10)}` : ''}</p>
+              <p className="text-sm text-fg-muted">@{found.member.username}{found.member.badge ? ` · ${found.member.badge.label}` : ''}</p>
             </div>
             <p className="text-sm text-fg-muted">{t('scan.comparePhoto')}</p>
           </Card>

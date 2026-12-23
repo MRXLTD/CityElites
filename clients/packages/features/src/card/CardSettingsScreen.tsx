@@ -42,7 +42,7 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={t('card.settingsTitle')} onBack={onBack} backLabel={t('me.title')} />
+      <PageHeader title={t('card.settingsTitle')} onBack={onBack} backLabel={t('nav.settings')} />
       <div className="flex flex-col gap-8 px-4 md:px-8">
         <div className="mx-auto w-full max-w-sm">
           {card.data ? <MemberCardView compact card={card.data} finish={finish} shimmer={shimmer} /> : <Skeleton className="aspect-card w-full rounded-member" />}

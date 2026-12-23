@@ -11,12 +11,13 @@ struct Profile: Decodable, Sendable {
     }
 
     struct Standing: Decodable, Sendable {
-        struct Badge: Decodable, Sendable { let tier: String; let label: String }
-        /// Creators: member, insider, club or city_elite; brands: "brand".
+        /// The status's key; its name comes with it (`label`), because a brand's
+        /// levels are the admin's to rename.
         let status: String?
         let rated: Int
         let completed: Int
-        let badge: Badge?
+        let label: String?
+        let badge: MemberCardData.Badge?
     }
 
     struct Places: Decodable, Sendable {
@@ -47,6 +48,7 @@ struct Profile: Decodable, Sendable {
     let replyMinutes: Int?
     let items: [Item]
     let isMe: Bool
+    let canInvite: Bool?
 
     var isBrand: Bool { type == "brand" }
 }
@@ -55,9 +57,10 @@ struct Profile: Decodable, Sendable {
 enum StandingText {
     static let statuses = ["member": "Member", "insider": "Insider", "club": "Club", "city_elite": "City Elite"]
 
-    /// Creators: Member, Insider, Club or City Elite. Brands keep the earlier
-    /// scale until they get their own set.
+    /// The server names it (brands' levels can be renamed in admin); older
+    /// servers send no name.
     static func standing(_ s: Profile.Standing) -> String {
+        if let label = s.label { return label }
         if let tier = s.badge?.tier, let word = statuses[tier] { return word }
         switch s.badge?.tier {
         case "gold": return "City Elite"
@@ -133,6 +136,9 @@ struct ProfileScreen: View {
     @State private var picksPhoto = false
     @State private var photoItem: PhotosPickerItem?
     @State private var enlarged = false
+    /// Brands: the invite sheet, then the booking it made.
+    @State private var inviting = false
+    @State private var invited: String?
 
     var body: some View {
         PageScrollView {
@@ -178,9 +184,16 @@ struct ProfileScreen: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: AppRoute.account) { Text("Edit") }
                 }
+            } else if profile?.canInvite == true, session.me?.isBrand == true {
+                ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
             }
         }
         .task { await load() }
+        .sheet(isPresented: $inviting) {
+            if let profile {
+                InviteSheet(username: profile.username, name: profile.name) { code in invited = code }
+            }
+        }
         .confirmationDialog("Profile photo", isPresented: $asksPhoto, titleVisibility: .hidden) {
             Button("Change photo") { picksPhoto = true }
             if profile?.imageUrl != nil { Button("View photo") { enlarged = true } }
@@ -213,11 +226,18 @@ struct ProfileScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             hero(p)
 
+            if let invited {
+                NavigationLink(value: AppRoute.booking(invited)) {
+                    Label("Invitation sent", systemImage: "checkmark.circle").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+            }
+
             // One row, like the audience: status in words, the count, a reply bound.
             VStack(spacing: 14) {
                 Divider().overlay(theme.border)
                 HStack(alignment: .top, spacing: 0) {
-                    stat("Status", StandingText.standing(p.standing), seal: ["city_elite", "gold"].contains(p.standing.badge?.tier ?? ""))
+                    stat("Status", StandingText.standing(p.standing), seal: p.standing.badge?.isTop == true)
                     stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
                     stat("Replies", StandingText.replyShort(p.replyMinutes))
                 }
@@ -273,8 +293,8 @@ struct ProfileScreen: View {
                     ForEach(p.items) { item in
                         let card = PhotoCard(title: item.title, subtitle: item.subtitle, detail: "", seed: item.id,
                                              images: [item.coverUrl].compactMap { $0 }.compactMap(URL.init(string:)), compact: true)
-                        if p.isBrand && session.me?.isCreator != false {
-                            NavigationLink(value: AppRoute.invitation(item.code)) { card }.buttonStyle(.plain)
+                        if p.isBrand, let route = Self.route(item.code, mine: p.isMe, creator: session.me?.isCreator != false) {
+                            NavigationLink(value: route) { card }.buttonStyle(.plain)
                         } else {
                             card
                         }
@@ -285,6 +305,12 @@ struct ProfileScreen: View {
         .padding(.horizontal, 20)
         .padding(.top, 2)
         .padding(.bottom, 44)
+    }
+
+    /// Creators open the invitation; a brand only its own, on its own page.
+    private static func route(_ code: String, mine: Bool, creator: Bool) -> AppRoute? {
+        if creator { return .invitation(code) }
+        return mine ? .houseInvitation(code) : nil
     }
 
     @Environment(\.openURL) private var openURL

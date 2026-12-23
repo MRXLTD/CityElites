@@ -21,6 +21,8 @@ struct Me: Codable, Sendable, Equatable {
     let home: Home?
     /// A creator's niches in their order (Discover's Eligible pills).
     var niches: [String]? = nil
+    /// A brand with a photo and a location (it can publish then).
+    var profileComplete: Bool? = nil
 
     struct Home: Codable, Sendable, Equatable {
         let city: String
@@ -86,6 +88,10 @@ struct MemberCardData: Decodable, Sendable, Equatable {
     struct Badge: Decodable, Sendable, Equatable {
         let tier: String
         let label: String
+        /// The highest status: its crown wears the accent.
+        var top: Bool? = nil
+
+        var isTop: Bool { top ?? ["city_elite", "gold"].contains(tier) }
     }
 
     let code: String

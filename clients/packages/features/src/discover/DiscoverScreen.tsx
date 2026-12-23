@@ -3,7 +3,7 @@ import { rewardsLine } from '../rewards';
 import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
-import { distanceKm, formatDay, standingLine } from '../format';
+import { distanceKm, formatDay } from '../format';
 import { useMe } from '../session';
 import { useJoinOptions } from '../join/queries';
 import { useInvitations } from './queries';
@@ -215,7 +215,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                   <>
                     {inv.slots.length ? <span>{left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full')}</span> : null}
                     {km !== null ? <span className="text-fg">{t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) })}</span> : null}
-                    {inv.brand.badge ? <span className="text-accent">{standingLine(inv.brand.badge.tier, 10)}</span> : null}
+                    {inv.brand.badge ? <span className="text-accent">{inv.brand.badge.label}</span> : null}
                   </>
                 }
                 onClick={() => onOpen(inv.code)}

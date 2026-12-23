@@ -1,0 +1,275 @@
+import XCTest
+
+/// The whole brand side, tapped through like a brand would, against the test
+/// server CI starts on this Mac: Harbour Kitchen (brand@sandbox.test) with
+/// Leo's request waiting, Mia booked for today and Leo's content to approve.
+/// CI passes Mia's member code and card number (MIA_CODE, MIA_CARD).
+@MainActor
+final class BrandJourneyTests: JourneyTestCase {
+    private var environment: [String: String] { ProcessInfo.processInfo.environment }
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        // The simulator has no camera and its photo picker cannot be driven:
+        // the scanner reads a picture of Mia's card, the builder gets a sample photo.
+        app.launchArguments = ["-journey.scan", "https://example.test/\(environment["MIA_CODE"] ?? "")", "-journey.photo", "YES"]
+        app.launch()
+    }
+
+    func testBrandFromAToZ() throws {
+        try step("Log in") {
+            try logIn(as: "brand@sandbox.test", until: text(containing: "Requests waiting"))
+        }
+
+        // 1. The Desk: figures, arrivals, a request.
+        step("Desk") {
+            XCTAssertTrue(title("Harbour Kitchen").exists, "The Desk is titled with the brand")
+            XCTAssertFalse(button(beginning: "Activity").exists, "The Desk has no bell")
+            shot("02-desk")
+            let request = text(containing: "Leo Eats")
+            XCTAssertTrue(request.waitForExistence(timeout: 10), "Leo's request should wait on the Desk")
+        }
+
+        // 2. Checking Mia in: the scanned card, then the typed number.
+        step("Scan and check in") {
+            app.navigationBars.buttons.matching(NSPredicate(format: "label ==[c] 'Scan a card'")).firstMatch.tap()
+            XCTAssertTrue(text(containing: "Check that this is the person").waitForExistence(timeout: 20), "A dark card's code should be read")
+            XCTAssertTrue(text(containing: "Mia Travels").exists)
+            shot("03-scanned")
+            let another = button("Scan another")
+            scrollTo(another)
+            another.tap()
+            XCTAssertTrue(text(containing: "Or enter the card number").waitForExistence(timeout: 10))
+            shot("04-scanner")
+            fill("Card number", "12345678")
+            XCTAssertTrue(text(containing: "That card number is not right").waitForExistence(timeout: 5), "A mistyped number is caught at once")
+            field("Card number").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + (environment["MIA_CARD"] ?? ""))
+            let find = button("Find member")
+            scrollTo(find)
+            find.tap()
+            let checkIn = button("Check in")
+            XCTAssertTrue(checkIn.waitForExistence(timeout: 20), "Mia's booking today should show")
+            shot("05-check-in")
+            checkIn.tap()
+            XCTAssertTrue(text(containing: "is checked in").waitForExistence(timeout: 20))
+            shot("06-checked-in")
+            back()
+        }
+
+        // 3. Leo's request: conversation, then accept.
+        step("Answer a request") {
+            app.tabBars.buttons["Requests"].tap()
+            let row = text(containing: "Leo Eats")
+            XCTAssertTrue(row.waitForExistence(timeout: 20))
+            shot("07-requests")
+            tap(row, until: button("Accept"), "The request should open")
+            shot("08-request")
+            let start = button("Start conversation")
+            scrollTo(start)
+            start.tap()
+            XCTAssertTrue(button("Conversation").waitForExistence(timeout: 20), "The conversation should open for both")
+            let accept = button("Accept")
+            app.swipeDown()
+            scrollTo(accept)
+            accept.tap()
+            XCTAssertTrue(text(containing: "Booking confirmed").waitForExistence(timeout: 20))
+            shot("09-confirmed")
+            back()
+        }
+
+        // 4. Content: send it back, and every list opens.
+        step("Delivery and lists") {
+            segment("Delivery").tap()
+            // Mia, checked in a moment ago, is in this list too.
+            let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats' AND label CONTAINS[c] 'Wine'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "Leo's delivered content should be listed")
+            tap(row, until: button("Request changes"), "The delivery should open")
+            shot("10-delivery")
+            let changes = button("Request changes")
+            scrollTo(changes)
+            changes.tap()
+            fill("What should change?", "Please tag the restaurant in the first line.")
+            shot("11-request-changes")
+            button("Send back").tap()
+            XCTAssertTrue(text(containing: "You asked for changes").waitForExistence(timeout: 20))
+            shot("12-changes-sent")
+            back()
+            for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
+                segment(scope).tap()
+                sleep(2)
+                shot("13-\(scope.lowercased())")
+                assertRunning(scope)
+            }
+        }
+
+        // 5. Invitations: open one, pause it, add a date, edit it.
+        step("An invitation") {
+            app.tabBars.buttons["Invitations"].tap()
+            let cards = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting menu'"))
+            XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20))
+            shot("14-invitations")
+            cards.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+            XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
+            shot("15-invitation")
+            let add = button("Add a date")
+            scrollTo(add)
+            add.tap()
+            XCTAssertTrue(button("Add this date").waitForExistence(timeout: 10))
+            shot("16-add-date")
+            button("Add this date").tap()
+            XCTAssertTrue(button("Add this date").waitForNonExistence(timeout: 20), "The date should be saved")
+            button("Edit").tap()
+            XCTAssertTrue(title("Edit invitation").waitForExistence(timeout: 10))
+            fill("Name", " tonight")
+            shot("17-edit")
+            let save = button("Save changes")
+            app.swipeUp()
+            scrollTo(save)
+            save.tap()
+            XCTAssertTrue(title("Edit invitation").waitForNonExistence(timeout: 20), "The changes should save")
+            XCTAssertTrue(text(containing: "tonight").waitForExistence(timeout: 10))
+            back()
+        }
+
+        // 6. Publish a new one from an empty form.
+        step("Publish an invitation") {
+            button("New invitation").tap()
+            let photo = button("Add a cover")
+            XCTAssertTrue(photo.waitForExistence(timeout: 20))
+            shot("18-builder")
+            photo.tap()
+            XCTAssertTrue(button("Use this photo").waitForExistence(timeout: 10))
+            shot("19-cropper")
+            button("Use this photo").tap()
+            XCTAssertTrue(button("Add a photo").waitForExistence(timeout: 20), "The cover should upload")
+            fill("Name", "Journey supper")
+            fill("The experience", "A long evening at the counter with everything the kitchen does best.")
+            fill("What you need from the creator", "Show the counter, the fire and at least two plates of the menu.")
+            fill("Experience", "Dinner for two at the counter, drinks included, on the date you book.")
+            fill("Minimum followers", "5000")
+            hideKeyboard()
+            let niche = button(beginning: "Food")
+            scrollTo(niche)
+            niche.tap()
+            shot("20-builder-filled")
+            let publish = button("Publish invitation")
+            scrollTo(publish)
+            XCTAssertTrue(publish.isEnabled, "Nothing should be missing")
+            publish.tap()
+            XCTAssertTrue(text(containing: "Journey supper").waitForExistence(timeout: 30), "The new invitation should open")
+            XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
+            shot("21-published")
+            back()
+        }
+
+        // 7. The Club, a creator, an invitation to them.
+        step("The Club and inviting") {
+            app.tabBars.buttons["Desk"].tap()
+            let club = text(containing: "The Club")
+            scrollTo(club)
+            shot("22-desk-club")
+            // "See all" beside the heading: the one after Requests waiting's.
+            let links = app.buttons.matching(NSPredicate(format: "label ==[c] 'See all'"))
+            let link = links.element(boundBy: links.count - 1)
+            scrollTo(link)
+            link.tap()
+            XCTAssertTrue(text(containing: "members").waitForExistence(timeout: 20), "The Club should load")
+            shot("23-club")
+            button("Filters").tap()
+            XCTAssertTrue(title("Filters").waitForExistence(timeout: 10))
+            segment("Newest").tap()
+            shot("24-club-filters")
+            button("Done").tap()
+            let mia = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
+            XCTAssertTrue(mia.waitForExistence(timeout: 20))
+            tap(mia, until: button("Invite"), "Mia's profile should offer Invite")
+            shot("25-creator-profile")
+            button("Invite").tap()
+            let supper = button("Journey supper")
+            XCTAssertTrue(supper.waitForExistence(timeout: 20), "The new invitation can be sent")
+            supper.tap()
+            let date = app.buttons.matching(NSPredicate(format: "label CONTAINS '19:00'")).firstMatch
+            if date.waitForExistence(timeout: 5), !date.isSelected { scrollTo(date); date.tap() }
+            let place = button(beginning: "Rua do Porto")
+            if place.exists { scrollTo(place); place.tap() }
+            shot("26-invite")
+            let send = button("Send invitation")
+            scrollTo(send)
+            send.tap()
+            XCTAssertTrue(button("Invitation sent").waitForExistence(timeout: 20))
+            shot("27-invited")
+        }
+
+        // 8. The Inbox: a message, then updates.
+        step("Inbox") {
+            app.tabBars.buttons["Inbox"].tap()
+            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20))
+            shot("28-inbox")
+            row.tap()
+            let composer = app.textFields["Write a message"]
+            XCTAssertTrue(composer.waitForExistence(timeout: 20))
+            composer.tap()
+            composer.typeText("Hello from the brand journey")
+            button("Send").tap()
+            XCTAssertTrue(text(containing: "Hello from the brand journey").waitForExistence(timeout: 20))
+            shot("29-thread")
+            back()
+            segment("Updates").tap()
+            sleep(3)
+            assertRunning("Updates")
+            shot("30-updates")
+        }
+
+        // 9. Me: profile, account, locations, settings, log out.
+        step("Me") {
+            app.tabBars.buttons["Me"].tap()
+            XCTAssertTrue(text(containing: "View my profile").waitForExistence(timeout: 15))
+            XCTAssertFalse(button(beginning: "Card settings").exists, "Brands have no card")
+            shot("31-me")
+            text(containing: "View my profile").tap()
+            XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
+            shot("32-my-profile")
+            back()
+
+            button(beginning: "Your profile").tap()
+            XCTAssertTrue(text(containing: "Harbour Kitchen").waitForExistence(timeout: 20))
+            sleep(1)
+            shot("33-account")
+            back()
+
+            button(beginning: "Locations").tap()
+            XCTAssertTrue(text(containing: "Your locations").waitForExistence(timeout: 20))
+            let search = app.textFields.firstMatch
+            scrollTo(search)
+            search.tap()
+            search.typeText("Rua Augusta")
+            let result = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Augusta'")).firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 20), "The address search should answer")
+            shot("34-locations-search")
+            hideKeyboard()
+            scrollTo(result)
+            result.tap()
+            XCTAssertTrue(text(containing: "3 of").waitForExistence(timeout: 20), "The location should be added")
+            shot("35-locations")
+            back()
+
+            button(beginning: "App settings").tap()
+            XCTAssertTrue(title("App settings").waitForExistence(timeout: 10))
+            shot("36-app-settings")
+            back()
+
+            let logOut = button("Log out")
+            scrollTo(logOut)
+            logOut.tap()
+            XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
+        }
+    }
+
+    /// A slow swipe down dismisses the keyboard, as on every form.
+    private func hideKeyboard() {
+        guard app.keyboards.firstMatch.exists else { return }
+        app.swipeDown(velocity: .slow)
+    }
+}

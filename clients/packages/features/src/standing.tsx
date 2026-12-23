@@ -1,26 +1,28 @@
+import { t } from '@collabhub/i18n';
 import { Icon, Pill } from '@collabhub/ui';
-import { isCreatorStatus, standingLine } from './format';
 
-type Badge = { tier: string; label: string } | null | undefined;
+/** What a member has earned; none on the first level. `label` is the server's: brand levels can be renamed in admin. */
+export type Badge = { tier: string; label: string; top?: boolean } | null | undefined;
 
-/** The status crown: solid, in the accent for City Elite (user decision 2026-12-19). */
+/** City Elite, or whatever a brand's highest level is called: its crown is in the accent. */
+export const isTop = (badge: Badge) => Boolean(badge && (badge.top ?? badge.tier === 'city_elite'));
+
+/** The status crown: solid, in the accent for the highest status (user decision 2026-12-19). */
 export function StatusCrown({ elite, size = 'sm', className }: { elite?: boolean; size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return <Icon name="crown" size={size} fill="currentColor" className={`${elite ? 'text-accent' : ''} ${className ?? ''}`} />;
 }
 
 /**
- * A member's status beside their name, with the crown: every creator status
- * (City Elite in the accent, the rest on a muted white so they stand apart
- * from niche tags); brands only once they have earned a badge.
+ * A member's status beside their name, with the crown: the highest in the
+ * accent, the rest on a muted white so they stand apart from niche tags.
+ * Without a badge it shows only where the list gives every status (the Club).
  */
 export function StandingSeal({ badge, status }: { badge: Badge; status?: string | null }) {
-  const creator = isCreatorStatus(status) ? status : isCreatorStatus(badge?.tier) ? badge?.tier : null;
-  if (!badge && !creator) return null;
-  const elite = creator === 'city_elite' || badge?.tier === 'gold';
+  if (!badge && status !== 'member') return null;
   return (
-    <Pill tone={elite ? 'accent' : 'muted'}>
+    <Pill tone={isTop(badge) ? 'accent' : 'muted'}>
       <Icon name="crown" size="sm" fill="currentColor" className="mr-1" />
-      {standingLine(creator ?? badge?.tier, 10, creator)}
+      {badge?.label ?? t('tier.member')}
     </Pill>
   );
 }

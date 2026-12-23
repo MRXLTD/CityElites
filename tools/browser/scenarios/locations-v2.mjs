@@ -1,13 +1,17 @@
-// Brand locations in the v2 app: House → Locations, search an address (the
+// Brand locations in the v2 app: Settings → Locations, search an address (the
 // sandbox geocoder returns canned Lisbon/Porto results), add it, see it on the
 // map, then remove it again. Changes data: reseed after.
 export default async function ({ as, shot, step, expect }) {
     const page = await as('brand');
     const nav = (name) => page.getByRole('link', { name, exact: true }).filter({ visible: true }).first();
 
-    step('house → locations');
+    step('me → settings → locations');
     await page.goto('/');
-    await nav('House').click();
+    await nav('Me').click();
+    await page.getByRole('heading', { name: 'Harbour Kitchen', level: 1 }).waitFor();
+    await page.getByRole('button', { name: 'Settings', exact: true }).filter({ visible: true }).first().click();
+    await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+    await shot(page, 'loc-0-settings');
     await page.getByRole('button', { name: 'Locations' }).click();
     await page.getByRole('heading', { name: 'Locations', level: 1 }).waitFor();
     await page.getByRole('region', { name: 'Map of your locations' }).waitFor();

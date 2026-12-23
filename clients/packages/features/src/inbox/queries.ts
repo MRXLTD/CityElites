@@ -27,12 +27,12 @@ export interface ThreadMeta {
   available_actions: string[];
 }
 
-/** The nav badge. Cheap, refreshed every 20 seconds and whenever the window regains focus. */
+/** Unread messages, updates and both together (the nav badge). Cheap, refreshed every 20 seconds and whenever the window regains focus. */
 export function useUnread() {
   const api = useApi();
   return useQuery({
     queryKey: ['inbox', 'summary'],
-    queryFn: async () => unwrap(await api.GET('/inbox/summary')).unread,
+    queryFn: async () => unwrap(await api.GET('/inbox/summary')),
     refetchInterval: 20_000,
   });
 }

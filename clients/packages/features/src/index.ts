@@ -24,8 +24,6 @@ export { ThreadScreen } from './inbox/ThreadScreen';
 export { useUnread } from './inbox/queries';
 export { SettingsScreen } from './settings/SettingsScreen';
 export { useSavePreferences } from './settings/queries';
-export { ActivityScreen } from './activity/ActivityScreen';
-export { useNotifications } from './activity/queries';
 export { AccountScreen } from './account/AccountScreen';
 export { LeaveScreen } from './account/LeaveScreen';
 export { SupportScreen } from './support/SupportScreen';

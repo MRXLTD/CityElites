@@ -127,7 +127,7 @@ class PublicCodesAndLinksTest extends TestCase
         foreach ([
             '/classic' => '/', '/dashboard' => '/', '/classic/discover' => '/discover', '/campaigns/1/details' => '/discover', '/offers' => '/bookings',
             '/offers/12' => '/bookings', '/applications' => '/requests', '/chats' => '/inbox', '/chats/123' => '/inbox',
-            '/notifications' => '/activity', '/account' => '/me/account', '/app-settings' => '/settings/app',
+            '/notifications' => '/inbox?tab=updates', '/account' => '/me/account', '/app-settings' => '/settings/app',
             '/campaigns' => '/invitations', '/register' => '/join', '/forgot-password' => '/password/forgot',
         ] as $from => $to) {
             $this->actingAs($user)->get($from)->assertStatus(301)->assertRedirect($to);

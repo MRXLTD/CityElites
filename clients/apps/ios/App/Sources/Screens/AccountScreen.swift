@@ -284,61 +284,7 @@ private struct AccountForm: View {
 
     private var nichesSection: some View {
         Section {
-            // The chosen niches as removable pills in a field, the rest below,
-            // dimmed once the limit is reached (user decision 2026-12-19).
-            VStack(alignment: .leading, spacing: 14) {
-                FlowLayout(spacing: 8) {
-                    if nicheIds.isEmpty {
-                        Text("Choose from the list below.")
-                            .font(.subheadline)
-                            .foregroundStyle(theme.fgMuted)
-                            .padding(.vertical, 6)
-                    }
-                    ForEach(nicheIds, id: \.self) { id in
-                        if let niche = account.niches.first(where: { $0.id == id }) {
-                            HStack(spacing: 4) {
-                                Text(niche.name).controlLabel(size: 11)
-                                Button {
-                                    nicheIds.removeAll { $0 == id }
-                                } label: {
-                                    Image(systemName: "xmark").font(.caption2.weight(.bold))
-                                        .frame(width: 22, height: 22)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Remove \(niche.name)")
-                            }
-                            .padding(.leading, 12)
-                            .padding(.trailing, 6)
-                            .padding(.vertical, 5)
-                            .foregroundStyle(theme.actionFg)
-                            .background(theme.action, in: TokenShape(theme.radius.pill))
-                        }
-                    }
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.borderStrong, lineWidth: 1) }
-
-                let full = nicheIds.count >= account.maxNiches
-                FlowLayout(spacing: 8) {
-                    ForEach(account.niches.filter { !nicheIds.contains($0.id) }) { niche in
-                        Button {
-                            nicheIds.append(niche.id)
-                        } label: {
-                            Text(niche.name)
-                                .controlLabel(size: 11)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .foregroundStyle(theme.fg)
-                                .overlay { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) }
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(full)
-                        .opacity(full ? 0.4 : 1)
-                    }
-                }
-            }
+            NichePicker(niches: account.niches.map { .init(id: $0.id, name: $0.name) }, max: account.maxNiches, chosen: $nicheIds)
             .padding(.vertical, 4)
             // Inside the section's card, like the Save row under it.
             .listRowBackground(theme.surface)

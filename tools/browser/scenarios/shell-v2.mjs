@@ -55,7 +55,7 @@ export default async function ({ as, shot, step, expect }) {
     await page.getByRole('radio', { name: 'Lime' }).click();
     await back;
 
-    step('activity and me');
+    step('me, settings and updates');
     await page.goto('/');
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
     await nav('Me').click();
@@ -63,8 +63,9 @@ export default async function ({ as, shot, step, expect }) {
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Log out' }).waitFor();
     await shot(page, 'shell-6-me');
+    // The old Activity page is the Inbox's Updates tab now.
     await page.goto('/activity');
-    await page.getByRole('heading', { name: 'Recent Activity' }).waitFor();
+    await page.getByRole('radio', { name: /^Updates/, checked: true }).waitFor();
     await page.waitForTimeout(400);
     await shot(page, 'shell-7-activity');
 

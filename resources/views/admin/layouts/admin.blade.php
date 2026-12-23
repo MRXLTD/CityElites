@@ -102,6 +102,7 @@
                                 ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
                                 ['admin.support.index', ['admin.support.*'], 'lifebuoy', 'Support', $awaitingSupport],
                                 ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
+                                ['admin.brand-levels.index', ['admin.brand-levels.*'], 'crown', 'Brand levels', 0],
                                 ['admin.cancelled.index', ['admin.cancelled.*'], 'id-badge-off', 'Cancelled cards', 0],
                                 ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],
                                 ['admin.log.index', ['admin.log.*'], 'history', 'Log', 0],

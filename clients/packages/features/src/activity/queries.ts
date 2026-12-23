@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 
-/** Notifications (newest first) and the unread count; polls like the original footer badge. */
+/** Updates (newest first) and the unread count: the Inbox's second tab. */
 export function useNotifications(enabled = true) {
   const api = useApi();
   return useQuery({
@@ -17,6 +17,6 @@ export function useMarkAllRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => unwrap(await api.POST('/notifications/read')),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['notifications'] }), qc.invalidateQueries({ queryKey: ['inbox', 'summary'] })]),
   });
 }

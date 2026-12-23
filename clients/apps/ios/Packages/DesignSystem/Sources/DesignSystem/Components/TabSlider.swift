@@ -1,16 +1,14 @@
 import SwiftUI
+import UIKit
 
-/// The app's segmented "tab slider" (Bookings' lists, Discover's Sort and
-/// Show, Appearance): on Liquid Glass (frosted
-/// before iOS 26), and every option's whole slot is its tap area, so a tap
-/// never lands in a gap (user decisions 2026-12-18, 2026-12-19). The selected
-/// option is an accent capsule that slides, and a finger can slide it across
-/// the options like the tab bar (user decision 2026-12-19). Rows are 40pt,
-/// the same everywhere (Bookings, Discover, Appearance).
+/// The app's segmented "tab slider" (Bookings' lists, the Inbox's two tabs,
+/// Discover's Sort and Show, Appearance), 40pt high everywhere.
+///
+/// iOS 26 and later: Apple's own segmented control on real Liquid Glass. Its
+/// thumb is the member's accent, lifts into a glass lens under the finger and
+/// slides with it (user decision 2026-12-23: the drawn one "feels imitated").
+/// iOS 17–25: the drawn, frosted one, which taps and slides the same way.
 public struct TabSlider<Value: Hashable>: View {
-    @Environment(\.theme) private var theme
-    @Namespace private var namespace
-    @State private var width: CGFloat = 0
     private let title: String
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
@@ -22,6 +20,125 @@ public struct TabSlider<Value: Hashable>: View {
     }
 
     public var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassSegments(
+                title: title,
+                labels: options.map(\.label),
+                index: Binding(
+                    get: { options.firstIndex { $0.value == selection } ?? 0 },
+                    set: { if options.indices.contains($0) { selection = options[$0].value } }
+                )
+            )
+        } else {
+            FrostedSlider(title: title, selection: $selection, options: options)
+        }
+    }
+}
+
+// MARK: - iOS 26 and later
+
+@available(iOS 26.0, *)
+private struct GlassSegments: View {
+    let title: String
+    let labels: [String]
+    @Binding var index: Int
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        SegmentedControl(title: title, labels: labels, index: $index, width: width)
+            .frame(height: 40)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .sensoryFeedback(.selection, trigger: index)
+    }
+}
+
+private struct SegmentedControl: UIViewRepresentable {
+    @Environment(\.theme) private var theme
+    let title: String
+    let labels: [String]
+    @Binding var index: Int
+    let width: CGFloat
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl(items: labels.map(shown))
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        control.setContentHuggingPriority(.defaultLow, for: .vertical)
+        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        control.accessibilityIdentifier = "tabslider"
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.index = $index
+        if control.numberOfSegments != labels.count {
+            control.removeAllSegments()
+            for (i, label) in labels.enumerated() { control.insertSegment(withTitle: shown(label), at: i, animated: false) }
+        }
+        for (i, label) in labels.enumerated() where control.titleForSegment(at: i) != shown(label) {
+            control.setTitle(shown(label), forSegmentAt: i)
+        }
+        if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
+        control.accessibilityLabel = title
+        control.selectedSegmentTintColor = UIColor(theme.action)
+        let size = fontSize
+        control.setTitleTextAttributes(attributes(size, theme.fgMuted), for: .normal)
+        control.setTitleTextAttributes(attributes(size, theme.actionFg), for: .selected)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 320, height: proposal.height ?? 40)
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(index: $index) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var index: Binding<Int>
+        init(index: Binding<Int>) { self.index = index }
+        @objc func changed(_ control: UISegmentedControl) { index.wrappedValue = control.selectedSegmentIndex }
+    }
+
+    private func shown(_ label: String) -> String { theme.tokens.type.controlUppercase ? label.uppercased() : label }
+
+    private func attributes(_ size: CGFloat, _ color: Color) -> [NSAttributedString.Key: Any] {
+        [.font: UIFont.systemFont(ofSize: size, weight: weight), .kern: size * theme.tokens.type.controlTrackingEm, .foregroundColor: UIColor(color)]
+    }
+
+    private var weight: UIFont.Weight {
+        switch theme.tokens.type.controlWeight {
+        case ..<450: return .regular
+        case ..<550: return .medium
+        case ..<650: return .semibold
+        default: return .bold
+        }
+    }
+
+    /// 12pt, or a little smaller when a label ("Requests 12") would be cut off.
+    private var fontSize: CGFloat {
+        guard width > 0, !labels.isEmpty else { return 12 }
+        let room = width / CGFloat(labels.count) - 14
+        for size in stride(from: CGFloat(12), through: 9, by: -0.5) {
+            let widest = labels.map { (shown($0) as NSString).size(withAttributes: attributes(size, .black)).width }.max() ?? 0
+            if widest <= room { return size }
+        }
+        return 9
+    }
+}
+
+// MARK: - iOS 17 to 25
+
+private struct FrostedSlider<Value: Hashable>: View {
+    @Environment(\.theme) private var theme
+    @Namespace private var namespace
+    @State private var width: CGFloat = 0
+    let title: String
+    @Binding var selection: Value
+    let options: [(value: Value, label: String)]
+
+    var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                 let selected = option.value == selection

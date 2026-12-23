@@ -1,17 +1,41 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Card, EmptyState, ListRow, PageHeader, Pill, Skeleton } from '@collabhub/ui';
+import { Avatar, Banner, Card, EmptyState, ListRow, PageHeader, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
-import { useInbox } from './queries';
+import { useInbox, useUnread } from './queries';
+import { UpdatesTab } from './UpdatesTab';
 
-export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
+export type InboxTab = 'messages' | 'updates';
+
+/** Conversations, and what happened to your requests and bookings (user decision 2026-12-23: one place for both). */
+export function InboxScreen({ tab, onTab, onOpen, onOpenUrl }: { tab: InboxTab; onTab: (tab: InboxTab) => void; onOpen: (code: string) => void; onOpenUrl: (url: string) => void }) {
+  const unread = useUnread().data;
+  return (
+    <div className="mx-auto max-w-6xl pb-8">
+      <PageHeader title={t('inbox.title')} />
+      <div className="flex flex-col gap-5 px-4 md:px-8">
+        <SegmentedControl
+          block
+          label={t('inbox.title')}
+          value={tab}
+          onValueChange={onTab}
+          options={[
+            { value: 'messages', label: t('inbox.messages'), count: unread?.messages, countLabel: t('inbox.unread', { count: unread?.messages ?? 0 }) },
+            { value: 'updates', label: t('inbox.updates'), count: unread?.updates, countLabel: t('inbox.unread', { count: unread?.updates ?? 0 }) },
+          ]}
+        />
+        {tab === 'updates' ? <UpdatesTab onOpen={onOpenUrl} /> : <Conversations onOpen={onOpen} />}
+      </div>
+    </div>
+  );
+}
+
+function Conversations({ onOpen }: { onOpen: (code: string) => void }) {
   const query = useInbox();
   const rows = query.data ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl pb-8">
-      <PageHeader title={t('inbox.title')} />
-      <div className="mt-5 px-5 md:px-8">
+    <>
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {rows.length > 0 ? (
@@ -38,7 +62,6 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
             <EmptyState icon="chat" title={t('inbox.emptyTitle')} body={t('inbox.emptyBody')} />
           </Card>
         ) : null}
-      </div>
-    </div>
+    </>
   );
 }

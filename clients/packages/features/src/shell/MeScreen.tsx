@@ -1,58 +1,50 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Card, Icon, ListRow, PageHeader, type IconName } from '@collabhub/ui';
-import { useNotifications } from '../activity/queries';
+import { Card, Icon, ListRow, PageHeader, type IconName } from '@collabhub/ui';
 import { useLogout, useMe } from '../session';
 
-/** Me, laid out like iOS Settings: the account, then grouped rows. */
-export function MeScreen({ title, showAccount = true, onLoggedOut, onSettings, onActivity, onAccount, onProfile, onLocations, onCardSettings, onSupport }: { title?: string; showAccount?: boolean; onSupport?: () => void; onLoggedOut: () => void; onSettings?: () => void; onActivity?: () => void; onAccount?: () => void; onProfile?: (username: string) => void; onLocations?: () => void; onCardSettings?: () => void }) {
+/**
+ * Settings, laid out like iOS Settings: one list for creators and brands
+ * (user decisions 2026-12-19 and 2026-12-23). Only the second row differs:
+ * a creator's card, a brand's locations. The profile itself is Me.
+ */
+export function MeScreen({
+  onLoggedOut,
+  onSettings,
+  onAccount,
+  onLocations,
+  onCardSettings,
+  onSupport,
+}: {
+  onLoggedOut: () => void;
+  onSettings: () => void;
+  onAccount: () => void;
+  onLocations: () => void;
+  onCardSettings: () => void;
+  onSupport: () => void;
+}) {
   const me = useMe();
   const logout = useLogout();
-  const notes = useNotifications();
-  const unread = notes.data?.unread ?? 0;
-  const row = (icon: IconName, title: string, onClick?: () => void, trailing?: React.ReactNode) =>
-    onClick ? (
-      <ListRow
-        title={title}
-        leading={
-          <span className="flex size-8 items-center justify-center rounded-round bg-action-gradient text-action-fg">
-            <Icon name={icon} size="sm" />
-          </span>
-        }
-        trailing={
-          <>
-            {trailing}
-            <Icon name="chevron" size="sm" className="text-fg-muted" />
-          </>
-        }
-        onClick={onClick}
-      />
-    ) : null;
-
-  // Brands are known by their business; creators see their own name.
-  const shownName = me.data?.account_type === 'brand' ? me.data.display_name : (me.data?.name ?? '');
+  const row = (icon: IconName, title: string, onClick: () => void) => (
+    <ListRow
+      title={title}
+      leading={
+        <span className="flex size-8 items-center justify-center rounded-round bg-action-gradient text-action-fg">
+          <Icon name={icon} size="sm" />
+        </span>
+      }
+      trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />}
+      onClick={onClick}
+    />
+  );
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={title ?? (me.data?.account_type === 'brand' ? t('house.nav.house') : t('me.title'))} />
+      <PageHeader title={t('nav.settings')} />
       <div className="flex flex-col gap-6 px-4 md:px-8">
-        {me.data && showAccount ? (
-          <Card className="flex items-center gap-4">
-            <Avatar name={shownName} src={me.data.image_url ?? undefined} size="lg" />
-            <div className="min-w-0">
-              <p className="truncate font-display text-2xl ch-head">{shownName}</p>
-              <p className="truncate text-sm text-fg-muted">@{me.data.username}</p>
-              <p className="truncate text-sm text-fg-muted">{me.data.email}</p>
-            </div>
-          </Card>
-        ) : null}
-        {/* Order and words (user decision 2026-12-19). */}
         <Card tone="list" padding="none">
-          {/* Not on /settings (user decision 2026-12-19): the sidebar and Home's bell lead there. */}
-          {showAccount && onActivity && row('bell', t('me.activity'), onActivity, unread > 0 ? <span className="flex h-6 min-w-6 items-center justify-center rounded-round bg-action-gradient px-2 text-xs text-action-fg">{unread}</span> : undefined)}
-          {me.data?.account_type === 'brand' && onProfile ? row('star', t('me.profileRow'), () => onProfile(me.data!.username)) : null}
           {row('user', t('me.accountRow'), onAccount)}
           {me.data?.account_type === 'brand' ? row('pin', t('me.locationsRow'), onLocations) : null}
-          {me.data?.account_type === 'influencer' && onCardSettings ? row('card', t('me.cardRow'), onCardSettings) : null}
+          {me.data?.account_type === 'influencer' ? row('card', t('me.cardRow'), onCardSettings) : null}
           {row('gear', t('me.settings'), onSettings)}
           {row('mail', t('me.supportRow'), onSupport)}
         </Card>

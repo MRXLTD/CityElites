@@ -288,10 +288,11 @@ struct RewardsSection: View {
     @Environment(\.theme) private var theme
     let rewards: [Invitation.Reward]
     let brand: String
+    var title = "What you receive"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("What you receive").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+            Text(title).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             ForEach(rewards, id: \.self) { reward in
                 Card {
                     VStack(alignment: .leading, spacing: 6) {

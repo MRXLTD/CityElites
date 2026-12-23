@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
-import { eventLabel, formatSlot, isPlatform, platformName, statusLabel } from '../format';
+import { audienceLine, eventLabel, formatSlot, isPlatform, platformName, statusLabel } from '../format';
 import { StandingSeal } from '../standing';
 import { RewardsList } from '../rewards';
 import { RatingCard, RescheduleCard } from './BookingExtras';
@@ -51,7 +51,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               hrefLabel={t('bookings.openMap')}
             />
           ) : null}
-          <Line label={t('invitation.guests')} value={c.party_size > 1 ? t('bookings.party', { count: c.party_size }) : t('bookings.justYou')} />
+          <Line label={t('invitation.guests')} value={brandSide ? (c.party_size > 1 ? t('bookings.creatorPlus', { count: c.party_size - 1 }) : t('bookings.creatorAlone')) : c.party_size > 1 ? t('bookings.party', { count: c.party_size }) : t('bookings.justYou')} />
           {typeLabel(c.offer.collaboration_type) ? <Line label={t('bookings.type')} value={typeLabel(c.offer.collaboration_type)!} /> : null}
         </Card>
 
@@ -74,7 +74,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                 </span>
                 {brandSide ? (
                   <span className="block text-sm text-fg-muted">
-                    {t('house.followers', { count: c.creator.followers.toLocaleString('en-GB') })}
+                    {audienceLine(c.creator.followers)}
                     {c.creator.platforms.map((x) => String(x)).filter(isPlatform).map((x) => (
                       <Icon key={x} name={x} size="sm" label={platformName(x)} className="ml-2 inline-block align-middle" />
                     ))}
@@ -171,7 +171,8 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               {t('bookings.requestChanges')}
             </Button>
           ) : null}
-          {onConversation ? (
+          {/* Nothing to open yet while the brand can still start it. */}
+          {onConversation && !actions.includes('start_conversation') ? (
             <Button variant="secondary" onClick={onConversation}>
               <Icon name="chat" size="sm" />
               {t('bookings.conversation')}
@@ -195,7 +196,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
             <p className="whitespace-pre-line leading-relaxed">{c.offer.brief}</p>
           </section>
         ) : null}
-        <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} />
+        <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} title={brandSide ? t('builder.rewards') : undefined} />
 
         {/* The history stays on the brand's side only; creators see the booking as it is now. */}
         {brandSide && c.events && c.events.length > 0 ? (

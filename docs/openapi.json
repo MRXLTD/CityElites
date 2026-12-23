@@ -6564,7 +6564,7 @@
         "/inbox/summary": {
             "get": {
                 "operationId": "v1.inbox.summary",
-                "description": "Cheap; the shell polls it for the navigation badge.",
+                "description": "Cheap; the shell polls it for the Inbox badge: unread messages plus\nunread updates, and each on its own for the two tabs.",
                 "summary": "Unread count",
                 "tags": [
                     "Message"
@@ -6579,10 +6579,18 @@
                                     "properties": {
                                         "unread": {
                                             "type": "integer"
+                                        },
+                                        "messages": {
+                                            "type": "integer"
+                                        },
+                                        "updates": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
-                                        "unread"
+                                        "unread",
+                                        "messages",
+                                        "updates"
                                     ]
                                 }
                             }
@@ -7041,8 +7049,8 @@
         "/notifications": {
             "get": {
                 "operationId": "v1.notifications.index",
-                "description": "The 30 most recent notifications for the signed-in account, newest first,\nwith the unread count.",
-                "summary": "Notifications",
+                "description": "The 30 most recent updates for the signed-in account, newest first, with\nthe unread count (the Inbox's Updates tab). Chat messages are not among\nthem: they are in the conversations.",
+                "summary": "Updates",
                 "tags": [
                     "Notification"
                 ],
@@ -7383,8 +7391,10 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "status": {
-                                                            "type": "string",
-                                                            "const": "brand"
+                                                            "type": "string"
+                                                        },
+                                                        "label": {
+                                                            "type": "string"
                                                         },
                                                         "score": {
                                                             "type": [
@@ -7396,56 +7406,37 @@
                                                             "type": "integer"
                                                         },
                                                         "partners": {
-                                                            "type": "integer",
-                                                            "const": 0
+                                                            "type": "integer"
                                                         },
                                                         "completed": {
                                                             "type": "integer"
                                                         },
                                                         "badge": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "object",
-                                                                    "properties": {
-                                                                        "tier": {
-                                                                            "type": "string",
-                                                                            "const": "gold"
-                                                                        },
-                                                                        "label": {
-                                                                            "type": "string",
-                                                                            "const": "City Elite"
-                                                                        }
-                                                                    },
-                                                                    "required": [
-                                                                        "tier",
-                                                                        "label"
-                                                                    ]
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "tier": {
+                                                                    "type": "string"
                                                                 },
-                                                                {
-                                                                    "type": "object",
-                                                                    "properties": {
-                                                                        "tier": {
-                                                                            "type": "string",
-                                                                            "const": "silver"
-                                                                        },
-                                                                        "label": {
-                                                                            "type": "string",
-                                                                            "const": "Well regarded"
-                                                                        }
-                                                                    },
-                                                                    "required": [
-                                                                        "tier",
-                                                                        "label"
-                                                                    ]
+                                                                "label": {
+                                                                    "type": "string"
                                                                 },
-                                                                {
-                                                                    "type": "null"
+                                                                "top": {
+                                                                    "type": "boolean"
                                                                 }
+                                                            },
+                                                            "required": [
+                                                                "tier",
+                                                                "label",
+                                                                "top"
                                                             ]
                                                         }
                                                     },
                                                     "required": [
                                                         "status",
+                                                        "label",
                                                         "score",
                                                         "rated",
                                                         "partners",
@@ -7637,6 +7628,9 @@
                                                                 "tier",
                                                                 "label"
                                                             ]
+                                                        },
+                                                        "label": {
+                                                            "type": "string"
                                                         }
                                                     },
                                                     "required": [
@@ -7645,7 +7639,8 @@
                                                         "rated",
                                                         "partners",
                                                         "completed",
-                                                        "badge"
+                                                        "badge",
+                                                        "label"
                                                     ]
                                                 },
                                                 "reply_time": {
@@ -9423,44 +9418,25 @@
                                 "type": "string"
                             },
                             "badge": {
-                                "anyOf": [
-                                    {
-                                        "type": "object",
-                                        "properties": {
-                                            "tier": {
-                                                "type": "string",
-                                                "const": "gold"
-                                            },
-                                            "label": {
-                                                "type": "string",
-                                                "const": "City Elite"
-                                            }
-                                        },
-                                        "required": [
-                                            "tier",
-                                            "label"
-                                        ]
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "tier": {
+                                        "type": "string"
                                     },
-                                    {
-                                        "type": "object",
-                                        "properties": {
-                                            "tier": {
-                                                "type": "string",
-                                                "const": "silver"
-                                            },
-                                            "label": {
-                                                "type": "string",
-                                                "const": "Well regarded"
-                                            }
-                                        },
-                                        "required": [
-                                            "tier",
-                                            "label"
-                                        ]
+                                    "label": {
+                                        "type": "string"
                                     },
-                                    {
-                                        "type": "null"
+                                    "top": {
+                                        "type": "boolean"
                                     }
+                                },
+                                "required": [
+                                    "tier",
+                                    "label",
+                                    "top"
                                 ]
                             },
                             "image_url": {

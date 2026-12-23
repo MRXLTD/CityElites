@@ -3,11 +3,13 @@ name: iOS
 # Builds the native iOS app (clients/apps/ios) on GitHub's Macs:
 #  - an unsigned IPA, installed on a phone with iLoader (free Apple ID),
 #  - screenshots of the simulator build, dark and light.
+# A push to an ios-check/ branch compiles, screenshots and walks both journeys
+# without making an IPA.
 # The app's name and server come from repository variables (Settings →
 # Secrets and variables → Actions → Variables): APP_NAME, API_BASE_URL.
 on:
   push:
-    branches: [master]
+    branches: [master, 'ios-check/**']
     paths:
       - 'clients/apps/ios/**'
       - 'app/Console/Commands/BrowserSeed.php'
@@ -42,6 +44,7 @@ jobs:
         run: xcodegen generate
 
       - name: Build for iPhone (unsigned)
+        if: ${{ !startsWith(github.ref, 'refs/heads/ios-check/') }}
         run: |
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
@@ -51,6 +54,7 @@ jobs:
             build | xcbeautify --renderer github-actions
 
       - name: Package the IPA
+        if: ${{ !startsWith(github.ref, 'refs/heads/ios-check/') }}
         run: |
           rm -rf ipa && mkdir -p ipa/Payload
           cp -R build/device/Build/Products/Release-iphoneos/App.app ipa/Payload/
@@ -58,6 +62,7 @@ jobs:
           ls -la "App-$BUILD_NUMBER.ipa"
 
       - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/heads/ios-check/') }}
         with:
           name: ipa
           path: clients/apps/ios/App-${{ github.run_number }}.ipa
@@ -85,10 +90,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The creator side tapped through in the simulator, against a throwaway
+  # The creator side and the brand side tapped through in the simulator, against a throwaway
   # copy of the server on this Mac (PostgreSQL + `php artisan serve`, seeded
   # by `browser:seed --reference=fixture --ios`). Never the live server.
   journey:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [Creator, Brand]
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -135,7 +144,7 @@ jobs:
           nohup php artisan serve --host=127.0.0.1 --port=8765 > storage/logs/serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/v1/health && break; sleep 1; done
 
-      - name: Run the creator journey
+      - name: Run the journey
         working-directory: clients/apps/ios
         run: |
           set -o pipefail
@@ -149,7 +158,10 @@ jobs:
           xcrun simctl bootstatus "$DEVICE" -b
           # The test reads the login code from the server's mail log.
           export TEST_RUNNER_MAIL_LOG="$GITHUB_WORKSPACE/storage/logs/laravel.log"
-          xcodebuild test -retry-tests-on-failure -test-iterations 2 -project App.xcodeproj -scheme App -configuration Debug \
+          # Mia's member code and card number, for the brand's scanner.
+          read -r CODE CARD < <(cd "$GITHUB_WORKSPACE" && APP_KEY="base64:$(openssl rand -base64 32)" php artisan tinker --execute '$u = App\Models\User::where("username", "mia-travels")->first(); echo $u->code." ".$u->cardNumber()."\n";' | grep -E '^M')
+          export TEST_RUNNER_MIA_CODE="$CODE" TEST_RUNNER_MIA_CARD="$CARD"
+          xcodebuild test -retry-tests-on-failure -test-iterations 2 -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Debug \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
@@ -183,7 +195,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: journey
+          name: journey-${{ matrix.side }}
           path: clients/apps/ios/journey
           if-no-files-found: ignore
           retention-days: 14

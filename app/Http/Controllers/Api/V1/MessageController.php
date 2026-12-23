@@ -8,6 +8,7 @@ use App\Domain\Messaging\ThreadService;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Http\Resources\Api\V1\ThreadMessageResource;
+use App\Models\AppNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -66,13 +67,17 @@ class MessageController extends Controller
     /**
      * Unread count
      *
-     * Cheap; the shell polls it for the navigation badge.
+     * Cheap; the shell polls it for the Inbox badge: unread messages plus
+     * unread updates, and each on its own for the two tabs.
      *
-     * @return array{unread: int}
+     * @return array{unread: int, messages: int, updates: int}
      */
     public function summary(Request $request): JsonResponse
     {
-        return response()->json(['unread' => $this->threads->unreadTotal($request->user())]);
+        $messages = $this->threads->unreadTotal($request->user());
+        $updates = AppNotification::query()->where('user_id', $request->user()->id)->updates()->whereNull('read_at')->count();
+
+        return response()->json(['unread' => $messages + $updates, 'messages' => $messages, 'updates' => $updates]);
     }
 
     /**

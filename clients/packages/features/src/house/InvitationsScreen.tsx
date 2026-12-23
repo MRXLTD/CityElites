@@ -40,6 +40,8 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
           <PhotoCard
             key={inv.id}
             src={inv.cover_url}
+            images={inv.images.map((p) => p.url)}
+            photoLabel={(n) => t('discover.photoN', { n })}
             tag={inv.status !== 'active' ? t('invitations.paused') : undefined}
             title={inv.title}
             meta={

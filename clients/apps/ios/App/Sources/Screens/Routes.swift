@@ -8,7 +8,11 @@ enum AppRoute: Hashable {
     case thread(String)
     case profile(String)
     case account
-    case activity
+    // A brand's own pages.
+    case houseInvitation(String)
+    case locations
+    case club
+    case scan
     case cardSettings
     case appSettings
     case server
@@ -28,7 +32,10 @@ extension View {
             case .thread(let code): ThreadScreen(code: code)
             case .profile(let username): ProfileScreen(username: username)
             case .account: AccountScreen()
-            case .activity: ActivityScreen()
+            case .houseInvitation(let code): HouseInvitationScreen(code: code)
+            case .locations: LocationsScreen()
+            case .club: ClubScreen()
+            case .scan: ScanScreen()
             case .cardSettings: CardSettingsScreen(showsCard: showsCard)
             case .appSettings: AppSettingsScreen()
             case .server: ServerCheckScreen()

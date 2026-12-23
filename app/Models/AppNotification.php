@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\WebPushService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -41,6 +42,12 @@ class AppNotification extends Model
         return [
             'read_at' => 'datetime',
         ];
+    }
+
+    /** What happened, without chat messages (those are read in the conversation). */
+    public function scopeUpdates(Builder $query): void
+    {
+        $query->where('type', '!=', 'message');
     }
 
     public function user(): BelongsTo
@@ -163,7 +170,7 @@ class AppNotification extends Model
         app(WebPushService::class)->sendToUser($recipient, [
             'title' => $this->title,
             'body' => $this->type === 'message' ? $this->body : trim($this->category().' · '.$this->body, ' ·'),
-            'url' => $this->url ?: '/activity',
+            'url' => $this->url ?: '/inbox?tab=updates',
             'icon' => $this->image_url,
             'tag' => $this->type === 'message' ? 'chat:'.$this->url : 'n:'.$this->id,
             'type' => $this->type,

@@ -31,7 +31,7 @@ class RetireLegacyUi
         '#^/applications(/.*)?$#' => '/requests',
         '#^/visits(/.*)?$#' => '/bookings',
         '#^/chats(/.*)?$#' => '/inbox',
-        '#^/notifications$#' => '/activity',
+        '#^/notifications$#' => '/inbox?tab=updates',
         '#^/account(/.*)?$#' => '/me/account',
         '#^/app-settings$#' => '/settings/app',
         '#^/influencers/\d+/.*$#' => '/',
