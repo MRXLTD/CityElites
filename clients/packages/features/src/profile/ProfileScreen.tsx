@@ -78,7 +78,7 @@ export function ProfileScreen({
               onClick={() => (p.is_me ? picker.current?.click() : setEnlarged(true))}
               className="shrink-0 rounded-round outline-focus focus-visible:outline-2"
             >
-              <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" className="shadow-lg" />
+              <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" elite={isTop(s.badge)} className="shadow-lg" />
             </button>
             {p.is_me ? (
               <input
@@ -117,7 +117,8 @@ export function ProfileScreen({
         {/* One row, like the audience: status in words (never a score), the count, a reply bound. */}
         <ul aria-label={t('standing.title')} className="flex border-t border-border pt-4">
           {[
-            { label: t('standing.title'), value: s.label, seal: isTop(s.badge) },
+            // Brands have none while brand statuses are off (user decision 2026-12-23).
+            ...(s.label ? [{ label: t('standing.title'), value: s.label, seal: isTop(s.badge) }] : []),
             { label: t('standing.collaborations'), value: s.completed.toLocaleString('en-GB'), seal: false },
             { label: t('standing.replies'), value: replyShort(p.reply_minutes), seal: false },
           ].map((x) => (

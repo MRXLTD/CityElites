@@ -19,7 +19,7 @@ export interface ThreadMeta {
   code: string;
   status: string;
   title: string;
-  other: { name: string; image_url: string | null; username?: string };
+  other: { name: string; image_url: string | null; elite: boolean; username?: string };
   /** What it is about: shown in the first notice. */
   invitation: { title: string; image_url: string | null; starts_at: string | null; any_time: boolean; by_brand: boolean };
   can_send: boolean;

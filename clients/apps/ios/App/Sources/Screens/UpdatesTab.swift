@@ -4,7 +4,7 @@ import SwiftUI
 /// `GET /notifications`: the 30 most recent, newest first, and the unread count.
 struct ActivityList: Decodable, Sendable {
     struct Item: Decodable, Sendable, Identifiable {
-        struct Subject: Decodable, Sendable { let name: String; let username: String }
+        struct Subject: Decodable, Sendable { let name: String; let username: String; var elite: Bool? = nil }
         let id: Int
         let type: String
         let category: String
@@ -75,7 +75,7 @@ struct ActivityRow: View {
     var body: some View {
         HStack(spacing: 14) {
             if let subject = item.subject {
-                Avatar(name: subject.name, imageURL: item.imageUrl.flatMap(URL.init(string:)), size: 56)
+                Avatar(name: subject.name, imageURL: item.imageUrl.flatMap(URL.init(string:)), size: 56, elite: subject.elite == true)
             } else {
                 Image(systemName: icon)
                     .font(.title3)

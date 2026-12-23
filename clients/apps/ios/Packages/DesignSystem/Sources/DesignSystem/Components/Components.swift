@@ -171,21 +171,51 @@ public struct SectionTitle: View {
     }
 }
 
-/// Always a full circle (user decision 2026-11-24). Initials until photos load from the API.
+/// A member's photo, always a circle: their initials until it loads or without
+/// one. A City Elite member's wears a ring in the accent and the logo's crown
+/// in a bubble, wherever it appears (user decision 2026-12-23); the ring takes
+/// no extra room.
 public struct Avatar: View {
     @Environment(\.theme) private var theme
     private let name: String
     private let size: CGFloat
     private let imageURL: URL?
+    private let elite: Bool
 
-    /// The member's photo when there is one, their initials until it loads or without one.
-    public init(name: String, imageURL: URL? = nil, size: CGFloat = 48) {
+    public init(name: String, imageURL: URL? = nil, size: CGFloat = 48, elite: Bool = false) {
         self.name = name
         self.imageURL = imageURL
         self.size = size
+        self.elite = elite
     }
 
     public var body: some View {
+        if elite {
+            photo(size - 4 * ring)
+                .frame(width: size, height: size)
+                .overlay { Circle().strokeBorder(theme.accent, lineWidth: ring) }
+                .overlay(alignment: .bottomTrailing) { bubble }
+                .accessibilityHidden(true)
+        } else {
+            photo(size).accessibilityHidden(true)
+        }
+    }
+
+    /// The ring's width, and the gap between it and the photo.
+    private var ring: CGFloat { max(1.5, (size / 36).rounded()) }
+
+    private var bubble: some View {
+        let width = max(15, size * 0.3)
+        return LogoMark(crown: theme.bg, bar: theme.bg)
+            .frame(width: width * 0.62)
+            .frame(width: width, height: width)
+            .background(theme.accent, in: Circle())
+            .padding(ring)
+            .background(theme.bg, in: Circle())
+            .offset(x: ring, y: ring)
+    }
+
+    private func photo(_ size: CGFloat) -> some View {
         ZStack {
             Text(initials)
                 .font(.system(size: size * 0.36, weight: .medium))
@@ -202,11 +232,30 @@ public struct Avatar: View {
         .background(theme.surfaceRaised)
         .clipShape(Circle())
         .overlay { Circle().strokeBorder(theme.border, lineWidth: 1) }
-        .accessibilityHidden(true)
     }
 
     private var initials: String {
         name.split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
+    }
+}
+
+/// The logo's mark: the crown over its bar, each tinted.
+public struct LogoMark: View {
+    private let crown: Color
+    private let bar: Color
+
+    public init(crown: Color, bar: Color) {
+        self.crown = crown
+        self.bar = bar
+    }
+
+    public var body: some View {
+        ZStack {
+            Image("MarkCrown", bundle: .module).renderingMode(.template).resizable().scaledToFit().foregroundStyle(crown)
+            Image("MarkBar", bundle: .module).renderingMode(.template).resizable().scaledToFit().foregroundStyle(bar)
+        }
+        .aspectRatio(777 / 517, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 }
 

@@ -3,7 +3,7 @@ import { Avatar, Banner, Button, EmptyState, PageHeader, Pill, SegmentedControl,
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { audienceLine, spelled } from '../format';
-import { StandingSeal } from '../standing';
+import { StandingSeal, isTop } from '../standing';
 import { useClub, useHouseOptions, type ClubFilters } from './queries';
 
 type Audience = 'any' | '10000' | '50000' | '100000';
@@ -151,7 +151,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
                 className="tap flex size-full flex-col gap-3 rounded-lg bg-surface p-4 text-left max-md:items-center max-md:text-center md:gap-4 ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
               >
                 <span className="flex items-center gap-3 max-md:w-full max-md:flex-col md:gap-4">
-                  <Avatar name={m.name} src={m.image_url ?? undefined} className="max-md:size-20" />
+                  <Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.standing.badge)} className="max-md:size-20" />
                   <span className="min-w-0 max-md:w-full md:flex-1">
                     <span className="block truncate font-display text-lg leading-tight">{m.name}</span>
                     <span className="block truncate text-sm text-fg-muted">

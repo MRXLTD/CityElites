@@ -99,7 +99,7 @@ struct ScanScreen: View {
 
     @ViewBuilder
     private func confirm(_ card: ScannedCard) -> some View {
-        person(card.member.name, card.member.imageUrl, "@\(card.member.username)", badge: card.member.badge)
+        person(card.member.name, card.member.imageUrl, "@\(card.member.username)", badge: card.member.badge, elite: card.member.badge?.isTop == true)
         Text("Check that this is the person in front of you.")
             .font(.subheadline).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity)
         if let failure { FormMessage(failure) }
@@ -128,17 +128,17 @@ struct ScanScreen: View {
 
     @ViewBuilder
     private func checkedIn(_ booking: Booking) -> some View {
-        person("\(booking.creatorName) is checked in", booking.creator.imageUrl, booking.offer.title, badge: nil)
+        person("\(booking.creatorName) is checked in", booking.creator.imageUrl, booking.offer.title, badge: nil, elite: booking.creator.isElite)
         Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(theme.positive).frame(maxWidth: .infinity)
             .accessibilityHidden(true)
         Button("Scan another") { again() }.buttonStyle(.primary)
         NavigationLink(value: AppRoute.booking(booking.code)) { Text("Open booking") }.buttonStyle(.secondary)
     }
 
-    private func person(_ title: String, _ image: String?, _ line: String, badge: MemberCardData.Badge?) -> some View {
+    private func person(_ title: String, _ image: String?, _ line: String, badge: MemberCardData.Badge?, elite: Bool) -> some View {
         VStack(spacing: 12) {
             // Large: staff compare it with the person at the door.
-            Avatar(name: title, imageURL: image.flatMap(URL.init(string:)), size: 160)
+            Avatar(name: title, imageURL: image.flatMap(URL.init(string:)), size: 160, elite: elite)
             HStack(spacing: 8) {
                 Text(title).displayFont(28).foregroundStyle(theme.fg).multilineTextAlignment(.center)
                 StatusTag(badge: badge)

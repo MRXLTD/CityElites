@@ -51,21 +51,6 @@ struct MainApp: App {
     }
 }
 
-/// The crown mark (2026-12-19): the crown and the bar under it, each tinted.
-struct LogoMark: View {
-    let crown: Color
-    let bar: Color
-
-    var body: some View {
-        ZStack {
-            Image("MarkCrown").renderingMode(.template).resizable().scaledToFit().foregroundStyle(crown)
-            Image("MarkBar").renderingMode(.template).resizable().scaledToFit().foregroundStyle(bar)
-        }
-        .aspectRatio(777 / 517, contentMode: .fit)
-        .accessibilityHidden(true)
-    }
-}
-
 /// The launch splash (user decisions 2026-12-19): the crown mark over the name in bold Plus Jakarta
 /// Sans, its first word white and the rest in the member's accent (lime by
 /// default), on black with a grey glow top right and an accent glow bottom left.

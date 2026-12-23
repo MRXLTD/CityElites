@@ -30,7 +30,7 @@
                 <button type="submit" class="btn btn-primary">Filter</button>
 
                <span class="ms-auto"></span>
-                @if (\App\Support\AdminRoles::allows(auth()->user(), 'admin.brand-levels.index'))
+                @if (\App\Domain\Collaboration\BrandLevel::shown() && \App\Support\AdminRoles::allows(auth()->user(), 'admin.brand-levels.index'))
                 <a href="{{ route('admin.brand-levels.index') }}" class="btn btn-outline-primary">
                     <i class="ti ti-list-numbers me-1"></i> Brand levels
                 </a>

@@ -32,7 +32,7 @@ export function ActivityList({ limit, onOpen }: { limit?: number; onOpen: (url: 
         >
           {/* A member's current photo (initials without one); system rows get a tile the same size, so rows line up. */}
           {n.image_url || n.subject ? (
-            <Avatar name={n.subject?.name ?? n.title} src={n.image_url ?? undefined} />
+            <Avatar name={n.subject?.name ?? n.title} src={n.image_url ?? undefined} elite={n.subject?.elite} />
           ) : (
             <span className={`flex size-16 shrink-0 items-center justify-center rounded-round bg-surface-raised ring-1 ring-border ${tone(n.type)}`}>
               <Icon name={n.type === 'message' ? 'chat' : 'bell'} />

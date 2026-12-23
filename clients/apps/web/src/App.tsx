@@ -283,7 +283,7 @@ function Shell() {
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
+      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
       action={
         hideAction || !me.data
           ? undefined

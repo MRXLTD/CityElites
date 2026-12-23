@@ -149,7 +149,7 @@ struct BookingRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 56)
+            Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 56, elite: booking.otherIsElite)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .center) {
                     Text(booking.otherName)

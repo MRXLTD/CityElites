@@ -35,6 +35,8 @@ struct Booking: Decodable, Sendable, Identifiable {
         let followers: Int?
         let platforms: [String]?
         let badge: MemberCardData.Badge?
+        /// Their photo wears the ring and the crown.
+        var isElite: Bool { badge?.isTop == true }
     }
 
     struct Slot: Decodable, Sendable {
@@ -113,6 +115,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     var otherName: String { isBrandSide ? creatorName : brand.name }
     var otherUsername: String { isBrandSide ? creator.handle : brand.username }
     var otherImage: URL? { (isBrandSide ? creator.imageUrl : brand.imageUrl).flatMap(URL.init(string:)) }
+    /// The creator's photo wears the City Elite ring; a brand's never does.
+    var otherIsElite: Bool { isBrandSide && creator.isElite }
 
     func can(_ action: String) -> Bool { availableActions.contains(action) }
 

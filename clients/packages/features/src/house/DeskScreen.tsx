@@ -1,10 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Skeleton, Stat, Statement } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, EmptyState, Icon, ListRow, PageHeader, Skeleton, Stat, Statement } from '@collabhub/ui';
 import { useAction } from '../bookings/queries';
 import { useMe } from '../session';
 import { errorMessage } from '../errors';
 import { audienceLine, collaborationsLine, formatSlot, platformName, replyLine, spelled, welcomeLine } from '../format';
-import { StandingSeal } from '../standing';
+import { StandingSeal, isTop } from '../standing';
 import { useDesk } from './queries';
 
 type Collaboration = NonNullable<ReturnType<typeof useDesk>['data']>['requests'][number];
@@ -25,7 +25,7 @@ function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) =>
   return (
     <div className="flex flex-col gap-3 px-4 py-4">
       <button type="button" onClick={() => onOpen(c.code)} className="flex items-center gap-3 text-left outline-focus focus-visible:outline-2">
-        <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} />
+        <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate font-display text-base">{c.creator.name}</span>
@@ -123,7 +123,7 @@ export function DeskScreen({
                   key={c.id}
                   title={c.creator.name ?? ''}
                   subtitle={`${c.offer.title} · ${c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : ''}`}
-                  leading={<Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} />}
+                  leading={<Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />}
                   onClick={() => onOpenRequest(c.code)}
                 />
               ))}
@@ -167,28 +167,28 @@ export function DeskScreen({
         </section>
 
           <section className="flex flex-col gap-3">
-            <h2 className="font-display text-2xl ch-head tracking-tight">{t('house.topInvitation')}</h2>
-            {i.top_invitation ? (
-              <button
-                type="button"
-                disabled={!onOpenInvitation}
-                onClick={() => onOpenInvitation?.(i.top_invitation!.code)}
-                className="tap group flex flex-col gap-3 rounded-lg text-left outline-focus focus-visible:outline-2"
-              >
-                {i.top_invitation.cover_url ? (
-                  <img src={i.top_invitation.cover_url} alt="" className="aspect-video w-full rounded-lg object-cover ring-1 ring-border" />
-                ) : (
-                  <span aria-hidden="true" className="block aspect-video w-full rounded-lg bg-surface ring-1 ring-border" />
-                )}
-                <span>
-                  <span className="block font-display text-lg">{i.top_invitation.title}</span>
-                  <span className="block text-sm text-accent">
-                    {i.top_invitation.requests === 1 ? t('house.topRequestsOne') : t('house.topRequests', { count: spelled(i.top_invitation.requests) })}
-                  </span>
-                </span>
-              </button>
+            <h2 className="font-display text-2xl ch-head tracking-tight">{t('house.topInvitations')}</h2>
+            {i.top_invitations.length > 0 ? (
+              <Card tone="list" padding="none">
+                {i.top_invitations.map((top) => (
+                  <ListRow
+                    key={top.code}
+                    title={top.title}
+                    subtitle={top.requests === 1 ? t('house.topRequestsOne') : t('house.topRequests', { count: spelled(top.requests) })}
+                    leading={
+                      top.cover_url ? (
+                        <img src={top.cover_url} alt="" className="aspect-video h-12 shrink-0 rounded-md object-cover ring-1 ring-border" />
+                      ) : (
+                        <span aria-hidden="true" className="block aspect-video h-12 shrink-0 rounded-md bg-surface-raised ring-1 ring-border" />
+                      )
+                    }
+                    trailing={onOpenInvitation ? <Icon name="chevron" size="sm" className="text-fg-muted" /> : undefined}
+                    onClick={onOpenInvitation ? () => onOpenInvitation(top.code) : undefined}
+                  />
+                ))}
+              </Card>
             ) : (
-              <p className="text-sm text-fg-muted">{t('house.noTopInvitation')}</p>
+              <p className="text-sm text-fg-muted">{t('house.noTopInvitations')}</p>
             )}
           </section>
         </div>

@@ -147,7 +147,7 @@ struct InboxRowView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Avatar(name: row.other.name, imageURL: row.other.imageUrl.flatMap(URL.init(string:)), size: 56)
+            Avatar(name: row.other.name, imageURL: row.other.imageUrl.flatMap(URL.init(string:)), size: 56, elite: row.other.elite == true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(row.other.name)

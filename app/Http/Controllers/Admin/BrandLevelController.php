@@ -6,16 +6,28 @@ use App\Domain\Collaboration\BrandLevel;
 use App\Domain\Collaboration\Reputation;
 use App\Http\Controllers\Controller;
 use App\Models\BrandProfile;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Brands' membership levels: rename them, change what they ask for, add or remove one. */
-class BrandLevelController extends Controller
+class BrandLevelController extends Controller implements HasMiddleware
 {
+    /** @return list<Closure> gone while brand statuses are off */
+    public static function middleware(): array
+    {
+        return [function (Request $request, Closure $next) {
+            abort_unless(BrandLevel::shown(), 404);
+
+            return $next($request);
+        }];
+    }
+
     public function index(): View
     {
         $counts = BrandProfile::query()->whereHas('user')->get()

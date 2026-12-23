@@ -191,7 +191,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
                 aria-label={t('inbox.openProfile', { name: meta.other.name })}
                 className="tap flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-focus active:opacity-70 focus-visible:outline-2 disabled:cursor-default"
               >
-                <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} />
+                <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} elite={meta.other.elite} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-display text-lg leading-tight">{meta.other.name}</span>
                   <span className="block truncate text-sm text-fg-muted">{meta.title}</span>

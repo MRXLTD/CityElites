@@ -312,14 +312,18 @@
 
             @if ($editedUser->account_type !== 'admin')
                 <div class="card mb-3">
-                    <div class="card-header"><h3 class="card-title">{{ $editedUser->account_type === 'influencer' ? 'Member Card & Status' : 'Status' }}</h3></div>
+                    <div class="card-header"><h3 class="card-title">{{ $editedUser->account_type === 'influencer' ? 'Member Card & Status' : 'At a glance' }}</h3></div>
                     <div class="card-body">
+                        @php
+                            // Brands' statuses can be off altogether (Settings → Club rules).
+                            $hasStatus = $standing && ($editedUser->account_type !== 'brand' || \App\Domain\Collaboration\BrandLevel::shown());
+                        @endphp
                         <dl class="row mb-3">
                             <dt class="col-6">Code</dt><dd class="col-6"><code>{{ $editedUser->code }}</code></dd>
                             @if ($editedUser->account_type === 'influencer')
                                 <dt class="col-6">Card number</dt><dd class="col-6">{{ trim(chunk_split($editedUser->cardNumber(), 4, ' ')) }}</dd>
                             @endif
-                            @if ($standing)
+                            @if ($hasStatus)
                                 @php
                                     $statusProfile = $editedUser->brandProfile ?? $editedUser->influencerProfile;
                                     $statusLabels = $editedUser->account_type === 'brand' ? \App\Domain\Collaboration\BrandLevel::ladder()->pluck('name', 'key')->all() : \App\Domain\Collaboration\Reputation::LABELS;
@@ -328,6 +332,8 @@
                                 @if ($standing['set_by_admin'] ?? false)
                                     <dt class="col-6">Rules give</dt><dd class="col-6">{{ $statusLabels[$standing['earned']] ?? '—' }} <span class="text-secondary small">(set @include('admin.partials.when', ['at' => $statusProfile->status_override_at, 'day' => true]){{ $statusProfile->statusSetBy ? ' by '.$statusProfile->statusSetBy->name : '' }})</span></dd>
                                 @endif
+                            @endif
+                            @if ($standing)
                                 <dt class="col-6">Score</dt><dd class="col-6">{{ $standing['score'] === null ? '—' : $standing['score'].'%' }} <span class="text-secondary small">({{ $standing['rated'] }} rated{{ $standing['partners'] ? ' with '.$standing['partners'].' '.($editedUser->account_type === 'brand' ? 'creators' : 'brands') : '' }}, {{ $standing['completed'] }} completed)</span></dd>
                             @endif
                             <dt class="col-6">Bookings</dt><dd class="col-6"><a href="{{ route('admin.collaborations.index', ['q' => $editedUser->code]) }}">{{ $live }} open</a></dd>
@@ -336,7 +342,7 @@
                             <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
                             <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
                         </dl>
-                        @if ($standing)
+                        @if ($hasStatus)
                             <form method="POST" action="{{ route('admin.users.status.update', $editedUser) }}" class="d-flex flex-column gap-2 mb-4">
                                 @csrf
                                 <label class="form-label mb-0">Status</label>

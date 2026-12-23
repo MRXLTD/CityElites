@@ -14,11 +14,12 @@ struct Desk: Decodable, Sendable {
     }
 
     struct Insights: Decodable, Sendable {
-        struct Top: Decodable, Sendable {
+        struct Top: Decodable, Sendable, Identifiable {
             let code: String
             let title: String
             let coverUrl: String?
             let requests: Int
+            var id: String { code }
         }
 
         let totalReach: Int
@@ -26,7 +27,8 @@ struct Desk: Decodable, Sendable {
         let responseMinutes: Double?
         let requestsThisWeek: Int
         let completed: Int
-        let topInvitation: Top?
+        /// The three most requested, the first one first.
+        let topInvitations: [Top]
     }
 
     let businessName: String
@@ -192,6 +194,7 @@ struct ClubPage: Decodable, Sendable {
         let audience: Int
         let standing: Standing
         var id: String { code }
+        var isElite: Bool { standing.badge?.isTop == true }
     }
 
     struct Meta: Decodable, Sendable { let total: Int; let page: Int; let lastPage: Int }

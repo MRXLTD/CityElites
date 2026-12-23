@@ -21,6 +21,7 @@ final class AppSettings
         'DESCRIPTION_MIN_LENGTH' => ['label' => 'Shortest description (characters)', 'help' => 'For descriptions, briefs and rewards.', 'type' => 'int', 'default' => '30'],
         'DESCRIPTION_MAX_LENGTH' => ['label' => 'Longest description (characters)', 'help' => 'For descriptions and briefs (a reward may have 1,000).', 'type' => 'int', 'default' => '500'],
         'COLLAB_AUTO_RELEASE_DAYS' => ['label' => 'Silence approves after (days)', 'help' => 'A delivery the brand never answers completes by itself.', 'type' => 'int', 'default' => '7'],
+        'BRAND_STATUSES' => ['label' => 'Brand statuses', 'help' => 'Off: no brand shows a status and Brand levels are hidden here. Creators keep theirs.', 'type' => 'bool', 'default' => 'false'],
         'SOCIALS_ENABLED' => ['label' => 'Follower crawler', 'help' => 'Counts followers on public pages, daily and after a handle changes.', 'type' => 'bool', 'default' => 'true'],
         'SOCIALS_PROXY_PLATFORMS' => ['label' => 'Platforms crawled through the proxy', 'help' => 'Comma-separated: instagram,x. Empty turns those two off.', 'type' => 'text', 'default' => 'instagram,x'],
     ];

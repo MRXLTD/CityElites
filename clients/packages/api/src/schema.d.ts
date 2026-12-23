@@ -2133,6 +2133,8 @@ export interface components {
             card_finish: string;
             card_shimmer: string;
             image_url: string | null;
+            /** @description A City Elite creator: their photo wears the ring and the crown, for themselves too. */
+            elite: boolean;
             /** @description Where "near me" falls back to when the device denies its location. */
             home: {
                 city: string;
@@ -4041,6 +4043,12 @@ export interface operations {
                                 cover_url: string | null;
                                 requests: number;
                             } | null;
+                            top_invitations: {
+                                code: string;
+                                title: string;
+                                cover_url: string | null;
+                                requests: number;
+                            }[];
                         };
                         requests: components["schemas"]["CollaborationResource"][];
                         arrivals: components["schemas"]["CollaborationResource"][];
@@ -4963,6 +4971,7 @@ export interface operations {
                             other: {
                                 name: string;
                                 image_url: string | null;
+                                elite: boolean;
                             };
                             last_message: string | null;
                             last_at: string | null;
@@ -5040,6 +5049,8 @@ export interface operations {
                         other: {
                             name: string;
                             image_url: string | null;
+                            elite: boolean;
+                            username: string;
                         };
                         invitation: {
                             title: string;
@@ -5263,6 +5274,7 @@ export interface operations {
                             subject: {
                                 name: string;
                                 username: string;
+                                elite: boolean;
                             } | null;
                             read: boolean;
                             created_at: string;
@@ -5368,8 +5380,8 @@ export interface operations {
                         };
                         open_invitations: number;
                         standing: {
-                            status: string;
-                            label: string;
+                            status: string | null;
+                            label: string | null;
                             score: number | null;
                             rated: number;
                             partners: number;
@@ -5377,7 +5389,6 @@ export interface operations {
                             badge: {
                                 tier: string;
                                 label: string;
-                                top: boolean;
                             } | null;
                         };
                         reply_time: string;

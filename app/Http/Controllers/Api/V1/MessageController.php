@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\Reputation;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
 use App\Http\Controllers\Controller;
@@ -23,7 +24,7 @@ class MessageController extends Controller
      *
      * One row per conversation, newest activity first.
      *
-     * @return array{data: list<array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null}, last_message: string|null, last_at: string|null, unread: int}>}
+     * @return array{data: list<array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_at: string|null, unread: int}>}
      */
     public function inbox(Request $request): JsonResponse
     {
@@ -41,7 +42,9 @@ class MessageController extends Controller
         $last = CollabMessage::query()->whereIn('id', CollabMessage::query()->whereIn('collaboration_id', $ids)->selectRaw('max(id)')->groupBy('collaboration_id'))
             ->get()->keyBy('collaboration_id');
 
-        $rows = $collabs->map(function (Collaboration $c) use ($user, $unread, $last) {
+        $elite = $user->account_type === 'brand' ? Reputation::elite($collabs->pluck('influencer_profile_id')) : [];
+
+        $rows = $collabs->map(function (Collaboration $c) use ($user, $unread, $last, $elite) {
             $m = $last->get($c->id);
             $brandSide = $user->account_type === 'brand';
             $preview = $m ? ($m->isGone() ? 'Message removed' : ($m->body ?: 'Photo')) : null;
@@ -54,6 +57,8 @@ class MessageController extends Controller
                 'other' => [
                     'name' => $brandSide ? ($c->influencer->known_as ?: $c->influencer->user->name) : $c->brand->business_name,
                     'image_url' => $brandSide ? $c->influencer->profileImageUrl() : $c->brand->profileImageUrl(),
+                    /** A City Elite creator: their photo wears the ring and the crown. */
+                    'elite' => $elite[$c->influencer_profile_id] ?? false,
                 ],
                 'last_message' => $preview ? mb_strimwidth($preview, 0, 120, '…') : null,
                 'last_at' => ($m?->created_at ?? $c->created_at)->toIso8601String(),
@@ -89,7 +94,7 @@ class MessageController extends Controller
      * removed. `wait` (seconds, max 20) holds the request open until something
      * changes: this is the realtime channel (swappable for websockets later).
      *
-     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
+     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool, username: string}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
      */
     public function thread(Request $request, Collaboration $collaboration): JsonResponse
     {
@@ -134,6 +139,8 @@ class MessageController extends Controller
             'other' => [
                 'name' => $brandSide ? ($collaboration->influencer->known_as ?: $collaboration->influencer->user->name) : $collaboration->brand->business_name,
                 'image_url' => $brandSide ? $collaboration->influencer->profileImageUrl() : $collaboration->brand->profileImageUrl(),
+                /** A City Elite creator: their photo wears the ring and the crown. */
+                'elite' => $brandSide && (Reputation::elite([$collaboration->influencer_profile_id])[$collaboration->influencer_profile_id] ?? false),
                 /** Opens their profile at /{username}. */
                 'username' => (string) ($brandSide ? $collaboration->influencer->user->username : $collaboration->brand->user->username),
             ],

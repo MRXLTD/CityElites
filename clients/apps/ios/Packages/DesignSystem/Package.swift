@@ -13,7 +13,7 @@ let package = Package(
     targets: [
         .target(
             name: "DesignSystem",
-            resources: [.copy("Resources/Fonts")]
+            resources: [.copy("Resources/Fonts"), .process("Resources/Brand.xcassets")]
         ),
     ]
 )

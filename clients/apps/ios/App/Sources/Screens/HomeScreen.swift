@@ -131,8 +131,9 @@ struct HomeScreen: View {
                     HStack(spacing: 12) {
                         Avatar(name: c.brand.name, imageURL: c.brand.imageUrl.flatMap(URL.init(string:)), size: 48)
                         VStack(alignment: .leading, spacing: 4) {
+                            // The size of every list row (user decision 2026-12-23).
                             Text(c.offer.title)
-                                .displayFont(20, relativeTo: .title3)
+                                .font(.headline)
                                 .foregroundStyle(theme.fg)
                                 .lineLimit(2)
                             Text("\(c.brand.name) · \(c.when)")
