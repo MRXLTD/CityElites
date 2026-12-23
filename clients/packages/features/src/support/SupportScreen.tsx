@@ -14,7 +14,7 @@ export function SupportScreen({ onBack, onNew, onOpen }: { onBack: () => void; o
   const rows = query.data ?? [];
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col pb-10">
+    <div className="mx-auto flex max-w-6xl flex-col pb-10">
       <PageHeader title={t('support.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-1 flex-col gap-5 px-4 md:px-8">
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}

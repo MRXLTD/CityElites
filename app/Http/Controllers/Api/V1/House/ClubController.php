@@ -26,7 +26,7 @@ class ClubController extends Controller
      * Each member carries their standing, audience and city; their profile
      * (`/{username}`) has the Invite button.
      *
-     * @response array{data: array<int, array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, standing: array{badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, meta: array{total: int, page: int, last_page: int}}
+     * @response array{data: array<int, array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, standing: array{status: string, badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, meta: array{total: int, page: int, last_page: int}}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -80,6 +80,7 @@ class ClubController extends Controller
                     'platforms' => $p->socials->pluck('platform')->map(fn ($s) => (string) $s)->unique()->values()->all(),
                     'audience' => (int) $p->getAttribute('audience'),
                     'standing' => [
+                        'status' => (string) $standing['status'],
                         'badge' => $standing['badge'] ? ['tier' => (string) $standing['badge']['tier'], 'label' => (string) $standing['badge']['label']] : null,
                         'rated' => (int) $standing['rated'],
                         'completed' => (int) $standing['completed'],

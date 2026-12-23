@@ -28,11 +28,11 @@ export function Wordmark({ lead, accent, size = 'md', compact }: WordmarkProps) 
     );
   }
   return (
-    // As the reference (user, 2026-12-19): crown at cap height, the name run together.
+    // Crown at cap height, then the name with its space kept ("CITY ELITES", user decision 2026-12-19).
     <span aria-label={lead + accent} className={`inline-flex items-baseline gap-1.5 font-display font-bold uppercase leading-none tracking-tighter text-fg ${size === 'lg' ? 'text-3xl' : 'text-xl lg:text-2xl'}`}>
       <LogoMark className="ch-mark-cap" />
       <span aria-hidden="true">
-        {lead.trimEnd()}
+        {lead.trimEnd()}{' '}
         <span className="text-accent">{accent}</span>
       </span>
     </span>

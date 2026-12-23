@@ -462,6 +462,7 @@ export const en = {
     nav: 'Club',
     title: 'The Club',
     subtitle: 'Our members, by invitation',
+    moreNiches: 'More niches: {count}',
     search: 'Name or handle',
     city: 'City',
     audience: 'Audience',

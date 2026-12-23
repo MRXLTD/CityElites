@@ -66,6 +66,8 @@ struct BookingsScreen: View {
                     }
                 }
                 .padding(.horizontal, 20)
+                // The same top margin as Me (user decision 2026-12-19).
+                .padding(.top, 26)
                 .padding(.bottom, 32)
             }
             .background(theme.bg)

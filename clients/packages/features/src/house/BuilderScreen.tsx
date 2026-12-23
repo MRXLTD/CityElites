@@ -92,7 +92,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   };
 
   return (
-    <div className="mx-auto max-w-4xl pb-12">
+    <div className="mx-auto max-w-6xl pb-12">
       <PageHeader title={t('builder.title')} onBack={onBack} backLabel={t('common.back')} />
       <form
         className="flex flex-col gap-8 px-5 md:px-8"

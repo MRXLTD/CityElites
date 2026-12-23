@@ -32,7 +32,7 @@ export function MeScreen({ title, showAccount = true, onLoggedOut, onSettings, o
   const shownName = me.data?.account_type === 'brand' ? me.data.display_name : (me.data?.name ?? '');
 
   return (
-    <div className="mx-auto max-w-3xl pb-10">
+    <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={title ?? (me.data?.account_type === 'brand' ? t('house.nav.house') : t('me.title'))} />
       <div className="flex flex-col gap-6 px-4 md:px-8">
         {me.data && showAccount ? (
@@ -56,12 +56,12 @@ export function MeScreen({ title, showAccount = true, onLoggedOut, onSettings, o
           {row('gear', t('me.settings'), onSettings)}
           {row('mail', t('me.supportRow'), onSupport)}
         </Card>
-        {/* A small link, like "Leave" (user decision 2026-12-19). */}
+        {/* A small link, like "Leave"; from desktop up it sits under the sidebar's account (user decision 2026-12-19). */}
         <button
           type="button"
           onClick={() => logout.mutate(undefined, { onSuccess: onLoggedOut })}
           disabled={logout.isPending}
-          className="self-start px-1 text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2"
+          className="self-start px-1 lg:hidden text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2"
         >
           {t('auth.logout')}
         </button>

@@ -11,7 +11,7 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
   const items = query.data?.data ?? [];
 
   return (
-    <div className="mx-auto max-w-7xl pb-8">
+    <div className="mx-auto max-w-6xl pb-8">
       <PageHeader
         title={t('invitations.title')}
         actions={

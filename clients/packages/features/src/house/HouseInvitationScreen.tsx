@@ -30,7 +30,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const live = inv.status === 'active';
 
   return (
-    <div className="mx-auto max-w-4xl pb-10">
+    <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={inv.title} subtitle={rewardsLine(inv.rewards)} onBack={onBack} backLabel={t('common.back')} actions={
           <>
             <Pill size="bar" tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>

@@ -93,7 +93,7 @@ export const replyLine = (minutes: number | null | undefined): string => {
 
 const creatorStatuses = ['member', 'insider', 'club', 'city_elite'] as const;
 type CreatorStatus = (typeof creatorStatuses)[number];
-const isCreatorStatus = (s: string | null | undefined): s is CreatorStatus => (creatorStatuses as readonly (string | null | undefined)[]).includes(s);
+export const isCreatorStatus = (s: string | null | undefined): s is CreatorStatus => (creatorStatuses as readonly (string | null | undefined)[]).includes(s);
 
 /**
  * The status in words. Creators: Member, Insider, Club or City Elite (badge

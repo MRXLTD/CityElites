@@ -37,7 +37,7 @@ export interface AppShellProps {
   /** A persistent primary action, for example Scan. */
   action?: ShellAction;
   /** The signed-in account, shown at the foot of the desktop sidebar. */
-  account?: { name: string; detail?: string; avatar: ReactNode; href: string };
+  account?: { name: string; detail?: string; avatar: ReactNode; href: string; logout?: { label: string; onClick: () => void; pending?: boolean } };
   /** Changes on every route, so each page slides in like a native push. */
   routeKey?: string;
   /** A strip fixed flush to the bottom edge, full width (beside the rail or sidebar); the phone tab bar and action sit above it. */
@@ -158,6 +158,17 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
               {account.detail ? <span className="block truncate text-xs text-fg-muted">{account.detail}</span> : null}
             </span>
           </a>
+        ) : null}
+        {/* Log out under the account, a muted pill (user decision 2026-12-19). */}
+        {account?.logout ? (
+          <button
+            type="button"
+            onClick={account.logout.onClick}
+            disabled={account.logout.pending}
+            className="tap ch-caps mt-3 h-10 self-start rounded-control bg-surface-raised px-5 text-xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2"
+          >
+            {account.logout.label}
+          </button>
         ) : null}
       </aside>
 

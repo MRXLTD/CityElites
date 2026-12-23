@@ -9,7 +9,7 @@ export function InboxScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const rows = query.data ?? [];
 
   return (
-    <div className="mx-auto max-w-4xl pb-8">
+    <div className="mx-auto max-w-6xl pb-8">
       <PageHeader title={t('inbox.title')} />
       <div className="mt-5 px-5 md:px-8">
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}

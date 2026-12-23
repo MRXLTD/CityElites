@@ -22,19 +22,25 @@ struct LeaveScreen: View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 // Pause is open by default; opening one collapses the other
-                // into a button (user decision 2026-12-18).
-                if cancelling {
-                    Button { withAnimation { cancelling = false } } label: {
-                        Text("Pause membership").frame(maxWidth: .infinity)
+                // into a button (user decision 2026-12-18), sliding up and
+                // down like drawers, never fading (user decision 2026-12-19).
+                VStack(alignment: .leading, spacing: 0) {
+                    Collapsible(open: !cancelling) { pauseBlock }
+                    Collapsible(open: cancelling) {
+                        Button { withAnimation(.snappy(duration: 0.35)) { cancelling = false } } label: {
+                            Text("Pause membership").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.primary)
                     }
-                    .buttonStyle(.primary)
-                    cancelBlock
-                } else {
-                    pauseBlock
-                    Button { withAnimation { cancelling = true } } label: {
-                        Text("Cancel my card").frame(maxWidth: .infinity)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Collapsible(open: cancelling) { cancelBlock }
+                    Collapsible(open: !cancelling) {
+                        Button { withAnimation(.snappy(duration: 0.35)) { cancelling = true } } label: {
+                            Text("Cancel my card").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.secondary)
                     }
-                    .buttonStyle(.secondary)
                 }
             }
             .padding(20)
@@ -157,5 +163,28 @@ struct LeaveScreen: View {
     /// The server already ended every session; forget the token here.
     private func signedOut() async {
         await session.logOut()
+    }
+}
+
+/// A block that rolls open and shut by its height (a drawer), with no fade.
+private struct Collapsible<Content: View>: View {
+    let open: Bool
+    @ViewBuilder let content: () -> Content
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        content()
+            .fixedSize(horizontal: false, vertical: true)
+            .background {
+                GeometryReader { g in
+                    Color.clear
+                        .onAppear { height = g.size.height }
+                        .onChange(of: g.size.height) { _, h in height = h }
+                }
+            }
+            .frame(height: open ? (height > 0 ? height : nil) : 0, alignment: .top)
+            .clipped()
+            .allowsHitTesting(open)
+            .accessibilityHidden(!open)
     }
 }
