@@ -217,6 +217,10 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "Hello from the brand journey").waitForExistence(timeout: 20))
             shot("29-thread")
             back()
+            // The list shows it. The test server answers one request at a time and
+            // may still hold the thread's long poll (20 s) before this list.
+            let sent = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Hello from the brand journey'")).firstMatch
+            XCTAssertTrue(sent.waitForExistence(timeout: 45), "The Inbox should show the message just sent")
             swipeThrough(["Messages", "Updates"], shot: "29b-inbox-swiped")
             segment("Updates").tap()
             let update = app.collectionViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats' OR label CONTAINS[c] 'Mia Travels' OR label CONTAINS[c] 'No updates yet'")).firstMatch
