@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\PushSubscription;
 use App\Models\User;
+use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
+use Psr\Http\Client\ClientInterface;
 
 /**
  * Sends web push to every device a user has opted in on. Push is a
@@ -66,7 +68,7 @@ class WebPushService
                     'publicKey' => config('services.webpush.public_key'),
                     'privateKey' => config('services.webpush.private_key'),
                 ],
-            ], ['TTL' => 60 * 60 * 24, 'urgency' => 'high'], 10);
+            ], ['TTL' => 60 * 60 * 24, 'urgency' => 'high'], $this->client());
 
             $webPush->setReuseVAPIDHeaders(true);
 
@@ -109,5 +111,11 @@ class WebPushService
 
             return 0;
         }
+    }
+
+    /** A push service that does not answer never holds the sender up for longer than this. */
+    protected function client(): ClientInterface
+    {
+        return new Client(['connect_timeout' => 5, 'timeout' => 10]);
     }
 }

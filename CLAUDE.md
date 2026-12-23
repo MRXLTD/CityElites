@@ -113,9 +113,11 @@ spec is not in the repo: ask the user.
 - **iPhone builds**: only a push to `master` that touches iOS paths makes an
   IPA (the user wants to know before one runs). Check first on
   `ios-check/<name>`: compiles, screenshots and runs both XCUITest journeys,
-  no IPA; a name ending in `-macos-15` uses the older image when GitHub has no
-  macos-26 free. The path filter needs an iOS change in the push. GitHub drops
-  queued jobs unstarted: rerun the failed ones.
+  no IPA; a name ending in `-macos-15` uses the older image. Its Xcode is
+  stricter, so submit the same code to both: each job has to pass once, and
+  GitHub drops queued jobs unstarted (rerun the failed ones). The path filter
+  needs an iOS change in the push. A black screenshot is a slow simulator:
+  compare it with the other image's.
   Artifacts: `ipa`, `screenshots`, `journey-Creator`, `journey-Brand`.
 
 ## Look and words (web and iPhone)
@@ -355,6 +357,9 @@ spec is not in the repo: ask the user.
   `Mail::raw`. Sent synchronously with the live SMTP.
 - **Web push** (opt-in per device): VAPID keys in `.env`, `/push-sw.js` must
   never get a `fetch` handler; rotating the keys orphans every subscription.
+  Tests fake the sender, except one in `WebPushTest` that runs the real one
+  against a mock client: keep it (push never worked until 2026-12-23 and no
+  test showed it).
 
 ## Brand and creator pages
 
