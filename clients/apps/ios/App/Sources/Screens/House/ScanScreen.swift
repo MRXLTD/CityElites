@@ -79,8 +79,7 @@ struct ScanScreen: View {
                     .keyboardType(.numberPad)
                     .accessibilityLabel("Card number")
                     .onChange(of: number) {
-                        let digits = String(number.filter(\.isNumber).prefix(8))
-                        let shown = digits.count > 4 ? "\(digits.prefix(4)) \(digits.dropFirst(4))" : digits
+                        let shown = MemberCardCode.shown(number)
                         if shown != number { number = shown }
                     }
             }

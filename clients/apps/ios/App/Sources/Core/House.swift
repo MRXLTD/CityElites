@@ -234,6 +234,15 @@ enum MemberCardCode {
         return String(match.1)
     }
 
+    /// What the field shows for what was typed. The space between the blocks
+    /// comes with the eighth digit: rewriting the field while someone types
+    /// quickly loses a digit.
+    static func shown(_ typed: String) -> String {
+        let digits = typed.filter(\.isNumber)
+        guard digits.count >= 8 else { return typed.filter { $0.isNumber || $0 == " " } }
+        return "\(digits.prefix(4)) \(digits.dropFirst(4).prefix(4))"
+    }
+
     /// The card number's own rules (`isCardNumber()` on the web): 8 digits, the
     /// first four in a pattern (1111, 1212, 2121, 1122, 2211), the last a Luhn digit.
     static func isNumber(_ value: String) -> Bool {
