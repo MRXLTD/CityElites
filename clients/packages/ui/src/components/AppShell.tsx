@@ -110,6 +110,7 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
                 href={it.href}
                 onClick={go(it.href)}
                 aria-current={active ? 'page' : undefined}
+                aria-label={it.shortLabel ? it.label : undefined}
                 // The whole item carries the active highlight, icon and label together.
                 className={cx(
                   'ch-caps flex w-20 flex-col items-center gap-1 rounded-lg py-2 text-2xs outline-focus transition-colors transition-base focus-visible:outline-2',
@@ -120,7 +121,7 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
                   <Icon name={it.icon} />
                   {it.badge ? dot : null}
                 </span>
-                <span>{it.label}</span>
+                <span>{it.shortLabel ?? it.label}</span>
               </a>
             );
           })}

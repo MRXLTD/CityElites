@@ -317,6 +317,9 @@ struct ProfileScreen: View {
                 Text("@\(p.username)").font(.subheadline).foregroundStyle(theme.fgMuted)
                 if let place = p.place { Text(place).font(.subheadline).foregroundStyle(theme.fgMuted) }
                 Text(subline(p)).font(.subheadline).foregroundStyle(theme.accent)
+                if p.isBrand, let count = p.locations?.count, count > 1 {
+                    Text(HouseText.count(count, "location", "locations")).font(.subheadline).foregroundStyle(theme.fgMuted)
+                }
                 if !p.niches.isEmpty {
                     Text(p.niches.joined(separator: " · "))
                         .controlLabel(size: 10)
@@ -334,16 +337,11 @@ struct ProfileScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { heroBottom = $0 }
     }
 
+    /// A creator's audience, or a brand's open invitations in words, as on the web.
     private func subline(_ p: Profile) -> String {
-        if !p.isBrand { return StandingText.audience(p.audience) }
-        var parts: [String] = []
-        switch p.openInvitations ?? 0 {
-        case 0: parts.append("No open invitations right now")
-        case 1: parts.append("One open invitation")
-        case let n: parts.append("\(n) open invitations")
-        }
-        if let count = p.locations?.count, count > 1 { parts.append("\(count) locations") }
-        return parts.joined(separator: " · ")
+        guard p.isBrand else { return StandingText.audience(p.audience) }
+        let open = p.openInvitations ?? 0
+        return open == 0 ? "No open invitations right now" : HouseText.count(open, "open invitation", "open invitations")
     }
 
     static let grid = [GridItem(.flexible(), spacing: 12, alignment: .top), GridItem(.flexible(), spacing: 12, alignment: .top)]
