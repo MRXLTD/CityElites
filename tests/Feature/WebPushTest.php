@@ -5,7 +5,14 @@ namespace Tests\Feature;
 use App\Models\AppNotification;
 use App\Models\PushSubscription;
 use App\Services\WebPushService;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Minishlink\WebPush\VAPID;
+use Psr\Http\Client\ClientInterface;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\Fakes\FakeWebPushService;
 use Tests\TestCase;
@@ -110,6 +117,57 @@ class WebPushTest extends TestCase
         $this->assertFalse((new WebPushService)->isConfigured());
         (new WebPushService)->sendToUser($user, ['title' => 'x']); // no-op, no exception
         $this->assertSame(1, PushSubscription::count());
+    }
+
+    /** The other tests use the fake; this one runs the real sender up to the network, so a library change cannot break it unseen. */
+    public function test_real_service_signs_encrypts_and_sends_and_forgets_devices_that_are_gone(): void
+    {
+        $keys = VAPID::createVapidKeys();
+        config(['services.webpush' => ['public_key' => $keys['publicKey'], 'private_key' => $keys['privateKey'], 'subject' => 'https://example.test']]);
+
+        $user = $this->makeBrand()->user;
+        $device = fn (string $name) => PushSubscription::create([
+            'user_id' => $user->id, 'endpoint' => "https://push.example.test/{$name}",
+            'public_key' => VAPID::createVapidKeys()['publicKey'], 'auth_token' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '='),
+            'content_encoding' => 'aes128gcm',
+        ]);
+        [$working, $gone, $failing] = [$device('working'), $device('gone'), $device('failing')];
+
+        $requests = [];
+        $stack = HandlerStack::create(new MockHandler([new Response(201), new Response(410), new Response(500)]));
+        $stack->push(Middleware::history($requests));
+        $service = new class(new Client(['handler' => $stack])) extends WebPushService
+        {
+            public function __construct(private ClientInterface $mock) {}
+
+            protected function client(): ClientInterface
+            {
+                return $this->mock;
+            }
+        };
+
+        $this->assertSame(1, $service->deliver([$working, $gone, $failing], ['title' => 'Harbour Kitchen', 'body' => 'Confirmed']));
+
+        $this->assertCount(3, $requests);
+        $sent = $requests[0]['request'];
+        $this->assertSame('https://push.example.test/working', (string) $sent->getUri());
+        $this->assertSame('86400', $sent->getHeaderLine('TTL'));
+        $this->assertSame('high', $sent->getHeaderLine('Urgency'));
+        $this->assertStringStartsWith('vapid t=', $sent->getHeaderLine('Authorization'));
+        $this->assertStringNotContainsString('Harbour Kitchen', (string) $sent->getBody());
+
+        $this->assertNotNull($working->fresh()->last_used_at);
+        $this->assertNull($gone->fresh());
+        $this->assertNotNull($failing->fresh());
+    }
+
+    /** The client that is used outside the tests is one the library accepts, and it gives up in time. */
+    public function test_real_service_has_a_client_with_a_time_limit(): void
+    {
+        $client = (new \ReflectionMethod(WebPushService::class, 'client'))->invoke(new WebPushService);
+
+        $this->assertInstanceOf(ClientInterface::class, $client);
+        $this->assertSame(10, (new \ReflectionProperty(Client::class, 'config'))->getValue($client)['timeout']);
     }
 
     public function test_admin_can_list_test_and_remove_devices(): void
