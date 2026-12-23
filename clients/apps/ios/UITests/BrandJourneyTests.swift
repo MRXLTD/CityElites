@@ -95,6 +95,7 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "You asked for changes").waitForExistence(timeout: 20))
             shot("12-changes-sent")
             back()
+            swipeThrough(["Requests", "Upcoming", "Delivery", "Past"])
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
                 sleep(2)
@@ -234,8 +235,7 @@ final class BrandJourneyTests: JourneyTestCase {
             back()
 
             button(beginning: "Your profile").tap()
-            XCTAssertTrue(text(containing: "Harbour Kitchen").waitForExistence(timeout: 20))
-            sleep(1)
+            XCTAssertTrue(app.textFields["Business name"].waitForExistence(timeout: 20), "Account should load")
             shot("33-account")
             back()
 

@@ -27,68 +27,95 @@ struct BookingsScreen: View {
     /// "Browse invitations" when Upcoming is empty: opens Discover.
     var browse: () -> Void = {}
     var forBrand = false
-    @State private var items: [Booking]?
+    /// Each list as last loaded, so a swipe lands on rows, not on a spinner.
+    @State private var lists: [Scope: [Booking]] = [:]
     @State private var counts: BookingCounts?
     @State private var failure: String?
     @State private var path: [AppRoute] = LaunchOptions.openBooking.map { [.booking($0)] } ?? []
 
     var body: some View {
         NavigationStack(path: $path) {
-            PageScrollView {
-                VStack(spacing: 12) {
-                    TabSlider("Bookings", selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) })
+            GeometryReader { geo in
+                VStack(spacing: 0) {
+                    TabSlider(
+                        "Bookings",
+                        selection: Binding(get: { scope }, set: { new in withAnimation(.snappy) { scope = new } }),
+                        options: scopes.map { (value: $0, label: label(for: $0)) }
+                    )
+                    .padding(.horizontal, 20)
+                    // The same top margin as Me (user decision 2026-12-19).
+                    .padding(.top, 26)
                     .padding(.bottom, 12)
 
-                    if let failure {
-                        FormMessage(failure)
-                    }
-                    if let items {
-                        if items.isEmpty {
-                            EmptyList(
-                                systemImage: "calendar",
-                                title: emptyTitle,
-                                message: scope == .upcoming && !forBrand ? "Find an invitation you like and request a spot." : forBrand ? "Creators’ requests and bookings appear here as they move along." : "Your bookings appear here as they move along.",
-                                action: scope == .upcoming && !forBrand ? ("Browse invitations", browse) : nil
-                            )
+                    // Swipe the list itself to the next one, the slider follows
+                    // (user decision 2026-12-23).
+                    TabView(selection: $scope) {
+                        ForEach(scopes) { page in
+                            list(page, bottom: geo.safeAreaInsets.bottom)
+                                .accessibilityHidden(page != scope)
+                                .tag(page)
                         }
-                        // Rows like the Inbox's, divided by hairlines (user decision 2026-12-18).
-                        VStack(spacing: 0) {
-                            ForEach(items) { booking in
-                                NavigationLink(value: AppRoute.booking(booking.code)) {
-                                    BookingRow(booking: booking)
-                                }
-                                .buttonStyle(.plain)
-                                if booking.id != items.last?.id {
-                                    Divider().overlay(theme.border).padding(.leading, 70)
-                                }
-                            }
-                        }
-                    } else if failure == nil {
-                        ProgressView().padding(.top, 40)
                     }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .ignoresSafeArea(.container, edges: .bottom)
                 }
-                .padding(.horizontal, 20)
-                // The same top margin as Me (user decision 2026-12-19).
-                .padding(.top, 26)
-                .padding(.bottom, 32)
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
-            .refreshable { await load() }
             .onAppear { Task { await load() } }
             .onChange(of: scope) {
-                items = nil
+                failure = nil
                 Task { await load() }
             }
         }
     }
 
+    /// One list; `bottom` keeps its last row clear of the tab bar.
+    private func list(_ page: Scope, bottom: CGFloat) -> some View {
+        PageScrollView {
+            VStack(spacing: 12) {
+                if page == scope, let failure {
+                    FormMessage(failure)
+                }
+                if let items = lists[page] {
+                    if items.isEmpty {
+                        EmptyList(
+                            systemImage: "calendar",
+                            title: emptyTitle(page),
+                            message: page == .upcoming && !forBrand ? "Find an invitation you like and request a spot." : forBrand ? "Creators’ requests and bookings appear here as they move along." : "Your bookings appear here as they move along.",
+                            action: page == .upcoming && !forBrand ? ("Browse invitations", browse) : nil
+                        )
+                    }
+                    // Rows like the Inbox's, divided by hairlines (user decision 2026-12-18).
+                    VStack(spacing: 0) {
+                        ForEach(items) { booking in
+                            NavigationLink(value: AppRoute.booking(booking.code)) {
+                                BookingRow(booking: booking)
+                            }
+                            .buttonStyle(.plain)
+                            if booking.id != items.last?.id {
+                                Divider().overlay(theme.border).padding(.leading, 70)
+                            }
+                        }
+                    }
+                } else if page != scope || failure == nil {
+                    ProgressView().padding(.top, 40)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, bottom + 32)
+        }
+        .refreshable { await load() }
+    }
+
     private var scopes: [Scope] { forBrand ? [.requests, .upcoming, .delivery, .past] : Scope.allCases }
 
-    private var emptyTitle: String {
-        if scope == .upcoming { return "Nothing booked yet" }
-        return forBrand && scope == .requests ? "No requests waiting" : "Nothing in \(scope.label.lowercased())"
+    private func emptyTitle(_ page: Scope) -> String {
+        if page == .upcoming { return "Nothing booked yet" }
+        return forBrand && page == .requests ? "No requests waiting" : "Nothing in \(page.label.lowercased())"
     }
 
     /// "Upcoming 2": the web's count bubble, in the segment's own text.
@@ -109,13 +136,18 @@ struct BookingsScreen: View {
             async let list = BookingsAPI.list(wanted.rawValue, session: session)
             async let numbers = BookingsAPI.counts(session: session)
             let (loaded, loadedCounts) = try await (list, numbers)
-            guard wanted == scope else { return }
-            items = loaded
+            lists[wanted] = loaded
             counts = loadedCounts
-            failure = nil
+            if wanted == scope { failure = nil }
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            if wanted == scope { failure = (error as? APIError)?.message ?? error.localizedDescription }
+            return
+        }
+        // The other lists quietly, once, so they are there when swiped to.
+        for other in scopes where lists[other] == nil {
+            guard let loaded = try? await BookingsAPI.list(other.rawValue, session: session) else { continue }
+            if lists[other] == nil { lists[other] = loaded }
         }
     }
 }
