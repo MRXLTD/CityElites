@@ -1,7 +1,7 @@
 // The v2 app frame at any width: tab bar / rail / sidebar, Discover map and
 // filters, the invitation drawer, Activity, Settings (appearance + accent),
 // Me, and the brand desk. Changes the creator's saved accent, then restores it.
-export default async function ({ as, shot, step, expect }) {
+export default async function ({ as, go, shot, step, expect }) {
     const page = await as('influencer');
     const nav = (name) => page.getByRole('link', { name, exact: true }).filter({ visible: true }).first();
 
@@ -75,4 +75,18 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();
     await brand.waitForTimeout(500);
     await shot(brand, 'shell-8-desk');
+
+    step('each side only opens its own pages');
+    await go(brand, '/discover');
+    await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();
+    await go(brand, '/bookings');
+    await brand.waitForURL(/\/requests$/);
+    await go(page, '/requests');
+    await page.waitForURL(/\/bookings$/);
+    await go(page, '/invitations/new');
+    await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
+    await go(brand, '/me/leave');
+    await brand.getByRole('button', { name: 'Cancel my membership' }).first().waitFor();
+    expect((await brand.getByText(/card/i).filter({ visible: true }).count()) === 0, 'a brand reads nothing about a card');
+    await shot(brand, 'shell-9-brand-leave');
 }

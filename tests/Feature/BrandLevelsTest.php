@@ -65,6 +65,8 @@ class BrandLevelsTest extends TestCase
         $first = BrandLevel::query()->where('key', 'member')->value('id');
         $levels[$patron] = ['name' => 'Friend', 'min_rated' => 2, 'min_partners' => 2] + $levels[$patron];
         $levels[$first]['min_rated'] = 50; // ignored: every brand starts there
+        // Opened from Members.
+        $this->actingAs($this->admin)->get(route('admin.users.index'))->assertOk()->assertSee(route('admin.brand-levels.index'));
         $this->actingAs($this->admin)->get(route('admin.brand-levels.index'))->assertOk()->assertSee('Signature');
         $this->actingAs($this->admin)->post(route('admin.brand-levels.update'), ['levels' => $levels])->assertSessionHas('admin_success');
 

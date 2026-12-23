@@ -96,13 +96,12 @@
                             $nav = [
                                 ['admin.dashboard', ['admin.dashboard'], 'dashboard', 'Dashboard', 0],
                                 ['admin.membership.index', ['admin.membership.*'], 'user-check', 'Requests', $pendingRequests],
-                                ['admin.users.index', ['admin.users.*'], 'users', 'Members', 0],
+                                ['admin.users.index', ['admin.users.*', 'admin.brand-levels.*'], 'users', 'Members', 0],
                                 ['admin.invitations.index', ['admin.invitations.*', 'admin.campaigns.offers.*'], 'sparkles', 'Invitations', 0],
                                 ['admin.campaigns.index', ['admin.campaigns.index', 'admin.campaigns.edit'], 'stack-2', 'Collections', 0],
                                 ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
                                 ['admin.support.index', ['admin.support.*'], 'lifebuoy', 'Support', $awaitingSupport],
                                 ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
-                                ['admin.brand-levels.index', ['admin.brand-levels.*'], 'crown', 'Brand levels', 0],
                                 ['admin.cancelled.index', ['admin.cancelled.*'], 'id-badge-off', 'Cancelled cards', 0],
                                 ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],
                                 ['admin.log.index', ['admin.log.*'], 'history', 'Log', 0],
@@ -111,7 +110,8 @@
                             // Only what this admin's role opens; the retired app's records only where it is served.
                             $nav = array_filter($nav, fn ($row) => \App\Support\AdminRoles::allows(auth()->user(), $row[0]) && ($row[3] !== 'Legacy' || config('app.legacy_ui')) && empty($bare));
                         @endphp
-                        <ul class="navbar-nav">
+                        {{-- Wraps to a second line rather than making the page scroll sideways. --}}
+                        <ul class="navbar-nav flex-wrap">
                             @foreach ($nav as [$route, $patterns, $icon, $title, $badge])
                                 <li class="nav-item {{ request()->routeIs(...$patterns) ? 'active' : '' }}">
                                     <a class="nav-link {{ $title === 'Legacy' ? 'text-secondary' : '' }}" href="{{ route($route) }}">

@@ -23,6 +23,10 @@ export default async function ({ as, shot, step, expect }) {
     await visit('/admin/collaborations', 'bookings');
     await visit('/admin/messages', 'messages');
     await visit('/admin/settings', 'settings');
+    await visit('/admin/support', 'support');
+    await visit('/admin/brand-levels', 'brand-levels');
+    await visit('/admin/cancelled-cards', 'cancelled-cards');
+    await visit('/admin/log', 'log');
     await visit('/admin/applications', 'legacy');
 
     step('invitation: places');
@@ -66,7 +70,7 @@ export default async function ({ as, shot, step, expect }) {
     await fits('member');
     await shot(page, 'admin-member', { full: true });
     await page.getByLabel('Account status').selectOption('2');
-    await page.getByRole('button', { name: 'Save status' }).click();
+    await page.getByRole('button', { name: 'Save membership' }).click();
     await page.getByText('Account status: Approved member').waitFor();
 
     step('collection: pause and make live');
