@@ -96,7 +96,7 @@ struct DeskScreen: View {
                         ForEach(members) { m in
                             NavigationLink(value: AppRoute.profile(m.username)) {
                                 VStack(spacing: 6) {
-                                    Avatar(name: m.name, imageURL: m.imageUrl.flatMap(URL.init(string:)), size: 76)
+                                    Avatar(name: m.name, imageURL: m.imageUrl.flatMap(URL.init(string:)), size: 76, elite: m.isElite)
                                     Text(m.name).font(.footnote.weight(.medium)).foregroundStyle(theme.fg).lineLimit(1)
                                     Text(StandingText.short(m.audience)).font(.caption).foregroundStyle(theme.fgMuted)
                                 }
@@ -128,16 +128,38 @@ struct DeskScreen: View {
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
         }
 
-        if let top = d.insights.topInvitation {
+        if !d.insights.topInvitations.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitle("Top invitation")
-                NavigationLink(value: AppRoute.houseInvitation(top.code)) {
-                    PhotoCard(title: top.title, subtitle: HouseText.count(top.requests, "request", "requests"), detail: "",
-                              images: [top.coverUrl].compactMap { $0 }.compactMap(URL.init(string:)))
+                SectionTitle("Top invitations")
+                VStack(spacing: 0) {
+                    ForEach(d.insights.topInvitations) { top in
+                        if top.id != d.insights.topInvitations.first?.id { Divider().overlay(theme.border).padding(.leading, 116) }
+                        NavigationLink(value: AppRoute.houseInvitation(top.code)) { topRow(top) }.buttonStyle(.plain)
+                    }
                 }
-                .buttonStyle(.plain)
+                .background(theme.surface, in: TokenShape(theme.radius.lg))
+                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
             }
         }
+    }
+
+    private func topRow(_ top: Desk.Insights.Top) -> some View {
+        HStack(spacing: 14) {
+            Group {
+                if let url = top.coverUrl.flatMap(URL.init(string:)) { RemotePhoto(url: url) } else { PhotoPlaceholder(seed: 0) }
+            }
+            .frame(width: 88, height: 50)
+            .clipShape(TokenShape(theme.radius.md))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(top.title).font(.headline).foregroundStyle(theme.fg).lineLimit(1)
+                Text(HouseText.count(top.requests, "request", "requests")).font(.subheadline).foregroundStyle(theme.fgMuted)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+        }
+        .padding(14)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private func heading(_ title: String, seeAll: @escaping () -> Void) -> some View {
@@ -217,7 +239,7 @@ struct PersonRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(name: booking.creatorName, imageURL: booking.creator.imageUrl.flatMap(URL.init(string:)), size: 56)
+            Avatar(name: booking.creatorName, imageURL: booking.creator.imageUrl.flatMap(URL.init(string:)), size: 56, elite: booking.creator.isElite)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(booking.creatorName).font(.headline).foregroundStyle(theme.fg).lineLimit(1)

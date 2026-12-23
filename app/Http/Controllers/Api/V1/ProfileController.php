@@ -86,7 +86,7 @@ class ProfileController extends Controller
             'audience' => null,
             'locations' => ['count' => (int) $p->locations->count(), 'cities' => $cities],
             'open_invitations' => (int) $open->count(),
-            'standing' => Reputation::forMembers(Reputation::forBrand($p)),
+            'standing' => Reputation::brandForMembers($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
             'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
             'items' => $offers->map(fn (Offer $o) => [

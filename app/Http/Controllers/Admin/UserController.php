@@ -211,7 +211,7 @@ class UserController extends Controller
     {
         $brand = $user->account_type === 'brand';
         $profile = $brand ? $user->brandProfile : $user->influencerProfile;
-        abort_unless($profile !== null, 404);
+        abort_unless($profile !== null && (! $brand || BrandLevel::shown()), 404);
         $labels = $brand ? BrandLevel::ladder()->pluck('name', 'key')->all() : Reputation::LABELS;
         $data = $request->validate(['status' => ['required', Rule::in(['auto', ...array_keys($labels)])]]);
         $fixed = $data['status'] === 'auto' ? null : $data['status'];

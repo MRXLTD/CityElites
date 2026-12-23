@@ -151,7 +151,7 @@ struct BookingScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             NavigationLink(value: AppRoute.profile(c.creator.handle)) {
                 HStack(spacing: 14) {
-                    Avatar(name: c.creatorName, imageURL: c.otherImage, size: 64)
+                    Avatar(name: c.creatorName, imageURL: c.otherImage, size: 64, elite: c.otherIsElite)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text(c.creatorName).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg).lineLimit(1)

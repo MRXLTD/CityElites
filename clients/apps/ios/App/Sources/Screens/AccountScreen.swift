@@ -97,7 +97,7 @@ private struct AccountForm: View {
     private var photoSection: some View {
         Section {
             HStack(spacing: 16) {
-                Avatar(name: account.user.displayName, imageURL: account.user.imageURL, size: 72)
+                Avatar(name: account.user.displayName, imageURL: account.user.imageURL, size: 72, elite: account.user.elite == true)
                 PhotosPicker(selection: $photoItem, matching: .images) {
                     Label(busy == "photo" ? "Uploading" : "Change photo", systemImage: "plus")
                 }

@@ -72,7 +72,7 @@ struct ThreadScreen: View {
                 if let thread {
                     NavigationLink(value: AppRoute.profile(thread.other.username ?? "")) {
                     HStack(spacing: 8) {
-                        Avatar(name: thread.other.name, imageURL: thread.other.imageUrl.flatMap(URL.init(string:)), size: 32)
+                        Avatar(name: thread.other.name, imageURL: thread.other.imageUrl.flatMap(URL.init(string:)), size: 32, elite: thread.other.elite == true)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(thread.other.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.fg).lineLimit(1)
                             Text(thread.title).font(.caption).foregroundStyle(theme.fgMuted).lineLimit(1)

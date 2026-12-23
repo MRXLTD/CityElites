@@ -5,10 +5,9 @@ import Foundation
 /// `InvitationResource`: an invitation a creator can browse and request.
 struct Invitation: Decodable, Sendable, Identifiable {
     struct Brand: Decodable, Sendable {
-        struct Badge: Decodable, Sendable { let tier: String; let label: String }
         let name: String
         let username: String
-        let badge: Badge?
+        let badge: MemberCardData.Badge?
         let imageUrl: String?
     }
 

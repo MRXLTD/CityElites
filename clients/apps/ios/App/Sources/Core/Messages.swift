@@ -7,6 +7,8 @@ struct InboxRow: Decodable, Sendable, Identifiable {
     struct Other: Decodable, Sendable {
         let name: String
         let imageUrl: String?
+        /// A City Elite creator: the photo wears the ring and the crown.
+        var elite: Bool? = nil
         let username: String?
     }
 

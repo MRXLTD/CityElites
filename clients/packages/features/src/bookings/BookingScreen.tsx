@@ -3,7 +3,7 @@ import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Ske
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { audienceLine, eventLabel, formatSlot, isPlatform, platformName, statusLabel } from '../format';
-import { StandingSeal } from '../standing';
+import { StandingSeal, isTop } from '../standing';
 import { RewardsList } from '../rewards';
 import { RatingCard, RescheduleCard } from './BookingExtras';
 import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
@@ -66,7 +66,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               onClick={() => onOpenProfile && username && onOpenProfile(username)}
               className="tap flex w-full items-center gap-4 rounded-lg bg-surface p-4 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised focus-visible:outline-2"
             >
-              <Avatar name={name} src={(brandSide ? c.creator.image_url : c.brand.image_url) ?? undefined} size="md" />
+              <Avatar name={name} src={(brandSide ? c.creator.image_url : c.brand.image_url) ?? undefined} elite={isTop(badge)} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
                   <span className="truncate font-display text-lg">{name}</span>

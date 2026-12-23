@@ -71,7 +71,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
       <div className="flex flex-col gap-8 px-4 md:px-8">
         <Section title={t('account.photo')} hint={t('account.photoHint')}>
           <div className="flex items-center gap-4">
-            <Avatar name={a.user.name} src={a.user.image_url ?? undefined} size="lg" />
+            <Avatar name={a.user.name} src={a.user.image_url ?? undefined} size="lg" elite={a.user.elite} />
             <input
               ref={fileRef}
               type="file"

@@ -15,7 +15,7 @@ struct MeScreen: View {
                 Section {
                     NavigationLink(value: AppRoute.profile(username)) {
                         HStack(spacing: 16) {
-                            Avatar(name: name, imageURL: session.me?.imageURL, size: 72)
+                            Avatar(name: name, imageURL: session.me?.imageURL, size: 72, elite: session.me?.elite == true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(name)
                                     .displayFont(22)

@@ -66,6 +66,37 @@ final class Reputation
     }
 
     /**
+     * Which of these creators are City Elite: their photo wears a ring and the
+     * crown wherever it appears (user decision 2026-12-23). Made for lists:
+     * only creators with enough rated collaborations are worked out in full.
+     *
+     * @param  iterable<int|null>  $creatorIds  influencer profile ids
+     * @return array<int, bool> by profile id
+     */
+    public static function elite(iterable $creatorIds): array
+    {
+        $ids = collect($creatorIds)->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+        $rated = Collaboration::query()->whereIn('influencer_profile_id', $ids)
+            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')
+            ->groupBy('influencer_profile_id')->selectRaw('influencer_profile_id, count(*) as n')->pluck('n', 'influencer_profile_id');
+        $legacy = Visit::query()->with('application:id,influencer_profile_id')
+            ->whereHas('application', fn ($q) => $q->whereIn('influencer_profile_id', $ids))
+            ->whereNotNull('brand_rated_influencer_at')->whereNotNull('influencer_rated_brand_at')->get()
+            ->countBy(fn (Visit $v) => (int) $v->application?->influencer_profile_id);
+
+        return InfluencerProfile::query()->findMany($ids)->mapWithKeys(function (InfluencerProfile $p) use ($rated, $legacy) {
+            $elite = in_array($p->status_override, self::STATUSES, true)
+                ? $p->status_override === 'city_elite'
+                : ($rated[$p->id] ?? 0) + ($legacy[$p->id] ?? 0) >= self::RULES['city_elite']['rated'] && self::forCreator($p)['status'] === 'city_elite';
+
+            return [(int) $p->id => $elite];
+        })->all();
+    }
+
+    /**
      * The rules' result, then an admin's fixed status on top (an unknown
      * value is ignored).
      *
@@ -155,7 +186,21 @@ final class Reputation
         return $standing;
     }
 
-    /** The status as members read it (client `standingLine()`). */
+    /**
+     * What members see of a brand: what it has done, and no status while
+     * brand statuses are off (`BrandLevel::shown()`); the apps then leave the
+     * status out.
+     *
+     * @return array{status: string|null, label: string|null, score: int|null, rated: int, partners: int, completed: int, badge: array{tier: string, label: string}|null}
+     */
+    public static function brandForMembers(BrandProfile $p): array
+    {
+        $standing = self::forMembers(self::forBrand($p));
+
+        return BrandLevel::shown() ? $standing : ['status' => null, 'label' => null, 'badge' => null] + $standing;
+    }
+
+    /** The status as members read it. */
     public static function words(array $standing): string
     {
         return $standing['label'] ?? self::LABELS[$standing['status'] ?? 'member'] ?? 'Member';

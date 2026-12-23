@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Collaboration\CardStyle;
+use App\Domain\Collaboration\Reputation;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -48,6 +49,8 @@ class UserResource extends JsonResource
                 'brand' => $this->brandProfile?->profileImageUrl(),
                 default => null,
             },
+            /** A City Elite creator: their photo wears the ring and the crown, for themselves too. */
+            'elite' => $this->account_type === 'influencer' && (Reputation::elite([$this->influencerProfile?->id])[$this->influencerProfile?->id] ?? false),
             // Where "near me" falls back to when the device denies its location.
             'home' => $this->home(),
             /** A creator's niches in their order (Discover's Eligible pills); empty for others. */

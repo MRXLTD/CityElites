@@ -4591,6 +4591,35 @@
                                                         "cover_url",
                                                         "requests"
                                                     ]
+                                                },
+                                                "top_invitations": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "cover_url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "requests": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "title",
+                                                            "cover_url",
+                                                            "requests"
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             "required": [
@@ -4599,7 +4628,8 @@
                                                 "response_minutes",
                                                 "requests_this_week",
                                                 "completed",
-                                                "top_invitation"
+                                                "top_invitation",
+                                                "top_invitations"
                                             ]
                                         },
                                         "requests": {
@@ -6490,11 +6520,15 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "elite": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
                                                             "name",
-                                                            "image_url"
+                                                            "image_url",
+                                                            "elite"
                                                         ]
                                                     },
                                                     "last_message": {
@@ -6659,11 +6693,19 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "elite": {
+                                                    "type": "boolean"
+                                                },
+                                                "username": {
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
                                                 "name",
-                                                "image_url"
+                                                "image_url",
+                                                "elite",
+                                                "username"
                                             ]
                                         },
                                         "invitation": {
@@ -7155,11 +7197,15 @@
                                                             },
                                                             "username": {
                                                                 "type": "string"
+                                                            },
+                                                            "elite": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
                                                             "name",
-                                                            "username"
+                                                            "username",
+                                                            "elite"
                                                         ]
                                                     },
                                                     "read": {
@@ -7425,10 +7471,16 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "status": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "label": {
-                                                            "type": "string"
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
                                                         },
                                                         "score": {
                                                             "type": [
@@ -7456,15 +7508,11 @@
                                                                 },
                                                                 "label": {
                                                                     "type": "string"
-                                                                },
-                                                                "top": {
-                                                                    "type": "boolean"
                                                                 }
                                                             },
                                                             "required": [
                                                                 "tier",
-                                                                "label",
-                                                                "top"
+                                                                "label"
                                                             ]
                                                         }
                                                     },
@@ -10497,6 +10545,10 @@
                             "null"
                         ]
                     },
+                    "elite": {
+                        "type": "boolean",
+                        "description": "A City Elite creator: their photo wears the ring and the crown, for themselves too."
+                    },
                     "home": {
                         "type": [
                             "object",
@@ -10549,6 +10601,7 @@
                     "card_finish",
                     "card_shimmer",
                     "image_url",
+                    "elite",
                     "home",
                     "niches",
                     "push_key"

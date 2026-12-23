@@ -23,7 +23,7 @@ class DeskController extends Controller
      * arrivals to check in, deliveries to approve; plus how the brand is
      * doing (the original dashboard's figures).
      *
-     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitation: array{code: string, title: string, cover_url: string|null, requests: int}|null}, requests: CollaborationResource[], arrivals: CollaborationResource[]}
+     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitation: array{code: string, title: string, cover_url: string|null, requests: int}|null, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, requests: CollaborationResource[], arrivals: CollaborationResource[]}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -54,7 +54,7 @@ class DeskController extends Controller
     }
 
     /**
-     * @return array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitation: array{code: string, title: string, cover_url: string|null, requests: int}|null}
+     * @return array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitation: array{code: string, title: string, cover_url: string|null, requests: int}|null, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}
      */
     private function insights(BrandProfile $brand): array
     {
@@ -72,8 +72,15 @@ class DeskController extends Controller
             ->pluck('type');
         $approvalRate = $decisions->isEmpty() ? null : (int) round($decisions->filter(fn ($t) => $t === 'confirmed')->count() / $decisions->count() * 100);
 
-        $top = $mine()->select('offer_id', DB::raw('count(*) as n'))->groupBy('offer_id')->orderByDesc('n')->orderByDesc(DB::raw('max(id)'))->first();
-        $topOffer = $top ? Offer::query()->with('campaign')->find($top->offer_id) : null;
+        // The three creators ask for most, the most requested first (user decision 2026-12-23).
+        $asked = $mine()->select('offer_id', DB::raw('count(*) as n'))->groupBy('offer_id')->orderByDesc('n')->orderByDesc(DB::raw('max(id)'))->limit(3)->pluck('n', 'offer_id');
+        $offers = Offer::query()->with('campaign')->findMany($asked->keys())->keyBy('id');
+        $top = $asked->map(fn ($n, $id) => [
+            'code' => (string) $offers[$id]->code,
+            'title' => (string) $offers[$id]->displayName(),
+            'cover_url' => $offers[$id]->imageUrls()[0] ?? null,
+            'requests' => (int) $n,
+        ])->values()->all();
 
         return [
             'total_reach' => $reach,
@@ -81,12 +88,8 @@ class DeskController extends Controller
             'response_minutes' => ($m = $brand->averageReplyMinutes()) === null ? null : (int) round($m),
             'requests_this_week' => $mine()->where('initiated_by', 'influencer')->where('created_at', '>=', now()->subDays(7))->count(),
             'completed' => $mine()->where('status', Status::Completed->value)->count(),
-            'top_invitation' => $topOffer ? [
-                'code' => (string) $topOffer->code,
-                'title' => (string) $topOffer->displayName(),
-                'cover_url' => $topOffer->featureImageUrl() ?? $topOffer->campaign?->featureImageUrl(),
-                'requests' => (int) $top->n,
-            ] : null,
+            'top_invitation' => $top[0] ?? null,
+            'top_invitations' => $top,
         ];
     }
 }

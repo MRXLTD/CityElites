@@ -11,11 +11,8 @@ struct Profile: Decodable, Sendable {
     }
 
     struct Standing: Decodable, Sendable {
-        /// The status's key; its name comes with it (`label`), because a brand's
-        /// levels are the admin's to rename.
-        let status: String?
-        let rated: Int
         let completed: Int
+        /// The status in words; none for brands while brand statuses are off.
         let label: String?
         let badge: MemberCardData.Badge?
     }
@@ -56,20 +53,6 @@ struct Profile: Decodable, Sendable {
 /// The web's words for status (format.ts): never a score, rate or "%".
 enum StandingText {
     static let statuses = ["member": "Member", "insider": "Insider", "club": "Club", "city_elite": "City Elite"]
-
-    /// The server names it (brands' levels can be renamed in admin); older
-    /// servers send no name.
-    static func standing(_ s: Profile.Standing) -> String {
-        if let label = s.label { return label }
-        if let tier = s.badge?.tier, let word = statuses[tier] { return word }
-        switch s.badge?.tier {
-        case "gold": return "City Elite"
-        case "silver": return "Well regarded"
-        default:
-            if s.status == "member" { return "Member" }
-            return s.rated < 3 ? "New to the club" : "Building their status"
-        }
-    }
 
     /// The profile row's short bound (`replyShort()`): <1 hour … 3 weeks+.
     static func replyShort(_ minutes: Int?) -> String {
@@ -237,7 +220,8 @@ struct ProfileScreen: View {
             VStack(spacing: 14) {
                 Divider().overlay(theme.border)
                 HStack(alignment: .top, spacing: 0) {
-                    stat("Status", StandingText.standing(p.standing), seal: p.standing.badge?.isTop == true)
+                    // Brands have none while brand statuses are off (user decision 2026-12-23).
+                    if let status = p.standing.label { stat("Status", status, seal: p.standing.badge?.isTop == true) }
                     stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
                     stat("Replies", StandingText.replyShort(p.replyMinutes))
                 }
@@ -320,7 +304,7 @@ struct ProfileScreen: View {
             Button {
                 if p.isMe { asksPhoto = true } else if p.imageUrl != nil { enlarged = true }
             } label: {
-                Avatar(name: p.name, imageURL: p.imageUrl.flatMap(URL.init(string:)), size: 112)
+                Avatar(name: p.name, imageURL: p.imageUrl.flatMap(URL.init(string:)), size: 112, elite: p.standing.badge?.isTop == true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(p.isMe ? "Change your photo" : "View \(p.name)'s photo")

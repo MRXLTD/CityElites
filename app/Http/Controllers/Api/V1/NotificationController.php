@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Collaboration\Reputation;
 use App\Http\Controllers\Controller;
 use App\Models\AppNotification;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +21,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         $rows = AppNotification::query()->where('user_id', $user->id)->updates()->with('subject.brandProfile', 'subject.influencerProfile')->latest('id')->limit(30)->get();
+        $elite = Reputation::elite($rows->map(fn (AppNotification $n) => $n->subject?->influencerProfile?->id));
 
         return response()->json([
             'data' => $rows->map(fn (AppNotification $n) => [
@@ -36,7 +38,7 @@ class NotificationController extends Controller
                 'url' => $n->url === null ? null : (string) $n->url,
                 'image_url' => ($img = $n->currentImageUrl()) === null ? null : (string) $img,
                 /** The member it is about (initials when they have no photo), or null for system rows. */
-                'subject' => $n->subject ? ['name' => (string) $n->subject->displayName(), 'username' => (string) $n->subject->username] : null,
+                'subject' => $n->subject ? ['name' => (string) $n->subject->displayName(), 'username' => (string) $n->subject->username, 'elite' => $elite[$n->subject->influencerProfile?->id] ?? false] : null,
                 'read' => $n->read_at !== null,
                 'created_at' => (string) $n->created_at?->toIso8601String(),
             ])->values()->all(),

@@ -10,7 +10,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
-/** The Desk's figures: reach, approval rate, response time, this week, completed, top invitation. */
+/** The Desk's figures: reach, approval rate, response time, this week, completed, top invitations. */
 class DeskInsightsApiTest extends TestCase
 {
     use BuildsMarketplace;
@@ -25,7 +25,7 @@ class DeskInsightsApiTest extends TestCase
             ->assertJsonPath('insights.total_reach', 0)
             ->assertJsonPath('insights.approval_rate', null)
             ->assertJsonPath('insights.response_minutes', null)
-            ->assertJsonPath('insights.top_invitation', null);
+            ->assertJsonPath('insights.top_invitations', []);
     }
 
     public function test_the_figures_come_from_the_brands_own_bookings(): void
@@ -63,7 +63,30 @@ class DeskInsightsApiTest extends TestCase
             ->assertJsonPath('insights.response_minutes', 90)
             ->assertJsonPath('insights.requests_this_week', 4)
             ->assertJsonPath('insights.completed', 0)
-            ->assertJsonPath('insights.top_invitation.code', $popular->code)
-            ->assertJsonPath('insights.top_invitation.requests', 3);
+            ->assertJsonCount(2, 'insights.top_invitations')
+            ->assertJsonPath('insights.top_invitations.0.code', $popular->code)
+            ->assertJsonPath('insights.top_invitations.0.requests', 3)
+            ->assertJsonPath('insights.top_invitations.1.code', $quiet->code)
+            ->assertJsonPath('insights.top_invitations.1.requests', 1);
+    }
+
+    public function test_only_the_three_most_requested_invitations_are_listed(): void
+    {
+        $brand = $this->makeBrand();
+        $machine = app(CollaborationMachine::class);
+        $codes = [];
+        foreach ([1, 3, 2, 4] as $requests) {
+            $offer = $this->makeOffer($brand);
+            $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 10, 'party_size_max' => 2]);
+            foreach (range(1, $requests) as $_) {
+                $machine->request($this->makeInfluencer(), $offer, $slot);
+            }
+            $codes[$requests] = $offer->code;
+        }
+
+        Sanctum::actingAs($brand->user);
+        $top = $this->getJson('/api/v1/house/desk')->assertOk()->json('insights.top_invitations');
+        $this->assertSame([$codes[4], $codes[3], $codes[2]], array_column($top, 'code'));
+        $this->assertSame([4, 3, 2], array_column($top, 'requests'));
     }
 }

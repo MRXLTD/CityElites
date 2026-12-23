@@ -42,6 +42,12 @@ class BrandLevel extends Model
         static::deleted(fn () => Once::flush());
     }
 
+    /** Whether anyone sees brands' levels (Admin → Settings → Club rules; off since 2026-12-23, the levels stay). */
+    public static function shown(): bool
+    {
+        return (bool) config('app.brand_statuses');
+    }
+
     /** @return Collection<int, self> lowest to highest, read once per request */
     public static function ladder(): Collection
     {

@@ -3,6 +3,7 @@ import { Avatar, Banner, Button, Card, PageHeader, TextField } from '@collabhub/
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, isCardNumber } from '../format';
+import { isTop } from '../standing';
 import { useCardLookup, useScan } from './queries';
 import { startScanner } from './scanner';
 
@@ -71,7 +72,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
         <PageHeader title={t('scan.title')} onBack={onBack} backLabel={t('common.back')} />
         <div className="flex flex-col items-center gap-5 px-5 md:px-8 text-center">
           <Card tone="glass" padding="lg" className="flex w-full flex-col items-center gap-4">
-            <Avatar name={done.creator.name ?? ''} size="lg" src={done.creator.image_url ?? undefined} />
+            <Avatar name={done.creator.name ?? ''} size="lg" src={done.creator.image_url ?? undefined} elite={isTop(done.creator.badge)} />
             <p className="font-display text-2xl ch-head">{t('scan.checkedIn', { name: done.creator.name ?? '' })}</p>
             <p className="text-sm text-fg-muted">{done.offer.title}</p>
           </Card>
@@ -90,7 +91,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
         <PageHeader title={t('scan.confirmTitle')} onBack={onBack} backLabel={t('common.back')} />
         <div className="flex flex-col gap-5 px-5 md:px-8">
           <Card tone="glass" padding="lg" className="flex flex-col items-center gap-3 text-center">
-            <Avatar name={found.member.name} size="lg" src={found.member.image_url} />
+            <Avatar name={found.member.name} size="lg" src={found.member.image_url} elite={isTop(found.member.badge)} />
             <div>
               <p className="font-display text-2xl ch-head">{found.member.name}</p>
               <p className="text-sm text-fg-muted">@{found.member.username}{found.member.badge ? ` · ${found.member.badge.label}` : ''}</p>

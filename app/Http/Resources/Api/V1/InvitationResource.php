@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Domain\Collaboration\BrandLevel;
 use App\Domain\Collaboration\Reputation;
 use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
@@ -44,7 +45,7 @@ class InvitationResource extends JsonResource
                 'id' => $brand->id,
                 'name' => $brand->business_name,
                 'username' => (string) $brand->user?->username,
-                'badge' => Reputation::forBrand($brand)['badge'],
+                'badge' => BrandLevel::shown() ? Reputation::forBrand($brand)['badge'] : null,
                 'image_url' => $brand->profileImageUrl(),
             ],
             /** What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */

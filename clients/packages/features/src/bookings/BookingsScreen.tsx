@@ -3,6 +3,7 @@ import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Pill, Se
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, statusLabel } from '../format';
+import { isTop } from '../standing';
 import { useCollaborationCounts, useCollaborations, type Scope } from './queries';
 
 const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
@@ -52,7 +53,7 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOp
                 key={c.id}
                 title={c.my_role === 'brand' ? (c.creator.name ?? '') : c.offer.title}
                 subtitle={`${c.my_role === 'brand' ? c.offer.title : c.brand.name}${c.slot ? ` · ${formatSlot(c.slot.starts_at, c.slot.any_time)}` : ''}`}
-                leading={<Avatar name={(c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? ''} src={(c.my_role === 'brand' ? c.creator.image_url : c.brand.image_url) ?? undefined} />}
+                leading={<Avatar name={(c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? ''} src={(c.my_role === 'brand' ? c.creator.image_url : c.brand.image_url) ?? undefined} elite={c.my_role === 'brand' && isTop(c.creator.badge)} />}
                 trailing={
                   <>
                     <Pill tone={tone(c.status)}>{statusLabel(c.status)}</Pill>

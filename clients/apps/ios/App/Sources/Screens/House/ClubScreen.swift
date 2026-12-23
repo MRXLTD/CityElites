@@ -104,10 +104,10 @@ private struct ClubCard: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Avatar(name: member.name, imageURL: member.imageUrl.flatMap(URL.init(string:)), size: 88)
+            Avatar(name: member.name, imageURL: member.imageUrl.flatMap(URL.init(string:)), size: 88, elite: member.isElite)
             VStack(spacing: 3) {
                 Text(member.name).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
-                StatusTag(StandingText.statuses[member.standing.status] ?? "Member", isTop: member.standing.badge?.isTop == true)
+                StatusTag(StandingText.statuses[member.standing.status] ?? "Member", isTop: member.isElite)
             }
             VStack(spacing: 3) {
                 Text(StandingText.audience(member.audience)).font(.footnote).foregroundStyle(theme.fg)

@@ -24,6 +24,7 @@ class BrandLevelsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.brand_statuses' => true]);
         $this->brand = $this->makeBrand();
         $this->admin = $this->makeUser('admin');
     }
@@ -53,6 +54,28 @@ class BrandLevelsTest extends TestCase
 
         $this->rated(2, false); // 71% well rated
         $this->assertSame('member', Reputation::forBrand($this->brand)['status']);
+    }
+
+    /** User decision 2026-12-23: no brand shows a status, and the levels stay for later. */
+    public function test_with_brand_statuses_off_nobody_sees_one(): void
+    {
+        config(['app.brand_statuses' => false]);
+        $this->rated(5);
+        $creator = $this->makeInfluencer()->user;
+        $offer = $this->makeOffer($this->brand);
+
+        $this->actingAs($creator)->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertOk()
+            ->assertJsonPath('standing.status', null)->assertJsonPath('standing.label', null)->assertJsonPath('standing.badge', null)
+            ->assertJsonPath('standing.completed', 5);
+        $this->actingAs($creator)->getJson('/api/v1/invitations/'.$offer->code)->assertOk()->assertJsonPath('data.brand.badge', null);
+        // Creators keep theirs.
+        $this->actingAs($creator)->getJson('/api/v1/profiles/'.$creator->username)->assertJsonPath('standing.label', 'Member');
+
+        $this->actingAs($this->admin)->get(route('admin.users.index'))->assertOk()->assertDontSee(route('admin.brand-levels.index'));
+        $this->actingAs($this->admin)->get(route('admin.brand-levels.index'))->assertNotFound();
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->brand->user))->assertOk()->assertDontSee('Save status');
+        $this->actingAs($this->admin)->post(route('admin.users.status.update', $this->brand->user), ['status' => 'patron'])->assertNotFound();
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $creator))->assertOk()->assertSee('Save status');
     }
 
     public function test_an_admin_renames_a_level_and_changes_what_it_asks_for(): void

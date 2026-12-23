@@ -46,7 +46,7 @@ function Conversations({ onOpen }: { onOpen: (code: string) => void }) {
                 key={r.collaboration_id}
                 title={r.other.name}
                 subtitle={`${r.title} · ${r.last_message ?? t('inbox.noMessages')}`}
-                leading={<Avatar name={r.other.name} src={r.other.image_url ?? undefined} />}
+                leading={<Avatar name={r.other.name} src={r.other.image_url ?? undefined} elite={r.other.elite} />}
                 trailing={
                   <>
                     {r.unread > 0 ? <Pill tone="accent">{t('inbox.unread', { count: r.unread })}</Pill> : null}

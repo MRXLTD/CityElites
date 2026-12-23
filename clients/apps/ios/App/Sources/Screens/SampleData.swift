@@ -208,7 +208,7 @@ enum Sample {
              "niches": ["Food & Drink", "Travel"],
              "socials": [{"platform": "instagram", "username": "leomarin", "followers": 48200}, {"platform": "tiktok", "username": "leo.marin", "followers": 12100}],
              "audience": 60300, "locations": null, "open_invitations": null,
-             "standing": {"score": null, "rated": 4, "completed": 12, "badge": null},
+             "standing": {"completed": 12, "label": "Member", "badge": null},
              "reply_time": "", "reply_minutes": 300, "items": [], "is_me": true, "can_invite": false}
             """
             return try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
@@ -221,7 +221,7 @@ enum Sample {
         {"type": "brand", "username": "\(username)", "code": "BXXXX", "name": "\(brand.name)", "image_url": null, "bio": null,
          "place": "Rīga", "niches": ["Food & Drink"], "socials": [], "audience": null,
          "locations": {"count": 1, "cities": ["Rīga"]}, "open_invitations": 1,
-         "standing": {"score": null, "rated": 5, "completed": 7, "badge": {"tier": "silver", "label": "Trusted"}},
+         "standing": {"completed": 7, "label": null, "badge": null},
          "reply_time": "", "reply_minutes": 42, "items": [\(items)], "is_me": false, "can_invite": false}
         """
         return try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))

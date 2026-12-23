@@ -23,6 +23,8 @@ struct Me: Codable, Sendable, Equatable {
     var niches: [String]? = nil
     /// A brand with a photo and a location (it can publish then).
     var profileComplete: Bool? = nil
+    /// A City Elite creator: their photo wears the ring and the crown.
+    var elite: Bool? = nil
 
     struct Home: Codable, Sendable, Equatable {
         let city: String
@@ -91,7 +93,7 @@ struct MemberCardData: Decodable, Sendable, Equatable {
         /// The highest status: the only one with the crown.
         var top: Bool? = nil
 
-        var isTop: Bool { top ?? ["city_elite", "gold"].contains(tier) }
+        var isTop: Bool { top ?? (tier == "city_elite") }
     }
 
     let code: String
