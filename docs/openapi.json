@@ -3405,7 +3405,7 @@
         "/collaborations": {
             "get": {
                 "operationId": "v1.collaborations.index",
-                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, upcoming, delivery, past or all (default).",
+                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.",
                 "summary": "List my collaborations",
                 "tags": [
                     "Collaboration"

@@ -25,12 +25,18 @@ class CollaborationController extends Controller
      * List my collaborations
      *
      * Requests, bookings and history for the signed-in creator or brand.
-     * `scope`: requests, upcoming, delivery, past or all (default).
+     * `scope`: requests, upcoming, delivery, past or all (default). Upcoming
+     * and today list the soonest visit first, the others the newest.
      */
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
         $query = $this->mine($request)->with(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
-        $this->scoped($query, $request->string('scope')->toString());
+        $scope = $request->string('scope')->toString();
+        $this->scoped($query, $scope);
+        // What is ahead reads by date, the soonest first; everything else newest first.
+        if (in_array($scope, ['upcoming', 'today'], true)) {
+            $query->orderBy(OfferSlot::query()->select('starts_at')->whereColumn('offer_slots.id', 'collaborations.offer_slot_id'));
+        }
 
         return CollaborationResource::collection($query->latest('id')->paginate(min(50, max(1, (int) $request->integer('per_page', 20)))));
     }
