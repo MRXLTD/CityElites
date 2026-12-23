@@ -63,7 +63,8 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();
     await nav(brand, 'Requests').click();
     await brand.getByRole('radio', { name: 'Upcoming' }).click();
-    await brand.getByText('Mia Travels').first().click();
+    // Upcoming lists the soonest visit first (Mia's brunch is today), so pick the dinner by name.
+    await brand.locator('button').filter({ hasText: 'Mia Travels' }).filter({ hasText: 'Tasting menu for two' }).click();
     await brand.getByRole('button', { name: 'Accept new date' }).click();
     await brand.getByText('Booking moved').waitFor();
     await shot(brand, 'r-5-reschedule-accepted');
@@ -93,8 +94,8 @@ export default async function ({ as, shot, step, expect }) {
     step('blind rating: check in today\'s brunch over the API, then both sides rate');
     const list = await api(mia, 'GET', '/collaborations?scope=upcoming');
     const brunch = list.body.data.find((c) => c.offer.title === 'Sunday Brunch Club');
-    const pass = await api(mia, 'POST', `/collaborations/${brunch.code}/pass`);
-    const checked = await api(brand, 'POST', `/collaborations/${brunch.code}/check-in`, { code: pass.body.pin });
+    const member = (await api(mia, 'GET', '/me')).body.code;
+    const checked = await api(brand, 'POST', '/house/scan', { collaboration_id: brunch.id, card: member });
     expect(checked.status === 200, `checked in (${checked.status})`);
     await mia.goto('/');
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();

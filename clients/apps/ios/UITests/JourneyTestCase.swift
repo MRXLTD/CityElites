@@ -14,8 +14,8 @@ class JourneyTestCase: XCTestCase {
         shot("01-login")
         email.tap()
         email.typeText(address)
-        button("Continue").tap()
-        XCTAssertTrue(button("Log in with password").waitForExistence(timeout: 10), "The next step offers the password too")
+        // The form slides up with the keyboard: a slow Mac can miss the button once.
+        tap(button("Continue"), until: button("Log in with password"), "The next step offers the password too")
         button("Receive a code").tap()
         XCTAssertTrue(title("Check your email").waitForExistence(timeout: 20), "The code step should show")
         shot("01b-login-code")
