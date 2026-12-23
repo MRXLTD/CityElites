@@ -31,12 +31,16 @@ struct InboxScreen: View {
                         }
                         .listRowBackground(theme.bg)
                         .listRowSeparatorTint(theme.border)
+                        // No line above the first row (user decision 2026-12-19).
+                        .listRowSeparator(row.id == rows.first?.id ? .hidden : .automatic, edges: .top)
                     }
                 } else if failure == nil {
                     ProgressView().frame(maxWidth: .infinity).listRowBackground(theme.bg).listRowSeparator(.hidden)
                 }
             }
             .listStyle(.plain)
+            // The same top margin as Me (user decision 2026-12-19).
+            .contentMargins(.top, 26, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)

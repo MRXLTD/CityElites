@@ -61,7 +61,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
     );
 
   return (
-    <div className="mx-auto max-w-3xl pb-10">
+    <div className="mx-auto max-w-6xl pb-10">
       <PageHeader
         title={t('account.title')}
         onBack={onBack}

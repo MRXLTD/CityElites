@@ -157,7 +157,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
     // exactly one screen tall from tablets up (cancels the shell's bottom padding).
     <div className="flex thread-height flex-col md:-mb-10 md:h-dvh">
       <header className="glass glass-bar border-b border-border px-3 pb-3 pt-safe">
-        <div className="mx-auto flex h-16 w-full max-w-4xl items-center gap-3 pt-3">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
           <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
             <Icon name="back" size="lg" />
           </button>
@@ -193,7 +193,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6">
-        <div className="mx-auto w-full max-w-4xl">
+        <div className="mx-auto w-full max-w-6xl">
         {error && !meta ? <Banner>{t('inbox.loadError')}</Banner> : null}
         {!meta && !error ? <Skeleton className="h-24 rounded-lg" /> : null}
         <ul className="flex flex-col gap-3" aria-live="polite">
@@ -218,7 +218,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-4xl px-3 pb-4 md:px-4">
+      <div className="mx-auto w-full max-w-6xl px-3 pb-4 md:px-4">
         {send.isError ? <Banner className="mb-2">{errorMessage(send.error)}</Banner> : null}
         {editing ? (
           <div className="mb-2 flex items-center justify-between gap-3 rounded-md bg-accent-soft px-4 py-2 text-sm text-accent">

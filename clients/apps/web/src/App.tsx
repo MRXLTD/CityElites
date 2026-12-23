@@ -26,6 +26,7 @@ import {
   PendingScreen,
   WelcomeScreen,
   useMe,
+  useLogout,
   ActivityScreen,
   AccountScreen,
   LeaveScreen,
@@ -61,7 +62,7 @@ const nav: NavItem[] = [
 
 const brandNav: NavItem[] = [
   { href: '/', label: t('house.nav.desk'), icon: 'home' },
-  { href: '/club', label: t('club.nav'), icon: 'gem' },
+  { href: '/club', label: t('club.nav'), icon: 'crown' },
   { href: '/invitations', label: t('house.nav.invitations'), shortLabel: t('house.nav.invitationsShort'), icon: 'star' },
   { href: '/requests', label: t('house.nav.requests'), icon: 'users' },
   { href: '/inbox', label: t('house.nav.inbox'), icon: 'chat' },
@@ -255,6 +256,7 @@ function Shell() {
   const location = useLocation();
   const navigate = useNavigate();
   const me = useMe();
+  const logout = useLogout();
   const isBrand = me.data?.account_type === 'brand';
   const unread = useUnread();
   const notes = useNotifications();
@@ -286,7 +288,7 @@ function Shell() {
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : mine } : undefined}
+      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" />, href: isBrand ? '/house' : mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
       action={
         hideAction || !me.data
           ? undefined

@@ -3366,6 +3366,7 @@ export interface operations {
                             platforms: string[];
                             audience: number;
                             standing: {
+                                status: string;
                                 badge: {
                                     tier: string;
                                     label: string;

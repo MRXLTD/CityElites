@@ -19,7 +19,7 @@ export function SupportNewScreen({ onBack, onOpened }: { onBack: () => void; onO
   };
 
   return (
-    <div className="mx-auto max-w-3xl pb-10">
+    <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={t('support.new')} onBack={onBack} backLabel={t('common.back')} />
       <form onSubmit={submit} className="flex flex-col gap-4 px-4 md:px-8">
         <p className="text-fg-muted">{me.data?.email ? t('support.intro', { email: me.data.email }) : t('support.introNoEmail')}</p>

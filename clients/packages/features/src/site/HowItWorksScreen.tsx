@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Accordion, Icon, MemberPass, Pill, QrCode, SegmentedControl, cx } from '@collabhub/ui';
+import { StatusCrown } from '../standing';
 import { useState } from 'react';
 import { HeroSlider, PhotoBand, Reveal, RuleTitle, photo } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
@@ -129,20 +130,21 @@ export function HowItWorksScreen(nav: SiteNav) {
             <p className="max-w-xl text-lg leading-relaxed text-fg-muted">{t('site.how.cardBody')}</p>
           </Reveal>
           <Reveal delay={1} className="w-full max-w-lg justify-self-center lg:justify-self-end">
+            {/* The card as members see it in the app: Standard lime with the sheen, MEMBER, a made-up number (user decision 2026-12-19). */}
             <MemberPass
-              compact
-              shimmer="holo"
-              finish="emerald"
+              dense
+              shimmer="sheen"
+              finish="standard"
               label={t('card.cardLabel', { name: t('site.how.cardName') })}
               brand={t('card.brand')}
               name={t('site.how.cardName')}
               handle={t('site.how.cardHandle')}
-              badge={<span className="ch-caps text-xs font-semibold tracking-widest">{t('tier.club')}</span>}
+              badge={<span className="ch-caps text-xs font-semibold tracking-widest">{t('tier.member')}</span>}
               facts={[
-                { label: t('card.number'), value: '2048 1766' },
-                { label: t('card.since'), value: '2026' },
+                { label: t('card.number'), value: '0000 1111' },
+                { label: t('card.since'), value: 'Dec 2026' },
               ]}
-              code={<QrCode bare level="L" value={`${window.location.origin}/M0000`.toUpperCase()} label={t('card.qrLabel')} className="size-12" />}
+              code={<QrCode bare level="L" value={`${window.location.origin}/M0000`.toUpperCase()} label={t('card.qrLabel')} className="size-16" />}
             />
           </Reveal>
         </div>
@@ -156,9 +158,9 @@ export function HowItWorksScreen(nav: SiteNav) {
         <ol className="grid gap-10 md:grid-cols-4 md:items-end md:gap-6">
           {STANDING.map((s, i) => (
             <Reveal as="li" key={s} delay={i as 0 | 1 | 2 | 3} className="flex flex-col gap-3">
-              {/* Only City Elite carries the seal, in the accent (user decision 2026-12-19). */}
+              {/* Every status with its crown; City Elite's in the accent (user decision 2026-12-19). */}
               <span className="flex items-end gap-3">
-                {i === 3 ? <Icon name="seal" size="lg" className="text-accent" /> : null}
+                <StatusCrown elite={i === 3} size={i === 3 ? 'lg' : 'md'} className={i === 3 ? '' : 'text-fg-subtle'} />
                 <span className={cx('font-display ch-head leading-none', STANDING_SIZE[i])}>{t(`tier.${s}`)}</span>
               </span>
               <span className="max-w-xs text-sm leading-relaxed text-fg-muted">{t(STANDING_HINT[s])}</span>

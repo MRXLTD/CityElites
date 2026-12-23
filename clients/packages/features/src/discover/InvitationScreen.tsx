@@ -46,7 +46,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
         {body}
       </Sheet>
     ) : (
-      <div className="mx-auto max-w-4xl pb-10">
+      <div className="mx-auto max-w-6xl pb-10">
         {body}
         {footer ? <div className="px-5 md:px-8">{footer}</div> : null}
       </div>

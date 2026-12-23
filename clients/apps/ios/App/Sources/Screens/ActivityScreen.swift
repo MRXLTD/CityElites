@@ -88,8 +88,10 @@ struct ActivityScreen: View {
                     if let route = ActivityAPI.route(item.url) {
                         NavigationLink(value: route) { ActivityRow(item: item) }
                             .listRowBackground(theme.bg)
+                            .listRowSeparator(item.id == list.data.first?.id ? .hidden : .automatic, edges: .top)
                     } else {
                         ActivityRow(item: item).listRowBackground(theme.bg)
+                            .listRowSeparator(item.id == list.data.first?.id ? .hidden : .automatic, edges: .top)
                     }
                 }
                 .listStyle(.plain)

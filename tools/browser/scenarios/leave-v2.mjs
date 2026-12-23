@@ -20,7 +20,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(mia, 'l-4-leave');
     await mia.getByRole('button', { name: 'Cancel my card' }).click();
     await shot(mia, 'l-5-cancel-open', { full: true });
-    expect(await mia.getByText('You are signed out and receive nothing').count() === 0, 'opening Cancel collapses Pause');
+    expect(await mia.getByRole('listitem').filter({ hasText: 'You are signed out and receive nothing' }).count() === 0, 'opening Cancel collapses Pause');
     await mia.getByRole('button', { name: 'Pause membership' }).click();
     await mia.getByText('You are signed out and receive nothing').waitFor();
     await mia.getByRole('button', { name: 'Pause membership' }).click();

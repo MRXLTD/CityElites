@@ -3108,6 +3108,9 @@
                                                     "standing": {
                                                         "type": "object",
                                                         "properties": {
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
                                                             "badge": {
                                                                 "type": [
                                                                     "object",
@@ -3134,6 +3137,7 @@
                                                             }
                                                         },
                                                         "required": [
+                                                            "status",
                                                             "badge",
                                                             "rated",
                                                             "completed"

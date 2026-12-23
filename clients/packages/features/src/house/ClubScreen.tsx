@@ -81,7 +81,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const platforms = (options.data?.platforms ?? []) as string[];
 
   return (
-    <div className="mx-auto max-w-7xl pb-12">
+    <div className="mx-auto max-w-6xl pb-12">
       <PageHeader title={t('club.title')} subtitle={t('club.subtitle')} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <div className="grid gap-3 md:grid-cols-2">
@@ -162,10 +162,12 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
                 <span className="flex flex-col gap-2">
                   <span className="font-display text-base">{audienceLine(m.audience)}</span>
                   <span className="flex flex-wrap items-center gap-2">
-                    <StandingSeal badge={m.standing.badge} />
+                    <StandingSeal badge={m.standing.badge} status={m.standing.status} />
                     {m.niches.slice(0, 2).map((n) => (
                       <Pill key={n}>{n}</Pill>
                     ))}
+                    {/* More niches than shown: +1, +2 (user decision 2026-12-19). */}
+                    {m.niches.length > 2 ? <Pill aria-label={t('club.moreNiches', { count: m.niches.length - 2 })}>+{m.niches.length - 2}</Pill> : null}
                   </span>
                 </span>
               </button>

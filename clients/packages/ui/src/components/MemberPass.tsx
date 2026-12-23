@@ -85,7 +85,7 @@ export function MemberPass({ brand, name, handle, photo, badge, facts, code, lab
         <div className={cx('flex min-w-0 flex-col', compact || dense ? 'gap-2' : 'gap-5')}>
           {photo ?? null}
           <div className="min-w-0">
-            <p className={cx('truncate font-display ch-head leading-none tracking-tight', compact ? 'text-lg' : dense ? 'text-2xl' : 'text-3xl landscape:text-4xl')}>{name}</p>
+            <p className={cx('-mb-1 truncate pb-1 font-display ch-head leading-none tracking-tight', compact ? 'text-lg' : dense ? 'text-2xl' : 'text-3xl landscape:text-4xl')}>{name}</p>
             <p className={cx('font-semibold opacity-70', compact || dense ? 'mt-1 text-xs' : 'mt-2 text-sm')}>@{handle}</p>
           </div>
           {compact ? null : (

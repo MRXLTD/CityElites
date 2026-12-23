@@ -3,6 +3,7 @@ import { Avatar, Banner, BarButton, Button, Icon, Marquee, PageHeader, PhotoCard
 import { useEffect, useRef, useState } from 'react';
 import { useUploadPhoto } from '../account/queries';
 import { errorMessage } from '../errors';
+import { StatusCrown } from '../standing';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount, standingLine } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { useInvite, useProfile } from './queries';
@@ -45,7 +46,7 @@ export function ProfileScreen({
   const s = p.standing;
 
   return (
-    <div className={cx('relative mx-auto max-w-5xl', guest ? 'pb-32' : 'pb-10')}>
+    <div className={cx('relative mx-auto max-w-6xl', guest ? 'pb-32' : 'pb-10')}>
       {/* The member's photo, blurred, from the very top of the screen (under the bar),
           fading into the page: no box around it (user decision 2026-12-18, as on iOS). */}
       <div aria-hidden="true" className="bar-bleed pointer-events-none absolute inset-x-0 top-0 h-96 overflow-hidden">
@@ -122,9 +123,9 @@ export function ProfileScreen({
           ].map((x) => (
             <li key={x.label} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
               <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
-              {/* Only City Elite stands out: accent with the seal (user decision 2026-12-19). */}
+              {/* Only City Elite stands out: accent with a solid crown (user decision 2026-12-19). */}
               <span className={`flex items-center gap-1.5 font-display text-xl leading-none tracking-tight ${x.seal ? 'text-accent' : 'text-fg'}`}>
-                {x.seal ? <Icon name="seal" size="sm" className="text-accent" /> : null}
+                {x.seal ? <StatusCrown elite /> : null}
                 {x.value}
               </span>
             </li>

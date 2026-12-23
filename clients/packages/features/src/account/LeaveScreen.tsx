@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Banner, Button, Card, CodeInput, PageHeader, TextArea, TextField } from '@collabhub/ui';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { useMe } from '../session';
 import { useAccount, useDeleteAccount, usePauseAccount, useSendLeaveCode } from './queries';
@@ -31,59 +31,74 @@ export function LeaveScreen({ onBack, onLeft }: { onBack: () => void; onLeft: ()
     );
 
   return (
-    <div className="mx-auto max-w-3xl pb-10">
+    <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={t('leave.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-6 px-4 md:px-8">
-        {/* Pause is open by default; opening one collapses the other into a button (user decision 2026-12-18). */}
-        {cancelling ? (
-          <Button size="lg" onClick={() => setCancelling(false)}>
-            {t('leave.pause')}
-          </Button>
-        ) : (
-          <Card className="flex flex-col gap-4">
-            <p className="font-display text-2xl ch-head">{t('leave.pauseTitle')}</p>
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-fg-muted">
-              <li>{t('leave.pause1')}</li>
-              <li>{t('leave.pause2')}</li>
-              <li>{t('leave.pause3')}</li>
-            </ul>
-            {pause.isError ? <Banner>{errorMessage(pause.error)}</Banner> : null}
-            <Button size="lg" disabled={pause.isPending} onClick={() => pause.mutate(undefined, { onSuccess: onLeft })}>
+        {/* Pause is open by default; opening one collapses the other into a button (user decision
+            2026-12-18), sliding up and down like drawers, never fading (user decision 2026-12-19). */}
+        <div>
+          <Drawer open={!cancelling}>
+            <Card className="flex flex-col gap-4">
+              <p className="font-display text-2xl ch-head">{t('leave.pauseTitle')}</p>
+              <ul className="flex list-disc flex-col gap-1 pl-5 text-fg-muted">
+                <li>{t('leave.pause1')}</li>
+                <li>{t('leave.pause2')}</li>
+                <li>{t('leave.pause3')}</li>
+              </ul>
+              {pause.isError ? <Banner>{errorMessage(pause.error)}</Banner> : null}
+              <Button size="lg" disabled={pause.isPending} onClick={() => pause.mutate(undefined, { onSuccess: onLeft })}>
+                {t('leave.pause')}
+              </Button>
+            </Card>
+          </Drawer>
+          <Drawer open={cancelling}>
+            <Button size="lg" className="w-full" onClick={() => setCancelling(false)}>
               {t('leave.pause')}
             </Button>
-          </Card>
-        )}
-
-        {cancelling ? (
-          <Card className="flex flex-col gap-4">
-            <p className="font-display text-2xl ch-head">{t('leave.cancelTitle')}</p>
-            <p className="text-fg-muted">{t('leave.cancelBody')}</p>
-            <TextArea label={t('leave.reason')} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={2000} />
-            {remove.isError && !hasPassword ? <Banner>{errorMessage(remove.error)}</Banner> : null}
-            {hasPassword ? (
-              <>
-                <TextField label={t('account.password')} icon="lock" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={remove.isError ? errorMessage(remove.error) : undefined} />
-                <Button size="lg" variant="secondary" disabled={!password || remove.isPending} onClick={() => cancel()}>
-                  {t('leave.cancelNow')}
+          </Drawer>
+        </div>
+        <div>
+          <Drawer open={cancelling}>
+            <Card className="flex flex-col gap-4">
+              <p className="font-display text-2xl ch-head">{t('leave.cancelTitle')}</p>
+              <p className="text-fg-muted">{t('leave.cancelBody')}</p>
+              <TextArea label={t('leave.reason')} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={2000} />
+              {remove.isError && !hasPassword ? <Banner>{errorMessage(remove.error)}</Banner> : null}
+              {hasPassword ? (
+                <>
+                  <TextField label={t('account.password')} icon="lock" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={remove.isError ? errorMessage(remove.error) : undefined} />
+                  <Button size="lg" variant="secondary" disabled={!password || remove.isPending} onClick={() => cancel()}>
+                    {t('leave.cancelNow')}
+                  </Button>
+                </>
+              ) : sendCode.isSuccess ? (
+                <>
+                  <p className="text-fg-muted">{t('leave.codeSent', { email })}</p>
+                  <CodeInput label={t('leave.code')} value={code} onChange={setCode} onComplete={(c) => cancel(c)} disabled={remove.isPending} />
+                </>
+              ) : (
+                <Button size="lg" variant="secondary" disabled={sendCode.isPending || !email} onClick={() => sendCode.mutate(email)}>
+                  {t('leave.sendCode')}
                 </Button>
-              </>
-            ) : sendCode.isSuccess ? (
-              <>
-                <p className="text-fg-muted">{t('leave.codeSent', { email })}</p>
-                <CodeInput label={t('leave.code')} value={code} onChange={setCode} onComplete={(c) => cancel(c)} disabled={remove.isPending} />
-              </>
-            ) : (
-              <Button size="lg" variant="secondary" disabled={sendCode.isPending || !email} onClick={() => sendCode.mutate(email)}>
-                {t('leave.sendCode')}
-              </Button>
-            )}
-          </Card>
-        ) : (
-          <Button size="lg" variant="secondary" arrow={false} onClick={() => setCancelling(true)}>
-            {t('leave.cancelLink')}
-          </Button>
-        )}
+              )}
+            </Card>
+          </Drawer>
+          <Drawer open={!cancelling}>
+            <Button size="lg" variant="secondary" arrow={false} className="w-full" onClick={() => setCancelling(true)}>
+              {t('leave.cancelLink')}
+            </Button>
+          </Drawer>
+        </div>
       </div>
+    </div>
+  );
+}
+
+/** A block that slides open and shut by its height; closed, it is out of reach. */
+function Drawer({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className="ch-drawer" data-open={open || undefined} inert={!open} aria-hidden={!open}>
+      <div>{children}</div>
     </div>
   );
 }

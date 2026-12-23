@@ -25,7 +25,8 @@ public enum Typography {
         case ..<350: return "PlusJakartaSans-Light"
         case ..<450: return "PlusJakartaSans-Regular"
         case ..<650: return "PlusJakartaSans-Medium"
-        default: return "PlusJakartaSans-Bold"
+        case ..<750: return "PlusJakartaSans-Bold"
+        default: return "PlusJakartaSans-ExtraBold"
         }
     }
 
@@ -34,7 +35,7 @@ public enum Typography {
         display(size, cssWeight: theme.tokens.type.displayWeight, theme: theme, relativeTo: style)
     }
 
-    /// The display face at a given CSS weight (300 light, 400 regular, 500 medium, 700 bold: the splash).
+    /// The display face at a given CSS weight (300 light, 400 regular, 500 medium, 700 bold, 800 extra bold: the splash).
     public static func display(_ size: CGFloat, cssWeight: Int, theme: Theme, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
         if let family = theme.tokens.displayFamily,
            let name = postScriptName(family: family, weight: cssWeight) {

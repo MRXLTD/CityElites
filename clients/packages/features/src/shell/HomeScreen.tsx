@@ -44,7 +44,7 @@ export function HomeScreen({
   const count = (q: { data?: { data: unknown[]; meta?: { total?: number } } }) => q.data?.meta?.total ?? q.data?.data.length ?? '–';
 
   return (
-    <div className="mx-auto max-w-7xl pb-10">
+    <div className="mx-auto max-w-6xl pb-10">
       <PageHeader
         eyebrow={t('home.eyebrow')}
         title={t('home.greeting', { name: first })}

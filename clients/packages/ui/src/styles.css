@@ -262,6 +262,10 @@
 .ch-fold > * { min-height: 0; overflow: hidden; opacity: 0; transition: opacity 0.35s var(--ch-motion-ease); }
 .ch-fold[data-open] { grid-template-rows: 1fr; }
 .ch-fold[data-open] > * { opacity: 1; }
+/* The same without the fade: a block that only slides open and shut, like a drawer (Leave). */
+.ch-drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s var(--ch-motion-ease); }
+.ch-drawer > * { min-height: 0; min-width: 0; overflow: hidden; }
+.ch-drawer[data-open] { grid-template-rows: 1fr; }
 /* The Accordion's plus, whose upright folds down into a minus. */
 .ch-plus { position: relative; flex-shrink: 0; width: 1.125rem; height: 1.125rem; }
 .ch-plus::before, .ch-plus::after { content: ''; position: absolute; inset-inline: 0; top: 50%; height: 2px; margin-top: -1px; background: currentColor; transition: transform 0.45s var(--ch-motion-ease); }
@@ -274,7 +278,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ch-reveal { opacity: 1; transform: none; transition: none; }
   .ch-progress { animation: none; }
-  .ch-fold, .ch-fold > *, .ch-plus::before, .ch-plus::after, .ch-focus-row { transition: none; }
+  .ch-drawer, .ch-fold, .ch-fold > *, .ch-plus::before, .ch-plus::after, .ch-focus-row { transition: none; }
 }
 
 /* The logo mark (2026-12-19): a crown in the accent over a bar in the text

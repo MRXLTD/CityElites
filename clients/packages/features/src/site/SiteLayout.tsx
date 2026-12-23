@@ -192,14 +192,15 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
 
       {cta && !member ? (
         <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8">
-          <div className="on-action relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-xl bg-action p-8 md:flex-row md:items-end md:justify-between md:p-12">
+          {/* The lime artwork behind, covering the block (user decision 2026-12-19), black words on it. */}
+          <div className="on-lime relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-xl bg-cover bg-center p-8 md:flex-row md:items-end md:justify-between md:p-12" style={{ backgroundImage: "url('/gfx/images/landing/Banner-img-1.jpg')" }}>
             <div className="flex max-w-xl flex-col gap-4">
               <h2 className="font-display ch-head text-4xl leading-none md:text-6xl">{t('site.ctaTitle')}</h2>
               <p className="text-fg-muted">{t('site.ctaBody')}</p>
             </div>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Button variant="quiet" className="on-action-button whitespace-nowrap" onClick={nav.onJoin}>{t('site.joinCreator')}</Button>
-              <Button variant="quiet" className="on-action-button whitespace-nowrap" onClick={nav.onJoinBrand}>{t('site.joinBrand')}</Button>
+              <Button variant="quiet" className="on-lime-button whitespace-nowrap" onClick={nav.onJoin}>{t('site.joinCreator')}</Button>
+              <Button variant="quiet" className="on-lime-button whitespace-nowrap" onClick={nav.onJoinBrand}>{t('site.joinBrand')}</Button>
             </div>
           </div>
         </section>

@@ -35,7 +35,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const failure = [cancel, accept, decline, approve, startConversation].find((m) => m.isError)?.error;
 
   return (
-    <div className="mx-auto max-w-4xl pb-10">
+    <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={c.offer.title} eyebrow={brandSide ? undefined : c.brand.name} subtitle={brandSide ? other : undefined} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}

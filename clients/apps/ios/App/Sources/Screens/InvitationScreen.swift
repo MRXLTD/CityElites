@@ -51,7 +51,7 @@ struct InvitationScreen: View {
                     HStack(spacing: 6) {
                         Text(inv.brand.name)
                         if let badge = inv.brand.badge {
-                            Image(systemName: "checkmark.seal.fill").accessibilityLabel(badge.label)
+                            Image(systemName: "crown.fill").accessibilityLabel(badge.label)
                         }
                         Image(systemName: "chevron.right")
                     }

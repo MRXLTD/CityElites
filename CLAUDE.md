@@ -587,10 +587,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   offer edit: one textarea per type (`reward_details[type]`, empty = not
   offered). Legacy Blade wizards (LEGACY_UI only) still say cash. Journey
   `bin/browse run terms-v2`.
-  **Page widths** (user decision 2026-11-23, "less boxed"): app page
-  columns one step wider than before (settings-style pages `max-w-3xl`,
-  lists/detail `max-w-4xl`, profile `5xl`, Desk `6xl`, Home/Club/
-  Invitations `7xl`); the public site `max-w-7xl`; Sheet `md:max-w-3xl`,
+  **Page widths:** signed-in pages all `max-w-6xl` (user decision
+  2026-12-19); the public site `max-w-7xl`; Sheet `md:max-w-3xl`,
   dialog `lg:max-w-2xl`.
   **Public site pages** (2026-11-23): `/`, `/how-it-works`, `/about`,
   `/contact` share `SiteLayout` (features/src/site): top menu with the
@@ -672,11 +670,12 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   Guests "You plus N" (hidden at 0), What you receive; "Additional guests"
   0…N, hidden when none allowed; a single open date is preselected. Niches
   editor = chosen pills with × in a field, the rest below, dimmed at 4.
-  Status City Elite in the accent with the seal, others plain. Own profile
+  Status marks are solid crowns, never a seal/medal (`StatusCrown`; iOS `crown.fill`): City Elite's in the accent. The site's status scale has one on every status; Club cards show every creator's status (`standing.status`; City Elite accent, others Pill `tone="muted"`, a muted white) and two niches + "+N". The Club tab's icon is the crown outline. Own profile
   photo tap = change it; others' = enlarged. Collaborate strip passes
   `?return=/{username}` (login and brand join come back; creator applications
   do not). iOS sizes follow Apple: buttons 50pt (compact 34pt, 44pt tap),
-  titles 34/28/22/20/17, TabSlider 30pt on glass. Card shimmers (iOS):
+  titles 34/28/22/20/17; TabSlider rows 40pt on glass, a finger slides across them (tap gestures, not Buttons, which would undo a slide). Inbox and Bookings start 26pt down, as Me does; a list's first row has no line above it. Leave's two choices open and shut by height (web `.ch-drawer`, iOS `Collapsible`), never a fade. Splash name in Extra Bold, tight.
+  **Every signed-in page and public profiles are `max-w-6xl` (72rem, the Desk's), Discover's desktop split included.** Log out: a muted pill under the sidebar's account on desktop; phones and tablets (no sidebar) keep it on Settings. The site's yellow blocks use `Banner-img-1.jpg` as a cover background (`on-lime`). The site's sample card is always Standard lime + Sheen, MEMBER, 0000 1111, in the app card's layout. Card shimmers (iOS):
   tilt follows the screen orientation, milder on dark cards, holo = pale
   foil lines, glitter = 1,800 fine flecks (grey grain on light cards).
   Marquee words bold. Favicon = the crown cropped close (`public/favicon.ico`, 16–64 px). The site's status scale shows the four creator statuses with what earns each; site copy follows card-number check-in, Instant Book and brands joining at once.
