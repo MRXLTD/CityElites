@@ -174,7 +174,7 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
         ) : null}
       </aside>
 
-      <div key={routeKey} className="ch-page-in @container min-w-0 pb-tabbar md:pb-10 md:pl-24 lg:pl-64">
+      <div key={routeKey} className={cx('ch-page-in @container min-w-0 md:pb-10 md:pl-24 lg:pl-64', action ? 'pb-tabbar-action' : 'pb-tabbar')}>
         {children}
       </div>
 
