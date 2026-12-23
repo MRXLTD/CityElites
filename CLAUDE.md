@@ -849,7 +849,11 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `CreatorJourneyTests` and `BrandJourneyTests` (matrix; shared helpers
   `JourneyTestCase`; `-journey.scan`/`-journey.photo` stand in for the camera
   and the photo picker). **A push to `ios-check/<name>` compiles and runs
-  both journeys without making an IPA**; only `master` makes one.
+  both journeys without making an IPA**; only `master` makes one. Branch names
+  ending in `-macos-15` use that older Mac image, for when GitHub has no
+  `macos-26` free (it then drops queued jobs unstarted: rerun the failed
+  ones; `-macos-15-intel` compiles but is too slow for the journeys). The
+  path filter needs an iOS change in the push.
 - **Reskin rules (enforced by lint/tests):** semantic tokens only (no hex,
   raw px or arbitrary values outside the token package); themes are token
   files; headless a11y primitives + thin styled layer; layout patterns not

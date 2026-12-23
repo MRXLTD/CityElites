@@ -95,22 +95,6 @@ struct AppSettingsScreen: View {
                         .tint(theme.action)
                     }
                 }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Preview")
-                        .controlLabel()
-                        .foregroundStyle(theme.fgMuted)
-                    Button("Primary action") {}
-                        .buttonStyle(.primary)
-                    Button("Secondary action") {}
-                        .buttonStyle(.secondary)
-                    HStack(spacing: 8) {
-                        Pill("Needs you", tone: .accent)
-                        Pill("Confirmed", tone: .positive)
-                        Pill("Declined", tone: .negative)
-                        Pill("Past")
-                    }
-                }
             }
             .padding(20)
         }
