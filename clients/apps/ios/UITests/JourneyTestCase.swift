@@ -81,6 +81,29 @@ class JourneyTestCase: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "tabslider").buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
     }
 
+    /// Bookings: a swipe on the list goes to the next one and back, and the
+    /// slider follows.
+    func swipeThrough(_ scopes: [String]) {
+        segment(scopes[0]).tap()
+        sleep(1)
+        func swipe(from: Double, to: Double) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.32))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.32)))
+        }
+        func expect(_ scope: String) {
+            for _ in 0 ..< 12 where !segment(scope).isSelected { usleep(500_000) }
+            XCTAssertTrue(segment(scope).isSelected, "A swipe should open \(scope)")
+        }
+        for scope in scopes.dropFirst() {
+            swipe(from: 0.85, to: 0.15)
+            expect(scope)
+        }
+        swipe(from: 0.15, to: 0.85)
+        expect(scopes[scopes.count - 2])
+        assertRunning("swiped lists")
+        shot("13a-swiped")
+    }
+
     func text(containing value: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", value)).firstMatch
     }

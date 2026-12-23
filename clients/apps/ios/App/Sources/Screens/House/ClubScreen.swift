@@ -113,9 +113,13 @@ private struct ClubRow: View {
                     Text(member.name).font(.headline).foregroundStyle(theme.fg).lineLimit(1)
                     Spacer(minLength: 8)
                     let top = member.standing.badge?.isTop == true
-                    Label(StandingText.statuses[member.standing.status] ?? "Member", systemImage: "crown.fill")
-                        .font(.caption)
-                        .foregroundStyle(top ? theme.accent : theme.fgMuted)
+                    // Not a Label: in a list its icon gets a column of its own.
+                    HStack(spacing: 4) {
+                        Image(systemName: "crown.fill")
+                        Text(StandingText.statuses[member.standing.status] ?? "Member")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(top ? theme.accent : theme.fgMuted)
                 }
                 Text(StandingText.audience(member.audience)).font(.subheadline).foregroundStyle(theme.fg)
                 Text((["@\(member.username)", member.city].compactMap { $0 }).joined(separator: " · "))

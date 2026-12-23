@@ -123,6 +123,7 @@ final class CreatorJourneyTests: JourneyTestCase {
                 sleep(1)
             }
             XCTAssertTrue(tab.isSelected, "The Bookings tab should open")
+            swipeThrough(["Upcoming", "Requests", "Delivery", "Past"])
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
                 sleep(2)
