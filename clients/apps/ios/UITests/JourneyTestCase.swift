@@ -81,6 +81,18 @@ class JourneyTestCase: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "tabslider").buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
     }
 
+    /// Opens a tab; again if a system prompt or a page still closing took the tap.
+    func openTab(_ name: String) {
+        let tab = app.tabBars.buttons[name]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "The tab bar should have \(name)")
+        for _ in 0 ..< 5 {
+            tab.tap()
+            sleep(1)
+            if tab.isSelected { return }
+        }
+        XCTFail("The \(name) tab should open")
+    }
+
     /// Bookings: a swipe on the list goes to the next one and back, and the
     /// slider follows.
     func swipeThrough(_ scopes: [String]) {

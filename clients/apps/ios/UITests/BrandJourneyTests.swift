@@ -59,7 +59,7 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 3. Leo's request: conversation, then accept.
         step("Answer a request") {
-            app.tabBars.buttons["Requests"].tap()
+            openTab("Requests")
             let row = text(containing: "Leo Eats")
             XCTAssertTrue(row.waitForExistence(timeout: 20))
             shot("07-requests")
@@ -106,7 +106,7 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 5. Invitations: open one, pause it, add a date, edit it.
         step("An invitation") {
-            app.tabBars.buttons["Invitations"].tap()
+            openTab("Invitations")
             let cards = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting menu'"))
             XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20))
             shot("14-invitations")
@@ -166,7 +166,7 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 7. The Club, a creator, an invitation to them.
         step("The Club and inviting") {
-            app.tabBars.buttons["Desk"].tap()
+            openTab("Desk")
             let club = text(containing: "The Club")
             scrollTo(club)
             shot("22-desk-club")
@@ -204,7 +204,7 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 8. The Inbox: a message, then updates.
         step("Inbox") {
-            app.tabBars.buttons["Inbox"].tap()
+            openTab("Inbox")
             let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 20))
             shot("28-inbox")
@@ -225,7 +225,7 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 9. Me: profile, account, locations, settings, log out.
         step("Me") {
-            app.tabBars.buttons["Me"].tap()
+            openTab("Me")
             XCTAssertTrue(text(containing: "View my profile").waitForExistence(timeout: 15))
             XCTAssertFalse(button(beginning: "Card settings").exists, "Brands have no card")
             shot("31-me")

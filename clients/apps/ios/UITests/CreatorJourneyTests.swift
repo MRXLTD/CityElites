@@ -29,7 +29,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 3. Discover, an invitation, and a request.
         step("Discover and request") {
-            app.tabBars.buttons["Discover"].tap()
+            openTab("Discover")
             allowLocationIfAsked()
             XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
@@ -62,7 +62,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 4. Today's booking: card, another date.
         step("Today's booking") {
-            app.tabBars.buttons["Bookings"].tap()
+            openTab("Bookings")
             segment("Upcoming").tap()
             let booking = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(booking.waitForExistence(timeout: 20))
@@ -115,14 +115,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 5b. Every list opens its bookings (the requested one included).
         step("Every bookings tab") {
-            // The rated booking was opened from Home: go to the Bookings tab
-            // first (retried: a tap during the pop animation can be lost).
-            let tab = app.tabBars.buttons["Bookings"]
-            for _ in 0..<5 where !tab.isSelected {
-                tab.tap()
-                sleep(1)
-            }
-            XCTAssertTrue(tab.isSelected, "The Bookings tab should open")
+            openTab("Bookings")
             swipeThrough(["Upcoming", "Requests", "Delivery", "Past"])
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
@@ -144,7 +137,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 5c. Home: the next booking.
         step("Home links") {
-            app.tabBars.buttons["Home"].tap()
+            openTab("Home")
             let next = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(next.waitForExistence(timeout: 20), "Home should show the next booking")
             tap(next, until: button("Conversation"), "The next booking should open")
@@ -154,7 +147,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 6. The conversation.
         step("Inbox") {
-            app.tabBars.buttons["Inbox"].tap()
+            openTab("Inbox")
             let row = text(containing: "Sunday Brunch Club")
             XCTAssertTrue(row.waitForExistence(timeout: 20), "The inbox should list a conversation")
             shot("14-inbox")
@@ -186,7 +179,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
         // 7. Me: profile, account, card, settings, log out.
         step("Me") {
-            app.tabBars.buttons["Me"].tap()
+            openTab("Me")
             XCTAssertTrue(text(containing: "View my profile").waitForExistence(timeout: 15))
             shot("16-me")
 
