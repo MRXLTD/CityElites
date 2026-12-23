@@ -416,10 +416,12 @@ struct PhotoViewer: View {
     let name: String
     let close: () -> Void
     @State private var drag: CGFloat = 0
+    /// The black behind thins out as the photo is dragged away.
+    private var dimming: Double { 1 - min(0.6, Double(abs(drag)) / 600) }
 
     var body: some View {
         ZStack {
-            Color.black.opacity(1 - min(0.6, abs(drag) / 600)).ignoresSafeArea()
+            Color.black.opacity(dimming).ignoresSafeArea()
             AsyncImage(url: url) { image in
                 image.resizable().scaledToFit()
             } placeholder: {
