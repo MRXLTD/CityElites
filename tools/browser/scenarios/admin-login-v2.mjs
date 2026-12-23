@@ -6,8 +6,9 @@ export default async function ({ as, shot, step, expect }) {
     const page = await as('guest');
     await page.goto('/login');
     await page.getByLabel('Email').fill('admin@sandbox.test');
-    await page.getByLabel('Password').fill('password');
-    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Log in with password' }).click();
+    await page.getByLabel('Password').fill('password'); // signs in by itself, as a saved password
     await page.waitForURL('**/admin**');
     await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
     expect(!(await page.getByText('Brand tools are on the way').count()), 'no brand placeholder');
