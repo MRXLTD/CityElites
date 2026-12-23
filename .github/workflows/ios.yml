@@ -4,8 +4,8 @@ name: iOS
 #  - an unsigned IPA, installed on a phone with iLoader (free Apple ID),
 #  - screenshots of the simulator build, dark and light.
 # A push to an ios-check/ branch compiles, screenshots and walks both journeys
-# without making an IPA; a name ending in -macos-15 uses that older image (with
-# its newest Xcode), for when GitHub has no macos-26 machine free.
+# without making an IPA; a name ending in -macos-15 or -macos-15-intel uses
+# that older image (with its newest Xcode), for when GitHub has no macos-26 machine free.
 # The app's name and server come from repository variables (Settings →
 # Secrets and variables → Actions → Variables): APP_NAME, API_BASE_URL.
 on:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ startsWith(github.ref, 'refs/heads/ios-check/') && endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
+    runs-on: ${{ endsWith(github.ref, '-macos-15-intel') && 'macos-15-intel' || endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
     timeout-minutes: 40
     env:
       APP_NAME: ${{ vars.APP_NAME || 'Preview' }}
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Newest Xcode on the older image
-        if: endsWith(github.ref, '-macos-15')
+        if: contains(github.ref, '-macos-15')
         working-directory: /
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
 
@@ -104,7 +104,7 @@ jobs:
       fail-fast: false
       matrix:
         side: [Creator, Brand]
-    runs-on: ${{ startsWith(github.ref, 'refs/heads/ios-check/') && endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
+    runs-on: ${{ endsWith(github.ref, '-macos-15-intel') && 'macos-15-intel' || endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
     timeout-minutes: 45
     env:
       APP_NAME: ${{ vars.APP_NAME || 'Preview' }}
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Newest Xcode on the older image
-        if: endsWith(github.ref, '-macos-15')
+        if: contains(github.ref, '-macos-15')
         working-directory: /
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
 

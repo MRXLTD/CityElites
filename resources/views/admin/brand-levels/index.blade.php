@@ -25,7 +25,7 @@
         @csrf
         <div class="table-responsive">
             <table class="table table-vcenter card-table">
-                <thead><tr><th>Name</th>@foreach ($fields as [$label, $hint])<th title="{{ $hint }}">{{ $label }}</th>@endforeach<th>Brands now</th><th></th></tr></thead>
+                <thead><tr><th class="text-wrap">Name</th>@foreach ($fields as [$label, $hint])<th class="text-wrap" title="{{ $hint }}">{{ $label }}</th>@endforeach<th class="text-wrap">Brands now</th><th class="text-wrap"></th></tr></thead>
                 <tbody>
                 @foreach ($levels as $level)
                     <tr>
