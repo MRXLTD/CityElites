@@ -172,7 +172,7 @@ jobs:
           # Mia's member code and card number, for the brand's scanner.
           read -r CODE CARD < <(cd "$GITHUB_WORKSPACE" && APP_KEY="base64:$(openssl rand -base64 32)" php artisan tinker --execute '$u = App\Models\User::where("username", "mia-travels")->first(); echo $u->code." ".$u->cardNumber()."\n";' | grep -E '^M')
           export TEST_RUNNER_MIA_CODE="$CODE" TEST_RUNNER_MIA_CARD="$CARD"
-          xcodebuild test -retry-tests-on-failure -test-iterations 2 -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Debug \
+          xcodebuild test -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Debug \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \

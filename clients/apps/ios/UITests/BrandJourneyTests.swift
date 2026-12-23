@@ -9,7 +9,7 @@ final class BrandJourneyTests: JourneyTestCase {
     private var environment: [String: String] { ProcessInfo.processInfo.environment }
 
     override func setUp() async throws {
-        continueAfterFailure = false
+        continueAfterFailure = true
         app = XCUIApplication()
         // The simulator has no camera and its photo picker cannot be driven:
         // the scanner reads a picture of Mia's card, the builder gets a sample photo.
