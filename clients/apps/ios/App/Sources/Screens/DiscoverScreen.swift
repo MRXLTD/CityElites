@@ -63,11 +63,13 @@ struct DiscoverScreen: View {
 
     /// How far the list's rounded top reaches over the map (the web's -mt-6).
     private let overlap: CGFloat = 24
+    /// The map's share of the screen below the clock.
+    private static let mapShare: CGFloat = 0.42
 
     var body: some View {
         NavigationStack(path: $path) {
             GeometryReader { geo in
-                let mapHeight = geo.size.height * 0.42 + geo.safeAreaInsets.top
+                let mapHeight = geo.size.height * Self.mapShare + geo.safeAreaInsets.top
                 ScrollViewReader { reader in
                 PageScrollView {
                     VStack(spacing: 0) {
@@ -95,6 +97,13 @@ struct DiscoverScreen: View {
                 }
             }
             .background(theme.bg)
+            .overlay(alignment: .top) {
+                GeometryReader { geo in
+                    // From where the list has covered the map up to the clock.
+                    TopScrim().opacity(min(1, max(0, (scrolled - geo.size.height * Self.mapShare + overlap) / 16)))
+                }
+                .allowsHitTesting(false)
+            }
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard, path: $path)
             .task(id: show) { await load() }

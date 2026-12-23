@@ -65,6 +65,7 @@ struct ThreadScreen: View {
             }
         }
         .background(theme.bg)
+        .overlay(alignment: .top) { TopScrim() }
         .safeAreaInset(edge: .bottom) { composer }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
