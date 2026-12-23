@@ -94,7 +94,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.goto('/settings');
     await mia.getByText('Card settings').click();
     await mia.getByRole('heading', { name: 'Card settings' }).waitFor();
-    await mia.getByRole('radio', { name: 'Gold' }).click();
+    await mia.getByRole('radio', { name: 'Gold', exact: true }).click();
     await mia.getByText('Saved').first().waitFor();
     await mia.getByRole('radio', { name: 'Holo' }).click();
     await mia.waitForTimeout(800);

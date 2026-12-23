@@ -2,8 +2,8 @@
 // (tablet and up, where the shell shows it) the app. Read-only.
 //   bin/browse run logo-home --width mobile|desktop
 async function clickLogo(page) {
-    // The wordmark's text is APP_NAME without spaces (the name comes from the page, never from here).
-    const name = await page.evaluate(() => document.querySelector('meta[name="application-name"]').content.replace(/\s+/g, ''));
+    // The name comes from the page, never from here.
+    const name = await page.evaluate(() => document.querySelector('meta[name="application-name"]').content);
     await page.getByRole('link', { name, exact: true }).filter({ visible: true }).first().click();
     await page.waitForURL((url) => url.pathname === '/');
 }
