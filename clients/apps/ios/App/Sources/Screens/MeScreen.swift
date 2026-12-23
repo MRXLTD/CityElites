@@ -68,6 +68,7 @@ struct MeScreen: View {
             }
             .scrollContentBackground(.hidden)
             .background(theme.bg)
+            .overlay(alignment: .top) { TopScrim() }
             .foregroundStyle(theme.fg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard, path: $path)

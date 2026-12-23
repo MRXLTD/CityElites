@@ -29,6 +29,28 @@ public extension View {
     }
 }
 
+/// Laid over the top of a scrolling page: whatever passes under the clock and
+/// a bar's title fades into the page, so both stay readable over photos and
+/// text, in light and dark. (iOS 26's own fade follows the photo, not the theme.)
+public struct TopScrim: View {
+    @Environment(\.theme) private var theme
+
+    public init() {}
+
+    public var body: some View {
+        let page = theme.bg.opacity(0.94)
+        Color.clear
+            .frame(height: 0)
+            .background(page, ignoresSafeAreaEdges: .top)
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [page, theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 14)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct FrostedGlass<S: InsettableShape>: ViewModifier {
     @Environment(\.theme) private var theme
     let shape: S
