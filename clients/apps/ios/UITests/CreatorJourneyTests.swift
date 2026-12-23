@@ -206,9 +206,13 @@ final class CreatorJourneyTests: JourneyTestCase {
             back()
 
             button(beginning: "Card settings").tap()
-            let noir = button("Noir")
-            XCTAssertTrue(noir.waitForExistence(timeout: 20))
-            noir.tap()
+            let standard = button("Standard")
+            XCTAssertTrue(standard.waitForExistence(timeout: 20), "A member has the Standard finish")
+            standard.tap()
+            // Finishes come with the status: a Member sees the next ones, dimmed.
+            let locked = button(beginning: "Rose gold")
+            XCTAssertTrue(locked.exists, "The finishes to reach are shown")
+            XCTAssertFalse(locked.isEnabled, "A finish above the status cannot be picked")
             sleep(2)
             shot("20-card-settings")
             back()
