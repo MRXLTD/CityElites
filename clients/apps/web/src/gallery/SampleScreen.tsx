@@ -1,5 +1,5 @@
 import { appName, t } from '@collabhub/i18n';
-import { Avatar, Button, Card, EmptyState, Icon, ListRow, MemberCard, Pill, Progress, type IconName } from '@collabhub/ui';
+import { Avatar, Button, Card, EmptyState, Icon, ListRow, MemberPass, Pill, QrCode, type IconName } from '@collabhub/ui';
 
 /**
  * A composed screen, built only from the UI kit and the translation catalogue.
@@ -24,23 +24,16 @@ export function SampleScreen() {
         </span>
       </header>
       <h2 className="font-display text-4xl ch-head leading-none tracking-tight">{t('home.greeting', { name: 'Elena' })}</h2>
-      <MemberCard
+      <MemberPass
+        compact
+        label={t('card.cardLabel', { name: 'Elena V.' })}
+        brand={t('card.brand')}
         name="Elena V."
-        memberNumber="No. 0412"
-        tier="insider"
-        tierLabel={t('tier.insider')}
-        memberLabel={t('home.memberLabel')}
-        scoreLabel={t('home.scoreLabel')}
-        score={94}
-        detail={t('home.scoreDetail', { visits: 12 })}
+        handle="elena-v"
+        badge={<span className="ch-caps text-xs font-semibold tracking-widest">{t('tier.insider')}</span>}
+        facts={[]}
+        code={<QrCode bare level="L" value="HTTPS://EXAMPLE.TEST/M0000" label={t('card.qrLabel')} className="size-12" />}
       />
-      <Card tone="solid" padding="md" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between text-sm font-semibold">
-          <span>3 visits to Icon</span>
-          <span className="text-fg-muted">9 / 12</span>
-        </div>
-        <Progress value={75} label="Progress to Icon" />
-      </Card>
       <section className="flex flex-col gap-2">
         <h3 className="font-display text-lg ch-head">{t('home.nextVisit')}</h3>
         <Card tone="glass" padding="none">

@@ -56,7 +56,7 @@ final class Session {
             api.tokens.clear()
             state = .signedOut
         } catch {
-            state = .offline((error as? APIError)?.message ?? error.localizedDescription)
+            state = .offline(error.localizedDescription)
         }
     }
 
@@ -80,7 +80,7 @@ final class Session {
             let sent: LoginCodeSent = try await api.post("auth/login-code", LoginCodeRequest(email: Self.clean(email), appScheme: Bundle.main.bundleIdentifier))
             return sent.resendAfter ?? 30
         } catch {
-            loginError = (error as? APIError)?.message ?? error.localizedDescription
+            loginError = error.localizedDescription
             return nil
         }
     }
@@ -142,7 +142,7 @@ final class Session {
         do {
             return try await request(api)
         } catch {
-            loginError = (error as? APIError)?.message ?? error.localizedDescription
+            loginError = error.localizedDescription
             return nil
         }
     }
@@ -199,7 +199,7 @@ final class Session {
             signIn(response.user)
             return true
         } catch {
-            loginError = (error as? APIError)?.message ?? error.localizedDescription
+            loginError = error.localizedDescription
             return false
         }
     }

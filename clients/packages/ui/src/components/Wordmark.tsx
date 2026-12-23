@@ -9,7 +9,7 @@ export interface WordmarkProps {
 }
 
 /** The crown mark: accent crown over a bar in the text colour (`.ch-mark`, sized by font size). */
-export function LogoMark({ className }: { className?: string }) {
+function LogoMark({ className }: { className?: string }) {
   return (
     <span aria-hidden="true" className={`ch-mark ${className ?? ''}`}>
       <span className="ch-mark-crown" />

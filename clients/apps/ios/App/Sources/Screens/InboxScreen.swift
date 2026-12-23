@@ -126,7 +126,7 @@ struct InboxScreen: View {
             return
         } catch {
             session.handle(error)
-            if wanted == tab { failure = (error as? APIError)?.message ?? error.localizedDescription }
+            if wanted == tab { failure = error.localizedDescription }
             return
         }
         // The other tab quietly, once, so it is there when swiped to. Updates
@@ -147,7 +147,7 @@ struct InboxRowView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Avatar(name: row.other.name, imageURL: row.other.imageUrl.flatMap(URL.init(string:)), size: 56, elite: row.other.elite == true)
+            Avatar(name: row.other.name, imageURL: row.other.imageUrl.url, size: 56, elite: row.other.elite == true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(row.other.name)

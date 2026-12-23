@@ -35,8 +35,6 @@ export const cardFinishes: readonly CardFinish[] = [
   { name: 'platinum', label: 'Platinum', status: 'city_elite', background: 'linear-gradient(125deg,#f4f5f7 0%,#bcc0c7 40%,#e8eaed 65%,#8f939b 100%)', ink: '#0b0c0e', edge: '#e8eaed' },
 ];
 
-export const defaultCardFinish = cardFinishes[0]!;
-
 /** The moving light on the card, in the order statuses unlock them (one each). */
 export const cardShimmers = ['matte', 'sheen', 'holo', 'glitter'] as const;
 export type CardShimmer = (typeof cardShimmers)[number];

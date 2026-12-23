@@ -8,7 +8,7 @@ import { useCardLookup, useScan } from './queries';
 import { startScanner } from './scanner';
 
 /** A member card's QR holds the member's profile link: …/MXXXX. */
-export const memberCodeIn = (text: string): string | null => text.trim().toUpperCase().match(/(?:^|\/)(M[A-HJ-NP-Z]{4})(?:[/?#]|$)/)?.[1] ?? null;
+const memberCodeIn = (text: string): string | null => text.trim().toUpperCase().match(/(?:^|\/)(M[A-HJ-NP-Z]{4})(?:[/?#]|$)/)?.[1] ?? null;
 
 /**
  * Checks visitors in. The creator shows their Member card: the camera reads

@@ -2,7 +2,7 @@ import DesignSystem
 import SwiftUI
 
 /// The creator's Home (the web's dashboard): figures, the next booking (with
-/// Show card and Show PIN on the visit day) and, in a preview, sample invitations.
+/// Show card on the visit day) and, in a preview, sample invitations.
 struct HomeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -39,7 +39,7 @@ struct HomeScreen: View {
                             nextBooking(next)
                         } else if loaded {
                             Card {
-                                EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation you like and request a spot.", action: ("Browse invitations", { open(nil) }))
+                                EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation and request a spot.", action: ("Browse invitations", { open(nil) }))
                             }
                         } else {
                             ProgressView().frame(maxWidth: .infinity).padding(.vertical, 24)
@@ -129,7 +129,7 @@ struct HomeScreen: View {
             VStack(alignment: .leading, spacing: 14) {
                 NavigationLink(value: AppRoute.booking(c.code)) {
                     HStack(spacing: 12) {
-                        Avatar(name: c.brand.name, imageURL: c.brand.imageUrl.flatMap(URL.init(string:)), size: 48)
+                        Avatar(name: c.brand.name, imageURL: c.brand.imageUrl.url, size: 48)
                         VStack(alignment: .leading, spacing: 4) {
                             // The size of every list row (user decision 2026-12-23).
                             Text(c.offer.title)

@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, EmptyState, PageHeader, Pill, SegmentedControl, Skeleton, TextField, cx } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, EmptyState, PageHeader, Pill, SegmentedControl, Sheet, Skeleton, TextField, cx } from '@collabhub/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { audienceLine, spelled } from '../format';
@@ -19,7 +19,7 @@ function useDebounced<T>(value: T, ms = 350) {
 
 function Pills<T extends string | number>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T | null; label: string }[]; onChange: (v: T | null) => void }) {
   return (
-    <div role="group" aria-label={label} className="tap -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:-mx-8 md:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
+    <div role="group" aria-label={label} className="tap flex flex-wrap gap-2 md:max-lg:-mx-8 md:max-lg:flex-nowrap md:max-lg:overflow-x-auto md:max-lg:px-8 md:max-lg:pb-1">
       {options.map((o) => (
         <button
           key={String(o.value ?? 'all')}
@@ -50,7 +50,9 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
 /**
  * The Club: the brand meets the members (creators) and opens a profile to
  * invite them. Search, niche, city, platform and audience; ordered by
- * audience or newest. Figures are in words (standing, "An audience of 129K").
+ * audience or newest. Phones show the people first: everything but the search
+ * sits behind the Filters button, as in the iPhone app (2026-12-23). Figures
+ * are in words (standing, "An audience of 129K").
  */
 export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const options = useHouseOptions();
@@ -60,6 +62,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const [platform, setPlatform] = useState<string | null>(null);
   const [audience, setAudience] = useState<Audience>('any');
   const [sort, setSort] = useState<'audience' | 'newest'>('audience');
+  const [filtering, setFiltering] = useState(false);
   const dq = useDebounced(q.trim());
   const dcity = useDebounced(city.trim());
 
@@ -80,55 +83,100 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const niches = options.data?.niches ?? [];
   const platforms = (options.data?.platforms ?? []) as string[];
 
+  const filtered = audience !== 'any' || sort !== 'audience' || city.trim() !== '' || platform !== null || niche !== null;
+  const clear = () => {
+    setAudience('any');
+    setSort('audience');
+    setCity('');
+    setPlatform(null);
+    setNiche(null);
+  };
+
+  const cityField = <TextField label={t('club.city')} hideLabel icon="pin" type="search" placeholder={t('club.city')} value={city} onChange={(e) => setCity(e.target.value)} />;
+  const audienceAndOrder = (
+    <>
+      <Labelled label={t('club.audience')}>
+        <SegmentedControl<Audience>
+          block
+          label={t('club.audience')}
+          value={audience}
+          onValueChange={setAudience}
+          options={[
+            { value: 'any', label: t('club.audienceAny') },
+            { value: '10000', label: '10K+' },
+            { value: '50000', label: '50K+' },
+            { value: '100000', label: '100K+' },
+          ]}
+        />
+      </Labelled>
+      <Labelled label={t('club.order')}>
+        <SegmentedControl<'audience' | 'newest'>
+          block
+          label={t('club.order')}
+          value={sort}
+          onValueChange={setSort}
+          options={[
+            { value: 'audience', label: t('club.orderAudience') },
+            { value: 'newest', label: t('club.orderNewest') },
+          ]}
+        />
+      </Labelled>
+    </>
+  );
+  const platformPills = platforms.length ? (
+    <Pills<string>
+      label={t('club.platform')}
+      value={platform}
+      onChange={setPlatform}
+      options={[{ value: null, label: t('club.allPlatforms') }, ...platforms.map((p) => ({ value: p, label: t(`club.platforms.${p as 'instagram'}`) }))]}
+    />
+  ) : null;
+  const nichePills = niches.length ? (
+    <Pills<number> label={t('club.niche')} value={niche} onChange={setNiche} options={[{ value: null, label: t('club.allNiches') }, ...niches.map((n) => ({ value: n.id, label: n.name }))]} />
+  ) : null;
+
   return (
     <div className="mx-auto max-w-6xl pb-12">
-      <PageHeader title={t('club.title')} subtitle={t('club.subtitle')} />
+      <PageHeader
+        title={t('club.title')}
+        subtitle={t('club.subtitle')}
+        actions={
+          <span className="md:hidden">
+            <BarButton icon="sliders" label={t('club.filters')} badge={filtered} onClick={() => setFiltering(true)} />
+          </span>
+        }
+      />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         <div className="grid gap-3 md:grid-cols-2">
           <TextField label={t('club.search')} hideLabel icon="search" type="search" placeholder={t('club.search')} value={q} onChange={(e) => setQ(e.target.value)} />
-          <TextField label={t('club.city')} hideLabel icon="pin" type="search" placeholder={t('club.city')} value={city} onChange={(e) => setCity(e.target.value)} />
+          <div className="max-md:hidden">{cityField}</div>
         </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Labelled label={t('club.audience')}>
-            <SegmentedControl<Audience>
-              block
-              label={t('club.audience')}
-              value={audience}
-              onValueChange={setAudience}
-              options={[
-                { value: 'any', label: t('club.audienceAny') },
-                { value: '10000', label: '10K+' },
-                { value: '50000', label: '50K+' },
-                { value: '100000', label: '100K+' },
-              ]}
-            />
-          </Labelled>
-          <Labelled label={t('club.order')}>
-            <SegmentedControl<'audience' | 'newest'>
-              block
-              label={t('club.order')}
-              value={sort}
-              onValueChange={setSort}
-              options={[
-                { value: 'audience', label: t('club.orderAudience') },
-                { value: 'newest', label: t('club.orderNewest') },
-              ]}
-            />
-          </Labelled>
+        <div className="flex flex-col gap-5 max-md:hidden">
+          <div className="grid gap-4 md:grid-cols-2">{audienceAndOrder}</div>
+          {platformPills}
+          {nichePills}
         </div>
-
-        {platforms.length ? (
-          <Pills<string>
-            label={t('club.platform')}
-            value={platform}
-            onChange={setPlatform}
-            options={[{ value: null, label: t('club.allPlatforms') }, ...platforms.map((p) => ({ value: p, label: t(`club.platforms.${p as 'instagram'}`) }))]}
-          />
-        ) : null}
-        {niches.length ? (
-          <Pills<number> label={t('club.niche')} value={niche} onChange={setNiche} options={[{ value: null, label: t('club.allNiches') }, ...niches.map((n) => ({ value: n.id, label: n.name }))]} />
-        ) : null}
+        <Sheet
+          open={filtering}
+          onOpenChange={setFiltering}
+          title={t('club.filters')}
+          closeLabel={t('common.close')}
+          footer={
+            <div className="grid grid-cols-2 gap-3">
+              <Button variant="secondary" onClick={clear} disabled={!filtered}>
+                {t('club.clear')}
+              </Button>
+              <Button onClick={() => setFiltering(false)}>{t('club.done')}</Button>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-6">
+            {audienceAndOrder}
+            <Labelled label={t('club.city')}>{cityField}</Labelled>
+            {platformPills ? <Labelled label={t('club.platform')}>{platformPills}</Labelled> : null}
+            {nichePills ? <Labelled label={t('club.niche')}>{nichePills}</Labelled> : null}
+          </div>
+        </Sheet>
 
         {club.isSuccess ? <p className="text-sm text-fg-muted">{total === 1 ? t('club.countOne') : t('club.count', { count: spelled(total) })}</p> : null}
         {club.isError ? <Banner>{errorMessage(club.error)}</Banner> : null}

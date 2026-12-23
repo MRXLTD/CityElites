@@ -61,7 +61,7 @@ struct BookingsScreen: View {
                         EmptyList(
                             systemImage: "calendar",
                             title: emptyTitle(page),
-                            message: page == .upcoming && !forBrand ? "Find an invitation you like and request a spot." : forBrand ? "Creators’ requests and bookings appear here as they move along." : "Your bookings appear here as they move along.",
+                            message: page == .upcoming && !forBrand ? "Find an invitation and request a spot." : forBrand ? "Creators’ requests and bookings appear here as they move along." : "Your bookings appear here as they move along.",
                             action: page == .upcoming && !forBrand ? ("Browse invitations", browse) : nil
                         )
                     }
@@ -129,7 +129,7 @@ struct BookingsScreen: View {
             if wanted == scope { failure = nil }
         } catch {
             session.handle(error)
-            if wanted == scope { failure = (error as? APIError)?.message ?? error.localizedDescription }
+            if wanted == scope { failure = error.localizedDescription }
             return
         }
         // The other lists quietly, once, so they are there when swiped to.

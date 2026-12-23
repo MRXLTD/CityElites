@@ -249,6 +249,19 @@ function Pending() {
   return <PendingScreen onLoggedOut={() => navigate('/login', { replace: true })} onContact={() => navigate('/contact')} />;
 }
 
+/** The menu item a page belongs to, in the sidebar and rail and in the phone tab bar (no Settings there: it lives in Me). */
+function menuPlace(path: string, mine: string, isBrand: boolean): [side: string, tab: string] {
+  if (path === mine || path === '/me') return [mine, mine];
+  const first = `/${path.split('/')[1] ?? ''}`;
+  // Your profile, card settings, locations, support and leaving are all opened from Settings.
+  if (['/me', '/settings', '/house'].includes(first)) return ['/settings', mine];
+  if (first === '/scan' || first === '/card') return ['', ''];
+  if (first === '/bookings' || first === '/requests') return isBrand ? ['/requests', '/requests'] : ['/bookings', '/bookings'];
+  if ((isBrand ? brandNav : nav).some((n) => n.href === first)) return [first, first];
+  // Someone else's profile: a brand meets creators in the Club, a creator finds brands in Discover.
+  return isBrand ? ['/club', '/club'] : ['/discover', '/discover'];
+}
+
 function Shell() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -262,7 +275,7 @@ function Shell() {
   // The floating Scan button would cover the composer in a thread and the builder's fields. On /scan it stays (no jump) and closes the scanner.
   const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/') || location.pathname === '/invitations/new' || /^\/me\/support\/T/.test(location.pathname);
   const scanning = location.pathname === '/scan';
-  const current = [...items, ...secondary].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
+  const [current, currentTab] = menuPlace(location.pathname, mine, isBrand);
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
   const routeKey = location.pathname.replace(/^\/discover\/[A-Z]{5}$/, '/discover');
   // A new page starts at the top; Back (POP) keeps the browser's own position.
@@ -278,12 +291,13 @@ function Shell() {
       items={items}
       secondaryItems={secondary}
       current={current}
+      currentTab={currentTab}
       onNavigate={(href) => navigate(href)}
       brand={<Wordmark {...wordmarkParts()} />}
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: isBrand ? me.data.display_name : me.data.name, detail: me.data.email, avatar: <Avatar name={isBrand ? me.data.display_name : me.data.name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
+      account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
       action={
         hideAction || !me.data
           ? undefined

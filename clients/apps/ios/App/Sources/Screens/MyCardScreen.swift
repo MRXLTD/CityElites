@@ -92,7 +92,7 @@ struct MyCardScreen: View {
             card = try await api.get("me/card")
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }

@@ -173,8 +173,8 @@ public struct SectionTitle: View {
 
 /// A member's photo, always a circle: their initials until it loads or without
 /// one. A City Elite member's wears a ring in the accent and the logo's crown
-/// in a bubble, wherever it appears (user decision 2026-12-23); the ring takes
-/// no extra room.
+/// in a bubble at the top right, wherever it appears (user decisions
+/// 2026-12-23); the ring takes no extra room.
 public struct Avatar: View {
     @Environment(\.theme) private var theme
     private let name: String
@@ -194,7 +194,7 @@ public struct Avatar: View {
             photo(size - 4 * ring)
                 .frame(width: size, height: size)
                 .overlay { Circle().strokeBorder(theme.accent, lineWidth: ring) }
-                .overlay(alignment: .bottomTrailing) { bubble }
+                .overlay(alignment: .topTrailing) { bubble }
                 .accessibilityHidden(true)
         } else {
             photo(size).accessibilityHidden(true)
@@ -212,7 +212,7 @@ public struct Avatar: View {
             .background(theme.accent, in: Circle())
             .padding(ring)
             .background(theme.bg, in: Circle())
-            .offset(x: ring, y: ring)
+            .offset(x: ring, y: -ring)
     }
 
     private func photo(_ size: CGFloat) -> some View {
@@ -256,36 +256,6 @@ public struct LogoMark: View {
         }
         .aspectRatio(777 / 517, contentMode: .fit)
         .accessibilityHidden(true)
-    }
-}
-
-/// The text logo: the name split at its last space or capital, the last part in the accent.
-public struct Wordmark: View {
-    @Environment(\.theme) private var theme
-    private let name: String
-    private let size: CGFloat
-
-    public init(_ name: String, size: CGFloat = 22) {
-        self.name = name
-        self.size = size
-    }
-
-    public var body: some View {
-        let parts = Self.split(name)
-        (Text(parts.lead).foregroundStyle(theme.fg) + Text(parts.accent).foregroundStyle(theme.accent))
-            .font(Typography.display(size, theme: theme, relativeTo: .title2))
-            .accessibilityLabel(name)
-    }
-
-    /// "City Elites" or "CityElites" → City + Elites, as wordmarkParts() on the web.
-    static func split(_ name: String) -> (lead: String, accent: String) {
-        if let space = name.lastIndex(of: " ") {
-            return (String(name[..<space]) + " ", String(name[name.index(after: space)...]))
-        }
-        if let capital = name.indices.dropFirst().last(where: { name[$0].isUppercase }) {
-            return (String(name[..<capital]), String(name[capital...]))
-        }
-        return (name, "")
     }
 }
 
@@ -479,56 +449,6 @@ public struct GlassIconButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-    }
-}
-
-/// The member card face, with the theme's (or a finish's) gradient and ink.
-public struct MemberCardFace: View {
-    @Environment(\.theme) private var theme
-    private let name: String
-    private let cardNumber: String
-    private let tier: String
-    private let finish: CardFinishTokens?
-
-    public init(name: String, cardNumber: String, tier: String, finish: CardFinishTokens? = nil) {
-        self.name = name
-        self.cardNumber = cardNumber
-        self.tier = tier
-        self.finish = finish
-    }
-
-    public var body: some View {
-        let ink = finish?.ink.color ?? theme.onMemberCard
-        let shape = TokenShape(theme.radius.member)
-        VStack(alignment: .leading) {
-            HStack {
-                Text(tier)
-                    .controlLabel(size: 11)
-                    .foregroundStyle(finish?.edge.color ?? theme.memberCardEdge)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(ink, in: Capsule())
-                Spacer()
-            }
-            Spacer()
-            Text(name)
-                .displayFont(22)
-                .foregroundStyle(ink)
-            Text(cardNumber)
-                .font(.system(size: 15, weight: .medium, design: .monospaced))
-                .foregroundStyle(ink.opacity(0.8))
-        }
-        .padding(22)
-        .frame(maxWidth: .infinity)
-        .aspectRatio(1.586, contentMode: .fit)
-        .background {
-            // The shadow belongs to the card's shape only, not to its badge and text.
-            shape
-                .fill((finish?.background ?? theme.tokens.memberCard).gradient)
-                .overlay { if let finish { CardFinishGlow(finish).clipShape(shape) } }
-                .shadow(theme.tokens.shadow.lg, theme: theme)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

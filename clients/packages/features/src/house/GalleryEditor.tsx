@@ -10,7 +10,7 @@ export interface GalleryItem {
   url: string;
 }
 
-export const MAX_PHOTOS = 5;
+const MAX_PHOTOS = 5;
 
 /**
  * An invitation's photos, one to five: the first is the cover. Add (framed

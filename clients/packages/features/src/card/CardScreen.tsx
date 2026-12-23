@@ -40,10 +40,9 @@ function useShortScreen() {
  * My Card: the member's card, full screen, to show a brand like
  * a physical members card. It is the visit pass: the brand scans its QR (the
  * member's profile link) and checks today's booking in after comparing the
- * photo; a phone camera opens the profile. The PIN fallback lives beside
- * "Show card" on the booking and on Home, never on this screen. It fills
- * the app (not the browser's full-screen mode), follows the screen's
- * orientation, and a tap anywhere puts it away.
+ * photo; a phone camera opens the profile. It fills the app (not the
+ * browser's full-screen mode), follows the screen's orientation, and a tap
+ * anywhere puts it away.
  */
 export function CardScreen({ onClose }: { onClose: () => void }) {
   const card = useCard();
@@ -61,7 +60,6 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
   // A portal: the page transition's transform would otherwise trap `fixed` inside the page.
   // The whole screen is one button: any tap puts the card away.
   return createPortal(
-    // Only the card: the PIN is offered beside "Show card" on the booking, never here.
     <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage px-safe pb-safe">
       <button
         type="button"

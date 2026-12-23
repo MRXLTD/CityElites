@@ -136,7 +136,7 @@ struct LeaveScreen: View {
             await signedOut()
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -148,7 +148,7 @@ struct LeaveScreen: View {
             failure = nil
             codeSent = true
         } catch {
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -162,7 +162,7 @@ struct LeaveScreen: View {
             password = ""
             code = ""
             shakes += 1
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 

@@ -31,7 +31,7 @@ struct AccountScreen: View {
             account = try await AccountAPI.load(session)
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }
@@ -378,7 +378,7 @@ private struct AccountForm: View {
             saved = key
         } catch {
             session.handle(error)
-            errors[key] = (error as? APIError)?.message ?? error.localizedDescription
+            errors[key] = error.localizedDescription
         }
     }
 

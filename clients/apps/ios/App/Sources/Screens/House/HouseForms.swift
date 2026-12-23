@@ -311,7 +311,7 @@ struct GalleryEditor: View {
             change(photos + [photo])
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }
