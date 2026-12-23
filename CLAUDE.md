@@ -261,7 +261,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   months, a counted collaboration in the last 6 months. **Brand levels**
   (2026-12-23, "keep them variable"): rows in `brand_levels`
   (`Domain\Collaboration\BrandLevel`, max 8), edited by an owner at
-  `/admin/brand-levels` (name, order and every rule: rated visits, positive %,
+  `/admin/brand-levels` (Members → Brand levels; name, order and every rule: rated visits, positive %,
   different creators, months without a cancelled booking, months active);
   seeded Member / Patron / Signature / City Elite. Nothing else depends on
   them yet (no perks). `Reputation::forBrand()` answers `label` and

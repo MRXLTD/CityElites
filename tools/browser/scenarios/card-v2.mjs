@@ -2,8 +2,20 @@
 // action (where brands have Scan), changes its finish and shimmer in App
 // Settings, and a brand "scans" it: the member code opens the profile.
 export default async function ({ as, shot, step, expect }) {
+    // Finishes and shimmers unlock by status (2026-12-18): a new member's card has none.
+    step('an admin fixes Mia\u2019s status at City Elite');
+    const admin = await as('admin');
+    await admin.goto('/admin/users?q=Mia');
+    await admin.getByRole('link', { name: 'Edit' }).first().click();
+    await admin.locator('select[name=status]').selectOption('city_elite');
+    await admin.getByRole('button', { name: 'Save status' }).click();
+    await admin.getByText('Status set to City Elite').waitFor();
+
     step('Mia opens My Card from the shell action');
     const mia = await as('influencer');
+    await mia.goto('/me/card');
+    await mia.getByRole('radio', { name: 'Sheen' }).click();
+    await mia.getByText('Saved').first().waitFor();
     await mia.goto('/');
     await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
     await shot(mia, 'card-0-home-action');
@@ -60,14 +72,15 @@ export default async function ({ as, shot, step, expect }) {
     await mia.evaluate(() => {
         for (const [beta, gamma] of [[40, 0], [40, 0], [48, 18]]) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma, alpha: 0 }));
     });
-    await mia.waitForTimeout(200);
+    // The next painted frame applies it; a busy machine may take a moment.
+    for (let i = 0; i < 30 && (await card.getAttribute('data-motion')) !== 'tilt'; i++) await mia.waitForTimeout(100);
     expect((await card.getAttribute('data-motion')) === 'tilt', 'the card switched to following the tilt');
     expect((await anim()) === 'none', 'the automatic animation stops while the device leads');
     const x = await card.evaluate((el) => parseFloat(el.style.getPropertyValue('--ch-tilt-x')));
     expect(x > 0.5, `tilting right moves the light right (x=${x})`);
     await shot(mia, 'card-1b-tilted');
 
-    step('Settings: champagne finish, holo shimmer');
+    step('Settings: gold finish, holo shimmer');
     expect(!(await mia.evaluate(() => Boolean(document.fullscreenElement))), 'no browser full-screen mode');
     // Always on black, even in light mode.
     await mia.emulateMedia({ colorScheme: 'light' });
@@ -81,7 +94,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.goto('/settings');
     await mia.getByText('Card settings').click();
     await mia.getByRole('heading', { name: 'Card settings' }).waitFor();
-    await mia.getByRole('radio', { name: 'Champagne' }).click();
+    await mia.getByRole('radio', { name: 'Gold' }).click();
     await mia.getByText('Saved').first().waitFor();
     await mia.getByRole('radio', { name: 'Holo' }).click();
     await mia.waitForTimeout(800);
@@ -91,10 +104,10 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByRole('button', { name: 'Open My Card' }).click();
     await card.waitFor();
     const style = await card.getAttribute('style');
-    expect(/f7e8c3/.test(style ?? ''), `champagne finish applied (${style})`);
+    expect(/fbefc6/.test(style ?? ''), `gold finish applied (${style})`);
     expect((await card.getAttribute('data-shimmer')) === 'holo', 'holo shimmer applied');
     await mia.waitForTimeout(400);
-    await shot(mia, 'card-3-champagne');
+    await shot(mia, 'card-3-gold');
 
     step('glitter: random sparkles that catch the light as the phone tilts');
     await card.click(); // a tap puts the card away

@@ -29,8 +29,14 @@
 
                 <button type="submit" class="btn btn-primary">Filter</button>
 
- @if (\App\Support\AdminRoles::allows(auth()->user(), 'admin.users.store', false))
-                <button type="button" class="btn btn-outline-primary ms-auto" data-bs-toggle="modal" data-bs-target="#add-admin-modal">
+               <span class="ms-auto"></span>
+                @if (\App\Support\AdminRoles::allows(auth()->user(), 'admin.brand-levels.index'))
+                <a href="{{ route('admin.brand-levels.index') }}" class="btn btn-outline-primary">
+                    <i class="ti ti-crown me-1"></i> Brand levels
+                </a>
+                @endif
+                @if (\App\Support\AdminRoles::allows(auth()->user(), 'admin.users.store', false))
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#add-admin-modal">
                     <i class="ti ti-plus me-1"></i> Add Admin
                 </button>
                 @endif

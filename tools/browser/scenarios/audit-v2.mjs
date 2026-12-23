@@ -20,7 +20,7 @@ export default async function ({ as, go, step, expect, shot }) {
     await group.waitFor();
     await mia.getByRole('group', { name: 'Niches', exact: true }).getByRole('button', { name: /^Remove / }).first().click();
     await group.getByRole('button').first().click();
-    await group.locator('xpath=..').getByRole('button', { name: 'Save' }).click();
+    await group.locator('xpath=../..').getByRole('button', { name: 'Save' }).click();
     await mia.getByText('Saved').first().waitFor();
     await group.scrollIntoViewIfNeeded();
     await shot(mia, 'niches');
@@ -54,7 +54,7 @@ export default async function ({ as, go, step, expect, shot }) {
     await admin.goto('/admin/users?q=Leo');
     await admin.getByRole('link', { name: 'Edit' }).first().click();
     await admin.getByLabel('Account status').selectOption('1');
-    await admin.getByRole('button', { name: 'Save status' }).click();
+    await admin.getByRole('button', { name: 'Save membership' }).click();
     await admin.getByText('Account status: Email verified').waitFor();
     await admin.goto('/admin/log');
     await admin.getByText('Users status').first().waitFor();
