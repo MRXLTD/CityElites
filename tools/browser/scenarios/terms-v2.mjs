@@ -24,7 +24,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await brand.getByLabel('Minimum followers').fill('5000');
     const niches = brand.locator('section').filter({ has: brand.getByRole('heading', { name: 'Niches', exact: true }) });
     await niches.getByRole('button').first().click();
-    await brand.getByLabel('Date', { exact: true }).fill('2026-12-05');
+    await brand.getByLabel('Date', { exact: true }).fill(new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10));
     const chooser = brand.waitForEvent('filechooser');
     await brand.getByRole('button', { name: /Add a cover photo/ }).click();
     await (await chooser).setFiles('public/gfx/images/pictures/10.jpg');

@@ -23,7 +23,7 @@ class NotificationSubjectTest extends TestCase
 
         AppNotification::send($brand->user, 'v2_requested', 'Marex Kai requested a spot', 'Tasting', '/requests', $creator->profileImageUrl(), $creatorUser);
         // A sender that only passes the photo: it still identifies the member.
-        AppNotification::send($brand->user, 'message', 'Marex Kai', 'Hi', '/inbox', $creator->profileImageUrl());
+        AppNotification::send($brand->user, 'v2_confirmed', 'Marex Kai', 'Hi', '/requests', $creator->profileImageUrl());
         // A row about nobody keeps what it was sent with.
         AppNotification::send($brand->user, 'v2_reminder', 'Visit reminder', 'Tomorrow');
 
@@ -37,11 +37,11 @@ class NotificationSubjectTest extends TestCase
         // Two lines (user decision 2026-12-19): the member, then what happened.
         $this->assertSame('DJ Marex Kai', $rows['v2_requested']['headline']);
         $this->assertSame('requested a spot', $rows['v2_requested']['action']);
-        $this->assertNull($rows['message']['action']);
+        $this->assertNull($rows['v2_confirmed']['action']);
         $this->assertSame('Visit reminder', $rows['v2_reminder']['headline']);
         $this->assertNull($rows['v2_reminder']['action']);
-        $this->assertSame('DJ Marex Kai', $rows['message']['title']);
-        $this->assertStringEndsWith('new.webp', $rows['message']['image_url']);
+        $this->assertSame('DJ Marex Kai', $rows['v2_confirmed']['title']);
+        $this->assertStringEndsWith('new.webp', $rows['v2_confirmed']['image_url']);
         $this->assertSame('Visit reminder', $rows['v2_reminder']['title']);
         $this->assertNull($rows['v2_reminder']['subject']);
 
@@ -60,7 +60,7 @@ class NotificationSubjectTest extends TestCase
         $stranger = $this->makeInfluencer();
         $stranger->user->forceFill(['name' => 'Marex'])->save();
 
-        $id = DB::table('app_notifications')->insertGetId(['user_id' => $brand->user_id, 'type' => 'message', 'title' => 'Marex Kai', 'body' => 'Hi', 'url' => '/inbox', 'image_url' => 'https://x/old.webp', 'created_at' => now(), 'updated_at' => now()]);
+        $id = DB::table('app_notifications')->insertGetId(['user_id' => $brand->user_id, 'type' => 'v2_confirmed', 'title' => 'Marex Kai', 'body' => 'Hi', 'url' => '/inbox', 'image_url' => 'https://x/old.webp', 'created_at' => now(), 'updated_at' => now()]);
         $none = DB::table('app_notifications')->insertGetId(['user_id' => $brand->user_id, 'type' => 'visit_reminder', 'title' => 'Visit tomorrow', 'url' => '/bookings', 'created_at' => now(), 'updated_at' => now()]);
 
         $migration = require database_path('migrations/2026_11_21_110000_add_notification_subject.php');
@@ -73,6 +73,6 @@ class NotificationSubjectTest extends TestCase
         $this->assertNull(DB::table('app_notifications')->find($none)->subject_user_id);
 
         Sanctum::actingAs($brand->user);
-        $this->assertSame('DJ Marex Kai', collect($this->getJson('/api/v1/notifications')->json('data'))->firstWhere('type', 'message')['title']);
+        $this->assertSame('DJ Marex Kai', collect($this->getJson('/api/v1/notifications')->json('data'))->firstWhere('type', 'v2_confirmed')['title']);
     }
 }

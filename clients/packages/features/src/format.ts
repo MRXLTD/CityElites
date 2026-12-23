@@ -24,7 +24,14 @@ export const slotInputs = (iso: string, anyTime?: boolean): { day: string; at: s
   return { day: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, at: `${two(d.getHours())}:${two(d.getMinutes())}` };
 };
 
-export const formatDay = (iso: string): string => date.format(new Date(iso));
+/** A day; an any-time date is read in UTC so it never shifts. */
+export const formatDay = (iso: string, anyTime = false): string => (anyTime ? utcDate : date).format(new Date(iso));
+
+/** The day of the next date still ahead (invitations keep their past dates), or null when none is. */
+export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean }[], now = Date.now()): string | null => {
+  const next = slots.filter((s) => new Date(s.starts_at).getTime() > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+  return next ? formatDay(next.starts_at, next.any_time) : null;
+};
 
 /** "09:42" from a number of seconds. */
 export const formatCountdown = (seconds: number): string => {

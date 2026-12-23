@@ -152,7 +152,7 @@ export function ProfileScreen({
                 src={it.cover_url}
                 title={it.title}
                 eyebrow={it.subtitle}
-                meta={it.date ? <span>{formatDay(it.date)}</span> : undefined}
+                meta={it.date ? <span>{formatDay(it.date, it.any_time)}</span> : undefined}
                 onClick={onOpenItem && p.type === 'brand' ? () => onOpenItem(it.code, p.type) : undefined}
               />
             ))}

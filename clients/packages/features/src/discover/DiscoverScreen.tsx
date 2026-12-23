@@ -3,7 +3,7 @@ import { rewardsLine } from '../rewards';
 import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
-import { distanceKm, formatDay } from '../format';
+import { distanceKm, nextDay } from '../format';
 import { useMe } from '../session';
 import { useJoinOptions } from '../join/queries';
 import { useInvitations } from './queries';
@@ -207,7 +207,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                 meta={
                   <>
                     <span className="text-accent">{rewardsLine(inv.rewards)}</span>
-                    {inv.window_start ? <span>{formatDay(inv.window_start)}</span> : null}
+                    {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
                   </>
                 }
                 eyebrow={inv.brand.name}

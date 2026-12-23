@@ -3,7 +3,7 @@ import { Avatar, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard,
 import { useCollaborations } from '../bookings/queries';
 import { rewardsLine } from '../rewards';
 import { useInvitations } from '../discover/queries';
-import { formatDay, formatSlot } from '../format';
+import { nextDay, formatSlot } from '../format';
 import { useMe } from '../session';
 
 const WEEK = 7 * 86400_000;
@@ -108,7 +108,7 @@ export function HomeScreen({
                   meta={
                     <>
                       <span className="text-accent">{rewardsLine(inv.rewards)}</span>
-                      {inv.window_start ? <span>{formatDay(inv.window_start)}</span> : null}
+                      {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
                     </>
                   }
                   eyebrow={inv.brand.name}
