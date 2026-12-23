@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Identity\LoginCodes;
+use App\Domain\Identity\ResetCodes;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -215,47 +217,76 @@ class AuthController extends Controller
     /**
      * Forgot password
      *
-     * Emails a reset link (to /password/reset/{token}). Always answers 202, so
-     * the response never reveals whether an account exists.
+     * Emails a 6-digit code (valid 10 minutes) and a reset link (to
+     * /password/reset/{token}, valid 60). Always answers 202, so the response
+     * never reveals whether an account exists, with how many seconds to wait
+     * before asking again.
      *
      * @unauthenticated
      */
-    public function forgot(Request $request): JsonResponse
+    public function forgot(Request $request, ResetCodes $codes): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
-        $user = User::findByEmail($data['email']);
-        if ($user && ! $user->isSuspended()) {
-            Password::broker()->sendResetLink(['email' => $user->email]);
+        $codes->send($data['email']);
+
+        return response()->json(['status' => 'sent', 'resend_after' => ResetCodes::RESEND_SECONDS], 202);
+    }
+
+    /**
+     * Check a reset code
+     *
+     * Trades the emailed 6-digit code for the token Reset password takes (it
+     * replaces the emailed link's). Five wrong tries spend the code.
+     *
+     * @unauthenticated
+     */
+    public function resetCode(Request $request, ResetCodes $codes): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'code' => ['required', 'string', 'max:12'],
+        ]);
+        $token = $codes->exchange($data['email'], $data['code']);
+        if (! $token) {
+            return response()->json(['error' => ['code' => 'invalid_code', 'message' => 'That code is not right or has expired.']], 422);
         }
 
-        return response()->json(['status' => 'sent'], 202);
+        return response()->json(['token' => (string) $token]);
     }
 
     /**
      * Reset password
      *
-     * Sets a new password with the emailed token. Same password rules as
-     * registration.
+     * Sets a new password with the token from the emailed link or from Check a
+     * reset code, ends every other sign-in and logs in. Same password rules as
+     * registration; same answer as Log in (send `device_name` for a bearer token).
      *
      * @unauthenticated
      */
-    public function reset(Request $request, ResetUserPassword $action): JsonResponse
+    public function reset(Request $request, ResetUserPassword $action, ResetCodes $codes): JsonResponse
     {
         $data = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'password_confirmation' => ['required', 'string'],
+            'device_name' => ['nullable', 'string', 'max:100'],
         ]);
+        // The broker matches the email exactly; members may type other capitals.
+        $email = User::findByEmail($data['email'])?->email ?? $data['email'];
 
-        $status = Password::broker()->reset($data, function (User $user, string $password) use ($action, $data) {
+        $member = null;
+        $status = Password::broker()->reset(['email' => $email] + Arr::except($data, 'device_name'), function (User $user, string $password) use ($action, $data, &$member) {
             $action->reset($user, ['password' => $password, 'password_confirmation' => $data['password_confirmation']]);
+            $member = $user;
         });
 
-        if ($status !== Password::PASSWORD_RESET) {
+        if ($status !== Password::PASSWORD_RESET || ! $member) {
             return response()->json(['error' => ['code' => 'invalid_reset_link', 'message' => 'This reset link is invalid or has expired. Ask for a new one.']], 422);
         }
+        $codes->spend($member);
+        $member->signOutEverywhere();
 
-        return response()->json(['status' => 'reset']);
+        return $this->signIn($member, $request);
     }
 }

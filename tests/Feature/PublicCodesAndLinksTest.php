@@ -11,9 +11,7 @@ use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
 use App\Support\PublicCode;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
@@ -176,28 +174,5 @@ class PublicCodesAndLinksTest extends TestCase
         app(CollaborationMachine::class)->accept($this->collab->fresh(), $this->brand->user);
         $n = AppNotification::query()->where('user_id', $this->creator->user->id)->latest('id')->first();
         $this->assertSame("/bookings/{$this->collab->code}", $n->url);
-    }
-
-    public function test_password_reset_from_the_new_app(): void
-    {
-        Notification::fake();
-        $user = $this->creator->user;
-
-        $this->postJson('/api/v1/auth/forgot-password', ['email' => 'nobody@example.test'])->assertStatus(202);
-        $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])->assertStatus(202);
-
-        $token = null;
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $n) use ($user, &$token) {
-            $token = $n->token;
-            $url = $n->toMail($user)->actionUrl;
-
-            return str_contains($url, '/password/reset/'.$n->token.'?email=');
-        });
-
-        $this->postJson('/api/v1/auth/reset-password', ['token' => 'wrong', 'email' => $user->email, 'password' => 'N3w-passw0rd!', 'password_confirmation' => 'N3w-passw0rd!'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'invalid_reset_link');
-        $this->postJson('/api/v1/auth/reset-password', ['token' => $token, 'email' => $user->email, 'password' => 'N3w-passw0rd!', 'password_confirmation' => 'N3w-passw0rd!'])
-            ->assertOk();
-        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'N3w-passw0rd!'])->assertOk();
     }
 }

@@ -2626,7 +2626,7 @@
         "/auth/forgot-password": {
             "post": {
                 "operationId": "v1.auth.forgot",
-                "description": "Emails a reset link (to /password/reset/{token}). Always answers 202, so\nthe response never reveals whether an account exists.",
+                "description": "Emails a 6-digit code (valid 10 minutes) and a reset link (to\n/password/reset/{token}, valid 60). Always answers 202, so the response\nnever reveals whether an account exists, with how many seconds to wait\nbefore asking again.",
                 "summary": "Forgot password",
                 "tags": [
                     "Auth"
@@ -2662,10 +2662,15 @@
                                         "status": {
                                             "type": "string",
                                             "const": "sent"
+                                        },
+                                        "resend_after": {
+                                            "type": "integer",
+                                            "const": 30
                                         }
                                     },
                                     "required": [
-                                        "status"
+                                        "status",
+                                        "resend_after"
                                     ]
                                 }
                             }
@@ -2697,10 +2702,88 @@
                 "security": []
             }
         },
+        "/auth/reset-password/code": {
+            "post": {
+                "operationId": "v1.auth.reset.code",
+                "description": "Trades the emailed 6-digit code for the token Reset password takes (it\nreplaces the emailed link's). Five wrong tries spend the code.",
+                "summary": "Check a reset code",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 12
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "code"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/auth/reset-password": {
             "post": {
                 "operationId": "v1.auth.reset",
-                "description": "Sets a new password with the emailed token. Same password rules as\nregistration.",
+                "description": "Sets a new password with the token from the emailed link or from Check a\nreset code, ends every other sign-in and logs in. Same password rules as\nregistration; same answer as Log in (send `device_name` for a bearer token).",
                 "summary": "Reset password",
                 "tags": [
                     "Auth"
@@ -2724,6 +2807,13 @@
                                     },
                                     "password_confirmation": {
                                         "type": "string"
+                                    },
+                                    "device_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 100
                                     }
                                 },
                                 "required": [
@@ -2744,13 +2834,48 @@
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "status": {
-                                            "type": "string",
-                                            "const": "reset"
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "token": {
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
-                                        "status"
+                                        "user",
+                                        "token"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "error": {
+                                            "type": "object",
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "const": "account_suspended"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Your account has been suspended."
+                                                }
+                                            },
+                                            "required": [
+                                                "code",
+                                                "message"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "error"
                                     ]
                                 }
                             }

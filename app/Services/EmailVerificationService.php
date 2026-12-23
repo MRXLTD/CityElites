@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\ConfirmEmailMail;
 use App\Models\EmailVerificationOtp;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -32,14 +33,7 @@ class EmailVerificationService
             'last_sent_at' => now(),
         ]);
 
-        Mail::raw(
-            'Your '.config('app.name')." verification code is {$code}. It expires in 10 minutes.",
-            function ($message) use ($user) {
-                $message
-                    ->to($user->email, $user->name)
-                    ->subject('Your verification code');
-            }
-        );
+        Mail::to($user->email, $user->name)->send(new ConfirmEmailMail($user->email, $code, change: false));
 
         return $otp;
     }

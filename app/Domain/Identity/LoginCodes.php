@@ -4,6 +4,7 @@ namespace App\Domain\Identity;
 
 use App\Mail\LoginCodeMail;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -17,6 +18,9 @@ use Illuminate\Support\Str;
  */
 class LoginCodes
 {
+    /** What a row in login_codes is for: a login code never resets a password, nor the other way round. */
+    protected const PURPOSE = 'login';
+
     public const MINUTES = 10;
 
     public const MAX_ATTEMPTS = 5;
@@ -39,24 +43,33 @@ class LoginCodes
             return;
         }
 
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $token = Str::random(48);
+        $code = $this->issue($user, $token);
+
+        $scheme = $appScheme && in_array($appScheme, self::appSchemes(), true) ? $appScheme : null;
+        $url = url('/login/link/'.$token).($scheme ? '?app='.rawurlencode($scheme) : '');
+
+        Mail::to($user->email)->send(new LoginCodeMail($user, $code, $url));
+    }
+
+    /** A new code for the member (with the link's token), ending the last one. */
+    protected function issue(User $user, string $token): string
+    {
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         DB::transaction(function () use ($user, $code, $token) {
             // One open code at a time: a new one replaces the last.
-            LoginCode::query()->where('user_id', $user->id)->whereNull('used_at')->update(['used_at' => now()]);
+            $this->rows()->where('user_id', $user->id)->whereNull('used_at')->update(['used_at' => now()]);
             LoginCode::query()->create([
                 'user_id' => $user->id,
+                'purpose' => static::PURPOSE,
                 'code_hash' => $this->hash($code),
                 'link_hash' => $this->hash($token),
                 'expires_at' => now()->addMinutes(self::MINUTES),
             ]);
         });
 
-        $scheme = $appScheme && in_array($appScheme, self::appSchemes(), true) ? $appScheme : null;
-        $url = url('/login/link/'.$token).($scheme ? '?app='.rawurlencode($scheme) : '');
-
-        Mail::to($user->email)->send(new LoginCodeMail($user, $code, $url));
+        return $code;
     }
 
     /** The member, if the code is right and still open; counts a wrong try. */
@@ -68,7 +81,7 @@ class LoginCodes
         }
 
         return DB::transaction(function () use ($user, $code) {
-            $login = LoginCode::query()->where('user_id', $user->id)->whereNull('used_at')
+            $login = $this->rows()->where('user_id', $user->id)->whereNull('used_at')
                 ->latest('id')->lockForUpdate()->first();
             if (! $login || ! $login->isOpen()) {
                 return null;
@@ -88,7 +101,7 @@ class LoginCodes
     public function verifyLink(string $token): ?User
     {
         return DB::transaction(function () use ($token) {
-            $login = LoginCode::query()->where('link_hash', $this->hash($token))->lockForUpdate()->first();
+            $login = $this->rows()->where('link_hash', $this->hash($token))->lockForUpdate()->first();
             if (! $login || ! $login->isOpen()) {
                 return null;
             }
@@ -104,9 +117,15 @@ class LoginCodes
         return array_values(array_filter(array_map('trim', explode(',', (string) config('services.ios.url_schemes')))));
     }
 
-    private function throttled(User $user): bool
+    /** @return Builder<LoginCode> */
+    protected function rows(): Builder
     {
-        $recent = LoginCode::query()->where('user_id', $user->id)->where('created_at', '>', now()->subHour());
+        return LoginCode::query()->where('purpose', static::PURPOSE);
+    }
+
+    protected function throttled(User $user): bool
+    {
+        $recent = $this->rows()->where('user_id', $user->id)->where('created_at', '>', now()->subHour());
 
         return (clone $recent)->where('created_at', '>', now()->subSeconds(self::RESEND_SECONDS))->exists()
             || $recent->count() >= self::PER_HOUR;

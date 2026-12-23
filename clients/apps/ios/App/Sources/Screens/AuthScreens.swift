@@ -114,70 +114,164 @@ struct ActivateCardScreen: View {
 
 // MARK: - Forgot password
 
-/// `POST /auth/forgot-password`: always the same answer, so nobody can probe
-/// who is a member. The emailed link opens the website to choose the password.
+/// In steps, as on the web: the email, the emailed 6-digit code (as when
+/// logging in), then the new password, which signs in. The answer to the
+/// email is always the same, so nobody can probe who is a member. The email's
+/// link opens the website instead.
 struct ForgotPasswordScreen: View {
+    private enum Step { case email, code, password }
+
     @Environment(Session.self) private var session
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @State private var step: Step = .email
     @State private var email = ""
-    @State private var sentTo: String?
-    @State private var working = false
-    @State private var failure: String?
+    @State private var code = ""
+    @State private var shakes = 0
+    @State private var wait = 0
+    @State private var token = ""
+    @State private var password = ""
+    @State private var confirm = ""
+
+    private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var mismatch: Bool { !confirm.isEmpty && password != confirm }
 
     var body: some View {
-        AuthPage(title: "Reset password", subtitle: "Enter your email and we will send you a link to choose a new password.") {
+        AuthPage(title: title, subtitle: subtitle) {
             VStack(spacing: 20) {
-                if let sentTo {
-                    Label("If \(sentTo) has a membership, a reset link is on its way. It works for 60 minutes.", systemImage: "envelope")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.positive)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                switch step {
+                case .email: emailStep
+                case .code: codeStep
+                case .password: passwordStep
                 }
-                FilledField("Email") {
-                    TextField("", text: $email)
-                        .textContentType(.username)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.send)
-                        .onSubmit { Task { await send() } }
-                }
-                if let failure {
-                    FormMessage(failure)
-                }
-                Button {
-                    Task { await send() }
-                } label: {
-                    if working { ProgressView().tint(theme.actionFg) } else { Text("Send link") }
-                }
-                .buttonStyle(.primary)
-                .disabled(working || !email.contains("@"))
+            }
+        }
+        .animation(.smooth(duration: 0.3), value: step)
+        .onAppear { session.loginError = nil }
+        .task(id: wait) {
+            guard wait > 0 else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            wait -= 1
+        }
+    }
 
-                Button("Back to log in") { dismiss() }
-                    .font(.subheadline)
-                    .foregroundStyle(theme.accent)
+    private var title: String {
+        switch step {
+        case .email: return "Reset password"
+        case .code: return "Check your email"
+        case .password: return "New password"
+        }
+    }
+
+    private var subtitle: String {
+        switch step {
+        case .email: return "Enter your email and we will send you a code to choose a new password."
+        case .code: return "If \(address) has a membership, a 6-digit code is on its way. It works for 10 minutes."
+        case .password: return "Choose a new password for \(address). You will be logged in right away."
+        }
+    }
+
+    @ViewBuilder private var emailStep: some View {
+        FilledField("Email") {
+            TextField("", text: $email)
+                .textContentType(.username)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.send)
+                .onSubmit(send)
+        }
+        message
+        primary("Send code", enabled: address.contains("@"), action: send)
+        link("Back to log in") { dismiss() }
+    }
+
+    @ViewBuilder private var codeStep: some View {
+        CodeField(code: $code, shakes: shakes, disabled: session.isWorking, onComplete: check)
+        message
+        if session.isWorking {
+            Text("Checking…").font(.subheadline).foregroundStyle(theme.accent)
+        } else if wait > 0 {
+            Text("Send a new code in 0:\(String(format: "%02d", wait))").font(.subheadline).foregroundStyle(theme.fgMuted)
+        } else {
+            link("Send a new code", action: send)
+        }
+        link("Use a different email", action: startOver)
+    }
+
+    @ViewBuilder private var passwordStep: some View {
+        FilledField("New password") {
+            SecureField("", text: $password)
+                .textContentType(.newPassword)
+                .submitLabel(.next)
+        }
+        FilledField("Repeat password") {
+            SecureField("", text: $confirm)
+                .textContentType(.newPassword)
+                .submitLabel(.go)
+                .onSubmit(save)
+        }
+        if mismatch {
+            FormMessage("The passwords do not match.")
+        }
+        message
+        primary("Save and log in", enabled: !password.isEmpty && password == confirm, action: save)
+        link("Ask for a new code", action: startOver)
+    }
+
+    @ViewBuilder private var message: some View {
+        if let error = session.loginError {
+            FormMessage(error)
+        }
+    }
+
+    private func primary(_ title: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if session.isWorking { ProgressView().tint(theme.actionFg) } else { Text(title) }
+        }
+        .buttonStyle(.primary)
+        .disabled(session.isWorking || !enabled)
+    }
+
+    private func link(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .font(.subheadline)
+            .foregroundStyle(theme.accent)
+    }
+
+    private func startOver() {
+        session.loginError = nil
+        code = ""
+        step = .email
+    }
+
+    private func send() {
+        guard address.contains("@"), !session.isWorking else { return }
+        Task {
+            if let seconds = await session.requestResetCode(email: address) {
+                wait = seconds
+                code = ""
+                step = .code
             }
         }
     }
 
-    private func send() async {
-        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard address.contains("@"), !working else { return }
-        guard let api = session.api else {
-            failure = "This preview build has no server, so no email can be sent."
-            return
+    private func check(_ value: String) {
+        Task {
+            if let reset = await session.checkResetCode(email: address, code: value) {
+                token = reset
+                step = .password
+            } else {
+                code = ""
+                shakes += 1
+            }
         }
-        working = true
-        failure = nil
-        defer { working = false }
-        do {
-            struct Body: Encodable, Sendable { let email: String }
-            let _: Empty = try await api.post("auth/forgot-password", Body(email: address))
-            sentTo = address
-        } catch {
-            failure = (error as? APIError)?.message ?? error.localizedDescription
-        }
+    }
+
+    private func save() {
+        guard !password.isEmpty, password == confirm, !session.isWorking else { return }
+        Task { await session.resetPassword(email: address, token: token, password: password) }
     }
 }
 

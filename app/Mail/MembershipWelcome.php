@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Domain\Identity\LoginCodes;
 use App\Models\User;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -48,7 +49,7 @@ class MembershipWelcome extends Mailable
      */
     public static function activationUrl(string $number): string
     {
-        $scheme = \App\Domain\Identity\LoginCodes::appSchemes()[0] ?? null;
+        $scheme = LoginCodes::appSchemes()[0] ?? null;
 
         return url('/activate/'.$number).($scheme ? '?app='.rawurlencode($scheme) : '');
     }

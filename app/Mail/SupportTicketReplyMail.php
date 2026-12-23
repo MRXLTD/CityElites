@@ -27,7 +27,6 @@ class SupportTicketReplyMail extends Mailable
             html: 'emails.support.ticket-reply',
             text: 'emails.support.ticket-reply-text',
             with: [
-                'wordmark' => LoginCodeMail::wordmark((string) config('app.name')),
                 'ticket' => $this->ticket,
                 'm' => $this->message,
                 'name' => (string) $this->ticket->user?->displayName(),

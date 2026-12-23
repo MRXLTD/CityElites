@@ -338,10 +338,33 @@ export interface paths {
         put?: never;
         /**
          * Forgot password
-         * @description Emails a reset link (to /password/reset/{token}). Always answers 202, so
-         *     the response never reveals whether an account exists.
+         * @description Emails a 6-digit code (valid 10 minutes) and a reset link (to
+         *     /password/reset/{token}, valid 60). Always answers 202, so the response
+         *     never reveals whether an account exists, with how many seconds to wait
+         *     before asking again.
          */
         post: operations["v1.auth.forgot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a reset code
+         * @description Trades the emailed 6-digit code for the token Reset password takes (it
+         *     replaces the emailed link's). Five wrong tries spend the code.
+         */
+        post: operations["v1.auth.reset.code"];
         delete?: never;
         options?: never;
         head?: never;
@@ -359,8 +382,9 @@ export interface paths {
         put?: never;
         /**
          * Reset password
-         * @description Sets a new password with the emailed token. Same password rules as
-         *     registration.
+         * @description Sets a new password with the token from the emailed link or from Check a
+         *     reset code, ends every other sign-in and logs in. Same password rules as
+         *     registration; same answer as Log in (send `device_name` for a bearer token).
          */
         post: operations["v1.auth.reset"];
         delete?: never;
@@ -3191,6 +3215,50 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "sent";
+                        /** @constant */
+                        resend_after: 30;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.reset.code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        token: string;
                     };
                 };
             };
@@ -3224,6 +3292,7 @@ export interface operations {
                     email: string;
                     password: string;
                     password_confirmation: string;
+                    device_name?: string | null;
                 };
             };
         };
@@ -3234,8 +3303,23 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        status: "reset";
+                        user: components["schemas"]["UserResource"];
+                        token: string;
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "account_suspended";
+                            /** @constant */
+                            message: "Your account has been suspended.";
+                        };
                     };
                 };
             };
