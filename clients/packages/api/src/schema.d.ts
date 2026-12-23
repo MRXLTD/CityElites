@@ -496,7 +496,8 @@ export interface paths {
         /**
          * List my collaborations
          * @description Requests, bookings and history for the signed-in creator or brand.
-         *     `scope`: requests, upcoming, delivery, past or all (default).
+         *     `scope`: requests, upcoming, delivery, past or all (default). Upcoming
+         *     and today list the soonest visit first, the others the newest.
          */
         get: operations["v1.collaborations.index"];
         put?: never;

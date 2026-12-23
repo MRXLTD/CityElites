@@ -238,6 +238,24 @@ class CollaborationApiTest extends TestCase
         $this->asCreator()->getJson('/api/v1/collaborations?scope=past')->assertJsonCount(0, 'data');
     }
 
+    public function test_upcoming_lists_the_soonest_visit_first(): void
+    {
+        // Booked first but sooner: Home's "Next booking" is the first of this list.
+        $later = $this->makeOffer($this->brand);
+        $codes = [];
+        foreach ([[$this->offer, 2], [$later, 9]] as [$offer, $days]) {
+            $slot = $this->slot(['offer_id' => $offer->id, 'starts_at' => now()->addDays($days)]);
+            $codes[] = $this->asCreator()->postJson("/api/v1/invitations/{$offer->code}/requests", ['slot_id' => $slot->id])->assertCreated()->json('code');
+            $this->asBrand()->postJson('/api/v1/collaborations/'.end($codes).'/accept')->assertOk();
+        }
+
+        foreach (['asCreator', 'asBrand'] as $side) {
+            $this->{$side}()->getJson('/api/v1/collaborations?scope=upcoming')
+                ->assertJsonPath('data.0.code', $codes[0])
+                ->assertJsonPath('data.1.code', $codes[1]);
+        }
+    }
+
     public function test_counts_per_list_tab_follow_the_list_scopes(): void
     {
         $slot = $this->slot(['starts_at' => now()->setTime(23, 59, 0), 'capacity' => 2]);
