@@ -28,13 +28,14 @@ export function SupportScreen({ onBack, onNew, onOpen }: { onBack: () => void; o
                 <ListRow
                   key={r.code}
                   title={t('support.team')}
-                  subtitle={`${r.subject} · ${r.last_message ? `${r.last_from_support ? '' : `${t('support.you')}: `}${r.last_message}` : ''}`}
+                  subtitle={r.subject}
+                  detail={r.last_message ? `${r.last_from_support ? '' : `${t('support.you')}: `}${r.last_message}` : undefined}
                   leading={<Avatar name={t('support.team')} src="/icon-192.png" />}
+                  tag={<span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span>}
                   trailing={
                     <>
                       {r.unread > 0 ? <Pill tone="accent">{t('support.unread', { count: r.unread })}</Pill> : null}
                       {!r.open ? <Pill>{t('support.closed')}</Pill> : null}
-                      <span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span>
                     </>
                   }
                   onClick={() => onOpen(r.code)}
