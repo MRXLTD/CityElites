@@ -184,6 +184,8 @@ spec is not in the repo: ask the user.
   at lg) with a `footer`. Feedback = `useToast()` banners. `SegmentedControl
   block` shares the width but never goes narrower than its words (it scrolls).
   Pills keep their own width and wrap; on phones rows of them may scroll.
+- `ListRow`: a date or message goes in `detail` (its own line on phones, never
+  cut off), a status or day in `tag` (the title's line), as on the iPhone.
 - Sticky bars are black glass (`glass glass-bar`, token `surfaceBar`). A page
   without a bar (Discover) needs its own strip behind the clock of an installed
   app: check with `bin/browse run installed-v2` (a simulated notch).
