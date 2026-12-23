@@ -1,6 +1,7 @@
 # Browser scenarios
 
-Run with `bin/browse run <name> [--width desktop] [--video] [--dark]`.
+Run with `bin/browse run <name> [--width mobile|tablet|desktop] [--video]`, after
+`bin/browse build` (the sandbox has its own build) and `bin/browse seed`.
 
 A scenario is an ES module whose default export receives:
 
@@ -13,7 +14,7 @@ A scenario is an ES module whose default export receives:
 | `expect(cond, msg)` | throw (fail the run) unless `cond` |
 
 `page` is a regular Playwright `Page` with `baseURL` set, so relative paths work
-(`page.goto('/offers')`, `page.locator('#id').click()`).
+(`page.goto('/bookings')`, `page.getByRole('button', { name: 'Accept' }).click()`).
 
 Every page is watched automatically: console errors, uncaught exceptions and
 same-origin 4xx/5xx/failed requests are reported at the end and make the run
