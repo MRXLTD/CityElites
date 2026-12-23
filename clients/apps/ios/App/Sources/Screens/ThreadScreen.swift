@@ -45,7 +45,12 @@ struct ThreadScreen: View {
                     ForEach(items) { item in
                         switch item.kind {
                         case .message(let message): bubble(message)
-                        case .event(let event): eventCard(event)
+                        case .event(let event):
+                            if item.id == "e0", let invitation = thread?.invitation {
+                                invitationCard(event, invitation)
+                            } else {
+                                eventCard(event)
+                            }
                         }
                     }
                     Color.clear.frame(height: 1).id("end")
@@ -185,6 +190,45 @@ struct ThreadScreen: View {
             .foregroundStyle(theme.fgSubtle)
         }
         .frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
+    }
+
+    /// The first notice ("Request sent") shows the invitation it is about
+    /// (user decision 2026-12-23); it opens the booking like the others.
+    private func invitationCard(_ e: ThreadState.Event, _ i: ThreadState.Invitation) -> some View {
+        NavigationLink(value: AppRoute.booking(code)) {
+            VStack(alignment: .leading, spacing: 0) {
+                Group {
+                    if let url = i.imageUrl.flatMap(URL.init(string:)) { RemotePhoto(url: url, seed: thread?.collaborationId ?? 0) } else { PhotoPlaceholder(seed: thread?.collaborationId ?? 0) }
+                }
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipped()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(i.byBrand && e.type != "confirmed" ? "Invitation sent" : BookingText.event(e.type))
+                        .controlLabel(size: 11)
+                        .foregroundStyle(theme.accent)
+                    Text(i.title)
+                        .displayFont(18, relativeTo: .headline)
+                        .foregroundStyle(theme.fg)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Text(i.startsAt.map { BookingText.slot($0, anyTime: i.anyTime) } ?? BookingText.moment(e.at))
+                        .font(.footnote)
+                        .foregroundStyle(theme.fgMuted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+            }
+            .background(theme.surface)
+            .clipShape(TokenShape(theme.radius.lg))
+            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+            .frame(maxWidth: 280)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("invitation-notice")
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
     }
 
     private func eventCard(_ e: ThreadState.Event) -> some View {

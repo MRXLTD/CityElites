@@ -6666,6 +6666,39 @@
                                                 "image_url"
                                             ]
                                         },
+                                        "invitation": {
+                                            "type": "object",
+                                            "properties": {
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "image_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "starts_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "any_time": {
+                                                    "type": "boolean"
+                                                },
+                                                "by_brand": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "title",
+                                                "image_url",
+                                                "starts_at",
+                                                "any_time",
+                                                "by_brand"
+                                            ]
+                                        },
                                         "can_send": {
                                             "type": "boolean"
                                         },
@@ -6719,6 +6752,7 @@
                                         "status",
                                         "title",
                                         "other",
+                                        "invitation",
                                         "can_send",
                                         "lock_reason",
                                         "messages",

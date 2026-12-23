@@ -10,6 +10,7 @@ struct BookingScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @Environment(\.openURL) private var openURL
+    @Environment(\.openRoute) private var openRoute
     let code: String
     @Binding var showsCard: Bool
 
@@ -154,7 +155,7 @@ struct BookingScreen: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text(c.creatorName).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg).lineLimit(1)
-                            StatusCrown(badge: c.creator.badge)
+                            StatusTag(badge: c.creator.badge)
                         }
                         Text(StandingText.audience(c.creator.followers)).font(.subheadline).foregroundStyle(theme.fgMuted)
                         HStack(spacing: 10) {
@@ -249,7 +250,8 @@ struct BookingScreen: View {
             }
             if c.can("start_conversation") {
                 Button {
-                    Task { await perform("conversation", done: "You can write to each other now") }
+                    // Straight into the chat (user decision 2026-12-23).
+                    Task { if await perform("conversation") { openRoute(.thread(code)) } }
                 } label: {
                     Label("Start conversation", systemImage: "bubble.left.and.bubble.right")
                 }
@@ -391,12 +393,14 @@ struct BookingScreen: View {
         }
     }
 
-    private func perform(_ action: String, done: String) async {
+    @discardableResult
+    private func perform(_ action: String, done: String? = nil) async -> Bool {
         await perform(action, body: Empty(), done: done)
     }
 
-    /// Runs an action; the answer is the booking as it is now.
-    private func perform(_ action: String, body: some Encodable & Sendable, done: String) async {
+    /// Runs an action; the answer is the booking as it is now. True when it worked.
+    @discardableResult
+    private func perform(_ action: String, body: some Encodable & Sendable, done: String?) async -> Bool {
         working = true
         failure = nil
         notice = nil
@@ -406,9 +410,11 @@ struct BookingScreen: View {
             notice = done
             delivering = false
             sendingBack = false
+            return true
         } catch {
             session.handle(error)
             failure = (error as? APIError)?.message ?? error.localizedDescription
+            return false
         }
     }
 }

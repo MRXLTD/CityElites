@@ -13,6 +13,7 @@ struct DeskScreen: View {
     @State private var desk: Desk?
     @State private var members: [ClubPage.Member] = []
     @State private var failure: String?
+    @State private var path: [AppRoute] = []
     /// The request being answered, and what went wrong with it.
     @State private var answering: String?
     @State private var refusal: (code: String, text: String)?
@@ -20,7 +21,7 @@ struct DeskScreen: View {
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     if let failure { FormMessage(failure) }
@@ -35,7 +36,7 @@ struct DeskScreen: View {
             }
             .background(theme.bg)
             .navigationTitle(session.me?.displayName ?? "Desk")
-            .appRoutes(showsCard: .constant(false))
+            .appRoutes(showsCard: .constant(false), path: $path)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: AppRoute.scan) { Image(systemName: "qrcode.viewfinder") }
@@ -220,7 +221,7 @@ struct PersonRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(booking.creatorName).font(.headline).foregroundStyle(theme.fg).lineLimit(1)
-                    StatusCrown(badge: booking.creator.badge)
+                    StatusTag(badge: booking.creator.badge)
                 }
                 if showsAudience {
                     Text(StandingText.audience(booking.creator.followers)).font(.subheadline).foregroundStyle(theme.accent)
@@ -236,18 +237,32 @@ struct PersonRow: View {
     }
 }
 
-/// The solid crown beside a name: in the accent for City Elite.
-struct StatusCrown: View {
+/// A member's status beside their name: a word, and only City Elite with the
+/// logo's crown, in the accent (user decision 2026-12-23).
+struct StatusTag: View {
     @Environment(\.theme) private var theme
-    let badge: MemberCardData.Badge?
+    let label: String
+    let isTop: Bool
+
+    init(_ label: String, isTop: Bool) {
+        self.label = label
+        self.isTop = isTop
+    }
+
+    init?(badge: MemberCardData.Badge?) {
+        guard let badge else { return nil }
+        self.init(badge.label, isTop: badge.isTop)
+    }
 
     var body: some View {
-        if let badge {
-            Image(systemName: "crown.fill")
-                .font(.caption)
-                .foregroundStyle(badge.isTop ? theme.accent : theme.fgMuted)
-                .accessibilityLabel(badge.label)
+        HStack(spacing: 4) {
+            if isTop { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 10) }
+            Text(label)
         }
+        .font(.caption)
+        .foregroundStyle(isTop ? theme.accent : theme.fgMuted)
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 

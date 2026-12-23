@@ -12,7 +12,8 @@ export function InboxScreen({ tab, onTab, onOpen, onOpenUrl }: { tab: InboxTab; 
   const unread = useUnread().data;
   return (
     <div className="mx-auto max-w-6xl pb-8">
-      <PageHeader title={t('inbox.title')} />
+      {/* The title follows the open tab (user decision 2026-12-23). */}
+      <PageHeader title={t(tab === 'updates' ? 'inbox.updates' : 'inbox.messages')} />
       <div className="flex flex-col gap-5 px-4 md:px-8">
         <SegmentedControl
           block

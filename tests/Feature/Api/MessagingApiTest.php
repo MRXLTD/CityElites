@@ -118,7 +118,12 @@ class MessagingApiTest extends TestCase
 
         // The other party's username lets the thread bar open their profile.
         $this->as($this->brand)->getJson("/api/v1/collaborations/{$this->collab->code}/thread")->assertOk()
-            ->assertJsonPath('other.username', $this->collab->influencer->user->username);
+            ->assertJsonPath('other.username', $this->collab->influencer->user->username)
+            // Its first notice shows the invitation.
+            ->assertJsonPath('invitation.title', $this->collab->offer->displayName())
+            ->assertJsonPath('invitation.starts_at', $this->collab->slot->starts_at->toIso8601String())
+            ->assertJsonPath('invitation.by_brand', false)
+            ->assertJsonPath('events.0.type', 'requested');
         // Reading the thread clears the messages; the badge adds what is left under Updates.
         $left = $this->as($this->brand)->getJson('/api/v1/inbox/summary')->assertJsonPath('messages', 0)->json();
         $this->assertSame($left['updates'], $left['unread']);

@@ -184,6 +184,7 @@ enum Sample {
         let json = """
         {"collaboration_id": \(row.collaborationId), "code": "\(code)", "status": "\(row.status)", "title": "\(row.title)",
          "other": {"name": "\(row.other.name)", "image_url": null, "username": "brand"},
+         "invitation": {"title": "\(row.title)", "image_url": null, "starts_at": null, "any_time": false, "by_brand": false},
          "can_send": \(row.status != "requested"), "lock_reason": \(row.status == "requested" ? "\"not_started\"" : "null"),
          "messages": [\(messages)], "removed_ids": [], "other_read_up_to": 14, "marker": "0",
          "events": [{"type": "requested", "at": "\(ago(60 * 24 * 6))", "mine": true, "starts_at": null, "any_time": false},

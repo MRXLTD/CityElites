@@ -13,7 +13,7 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
   return (
     <div className="mx-auto max-w-6xl pb-8">
       <PageHeader
-        title={t('invitations.title')}
+        title={t(`invitations.titles.${scope}`)}
         actions={
           <Button size="bar" onClick={onNew}>
             {t('invitations.new')}

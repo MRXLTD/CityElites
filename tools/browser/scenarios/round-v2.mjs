@@ -46,7 +46,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('thread: full-width bar, no page scroll from tablets up');
     await mia.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
-    await mia.getByRole('heading', { name: 'Inbox' }).waitFor();
+    await mia.getByRole('heading', { name: 'Messages' }).waitFor();
     await mia.getByText('Sunday Brunch Club').first().click();
     await mia.getByLabel('Write a message').waitFor();
     await mia.waitForTimeout(300);

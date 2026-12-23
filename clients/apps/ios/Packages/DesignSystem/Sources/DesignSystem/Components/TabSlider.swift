@@ -64,6 +64,13 @@ private struct SegmentedControl: UIViewRepresentable {
     func makeUIView(context: Context) -> UISegmentedControl {
         let control = UISegmentedControl(items: labels.map(shown))
         control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        // Inside a scrolling page a finger that moves a little cancels the
+        // control's own tap, so it took several (user report 2026-12-23): this
+        // one still counts. When both fire they choose the same segment.
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        control.addGestureRecognizer(tap)
         control.setContentHuggingPriority(.defaultLow, for: .vertical)
         control.setContentHuggingPriority(.defaultLow, for: .horizontal)
         control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -95,10 +102,20 @@ private struct SegmentedControl: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(index: $index) }
 
     @MainActor
-    final class Coordinator: NSObject {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var index: Binding<Int>
         init(index: Binding<Int>) { self.index = index }
         @objc func changed(_ control: UISegmentedControl) { index.wrappedValue = control.selectedSegmentIndex }
+
+        @objc func tapped(_ tap: UITapGestureRecognizer) {
+            guard let control = tap.view as? UISegmentedControl, control.numberOfSegments > 0, control.bounds.width > 0 else { return }
+            let slot = control.bounds.width / CGFloat(control.numberOfSegments)
+            let wanted = min(max(Int(tap.location(in: control).x / slot), 0), control.numberOfSegments - 1)
+            if control.selectedSegmentIndex != wanted { control.selectedSegmentIndex = wanted }
+            if index.wrappedValue != wanted { index.wrappedValue = wanted }
+        }
+
+        func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool { true }
     }
 
     private func shown(_ label: String) -> String { theme.tokens.type.controlUppercase ? label.uppercased() : label }

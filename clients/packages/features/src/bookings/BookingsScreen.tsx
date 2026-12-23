@@ -18,7 +18,8 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOp
 
   return (
     <div className="mx-auto max-w-6xl pb-8">
-      <PageHeader title={side === 'brand' ? t('house.requestsTitle') : t('bookings.title')} />
+      {/* The title follows the open list (user decision 2026-12-23). */}
+      <PageHeader title={t(`bookings.titles.${scope}`)} />
       <div className="overflow-x-auto px-5 md:px-8">
         <SegmentedControl
           block

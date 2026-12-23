@@ -88,7 +88,7 @@ struct MemberCardData: Decodable, Sendable, Equatable {
     struct Badge: Decodable, Sendable, Equatable {
         let tier: String
         let label: String
-        /// The highest status: its crown wears the accent.
+        /// The highest status: the only one with the crown.
         var top: Bool? = nil
 
         var isTop: Bool { top ?? ["city_elite", "gold"].contains(tier) }

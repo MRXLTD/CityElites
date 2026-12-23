@@ -11,7 +11,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('creator opens the inbox and the confirmed brunch thread');
     await mia.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
-    await mia.getByRole('heading', { name: 'Inbox' }).waitFor();
+    await mia.getByRole('heading', { name: 'Messages' }).waitFor();
     await shot(mia, 'chat-1-inbox');
     await mia.getByText('Sunday Brunch Club').first().click();
     await mia.getByLabel('Write a message').waitFor();

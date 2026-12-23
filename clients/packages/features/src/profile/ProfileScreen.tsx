@@ -3,7 +3,6 @@ import { Avatar, Banner, BarButton, Button, Icon, Marquee, PageHeader, PhotoCard
 import { useEffect, useRef, useState } from 'react';
 import { useUploadPhoto } from '../account/queries';
 import { errorMessage } from '../errors';
-import { StatusCrown } from '../standing';
 import { isTop } from '../standing';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
 import { useHouseInvitations } from '../house/queries';
@@ -124,9 +123,9 @@ export function ProfileScreen({
           ].map((x) => (
             <li key={x.label} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
               <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
-              {/* Only City Elite stands out: accent with a solid crown (user decision 2026-12-19). */}
+              {/* Only City Elite stands out: accent with the logo's crown (user decision 2026-12-23). */}
               <span className={`flex items-center gap-1.5 font-display text-xl leading-none tracking-tight ${x.seal ? 'text-accent' : 'text-fg'}`}>
-                {x.seal ? <StatusCrown elite /> : null}
+                {x.seal ? <Icon name="logo" size="sm" /> : null}
                 {x.value}
               </span>
             </li>

@@ -35,12 +35,12 @@ struct BookingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPages("Bookings", selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) { page, bottom in
+            TabPages("Bookings", title: title, selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) { page, bottom in
                 list(page, bottom: bottom)
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
-            .appRoutes(showsCard: $showsCard)
+            .appRoutes(showsCard: $showsCard, path: $path)
             .onAppear { Task { await load() } }
             .onChange(of: scope) {
                 failure = nil
@@ -90,6 +90,16 @@ struct BookingsScreen: View {
     }
 
     private var scopes: [Scope] { forBrand ? [.requests, .upcoming, .delivery, .past] : Scope.allCases }
+
+    /// Follows the open list (user decision 2026-12-23).
+    private var title: String {
+        switch scope {
+        case .upcoming: return "Upcoming bookings"
+        case .requests: return "Requests"
+        case .delivery: return "Delivery"
+        case .past: return "Past bookings"
+        }
+    }
 
     private func emptyTitle(_ page: Scope) -> String {
         if page == .upcoming { return "Nothing booked yet" }

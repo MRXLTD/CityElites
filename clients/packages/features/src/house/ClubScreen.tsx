@@ -133,41 +133,53 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
         {club.isSuccess ? <p className="text-sm text-fg-muted">{total === 1 ? t('club.countOne') : t('club.count', { count: spelled(total) })}</p> : null}
         {club.isError ? <Banner>{errorMessage(club.error)}</Banner> : null}
         {club.isPending ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
+          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+            {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-44 rounded-lg" />
             ))}
           </div>
         ) : null}
         {club.isSuccess && members.length === 0 ? <EmptyState icon="users" title={t('club.emptyTitle')} body={t('club.emptyBody')} /> : null}
 
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {/* A grid at every width: on phones two columns of centred cards (user decision 2026-12-23). */}
+        <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
           {members.map((m) => (
             <li key={m.code}>
               <button
                 type="button"
                 onClick={() => onOpen(m.username)}
-                className="tap flex size-full flex-col gap-4 rounded-lg bg-surface p-4 text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
+                className="tap flex size-full flex-col gap-3 rounded-lg bg-surface p-4 text-left max-md:items-center max-md:text-center md:gap-4 ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
               >
-                <span className="flex items-center gap-4">
-                  <Avatar name={m.name} src={m.image_url ?? undefined} />
-                  <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-3 max-md:w-full max-md:flex-col md:gap-4">
+                  <Avatar name={m.name} src={m.image_url ?? undefined} className="max-md:size-20" />
+                  <span className="min-w-0 max-md:w-full md:flex-1">
                     <span className="block truncate font-display text-lg leading-tight">{m.name}</span>
                     <span className="block truncate text-sm text-fg-muted">
-                      @{m.username}
-                      {m.city ? ` · ${m.city}` : ''}
+                      <span className={m.city ? 'max-md:hidden' : ''}>@{m.username}</span>
+                      {m.city ? (
+                        <>
+                          <span className="max-md:hidden"> · </span>
+                          {m.city}
+                        </>
+                      ) : null}
                     </span>
                   </span>
                 </span>
-                <span className="flex flex-col gap-2">
-                  <span className="font-display text-base">{audienceLine(m.audience)}</span>
+                <span className="flex flex-col gap-2 max-md:items-center">
+                  <span className="font-display text-sm md:text-base">{audienceLine(m.audience)}</span>
                   <span className="flex flex-wrap items-center gap-2">
                     <StandingSeal badge={m.standing.badge} status={m.standing.status} />
                     {m.niches.slice(0, 2).map((n) => (
-                      <Pill key={n}>{n}</Pill>
+                      <span key={n} className="max-md:hidden">
+                        <Pill>{n}</Pill>
+                      </span>
                     ))}
                     {/* More niches than shown: +1, +2 (user decision 2026-12-19). */}
-                    {m.niches.length > 2 ? <Pill aria-label={t('club.moreNiches', { count: m.niches.length - 2 })}>+{m.niches.length - 2}</Pill> : null}
+                    {m.niches.length > 2 ? (
+                      <span className="max-md:hidden">
+                        <Pill aria-label={t('club.moreNiches', { count: m.niches.length - 2 })}>+{m.niches.length - 2}</Pill>
+                      </span>
+                    ) : null}
                   </span>
                 </span>
               </button>

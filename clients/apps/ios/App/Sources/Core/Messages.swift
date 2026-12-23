@@ -61,11 +61,22 @@ struct ThreadState: Decodable, Sendable {
         let anyTime: Bool
     }
 
+    /// What the conversation is about: shown in its first notice.
+    struct Invitation: Decodable, Sendable, Equatable {
+        let title: String
+        let imageUrl: String?
+        let startsAt: String?
+        let anyTime: Bool
+        /// The brand invited; otherwise the creator asked.
+        let byBrand: Bool
+    }
+
     let collaborationId: Int
     let code: String
     let status: String
     let title: String
     let other: InboxRow.Other
+    let invitation: Invitation?
     let canSend: Bool
     let lockReason: String?
     let messages: [ThreadMessage]

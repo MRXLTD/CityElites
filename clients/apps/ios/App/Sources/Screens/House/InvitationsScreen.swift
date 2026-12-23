@@ -2,61 +2,39 @@ import DesignSystem
 import SwiftUI
 
 /// The brand's invitations (the web's /invitations): live, ended or all, in
-/// two columns; the plus publishes a new one.
+/// two columns, swiped like Bookings; the plus publishes a new one.
 struct InvitationsScreen: View {
     enum Scope: String, CaseIterable { case live, ended, all }
 
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @State private var scope = Scope.live
-    @State private var items: [HouseInvitation]?
+    /// Each list as last loaded, so a swipe lands on cards, not on a spinner.
+    @State private var lists: [Scope: [HouseInvitation]] = [:]
     @State private var failure: String?
     @State private var path: [AppRoute] = []
     @State private var building = false
 
     var body: some View {
         NavigationStack(path: $path) {
-            PageScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    TabSlider("Invitations", selection: $scope, options: Scope.allCases.map { (value: $0, label: $0.rawValue.capitalized) })
-                    if session.me?.profileComplete == false { SetupCard() }
-                    if let failure { FormMessage(failure) }
-                    if let items {
-                        if items.isEmpty {
-                            EmptyList(systemImage: "envelope.open", title: "No invitations here",
-                                      message: "Publish an invitation so creators can request a spot.",
-                                      action: canPublish ? ("New invitation", { building = true }) : nil)
-                        }
-                        LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
-                            ForEach(items) { item in
-                                NavigationLink(value: AppRoute.houseInvitation(item.code)) {
-                                    PhotoCard(title: item.title, subtitle: subtitle(item), detail: "",
-                                              tag: item.isLive ? nil : "Paused", seed: item.id, images: item.imageURLs, muted: !item.isLive, compact: true)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    } else if failure == nil {
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+            TabPages(
+                "Invitations",
+                title: "\(scope.rawValue.capitalized) invitations",
+                selection: $scope,
+                options: Scope.allCases.map { (value: $0, label: $0.rawValue.capitalized) }
+            ) {
+                GlassIconButton("New invitation", systemImage: "plus") { building = true }
+                    .disabled(!canPublish)
+                    .opacity(canPublish ? 1 : 0.45)
+            } page: { page, bottom in
+                list(page, bottom: bottom)
             }
             .background(theme.bg)
-            .navigationTitle("Invitations")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { building = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("New invitation")
-                        .disabled(!canPublish)
-                }
-            }
-            .appRoutes(showsCard: .constant(false))
-            .refreshable { await load() }
+            .toolbar(.hidden, for: .navigationBar)
+            .appRoutes(showsCard: .constant(false), path: $path)
             .onAppear { Task { await load() } }
             .onChange(of: scope) {
-                items = nil
+                failure = nil
                 Task { await load() }
             }
             .fullScreenCover(isPresented: $building) {
@@ -67,6 +45,40 @@ struct InvitationsScreen: View {
                 }
             }
         }
+    }
+
+    /// One list; `bottom` keeps its last row clear of the tab bar.
+    private func list(_ page: Scope, bottom: CGFloat) -> some View {
+        PageScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if session.me?.profileComplete == false { SetupCard() }
+                if page == scope, let failure { FormMessage(failure) }
+                if let items = lists[page] {
+                    if items.isEmpty {
+                        EmptyList(systemImage: "envelope.open", title: page == .all ? "No invitations yet" : "No \(page.rawValue) invitations",
+                                  message: "Publish an invitation so creators can request a spot.",
+                                  action: canPublish ? ("New invitation", { building = true }) : nil)
+                    }
+                    LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
+                        ForEach(items) { item in
+                            NavigationLink(value: AppRoute.houseInvitation(item.code)) {
+                                // The cover only: a card that swipes its own photos would take the list's swipe.
+                                PhotoCard(title: item.title, subtitle: subtitle(item), detail: "",
+                                          tag: item.isLive ? nil : "Paused", seed: item.id, images: Array(item.imageURLs.prefix(1)), muted: !item.isLive, compact: true)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else if page != scope || failure == nil {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, bottom + 32)
+        }
+        .refreshable { await load() }
     }
 
     /// Publishing needs a photo and a location first (the server says so too).
@@ -80,14 +92,19 @@ struct InvitationsScreen: View {
     private func load() async {
         let wanted = scope
         do {
-            let loaded = try await HouseAPI.invitations(wanted.rawValue, session)
-            guard wanted == scope else { return }
-            items = loaded
-            failure = nil
+            lists[wanted] = try await HouseAPI.invitations(wanted.rawValue, session)
+            if wanted == scope { failure = nil }
+        } catch is CancellationError {
+            return
         } catch {
-            guard !(error is CancellationError) else { return }
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            if wanted == scope { failure = (error as? APIError)?.message ?? error.localizedDescription }
+            return
+        }
+        // The other lists quietly, once, so they are there when swiped to.
+        for other in Scope.allCases where lists[other] == nil {
+            guard let loaded = try? await HouseAPI.invitations(other.rawValue, session) else { continue }
+            if lists[other] == nil { lists[other] = loaded }
         }
     }
 }

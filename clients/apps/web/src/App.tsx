@@ -60,7 +60,7 @@ const nav: NavItem[] = [
 
 const brandNav: NavItem[] = [
   { href: '/', label: t('house.nav.desk'), icon: 'home' },
-  { href: '/club', label: t('club.nav'), icon: 'crown' },
+  { href: '/club', label: t('club.nav'), icon: 'logo' },
   { href: '/invitations', label: t('house.nav.invitations'), shortLabel: t('house.nav.invitationsShort'), icon: 'star' },
   { href: '/requests', label: t('house.nav.requests'), icon: 'users' },
   { href: '/inbox', label: t('house.nav.inbox'), icon: 'chat' },

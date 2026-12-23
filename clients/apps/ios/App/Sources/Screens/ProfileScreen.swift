@@ -368,10 +368,10 @@ struct ProfileScreen: View {
         VStack(spacing: 8) {
             Text(label).controlLabel(size: 10).foregroundStyle(theme.fgMuted)
             HStack(spacing: 5) {
-                if seal { Image(systemName: "crown.fill").font(.footnote).foregroundStyle(theme.accent) }
+                if seal { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 12) }
                 Text(value)
                     .displayFont(20, relativeTo: .title3)
-                    // Only City Elite stands out: accent with a solid crown (user decision 2026-12-19).
+                    // Only City Elite stands out: accent with the logo's crown (user decision 2026-12-23).
                     .foregroundStyle(seal ? theme.accent : theme.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

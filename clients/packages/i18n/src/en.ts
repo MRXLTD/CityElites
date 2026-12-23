@@ -378,6 +378,7 @@ export const en = {
   bookings: {
     conversation: 'Conversation',
     title: 'Bookings',
+    titles: { upcoming: 'Upcoming bookings', requests: 'Requests', today: 'Arriving today', delivery: 'Delivery', past: 'Past bookings' },
     scopeRequests: 'Requests',
     scopeUpcoming: 'Upcoming',
     scopeDelivery: 'Delivery',
@@ -569,6 +570,7 @@ export const en = {
   },
   invitations: {
     title: 'Invitations',
+    titles: { live: 'Live invitations', ended: 'Ended invitations', all: 'All invitations' },
     live: 'Live',
     ended: 'Ended',
     all: 'All',
@@ -925,6 +927,7 @@ export const en = {
   inbox: {
     openProfile: 'Open {name}’s profile',
     title: 'Inbox',
+    invitationSent: 'Invitation sent',
     messages: 'Messages',
     updates: 'Updates',
     emptyTitle: 'No conversations yet',

@@ -89,7 +89,7 @@ class MessageController extends Controller
      * removed. `wait` (seconds, max 20) holds the request open until something
      * changes: this is the realtime channel (swappable for websockets later).
      *
-     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
+     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
      */
     public function thread(Request $request, Collaboration $collaboration): JsonResponse
     {
@@ -121,7 +121,7 @@ class MessageController extends Controller
             $this->threads->markRead($collaboration, $user);
         }
 
-        $collaboration->loadMissing('offer.campaign', 'brand', 'influencer.user', 'events');
+        $collaboration->loadMissing('offer.campaign', 'brand', 'influencer.user', 'events', 'slot');
         $brandSide = $user->account_type === 'brand';
         $otherUserId = $brandSide ? $collaboration->influencerUserId() : $collaboration->brandUserId();
         $reason = $this->threads->lockReason($collaboration, $user);
@@ -136,6 +136,15 @@ class MessageController extends Controller
                 'image_url' => $brandSide ? $collaboration->influencer->profileImageUrl() : $collaboration->brand->profileImageUrl(),
                 /** Opens their profile at /{username}. */
                 'username' => (string) ($brandSide ? $collaboration->influencer->user->username : $collaboration->brand->user->username),
+            ],
+            /** What it is about: shown in the first notice, "Request sent" (user decision 2026-12-23). */
+            'invitation' => [
+                'title' => (string) $collaboration->offer->displayName(),
+                'image_url' => $collaboration->offer->imageUrls()[0] ?? null,
+                'starts_at' => $collaboration->slot?->starts_at->toIso8601String(),
+                'any_time' => (bool) $collaboration->slot?->any_time,
+                /** The brand invited; otherwise the creator asked. */
+                'by_brand' => $collaboration->initiated_by === 'brand',
             ],
             'can_send' => $reason === null,
             'lock_reason' => $reason,
