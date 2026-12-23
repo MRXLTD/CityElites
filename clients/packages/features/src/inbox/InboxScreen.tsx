@@ -45,14 +45,11 @@ function Conversations({ onOpen }: { onOpen: (code: string) => void }) {
               <ListRow
                 key={r.collaboration_id}
                 title={r.other.name}
-                subtitle={`${r.title} · ${r.last_message ?? t('inbox.noMessages')}`}
+                subtitle={r.title}
+                detail={r.last_message ?? t('inbox.noMessages')}
                 leading={<Avatar name={r.other.name} src={r.other.image_url ?? undefined} elite={r.other.elite} />}
-                trailing={
-                  <>
-                    {r.unread > 0 ? <Pill tone="accent">{t('inbox.unread', { count: r.unread })}</Pill> : null}
-                    <span className="text-xs text-fg-muted">{r.last_at ? formatDay(r.last_at) : ''}</span>
-                  </>
-                }
+                tag={r.last_at ? <span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span> : null}
+                trailing={r.unread > 0 ? <Pill tone="accent">{t('inbox.unread', { count: r.unread })}</Pill> : null}
                 onClick={() => onOpen(r.code)}
               />
             ))}
