@@ -179,11 +179,14 @@ spec is not in the repo: ask the user.
   profile = Club or Discover). Signed-in pages are `max-w-6xl`, the public site
   `max-w-7xl`.
 - `PageHeader`: large title handing over to a blurred bar with Back, title and
-  `BarButton`s; `hero` replaces the title on profiles. `Sheet` = drawer (dialog
+  `BarButton`s (the title never goes under them); `hero` replaces the title on
+  profiles. `Sheet` = drawer (dialog
   at lg) with a `footer`. Feedback = `useToast()` banners. `SegmentedControl
   block` shares the width but never goes narrower than its words (it scrolls).
   Pills keep their own width and wrap; on phones rows of them may scroll.
-- Sticky bars are black glass (`glass glass-bar`, token `surfaceBar`).
+- Sticky bars are black glass (`glass glass-bar`, token `surfaceBar`). A page
+  without a bar (Discover) needs its own strip behind the clock of an installed
+  app: check with `bin/browse run installed-v2` (a simulated notch).
 - Navigating to a new page scrolls to the top (not on Back); `useBack()`
   returns to where you came from. Discover and its drawer are ONE route
   (`/discover/:code?`).
@@ -222,7 +225,8 @@ spec is not in the repo: ask the user.
   Apple's `UISegmentedControl` with the accent thumb (a drawn one on iOS
   17–25); an extra tap recogniser makes one tap enough inside scroll views.
 - Vertical pages use `PageScrollView`, never a bare `ScrollView` (stack
-  overflow crash on long pages). A mark beside a word in a `List` is an HStack,
+  overflow crash on long pages). A page without a visible bar gets a `TopScrim`
+  under the clock. A mark beside a word in a `List` is an HStack,
   never a `Label`.
 - Sizes follow Apple: buttons 50pt (compact 34, 44pt tap), titles
   34/28/22/20/17; Next booking's title is `.headline` (U). Only My Card may
@@ -465,8 +469,9 @@ Rawtracks demo art: replace before launch.
 - Lightning CSS keeps only `-webkit-backdrop-filter` when both values are equal:
   `glass` feeds them from two variables (`e2e/glass.spec.ts`).
 - `--ch-gradient-backdrop` holds two gradients: one `background-size` for all
-  layers. A page transition's transform traps `fixed`: full-screen things use a
-  portal. The card is sized to its stage (`card-stage`, `cqh`), not the
+  layers. The page's container traps `fixed`: full-screen things use a portal,
+  strips are `sticky`. A page animation must end (`backwards`, never `both`), or
+  Chrome drops the blur of every bar inside. The card is sized to its stage (`card-stage`, `cqh`), not the
   viewport.
 - Leaflet markers are buttons named like the invitation: scenarios find cards
   with `locator('button').filter({ hasText })`.
