@@ -30,7 +30,9 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const [where, setWhere] = useState<Where>(null);
   const [located, setLocated] = useState<Located>('asking');
   const mapBox = useRef<HTMLDivElement>(null);
-  useMapFade(mapBox);
+  const list = useRef<HTMLDivElement>(null);
+  const clock = useRef<HTMLDivElement>(null);
+  useMapFade(mapBox, list, clock);
   const query = useInvitations({});
   const all = useMemo(() => query.data?.data ?? [], [query.data]);
   const home = me.data?.home ?? null;
@@ -110,6 +112,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const map = (
     <MapView
       label={t('discover.map')}
+      bleeds
       pins={pins}
       me={where}
       onSelect={(id) => { const hit = items.find(({ inv }) => inv.id === id); if (hit) onOpen(hit.inv.code); }}
@@ -119,6 +122,10 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 
   return (
     <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
+      {/* Installed on a phone: the list goes under this instead of through the clock (no height in a browser tab). */}
+      <div aria-hidden="true" className="pointer-events-none sticky top-0 z-20 h-0 lg:hidden">
+        <div ref={clock} className="bg-bg pt-safe opacity-0" />
+      </div>
       {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
       <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:my-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
         {map}
@@ -129,7 +136,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
         </div>
       </div>
 
-      <div className="relative z-10 -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-6 lg:pb-10">
+      <div ref={list} className="relative z-10 -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-6 lg:pb-10">
         <div className="flex flex-col gap-4 px-5 md:px-8 lg:px-0">
           <div>
             {locationLine ? <p className="ch-caps mb-2 text-2xs text-accent">{locationLine}</p> : null}
@@ -232,12 +239,15 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 /**
  * Below desktop, the map's opacity follows the scroll position 1:1 over its
  * own height: gone by the time the list has covered it, back on the way up.
- * Written straight to the element each frame (no re-render, no transition).
+ * The strip behind the clock comes in as the list's top reaches it. Written
+ * straight to the elements each frame (no re-render, no transition).
  */
-function useMapFade(ref: React.RefObject<HTMLDivElement | null>) {
+function useMapFade(map: React.RefObject<HTMLDivElement | null>, list: React.RefObject<HTMLDivElement | null>, clock: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const el = map.current;
+    const sheet = list.current;
+    const strip = clock.current;
+    if (!el || !sheet || !strip) return;
     const desktop = window.matchMedia('(min-width: 1024px)');
     let frame = 0;
     const paint = () => {
@@ -245,6 +255,8 @@ function useMapFade(ref: React.RefObject<HTMLDivElement | null>) {
       const fade = desktop.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / (el.offsetHeight || 1)));
       el.style.opacity = String(1 - fade);
       el.style.visibility = fade >= 1 ? 'hidden' : '';
+      const under = strip.offsetHeight - sheet.getBoundingClientRect().top;
+      strip.style.opacity = String(Math.min(1, Math.max(0, under / 16)));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(paint);
@@ -259,7 +271,7 @@ function useMapFade(ref: React.RefObject<HTMLDivElement | null>) {
       window.removeEventListener('resize', onScroll);
       desktop.removeEventListener('change', onScroll);
     };
-  }, [ref]);
+  }, [map, list, clock]);
 }
 
 function Filter({ label, children }: { label: string; children: React.ReactNode }) {
