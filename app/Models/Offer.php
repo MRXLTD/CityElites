@@ -78,12 +78,6 @@ class Offer extends Model
         return $this->hasMany(\App\Domain\Collaboration\OfferSlot::class);
     }
 
-    /** A v2 invitation: its dates are offer_slots and the window/slots columns only mirror them. */
-    public function hasBookingSlots(): bool
-    {
-        return $this->bookingSlots()->exists();
-    }
-
     /** Keeps the legacy window and capacity columns (which isBookable() reads) in step with the slots. */
     public function syncWindowFromSlots(): void
     {

@@ -98,7 +98,7 @@ struct InvitationsScreen: View {
             return
         } catch {
             session.handle(error)
-            if wanted == scope { failure = (error as? APIError)?.message ?? error.localizedDescription }
+            if wanted == scope { failure = error.localizedDescription }
             return
         }
         // The other lists quietly, once, so they are there when swiped to.
@@ -282,7 +282,7 @@ struct HouseInvitationScreen: View {
         } catch {
             guard !(error is CancellationError) else { return }
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }
@@ -366,7 +366,7 @@ struct SlotSheet: View {
             dismiss()
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }
@@ -435,7 +435,7 @@ struct EditInvitationSheet: View {
             dismiss()
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }

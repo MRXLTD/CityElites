@@ -75,7 +75,7 @@ struct ActivityRow: View {
     var body: some View {
         HStack(spacing: 14) {
             if let subject = item.subject {
-                Avatar(name: subject.name, imageURL: item.imageUrl.flatMap(URL.init(string:)), size: 56, elite: subject.elite == true)
+                Avatar(name: subject.name, imageURL: item.imageUrl.url, size: 56, elite: subject.elite == true)
             } else {
                 Image(systemName: icon)
                     .font(.title3)

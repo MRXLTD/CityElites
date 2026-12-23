@@ -259,7 +259,7 @@ struct InvitationScreen: View {
             }
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -275,7 +275,7 @@ struct InvitationScreen: View {
             await load()
         } catch {
             session.handle(error)
-            sendError = (error as? APIError)?.message ?? error.localizedDescription
+            sendError = error.localizedDescription
         }
     }
 }

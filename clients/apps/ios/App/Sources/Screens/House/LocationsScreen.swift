@@ -135,7 +135,7 @@ struct LocationsScreen: View {
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -154,7 +154,7 @@ struct LocationsScreen: View {
         } catch {
             guard !(error is CancellationError) else { return }
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }

@@ -113,14 +113,13 @@ struct Booking: Decodable, Sendable, Identifiable {
     var isBrandSide: Bool { myRole == "brand" }
     var creatorName: String { creator.name ?? "@\(creator.handle)" }
     var otherName: String { isBrandSide ? creatorName : brand.name }
-    var otherUsername: String { isBrandSide ? creator.handle : brand.username }
-    var otherImage: URL? { (isBrandSide ? creator.imageUrl : brand.imageUrl).flatMap(URL.init(string:)) }
+    var otherImage: URL? { (isBrandSide ? creator.imageUrl : brand.imageUrl).url }
     /// The creator's photo wears the City Elite ring; a brand's never does.
     var otherIsElite: Bool { isBrandSide && creator.isElite }
 
     func can(_ action: String) -> Bool { availableActions.contains(action) }
 
-    /// The visit day of a confirmed booking: the card (and the PIN beside it).
+    /// The visit day of a confirmed booking: the card.
     var showsCard: Bool { can("pass") }
 
     var when: String {
@@ -141,12 +140,6 @@ struct BookingCounts: Decodable, Sendable {
     let today: Int
     let upcoming: Int
     let delivery: Int
-}
-
-/// `POST /collaborations/{code}/pass`: a PIN for when the card won't scan.
-struct PassPin: Decodable, Sendable {
-    let pin: String
-    let expiresAt: String
 }
 
 struct DeliveryBody: Encodable, Sendable {
@@ -284,15 +277,6 @@ enum BookingsAPI {
     static func post(_ action: String, on code: String, body: some Encodable & Sendable, session: Session) async throws -> Booking {
         guard let api = session.api, session.me != nil else { throw previewOnly }
         return try await api.post("collaborations/\(code)/\(action)", body)
-    }
-
-    static func pin(for code: String, session: Session) async throws -> PassPin {
-        guard let api = session.api, session.me != nil else {
-            // A preview shows how it looks; this PIN checks nobody in.
-            let expires = Date().addingTimeInterval(600).formatted(.iso8601)
-            return PassPin(pin: "4071", expiresAt: expires)
-        }
-        return try await api.post("collaborations/\(code)/pass", Empty())
     }
 
     private static var previewOnly: APIError {

@@ -10,7 +10,6 @@ struct Desk: Decodable, Sendable {
         let today: Int
         let upcoming: Int
         let toApprove: Int
-        let liveInvitations: Int
     }
 
     struct Insights: Decodable, Sendable {

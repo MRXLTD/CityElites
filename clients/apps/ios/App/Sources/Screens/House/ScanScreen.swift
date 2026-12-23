@@ -138,7 +138,7 @@ struct ScanScreen: View {
     private func person(_ title: String, _ image: String?, _ line: String, badge: MemberCardData.Badge?, elite: Bool) -> some View {
         VStack(spacing: 12) {
             // Large: staff compare it with the person at the door.
-            Avatar(name: title, imageURL: image.flatMap(URL.init(string:)), size: 160, elite: elite)
+            Avatar(name: title, imageURL: image.url, size: 160, elite: elite)
             HStack(spacing: 8) {
                 Text(title).displayFont(28).foregroundStyle(theme.fg).multilineTextAlignment(.center)
                 StatusTag(badge: badge)
@@ -189,7 +189,7 @@ struct ScanScreen: View {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
             // The camera stays on, but the same card is not asked for in a loop.
             try? await Task.sleep(for: .seconds(2))
         }
@@ -204,7 +204,7 @@ struct ScanScreen: View {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 

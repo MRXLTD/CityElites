@@ -283,7 +283,7 @@ struct BookingScreen: View {
                         }
                     }
                 } message: {
-                    Text("The other side accepts or declines. Until then the booking stays as it is.")
+                    Text("The other side accepts or declines. Until then your booking stays as it is.")
                 }
             }
             if c.can("cancel") {
@@ -389,7 +389,7 @@ struct BookingScreen: View {
             failure = nil
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -413,7 +413,7 @@ struct BookingScreen: View {
             return true
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
             return false
         }
     }

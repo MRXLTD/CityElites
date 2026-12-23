@@ -8,13 +8,11 @@ import {
   iconPaths,
   ListRow,
   Pill,
-  Progress,
   SegmentedControl,
   Sheet,
   Skeleton,
   Switch,
   TextField,
-  TierBadge,
   useTheme,
   type IconName,
 } from '@collabhub/ui';
@@ -91,17 +89,19 @@ export function Gallery() {
               </div>
             </Section>
 
-            <Section title="Pills and tiers">
+            <Section title="Pills and photos">
               <div className="flex flex-wrap items-center gap-3">
                 <Pill>Neutral</Pill>
                 <Pill tone="accent">Accent</Pill>
                 <Pill tone="positive">Accepted</Pill>
                 <Pill tone="negative">Declined</Pill>
                 <Pill tone="warning">Pending</Pill>
-                <TierBadge tier="member" label={t('tier.member')} />
-                <TierBadge tier="insider" label={t('tier.insider')} />
-                <TierBadge tier="club" label={t('tier.club')} />
-                <TierBadge tier="city_elite" label={t('tier.city_elite')} />
+              </div>
+              <div className="flex flex-wrap items-end gap-4">
+                <Avatar name="Elena Vitola" size="sm" />
+                <Avatar name="Elena Vitola" size="sm" elite />
+                <Avatar name="Elena Vitola" elite />
+                <Avatar name="Elena Vitola" size="lg" elite />
               </div>
             </Section>
 
@@ -117,10 +117,9 @@ export function Gallery() {
               </Card>
             </Section>
 
-            <Section title="Progress, loading and empty states">
+            <Section title="Loading and empty states">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Card className="flex flex-col gap-3">
-                  <Progress value={75} label="Progress" />
                   <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-4 w-1/2" />
                 </Card>

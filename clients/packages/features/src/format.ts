@@ -33,12 +33,6 @@ export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean 
   return next ? formatDay(next.starts_at, next.any_time) : null;
 };
 
-/** "09:42" from a number of seconds. */
-export const formatCountdown = (seconds: number): string => {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-};
-
 import { t, type MessageKey } from '@collabhub/i18n';
 
 export const statusLabel = (status: string): string => t(`bookings.status.${status}` as MessageKey);
@@ -97,10 +91,6 @@ export const replyLine = (minutes: number | null | undefined): string => {
   if (minutes < 72 * 60) return t('standing.replyDays');
   return t('standing.replySlow');
 };
-
-const creatorStatuses = ['member', 'insider', 'club', 'city_elite'] as const;
-type CreatorStatus = (typeof creatorStatuses)[number];
-export const isCreatorStatus = (s: string | null | undefined): s is CreatorStatus => (creatorStatuses as readonly (string | null | undefined)[]).includes(s);
 
 /**
  * Follower counts in short (user decision 2026-12-04): one decimal, rounded

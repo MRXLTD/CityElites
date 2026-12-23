@@ -22,15 +22,29 @@ export default async function ({ as, shot, step, expect }) {
     await leo.waitFor();
     await brand.getByRole('searchbox', { name: 'Name or handle' }).fill('');
     await mia.waitFor();
+    // Phones keep the filters behind a button (the people come first); wider screens show them.
+    const filters = brand.getByRole('button', { name: 'Filters' });
+    const phone = await filters.isVisible();
+    if (phone) await filters.click();
     await brand.getByRole('radio', { name: '50K+' }).click();
+    if (phone) {
+        await shot(brand, 'club-2-filters');
+        await brand.getByRole('button', { name: 'Done' }).click();
+    }
     await leo.waitFor({ state: 'detached' });
-    await shot(brand, 'club-2-filtered');
-    await brand.getByRole('radio', { name: 'Any' }).click();
+    await shot(brand, 'club-3-filtered');
+    if (phone) {
+        await filters.click();
+        await brand.getByRole('button', { name: 'Clear' }).click();
+        await brand.getByRole('button', { name: 'Done' }).click();
+    } else {
+        await brand.getByRole('radio', { name: 'Any' }).click();
+    }
     await leo.waitFor();
 
     step('a member opens to their profile with Invite');
     await leo.click();
     await brand.getByRole('heading', { name: 'Leo Eats' }).waitFor();
     await brand.getByRole('button', { name: 'Invite' }).waitFor();
-    await shot(brand, 'club-3-profile');
+    await shot(brand, 'club-4-profile');
 }

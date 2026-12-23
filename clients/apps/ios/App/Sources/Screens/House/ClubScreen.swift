@@ -81,7 +81,7 @@ struct ClubScreen: View {
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -104,7 +104,7 @@ private struct ClubCard: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Avatar(name: member.name, imageURL: member.imageUrl.flatMap(URL.init(string:)), size: 88, elite: member.isElite)
+            Avatar(name: member.name, imageURL: member.imageUrl.url, size: 88, elite: member.isElite)
             VStack(spacing: 3) {
                 Text(member.name).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
                 StatusTag(StandingText.statuses[member.standing.status] ?? "Member", isTop: member.isElite)
@@ -293,7 +293,7 @@ struct InviteSheet: View {
             if list.count == 1 { choose(list[0]) }
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -308,7 +308,7 @@ struct InviteSheet: View {
             sent(code)
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }

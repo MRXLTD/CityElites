@@ -55,7 +55,7 @@ struct BuilderScreen: View {
             .task {
                 do { options = try await HouseAPI.options(session) } catch {
                     session.handle(error)
-                    failure = (error as? APIError)?.message ?? error.localizedDescription
+                    failure = error.localizedDescription
                 }
             }
         }
@@ -177,7 +177,7 @@ struct BuilderScreen: View {
             published(try await HouseAPI.publish(body, session))
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }

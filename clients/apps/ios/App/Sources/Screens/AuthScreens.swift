@@ -1,5 +1,4 @@
 import DesignSystem
-import PhotosUI
 import SwiftUI
 
 /// The signed-out screens' background, as on the web (`bg-auth`): in dark

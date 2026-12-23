@@ -101,13 +101,11 @@
 }
 
 @keyframes ch-page-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
-@keyframes ch-menu-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ch-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes ch-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ch-shimmer { 0%, 15% { transform: translateX(-45%); } 65%, 100% { transform: translateX(45%); } }
 
 .ch-page-in { animation: ch-page-in var(--ch-motion-base) var(--ch-motion-ease) both; }
-.ch-menu[data-state='open'] { animation: ch-menu-in var(--ch-motion-base) var(--ch-motion-ease); }
 .ch-sheet[data-state='open'] { animation: ch-sheet-in var(--ch-motion-base) var(--ch-motion-ease); }
 /* Drawers and dialogs dim AND blur the page behind them. Two differently named
    variables, as in glass: identical values get merged to -webkit- only (no blur in Chrome). */
@@ -170,7 +168,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ch-shake, .ch-step-in { animation: none; }
-  .ch-sheet[data-state='open'], .ch-overlay[data-state='open'], .ch-menu[data-state='open'], .ch-page-in { animation: none; }
+  .ch-sheet[data-state='open'], .ch-overlay[data-state='open'], .ch-page-in { animation: none; }
   .ch-shimmer::before, .ch-shimmer::after, .ch-glint { animation: none; }
 }
 
@@ -225,15 +223,6 @@
 }
 /* A quiet Button inside on-lime: black with lime words. */
 @utility on-lime-button { --ch-color-fg: rgb(241 252 0); }
-/* A block filled with the accent (whatever swatch the member picked): words in
-   the accent's own ink, quiet buttons inverted (ink fill, accent words). */
-@utility on-action {
-  color: var(--ch-color-action-fg);
-  --ch-color-fg: var(--ch-color-action-fg);
-  --ch-color-fg-muted: color-mix(in srgb, var(--ch-color-action-fg) 75%, transparent);
-  --ch-color-surface-raised: var(--ch-color-action-fg);
-}
-@utility on-action-button { --ch-color-fg: var(--ch-color-action); }
 @utility on-dark {
   color: rgb(245 245 245);
   --ch-color-fg: rgb(245 245 245); --ch-color-fg-muted: rgb(245 245 245 / 0.8);

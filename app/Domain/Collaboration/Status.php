@@ -39,11 +39,6 @@ enum Status: string
         return in_array($this, [self::Requested, self::Waitlisted, self::Confirmed, self::CheckedIn, self::Delivered, self::Disputed], true);
     }
 
-    public function isTerminal(): bool
-    {
-        return ! $this->isActive();
-    }
-
     /** @return list<string> */
     public static function activeValues(): array
     {

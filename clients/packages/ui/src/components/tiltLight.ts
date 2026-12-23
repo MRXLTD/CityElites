@@ -2,11 +2,7 @@ import { useEffect, type RefObject } from 'react';
 
 type OrientationCtor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
 
-/** iPhone asks before sharing motion, and only from a tap. True where no asking is needed. */
-export const tiltNeedsPermission = (): boolean =>
-  typeof window !== 'undefined' && typeof (window.DeviceOrientationEvent as OrientationCtor | undefined)?.requestPermission === 'function';
-
-/** Call from a tap. Resolves true when the light may follow the device. */
+/** Call from a tap: iPhone asks before sharing motion. Resolves true when the light may follow the device. */
 export async function requestTiltPermission(): Promise<boolean> {
   const ctor = window.DeviceOrientationEvent as OrientationCtor | undefined;
   if (!ctor?.requestPermission) return true;

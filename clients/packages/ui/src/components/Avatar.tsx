@@ -5,7 +5,7 @@ export interface AvatarProps {
   name: string;
   src?: string;
   size?: 'sm' | 'md' | 'lg';
-  /** A City Elite member: a ring in the accent and the logo's crown in a bubble, everywhere (user decision 2026-12-23). */
+  /** A City Elite member: a ring in the accent and the logo's crown in a bubble at the top right, everywhere (user decisions 2026-12-23). */
   elite?: boolean;
   className?: string;
 }
@@ -47,7 +47,7 @@ export function Avatar({ name, src, size = 'md', elite, className }: AvatarProps
   return (
     <span data-elite="" className={cx('relative inline-flex shrink-0 rounded-round border-2 border-accent p-0.5', sizes[size], className)}>
       <Photo name={name} src={src} className="size-full" />
-      <span aria-hidden="true" className={cx('absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-round bg-accent text-bg ring-2 ring-bg', bubbles[size])}>
+      <span aria-hidden="true" className={cx('absolute -right-0.5 -top-0.5 flex items-center justify-center rounded-round bg-accent text-bg ring-2 ring-bg', bubbles[size])}>
         <span className={cx('ch-mark-icon', crowns[size])} />
       </span>
     </span>

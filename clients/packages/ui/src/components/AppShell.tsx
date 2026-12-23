@@ -25,6 +25,8 @@ export interface AppShellProps {
   secondaryItems?: readonly NavItem[];
   /** The href of the active item. */
   current: string;
+  /** The phone tab bar's active item, when it differs: a secondary item's pages live in Me there. */
+  currentTab?: string;
   /** Called instead of a full page load, so a router can take over. */
   onNavigate: (href: string) => void;
   /** Full logo for the desktop sidebar. */
@@ -51,7 +53,7 @@ export interface AppShellProps {
  *  - desktop (lg +): a sidebar with labels, secondary items and the account.
  * Pure presentation: routing is injected.
  */
-export function AppShell({ items, secondaryItems = [], current, onNavigate, brand, brandMark, navLabel, action, account, routeKey, footer, children }: AppShellProps) {
+export function AppShell({ items, secondaryItems = [], current, currentTab = current, onNavigate, brand, brandMark, navLabel, action, account, routeKey, footer, children }: AppShellProps) {
   const go = (href: string) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -193,7 +195,7 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
         {/* Always a rounded glass pill, whatever the theme's corners (user decision 2026-11-20). */}
         <div className="glass glass-bar mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border">
           {items.map((it) => {
-            const active = it.href === current;
+            const active = it.href === currentTab;
             return (
               <a
                 key={it.href}

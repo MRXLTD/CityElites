@@ -17,14 +17,4 @@ class SocialLookup extends Model
             'retry_after' => 'datetime',
         ];
     }
-
-    public function isFresh(): bool
-    {
-        return $this->checked_at && $this->checked_at->gt(now()->subHours(\App\Domain\Social\FollowerSources::freshHours((string) $this->platform)));
-    }
-
-    public function isBackingOff(): bool
-    {
-        return $this->retry_after && $this->retry_after->isFuture();
-    }
 }

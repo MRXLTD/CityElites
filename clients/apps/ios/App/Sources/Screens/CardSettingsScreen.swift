@@ -190,7 +190,7 @@ struct CardSettingsScreen: View {
             }
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -203,7 +203,7 @@ struct CardSettingsScreen: View {
             failure = nil
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
             revert()
         }
     }

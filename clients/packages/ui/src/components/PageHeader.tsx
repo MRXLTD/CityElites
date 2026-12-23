@@ -24,20 +24,24 @@ export interface PageHeaderProps {
  */
 export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, hero, bar = true }: PageHeaderProps) {
   const sentinel = useRef<HTMLDivElement>(null);
+  const navigation = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const hasHero = !!hero;
 
   useEffect(() => {
     const el = sentinel.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setScrolled(!(e?.isIntersecting ?? true)), { rootMargin: hero ? '-160px 0px 0px 0px' : '-72px 0px 0px 0px' });
+    // Over to the bar once the title has gone under it (its real height: a notch makes it taller).
+    const under = (navigation.current?.offsetHeight ?? 64) + 8;
+    const io = new IntersectionObserver(([e]) => setScrolled(!(e?.isIntersecting ?? true)), { rootMargin: `-${under}px 0px 0px 0px` });
     io.observe(el);
     return () => io.disconnect();
-  }, [hero]);
+  }, [bar, hasHero]);
 
   return (
     <>
       {bar ? (
-      <div className={cx('bar-bleed sticky top-0 z-20 pt-safe transition-colors transition-base', scrolled ? 'glass glass-bar border-b border-border' : 'border-b border-transparent')}>
+      <div ref={navigation} className={cx('bar-bleed sticky top-0 z-20 pt-safe transition-colors transition-base', scrolled ? 'glass glass-bar border-b border-border' : 'border-b border-transparent')}>
         <div className="relative flex h-16 items-center gap-3 px-3 md:px-6">
           <div className="flex min-w-0 flex-1 items-center">
             {onBack ? (
@@ -70,9 +74,9 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
         <div aria-hidden="true" className="pt-safe pb-6 md:pb-8" />
       )}
       {hero ? (
-        <header>
-          {/* At the hero's top, not its bottom: the bar takes over after a short scroll however tall the hero is. */}
-          <div ref={sentinel} aria-hidden="true" />
+        <header className="relative">
+          {/* At the height of the name, not the hero's bottom: the bar takes over after a short scroll however tall the hero is. */}
+          <div ref={sentinel} aria-hidden="true" className="absolute top-16" />
           {hero}
         </header>
       ) : (

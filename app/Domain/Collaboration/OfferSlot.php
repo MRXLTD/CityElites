@@ -82,9 +82,4 @@ class OfferSlot extends Model
             'instant_book' => (bool) ($slot['instant_book'] ?? false),
         ];
     }
-
-    public function endsAtOrDefault()
-    {
-        return $this->ends_at ?? $this->starts_at->copy()->addHours(6);
-    }
 }

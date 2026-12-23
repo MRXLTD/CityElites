@@ -9,7 +9,7 @@ import { useDesk } from './queries';
 
 type Collaboration = NonNullable<ReturnType<typeof useDesk>['data']>['requests'][number];
 
-export function creatorLine(c: Collaboration): string {
+function creatorLine(c: Collaboration): string {
   const parts = [audienceLine(c.creator.followers)];
   if (c.creator.platforms.length) parts.push(c.creator.platforms.map((x) => platformName(String(x))).join(', '));
   return parts.join(' · ');

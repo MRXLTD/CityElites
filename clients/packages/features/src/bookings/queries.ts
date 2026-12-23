@@ -63,13 +63,6 @@ export function useDeliver(code: string) {
   });
 }
 
-export function useIssuePass(code: string) {
-  const api = useApi();
-  return useMutation({
-    mutationFn: async () => unwrap(await api.POST('/collaborations/{collaboration}/pass', { params: { path: { collaboration: code } } })),
-  });
-}
-
 /** Posts to a collaboration sub-path (rating, reschedule…) and refreshes every list that shows bookings. */
 export function useCollabPost<B extends object = Record<string, never>>(code: string, path: 'rating' | 'reschedule' | 'reschedule/accept' | 'reschedule/decline' | 'changes' | 'conversation') {
   const api = useApi();

@@ -96,7 +96,7 @@ struct DeskScreen: View {
                         ForEach(members) { m in
                             NavigationLink(value: AppRoute.profile(m.username)) {
                                 VStack(spacing: 6) {
-                                    Avatar(name: m.name, imageURL: m.imageUrl.flatMap(URL.init(string:)), size: 76, elite: m.isElite)
+                                    Avatar(name: m.name, imageURL: m.imageUrl.url, size: 76, elite: m.isElite)
                                     Text(m.name).font(.footnote.weight(.medium)).foregroundStyle(theme.fg).lineLimit(1)
                                     Text(StandingText.short(m.audience)).font(.caption).foregroundStyle(theme.fgMuted)
                                 }
@@ -146,7 +146,7 @@ struct DeskScreen: View {
     private func topRow(_ top: Desk.Insights.Top) -> some View {
         HStack(spacing: 14) {
             Group {
-                if let url = top.coverUrl.flatMap(URL.init(string:)) { RemotePhoto(url: url) } else { PhotoPlaceholder(seed: 0) }
+                if let url = top.coverUrl.url { RemotePhoto(url: url) } else { PhotoPlaceholder(seed: 0) }
             }
             .frame(width: 88, height: 50)
             .clipShape(TokenShape(theme.radius.md))
@@ -211,7 +211,7 @@ struct DeskScreen: View {
             await load()
         } catch {
             session.handle(error)
-            refusal = (c.code, (error as? APIError)?.message ?? error.localizedDescription)
+            refusal = (c.code, error.localizedDescription)
         }
     }
 
@@ -222,7 +222,7 @@ struct DeskScreen: View {
         } catch {
             guard !(error is CancellationError) else { return }
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
         if let page = try? await HouseAPI.club(ClubFilters(sort: .newest), page: 1, session) { members = Array(page.data.prefix(12)) }
         // The setup card follows the account (a location or photo just added).
@@ -239,7 +239,7 @@ struct PersonRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(name: booking.creatorName, imageURL: booking.creator.imageUrl.flatMap(URL.init(string:)), size: 56, elite: booking.creator.isElite)
+            Avatar(name: booking.creatorName, imageURL: booking.creator.imageUrl.url, size: 56, elite: booking.creator.isElite)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(booking.creatorName).font(.headline).foregroundStyle(theme.fg).lineLimit(1)

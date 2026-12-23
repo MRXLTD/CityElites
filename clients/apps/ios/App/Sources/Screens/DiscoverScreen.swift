@@ -305,7 +305,7 @@ struct DiscoverScreen: View {
         } catch is CancellationError {
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 

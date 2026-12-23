@@ -185,9 +185,6 @@ enum InvitationsAPI {
         return try await api.post("invitations/\(code)/requests", body)
     }
 
-    static func eligibleCount(session: Session) async throws -> Int {
-        try await list(eligibleOnly: true, query: "", session: session).count
-    }
 }
 
 /// One fix of the device's location, asking permission the first time.

@@ -1,4 +1,5 @@
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
+import { useEffect, useRef } from 'react';
 import { cx } from '../cx';
 import { Icon } from './Icon';
 import type { IconName } from './icons';
@@ -29,13 +30,22 @@ export interface SegmentedControlProps<T extends string> {
 
 /** The iOS segmented control; scrolls sideways when the options do not fit. */
 export function SegmentedControl<T extends string>({ value, onValueChange, options, label, block, iconsOnPhones }: SegmentedControlProps<T>) {
+  const root = useRef<HTMLDivElement>(null);
+  // The open segment stays in sight when the options scroll (only the control moves, never the page).
+  useEffect(() => {
+    const el = root.current;
+    const on = el?.querySelector<HTMLElement>('[data-state=on]');
+    if (el && on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2 });
+  }, [value]);
+
   return (
     <ToggleGroup.Root
+      ref={root}
       type="single"
       value={value}
       onValueChange={(v) => v && onValueChange(v as T)}
       aria-label={label}
-      className={cx('tap max-w-full gap-1 overflow-x-auto rounded-control bg-surface p-1 ring-1 ring-border', block ? 'flex' : 'inline-flex')}
+      className={cx('tap no-scrollbar relative max-w-full gap-1 overflow-x-auto rounded-control bg-surface p-1 ring-1 ring-border', block ? 'flex' : 'inline-flex')}
     >
       {options.map((o) => (
         <ToggleGroup.Item
@@ -43,8 +53,9 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           value={o.value}
           disabled={o.locked}
           className={cx(
-            'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-4 py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
-            block && 'min-w-0 flex-1 px-2',
+            'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
+            // Shared across the width, but never narrower than the words: then the control scrolls.
+            block ? 'min-w-fit flex-1 px-2' : 'px-4',
             iconsOnPhones && 'max-md:px-0',
             o.locked && 'cursor-not-allowed opacity-45 hover:text-fg-muted',
           )}

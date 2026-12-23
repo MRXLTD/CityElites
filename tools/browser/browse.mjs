@@ -33,13 +33,13 @@ const ACCOUNTS = {
 };
 const PASSWORD = 'password'; // sandbox-only fixture value (app/Console/Commands/BrowserSeed.php)
 
+// The pages members and admins use (the retired Blade screens are not swept).
 const PAGES = {
-    guest: ['/classic', '/harbour-kitchen', '/mia-travels'],
-    brand: ['/dashboard', '/campaigns', '/campaigns/1/offers', '/applications', '/applications?type=all&status=all',
-        '/chats', '/chats/4', '/notifications', '/account', '/app-settings', '/harbour-kitchen', '/mia-travels'],
-    influencer: ['/dashboard', '/classic/discover', '/offers', '/offers?status=all', '/chats', '/chats/4', '/notifications',
-        '/account', '/app-settings', '/mia-travels', '/harbour-kitchen'],
-    admin: ['/admin', '/admin/users', '/admin/campaigns', '/admin/applications', '/admin/applications/4', '/admin/settings'],
+    guest: ['/', '/how-it-works', '/about', '/contact', '/login', '/join', '/join/brand', '/activate', '/password/forgot', '/harbour-kitchen', '/mia-travels'],
+    brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/inbox?tab=updates', '/scan', '/me', '/me/account', '/house/locations',
+        '/settings', '/settings/app', '/me/support', '/me/leave', '/leo-eats'],
+    influencer: ['/', '/discover', '/bookings', '/inbox', '/inbox?tab=updates', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/me/support', '/me/leave', '/harbour-kitchen'],
+    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/campaigns', '/admin/collaborations', '/admin/support', '/admin/messages', '/admin/cancelled-cards', '/admin/settings', '/admin/security', '/admin/log'],
 };
 
 // ---------------------------------------------------------------- args

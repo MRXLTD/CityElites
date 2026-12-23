@@ -5,9 +5,7 @@ struct AccountData: Decodable, Sendable {
     struct Social: Decodable, Sendable, Hashable {
         let platform: String
         let username: String
-        let followingCount: Int
         let crawled: Bool
-        let verifiedAt: String?
     }
 
     struct City: Decodable, Sendable, Hashable, Identifiable {

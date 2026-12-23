@@ -205,7 +205,7 @@ struct SupportNewScreen: View {
             opened = thread.code
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 }
@@ -444,7 +444,7 @@ struct SupportThreadScreen: View {
             add(try await work())
         } catch {
             session.handle(error)
-            sendError = (error as? APIError)?.message ?? error.localizedDescription
+            sendError = error.localizedDescription
             if (error as? APIError)?.code == "ticket_closed" { await refresh() }
         }
     }
@@ -487,7 +487,7 @@ struct SupportThreadScreen: View {
             merge(try await SupportAPI.close(code, session: session))
         } catch {
             session.handle(error)
-            sendError = (error as? APIError)?.message ?? error.localizedDescription
+            sendError = error.localizedDescription
         }
     }
 
@@ -501,7 +501,7 @@ struct SupportThreadScreen: View {
             preview = target
         } catch {
             session.handle(error)
-            sendError = (error as? APIError)?.message ?? error.localizedDescription
+            sendError = error.localizedDescription
         }
     }
 }

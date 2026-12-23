@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Icon, TextArea, type IconName } from '@collabhub/ui';
 
 /** What a creator receives. Cash is not offered (compliance); the order is fixed. */
-export const REWARD_TYPES = ['experience', 'product', 'gift_card', 'custom'] as const;
+const REWARD_TYPES = ['experience', 'product', 'gift_card', 'custom'] as const;
 export type RewardType = (typeof REWARD_TYPES)[number];
 export type Reward = { type: string; details: string };
 
@@ -10,7 +10,7 @@ const KEY: Record<RewardType, 'experience' | 'product' | 'giftCard' | 'custom'> 
 const ICON: Record<RewardType, IconName> = { experience: 'star', product: 'gem', gift_card: 'card', custom: 'pencil' };
 const isType = (x: string): x is RewardType => (REWARD_TYPES as readonly string[]).includes(x);
 
-export function rewardName(type: string): string {
+function rewardName(type: string): string {
   return isType(type) ? t(`rewards.${KEY[type]}`) : type;
 }
 

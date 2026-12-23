@@ -141,7 +141,7 @@ struct ProfileScreen: View {
             // behind the page, never inside the block, so nothing cuts its edges.
             ZStack(alignment: .top) {
                 theme.bg
-                if let url = profile?.imageUrl.flatMap(URL.init(string:)), heroBottom > 0 {
+                if let url = profile?.imageUrl.url, heroBottom > 0 {
                     ZStack {
                         RemotePhoto(url: url).blur(radius: 70).opacity(0.75)
                         theme.bg.opacity(0.4)
@@ -184,7 +184,7 @@ struct ProfileScreen: View {
         .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { Task { await uploadPhoto() } }
         .fullScreenCover(isPresented: $enlarged) {
-            if let url = profile?.imageUrl.flatMap(URL.init(string:)) {
+            if let url = profile?.imageUrl.url {
                 PhotoViewer(url: url, name: profile?.name ?? "") { enlarged = false }
             }
         }
@@ -200,7 +200,7 @@ struct ProfileScreen: View {
             await load()
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 
@@ -304,7 +304,7 @@ struct ProfileScreen: View {
             Button {
                 if p.isMe { asksPhoto = true } else if p.imageUrl != nil { enlarged = true }
             } label: {
-                Avatar(name: p.name, imageURL: p.imageUrl.flatMap(URL.init(string:)), size: 112, elite: p.standing.badge?.isTop == true)
+                Avatar(name: p.name, imageURL: p.imageUrl.url, size: 112, elite: p.standing.badge?.isTop == true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(p.isMe ? "Change your photo" : "View \(p.name)'s photo")
@@ -375,7 +375,7 @@ struct ProfileScreen: View {
             failure = nil
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            failure = error.localizedDescription
         }
     }
 

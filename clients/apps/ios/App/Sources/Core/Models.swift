@@ -1,5 +1,10 @@
 import Foundation
 
+extension String? {
+    /// A photo or link from the API, when there is one.
+    var url: URL? { flatMap(URL.init(string:)) }
+}
+
 /// `GET /me` (UserResource): the signed-in account.
 struct Me: Codable, Sendable, Equatable {
     let id: Int
@@ -34,7 +39,7 @@ struct Me: Codable, Sendable, Equatable {
 
     var isCreator: Bool { accountType == "influencer" }
     var isBrand: Bool { accountType == "brand" }
-    var imageURL: URL? { imageUrl.flatMap(URL.init(string:)) }
+    var imageURL: URL? { imageUrl.url }
 }
 
 /// `POST /auth/login` with `device_name`: the account and its bearer token.

@@ -101,8 +101,8 @@ export function useScan() {
   const refresh = useRefresh();
   const qc = useQueryClient();
   return useMutation({
-    /** One of today's bookings, with the scanned card's member code or the creator's PIN. */
-    mutationFn: async (body: { collaboration_id: number; card?: string; code?: string; typed?: boolean }) => unwrap(await api.POST('/house/scan', { body })),
+    /** One of today's bookings, with the member code of the scanned card (or of the typed card number). */
+    mutationFn: async (body: { collaboration_id: number; card: string; typed?: boolean }) => unwrap(await api.POST('/house/scan', { body })),
     onSuccess: () => {
       refresh();
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
@@ -117,19 +117,6 @@ export function useUpdateInvitation(code: string) {
   return useMutation({
     mutationFn: async (body: Record<string, string | number | boolean | null | { type: string; details: string }[]>) =>
       unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: code } }, body: body as never })),
-    onSuccess: refresh,
-  });
-}
-
-export function useUploadCover(code: string) {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: async (file: File) => {
-      const fd = new FormData();
-      fd.append('image', file);
-      return unwrap(await api.POST('/house/invitations/{offer}/cover', { params: { path: { offer: code } }, body: {} as never, bodySerializer: () => fd, headers: { 'Content-Type': null as never } }));
-    },
     onSuccess: refresh,
   });
 }

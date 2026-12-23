@@ -11,7 +11,7 @@ export interface MemberPassProps {
   handle: string;
   /** An optional photo. The card carries none: the brand checks the face against the scanned card. */
   photo?: ReactNode;
-  /** Top-right mark, for example a TierBadge on the card surface. */
+  /** Top-right mark: the status in words. */
   badge?: ReactNode;
   /** Label/value pairs: member number, member since. */
   facts: { label: string; value: string }[];
