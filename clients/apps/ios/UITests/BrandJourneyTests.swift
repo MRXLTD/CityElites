@@ -95,7 +95,7 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "You asked for changes").waitForExistence(timeout: 20))
             shot("12-changes-sent")
             back()
-            swipeThrough(["Requests", "Upcoming", "Delivery", "Past"])
+            swipeThrough(["Requests", "Upcoming", "Delivery", "Past"], shot: "13a-swiped")
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
                 sleep(2)
@@ -217,8 +217,11 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "Hello from the brand journey").waitForExistence(timeout: 20))
             shot("29-thread")
             back()
+            swipeThrough(["Messages", "Updates"], shot: "29b-inbox-swiped")
             segment("Updates").tap()
-            sleep(3)
+            let update = app.collectionViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats' OR label CONTAINS[c] 'Mia Travels' OR label CONTAINS[c] 'No updates yet'")).firstMatch
+            XCTAssertTrue(update.waitForExistence(timeout: 20), "Updates should list or say there are none")
+            sleep(1)
             assertRunning("Updates")
             shot("30-updates")
         }

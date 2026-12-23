@@ -21,36 +21,39 @@ struct InboxScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                TabSlider("Inbox", selection: $tab, options: [
-                    (value: .messages, label: badge.messages > 0 ? "Messages \(badge.messages)" : "Messages"),
-                    (value: .updates, label: badge.updates > 0 ? "Updates \(badge.updates)" : "Updates"),
-                ])
-                .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 14, trailing: 20))
-                .listRowBackground(theme.bg)
-                .listRowSeparator(.hidden)
-                if let failure {
-                    FormMessage(failure).listRowBackground(theme.bg).listRowSeparator(.hidden)
-                }
-                switch tab {
-                case .messages: messages
-                case .updates: news
-                }
+            TabPages("Inbox", selection: $tab, options: [
+                (value: Tab.messages, label: badge.messages > 0 ? "Messages \(badge.messages)" : "Messages"),
+                (value: Tab.updates, label: badge.updates > 0 ? "Updates \(badge.updates)" : "Updates"),
+            ]) { page, bottom in
+                list(page, bottom: bottom)
             }
-            .listStyle(.plain)
-            // The same top margin as Me (user decision 2026-12-19).
-            .contentMargins(.top, 26, for: .scrollContent)
-            .scrollContentBackground(.hidden)
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard)
-            .refreshable { await load() }
             .onAppear { Task { await load() } }
             .onChange(of: tab) {
                 failure = nil
                 Task { await load() }
             }
         }
+    }
+
+    /// One tab's list; `bottom` keeps its last row clear of the tab bar.
+    private func list(_ page: Tab, bottom: CGFloat) -> some View {
+        List {
+            if page == tab, let failure {
+                FormMessage(failure).listRowBackground(theme.bg).listRowSeparator(.hidden)
+            }
+            switch page {
+            case .messages: messages
+            case .updates: news
+            }
+        }
+        .listStyle(.plain)
+        .contentMargins(.bottom, bottom + 16, for: .scrollContent)
+        .scrollContentBackground(.hidden)
+        .background(theme.bg)
+        .refreshable { await load() }
     }
 
     @ViewBuilder
@@ -106,8 +109,9 @@ struct InboxScreen: View {
     }
 
     private func load() async {
+        let wanted = tab
         do {
-            switch tab {
+            switch wanted {
             case .messages:
                 rows = try await InboxAPI.list(session: session)
             case .updates:
@@ -116,12 +120,23 @@ struct InboxScreen: View {
                 // Seen: the dots stay for this look, the badge goes.
                 if list.unread > 0 { await ActivityAPI.markAllRead(session) }
             }
-            failure = nil
+            if wanted == tab { failure = nil }
             await badge.refresh(session)
         } catch is CancellationError {
+            return
         } catch {
             session.handle(error)
-            failure = (error as? APIError)?.message ?? error.localizedDescription
+            if wanted == tab { failure = (error as? APIError)?.message ?? error.localizedDescription }
+            return
+        }
+        // The other tab quietly, once, so it is there when swiped to. Updates
+        // are only marked read when their tab is open.
+        if wanted == .messages, updates == nil {
+            let list = try? await ActivityAPI.list(session)
+            if updates == nil { updates = list }
+        } else if wanted == .updates, rows == nil {
+            let list = try? await InboxAPI.list(session: session)
+            if rows == nil { rows = list }
         }
     }
 }

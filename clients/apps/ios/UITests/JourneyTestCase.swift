@@ -93,9 +93,9 @@ class JourneyTestCase: XCTestCase {
         XCTFail("The \(name) tab should open")
     }
 
-    /// Bookings: a swipe on the list goes to the next one and back, and the
-    /// slider follows.
-    func swipeThrough(_ scopes: [String]) {
+    /// Bookings and the Inbox: a swipe on the list goes to the next one and
+    /// back, and the slider follows.
+    func swipeThrough(_ scopes: [String], shot name: String) {
         segment(scopes[0]).tap()
         sleep(1)
         func swipe(from: Double, to: Double) {
@@ -113,7 +113,7 @@ class JourneyTestCase: XCTestCase {
         swipe(from: 0.15, to: 0.85)
         expect(scopes[scopes.count - 2])
         assertRunning("swiped lists")
-        shot("13a-swiped")
+        shot(name)
     }
 
     func text(containing value: String) -> XCUIElement {

@@ -35,30 +35,8 @@ struct BookingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GeometryReader { geo in
-                VStack(spacing: 0) {
-                    TabSlider(
-                        "Bookings",
-                        selection: Binding(get: { scope }, set: { new in withAnimation(.snappy) { scope = new } }),
-                        options: scopes.map { (value: $0, label: label(for: $0)) }
-                    )
-                    .padding(.horizontal, 20)
-                    // The same top margin as Me (user decision 2026-12-19).
-                    .padding(.top, 26)
-                    .padding(.bottom, 12)
-
-                    // Swipe the list itself to the next one, the slider follows
-                    // (user decision 2026-12-23).
-                    TabView(selection: $scope) {
-                        ForEach(scopes) { page in
-                            list(page, bottom: geo.safeAreaInsets.bottom)
-                                .accessibilityHidden(page != scope)
-                                .tag(page)
-                        }
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .ignoresSafeArea(.container, edges: .bottom)
-                }
+            TabPages("Bookings", selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) { page, bottom in
+                list(page, bottom: bottom)
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
