@@ -154,15 +154,16 @@ spec is not in the repo: ask the user.
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
   number", never "member no."; "eligible", never "qualify"; "Experience",
   never "comp"; "For you" / "By invitation". Members never see a score, a rate
-  or "%": `features/src/format.ts` (iOS `StandingText`, `BookingText`) words
-  them: collaborations spelled out to nine, "An audience of 129K"
+  or "%": `features/src/format.ts` (iOS `StandingText`, `BookingText`,
+  `HouseText`) words them: collaborations spelled out to nine, "An audience of 129K"
   (`shortCount()`: one decimal, half up, "<1K"), replies in short bounds, dates
   through `formatSlot()`. Nothing names the product or domain in code: `{app}`
   in i18n, `APP_NAME`, `APP_URL`, `config('app.support_email')`, iOS
   `AppConfig.displayName`.
 - **Photos never animate (U)**; carousels swipe, dots are buttons, no arrows;
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
-  Log out is a small plain link, never a pill. No bell anywhere.
+  Log out is a small plain link, never a pill. No bell button: updates live in
+  the Inbox.
 - **Titles name the open list (U 2026-12-23):** Upcoming bookings / Requests /
   Delivery / Past bookings (brands also Arriving today), Messages / Updates,
   Live / Ended / All invitations, on the web and on iPhone, changing with the
@@ -172,7 +173,8 @@ spec is not in the repo: ask the user.
 
 - **Shell** (`AppShell`): phones = floating glass tab bar + floating action
   (creators My Card, brands Scan); tablets = 96px rail; desktop (1024+) = 256px
-  sidebar with Settings and the account. `menuPlace()` in `App.tsx` decides the
+  sidebar with Settings and the account. The bar and rail use
+  `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
   profile = Club or Discover). Signed-in pages are `max-w-6xl`, the public site
   `max-w-7xl`.
