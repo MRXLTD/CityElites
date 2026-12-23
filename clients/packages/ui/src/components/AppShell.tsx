@@ -159,13 +159,13 @@ export function AppShell({ items, secondaryItems = [], current, onNavigate, bran
             </span>
           </a>
         ) : null}
-        {/* Log out under the account, a muted pill (user decision 2026-12-19). */}
+        {/* Log out under the account: a plain link, never a pill (user decision 2026-12-23). */}
         {account?.logout ? (
           <button
             type="button"
             onClick={account.logout.onClick}
             disabled={account.logout.pending}
-            className="tap ch-caps mt-3 h-10 self-start rounded-control bg-surface-raised px-5 text-xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2"
+            className="mt-2 self-start px-2 py-1 text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2"
           >
             {account.logout.label}
           </button>
