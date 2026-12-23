@@ -70,7 +70,7 @@ struct MeScreen: View {
             .background(theme.bg)
             .foregroundStyle(theme.fg)
             .toolbar(.hidden, for: .navigationBar)
-            .appRoutes(showsCard: $showsCard)
+            .appRoutes(showsCard: $showsCard, path: $path)
         }
     }
 

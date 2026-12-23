@@ -5041,6 +5041,13 @@ export interface operations {
                             name: string;
                             image_url: string | null;
                         };
+                        invitation: {
+                            title: string;
+                            image_url: string | null;
+                            starts_at: string | null;
+                            any_time: boolean;
+                            by_brand: boolean;
+                        };
                         can_send: boolean;
                         lock_reason: string | null;
                         messages: {

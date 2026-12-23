@@ -50,9 +50,7 @@ struct InvitationScreen: View {
                 NavigationLink(value: AppRoute.profile(inv.brand.username)) {
                     HStack(spacing: 6) {
                         Text(inv.brand.name)
-                        if let badge = inv.brand.badge {
-                            Image(systemName: "crown.fill").accessibilityLabel(badge.label)
-                        }
+                        StatusTag(badge: inv.brand.badge)
                         Image(systemName: "chevron.right")
                     }
                     .controlLabel(size: 11)

@@ -68,7 +68,13 @@ final class BrandJourneyTests: JourneyTestCase {
             let start = button("Start conversation")
             scrollTo(start)
             start.tap()
-            XCTAssertTrue(button("Conversation").waitForExistence(timeout: 20), "The conversation should open for both")
+            // Straight into the chat, whose first notice shows the invitation.
+            XCTAssertTrue(app.textFields["Write a message"].waitForExistence(timeout: 20), "Starting should open the conversation")
+            let notice = app.descendants(matching: .any).matching(identifier: "invitation-notice").firstMatch
+            XCTAssertTrue(notice.waitForExistence(timeout: 10), "The first notice should show the invitation")
+            shot("08b-conversation-started")
+            back()
+            XCTAssertTrue(button("Conversation").waitForExistence(timeout: 30), "The booking should lead to the conversation now")
             let accept = button("Accept")
             app.swipeDown()
             scrollTo(accept)
@@ -95,7 +101,7 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "You asked for changes").waitForExistence(timeout: 20))
             shot("12-changes-sent")
             back()
-            swipeThrough(["Requests", "Upcoming", "Delivery", "Past"], shot: "13a-swiped")
+            swipeThrough(["Requests": "Requests", "Upcoming": "Upcoming bookings", "Delivery": "Delivery", "Past": "Past bookings"], shot: "13a-swiped")
             for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
                 segment(scope).tap()
                 sleep(2)
@@ -107,6 +113,8 @@ final class BrandJourneyTests: JourneyTestCase {
         // 5. Invitations: open one, pause it, add a date, edit it.
         step("An invitation") {
             openTab("Invitations")
+            swipeThrough(["Live": "Live invitations", "Ended": "Ended invitations", "All": "All invitations"], shot: "14a-invitations-swiped")
+            thumbTap(segment("Live"))
             let cards = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting menu'"))
             XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20))
             shot("14-invitations")
@@ -179,10 +187,12 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("23-club")
             button("Filters").tap()
             XCTAssertTrue(title("Filters").waitForExistence(timeout: 10))
-            segment("Newest").tap()
+            thumbTap(segment("Newest"))
+            sleep(1)
+            XCTAssertTrue(segment("Newest").isSelected, "One tap should choose the order")
             shot("24-club-filters")
             button("Done").tap()
-            let mia = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
+            let mia = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
             XCTAssertTrue(mia.waitForExistence(timeout: 20))
             tap(mia, until: button("Invite"), "Mia's profile should offer Invite")
             shot("25-creator-profile")
@@ -221,7 +231,7 @@ final class BrandJourneyTests: JourneyTestCase {
             // may still hold the thread's long poll (20 s) before this list.
             let sent = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Hello from the brand journey'")).firstMatch
             XCTAssertTrue(sent.waitForExistence(timeout: 45), "The Inbox should show the message just sent")
-            swipeThrough(["Messages", "Updates"], shot: "29b-inbox-swiped")
+            swipeThrough(["Messages": "Messages", "Updates": "Updates"], shot: "29b-inbox-swiped")
             segment("Updates").tap()
             let update = app.collectionViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats' OR label CONTAINS[c] 'Mia Travels' OR label CONTAINS[c] 'No updates yet'")).firstMatch
             XCTAssertTrue(update.waitForExistence(timeout: 20), "Updates should list or say there are none")

@@ -18,11 +18,12 @@ struct HomeScreen: View {
     /// Open invitations that are not new this week (those have their own row).
     @State private var openList: [Invitation] = []
     @State private var loaded = false
+    @State private var path: [AppRoute] = []
 
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     LazyVGrid(columns: columns, spacing: 10) {
@@ -96,7 +97,7 @@ struct HomeScreen: View {
             }
             .background(theme.bg)
             .navigationTitle(greeting)
-            .appRoutes(showsCard: $showsCard)
+            .appRoutes(showsCard: $showsCard, path: $path)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

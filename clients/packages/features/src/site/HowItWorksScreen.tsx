@@ -1,6 +1,5 @@
 import { t } from '@collabhub/i18n';
 import { Accordion, Icon, MemberPass, Pill, QrCode, SegmentedControl, cx } from '@collabhub/ui';
-import { StatusCrown } from '../standing';
 import { useState } from 'react';
 import { HeroSlider, PhotoBand, Reveal, RuleTitle, photo } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
@@ -158,9 +157,9 @@ export function HowItWorksScreen(nav: SiteNav) {
         <ol className="grid gap-10 md:grid-cols-4 md:items-end md:gap-6">
           {STANDING.map((s, i) => (
             <Reveal as="li" key={s} delay={i as 0 | 1 | 2 | 3} className="flex flex-col gap-3">
-              {/* Every status with its crown; City Elite's in the accent (user decision 2026-12-19). */}
+              {/* Only City Elite has the crown, the logo's own (user decision 2026-12-23). */}
               <span className="flex items-end gap-3">
-                <StatusCrown elite={i === 3} size={i === 3 ? 'lg' : 'md'} className={i === 3 ? '' : 'text-fg-subtle'} />
+                {i === 3 ? <Icon name="logo" size="lg" className="text-accent" /> : null}
                 <span className={cx('font-display ch-head leading-none', STANDING_SIZE[i])}>{t(`tier.${s}`)}</span>
               </span>
               <span className="max-w-xs text-sm leading-relaxed text-fg-muted">{t(STANDING_HINT[s])}</span>

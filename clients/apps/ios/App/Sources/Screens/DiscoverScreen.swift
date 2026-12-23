@@ -96,7 +96,7 @@ struct DiscoverScreen: View {
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
-            .appRoutes(showsCard: $showsCard)
+            .appRoutes(showsCard: $showsCard, path: $path)
             .task(id: show) { await load() }
             .task(id: sort) {
                 if sort == .near, origin == nil { await locate() }

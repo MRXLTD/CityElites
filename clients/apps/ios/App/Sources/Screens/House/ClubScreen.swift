@@ -15,35 +15,31 @@ struct ClubScreen: View {
     @State private var loadingMore = false
 
     var body: some View {
-        List {
-            if let failure { FormMessage(failure).listRowBackground(theme.bg).listRowSeparator(.hidden) }
-            if let members {
-                if members.isEmpty {
-                    EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
-                        .listRowBackground(theme.bg)
-                        .listRowSeparator(.hidden)
-                } else if let meta {
-                    Text(HouseText.count(meta.total, "member", "members"))
-                        .font(.subheadline).foregroundStyle(theme.fgMuted)
-                        .listRowBackground(theme.bg)
-                        .listRowSeparator(.hidden)
+        PageScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let failure { FormMessage(failure) }
+                if let members {
+                    if members.isEmpty {
+                        EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
+                    } else if let meta {
+                        Text(HouseText.count(meta.total, "member", "members")).font(.subheadline).foregroundStyle(theme.fgMuted)
+                    }
+                    // A grid of people, never a list (user decision 2026-12-23).
+                    LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
+                        ForEach(members) { m in
+                            NavigationLink(value: AppRoute.profile(m.username)) { ClubCard(member: m) }
+                                .buttonStyle(.plain)
+                                .onAppear { if m.id == members.last?.id { Task { await more() } } }
+                        }
+                    }
+                    if loadingMore { ProgressView().frame(maxWidth: .infinity) }
+                } else if failure == nil {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                 }
-                ForEach(members) { m in
-                    NavigationLink(value: AppRoute.profile(m.username)) { ClubRow(member: m) }
-                        .listRowBackground(theme.bg)
-                        .listRowSeparatorTint(theme.border)
-                        .listRowSeparator(m.id == members.first?.id ? .hidden : .automatic, edges: .top)
-                        .onAppear { if m.id == members.last?.id { Task { await more() } } }
-                }
-                if loadingMore {
-                    ProgressView().frame(maxWidth: .infinity).listRowBackground(theme.bg).listRowSeparator(.hidden)
-                }
-            } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(theme.bg).listRowSeparator(.hidden)
             }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .background(theme.bg)
         .navigationTitle("The Club")
         .navigationBarTitleDisplayMode(.inline)
@@ -101,36 +97,35 @@ struct ClubScreen: View {
     }
 }
 
-private struct ClubRow: View {
+/// One creator in the grid: photo, name, status, audience, city and main niche.
+private struct ClubCard: View {
     @Environment(\.theme) private var theme
     let member: ClubPage.Member
 
     var body: some View {
-        HStack(spacing: 14) {
-            Avatar(name: member.name, imageURL: member.imageUrl.flatMap(URL.init(string:)), size: 56)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(member.name).font(.headline).foregroundStyle(theme.fg).lineLimit(1)
-                    Spacer(minLength: 8)
-                    let top = member.standing.badge?.isTop == true
-                    // Not a Label: in a list its icon gets a column of its own.
-                    HStack(spacing: 4) {
-                        Image(systemName: "crown.fill")
-                        Text(StandingText.statuses[member.standing.status] ?? "Member")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(top ? theme.accent : theme.fgMuted)
-                }
-                Text(StandingText.audience(member.audience)).font(.subheadline).foregroundStyle(theme.fg)
-                Text((["@\(member.username)", member.city].compactMap { $0 }).joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(1)
-                if !member.niches.isEmpty {
-                    Text((Array(member.niches.prefix(2)) + (member.niches.count > 2 ? ["+\(member.niches.count - 2)"] : [])).joined(separator: " · "))
-                        .controlLabel(size: 10).foregroundStyle(theme.fgSubtle).lineLimit(1)
+        VStack(spacing: 10) {
+            Avatar(name: member.name, imageURL: member.imageUrl.flatMap(URL.init(string:)), size: 88)
+            VStack(spacing: 3) {
+                Text(member.name).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
+                StatusTag(StandingText.statuses[member.standing.status] ?? "Member", isTop: member.standing.badge?.isTop == true)
+            }
+            VStack(spacing: 3) {
+                Text(StandingText.audience(member.audience)).font(.footnote).foregroundStyle(theme.fg)
+                Text(member.city ?? "@\(member.username)").font(.footnote).foregroundStyle(theme.fgMuted)
+                if let niche = member.niches.first {
+                    Text(member.niches.count > 1 ? "\(niche) · +\(member.niches.count - 1)" : niche)
+                        .controlLabel(size: 9).foregroundStyle(theme.fgSubtle).padding(.top, 2)
                 }
             }
         }
-        .padding(.vertical, 6)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 16)
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

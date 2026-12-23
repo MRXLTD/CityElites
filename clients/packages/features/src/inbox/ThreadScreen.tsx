@@ -45,6 +45,26 @@ function EventCard({ e, actions, onOpen }: { e: ThreadMeta['events'][number]; ac
   );
 }
 
+/** The first notice ("Request sent") shows the invitation it is about (user decision 2026-12-23); it opens the booking like the others. */
+function InvitationNotice({ e, invitation: i, onOpen }: { e: ThreadMeta['events'][number]; invitation: ThreadMeta['invitation']; onOpen: () => void }) {
+  return (
+    <li className="flex justify-center">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="tap w-full max-w-xs overflow-hidden rounded-lg bg-surface text-left ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
+      >
+        {i.image_url ? <img src={i.image_url} alt="" className="aspect-video w-full object-cover" /> : null}
+        <span className="block p-4">
+          <span className="ch-caps block text-2xs text-accent">{i.by_brand && e.type !== 'confirmed' ? t('inbox.invitationSent') : eventLabel(e.type)}</span>
+          <span className="mt-1 block font-display text-lg leading-tight text-fg">{i.title}</span>
+          <span className="mt-1 block text-sm text-fg-muted">{i.starts_at ? formatSlot(i.starts_at, i.any_time) : formatSlot(e.at)}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
 export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage; seen: boolean; onUnsend: () => void; onEdit: () => void; label?: string }) {
   const mapUrl = m.location ? `https://www.openstreetmap.org/?mlat=${m.location.lat}&mlon=${m.location.lng}#map=16/${m.location.lat}/${m.location.lng}` : null;
   return (
@@ -209,6 +229,8 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
                   setBody(it.m.body ?? '');
                 }}
               />
+            ) : it.e === meta?.events[0] && meta?.invitation ? (
+              <InvitationNotice key={`e${it.e.type}${it.at}`} e={it.e} invitation={meta.invitation} onOpen={onOpenBooking} />
             ) : (
               <EventCard key={`e${it.e.type}${it.at}`} e={it.e} actions={meta?.available_actions ?? []} onOpen={onOpenBooking} />
             ),

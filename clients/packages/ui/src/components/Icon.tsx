@@ -2,7 +2,8 @@ import type { SVGProps } from 'react';
 import { iconPaths, type IconName } from './icons';
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
-  name: IconName;
+  /** `logo` is the crown of the logo itself, never a drawn crown (user decision 2026-12-23). */
+  name: IconName | 'logo';
   /** Accessible name. Leave empty for decorative icons. */
   label?: string;
   size?: 'sm' | 'md' | 'lg';
@@ -11,6 +12,9 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
 const sizes = { sm: 'size-4', md: 'size-5', lg: 'size-6' } as const;
 
 export function Icon({ name, label, size = 'md', className, ...rest }: IconProps) {
+  if (name === 'logo') {
+    return <span role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`ch-mark-icon ${sizes[size]} shrink-0 ${className ?? ''}`} />;
+  }
   return (
     <svg
       viewBox="0 0 24 24"

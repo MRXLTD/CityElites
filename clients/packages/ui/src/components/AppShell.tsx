@@ -1,21 +1,20 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { cx } from '../cx';
-import { Icon } from './Icon';
-import type { IconName } from './icons';
+import { Icon, type IconProps } from './Icon';
 
 export interface NavItem {
   href: string;
   label: string;
   /** A shorter label for the phone tab bar, where six tabs share the width. */
   shortLabel?: string;
-  icon: IconName;
+  icon: IconProps['name'];
   /** A small dot for something new. */
   badge?: boolean;
 }
 
 export interface ShellAction {
   label: string;
-  icon: IconName;
+  icon: IconProps['name'];
   onClick: () => void;
 }
 

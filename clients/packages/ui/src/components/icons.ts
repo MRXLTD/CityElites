@@ -37,8 +37,6 @@ export const iconPaths = {
   locate: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3',
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
   gem: 'M7 4.5h10l3.5 5L12 20 3.5 9.5zM3.5 9.5h17M9.5 4.5L8 9.5l4 10.5 4-10.5-1.5-5',
-  // The logo's crown (status badges, the Club tab); fill it for the solid badge.
-  crown: 'M3.5 7.5l4.75 4.25L12 4.5l3.75 7.25 4.75-4.25-1.9 9H5.4zM5.5 20h13',
   seal: 'M12 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM9.2 13.7L7.8 20.5 12 18.3l4.2 2.2-1.4-6.8M9.8 9l1.5 1.5 3-3',
   card: 'M4.5 5.5h15A1.5 1.5 0 0 1 21 7v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17V7a1.5 1.5 0 0 1 1.5-1.5zM3 9.5h18M6.5 14.5h4',
   // Cog and pencil outlines adapted from Lucide (ISC licence).

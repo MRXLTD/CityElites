@@ -93,11 +93,23 @@ class JourneyTestCase: XCTestCase {
         XCTFail("The \(name) tab should open")
     }
 
-    /// Bookings and the Inbox: a swipe on the list goes to the next one and
-    /// back, and the slider follows.
-    func swipeThrough(_ scopes: [String], shot name: String) {
-        segment(scopes[0]).tap()
-        sleep(1)
+    /// A tap the way a thumb does it: the finger moves a little.
+    func thumbTap(_ element: XCUIElement) {
+        let middle = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.03, thenDragTo: middle.withOffset(CGVector(dx: 2, dy: 5)))
+    }
+
+    /// Bookings, Invitations and the Inbox: one tap opens a list, a swipe on it
+    /// goes to the next one and back, and the slider and the title follow.
+    /// `scopes` are the slider's labels with the title each one shows.
+    func swipeThrough(_ pages: KeyValuePairs<String, String>, shot name: String) {
+        let scopes = pages.map(\.key)
+        for (scope, heading) in pages.reversed() {
+            thumbTap(segment(scope))
+            for _ in 0 ..< 6 where !segment(scope).isSelected { usleep(300_000) }
+            XCTAssertTrue(segment(scope).isSelected, "One tap should open \(scope)")
+            expectHeading(heading)
+        }
         func swipe(from: Double, to: Double) {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.32))
             start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.32)))
@@ -105,6 +117,7 @@ class JourneyTestCase: XCTestCase {
         func expect(_ scope: String) {
             for _ in 0 ..< 12 where !segment(scope).isSelected { usleep(500_000) }
             XCTAssertTrue(segment(scope).isSelected, "A swipe should open \(scope)")
+            expectHeading(pages.first { $0.key == scope }?.value ?? scope)
         }
         for scope in scopes.dropFirst() {
             swipe(from: 0.85, to: 0.15)
@@ -114,6 +127,13 @@ class JourneyTestCase: XCTestCase {
         expect(scopes[scopes.count - 2])
         assertRunning("swiped lists")
         shot(name)
+    }
+
+    /// The large title over a page with a slider.
+    func expectHeading(_ heading: String) {
+        let shown = app.staticTexts.matching(identifier: "page-title").firstMatch
+        for _ in 0 ..< 12 where shown.label != heading { usleep(500_000) }
+        XCTAssertEqual(shown.label, heading, "The title should follow the open list")
     }
 
     func text(containing value: String) -> XCUIElement {

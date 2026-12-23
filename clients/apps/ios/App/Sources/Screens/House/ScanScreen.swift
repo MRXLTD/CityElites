@@ -141,7 +141,7 @@ struct ScanScreen: View {
             Avatar(name: title, imageURL: image.flatMap(URL.init(string:)), size: 160)
             HStack(spacing: 8) {
                 Text(title).displayFont(28).foregroundStyle(theme.fg).multilineTextAlignment(.center)
-                StatusCrown(badge: badge)
+                StatusTag(badge: badge)
             }
             Text(line).font(.subheadline).foregroundStyle(theme.fgMuted)
         }

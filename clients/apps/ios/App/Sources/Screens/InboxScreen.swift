@@ -21,7 +21,7 @@ struct InboxScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPages("Inbox", selection: $tab, options: [
+            TabPages("Inbox", title: tab == .messages ? "Messages" : "Updates", selection: $tab, options: [
                 (value: Tab.messages, label: badge.messages > 0 ? "Messages \(badge.messages)" : "Messages"),
                 (value: Tab.updates, label: badge.updates > 0 ? "Updates \(badge.updates)" : "Updates"),
             ]) { page, bottom in
@@ -29,7 +29,7 @@ struct InboxScreen: View {
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
-            .appRoutes(showsCard: $showsCard)
+            .appRoutes(showsCard: $showsCard, path: $path)
             .onAppear { Task { await load() } }
             .onChange(of: tab) {
                 failure = nil
