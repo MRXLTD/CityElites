@@ -4563,35 +4563,6 @@
                                                 "completed": {
                                                     "type": "integer"
                                                 },
-                                                "top_invitation": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
-                                                    ],
-                                                    "properties": {
-                                                        "code": {
-                                                            "type": "string"
-                                                        },
-                                                        "title": {
-                                                            "type": "string"
-                                                        },
-                                                        "cover_url": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "requests": {
-                                                            "type": "integer"
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "code",
-                                                        "title",
-                                                        "cover_url",
-                                                        "requests"
-                                                    ]
-                                                },
                                                 "top_invitations": {
                                                     "type": "array",
                                                     "items": {
@@ -4628,7 +4599,6 @@
                                                 "response_minutes",
                                                 "requests_this_week",
                                                 "completed",
-                                                "top_invitation",
                                                 "top_invitations"
                                             ]
                                         },
