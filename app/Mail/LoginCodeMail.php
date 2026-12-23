@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Domain\Identity\LoginCodes;
 use App\Models\User;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -23,11 +24,16 @@ class LoginCodeMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(
-            html: 'emails.auth.login-code',
-            text: 'emails.auth.login-code-text',
-            with: ['wordmark' => self::wordmark((string) config('app.name')), 'minutes' => \App\Domain\Identity\LoginCodes::MINUTES, 'join' => false, 'email' => $this->user->email],
-        );
+        $app = (string) config('app.name');
+
+        return new Content(html: 'emails.auth.code', text: 'emails.auth.code-text', with: [
+            'heading' => 'Your login code',
+            'intro' => 'Enter this code in the app or on the website.',
+            'minutes' => LoginCodes::MINUTES,
+            'action' => ['intro' => 'Or log in with one tap:', 'label' => 'Log in to '.$app, 'url' => $this->url],
+            'note' => 'Didn’t ask for this? You can ignore it: nobody can log in without the code or the button. Never share them, not even with us.',
+            'sent' => 'Sent because someone asked to log in as '.$this->user->email.'.',
+        ]);
     }
 
     /**

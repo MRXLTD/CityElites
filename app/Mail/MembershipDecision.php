@@ -18,6 +18,18 @@ class MembershipDecision extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'emails.membership.decision');
+        $waitlisted = $this->request->status === 'waitlisted';
+        $reason = trim((string) $this->request->decision_reason);
+
+        return new Content(html: 'emails.message', text: 'emails.message-text', with: [
+            'heading' => 'Hello '.$this->request->name,
+            'lines' => array_values(array_filter([
+                'Thank you for asking to join '.config('app.name').'.',
+                $waitlisted ? 'We have placed your request on our waitlist.' : 'We are not able to offer you a membership at the moment.',
+                $reason,
+                $waitlisted ? 'We will email you as soon as a place opens up.' : 'You are welcome to apply again later.',
+            ])),
+            'sent' => 'Sent to '.$this->request->email.' about your membership request.',
+        ]);
     }
 }

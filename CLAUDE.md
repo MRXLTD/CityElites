@@ -777,6 +777,21 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   `CFBundleURLTypes` = the bundle id). Code boxes: web ui `CodeInput`
   (one input, `one-time-code`), iOS DesignSystem `CodeField`
   (`.oneTimeCode`); both sign in at the 6th digit and shake on a wrong one.
+  **Forgot password (2026-12-23, web and iOS):** one email with a 6-digit
+  code and a link (`ResetCodes` extends `LoginCodes`; `login_codes.purpose`
+  login|reset, never interchangeable). Web `/password/forgot` = email → code
+  → new password; the link (`/password/reset/{token}`, 60 min) opens the last
+  step. `POST /auth/forgot-password` (always 202), `/auth/reset-password/code
+  {email, code}` → `{token}` (ends the emailed link), `/auth/reset-password`
+  signs in at once (like `/auth/login`; every other sign-in ends): never a
+  "log in" link afterwards (user decision). Tests `PasswordResetApiTest`,
+  journey `password-reset-v2` (reseed after).
+  **Emails share one design** (user decision 2026-12-23): `emails/layout`
+  (crown + name on black, `mark-email.png`), via `emails/auth/code` (any
+  code), `emails/message` (plain lines + button) or their own view, always
+  with a text version (`{!! !!}` there, it is not HTML). Always a Mailable in
+  `app/Mail`, never `Mail::raw`; a new one goes into `EmailDesignTest`
+  (`EMAIL_PREVIEW_DIR=<dir>` writes each to a file).
   "Log in with password" stays. Mail goes out with the live SMTP settings
   (`MAIL_*` in Admin → Settings). Tests `LoginCodeApiTest`, journey
   `login-code-v2`; the iOS UI journey logs in with the code from the CI

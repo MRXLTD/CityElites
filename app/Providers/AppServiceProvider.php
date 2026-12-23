@@ -34,11 +34,6 @@ class AppServiceProvider extends ServiceProvider
             $openApi->servers = [new \Dedoc\Scramble\Support\Generator\Server('/api/v1')];
         });
 
-        // Password reset links open the React app's reset screen.
-        \Illuminate\Auth\Notifications\ResetPassword::createUrlUsing(
-            fn ($user, string $token) => url('/password/reset/'.$token).'?email='.urlencode($user->getEmailForPasswordReset()),
-        );
-
         // Logging out stops push to THIS device for that account (the
         // endpoint is remembered in the session by
         // PushSubscriptionController::store()). Logout fires before the

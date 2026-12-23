@@ -93,6 +93,60 @@ final class Session {
         }
     }
 
+    // MARK: Forgot password
+
+    /// Emails a 6-digit reset code (and a link to the website). Returns the
+    /// seconds to wait before asking again, or nil when it failed.
+    func requestResetCode(email: String) async -> Int? {
+        struct Body: Encodable, Sendable { let email: String }
+        return await attempt { api in
+            let sent: LoginCodeSent = try await api.post("auth/forgot-password", Body(email: Self.clean(email)))
+            return sent.resendAfter ?? 30
+        }
+    }
+
+    /// Trades the code for the token that allows a new password; nil when wrong.
+    func checkResetCode(email: String, code: String) async -> String? {
+        struct Body: Encodable, Sendable { let email: String; let code: String }
+        struct Reply: Decodable, Sendable { let token: String }
+        return await attempt { api in
+            let reply: Reply = try await api.post("auth/reset-password/code", Body(email: Self.clean(email), code: code))
+            return reply.token
+        }
+    }
+
+    /// Saves the new password and signs in with it.
+    @discardableResult
+    func resetPassword(email: String, token: String, password: String) async -> Bool {
+        struct Body: Encodable, Sendable {
+            let token: String
+            let email: String
+            let password: String
+            let passwordConfirmation: String
+            let deviceName: String
+        }
+        return await authenticate { api in
+            try await api.post("auth/reset-password", Body(token: token, email: Self.clean(email), password: password, passwordConfirmation: password, deviceName: Self.deviceName))
+        }
+    }
+
+    /// A signed-out request; its error shows on the page.
+    private func attempt<T>(_ request: (APIClient) async throws -> T) async -> T? {
+        guard let api else {
+            loginError = "This build has no server."
+            return nil
+        }
+        isWorking = true
+        loginError = nil
+        defer { isWorking = false }
+        do {
+            return try await request(api)
+        } catch {
+            loginError = (error as? APIError)?.message ?? error.localizedDescription
+            return nil
+        }
+    }
+
     /// Activate your card: the welcome email's address and card number sign a
     /// newly approved creator in, once. False when they do not match.
     @discardableResult

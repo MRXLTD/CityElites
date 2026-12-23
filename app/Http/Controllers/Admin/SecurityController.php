@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureAdminAccess;
+use App\Mail\AdminEmailChangedMail;
 use App\Models\AdminAction;
 use App\Models\User;
 use App\Services\EmailChangeService;
@@ -55,7 +56,7 @@ class SecurityController extends Controller
         $old = $admin->email;
         $emails->confirmChange($admin, (string) $request->validate(['code' => ['required', 'string', 'max:10']])['code']);
         // The old address hears about it, in case it was not them.
-        Mail::raw('The email for your '.config('app.name').' admin account was changed to '.$admin->email.'. If this was not you, contact the site owner at once.', fn ($m) => $m->to($old)->subject('Your admin email was changed'));
+        Mail::to($old)->send(new AdminEmailChangedMail($admin->email));
 
         return redirect()->route('admin.security.index')->with('admin_success', 'Your email is now '.$admin->email.'.');
     }

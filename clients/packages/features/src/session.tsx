@@ -67,11 +67,22 @@ export function useForgotPassword() {
   });
 }
 
+/** Trades the emailed 6-digit code for the token `useResetPassword` takes. */
+export function useResetCode() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (body: { email: string; code: string }) => unwrap(await api.POST('/auth/reset-password/code', { body })),
+  });
+}
+
+/** Saves the new password and signs in (user decision 2026-12-23). */
 export function useResetPassword() {
   const api = useApi();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: { token: string; email: string; password: string; password_confirmation: string }) =>
       unwrap(await api.POST('/auth/reset-password', { body })),
+    onSuccess: (data) => qc.setQueryData(['me'], data.user),
   });
 }
 

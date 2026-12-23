@@ -44,7 +44,8 @@ Route::post('auth/login-code', [AuthController::class, 'sendCode'])->middleware(
 Route::post('auth/login-code/verify', [AuthController::class, 'verifyCode'])->middleware('throttle:20,1')->name('api.v1.auth.login-code.verify');
 Route::post('auth/activate', [AuthController::class, 'activate'])->middleware('throttle:10,1')->name('api.v1.auth.activate');
 Route::post('auth/login-link', [AuthController::class, 'verifyLink'])->middleware('throttle:20,1')->name('api.v1.auth.login-link');
-Route::post('auth/forgot-password', [AuthController::class, 'forgot'])->middleware('throttle:email-code')->name('api.v1.auth.forgot');
+Route::post('auth/forgot-password', [AuthController::class, 'forgot'])->middleware('throttle:login-code')->name('api.v1.auth.forgot');
+Route::post('auth/reset-password/code', [AuthController::class, 'resetCode'])->middleware('throttle:20,1')->name('api.v1.auth.reset.code');
 Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware('throttle:10,1')->name('api.v1.auth.reset');
 
 // Open to an account that still waits for approval.

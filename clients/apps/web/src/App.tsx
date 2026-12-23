@@ -401,7 +401,7 @@ function ResetRoute() {
   const location = useLocation();
   const navigate = useNavigate();
   const email = new URLSearchParams(location.search).get('email') ?? '';
-  return <ResetPasswordScreen token={token} email={email} onDone={() => navigate('/login', { replace: true })} onForgot={() => navigate('/password/forgot')} />;
+  return <ResetPasswordScreen token={token} email={email} onDone={() => navigate('/', { replace: true })} onForgot={() => navigate('/password/forgot')} />;
 }
 
 function WelcomeRoute() {
@@ -558,7 +558,7 @@ export function App() {
         <Route path="/join/brand" element={<JoinRoute />} />
         <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
         <Route path="/welcome/:token" element={<WelcomeRoute />} />
-        <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} />} />
+        <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} onDone={() => navigate('/', { replace: true })} />} />
         <Route path="/password/reset/:token" element={<ResetRoute />} />
         <Route
           path="/gallery"

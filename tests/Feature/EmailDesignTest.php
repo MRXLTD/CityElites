@@ -1,0 +1,86 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Membership\MembershipRequest;
+use App\Domain\SupportDesk\SupportMessage;
+use App\Domain\SupportDesk\SupportTicket;
+use App\Mail\AdminEmailChangedMail;
+use App\Mail\ConfirmEmailMail;
+use App\Mail\JoinCodeMail;
+use App\Mail\LoginCodeMail;
+use App\Mail\MembershipDecision;
+use App\Mail\MembershipWelcome;
+use App\Mail\PasswordResetMail;
+use App\Mail\PausedCardWarningMail;
+use App\Mail\SupportReplyMail;
+use App\Mail\SupportTicketMail;
+use App\Mail\SupportTicketReplyMail;
+use App\Models\ContactMessage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\File;
+use Tests\Concerns\BuildsMarketplace;
+use Tests\TestCase;
+
+/** Every email the system sends shares one design (emails/layout) and has a text version. */
+class EmailDesignTest extends TestCase
+{
+    use BuildsMarketplace;
+    use RefreshDatabase;
+
+    /** @return array<string, Mailable> one of each, by class name */
+    private function mails(): array
+    {
+        $user = $this->makeInfluencer()->user;
+        $request = (new MembershipRequest)->forceFill(['name' => 'Elena', 'email' => 'elena@studio.test', 'status' => 'waitlisted', 'decision_reason' => 'Riga is full & busy.']);
+        $contact = (new ContactMessage)->forceFill(['name' => 'Ana', 'email' => 'ana@example.test', 'message' => 'Where is my card?', 'reply' => "It's on its way.", 'created_at' => now()]);
+        $ticket = (new SupportTicket)->forceFill(['code' => 'TABCD', 'subject' => 'My card'])->setRelation('user', $user);
+        $message = (new SupportMessage)->forceFill(['body' => 'Try updating the app.']);
+
+        $mails = [
+            new LoginCodeMail($user, '482913', url('/login/link/abc')),
+            new JoinCodeMail('brand@example.test', '482913'),
+            new PasswordResetMail($user, '482913', url('/password/reset/abc?email=a')),
+            new ConfirmEmailMail('new@example.test', '4829', change: true),
+            new AdminEmailChangedMail('new@example.test'),
+            new MembershipWelcome($user),
+            new MembershipDecision($request),
+            new PausedCardWarningMail($user, now()->addWeek()),
+            new SupportReplyMail($contact),
+            new SupportTicketMail($ticket, $message, true),
+            new SupportTicketReplyMail($ticket, $message),
+        ];
+
+        return array_combine(array_map(fn ($m) => class_basename($m), $mails), $mails);
+    }
+
+    public function test_every_email_uses_the_shared_design(): void
+    {
+        $mails = $this->mails();
+        $classes = array_map(fn ($f) => $f->getFilenameWithoutExtension(), File::files(app_path('Mail')));
+        $this->assertEqualsCanonicalizing($classes, array_keys($mails), 'A new email belongs in this list.');
+
+        foreach ($mails as $name => $mail) {
+            $content = $mail->content();
+            $this->assertNotNull($content->text, "$name has a text version");
+            $html = $mail->render();
+            $this->assertStringContainsString('mark-email.png', $html, "$name uses emails/layout");
+            $this->assertStringNotContainsString('&amp;amp;', $html, "$name escapes once");
+            $this->assertStringNotContainsString('&amp;#', $html, "$name escapes once");
+            $text = view($content->text, $mail->buildViewData() + $content->with)->render();
+            $this->assertStringNotContainsString('&#039;', $text, "$name text is plain");
+            if ($dir = env('EMAIL_PREVIEW_DIR')) {
+                File::put("$dir/$name.html", $html);
+                File::put("$dir/$name.txt", $text);
+            }
+        }
+    }
+
+    public function test_no_email_is_sent_outside_a_mailable(): void
+    {
+        foreach (File::allFiles(app_path()) as $file) {
+            $this->assertStringNotContainsString('Mail::raw(', $file->getContents(), $file->getRelativePathname());
+        }
+    }
+}

@@ -22,7 +22,7 @@ class SupportTicketMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'emails.support.ticket-text', with: [
+        return new Content(html: 'emails.support.ticket', text: 'emails.support.ticket-text', with: [
             'ticket' => $this->ticket,
             'm' => $this->message,
             'first' => $this->first,

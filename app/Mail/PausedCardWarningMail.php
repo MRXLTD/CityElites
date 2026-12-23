@@ -20,10 +20,17 @@ class PausedCardWarningMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(
-            html: 'emails.membership.paused-warning',
-            text: 'emails.membership.paused-warning-text',
-            with: ['wordmark' => LoginCodeMail::wordmark((string) config('app.name')), 'name' => $this->user->displayName(), 'on' => $this->on->format('j F Y'), 'url' => url('/login'), 'email' => $this->user->email],
-        );
+        $on = $this->on->format('j F Y');
+
+        return new Content(html: 'emails.message', text: 'emails.message-text', with: [
+            'heading' => 'Your card will be cancelled in 7 days',
+            'lines' => [
+                'Hello '.$this->user->displayName().', your membership has been paused for almost a year. Your card will be cancelled on '.$on.'.',
+                'Log in before then to keep it: your membership comes back at once.',
+            ],
+            'action' => ['label' => 'Reactivate my card', 'url' => url('/login')],
+            'note' => 'If you do nothing, your card and account are closed for good, and a new application would be reviewed at our discretion.',
+            'sent' => 'Sent to '.$this->user->email.', the address of your paused membership.',
+        ]);
     }
 }

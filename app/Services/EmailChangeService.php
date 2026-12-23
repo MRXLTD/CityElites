@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\ConfirmEmailMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -42,14 +43,7 @@ class EmailChangeService
             'last_sent_at' => now(),
         ]);
 
-        Mail::raw(
-            'Your '.config('app.name')." email change confirmation code is {$code}. It expires in 10 minutes.",
-            function ($message) use ($newEmail) {
-                $message
-                    ->to($newEmail)
-                    ->subject('Confirm your new email address');
-            }
-        );
+        Mail::to($newEmail)->send(new ConfirmEmailMail($newEmail, $code, change: true));
     }
 
     public function confirmChange(User $user, string $code): void

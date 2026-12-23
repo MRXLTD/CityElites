@@ -1,10 +1,10 @@
-Hello {{ $m->name }},
+Hello {!! $m->name !!},
 
-{{ $m->reply }}
+{!! $m->reply !!}
 
-{{ config('app.name') }}
+{!! config('app.name') !!}
 
 ---
-You wrote on {{ $m->created_at->format('j M Y') }}:
+You wrote on {!! $m->created_at->format('j M Y') !!}:
 
-{{ $m->message }}
+{!! $m->message !!}

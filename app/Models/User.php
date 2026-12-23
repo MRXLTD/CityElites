@@ -245,6 +245,12 @@ class User extends Authenticatable
         }
     }
 
+    /** Password resets use our own email: a code and a link (Domain\Identity\ResetCodes). */
+    public function sendPasswordResetNotification($token): void
+    {
+        app(\App\Domain\Identity\ResetCodes::class)->mail($this, (string) $token);
+    }
+
     /** owner, manager or support (Support\AdminRoles). Admins from before roles are owners. */
     public function adminRole(): string
     {

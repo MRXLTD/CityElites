@@ -29,7 +29,7 @@ class SupportReplyMail extends Mailable
         return new Content(
             html: 'emails.support.reply',
             text: 'emails.support.reply-text',
-            with: ['wordmark' => LoginCodeMail::wordmark((string) config('app.name')), 'm' => $this->request],
+            with: ['m' => $this->request],
         );
     }
 }
