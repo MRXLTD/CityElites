@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
 use App\Domain\Membership\MembershipRequest;
+use App\Domain\Ops\DatabaseBackup;
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
 use App\Models\InfluencerSocial;
@@ -15,7 +16,7 @@ use Illuminate\View\View;
 /** /admin's landing page: what waits for an admin, then real platform-wide counts. */
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(DatabaseBackup $backup): View
     {
         $by = Collaboration::query()->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
         $n = fn (Status ...$s) => (int) collect($s)->sum(fn (Status $x) => $by[$x->value] ?? 0);
@@ -26,6 +27,7 @@ class DashboardController extends Controller
 
         return view('admin.dashboard.index', [
             'attention' => array_values(array_filter([
+                ['n' => $backup->isStale() ? 1 : 0, 'one' => 'database backup that did not run last night', 'many' => '', 'url' => '#backup', 'icon' => 'database-exclamation'],
                 ['n' => auth()->user()->hasTwoFactor() ? 0 : 1, 'one' => 'account without two-factor sign-in: yours', 'many' => '', 'url' => route('admin.security.index'), 'icon' => 'shield-lock'],
                 ['n' => MembershipRequest::query()->where('status', 'pending')->count(), 'one' => 'request to join', 'many' => 'requests to join', 'url' => route('admin.membership.index'), 'icon' => 'user-check'],
                 ['n' => ContactMessage::query()->whereNull('read_at')->count(), 'one' => 'unread message', 'many' => 'unread messages', 'url' => route('admin.contact.index'), 'icon' => 'mail'],
@@ -48,6 +50,7 @@ class DashboardController extends Controller
                 'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NoShow),
             ],
             'crawler' => $this->crawler(),
+            'backup' => $backup->latest(),
             'recentUsers' => User::with(['brandProfile', 'influencerProfile'])->latest()->limit(10)->get(),
         ]);
     }

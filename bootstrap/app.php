@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Follower crawler, every platform it can reach (also after signup and
         // profile saves: FollowerSync::afterResponse).
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();
+        // Before the server's own backup (00:02), which takes the file along.
+        $schedule->command('db:backup')->dailyAt('23:30')->withoutOverlapping();
         // The retired app's visits: only where its screens are still served.
         $legacy = fn (): bool => (bool) config('app.legacy_ui');
         $schedule->command('visits:send-reminders')->dailyAt('09:00')->when($legacy);

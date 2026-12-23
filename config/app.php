@@ -102,6 +102,9 @@ return [
     // sender address so no domain is ever written into the code.
     'support_email' => env('SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS')),
 
+    // Where the nightly database copies are kept (Domain\Ops\DatabaseBackup).
+    'backup_path' => storage_path('app/db-backups'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -1723,6 +1723,16 @@ needs that pass (see "Open items").
 - Queue: `QUEUE_CONNECTION=database`, but nothing is queued (mail is
   sent synchronously) — no worker needed unless something starts
   implementing `ShouldQueue`.
+- **Database backups (2026-12-23):** `db:backup` daily 23:30 UTC
+  (`Domain\Ops\DatabaseBackup`) → `storage/app/db-backups/nightly-*.dump`
+  (pg_dump custom format, 0600, only kept once pg_restore can read it; 30
+  days, never fewer than 7; hand-made dumps there are never cleared). Plesk
+  does not know the PostgreSQL database (its "influencer" is an empty MySQL
+  one), but its nightly file backup (00:02, kept on this server) takes the
+  folder along. Admin → Dashboard shows the last copy and warns after 26 h.
+  Restore: `pg_restore --clean --if-exists --no-owner -h 127.0.0.1 -U
+  influencer -d <database> <file>`; try it on a scratch database first.
+  Still missing: a copy off this server.
 - Extra DBs (owner `influencer`, md5 rule in pg_hba, localhost only):
   `influencer_testing` (PHPUnit) and `influencer_browser` (bin/browse
   sandbox). Both disposable; never point either tool at `influencer`.
