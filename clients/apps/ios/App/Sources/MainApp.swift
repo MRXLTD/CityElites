@@ -32,7 +32,8 @@ struct MainApp: App {
             }
             .environment(appearance)
             .environment(session)
-            .preferredColorScheme(appearance.preferredScheme)
+            // Signed out is always dark, the clock and the keyboard with it.
+            .preferredColorScheme(session.state == .signedOut ? .dark : appearance.preferredScheme)
             .task {
                 let start = Date()
                 await session.restore()
