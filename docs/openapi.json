@@ -7477,7 +7477,11 @@
                                                                 ]
                                                             },
                                                             "date": {
-                                                                "type": "string"
+                                                                "type": "string",
+                                                                "description": "The next date ahead, never one that has passed."
+                                                            },
+                                                            "any_time": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -7486,7 +7490,8 @@
                                                             "title",
                                                             "subtitle",
                                                             "cover_url",
-                                                            "date"
+                                                            "date",
+                                                            "any_time"
                                                         ]
                                                     }
                                                 },
@@ -7678,6 +7683,9 @@
                                                             },
                                                             "date": {
                                                                 "type": "string"
+                                                            },
+                                                            "any_time": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
@@ -7686,7 +7694,8 @@
                                                             "title",
                                                             "subtitle",
                                                             "cover_url",
-                                                            "date"
+                                                            "date",
+                                                            "any_time"
                                                         ]
                                                     }
                                                 },

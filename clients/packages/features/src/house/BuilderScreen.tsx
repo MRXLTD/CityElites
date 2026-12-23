@@ -33,10 +33,11 @@ function Chips<T extends string | number>({ items, selected, onToggle }: { items
 
 const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+/** A titled part of the form; without a title when its fields name themselves. */
+function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="ch-caps text-xs text-fg-muted">{title}</h2>
+      {title ? <h2 className="ch-caps text-xs text-fg-muted">{title}</h2> : null}
       {children}
     </section>
   );
@@ -113,7 +114,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
           {coverMissing && photos.length === 0 ? <Banner>{t('builder.coverRequired')}</Banner> : null}
         </section>
 
-        <Group title={t('builder.name')}>
+        <Group>
           <TextField label={t('builder.name')} icon="star" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required />
           <TextArea label={t('builder.description')} hint={t('builder.minChars', { count: min })} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={o.limits.description_max} />
           <TextArea label={t('builder.brief')} hint={t('builder.minChars', { count: min })} value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={o.limits.description_max} />
@@ -137,7 +138,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
         </Group>
 
         <Group title={t('builder.minFollowers')}>
-          <TextField label={t('builder.minFollowers')} icon="user" type="number" min={o.limits.min_followers} hint={t('builder.minFollowersHint', { count: o.limits.min_followers.toLocaleString('en-GB') })} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
+          <TextField label={t('builder.minFollowers')} hideLabel icon="user" type="number" min={o.limits.min_followers} hint={t('builder.minFollowersHint', { count: o.limits.min_followers.toLocaleString('en-GB') })} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
           <Chips items={o.platforms.map((p) => ({ value: String(p), label: platformName(String(p)) }))} selected={platforms} onToggle={(v) => setPlatforms((l) => toggle(l, v))} />
         </Group>
 

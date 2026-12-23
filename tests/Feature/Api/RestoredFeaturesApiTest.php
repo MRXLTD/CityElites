@@ -134,11 +134,14 @@ class RestoredFeaturesApiTest extends TestCase
         $this->patchJson('/api/v1/account', ['contact_phone' => '912345678'])->assertStatus(422);
         // Only what a creator could still ask for is listed: it needs a date ahead.
         $this->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertOk()->assertJsonPath('open_invitations', 0);
+        OfferSlot::query()->create(['offer_id' => $this->offer->id, 'starts_at' => now()->subDays(2), 'capacity' => 1, 'party_size_max' => 1]);
         OfferSlot::query()->create(['offer_id' => $this->offer->id, 'starts_at' => now()->addDays(2), 'capacity' => 1, 'party_size_max' => 1]);
         $this->getJson('/api/v1/profiles/'.$this->brand->user->username)->assertOk()->assertJsonPath('type', 'brand')->assertJsonPath('can_invite', false)
             // The profile card's details: locations, open invitations.
             ->assertJsonPath('locations.count', $this->brand->locations()->count())
             ->assertJsonPath('open_invitations', 1)
+            // The next date ahead, not the first one it ever had.
+            ->assertJsonPath('items.0.date', fn ($d) => now()->lt($d))->assertJsonPath('items.0.any_time', false)
             ->assertJsonPath('audience', null);
 
         // A creator's card shows their audience: every platform added up.

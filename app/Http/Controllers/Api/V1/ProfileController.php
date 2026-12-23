@@ -60,6 +60,7 @@ class ProfileController extends Controller
                     'subtitle' => (string) $c->brand->business_name,
                     'cover_url' => $c->offer->featureImageUrl() ?? $c->offer->campaign->featureImageUrl(),
                     'date' => (string) $c->completed_at?->toIso8601String(),
+                    'any_time' => false,
                 ])->values()->all(),
                 'is_me' => $viewer?->id === $user->id,
                 'can_invite' => $viewer?->account_type === 'brand',
@@ -68,7 +69,7 @@ class ProfileController extends Controller
 
         $p = $user->brandProfile()->with('locations')->firstOrFail();
         $open = Offer::query()->openToCreators()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $p->id));
-        $offers = (clone $open)->with('campaign.niches.contentNiche')->latest('id')->limit(12)->get();
+        $offers = (clone $open)->with(['campaign.niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->limit(12)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
 
         return response()->json([
@@ -94,7 +95,9 @@ class ProfileController extends Controller
                 'title' => (string) $o->displayName(),
                 'subtitle' => (string) $p->business_name,
                 'cover_url' => $o->featureImageUrl() ?? $o->campaign->featureImageUrl(),
-                'date' => (string) $o->visit_window_start?->toIso8601String(),
+                /** The next date ahead, never one that has passed. */
+                'date' => (string) $o->bookingSlots->first()?->starts_at->toIso8601String(),
+                'any_time' => (bool) $o->bookingSlots->first()?->any_time,
             ])->values()->all(),
             'is_me' => $viewer?->id === $user->id,
             'can_invite' => false,

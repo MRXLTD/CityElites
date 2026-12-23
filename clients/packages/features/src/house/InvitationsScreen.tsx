@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, Button, EmptyState, PageHeader, PhotoCard, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
-import { formatDay, countLine } from '../format';
+import { nextDay, countLine } from '../format';
 import { useHouseInvitations } from './queries';
 
 export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) => void; onNew: () => void }) {
@@ -46,7 +46,7 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
             title={inv.title}
             meta={
               <>
-                {inv.window_start ? <span>{formatDay(inv.window_start)}</span> : null}
+                {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
                 <span>{countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone')}</span>
               </>
             }

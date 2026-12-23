@@ -15,7 +15,13 @@ class PausedCardWarningMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your '.config('app.name').' card will be cancelled in 7 days');
+        return new Envelope(subject: 'Your '.config('app.name').' '.$this->what().' will be cancelled in 7 days');
+    }
+
+    /** Brands have no card. */
+    private function what(): string
+    {
+        return $this->user->account_type === 'brand' ? 'membership' : 'card';
     }
 
     public function content(): Content
@@ -23,13 +29,13 @@ class PausedCardWarningMail extends Mailable
         $on = $this->on->format('j F Y');
 
         return new Content(html: 'emails.message', text: 'emails.message-text', with: [
-            'heading' => 'Your card will be cancelled in 7 days',
+            'heading' => 'Your '.$this->what().' will be cancelled in 7 days',
             'lines' => [
-                'Hello '.$this->user->displayName().', your membership has been paused for almost a year. Your card will be cancelled on '.$on.'.',
+                'Hello '.$this->user->displayName().', your membership has been paused for almost a year. It will be cancelled on '.$on.'.',
                 'Log in before then to keep it: your membership comes back at once.',
             ],
-            'action' => ['label' => 'Reactivate my card', 'url' => url('/login')],
-            'note' => 'If you do nothing, your card and account are closed for good, and a new application would be reviewed at our discretion.',
+            'action' => ['label' => 'Reactivate my '.$this->what(), 'url' => url('/login')],
+            'note' => 'If you do nothing, your account is closed for good.'.($this->what() === 'card' ? ' A new application would be reviewed at our discretion.' : ''),
             'sent' => 'Sent to '.$this->user->email.', the address of your paused membership.',
         ]);
     }

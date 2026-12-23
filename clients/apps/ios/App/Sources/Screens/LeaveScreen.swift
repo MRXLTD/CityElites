@@ -37,7 +37,7 @@ struct LeaveScreen: View {
                     Collapsible(open: cancelling) { cancelBlock }
                     Collapsible(open: !cancelling) {
                         Button { withAnimation(.snappy(duration: 0.35)) { cancelling = true } } label: {
-                            Text("Cancel my card").frame(maxWidth: .infinity)
+                            Text(cancelLabel).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.secondary)
                     }
@@ -54,13 +54,17 @@ struct LeaveScreen: View {
         }
     }
 
+    /// Brands have no card, so theirs says membership.
+    private var isBrand: Bool { session.me?.isBrand == true }
+    private var cancelLabel: String { isBrand ? "Cancel my membership" : "Cancel my card" }
+
     private var pauseBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Pause membership").displayFont(22)
             VStack(alignment: .leading, spacing: 8) {
                 bullet("You are signed out and receive nothing from us while paused.")
-                bullet("Log in again whenever you like: your membership and card come back at once.")
-                bullet("After a year without logging in, your card is cancelled. We email you a week before.")
+                bullet("Log in again whenever you like: your membership and \(isBrand ? "invitations" : "card") come back at once.")
+                bullet("After a year without logging in, your \(isBrand ? "membership" : "card") is cancelled. We email you a week before.")
             }
             Button { Task { await pause() } } label: {
                 Text("Pause membership").frame(maxWidth: .infinity)
@@ -75,8 +79,10 @@ struct LeaveScreen: View {
 
     private var cancelBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Cancel my card").displayFont(22)
-            Text("Your card, profile, bookings and messages are closed for good, and the card number is never used again. If you apply again later, your application is reviewed at our discretion and may not be eligible.")
+            Text(cancelLabel).displayFont(22)
+            Text(isBrand
+                ? "Your profile, invitations, bookings and messages are closed for good. Open bookings are cancelled and the creators are told."
+                : "Your card, profile, bookings and messages are closed for good, and the card number is never used again. If you apply again later, your application is reviewed at our discretion and may not be eligible.")
                 .foregroundStyle(theme.fgMuted)
             FilledField("Why are you leaving? (optional)", multiline: true) {
                 TextField("", text: $reason, axis: .vertical)
@@ -92,12 +98,12 @@ struct LeaveScreen: View {
                 }
                 if let failure { FormMessage(failure) }
                 Button { Task { await cancel() } } label: {
-                    Text("Cancel my card").frame(maxWidth: .infinity)
+                    Text(cancelLabel).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.secondary)
                 .disabled(busy || password.isEmpty)
             } else if codeSent {
-                Text("We sent a code to \(session.me?.email ?? "your email"). Enter it to cancel your card.")
+                Text("We sent a code to \(session.me?.email ?? "your email"). Enter it to cancel your \(isBrand ? "membership" : "card").")
                     .foregroundStyle(theme.fgMuted)
                 CodeField(code: $code, shakes: shakes, disabled: busy) { typed in Task { await cancel(code: typed) } }
                 if let failure { FormMessage(failure) }

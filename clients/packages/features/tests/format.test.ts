@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCardNumber, replyShort, shortCount } from '../src/format';
+import { nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
 
 describe('shortCount (follower counts, one decimal rounded half up)', () => {
   it.each([
@@ -46,4 +46,16 @@ describe('replyShort', () => {
 describe('isCardNumber (mirrors User::isCardNumber)', () => {
   it.each(['12123451', '1212 3451', '33330002', '77881233', '90909094'])('accepts %s', (n) => expect(isCardNumber(n)).toBe(true));
   it.each(['12123452', '1234 5678', '02123451', '1212345', '121234510', 'abcd1234'])('refuses %s', (n) => expect(isCardNumber(n)).toBe(false));
+});
+
+describe('nextDay', () => {
+  const now = Date.parse('2026-12-23T12:00:00Z');
+  it('skips dates that have passed, whatever their order', () => {
+    const slots = [{ starts_at: '2027-01-08T19:00:00+00:00' }, { starts_at: '2026-12-20T19:00:00+00:00' }, { starts_at: '2026-12-28T12:00:00+00:00' }];
+    expect(nextDay(slots, now)).toBe('Mon 28 Dec');
+  });
+  it('reads an any-time day in UTC and answers null when nothing is ahead', () => {
+    expect(nextDay([{ starts_at: '2026-12-24T23:59:00+00:00', any_time: true }], now)).toBe('Thu 24 Dec');
+    expect(nextDay([{ starts_at: '2026-12-20T19:00:00+00:00' }], now)).toBeNull();
+  });
 });

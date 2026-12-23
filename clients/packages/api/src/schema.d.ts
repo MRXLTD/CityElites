@@ -5380,7 +5380,9 @@ export interface operations {
                             title: string;
                             subtitle: string;
                             cover_url: string | null;
+                            /** @description The next date ahead, never one that has passed. */
                             date: string;
+                            any_time: boolean;
                         }[];
                         is_me: boolean;
                         can_invite: boolean;
@@ -5425,6 +5427,7 @@ export interface operations {
                             subtitle: string;
                             cover_url: string | null;
                             date: string;
+                            any_time: boolean;
                         }[];
                         is_me: boolean;
                         can_invite: boolean;

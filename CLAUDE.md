@@ -62,8 +62,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   rounded like a real card (user decision 2026-11-20). Club/studio themes kept for the
   gallery. **Three layouts** in `AppShell` (breakpoints md 768 / lg 1024):
   phones = floating glass pill tab bar (+ floating Scan for brands); tablets
-  = 96px icon rail; desktop = 256px sidebar with secondary items (Activity,
-  Settings) and the account card. `PageHeader` = iOS large title that hands
+  = 96px icon rail; desktop = 256px sidebar with a secondary item
+  (Settings) and the account card. `PageHeader` = iOS large title that hands
   over to a compact blurred bar (back button, centred title, `BarButton`
   actions). `Sheet` = drawer (dims and blurs the page behind, `.ch-overlay`) with grab handle + drag-to-dismiss (centred
   dialog at lg), `footer` slot for the CTA. `ToastProvider`/`useToast` =
@@ -101,8 +101,8 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   tag, greyscale photos and a muted map pin (`PhotoCard tagTone="neutral" muted`), others may
   show "New"; invitation detail as a drawer over
   Discover (`/discover/:code`); Home dashboard (stat tiles, next booking, "new
-  for you this week", recommendations, recent activity); Activity screen
-  (`/activity`, `GET /api/v1/notifications`, `POST .../read`; v2 changes notify
+  for you this week", recommendations); updates (the Inbox's second tab, see
+  "Inbox"; `GET /api/v1/notifications`, `POST .../read`; v2 changes notify
   the other party via `Listeners\NotifyParties` on `CollaborationTransitioned`);
   App Settings (`/settings`: appearance, dark toggle, accent, push toggle via
   `/push-sw.js` + `/push/subscriptions`, message chime); Me as an iOS
@@ -198,7 +198,13 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   creator requests), `response_minutes` (reply time in collab threads, the
   legacy HasReplyTimeStat rule), requests in 7 days, completed, top
   invitation (most collaborations). Desk shows them under "How it's going"
-  plus Top invitation and Recent activity (`ActivityList`, as on Home).
+  plus Top invitation.
+  **Inbox = Messages | Updates** (user decision 2026-12-23, web and iOS, both
+  sides): there is no bell, Activity page or Recent activity block any more.
+  Updates = `AppNotification::scopeUpdates()` (everything but `message`
+  rows); opening the tab marks them read; `/inbox?tab=updates` (old
+  `/activity`, `/notifications` go there). One badge: `GET /inbox/summary`
+  `{unread (sum), messages, updates}`; the chime follows `messages` only.
   **My Card** (2026-11-20): creators' shell action (where brands have Scan)
   opens `/card`, a full-screen member card (`MemberPass` in ui, rendered in
   a portal because the page transition's transform traps `fixed`; wake
@@ -252,8 +258,15 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   must hold, recalculated each time, so it can drop): Insider 5+ counted
   (mutually rated) collaborations, 80%+ positive; Club 15+, 88%+, 5+
   different brands; City Elite 30+, 95%+, 10+ brands, no no-show in 12
-  months, a counted collaboration in the last 6 months. Brands keep the old
-  scale (`status: 'brand'`) until their own set is chosen. The card prints
+  months, a counted collaboration in the last 6 months. **Brand levels**
+  (2026-12-23, "keep them variable"): rows in `brand_levels`
+  (`Domain\Collaboration\BrandLevel`, max 8), edited by an owner at
+  `/admin/brand-levels` (name, order and every rule: rated visits, positive %,
+  different creators, months without a cancelled booking, months active);
+  seeded Member / Patron / Signature / City Elite. Nothing else depends on
+  them yet (no perks). `Reputation::forBrand()` answers `label` and
+  `badge.top`; clients show those, never their own list of names. An admin
+  can fix a brand's level on its user page, as for creators. The card prints
   the status top right (`/me/card` `tier_label`; City Elite prints "Elite").
   `Domain\Collaboration\CardStyle`: finishes and shimmers unlock by status,
   each status keeping those below: Member Standard + Matte (no shimmer
@@ -293,7 +306,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   **Grids** (user decision 2026-12-18): Discover and profile collaborations
   / open invitations are two columns (`PhotoCard compact` on iOS); Home "New
   for you" is a swipe row of grid-size cards (two and a peek). Next booking,
-  Bookings, Inbox, Activity and the invitation page stay full width.
+  Bookings, Inbox and the invitation page stay full width.
   Discover has no search (web and iOS). Card photos are preloaded: the web
   `Carousel` loads every photo once the first has; iOS `PhotoCache`
   (DesignSystem) caches and prefetches a carousel's photos.
@@ -325,11 +338,10 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   in equal grid columns; pills keep their own width and wrap, never
   stretched to fill a row (user decision 2026-12-18; phones keep scrolling rows).
   Six phone tabs (brands) use `NavItem.shortLabel` ("Invites") and tighter
-  tracking. Me/House list Profile, Account, (Locations for brands),
-  then Activity, (Card Settings for creators), "App Settings", Support.
-  iOS tab sliders are DesignSystem `TabSlider` (44pt options, the whole slot
-  taps, sliding accent capsule; never the system segmented Picker; user
-  decision 2026-12-18). Home's four stat tiles are the small size (web
+  tracking. iOS tab sliders are DesignSystem `TabSlider`: iOS 26+ Apple's own
+  `UISegmentedControl` on real Liquid Glass with an accent thumb (user
+  decision 2026-12-23: the drawn one "feels imitated"), iOS 17–25 the drawn
+  frosted one; 40pt, the whole slot taps, a finger slides across. Home's four stat tiles are the small size (web
   `Stat size="sm"`, iOS `StatTile(compact:)`). Bookings rows show the status
   pill (Confirmed in green), never "Show card". The web login has no
   "Request membership" link (joining starts from the site's buttons).
@@ -379,7 +391,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   whole tab (icon and label) on the phone bar and tablet rail. The brand's Scan action
   stays on `/scan` and closes the scanner. Home "New for you this week" says
   "N invitations". The thread bar's name/photo opens the other party's
-  profile (`other.username`). Brands' `/house` is titled House.
+  profile (`other.username`). Brands' `/house` opens their own profile, like `/me`.
   **Notifications show current names and photos** (2026-11-21):
   `app_notifications.subject_user_id` (the member a row is about) +
   `subject_name` (the name as written into the title). `AppNotification::
@@ -389,7 +401,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   and always uses `User::profileImageUrl()` (initials when none), plus
   `subject {name, username}`. Migration `2026_11_21_110000` backfilled:
   v2 rows by booking code, older rows by a counterparty whose name opens
-  the title. Activity's system rows use an avatar-sized tile. Journey `bin/browse run round-v2` (reseed after).
+  the title. Updates about nobody use an avatar-sized tile. Journey `bin/browse run round-v2` (reseed after).
   **Still not ported** (parity audit 2026-11-20): collections (grouping
   invitations, collection-level edit, pooled capacity), list sort + status/type filters on
   Bookings/Requests, "You might also like" after a decline/expiry, the
@@ -657,12 +669,12 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   splash (`SplashView` in MainApp: bold Plus Jakarta (Bold face bundled),
   first word white, rest accent, ≥1 s, fades). Me (web) = your own profile
   (`/me` redirects; its gear opens `/settings`); `/settings` = the list in
-  this order (no Recent Activity: the sidebar and Home's bell lead there): Your profile, Card settings, App settings
+  this order: Your profile, Card settings (brands: Locations), App settings
   (`/settings/app`, legacy `/app-settings` too), Member Support, Log out as a
-  small link; brands keep `/house`. iOS Me/Inbox/Bookings/Activity have no
-  title; iOS Home has no Recent activity but an "Open invitations" row;
+  small link; the same for brands. iOS Me/Inbox/Bookings have no
+  title; iOS Home has an "Open invitations" row;
   empty Upcoming offers Browse invitations. Bottom tabs reopen their first
-  screen (iOS `generation` ids). Activity rows: API `headline` (the member)
+  screen (iOS `generation` ids). Update rows: API `headline` (the member)
   + `action` (rest of the title). Member Support: the app icon as avatar,
   list in the Inbox look. Discover: Near you / Latest / Earliest with a
   caption each; tags "On request" (ineligible) and "Instant". Invitation
@@ -719,7 +731,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   this device only), `Session` (preview/starting/signedOut/offline/
   signedIn; 401 anywhere signs out; the account's theme/accent apply on
   sign-in, App Settings saves them via PATCH /me/preferences), `SessionGate`
-  (login, PendingScreen for unapproved, a holding screen for brands).
+  (login, PendingScreen for unapproved, `BrandRootView` for brands).
   Me shows the account + Log out. My Card = `GET /me/card` in DesignSystem
   `MemberCard` (the web's MemberPass: upright, landscape when the phone
   turns; bare QR in the card's ink via CoreImage). Only My Card may turn:
@@ -804,28 +816,40 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   fades into the page below the block.
   **Creator side complete (2026-12-18):** Account (`AccountScreen`: photo,
   details, username, email code, socials, cities, niches, delete; `Core/
-  Account.swift`), Activity (`ActivityScreen`; `ActivityAPI.route()` maps a
-  notification URL to an `AppRoute`; Home bell + Recent activity; Me shows
-  the unread count; opening marks all read), Card Settings (finish, shimmer,
+  Account.swift`), Updates in the Inbox (`UpdatesTab.swift`; `ActivityAPI.route()`
+  maps a notification URL to an `AppRoute`; `InboxBadge` holds the counts), Card Settings (finish, shimmer,
   live preview; DesignSystem `CardShimmer` = CoreMotion tilt light, sweeps
   by itself without a sensor), Edit profile on your own profile, the message
   chime (App Settings → Sound, `Chime`, ambient). Account pages are
-  `AppRoute` cases (`.account`, `.activity`, `.cardSettings`, `.appSettings`,
+  `AppRoute` cases (`.account`, `.cardSettings`, `.appSettings`,
   `.server`). Booking replies were checked against every live status.
-  Screenshot flag `-screenshot.me account|activity|card-settings|profile`.
+  Screenshot flag `-screenshot.me account|card-settings|profile`, `-screenshot.updates YES`.
   **Creator journey in CI (2026-12-18):** job `journey` in ios.yml starts a
   throwaway server on the Mac (Homebrew PostgreSQL, `php artisan serve` on
   127.0.0.1:8765, `browser:seed --reference=fixture --ios`; the snapshot of
   niches/segments/larger cities is `database/fixtures/reference.json`, `--ios`
   adds Mia's booking to deliver, one to rate and a second brunch date) and runs
   `UITests/CreatorJourneyTests` (XCUITest, target `AppUITests`): login,
-  Activity, Discover request, today's booking (card, PIN, new date), delivery
-  and rating, Inbox message, Me pages, log out; artifact `journey` = a
-  screenshot per step. The app may use plain http only to local addresses
+  Discover request, today's booking (card, new date), delivery
+  and rating, Inbox message, Me pages, log out; artifact `journey-Creator` = a
+  screenshot per step (`journey-Brand` for the brand's). The app may use plain http only to local addresses
   (`NSAllowsLocalNetworking`). The simulator build is ad-hoc signed (unsigned
   builds have no Keychain); `TokenStore` keeps the token in memory if the
   Keychain refuses. iOS's Save Password prompt is dismissed by the test.
-  Next: brand screens.
+  **Brand side on iOS (2026-12-23):** `BrandRootView` = Desk, Invitations,
+  Requests, Inbox, Me (a phone bar holds five: the Club opens from the Desk).
+  `Core/House.swift` (`HouseAPI`, models, `MemberCardCode`) and
+  `Screens/House/`: Desk, Invitations + detail + date and edit sheets,
+  Builder (full-screen form; says what is still missing), `HouseForms`
+  (photos with 16:9 cropper, rewards, niches shared with Account), Scan,
+  Club + filters + `InviteSheet` (a creator's profile → Invite), Locations.
+  Bookings/Booking screens are shared (`forBrand`, `isBrandSide`). The
+  scanner reads each other camera frame as its negative: dark cards print a
+  light code, which Apple's reader misses (`CardReader`). CI: `ios.yml` runs
+  `CreatorJourneyTests` and `BrandJourneyTests` (matrix; shared helpers
+  `JourneyTestCase`; `-journey.scan`/`-journey.photo` stand in for the camera
+  and the photo picker). **A push to `ios-check/<name>` compiles and runs
+  both journeys without making an IPA**; only `master` makes one.
 - **Reskin rules (enforced by lint/tests):** semantic tokens only (no hex,
   raw px or arbitrary values outside the token package); themes are token
   files; headless a11y primitives + thin styled layer; layout patterns not
@@ -894,7 +918,7 @@ beyond bug fixes. **Phase 0 landed 2026-11-17** (details below).
   with pause/resume and date management), Builder (one form publishes the
   invitation, its collection and its slots), Requests (scopes incl. today/
   delivery/past; booking detail shows creator evidence), Scan (Member card via
-  BrowserDetector/jsQR, confirm, check in; PIN fallback; persistent Scan action in the shell).
+  BrowserDetector/jsQR, confirm, check in; card number typed when it won't scan; persistent Scan action in the shell).
   API: `/api/v1/house/*` (desk, options, invitations CRUD, cover, slots,
   scan), guarded by `account.type:brand`. A brand invitation is still an
   `offers` row + a `campaigns` collection created on publish; slots drive the
@@ -1386,7 +1410,7 @@ depending on order) — trust a real render (i.e. the test suite).
   The retired Blade profile is at `/classic/{username}` (LEGACY_UI only).
 - URL map (React app): `/`, `/how-it-works`, `/about`, `/contact`, `/discover[/EXXXX]`, `/bookings[/CXXXX[/pass]]`,
   `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`, `/inbox[/CXXXX]`, `/scan`,
-  `/me[/account]`, `/house`, `/activity`, `/settings`, `/login`, `/join*`,
+  `/me[/account]`, `/house`, `/settings`, `/login`, `/join*`,
   `/welcome/:token`, `/password/*`, `/admin/*`, `/{username}`. The legacy URL
   set (`/dashboard`, `/offers`, `/chats/{id}`...) only redirects (see "Legacy
   UI retired"). Route *names* kept legacy prefixes

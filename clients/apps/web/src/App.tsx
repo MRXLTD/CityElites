@@ -259,8 +259,8 @@ function Shell() {
   // Me is the member's own profile, creators and brands alike; its settings live under Settings.
   const mine = me.data ? `/${me.data.username}` : '/me';
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine } : n));
-  // The floating Scan button would cover the composer in a thread. On /scan it stays (no jump) and closes the scanner.
-  const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/') || /^\/me\/support\/T/.test(location.pathname);
+  // The floating Scan button would cover the composer in a thread and the builder's fields. On /scan it stays (no jump) and closes the scanner.
+  const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/') || location.pathname === '/invitations/new' || /^\/me\/support\/T/.test(location.pathname);
   const scanning = location.pathname === '/scan';
   const current = [...items, ...secondary].find((n) => n.href !== '/' && location.pathname.startsWith(n.href))?.href ?? '/';
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
@@ -316,6 +316,12 @@ function Shell() {
 function Role({ creator, brand }: { creator: ReactNode; brand: ReactNode }) {
   const me = useMe();
   return me.data?.account_type === 'brand' ? brand : creator;
+}
+
+/** The other side's page about the same booking or invitation (a forwarded link, a typed address). */
+function OtherSide({ to }: { to: string }) {
+  const { code = '' } = useParams();
+  return <Navigate to={`${to}/${code}`} replace />;
 }
 
 /** Activate your card; the welcome email's button brings the number (and the app's scheme). */
@@ -573,22 +579,22 @@ export function App() {
           }
         >
           <Route index element={<Role brand={<DeskRoute />} creator={<HomeRoute />} />} />
-          <Route path="discover/:code?" element={<DiscoverRoute />} />
-          <Route path="bookings" element={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} onBrowse={() => navigate('/discover')} />} />
-          <Route path="bookings/:code" element={<BookingRoute />} />
+          <Route path="discover/:code?" element={<Role creator={<DiscoverRoute />} brand={<Navigate to="/" replace />} />} />
+          <Route path="bookings" element={<Role creator={<BookingsScreen onOpen={(code) => navigate(`/bookings/${code}`)} onBrowse={() => navigate('/discover')} />} brand={<Navigate to="/requests" replace />} />} />
+          <Route path="bookings/:code" element={<Role creator={<BookingRoute />} brand={<OtherSide to="/requests" />} />} />
           <Route path="bookings/:code/pass" element={<PassRoute />} />
           <Route path="inbox" element={<InboxRoute />} />
           <Route path="inbox/:code" element={<ThreadRoute />} />
-          <Route path="invitations" element={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} />} />
-          <Route path="invitations/new" element={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />} />
-          <Route path="invitations/:code" element={<HouseInvitationRoute />} />
-          <Route path="requests" element={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} />
-          <Route path="requests/:code" element={<RequestRoute />} />
-          <Route path="scan" element={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} />
+          <Route path="invitations" element={<Role brand={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} />} creator={<Navigate to="/discover" replace />} />} />
+          <Route path="invitations/new" element={<Role brand={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />} creator={<Navigate to="/" replace />} />} />
+          <Route path="invitations/:code" element={<Role brand={<HouseInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
+          <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} creator={<Navigate to="/bookings" replace />} />} />
+          <Route path="requests/:code" element={<Role brand={<RequestRoute />} creator={<OtherSide to="/bookings" />} />} />
+          <Route path="scan" element={<Role brand={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} creator={<Navigate to="/" replace />} />} />
           <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />
           <Route path="card" element={<Role brand={<Navigate to="/" replace />} creator={<CardScreen onClose={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} />} />} />
           <Route path="house" element={<MeRoute />} />
-          <Route path="house/locations" element={<LocationsRoute />} />
+          <Route path="house/locations" element={<Role brand={<LocationsRoute />} creator={<Navigate to="/settings" replace />} />} />
           <Route path="me" element={<MeRoute />} />
           <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
           <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />

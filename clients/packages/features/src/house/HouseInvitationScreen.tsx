@@ -54,7 +54,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
         {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
         <Card className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-display">{countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount')}</p>
+            <p className="text-sm font-display">{countLine(inv.counts.requests, 'invitations.requestsCountOne', 'invitations.requestsCount', 'invitations.requestsNone')}</p>
             <p className="text-xs text-fg-muted">{countLine(inv.counts.upcoming, 'invitations.bookedOne', 'invitations.bookedCount', 'invitations.bookedNone')}</p>
           </div>
           <Button size="sm" variant="secondary" onClick={onRequests}>
