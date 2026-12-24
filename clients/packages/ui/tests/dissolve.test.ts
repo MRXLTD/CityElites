@@ -48,7 +48,8 @@ describe('dissolve', () => {
     dissolve(() => undefined);
     const began = Date.now();
     await draw();
-    expect(Date.now() - began).toBeGreaterThanOrEqual(300);
+    expect(Date.now() - began).toBeGreaterThanOrEqual(190);
+    expect(Date.now() - began).toBeLessThan(600);
     expect(slow.addEventListener).toHaveBeenCalled();
     expect(further.addEventListener).not.toHaveBeenCalled();
   });

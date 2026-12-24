@@ -14,6 +14,7 @@ between two builds: those lines stand first and move under the next build's numb
 ## On the website since 0.9.0
 
 - The public pages dissolve into each other instead of being cut, and so does the phone's menu.
+- How it works, About us and Contact open on the same low hero as Download, their titles in the same size and place; Home's hero is unchanged, its title now has that size too. The slides on How it works follow a swipe.
 - New: a Download page with the App Store, Google Play and the web version. The stores' buttons say "Coming soon" until Admin → Settings has their links.
 - "New for you this week" wears the site's artwork in the member's own theme colour.
 

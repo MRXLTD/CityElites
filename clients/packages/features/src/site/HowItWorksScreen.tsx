@@ -38,13 +38,14 @@ export function HowItWorksScreen(nav: SiteNav) {
   return (
     <SiteLayout current="how" nav={nav}>
       <HeroSlider
+        eyebrow={t('site.how.eyebrow')}
         slides={SLIDES.map((src, k) => ({ src, title: t(`site.how.s${(k + 1) as 1 | 2 | 3}Title`), lead: t(`site.how.s${(k + 1) as 1 | 2 | 3}Lead`) }))}
         pagerLabel={t('site.slides')}
         prevLabel={t('site.prev')}
         nextLabel={t('site.next')}
       />
 
-      <section className="relative mx-auto max-w-7xl px-5 py-24 md:px-8" aria-labelledby="how-steps">
+      <section className="relative mx-auto max-w-7xl px-5 pt-16 pb-24 md:px-8" aria-labelledby="how-steps">
         <RuleTitle id="how-steps" action={<div className="hidden w-80 md:block">{switcher}</div>}>
           {t('site.how.stepsTitle')}
         </RuleTitle>

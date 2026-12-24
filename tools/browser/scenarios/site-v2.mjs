@@ -31,18 +31,30 @@ export default async function ({ as, go, shot, step, expect }) {
     await open('How it works');
     await page.getByRole('heading', { name: 'From invitation to the door.', level: 1 }).waitFor();
     expect(new URL(page.url()).pathname === '/how-it-works', 'the menu goes to /how-it-works');
-    await page.getByRole('button', { name: 'Next slide' }).click();
+    // A desktop has arrows, a phone swipes.
+    const turn = async (way) => {
+        if (!phone) return page.getByRole('button', { name: way > 0 ? 'Next slide' : 'Previous slide' }).click();
+        await page.locator('[aria-roledescription=carousel]').evaluate((el, d) => {
+            const at = (x) => [new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })];
+            el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: at(200), changedTouches: at(200) }));
+            el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: at(200 - d * 90) }));
+        }, way);
+    };
+    const tall1 = await page.locator('[aria-roledescription=carousel]').evaluate((el) => el.getBoundingClientRect().height);
+    await turn(1);
     await page.getByRole('heading', { name: 'Brands worth knowing.', level: 1 }).waitFor();
+    const tall2 = await page.locator('[aria-roledescription=carousel]').evaluate((el) => el.getBoundingClientRect().height);
+    expect(tall1 === tall2, `every slide has the same height (${tall1} and ${tall2})`);
     await page.waitForTimeout(800);
     const clash = await page.evaluate(() => {
         const box = (e) => e.getBoundingClientRect();
         const hero = [...document.querySelectorAll('[aria-roledescription=carousel]')][0];
-        const words = [...hero.querySelectorAll('h1, p')].filter((e) => box(e).width).map(box);
-        return [...hero.querySelectorAll('button[aria-label$=slide]')].map(box).some((a) => words.some((w) => a.left < w.right && a.right > w.left && a.top < w.bottom && a.bottom > w.top));
+        const words = [...hero.querySelectorAll('h1, p')].filter((e) => getComputedStyle(e).visibility === 'visible').map(box);
+        return [...hero.querySelectorAll('button')].map(box).filter((a) => a.width).some((a) => words.some((w) => a.left < w.right && a.right > w.left && a.top < w.bottom && a.bottom > w.top));
     });
-    expect(!clash, 'the slider arrows keep clear of the words');
+    expect(!clash, 'the slider\'s buttons keep clear of the words');
     await shot(page, 'site-3-slider');
-    await page.getByRole('button', { name: 'Previous slide' }).click();
+    await turn(-1);
     await page.getByRole('heading', { name: 'From invitation to the door.', level: 1 }).waitFor();
     await page.getByRole('radio', { name: 'Brands', exact: true }).first().click();
     await page.getByText('Publish an invitation').waitFor();

@@ -5,7 +5,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { unwrap, useApi } from '../api';
 import { errorMessage } from '../errors';
 import { useMe } from '../session';
-import { SiteHero, SiteLayout, type SiteNav } from './SiteLayout';
+import { PhotoHero } from './blocks';
+import { SiteLayout, type SiteNav } from './SiteLayout';
 
 type Topic = 'creator' | 'brand' | 'press' | 'other';
 type Form = { name: string; email: string; company: string; message: string; website: string };
@@ -51,7 +52,7 @@ export function ContactScreen(nav: SiteNav) {
 
   return (
     <SiteLayout current="contact" nav={nav} cta={false}>
-      <SiteHero eyebrow={t('site.contact.eyebrow')} title={t('site.contact.title')} lead={t('site.contact.lead')} />
+      <PhotoHero eyebrow={t('site.contact.eyebrow')} title={t('site.contact.title')} lead={t('site.contact.lead')} />
 
       <section className="mx-auto grid max-w-7xl gap-10 px-5 pb-20 md:px-8 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7">
