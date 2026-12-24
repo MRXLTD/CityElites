@@ -67,12 +67,15 @@ class JourneyTestCase: XCTestCase {
     }
 
     /// A film of what `body` does, for motion that a picture cannot show: the
-    /// Mac records the simulator while a file with that name stands in FILM_DIR.
+    /// Mac records the simulator while a file with that name stands in FILM_DIR,
+    /// and says in the folder beside it when the recording really runs.
     func film(_ name: String, _ body: () -> Void) {
         guard let folder = ProcessInfo.processInfo.environment["FILM_DIR"] else { return body() }
         let marker = "\(folder)/\(name)"
         FileManager.default.createFile(atPath: marker, contents: nil)
-        sleep(4)
+        let latest = Date().addingTimeInterval(30)
+        while Date() < latest, !FileManager.default.fileExists(atPath: "\(folder)-running/\(name)") { usleep(200_000) }
+        sleep(1)
         body()
         sleep(1)
         try? FileManager.default.removeItem(atPath: marker)

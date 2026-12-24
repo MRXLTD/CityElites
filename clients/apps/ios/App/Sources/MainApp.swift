@@ -137,7 +137,8 @@ enum LaunchOptions {
         guard let window = scene?.keyWindow else { return }
         var view = window.hitTest(CGPoint(x: window.bounds.midX, y: window.bounds.height * 0.6), with: nil)
         while let current = view {
-            if let page = current as? UIScrollView, page.contentSize.height > page.bounds.height {
+            if let page = current as? UIScrollView,
+               page.contentSize.height + page.adjustedContentInset.top + page.adjustedContentInset.bottom > page.bounds.height {
                 page.setContentOffset(CGPoint(x: 0, y: page.contentOffset.y + points), animated: true)
                 return
             }
