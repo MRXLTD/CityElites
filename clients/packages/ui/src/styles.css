@@ -57,9 +57,30 @@
 }
 /* With `glass`: the sticky menus (top bars, tab bar, rail, sidebar). */
 @utility glass-bar { --ch-glass-fill: var(--ch-color-surface-bar); }
-/* HeaderGlass: behind the header's own contents, its lower edge fading out below
-   them. Less blur than the menus: what passes behind it stays recognisable. */
-.ch-header-glass { --ch-header-edge: 1.125rem; --ch-glass-filter: blur(var(--ch-blur-sm)) saturate(180%); --ch-glass-filter-webkit: blur(var(--ch-blur-sm)) saturate(180%); position: absolute; inset: 0 0 calc(var(--ch-header-edge) * -1); z-index: -1; pointer-events: none; mask-image: linear-gradient(to top, transparent, black var(--ch-header-edge)); }
+/* HeaderGlass, behind a header's own contents: the page goes in sharp just
+   below the header and is blurred more and more towards the top, as it sinks
+   into the bar's colour; no edge anywhere (user decision 2026-12-24). Four
+   sheets: each begins higher up and blurs what the ones below it leave. The box
+   around them must have no opacity, mask or filter of its own, or the sheets
+   see that box and not the page: `--ch-fade-shown` fades each sheet instead. */
+.ch-header-glass { position: absolute; inset: 0 0 -0.75rem; z-index: -1; pointer-events: none; }
+.ch-header-glass[data-shown='false'] { --ch-fade-shown: 0; }
+.ch-header-glass > i {
+  /* Two names, for the same reason as in `glass`. */
+  --ch-fade-blur-webkit: var(--ch-fade-blur);
+  position: absolute; inset: 0; opacity: var(--ch-fade-shown, 1);
+  -webkit-backdrop-filter: blur(var(--ch-fade-blur-webkit));
+  backdrop-filter: blur(var(--ch-fade-blur));
+  mask-image: linear-gradient(to top, transparent var(--ch-fade-from), black var(--ch-fade-to));
+}
+.ch-header-glass[data-shown] > i { transition: opacity var(--ch-motion-base) var(--ch-motion-ease); }
+.ch-header-glass > :nth-child(1) {
+  --ch-fade-blur: calc(var(--ch-blur-sm) / 12); --ch-fade-from: 0%; --ch-fade-to: 10%;
+  background-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--ch-color-surface-bar) 40%, transparent) 16%, color-mix(in srgb, var(--ch-color-surface-bar) 85%, transparent) 34%, var(--ch-color-surface-bar) 55%);
+}
+.ch-header-glass > :nth-child(2) { --ch-fade-blur: calc(var(--ch-blur-sm) / 6); --ch-fade-from: 8%; --ch-fade-to: 22%; }
+.ch-header-glass > :nth-child(3) { --ch-fade-blur: calc(var(--ch-blur-sm) / 3); --ch-fade-from: 18%; --ch-fade-to: 40%; }
+.ch-header-glass > :nth-child(4) { --ch-fade-blur: calc(var(--ch-blur-sm) / 1.5); --ch-fade-from: 38%; --ch-fade-to: 80%; }
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
   letter-spacing: var(--ch-type-control-tracking);

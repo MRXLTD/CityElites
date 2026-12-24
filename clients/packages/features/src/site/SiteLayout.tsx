@@ -1,5 +1,5 @@
 import { t, wordmarkParts } from '@collabhub/i18n';
-import { Button, Icon, Wordmark, cx, dissolve } from '@collabhub/ui';
+import { Button, HeaderGlass, Icon, Wordmark, cx, dissolve } from '@collabhub/ui';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useMe } from '../session';
 import { OPENING_PHOTOS } from './blocks';
@@ -58,8 +58,8 @@ function SiteLink({ path, onNavigate, className, current, children }: { path: st
 }
 
 /**
- * The frame of every public page: the top menu (clear over the hero, black
- * glass once the page scrolls), the page, the closing call to join and the
+ * The frame of every public page: the top menu (clear over the hero, then the
+ * page fades out behind it), the page, the closing call to join and the
  * footer. Below desktop the menu folds into a full-screen index of the pages.
  */
 export function SiteLayout({ current, nav, children, cta = true }: { current: SitePage; nav: SiteNav; children: ReactNode; cta?: boolean }) {
@@ -112,7 +112,8 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
 
   return (
     <div className="bg-backdrop min-h-dvh text-fg">
-      <header className={cx('sticky top-0 z-30 border-b pt-safe transition-colors transition-base', scrolled ? 'glass glass-bar border-border' : 'border-transparent')}>
+      <header className="sticky top-0 z-30 pt-safe">
+        <HeaderGlass shown={scrolled} />
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:px-8 lg:h-20">
           <SiteLink path="/" onNavigate={nav.onNavigate} className="outline-focus focus-visible:outline-2">
             <Wordmark {...wordmarkParts()} />

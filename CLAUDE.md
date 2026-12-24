@@ -171,9 +171,13 @@ spec is not in the repo: ask the user.
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
   Log out is a small plain link, never a pill. No bell button: updates live in
   the Inbox.
-- **Headers are glass (U 2026-12-24):** a page passes behind its header,
-  blurred, and is never cut off at its edge, which fades out: web `HeaderGlass`
-  (in `PageHeader` and the chats), iOS `HeaderPage`, `TabPages`, `topGlass()`.
+- **Headers are glass (U 2026-12-24, after the user's own example):** a page
+  goes in sharp just below its header and is blurred more and more towards the
+  top, as it sinks into the bar's colour; no edge anywhere. `HeaderGlass` on both
+  sides, four sheets of blur over each other: web in `PageHeader`, the chats, the
+  site's menu and Discover's strip behind the clock; iOS in `HeaderPage`,
+  `TabPages` and `topGlass()`, which every page with a bar has. Nothing around
+  the sheets may have an opacity, a mask or a filter: the blur is gone then.
   A tab's page has its title and button on one line, to save space, and a
   page's own button is a round icon there (New request, New invitation), never
   a large pill below.
