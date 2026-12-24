@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../cx';
+import { HeaderGlass } from './HeaderGlass';
 import { Icon } from './Icon';
 
 export interface PageHeaderProps {
@@ -21,6 +22,9 @@ export interface PageHeaderProps {
 /**
  * The iOS navigation bar: a large title that scrolls away under a blurred bar
  * and hands over to the small title between the back button and the actions.
+ * On phones a page without Back (one of the tab bar's) has its large title in
+ * the bar itself, on one line with its buttons, as in the iPhone app (user
+ * decision 2026-12-24).
  */
 export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, hero, bar = true }: PageHeaderProps) {
   const start = useRef<HTMLDivElement>(null);
@@ -31,6 +35,7 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
   /** The large title has gone under it: the small one takes over. */
   const [scrolled, setScrolled] = useState(false);
   const hasHero = !!hero;
+  const root = !onBack && !hero;
 
   useEffect(() => {
     if (!bar || typeof IntersectionObserver === 'undefined') return;
@@ -49,10 +54,12 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
   return (
     <>
       {bar ? (
-      <div ref={navigation} className={cx('bar-bleed sticky top-0 z-20 pt-safe transition-colors transition-base', covers || scrolled ? 'glass glass-bar border-b border-border' : 'border-b border-transparent')}>
+      <div ref={navigation} className="bar-bleed sticky top-0 z-20 pt-safe">
+        <HeaderGlass shown={covers} />
         {/* Both sides are at least as wide as their buttons; the title is centred while there is room and never goes under them. */}
         <div className="flex h-16 items-center gap-3 px-3 md:px-6">
-          <div className="flex min-w-max flex-1 items-center">
+          {root ? <LineTitle>{title}</LineTitle> : null}
+          <div className={cx('flex min-w-max flex-1 items-center', root && 'max-md:hidden')}>
             {onBack ? (
               <button
                 type="button"
@@ -73,11 +80,12 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
             className={cx(
               'pointer-events-none min-w-0 truncate text-center font-display text-lg text-fg transition-opacity transition-base',
               scrolled ? 'opacity-100' : 'opacity-0',
+              root && 'max-md:hidden',
             )}
           >
             {title}
           </p>
-          <div className="flex min-w-max flex-1 items-center justify-end gap-2">{actions}</div>
+          <div className={cx('flex min-w-max items-center justify-end gap-2', root ? 'md:flex-1' : 'flex-1')}>{actions}</div>
         </div>
       </div>
       ) : (
@@ -91,25 +99,65 @@ export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, action
           {hero}
         </header>
       ) : (
-      <header className="px-5 pb-5 pt-1 md:px-8 lg:pt-6">
-        {eyebrow ? <p className="ch-caps mb-2 text-xs text-accent">{eyebrow}</p> : null}
-        <h1 className={cx('font-display text-4xl ch-head leading-tight tracking-tight text-fg transition-opacity transition-base md:text-5xl', bar && scrolled && 'opacity-0')}>{title}</h1>
+      <header className={cx('px-5 md:px-8 lg:pt-6', root ? 'pb-3 md:pb-5 md:pt-1' : 'pb-5 pt-1')}>
+        {eyebrow ? <p className={cx('ch-caps mb-2 text-xs text-accent', root && 'max-md:hidden')}>{eyebrow}</p> : null}
+        <h1
+          className={cx(
+            'font-display text-4xl ch-head leading-tight tracking-tight text-fg transition-opacity transition-base md:text-5xl',
+            bar && scrolled && 'opacity-0',
+            root && 'max-md:sr-only',
+          )}
+        >
+          {title}
+        </h1>
         <div ref={sentinel} aria-hidden="true" />
-        {subtitle ? <p className="mt-2 text-base text-fg-muted">{subtitle}</p> : null}
+        {subtitle ? <p className={cx('text-base text-fg-muted', root ? 'max-md:pb-2 md:mt-2' : 'mt-2')}>{subtitle}</p> : null}
       </header>
       )}
     </>
   );
 }
 
-/** A round icon button for the navigation bar. */
-export function BarButton({ icon, label, onClick, badge }: { icon: Parameters<typeof Icon>[0]['name']; label: string; onClick: () => void; badge?: boolean }) {
+/** The large title inside a phone's bar: one line, which gets smaller rather than being cut off. */
+function LineTitle({ children }: { children: string }) {
+  const line = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const el = line.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = '';
+      if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${Math.max(0.6, el.clientWidth / el.scrollWidth)}em`;
+    };
+    fit();
+    // The heading face arrives a moment after the first paint.
+    void document.fonts?.ready.then(fit);
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(el.parentElement!);
+    return () => watch.disconnect();
+  }, [children]);
+
+  return (
+    <p aria-hidden="true" className="ch-head min-w-0 flex-1 pl-2 font-display text-4xl leading-tight tracking-tight text-fg md:hidden">
+      <span ref={line} className="block truncate">
+        {children}
+      </span>
+    </p>
+  );
+}
+
+/** A round icon button for the navigation bar. `accent`: the page's own button, its icon in the accent. */
+export function BarButton({ icon, label, onClick, badge, accent }: { icon: Parameters<typeof Icon>[0]['name']; label: string; onClick: () => void; badge?: boolean; accent?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="tap relative flex size-12 items-center justify-center rounded-round bg-surface text-fg ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2"
+      className={cx(
+        'tap relative flex size-12 items-center justify-center rounded-round bg-surface ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2',
+        accent ? 'text-accent' : 'text-fg',
+      )}
     >
       <Icon name={icon} size="lg" />
       {badge ? <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-round bg-accent ring-2 ring-bg" /> : null}

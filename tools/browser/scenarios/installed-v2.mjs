@@ -32,7 +32,7 @@ export default async function ({ as, go, shot, step, expect }) {
         await go(page, path);
         await scroll(page, y);
         const bar = page.locator('.bar-bleed.sticky').filter({ visible: true }).first();
-        const title = await bar.locator('p').boundingBox();
+        const title = await bar.locator('p').filter({ visible: true }).boundingBox();
         for (const button of await bar.locator('button, a').all()) {
             const box = await button.boundingBox();
             if (box) expect(box.x + box.width <= title.x || title.x + title.width <= box.x, `${path}: the title keeps clear of "${await button.innerText()}"`);

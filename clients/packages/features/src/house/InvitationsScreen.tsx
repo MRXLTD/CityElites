@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, EmptyState, PageHeader, PhotoCard, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, PageHeader, PhotoCard, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { nextDay, countLine } from '../format';
@@ -15,9 +15,14 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
       <PageHeader
         title={t(`invitations.titles.${scope}`)}
         actions={
-          <Button size="bar" onClick={onNew}>
-            {t('invitations.new')}
-          </Button>
+          <>
+            <span className="md:hidden">
+              <BarButton accent icon="plus" label={t('invitations.new')} onClick={onNew} />
+            </span>
+            <Button size="bar" className="max-md:hidden" onClick={onNew}>
+              {t('invitations.new')}
+            </Button>
+          </>
         }
       />
       <div className="px-5 md:px-8">

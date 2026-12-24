@@ -57,6 +57,9 @@
 }
 /* With `glass`: the sticky menus (top bars, tab bar, rail, sidebar). */
 @utility glass-bar { --ch-glass-fill: var(--ch-color-surface-bar); }
+/* HeaderGlass: behind the header's own contents, its lower edge fading out below
+   them. Less blur than the menus: what passes behind it stays recognisable. */
+.ch-header-glass { --ch-header-edge: 1.125rem; --ch-glass-filter: blur(var(--ch-blur-sm)) saturate(180%); --ch-glass-filter-webkit: blur(var(--ch-blur-sm)) saturate(180%); position: absolute; inset: 0 0 calc(var(--ch-header-edge) * -1); z-index: -1; pointer-events: none; mask-image: linear-gradient(to top, transparent, black var(--ch-header-edge)); }
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
   letter-spacing: var(--ch-type-control-tracking);
@@ -198,6 +201,25 @@
 @keyframes ch-toast-in { from { opacity: 0; transform: translateY(-1rem) scale(0.98); } to { opacity: 1; transform: none; } }
 .ch-toast { animation: ch-toast-in var(--ch-motion-base) var(--ch-motion-ease); }
 @media (prefers-reduced-motion: reduce) { .ch-toast { animation: none; } }
+/* The card's finishes on one strip (Card settings): cards of one size, and after
+   the last status's three enough room for them to come to the front as well.
+   Desktop shows all ten, each status over its own. */
+.ch-finishes { --ch-tile: 6rem; --ch-tile-gap: 0.75rem; display: flex; gap: var(--ch-tile-gap); padding: 0.375rem 1rem 1rem; scroll-padding-inline: 1rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+.ch-finishes::after { content: ''; flex: 0 0 max(0px, calc(100% - 3 * (var(--ch-tile) + var(--ch-tile-gap)))); }
+.ch-finish-group { display: flex; gap: var(--ch-tile-gap); }
+.ch-finish-group > * { flex: 0 0 var(--ch-tile); scroll-snap-align: start; }
+@media (width >= 64rem) {
+  .ch-finishes { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); padding-block: 1rem; overflow-x: visible; }
+  .ch-finishes::after { display: none; }
+  .ch-finishes > * { grid-column: span 3; }
+  .ch-finishes > :first-child { grid-column: span 1; }
+  .ch-finish-group { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+/* Not theirs yet: greyed out, still to be seen (never a lock). */
+.ch-greyed { filter: saturate(0.15); opacity: 0.4; }
+/* The part of a profile picture its circle leaves out, inside the framing area. */
+.ch-crop-circle { box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.6); }
+
 /* Swipeable rows without a visible scrollbar (they still scroll). */
 @utility no-scrollbar {
   scrollbar-width: none;

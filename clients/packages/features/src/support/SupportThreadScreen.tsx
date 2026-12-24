@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Icon, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { Banner, Button, HeaderGlass, Icon, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
@@ -46,25 +46,26 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
 
   return (
     <div className="flex thread-height flex-col md:-mb-10 md:h-dvh">
-      <header className="glass glass-bar border-b border-border px-3 pb-3 pt-safe">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
-          <button type="button" onClick={onBack} aria-label={t('common.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
-            <Icon name="back" size="lg" />
-          </button>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-display text-lg leading-tight">{t('support.team')}</span>
-            <span className="block truncate text-sm text-fg-muted">{thread?.subject ?? ''}</span>
-          </span>
-          {thread?.open ? (
-            <Button size="bar" variant="secondary" arrow={false} onClick={() => setConfirming(true)}>
-              {t('support.close')}
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <div className="flex-1 overflow-y-auto">
+        <header className="sticky top-0 z-10 px-3 pb-3 pt-safe">
+          <HeaderGlass />
+          <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
+            <button type="button" onClick={onBack} aria-label={t('common.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
+              <Icon name="back" size="lg" />
+            </button>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-display text-lg leading-tight">{t('support.team')}</span>
+              <span className="block truncate text-sm text-fg-muted">{thread?.subject ?? ''}</span>
+            </span>
+            {thread?.open ? (
+              <Button size="bar" variant="secondary" arrow={false} onClick={() => setConfirming(true)}>
+                {t('support.close')}
+              </Button>
+            ) : null}
+          </div>
+        </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6">
-        <div className="mx-auto w-full max-w-6xl">
+        <div className="mx-auto w-full max-w-6xl px-4 py-4 md:px-6">
           {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
           {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
           <ul className="flex flex-col gap-3" aria-live="polite">

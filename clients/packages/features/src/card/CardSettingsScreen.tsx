@@ -18,8 +18,8 @@ const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).jo
 
 /**
  * Card Settings (from Me): the member card's finish and shimmer, with a live
- * preview. Finishes are grouped by the status that unlocks them; shimmers
- * unlock one per status, so a Member (Matte only) sees no shimmer choice.
+ * preview. Finishes sit on one strip under the statuses that unlock them;
+ * shimmers unlock one per status, so a Member (Matte only) sees no choice.
  */
 export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void; onOpenCard: () => void }) {
   const me = useMe();
@@ -49,12 +49,7 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
         </div>
 
         <section className="flex flex-col gap-2">
-          <h2 className="ch-caps px-4 text-2xs text-fg-muted">{t('settings.cardFinish')}</h2>
-          <Card tone="list" padding="none">
-            <div className="p-4">
-              <CardFinishPicker label={t('settings.cardFinish')} value={finish} status={status} groups={groups} onChange={(name) => save.mutate({ card_finish: name }, saved)} />
-            </div>
-          </Card>
+          <CardFinishPicker label={t('settings.cardFinish')} value={finish} status={status} groups={groups} onChange={(name) => save.mutate({ card_finish: name }, saved)} />
           {status === 'member' && next ? (
             <p className="px-4 text-sm text-fg-muted">
               {t('settings.memberNext', {

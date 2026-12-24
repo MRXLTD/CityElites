@@ -5,6 +5,7 @@ import { errorMessage } from '../errors';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
 import { SocialsSection } from './SocialsSection';
+import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useAccount, useRequestEmail, useUpdateAccount, useUploadPhoto, useVerifyEmail } from './queries';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -25,7 +26,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
   const photo = useUploadPhoto();
   const requestEmail = useRequestEmail();
   const verifyEmail = useVerifyEmail();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const picker = useRef<PhotoPickerHandle>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [emailOpen, setEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
@@ -72,19 +73,8 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         <Section title={t('account.photo')} hint={t('account.photoHint')}>
           <div className="flex items-center gap-4">
             <Avatar name={a.user.display_name} src={a.user.image_url ?? undefined} size="lg" elite={a.user.elite} />
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              aria-label={t('account.changePhoto')}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) photo.mutate(f, done);
-                e.target.value = '';
-              }}
-            />
-            <Button variant="secondary" disabled={photo.isPending} onClick={() => fileRef.current?.click()}>
+            <PhotoPicker ref={picker} kind="profile" onPicked={(file) => photo.mutateAsync(file).then(done.onSuccess)} />
+            <Button variant="secondary" disabled={photo.isPending} onClick={() => picker.current?.open()}>
               <Icon name="plus" size="sm" />
               {photo.isPending ? t('account.uploading') : t('account.changePhoto')}
             </Button>
