@@ -98,6 +98,7 @@ struct AppSettingsScreen: View {
             }
             .padding(20)
         }
+        .topGlass()
         .background(theme.bg)
         .navigationTitle("App settings")
         .navigationBarTitleDisplayMode(.inline)

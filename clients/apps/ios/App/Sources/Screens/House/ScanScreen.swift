@@ -36,6 +36,7 @@ struct ScanScreen: View {
             .padding(20)
             .padding(.bottom, 24)
         }
+        .topGlass()
         .background(theme.bg)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(found == nil ? "Scan a card" : "Check in")

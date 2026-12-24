@@ -11,7 +11,7 @@ final class CreatorJourneyTests: JourneyTestCase {
         continueAfterFailure = true
         app = XCUIApplication()
         // The system's photo picker cannot be driven: a photo from the Mac stands in for it.
-        app.launchArguments = ["-journey.photo", ProcessInfo.processInfo.environment["PHOTO"] ?? "none"]
+        app.launchArguments = ["-journey.calm", "YES", "-journey.photo", ProcessInfo.processInfo.environment["PHOTO"] ?? "none"]
         app.launch()
     }
 

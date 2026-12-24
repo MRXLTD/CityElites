@@ -11,13 +11,9 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
-## On the website since 0.9.1
+## 0.10.0
 
-- A page blurs more and more as it passes behind its header, instead of under one even sheet of glass: in the app, and under the public pages' menu.
-
-## In the next iPhone build
-
-- The same growing blur behind every header, on every page.
+- A page blurs more and more as it passes behind its header, instead of under one even sheet of glass: on every page of the iPhone app, in the web app and under the public pages' menu.
 
 ## 0.9.1
 

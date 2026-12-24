@@ -44,6 +44,7 @@ struct ServerCheckScreen: View {
             }
             .padding(20)
         }
+        .topGlass()
         .background(theme.bg)
         .navigationTitle("Server check")
         .navigationBarTitleDisplayMode(.inline)

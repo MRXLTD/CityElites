@@ -40,6 +40,7 @@ struct ClubScreen: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
         }
+        .topGlass()
         .background(theme.bg)
         .navigationTitle("The Club")
         .navigationBarTitleDisplayMode(.inline)
@@ -168,6 +169,7 @@ private struct ClubFilterSheet: View {
                 }
                 .padding(20)
             }
+            .topGlass()
             .background(theme.bg)
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
@@ -221,6 +223,7 @@ struct InviteSheet: View {
                 }
                 .padding(20)
             }
+            .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Invite \(name)")

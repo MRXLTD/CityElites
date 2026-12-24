@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import UIKit
 
 /// Glass, by iOS version (user decision 2026-12-17): Apple's Liquid Glass on
 /// iOS 26 and later, frosted glass (blur material + the theme's tint) before.
@@ -32,37 +33,183 @@ public extension View {
 
 // MARK: - Headers
 
-/// The glass a header stands on (user decision 2026-12-24: a page passes behind
-/// its header, blurred, and is never cut off at its edge): Apple's blur with
-/// the theme's bar tint, up to the top of the screen, its lower edge soft.
-/// (iOS 26's own fade follows the photo beneath it, not the theme.)
+/// What a header stands on: the page goes in sharp just below the header and is
+/// blurred more and more towards the top of the screen, as it sinks into the
+/// bar's colour; no edge anywhere (user decision 2026-12-24, after an example).
+/// Our own on every version: iOS 26's fade takes light or dark from the photo
+/// beneath it, not from the theme, and the versions before have none.
 ///
 /// `depth`: 0 at the top of the page, where there is nothing to blur, to 1.
-public struct HeaderGlass: View {
+public struct HeaderGlass: View, Animatable {
     @Environment(\.theme) private var theme
-    private let depth: Double
+    @Environment(\.accessibilityReduceTransparency) private var lessTransparency
+    private var depth: Double
 
     public init(depth: Double = 1) {
         self.depth = depth
     }
 
+    public nonisolated var animatableData: Double {
+        get { depth }
+        set { depth = newValue }
+    }
+
     public var body: some View {
-        // How far the glass fades out below the header.
-        let edge: CGFloat = 18
-        Rectangle()
-            .fill(.ultraThinMaterial)
-            .overlay(theme.surfaceBar)
-            .mask {
-                VStack(spacing: 0) {
-                    Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: edge)
-                }
-                .opacity(depth)
+        // How far below the header the page begins to fade.
+        let below: CGFloat = 12
+        ZStack {
+            if !lessTransparency, !isWalkedThrough {
+                GrowingBlur(style: theme.isDark ? .dark : .light, depth: depth)
             }
-            .padding(.bottom, -edge)
-            .ignoresSafeArea(.container, edges: .top)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            LinearGradient(stops: tint, startPoint: .bottom, endPoint: .top)
+                .opacity(depth)
+        }
+        .padding(.bottom, -below)
+        .ignoresSafeArea(.container, edges: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// The bar's colour, from nothing at the lower edge: a title stays readable
+    /// over a bright photo. Apple's dark blur darkens by itself, more the higher
+    /// up, so it needs less of it. Without the blur (Reduce Transparency) it is
+    /// the page's own colour.
+    private var tint: [Gradient.Stop] {
+        let colour: Color = lessTransparency ? theme.bg.opacity(0.92) : theme.surfaceBar
+        let shares: [Double] = theme.isDark && !lessTransparency ? [0, 0.3, 0.6, 0.6, 0.5] : [0, 0.4, 0.85, 1, 1]
+        let places: [CGFloat] = [0, 0.16, 0.34, 0.55, 1]
+        return zip(shares, places).map { share, place in Gradient.Stop(color: colour.opacity(share), location: place) }
+    }
+}
+
+/// The UI tests (`-journey.calm YES`) go without the blur: Apple's test tool
+/// takes a blur held on its way for an animation that has not ended, and waits
+/// a minute for it before every tap. Its look is checked in the screenshots.
+private let isWalkedThrough = UserDefaults.standard.bool(forKey: "journey.calm")
+
+/// Four sheets of Apple's blur over each other. Each begins higher up, is twice
+/// as strong as the last and blurs what the ones before it leave (the same
+/// numbers as the web's `.ch-header-glass`).
+private struct GrowingBlur: UIViewRepresentable {
+    let style: UIBlurEffect.Style
+    let depth: Double
+
+    func makeUIView(context _: Context) -> BlurSheets { BlurSheets() }
+    func updateUIView(_ sheets: BlurSheets, context _: Context) { sheets.show(style, depth: depth) }
+}
+
+private final class BlurSheets: UIView {
+    private let sheets = [
+        BlurSheet(blur: 1, from: 0, to: 0.10),
+        BlurSheet(blur: 2, from: 0.08, to: 0.22),
+        BlurSheet(blur: 4, from: 0.18, to: 0.40),
+        BlurSheet(blur: 8, from: 0.38, to: 0.80),
+    ]
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        sheets.forEach(addSubview)
+        NotificationCenter.default.addObserver(self, selector: #selector(again), name: UIApplication.willEnterForegroundNotification, object: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) { fatalError("Made in code only") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        sheets.forEach { $0.frame = bounds }
+    }
+
+    func show(_ style: UIBlurEffect.Style, depth: Double) {
+        sheets.forEach { $0.show(style, depth: depth) }
+    }
+
+    @objc private func again() { sheets.forEach { $0.hold() } }
+}
+
+/// Apple's blur at part of its strength. iOS has no public way to ask for less
+/// than all of it, but the change from none to all can be held on the way.
+/// `blur` is in points, as in CSS. `from` and `to`: where the sheet begins and
+/// where it is whole, as parts of its height from the bottom up. The mask must
+/// be the sheet's own: a mask or an opacity on a view around it takes the blur
+/// away (Apple's documentation).
+private final class BlurSheet: UIVisualEffectView {
+    private let blur: CGFloat
+    private let from: CGFloat
+    private let to: CGFloat
+    private var style: UIBlurEffect.Style?
+    private var depth: CGFloat = 0
+    private var held: UIViewPropertyAnimator?
+    private var heldSize: CGSize = .zero
+
+    init(blur: CGFloat, from: CGFloat, to: CGFloat) {
+        self.blur = blur
+        self.from = from
+        self.to = to
+        super.init(effect: nil)
+        isUserInteractionEnabled = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) { fatalError("Made in code only") }
+
+    /// The part of the whole: all of `.dark` blurs by 20 points, all of `.light` by 30 (measured on iOS 18 and 26).
+    private var part: CGFloat { blur / (style == .light ? 30 : 20) * depth }
+
+    func show(_ style: UIBlurEffect.Style, depth: Double) {
+        let same = style == self.style
+        self.style = style
+        self.depth = depth
+        if same, let held { held.fractionComplete = part } else { hold() }
+    }
+
+    /// Size, mask, blur, in this order: a mask given to a blur that is already
+    /// held is not kept to, and the sheet ends in a hard line. iOS lets go of a
+    /// held change when the view leaves the screen or the app the foreground:
+    /// it is taken up anew then.
+    func hold() {
+        letGo()
+        guard window != nil, let style, bounds.width > 0, bounds.height > 0 else { return }
+        heldSize = bounds.size
+        let ramp = UIImageView(image: ramp(height: bounds.height))
+        ramp.frame = bounds
+        mask = ramp
+        let change = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak self] in
+            self?.effect = UIBlurEffect(style: style)
+        }
+        change.pausesOnCompletion = true
+        change.fractionComplete = part
+        held = change
+    }
+
+    private func letGo() {
+        held?.stopAnimation(true)
+        held = nil
+        effect = nil
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { letGo() } else { hold() }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if bounds.size != heldSize { hold() }
+    }
+
+    private func ramp(height: CGFloat) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 1, height: height)).image { context in
+            let colours = [UIColor.clear.cgColor, UIColor.black.cgColor] as CFArray
+            guard let gradient = CGGradient(colorsSpace: nil, colors: colours, locations: [0, 1]) else { return }
+            context.cgContext.drawLinearGradient(
+                gradient,
+                start: CGPoint(x: 0, y: height * (1 - from)),
+                end: CGPoint(x: 0, y: height * (1 - to)),
+                options: .drawsAfterEndLocation
+            )
+        }
     }
 }
 
@@ -111,7 +258,7 @@ private struct TopGlass: ViewModifier {
 
 extension View {
     /// For the scroll view of a page under our glass: reports how far it has
-    /// moved up behind it, and leaves out iOS 26's own fade.
+    /// moved up behind it, and leaves out the system's own (iOS 26's fade, the bar's grey before).
     func passesBehindHeader(_ report: @escaping (Double) -> Void) -> some View {
         reportsDepth(report).withoutSystemFade()
     }
@@ -137,7 +284,7 @@ extension View {
         if #available(iOS 26.0, *) {
             scrollEdgeEffectHidden(true, for: .top)
         } else {
-            self
+            toolbarBackground(.hidden, for: .navigationBar)
         }
     }
 }

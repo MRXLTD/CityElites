@@ -29,6 +29,7 @@ struct InvitationScreen: View {
                 ProgressView().padding(.top, 60)
             }
         }
+        .topGlass()
         .background(theme.bg)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {

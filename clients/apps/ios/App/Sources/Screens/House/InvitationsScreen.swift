@@ -146,6 +146,7 @@ struct HouseInvitationScreen: View {
                 ProgressView().padding(.top, 60)
             }
         }
+        .topGlass()
         .background(theme.bg)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -326,6 +327,7 @@ struct SlotSheet: View {
                 .disabled(working)
                 .padding(20)
             }
+            .topGlass()
             .background(theme.bg)
             .navigationTitle(slot == nil ? "Add a date" : "Edit date")
             .navigationBarTitleDisplayMode(.inline)
@@ -412,6 +414,7 @@ struct EditInvitationSheet: View {
                 }
                 .padding(20)
             }
+            .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Edit invitation")

@@ -254,9 +254,9 @@ spec is not in the repo: ask the user.
   Apple's `UISegmentedControl` with the accent thumb (a drawn one on iOS
   17–25); an extra tap recogniser makes one tap enough inside scroll views.
 - Vertical pages use `PageScrollView`, never a bare `ScrollView` (stack
-  overflow crash on long pages). A page without a title of its own gets
-  `topGlass()` under the clock. A mark beside a word in a `List` is an HStack,
-  never a `Label`.
+  overflow crash on long pages). Every page outside `HeaderPage` and `TabPages`
+  has `topGlass()` on its scroll view. A mark beside a word in a `List` is an
+  HStack, never a `Label`.
 - Sizes follow Apple: buttons 50pt (compact 34, 44pt tap), titles
   34/28/22/20/17; Next booking's title is `.headline` (U). Only My Card may
   turn (`Orientation`). Splash: crown + name in Extra Bold, ≥1 s (U).
@@ -269,7 +269,9 @@ spec is not in the repo: ask the user.
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
   server on the Mac (`browser:seed --reference=fixture --ios`), each side in
   parts (`test1…`, `test2…`, in that order; a tap on something missing ends a part);
-  `-journey.scan`/`-journey.photo` stand in for the camera and photo picker;
+  `-journey.scan`/`-journey.photo` stand in for the camera and photo picker,
+  `-journey.calm` leaves out the headers' blur (XCTest waits a minute per tap
+  for anything held half-way through an animation: its look is in the pictures);
   `film(name) { }` records what a picture cannot show (`<name>-frames/` in the artifact);
   while the file `FACE` stands, Face ID says yes (`test4SavedLogin`).
   They use `thumbTap` (one tap must do), `swipeThrough`, `expectHeading`.
@@ -532,6 +534,11 @@ colour, which Home's "New for you this week" lays over the member's accent
   strips are `sticky`. A page animation must end (`backwards`, never `both`), or
   Chrome drops the blur of every bar inside. The card is sized to its stage (`card-stage`, `cqh`), not the
   viewport.
+- iPhone: a sheet of the headers' blur (`BlurSheet`) is a blur held on its way
+  (all of `.dark` is 20pt, of `.light` 30pt). Size, then mask, then blur: with
+  the mask last it ends in a hard line. Stopping the animator loses the blur.
+- Playwright's WebKit on Linux draws no `backdrop-filter` at all: judge glass on
+  the web in the simulator's Safari on a Mac (`simctl openurl`).
 - iPhone: every login gets fresh pages (`SessionGate`, `.id(session.logins)`):
   SwiftUI can bring back pages that faded out at Log out, on their old tab. While
   they fade `me` is gone: pages name the member with `session.shown`.
