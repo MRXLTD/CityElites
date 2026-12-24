@@ -81,6 +81,35 @@
 .ch-header-glass > :nth-child(2) { --ch-fade-blur: calc(var(--ch-blur-sm) / 6); --ch-fade-from: 8%; --ch-fade-to: 22%; }
 .ch-header-glass > :nth-child(3) { --ch-fade-blur: calc(var(--ch-blur-sm) / 3); --ch-fade-from: 18%; --ch-fade-to: 40%; }
 .ch-header-glass > :nth-child(4) { --ch-fade-blur: calc(var(--ch-blur-sm) / 1.5); --ch-fade-from: 38%; --ch-fade-to: 80%; }
+/* PageHeader: as the page scrolls its title gets smaller, and so do the tabs
+   that stay below it (user decisions 2026-12-24). Two numbers follow the
+   scroll, 0 to 1: --ch-p for the title and the bar, --ch-q for the tabs. The
+   height a part loses comes back as its margin: the page below never jumps. */
+.ch-top { --ch-p: 0; --ch-q: 0; --ch-stuck: 0; --ch-bar-less: 0rem; }
+@media (width < 48rem) { .ch-top-root { --ch-bar-less: 0.75rem; } }
+.ch-top-bar { margin-bottom: calc(var(--ch-bar-less) * var(--ch-p)); }
+.ch-top-row { height: calc(4rem - var(--ch-bar-less) * var(--ch-p)); }
+.ch-top-line { transform: scale(calc(1 - 0.38 * var(--ch-p))); transform-origin: left center; }
+@media (width < 48rem) {
+  .ch-top-root .ch-top-buttons { transform: scale(calc(1 - 0.14 * var(--ch-p))); transform-origin: right center; }
+  /* Back's word makes room for the title. */
+  .ch-top-back { position: absolute; left: 2.25rem; white-space: nowrap; opacity: calc(1 - 2.5 * var(--ch-p)); }
+}
+.ch-top-word { display: inline-block; }
+/* In the middle of the bar's row: half of it, less half a line. */
+.ch-top-lands { position: sticky; top: calc(env(safe-area-inset-top) + 2rem - 0.625em); z-index: 21; pointer-events: none; }
+.ch-top-lands .ch-top-word { transform: translateX(calc(var(--ch-shift, 0px) * var(--ch-p))) scale(calc(1 - (1 - var(--ch-scale)) * var(--ch-p))); transform-origin: left center; }
+/* Discover: a title on a list, which lands at the top of the screen once the list has covered the map. */
+.ch-top-list { --ch-p: 0; --ch-scale: 0.6111; top: calc(env(safe-area-inset-top) + 1.625rem - 0.625em); }
+@media (min-width: 48rem) { .ch-top-list { --ch-scale: 0.4583; } }
+.ch-top-list-glass .ch-header-glass { bottom: -4rem; }
+.ch-top-tabs {
+  position: sticky; top: calc(env(safe-area-inset-top) + 4rem - var(--ch-bar-less) * var(--ch-p)); z-index: 21;
+  padding-bottom: calc(0.75rem - 0.25rem * var(--ch-q)); margin-bottom: calc(0.75rem * var(--ch-q));
+}
+.ch-top-tabs [role='radio'] { min-height: calc(2rem - 0.5rem * var(--ch-q)); padding-block: 0; }
+/* Behind the tabs too, once they stand below the bar: 2.5rem of control and its padding, less what they have lost. */
+.ch-top-with-tabs .ch-header-glass { bottom: calc(-0.75rem - (3.25rem - 0.75rem * var(--ch-q)) * var(--ch-stuck)); }
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
   letter-spacing: var(--ch-type-control-tracking);

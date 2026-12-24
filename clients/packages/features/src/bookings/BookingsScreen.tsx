@@ -20,30 +20,32 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOp
   return (
     <div className="mx-auto max-w-6xl pb-8">
       {/* The title follows the open list (user decision 2026-12-23). */}
-      <PageHeader title={t(`bookings.titles.${scope}`)} />
-      <div className="overflow-x-auto px-5 md:px-8">
-        <SegmentedControl
-          block
-          label={t('bookings.title')}
-          value={scope}
-          onValueChange={setScope}
-          options={[
-            ...(side === 'brand'
-              ? [
-                  { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
-                  { value: 'today' as Scope, label: t('house.scopeToday'), ...n('today') },
-                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
-                ]
-              : [
-                  { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
-                  { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
-                ]),
-            { value: 'delivery', label: t('bookings.scopeDelivery'), ...n('delivery') },
-            { value: 'past', label: t('bookings.scopePast') },
-          ]}
-        />
-      </div>
-      <div className="mt-5 px-5 md:px-8">
+      <PageHeader
+        title={t(`bookings.titles.${scope}`)}
+        tabs={
+          <SegmentedControl
+            block
+            label={t('bookings.title')}
+            value={scope}
+            onValueChange={setScope}
+            options={[
+              ...(side === 'brand'
+                ? [
+                    { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
+                    { value: 'today' as Scope, label: t('house.scopeToday'), ...n('today') },
+                    { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
+                  ]
+                : [
+                    { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
+                    { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
+                  ]),
+              { value: 'delivery', label: t('bookings.scopeDelivery'), ...n('delivery') },
+              { value: 'past', label: t('bookings.scopePast') },
+            ]}
+          />
+        }
+      />
+      <div className="px-5 pt-2 md:px-8">
         {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {items.length > 0 ? (

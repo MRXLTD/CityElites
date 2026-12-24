@@ -33,7 +33,8 @@ export default async function ({ as, go, shot, step, expect }) {
         await go(page, path);
         await scroll(page, y);
         const bar = page.locator('.bar-bleed.sticky').filter({ visible: true }).first();
-        const title = await bar.locator('p').filter({ visible: true }).boundingBox();
+        // The title that stands in the bar: a page's own large one, landed there, or a small one.
+        const title = await page.locator('.ch-top-lands .ch-top-word, .ch-top-line, .ch-top-row > p').filter({ visible: true }).first().boundingBox();
         for (const button of await bar.locator('button, a').all()) {
             const box = await button.boundingBox();
             if (box) expect(box.x + box.width <= title.x || title.x + title.width <= box.x, `${path}: the title keeps clear of "${await button.innerText()}"`);
