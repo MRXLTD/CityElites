@@ -210,6 +210,7 @@
             document.querySelectorAll('[data-local-time-form] input[name="tz"]').forEach(function (el) { el.value = zone; });
         })();
     </script>
+    <script src="{{ asset_v('gfx/scripts/admin-photo-framer.js') }}"></script>
     @stack('scripts')
 </body>
 </html>

@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
@@ -202,6 +203,18 @@ class AdminMembersTest extends TestCase
         $this->brand->forceFill(['profile_completed_at' => null])->save();
         $this->actingAs($this->admin)->post(route('admin.users.avatar', $this->brand->user), ['avatar' => UploadedFile::fake()->image('a.jpg', 600, 600)])->assertSessionHasNoErrors();
         $this->assertNotNull($this->brand->refresh()->profile_completed_at);
+    }
+
+    public function test_a_photo_can_be_framed_before_an_admin_uploads_it(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertOk()
+            ->assertSee('data-frame="1000x1000" data-round', false)->assertSee('gfx/scripts/admin-photo-framer.js');
+
+        // Sent without it (no script): cropped from the centre, still a square.
+        Storage::fake('public');
+        $this->actingAs($this->admin)->post(route('admin.users.avatar', $this->creator->user), ['avatar' => UploadedFile::fake()->image('a.jpg', 900, 600)])->assertSessionHasNoErrors();
+        [$width, $height] = getimagesizefromstring(Storage::disk('public')->get(Str::after($this->creator->refresh()->profile_image, 'storage/')));
+        $this->assertSame([500, 500], [$width, $height]);
     }
 
     public function test_admin_saves_phones_in_the_apps_format_and_emails_in_lower_case(): void

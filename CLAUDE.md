@@ -238,7 +238,9 @@ spec is not in the repo: ask the user.
   from code (each tab passes its `path` to `.appRoutes`).
 - **Tabs that page** (Bookings/Requests, Inbox, Invitations) are DesignSystem
   `TabPages`: a title that follows the page, the slider, and pages swiped with
-  a page-style `TabView`, never a drag gesture (rows would open). `TabSlider` =
+  a page-style `TabView`, never a drag gesture (rows would open). That pager
+  fills the screen, so it must not inset itself for the bars (`PagerStaysPut`),
+  or a list opened from the slider lands under the header. `TabSlider` =
   Apple's `UISegmentedControl` with the accent thumb (a drawn one on iOS
   17–25); an extra tap recogniser makes one tap enough inside scroll views.
 - Vertical pages use `PageScrollView`, never a bare `ScrollView` (stack
@@ -255,7 +257,8 @@ spec is not in the repo: ask the user.
   your card. The icon follows the accent only if App Settings → Apply to app
   icon is ticked (`scripts/accent-icons.php` makes the icons).
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
-  server on the Mac (`browser:seed --reference=fixture --ios`);
+  server on the Mac (`browser:seed --reference=fixture --ios`), each side in
+  parts (`test1…`, `test2…`, in that order; a tap on something missing ends a part);
   `-journey.scan`/`-journey.photo` stand in for the camera and photo picker;
   `film(name) { }` records what a picture cannot show (`films/` in the artifact).
   They use `thumbTap` (one tap must do), `swipeThrough`, `expectHeading`.
@@ -354,7 +357,8 @@ spec is not in the repo: ask the user.
   settings, Member Support, Log out as a link.
 - Account: name / known as, photo (500²; framed in its circle first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
-  that frame an invitation's covers), socials (one row per platform, + and
+  that frame an invitation's covers; admin `admin-photo-framer.js`, any file
+  input with `data-frame`), socials (one row per platform, + and
   − buttons), 1–3 cities (first = home), 1–4 niches, email change by code. No
   username changes (U). Handles are stored without `@`, phones start with `+`.
 
@@ -504,6 +508,8 @@ Rawtracks demo art: replace before launch.
   strips are `sticky`. A page animation must end (`backwards`, never `both`), or
   Chrome drops the blur of every bar inside. The card is sized to its stage (`card-stage`, `cqh`), not the
   viewport.
+- iPhone: nothing behind a header's buttons may have a tap gesture (they lose
+  their taps to it); a nearly clear colour keeps taps from the rows instead.
 - The older Xcode gives up on one long SwiftUI expression ("unable to
   type-check"): gestures, layers and arithmetic in parts with their types.
 - Leaflet markers are buttons named like the invitation: scenarios find cards

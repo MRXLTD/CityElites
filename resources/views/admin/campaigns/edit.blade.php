@@ -36,8 +36,8 @@
                                     <img src="{{ $campaign->featureImageUrl() }}" alt="" style="max-width: 320px; width: 100%; border-radius: 8px;">
                                 </div>
                             @endif
-                            <input id="feature_image" type="file" name="feature_image" class="form-control" accept="image/*">
-                            <small class="form-hint">Used where an invitation has no cover of its own. Leave blank to keep it; cropped to 16:9 from the centre.</small>
+                            <input id="feature_image" type="file" name="feature_image" class="form-control" accept="image/*" data-frame="1600x900">
+                            <small class="form-hint">Used where an invitation has no cover of its own. Leave blank to keep it. A new one is framed here first, 16:9: drag and zoom it into place.</small>
                         </div>
 
                         <div class="mb-3">

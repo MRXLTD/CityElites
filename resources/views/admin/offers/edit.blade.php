@@ -60,8 +60,8 @@
                                     <img src="{{ $offer->featureImageUrl() }}" alt="" style="max-width: 320px; width: 100%; border-radius: 8px;">
                                 </div>
                             @endif
-                            <input id="feature_image" type="file" name="feature_image" class="form-control" accept="image/*">
-                            <small class="form-hint">Leave blank to keep it. Cropped to 16:9 from the centre.</small>
+                            <input id="feature_image" type="file" name="feature_image" class="form-control" accept="image/*" data-frame="1600x900">
+                            <small class="form-hint">Leave blank to keep it. A new one is framed here first, 16:9: drag and zoom it into place.</small>
                         </div>
 
                         <div class="mb-3">
@@ -80,7 +80,7 @@
                                 </div>
                             @endif
                             <input type="file" name="gallery_images[]" class="form-control" accept="image/*" multiple aria-label="Add gallery photos">
-                            <small class="form-hint">Adds photos after the existing ones.</small>
+                            <small class="form-hint">Adds photos after the existing ones, cropped to 16:9 from the centre.</small>
                         </div>
 
                         <div class="mb-3">
