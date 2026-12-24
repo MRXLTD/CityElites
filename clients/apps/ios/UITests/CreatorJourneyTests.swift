@@ -30,6 +30,13 @@ final class CreatorJourneyTests: JourneyTestCase {
             let greeting = app.staticTexts.matching(identifier: "page-title").firstMatch
             XCTAssertEqual(greeting.frame.midY, button("My Card").frame.midY, accuracy: 6, "The greeting and the card's button share a line")
             shotScrolled("02b-home-scrolled")
+            // The button takes a tap, though the page passes behind it.
+            button("My Card").tap()
+            let away = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            XCTAssertTrue(text(containing: "Card number").waitForExistence(timeout: 15), "The button beside the greeting should open the card")
+            shot("02c-home-card")
+            away.tap()
+            sleep(1)
         }
 
         // 3. Discover, an invitation, and a request.
