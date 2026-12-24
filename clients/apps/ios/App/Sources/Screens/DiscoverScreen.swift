@@ -137,11 +137,13 @@ struct DiscoverScreen: View {
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                if let line = locationLine {
-                    Text(line)
-                        .controlLabel(size: 11)
-                        .foregroundStyle(theme.accent)
-                }
+                // Its line is kept while there is nothing to say yet, so the list never jumps.
+                Text(locationLine ?? " ")
+                    .controlLabel(size: 11)
+                    .foregroundStyle(theme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityHidden(locationLine == nil)
                 Text("Discover")
                     .displayFont(34, relativeTo: .largeTitle)
                     .foregroundStyle(theme.fg)
@@ -272,25 +274,27 @@ struct DiscoverScreen: View {
         return list
     }
 
-    /// The line over the title: where "Near me" measures from.
+    /// The line over the title: which invitations come first. One for every
+    /// sort, so the list never jumps (user decisions 2026-12-19 and
+    /// 2026-12-24); nil only while the phone is still being located.
     private var locationLine: String? {
-        // One caption for every sort, so the list never jumps (user decision 2026-12-19).
         if sort == .newest { return "Showing the latest invitations" }
         if sort == .oldest { return "Showing the earliest invitations" }
         guard let origin else { return nil }
         switch origin {
         case .device: return "Showing invitations near you"
-        case .city(let city, _, let denied): return denied ? nil : "Showing invitations near \(city)"
-        case .none: return nil
+        case .city(let city, _, _): return "Showing invitations near \(city)"
+        case .none: return "Showing the latest invitations"
         }
     }
 
-    /// Said in a banner when the device location could not be used.
+    /// Said in a banner while the phone's location cannot be used, in every
+    /// sort: a notice that came and went would move the list.
     private var locationBanner: String? {
-        guard sort == .near, let origin else { return nil }
+        guard let origin else { return nil }
         switch origin {
-        case .city(_, _, denied: true): return "Location access denied. Showing results near your saved city instead."
-        case .none: return "Location unavailable. Sorted by newest instead."
+        case .city(_, _, denied: true): return "Location access denied, so “Near you” uses your saved city."
+        case .none: return "Location unavailable, so “Near you” shows the latest first."
         default: return nil
         }
     }

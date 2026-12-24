@@ -103,23 +103,17 @@ public struct CardFinishPicker: View {
     private func swatch(_ item: CardFinishTokens, in group: Group?) -> some View {
         let on = item.name == selection
         let open = group?.open ?? false
-        let shape = TokenShape(10)
         return Button {
             selection = item.name
         } label: {
             VStack(spacing: 8) {
-                shape
-                    .fill(item.background.gradient)
-                    .overlay { CardFinishGlow(item).clipShape(shape) }
-                    .overlay { shape.strokeBorder(theme.border, lineWidth: 1) }
+                finish(item, open: open)
                     .overlay {
                         if on { TokenShape(13).inset(by: -4).stroke(theme.fg, lineWidth: 2) }
                     }
                     .frame(width: tile, height: tile / MemberCard.ratio)
                     // The picked one stands out in size as well.
                     .scaleEffect(on ? 0.94 : 0.86)
-                    .saturation(open ? 1 : 0.15)
-                    .opacity(open ? 1 : 0.4)
                 Text(item.label)
                     .font(.caption.weight(on ? .semibold : .regular))
                     .foregroundStyle(on ? theme.fg : open ? theme.fgMuted : theme.fgSubtle)
@@ -130,10 +124,22 @@ public struct CardFinishPicker: View {
             .contentShape(Rectangle())
             .animation(.snappy(duration: 0.25), value: on)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FinishButton())
         .disabled(!open)
         .accessibilityLabel(open ? item.label : "\(item.label), \(group?.note ?? "")")
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// One not theirs yet is greyed out inside a clearer edge: even a black
+    /// one is still seen on a black page.
+    private func finish(_ item: CardFinishTokens, open: Bool) -> some View {
+        let shape = TokenShape(10)
+        return shape
+            .fill(item.background.gradient)
+            .overlay { CardFinishGlow(item).clipShape(shape) }
+            .saturation(open ? 1 : 0.15)
+            .opacity(open ? 1 : 0.6)
+            .overlay { shape.strokeBorder(open ? theme.border : theme.borderStrong, lineWidth: 1) }
     }
 
     // MARK: What is in front
@@ -160,5 +166,13 @@ public struct CardFinishPicker: View {
         let last = CGFloat(Tokens.cardFinishes.filter { $0.status == groups.last?.id }.count)
         let taken: CGFloat = last * tile + (last - 1) * gap
         return max(margin, width - margin - taken)
+    }
+}
+
+/// iOS dims a disabled plain button by itself, on top of the grey it already has:
+/// the dark finishes all but disappeared.
+private struct FinishButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
