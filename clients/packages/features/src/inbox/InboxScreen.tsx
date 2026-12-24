@@ -13,18 +13,22 @@ export function InboxScreen({ tab, onTab, onOpen, onOpenUrl }: { tab: InboxTab; 
   return (
     <div className="mx-auto max-w-6xl pb-8">
       {/* The title follows the open tab (user decision 2026-12-23). */}
-      <PageHeader title={t(tab === 'updates' ? 'inbox.updates' : 'inbox.messages')} />
-      <div className="flex flex-col gap-5 px-4 md:px-8">
-        <SegmentedControl
-          block
-          label={t('inbox.title')}
-          value={tab}
-          onValueChange={onTab}
-          options={[
-            { value: 'messages', label: t('inbox.messages'), count: unread?.messages, countLabel: t('inbox.unread', { count: unread?.messages ?? 0 }) },
-            { value: 'updates', label: t('inbox.updates'), count: unread?.updates, countLabel: t('inbox.unread', { count: unread?.updates ?? 0 }) },
-          ]}
-        />
+      <PageHeader
+        title={t(tab === 'updates' ? 'inbox.updates' : 'inbox.messages')}
+        tabs={
+          <SegmentedControl
+            block
+            label={t('inbox.title')}
+            value={tab}
+            onValueChange={onTab}
+            options={[
+              { value: 'messages', label: t('inbox.messages'), count: unread?.messages, countLabel: t('inbox.unread', { count: unread?.messages ?? 0 }) },
+              { value: 'updates', label: t('inbox.updates'), count: unread?.updates, countLabel: t('inbox.unread', { count: unread?.updates ?? 0 }) },
+            ]}
+          />
+        }
+      />
+      <div className="flex flex-col gap-5 px-4 pt-2 md:px-8">
         {tab === 'updates' ? <UpdatesTab onOpen={onOpenUrl} /> : <Conversations onOpen={onOpen} />}
       </div>
     </div>

@@ -13,7 +13,12 @@ between two builds: those lines stand first and move under the next build's numb
 
 ## On the website since 0.10.0
 
+- Titles get smaller as a page scrolls and grow back at the top. The Inbox's, Bookings', Requests' and Invitations' tabs stay below the title and do the same.
 - Fixed: the ribbons could show a video player's controls on an iPhone.
+
+## In the next iPhone build
+
+- Titles and tabs get smaller as a page scrolls, as on the web: Home, the Desk, Discover, Bookings, Requests, Invitations, the Inbox and Member Support.
 
 ## 0.10.0
 

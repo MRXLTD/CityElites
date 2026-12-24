@@ -24,21 +24,21 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
             </Button>
           </>
         }
+        tabs={
+          <SegmentedControl
+            block
+            label={t('invitations.title')}
+            value={scope}
+            onValueChange={setScope}
+            options={[
+              { value: 'live', label: t('invitations.live') },
+              { value: 'ended', label: t('invitations.ended') },
+              { value: 'all', label: t('invitations.all') },
+            ]}
+          />
+        }
       />
-      <div className="px-5 md:px-8">
-        <SegmentedControl
-          block
-          label={t('invitations.title')}
-          value={scope}
-          onValueChange={setScope}
-          options={[
-            { value: 'live', label: t('invitations.live') },
-            { value: 'ended', label: t('invitations.ended') },
-            { value: 'all', label: t('invitations.all') },
-          ]}
-        />
-      </div>
-      <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 px-5 md:px-8 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-10 px-5 pt-5 md:px-8 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
         {query.isPending ? [0, 1].map((i) => <Skeleton key={i} className="aspect-3/4 rounded-lg" />) : null}
         {query.isError ? <Banner className="sm:col-span-2 xl:col-span-3">{errorMessage(query.error)}</Banner> : null}
         {items.map((inv) => (

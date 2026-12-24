@@ -181,6 +181,13 @@ spec is not in the repo: ask the user.
   A tab's page has its title and button on one line, to save space, and a
   page's own button is a round icon there (New request, New invitation), never
   a large pill below.
+- **Titles and tabs shrink on scroll (U 2026-12-24):** a page's title gets smaller
+  as the page scrolls and grows back at the top. Tabs that open lists (Inbox,
+  Bookings/Requests, Invitations) stay below it and do the same; Discover's title
+  stops at the top of its list (its Sort and Show are settings of that list and
+  scroll away). Web: `PageHeader` with `tabs`, sizes in `.ch-top*`; iOS:
+  `ShrinkingHeader` (in `HeaderPage`, `TabPages`), `LargeBarTitle(depths:)`. What a
+  header loses in height it gives back below: a page never jumps (`tops-v2`).
 - **Titles name the open list (U 2026-12-23):** Upcoming bookings / Requests /
   Delivery / Past bookings (brands also Arriving today), Messages / Updates,
   Live / Ended / All invitations, on the web and on iPhone, changing with the
@@ -196,10 +203,10 @@ spec is not in the repo: ask the user.
   profile = Club or Discover). Signed-in pages are `max-w-6xl`, the public site
   `max-w-7xl`.
 - `PageHeader`: on phones a page without Back has its large title in the bar
-  itself (one line that shrinks to fit). Elsewhere the large title hands over to
-  a blurred bar with Back, title and
-  `BarButton`s (the title never goes under them); `hero` replaces the title on
-  profiles. `Sheet` = drawer (dialog
+  itself (one line that shrinks to fit). Elsewhere the large title moves up with
+  the page and lands in the bar, small, clear of Back and the `BarButton`s; one too
+  long for that goes under the bar and a small one takes over. `hero` replaces the
+  title on profiles. `Sheet` = drawer (dialog
   at lg) with a `footer`. Feedback = `useToast()` banners. `SegmentedControl
   block` shares the width but never goes narrower than its words (it scrolls).
   Pills keep their own width and wrap; on phones rows of them may scroll.

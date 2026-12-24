@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../cx';
 import { HeaderGlass } from './HeaderGlass';
 import { Icon } from './Icon';
@@ -13,108 +13,246 @@ export interface PageHeaderProps {
   backLabel?: string;
   /** Buttons on the right of the bar (icon buttons, a status pill). */
   actions?: ReactNode;
+  /** The page's tabs (a SegmentedControl): they stay below the title. A new title (they change it) shows the list from its start. */
+  tabs?: ReactNode;
   /** Replaces the large title with the page's own top block (it should show the title); the bar still takes over on scroll. */
   hero?: ReactNode;
   /** false: no navigation bar at all (a guest's public profile); the page starts below the status bar. */
   bar?: boolean;
 }
 
+/** Over how much scrolling a title or the tabs shrink where they stand (px). */
+const WAY = 56;
+/** The bar's row, and the size of a title that has landed in it (px): beside Back, or on the left on one of the tab bar's pages. */
+const ROW = 64;
+const LANDED = { back: 18, root: 22 };
+
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
 /**
- * The iOS navigation bar: a large title that scrolls away under a blurred bar
- * and hands over to the small title between the back button and the actions.
+ * The top of every page. The title gets smaller as the page scrolls and grows
+ * back at the top, and so do the page's tabs, which stay below it (user
+ * decisions 2026-12-24).
+ *
  * On phones a page without Back (one of the tab bar's) has its large title in
- * the bar itself, on one line with its buttons, as in the iPhone app (user
- * decision 2026-12-24).
+ * the bar itself, on one line with its buttons: it shrinks there. Everywhere
+ * else the large title stands below the bar, moves up with the page and lands
+ * in the bar, small; one too long for that goes under the bar, and a small one
+ * takes over.
+ *
+ * The bar, the title and the tabs each stay on their own (the box around them
+ * is `contents`, so the page is what holds them). Two numbers follow the
+ * scroll, from 0 to 1: `--ch-p` for the title, `--ch-q` for the tabs; the sizes
+ * are in styles.css. What they lose in height they give back as a margin, so
+ * the page never jumps.
  */
-export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, hero, bar = true }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, tabs, hero, bar = true }: PageHeaderProps) {
   const start = useRef<HTMLDivElement>(null);
-  const sentinel = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const navigation = useRef<HTMLDivElement>(null);
-  /** The page has started to pass under the bar: it turns to glass. */
+  const above = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const word = useRef<HTMLSpanElement>(null);
+  const place = useRef<HTMLParagraphElement>(null);
+  const leading = useRef<HTMLDivElement>(null);
+  const buttons = useRef<HTMLDivElement>(null);
+  /** Where the block below the bar ends: the tabs, or the page's own content. */
+  const below = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  /** The page has started to pass under the bar: it blurs there. */
   const [covers, setCovers] = useState(false);
   /** The large title has gone under it: the small one takes over. */
   const [scrolled, setScrolled] = useState(false);
-  const hasHero = !!hero;
+  /** The large title fits into the bar, so it goes there itself. */
+  const [lands, setLands] = useState(false);
   const root = !onBack && !hero;
+  const hasHero = !!hero;
+  const hasTabs = !!tabs;
 
-  useEffect(() => {
-    if (!bar || typeof IntersectionObserver === 'undefined') return;
-    // The bar's real height: a notch makes it taller.
-    const height = navigation.current?.offsetHeight ?? 64;
-    const watch = (el: Element | null, line: number, gone: (gone: boolean) => void) => {
-      if (!el) return undefined;
-      const io = new IntersectionObserver(([e]) => gone(!(e?.isIntersecting ?? true)), { rootMargin: `-${line}px 0px 0px 0px` });
-      io.observe(el);
-      return io;
+  useLayoutEffect(() => {
+    const el = top.current;
+    const nav = navigation.current;
+    const begin = start.current;
+    if (!bar || !el || !nav || !begin) return;
+    /** How far the page scrolls until the title has landed; 0: it shrinks where it stands. */
+    let landing = 0;
+    /** ... until the tabs have reached the bar, and until a title that does not land has gone under it. */
+    let reach = 0;
+    let gone = 0;
+    let frame = 0;
+    const still = calm();
+    const part = (moved: number, way: number) => (still ? (moved > way / 2 ? 1 : 0) : Math.min(1, Math.max(0, moved / way)));
+
+    const follow = () => {
+      frame = 0;
+      const moved = Math.max(0, -begin.getBoundingClientRect().top);
+      el.style.setProperty('--ch-p', part(moved, landing || WAY).toFixed(3));
+      el.style.setProperty('--ch-q', part(moved - reach, WAY).toFixed(3));
+      el.style.setProperty('--ch-stuck', moved > 0 && moved >= reach - 16 ? '1' : '0');
+      setCovers(moved > 4);
+      setScrolled(sentinel.current ? sentinel.current.getBoundingClientRect().top < nav.getBoundingClientRect().bottom - 8 : moved > gone);
     };
-    const watching = [watch(start.current, height - 4, setCovers), watch(sentinel.current, height + 8, setScrolled)];
-    return () => watching.forEach((io) => io?.disconnect());
-  }, [bar, hasHero]);
+
+    const measure = () => {
+      const from = begin.getBoundingClientRect().top + ROW + (nav.firstElementChild ? nav.getBoundingClientRect().height - nav.lastElementChild!.getBoundingClientRect().height : 0);
+      reach = below.current ? below.current.getBoundingClientRect().top - from : 0;
+      landing = 0;
+      gone = reach;
+      let fits = false;
+      const h1 = heading.current;
+      const text = word.current;
+      const slot = place.current;
+      // A phone's page without Back has no large title below the bar.
+      if (h1 && text && slot && above.current && h1.offsetWidth > 1) {
+        const style = getComputedStyle(h1);
+        const lead = above.current.getBoundingClientRect().top - from;
+        const scale = (root ? LANDED.root : LANDED.back) / parseFloat(style.fontSize);
+        const left = h1.getBoundingClientRect().left + parseFloat(style.paddingLeft);
+        const small = text.offsetWidth * scale;
+        // Between Back and the first of the buttons.
+        const there = slot.getBoundingClientRect();
+        const first = [...(buttons.current?.children ?? [])].find((el) => el.getClientRects().length);
+        const after = (first ?? nav).getBoundingClientRect()[first ? 'left' : 'right'];
+        const before = root ? left : (leading.current?.firstElementChild?.getBoundingClientRect().right ?? left) + 8;
+        const middle = Math.max(before, Math.min(there.left + (there.width - small) / 2, after - 8 - small));
+        gone = lead + h1.offsetHeight;
+        fits = h1.offsetHeight < parseFloat(style.lineHeight) * 1.5 && small <= after - 8 - before;
+        if (fits) landing = lead + ROW / 2 + h1.offsetHeight / 2;
+        el.style.setProperty('--ch-scale', scale.toFixed(4));
+        // Beside Back: in the middle, where the small title would stand.
+        el.style.setProperty('--ch-shift', `${root ? 0 : middle - left}px`);
+      }
+      setLands(fits);
+      follow();
+    };
+
+    measure();
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(follow);
+    };
+    // The page may scroll in a box of its own: caught on the way down.
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    // Widths only: heights change with the scroll itself.
+    let width = 0;
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      const now = nav.offsetWidth * 1e4 + (word.current?.offsetWidth ?? 0) + (buttons.current?.offsetWidth ?? 0) / 1e4;
+      if (now !== width) {
+        width = now;
+        measure();
+      }
+    });
+    for (const part of [nav, word.current, buttons.current]) if (part) sizes?.observe(part);
+    void document.fonts?.ready.then(measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      sizes?.disconnect();
+    };
+  }, [bar, root, hasHero, hasTabs, title, subtitle, eyebrow]);
+
+  // Another tab shows its list from the start: on phones with the title grown back, elsewhere with it still in the bar.
+  const shown = useRef(title);
+  useLayoutEffect(() => {
+    if (shown.current === title) return;
+    shown.current = title;
+    const begin = start.current?.getBoundingClientRect().top ?? 0;
+    const wanted = window.matchMedia('(min-width: 48rem)').matches ? (heading.current?.offsetHeight ?? 0) : 0;
+    if (hasTabs && -begin > wanted) window.scrollBy(0, begin + wanted);
+  }, [title, hasTabs]);
+
+  if (!bar) {
+    return (
+      <>
+        <div aria-hidden="true" className="pt-safe pb-6 md:pb-8" />
+        {hero ? <header className="relative">{hero}</header> : <TitleBlock title={title} eyebrow={eyebrow} subtitle={subtitle} />}
+      </>
+    );
+  }
 
   return (
     <>
-      {bar ? (
-      <div ref={navigation} className="bar-bleed sticky top-0 z-20 pt-safe">
-        <HeaderGlass shown={covers} />
-        {/* Both sides are at least as wide as their buttons; the title is centred while there is room and never goes under them. */}
-        <div className="flex h-16 items-center gap-3 px-3 md:px-6">
-          {root ? <LineTitle>{title}</LineTitle> : null}
-          <div className={cx('flex min-w-max flex-1 items-center', root && 'max-md:hidden')}>
-            {onBack ? (
-              <button
-                type="button"
-                onClick={onBack}
-                aria-label={backLabel}
-                className="tap flex h-12 items-center gap-1.5 rounded-pill pl-1.5 pr-4 text-accent outline-focus active:opacity-60 focus-visible:outline-2"
-              >
-                <Icon name="back" size="lg" />
-                {/* Phones: the arrow alone once the title is beside it. */}
-                <span aria-hidden="true" className={cx('font-display text-lg', scrolled && 'max-md:hidden')}>
-                  {backLabel}
-                </span>
-              </button>
-            ) : null}
-          </div>
-          <p
-            aria-hidden="true"
-            className={cx(
-              'pointer-events-none min-w-0 truncate text-center font-display text-lg text-fg transition-opacity transition-base',
-              scrolled ? 'opacity-100' : 'opacity-0',
-              root && 'max-md:hidden',
-            )}
-          >
-            {title}
-          </p>
-          <div className={cx('flex min-w-max items-center justify-end gap-2', root ? 'md:flex-1' : 'flex-1')}>{actions}</div>
-        </div>
-      </div>
-      ) : (
-        <div aria-hidden="true" className="pt-safe pb-6 md:pb-8" />
-      )}
       <div ref={start} aria-hidden="true" />
+      <div ref={top} className={cx('ch-top contents', root && 'ch-top-root', hasTabs && 'ch-top-with-tabs')}>
+        <div ref={navigation} className="ch-top-bar bar-bleed sticky top-0 z-20 pt-safe">
+          <HeaderGlass shown={covers} />
+          {/* Both sides are at least as wide as their buttons; the title is centred while there is room and never goes under them. */}
+          <div className="ch-top-row flex items-center gap-3 px-3 md:px-6">
+            {root ? <LineTitle>{title}</LineTitle> : null}
+            <div ref={leading} className={cx('flex min-w-max flex-1 items-center', root && 'max-md:hidden')}>
+              {onBack ? (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  aria-label={backLabel}
+                  className="tap relative flex h-12 items-center gap-1.5 rounded-pill pl-1.5 pr-4 text-accent outline-focus active:opacity-60 focus-visible:outline-2"
+                >
+                  <Icon name="back" size="lg" />
+                  {/* Phones: the arrow alone once the title is beside it. */}
+                  <span aria-hidden="true" className="ch-top-back font-display text-lg">
+                    {backLabel}
+                  </span>
+                </button>
+              ) : null}
+            </div>
+            <p
+              ref={place}
+              aria-hidden="true"
+              className={cx(
+                'pointer-events-none min-w-0 truncate text-center font-display ch-head text-lg tracking-tight text-fg transition-opacity transition-base',
+                scrolled && !lands ? 'opacity-100' : 'opacity-0',
+                root && 'max-md:hidden',
+              )}
+            >
+              {title}
+            </p>
+            <div ref={buttons} className={cx('ch-top-buttons flex min-w-max items-center justify-end gap-2', root ? 'md:flex-1' : 'flex-1')}>
+              {actions}
+            </div>
+          </div>
+        </div>
+        {hero ? null : (
+          <>
+            <div aria-hidden="true" className={root ? 'max-md:hidden md:h-1 lg:h-6' : 'h-1 lg:h-6'} />
+            {eyebrow ? <p className={cx('ch-caps px-5 pb-2 text-xs text-accent md:px-8', root && 'max-md:hidden')}>{eyebrow}</p> : null}
+            <div ref={above} aria-hidden="true" />
+            <h1
+              ref={heading}
+              className={cx(
+                'px-5 font-display text-4xl ch-head leading-tight tracking-tight text-fg md:px-8 md:text-5xl',
+                lands ? 'ch-top-lands' : cx('transition-opacity transition-base', scrolled && 'opacity-0'),
+                root && 'max-md:sr-only',
+              )}
+            >
+              <span ref={word} className="ch-top-word">
+                {title}
+              </span>
+            </h1>
+            {subtitle ? <p className={cx('px-5 text-base text-fg-muted md:px-8', root ? 'max-md:pb-2 md:pt-2' : 'pt-2')}>{subtitle}</p> : null}
+            <div aria-hidden="true" className={root ? 'h-3 md:h-5' : 'h-5'} />
+          </>
+        )}
+        <div ref={below} aria-hidden="true" />
+        {tabs ? <div className="ch-top-tabs px-5 md:px-8">{tabs}</div> : null}
+      </div>
       {hero ? (
         <header className="relative">
           {/* At the foot of the name, not the hero's bottom: the small title takes over after a short scroll however tall the hero is. */}
           <div ref={sentinel} aria-hidden="true" className="absolute top-12" />
           {hero}
         </header>
-      ) : (
-      <header className={cx('px-5 md:px-8 lg:pt-6', root ? 'pb-3 md:pb-5 md:pt-1' : 'pb-5 pt-1')}>
-        {eyebrow ? <p className={cx('ch-caps mb-2 text-xs text-accent', root && 'max-md:hidden')}>{eyebrow}</p> : null}
-        <h1
-          className={cx(
-            'font-display text-4xl ch-head leading-tight tracking-tight text-fg transition-opacity transition-base md:text-5xl',
-            bar && scrolled && 'opacity-0',
-            root && 'max-md:sr-only',
-          )}
-        >
-          {title}
-        </h1>
-        <div ref={sentinel} aria-hidden="true" />
-        {subtitle ? <p className={cx('text-base text-fg-muted', root ? 'max-md:pb-2 md:mt-2' : 'mt-2')}>{subtitle}</p> : null}
-      </header>
-      )}
+      ) : null}
     </>
+  );
+}
+
+/** A page without a bar: its title scrolls away like the rest. */
+function TitleBlock({ title, eyebrow, subtitle }: Pick<PageHeaderProps, 'title' | 'eyebrow' | 'subtitle'>) {
+  return (
+    <header className="px-5 pb-5 md:px-8">
+      {eyebrow ? <p className="ch-caps mb-2 text-xs text-accent">{eyebrow}</p> : null}
+      <h1 className="font-display text-4xl ch-head leading-tight tracking-tight text-fg md:text-5xl">{title}</h1>
+      {subtitle ? <p className="mt-2 text-base text-fg-muted">{subtitle}</p> : null}
+    </header>
   );
 }
 
@@ -140,7 +278,7 @@ function LineTitle({ children }: { children: string }) {
 
   return (
     <p aria-hidden="true" className="ch-head min-w-0 flex-1 pl-2 font-display text-4xl leading-tight tracking-tight text-fg md:hidden">
-      <span ref={line} className="block truncate">
+      <span ref={line} className="ch-top-line block truncate">
         {children}
       </span>
     </p>

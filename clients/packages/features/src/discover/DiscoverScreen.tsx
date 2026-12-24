@@ -32,7 +32,11 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const mapBox = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLDivElement>(null);
+  const own = useRef<HTMLDivElement>(null);
+  const mark = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useMapFade(mapBox, list, clock);
+  useListTitle(heading, mark, own);
   const cards = useRef<HTMLDivElement>(null);
   useGlide(cards);
   const query = useInvitations({});
@@ -125,9 +129,9 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 
   return (
     <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
-      {/* Installed on a phone: the list goes under this instead of through the clock (no height in a browser tab). */}
+      {/* What the list fades out behind: the clock of an installed app, and its own title. */}
       <div aria-hidden="true" className="pointer-events-none sticky top-0 z-20 h-0 lg:hidden">
-        <div ref={clock} className="relative pt-safe">
+        <div ref={clock} className="ch-top-list-glass relative pt-safe">
           <HeaderGlass />
         </div>
       </div>
@@ -141,13 +145,22 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
         </div>
       </div>
 
-      <div ref={list} className="relative z-10 -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-6 lg:pb-10">
-        <div className="flex flex-col gap-4 px-5 md:px-8 lg:px-0">
-          <div>
-            <p aria-hidden={!locationLine} className="ch-caps mb-2 text-2xs text-accent">{locationLine ?? '\u00a0'}</p>
-            <h1 className="font-display text-4xl ch-head leading-tight tracking-tight md:text-5xl">{t('discover.title')}</h1>
-            {query.data ? <p className="mt-1 text-sm text-fg-muted">{t('discover.results', { count: items.length })}</p> : null}
+      {/* No layer of its own: the title in it has to stand above the strip at the top. */}
+      <div ref={list} className="relative -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-10">
+        <div aria-hidden="true" className="pointer-events-none sticky top-0 z-20 h-0 max-lg:hidden">
+          <div ref={own} className="ch-top-list-glass relative">
+            <HeaderGlass />
           </div>
+        </div>
+        {/* Not padding: what stays at the top would stop below it. */}
+        <div aria-hidden="true" className="h-6 max-lg:hidden" />
+        <p aria-hidden={!locationLine} className="ch-caps px-5 pb-2 text-2xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
+        <div ref={mark} aria-hidden="true" />
+        <h1 ref={heading} className="ch-top-lands ch-top-list px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">
+          <span className="ch-top-word">{t('discover.title')}</span>
+        </h1>
+        <div className="flex flex-col gap-4 px-5 pb-6 md:px-8 lg:px-0">
+          {query.data ? <p className="pt-1 text-sm text-fg-muted">{t('discover.results', { count: items.length })}</p> : null}
           {/* In every sort: a notice that came and went would move the list. */}
           {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
           {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
@@ -200,7 +213,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
           ) : null}
         </div>
 
-        <div ref={cards} className="relative mt-6 grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
+        <div ref={cards} className="relative grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
           {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
           {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
           {items.map(({ inv, km }) => {
@@ -245,7 +258,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 /**
  * Below desktop, the map's opacity follows the scroll position 1:1 over its
  * own height: gone by the time the list has covered it, back on the way up.
- * The strip behind the clock comes in as the list's top reaches it. Written
+ * The strip at the top comes in as the list's top reaches it. Written
  * straight to the elements each frame (no re-render, no transition).
  */
 function useMapFade(map: React.RefObject<HTMLDivElement | null>, list: React.RefObject<HTMLDivElement | null>, clock: React.RefObject<HTMLDivElement | null>) {
@@ -261,7 +274,7 @@ function useMapFade(map: React.RefObject<HTMLDivElement | null>, list: React.Ref
       const fade = desktop.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / (el.offsetHeight || 1)));
       el.style.opacity = String(1 - fade);
       el.style.visibility = fade >= 1 ? 'hidden' : '';
-      const under = strip.offsetHeight ? strip.offsetHeight - sheet.getBoundingClientRect().top : 0;
+      const under = strip.offsetHeight - sheet.getBoundingClientRect().top;
       strip.style.setProperty('--ch-fade-shown', String(Math.min(1, Math.max(0, under / 16))));
     };
     const onScroll = () => {
@@ -289,3 +302,35 @@ function Filter({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
+/**
+ * The title stops at the top of the screen, getting smaller on the last stretch
+ * of its way there and bigger again on the way back (user decision 2026-12-24).
+ * On desktop, where the list scrolls by itself, its own strip comes in with it.
+ */
+function useListTitle(title: React.RefObject<HTMLElement | null>, mark: React.RefObject<HTMLElement | null>, strip: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = title.current;
+    const from = mark.current;
+    if (!el || !from) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const left = from.getBoundingClientRect().top - parseFloat(getComputedStyle(el).top);
+      const near = Math.min(1, Math.max(0, 1 - left / 56));
+      el.style.setProperty('--ch-p', still ? String(Math.round(near)) : near.toFixed(3));
+      strip.current?.style.setProperty('--ch-fade-shown', String(Math.min(1, Math.max(0, 1 - left / 16))));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    paint();
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [title, mark, strip]);
+}
