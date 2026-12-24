@@ -421,10 +421,8 @@ class UserController extends Controller
     }
 
     /**
-     * Auto-centered crop (see ImageCropService) rather than the brand/
-     * influencer app's interactive cropper — this environment has no
-     * AppKit JS to host one, and it's an admin convenience upload, not a
-     * user-facing polish point.
+     * The photo arrives framed (public/gfx/scripts/admin-photo-framer.js), as
+     * from the members' own screens; one that does not is cropped from its centre.
      */
     public function uploadAvatar(Request $request, User $user): RedirectResponse
     {

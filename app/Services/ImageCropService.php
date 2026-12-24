@@ -7,14 +7,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Admin-only counterpart to the interactive crop pipelines in
- * CampaignController::uploadCoverImage() / Brand|InfluencerOnboardingController
- * ::uploadProfileImage() — same GD decode/resample/webp-encode approach, but
- * with no client-supplied crop rectangle: Tabler/admin has no AppKit JS and
- * building an interactive cropper there isn't worth it for an admin
- * convenience upload, so this always takes a CENTERED crop to the target
- * aspect ratio instead. Those three existing endpoints are left untouched —
- * this is a separate, net-new code path used only by the admin controllers.
+ * Every uploaded photo ends here: cropped to its place's size and saved as
+ * WebP. The apps and the admin frame a photo before they send it (drag and
+ * zoom), so the centred crop only cuts what came another way.
  */
 class ImageCropService
 {

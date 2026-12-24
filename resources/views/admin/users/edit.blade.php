@@ -303,7 +303,7 @@
 
                         <form method="POST" action="{{ route('admin.users.avatar', $editedUser) }}" enctype="multipart/form-data">
                             @csrf
-                            <input type="file" name="avatar" class="form-control mb-2" accept="image/*" required>
+                            <input type="file" name="avatar" class="form-control mb-2" accept="image/*" data-frame="1000x1000" data-round aria-label="New photo" required>
                             <button type="submit" class="btn btn-outline-primary w-100">Upload New Photo</button>
                         </form>
                     </div>
