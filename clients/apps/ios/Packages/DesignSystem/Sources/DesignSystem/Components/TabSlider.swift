@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The app's segmented "tab slider" (Bookings' lists, the Inbox's two tabs,
-/// Discover's Sort and Show, Appearance), 40pt high everywhere.
+/// Discover's Sort and Show, Appearance), 40pt high everywhere; the ones below
+/// a page's title get lower as it scrolls (`TabPages`).
 ///
 /// iOS 26 and later: Apple's own segmented control on real Liquid Glass. Its
 /// thumb is the member's accent, lifts into a glass lens under the finger and
@@ -12,11 +13,13 @@ public struct TabSlider<Value: Hashable>: View {
     private let title: String
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
+    private let height: CGFloat
 
-    public init(_ title: String, selection: Binding<Value>, options: [(value: Value, label: String)]) {
+    public init(_ title: String, selection: Binding<Value>, options: [(value: Value, label: String)], height: CGFloat = 40) {
         self.title = title
         _selection = selection
         self.options = options
+        self.height = height
     }
 
     public var body: some View {
@@ -27,10 +30,11 @@ public struct TabSlider<Value: Hashable>: View {
                 index: Binding(
                     get: { options.firstIndex { $0.value == selection } ?? 0 },
                     set: { if options.indices.contains($0) { selection = options[$0].value } }
-                )
+                ),
+                height: height
             )
         } else {
-            FrostedSlider(title: title, selection: $selection, options: options)
+            FrostedSlider(title: title, selection: $selection, options: options, height: height)
         }
     }
 }
@@ -42,11 +46,12 @@ private struct GlassSegments: View {
     let title: String
     let labels: [String]
     @Binding var index: Int
+    let height: CGFloat
     @State private var width: CGFloat = 0
 
     var body: some View {
         SegmentedControl(title: title, labels: labels, index: $index, width: width)
-            .frame(height: 40)
+            .frame(height: height)
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .glassEffect(.regular.interactive(), in: .capsule)
@@ -89,10 +94,20 @@ private struct SegmentedControl: UIViewRepresentable {
         }
         if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
         control.accessibilityLabel = title
-        control.selectedSegmentTintColor = UIColor(theme.action)
-        let size = fontSize
-        control.setTitleTextAttributes(attributes(size, theme.fgMuted), for: .normal)
-        control.setTitleTextAttributes(attributes(size, theme.actionFg), for: .selected)
+        // Only when it changes: on a page's way up this is called on every frame.
+        let look = Look(size: fontSize, action: UIColor(theme.action), muted: UIColor(theme.fgMuted), chosen: UIColor(theme.actionFg))
+        guard look != context.coordinator.look else { return }
+        context.coordinator.look = look
+        control.selectedSegmentTintColor = look.action
+        control.setTitleTextAttributes(attributes(look.size, theme.fgMuted), for: .normal)
+        control.setTitleTextAttributes(attributes(look.size, theme.actionFg), for: .selected)
+    }
+
+    struct Look: Equatable {
+        let size: CGFloat
+        let action: UIColor
+        let muted: UIColor
+        let chosen: UIColor
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
@@ -104,6 +119,7 @@ private struct SegmentedControl: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var index: Binding<Int>
+        var look: Look?
         init(index: Binding<Int>) { self.index = index }
         @objc func changed(_ control: UISegmentedControl) { index.wrappedValue = control.selectedSegmentIndex }
 
@@ -154,6 +170,7 @@ private struct FrostedSlider<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [(value: Value, label: String)]
+    let height: CGFloat
 
     var body: some View {
         HStack(spacing: 0) {
@@ -167,7 +184,7 @@ private struct FrostedSlider<Value: Hashable>: View {
                     .minimumScaleFactor(0.8)
                     .foregroundStyle(selected ? theme.actionFg : theme.fgMuted)
                     .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .frame(maxWidth: .infinity, minHeight: height)
                     .background {
                         if selected {
                             Capsule().fill(theme.action).matchedGeometryEffect(id: "selected", in: namespace)

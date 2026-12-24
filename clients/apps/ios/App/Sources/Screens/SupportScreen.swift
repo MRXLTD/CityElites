@@ -13,6 +13,7 @@ struct SupportScreen: View {
     @Environment(Session.self) private var session
     @State private var tickets: [SupportTicketRow]?
     @State private var failure: String?
+    @State private var depths = ScrollDepths()
 
     var body: some View {
         PageScrollView {
@@ -42,13 +43,13 @@ struct SupportScreen: View {
             .padding(.vertical, 8)
         }
         .refreshable { await load() }
-        .topGlass()
+        .topGlass(depths)
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .navigationTitle("Member Support")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            LargeBarTitle("Member Support")
+            LargeBarTitle("Member Support", depths: depths)
             ToolbarItem(placement: .topBarTrailing) {
                 Button { openRoute(.supportNew) } label: { Image(systemName: "plus") }
                     .accessibilityLabel("New request")

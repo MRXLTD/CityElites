@@ -213,17 +213,28 @@ private final class BlurSheet: UIVisualEffectView {
     }
 }
 
-/// How far each page under a header has moved up behind it, 0 to 1. An object
-/// of its own, read by the glass alone: scrolling never redraws the page.
+/// How far each page under a header has moved up behind it, up to where the
+/// header has got its small size. An object of its own, read by the header
+/// alone: scrolling never redraws the page.
 @MainActor
 @Observable
-final class ScrollDepths {
-    private var values: [AnyHashable: Double] = [:]
+public final class ScrollDepths {
+    /// Over how much scrolling a title and the tabs below it get smaller.
+    nonisolated static let way: CGFloat = 56
+    private var values: [AnyHashable: CGFloat] = [:]
 
-    subscript(page: AnyHashable) -> Double {
-        get { values[page] ?? 0 }
-        set { if values[page] != newValue { values[page] = newValue } }
+    public init() {}
+
+    func report(_ points: CGFloat, page: AnyHashable = 0) {
+        let moved: CGFloat = min(max(points, 0), Self.way)
+        if values[page] != moved { values[page] = moved }
     }
+
+    /// 0 to 1, over the first points already: the glass comes in.
+    func depth(_ page: AnyHashable = 0) -> Double { Double(min((values[page] ?? 0) / 20, 1)) }
+
+    /// 0 to 1: from the header's large size to its small one.
+    func small(_ page: AnyHashable = 0) -> CGFloat { (values[page] ?? 0) / Self.way }
 }
 
 /// The header's glass for the open page.
@@ -232,7 +243,7 @@ struct FollowingGlass: View {
     var page: AnyHashable = 0
 
     var body: some View {
-        HeaderGlass(depth: depths[page])
+        HeaderGlass(depth: depths.depth(page))
             .animation(.easeOut(duration: 0.2), value: page)
     }
 }
@@ -240,18 +251,21 @@ struct FollowingGlass: View {
 public extension View {
     /// Glass from the top of the screen down to where the page starts: behind
     /// the clock, and behind the system's bar on a page that has one. Apply it
-    /// to the page's scroll view.
-    func topGlass() -> some View {
-        modifier(TopGlass())
+    /// to the page's scroll view. `depths`: shared with a `LargeBarTitle`,
+    /// which gets smaller as the page scrolls.
+    func topGlass(_ depths: ScrollDepths? = nil) -> some View {
+        modifier(TopGlass(shared: depths))
     }
 }
 
 private struct TopGlass: ViewModifier {
-    @State private var depths = ScrollDepths()
+    @State private var own = ScrollDepths()
+    let shared: ScrollDepths?
 
     func body(content: Content) -> some View {
+        let depths = shared ?? own
         content
-            .passesBehindHeader { depths[0] = $0 }
+            .passesBehindHeader { depths.report($0) }
             .overlay(alignment: .top) { FollowingGlass(depths: depths).frame(height: 0) }
     }
 }
@@ -259,23 +273,21 @@ private struct TopGlass: ViewModifier {
 extension View {
     /// For the scroll view of a page under our glass: reports how far it has
     /// moved up behind it, and leaves out the system's own (iOS 26's fade, the bar's grey before).
-    func passesBehindHeader(_ report: @escaping (Double) -> Void) -> some View {
-        reportsDepth(report).withoutSystemFade()
+    func passesBehindHeader(_ report: @escaping (CGFloat) -> Void) -> some View {
+        reportsScroll(report).withoutSystemFade()
     }
 
     @ViewBuilder
-    private func reportsDepth(_ report: @escaping (Double) -> Void) -> some View {
+    private func reportsScroll(_ report: @escaping (CGFloat) -> Void) -> some View {
         if #available(iOS 18.0, *) {
-            onScrollGeometryChange(for: Double.self) { scroll in
+            onScrollGeometryChange(for: CGFloat.self) { scroll in
                 let moved: CGFloat = scroll.contentOffset.y + scroll.contentInsets.top
-                let part: CGFloat = moved / 20
-                return Double(min(max(part, 0), 1))
-            } action: { _, depth in
-                report(depth)
+                return min(max(moved, 0), ScrollDepths.way)
+            } action: { _, moved in
+                report(moved)
             }
         } else {
-            // iOS 17 does not tell: the glass is always there.
-            onAppear { report(1) }
+            background { ScrollWatch(report: report) }
         }
     }
 
@@ -285,6 +297,60 @@ extension View {
             scrollEdgeEffectHidden(true, for: .top)
         } else {
             toolbarBackground(.hidden, for: .navigationBar)
+        }
+    }
+}
+
+/// iOS 17 does not tell how far a page has scrolled, but the scroll view under
+/// it does. Put behind the page: the first scroll view beside it is the page's.
+struct ScrollWatch: UIViewRepresentable {
+    let report: (CGFloat) -> Void
+
+    func makeUIView(context _: Context) -> Watcher { Watcher() }
+    func updateUIView(_ watcher: Watcher, context _: Context) { watcher.report = report }
+
+    final class Watcher: UIView {
+        var report: ((CGFloat) -> Void)?
+        private weak var page: UIScrollView?
+        private var watching: NSKeyValueObservation?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { fatalError("Made in code only") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { Task { @MainActor [weak self] in self?.find() } }
+        }
+
+        private func find() {
+            var around: UIView? = superview
+            while let view = around {
+                if let found = Self.scrollView(in: view) { return watch(found) }
+                around = view.superview
+            }
+        }
+
+        private static func scrollView(in view: UIView) -> UIScrollView? {
+            for child in view.subviews {
+                if let found = child as? UIScrollView { return found }
+                if let found = scrollView(in: child) { return found }
+            }
+            return nil
+        }
+
+        private func watch(_ found: UIScrollView) {
+            guard found !== page else { return }
+            page = found
+            watching = found.observe(\.contentOffset, options: [.initial, .new]) { [weak self] scroll, _ in
+                MainActor.assumeIsolated {
+                    self?.report?(scroll.contentOffset.y + scroll.adjustedContentInset.top)
+                }
+            }
         }
     }
 }

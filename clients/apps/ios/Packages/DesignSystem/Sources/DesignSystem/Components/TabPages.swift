@@ -44,7 +44,7 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
                 TabView(selection: $selection) {
                     ForEach(options.map(\.value), id: \.self) { value in
                         BetweenBars(top: geo.safeAreaInsets.top + height, bottom: geo.safeAreaInsets.bottom) {
-                            page(value).passesBehindHeader { depths[value] = $0 }
+                            page(value).passesBehindHeader { depths.report($0, page: value) }
                         }
                         .background { PagerStaysPut() }
                         .accessibilityHidden(value != selection)
@@ -55,23 +55,28 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
                 .ignoresSafeArea(.container, edges: .vertical)
 
                 header
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    // The same whatever the header's own size: it keeps what it loses as room below.
+                    .onGeometryChange(for: CGFloat.self) { ($0.size.height * 2).rounded() / 2 } action: { height = $0 }
             }
         }
     }
 
+    /// The title and, below it, the tabs: both get smaller as the open list
+    /// scrolls, and both stay (user decision 2026-12-24).
     private var header: some View {
-        VStack(spacing: 0) {
-            HeaderTitle(title) { trailing }
-            TabSlider(
-                label,
-                selection: Binding(get: { selection }, set: { new in withAnimation(.snappy) { selection = new } }),
-                options: options
-            )
-            .padding(.horizontal, 20)
-            .padding(.bottom, 12)
+        ShrinkingHeader(depths: depths, page: selection, less: HeaderTitle<Trailing>.less + 12) { small in
+            VStack(spacing: 0) {
+                HeaderTitle(title, small: small) { trailing }
+                TabSlider(
+                    label,
+                    selection: Binding(get: { selection }, set: { new in withAnimation(.snappy) { selection = new } }),
+                    options: options,
+                    height: 40 - 8 * small
+                )
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12 - 4 * small)
+            }
         }
-        .standsOnGlass(depths, page: selection)
     }
 }
 
