@@ -528,6 +528,9 @@ colour, which Home's "New for you this week" lays over the member's accent
   strips are `sticky`. A page animation must end (`backwards`, never `both`), or
   Chrome drops the blur of every bar inside. The card is sized to its stage (`card-stage`, `cqh`), not the
   viewport.
+- iPhone: every login gets fresh pages (`SessionGate`, `.id(session.logins)`):
+  SwiftUI can bring back pages that faded out at Log out, on their old tab. While
+  they fade `me` is gone: pages name the member with `session.shown`.
 - iPhone: nothing behind a header's buttons may have a tap gesture (they lose
   their taps to it); a nearly clear colour keeps taps from the rows instead.
 - iPhone: a closure written in main-actor code that iOS may call on another
