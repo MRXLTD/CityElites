@@ -15,7 +15,7 @@ Me → This build. In the admin: the foot of every page.
 - Headers are glass: the page passes behind them, blurred, and is no longer cut off.
 - Home and the Desk have their title and their round button on one line.
 - Discover's cards glide to their new places when the order or a niche changes.
-- A new profile picture is framed first: drag it, zoom it, see it in its circle.
+- A new profile picture is framed first: drag it, zoom it, see it in its circle (in the admin too).
 - Member Support has the same header as the other pages, with a round button for a new request.
 - Card settings fit on one screen: the finishes are one strip under the statuses that unlock them.
 - A saved login signs in with one look (Face ID), without a second step for the password.
