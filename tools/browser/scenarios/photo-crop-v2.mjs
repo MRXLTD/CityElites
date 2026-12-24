@@ -54,6 +54,26 @@ export default async function ({ as, shot, step, expect }) {
     const second = await look(await photo());
     expect(difference(first, second) > 8, `the other framing was kept (${difference(first, second).toFixed(1)} apart)`);
 
+    step('a logo without a background: the frame shows the black it is saved on, in the light theme too');
+    await leo.evaluate(() => document.documentElement.setAttribute('data-theme', 'rawtracks-light'));
+    const logo = await leo.evaluate(async () => {
+        const c = new OffscreenCanvas(400, 400);
+        const g = c.getContext('2d');
+        g.fillStyle = 'red';
+        g.fillRect(150, 150, 100, 100);
+        return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())];
+    });
+    await file().setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(logo) });
+    await area.waitFor();
+    const behind = await area.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(behind === 'rgb(0, 0, 0)', `the frame is black (${behind})`);
+    await shot(leo, 'crop-3-logo-light');
+    await leo.getByRole('button', { name: 'Use this photo' }).click();
+    await area.waitFor({ state: 'detached' });
+    await leo.getByText('Saved').first().waitFor();
+    const corner = (await look(await photo())).pixels.slice(0, 3);
+    expect(Math.max(...corner) < 12, `and so is the saved picture's corner (${corner})`);
+
     step('a file that is no picture says so');
     await file().setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
     await leo.getByText('That photo could not be used').waitFor();

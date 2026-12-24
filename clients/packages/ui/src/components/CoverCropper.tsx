@@ -135,7 +135,7 @@ export function CoverCropper({ src, aspect = 16 / 9, round, onChange, onError, l
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
         className={cx(
-          'relative w-full cursor-grab touch-none overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border outline-focus select-none focus-visible:outline-2 active:cursor-grabbing',
+          'ch-crop-area relative w-full cursor-grab touch-none overflow-hidden rounded-lg ring-1 ring-border outline-focus select-none focus-visible:outline-2 active:cursor-grabbing',
           round && 'mx-auto max-w-sm',
         )}
         style={{ aspectRatio: aspect }}
