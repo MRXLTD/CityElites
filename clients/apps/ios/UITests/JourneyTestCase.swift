@@ -82,20 +82,33 @@ class JourneyTestCase: XCTestCase {
         sleep(2)
     }
 
-    /// The page moved up under its header, and back: its title gets smaller, and
-    /// at the top it has its size again (user decision 2026-12-24).
-    func shotScrolled(_ name: String) {
+    /// The page moved up under its header, and back: its title gets smaller, so do
+    /// the tabs below it, which stay, and at the top both have their size again
+    /// (user decision 2026-12-24). A `short` page has nothing to scroll: they keep it.
+    func shotScrolled(_ name: String, short: Bool = false) {
         let heading = app.staticTexts.matching(identifier: "page-title").firstMatch
+        let tabs = app.descendants(matching: .any).matching(identifier: "tabslider").firstMatch
         let large = heading.frame.height
+        let tall = tabs.exists ? tabs.frame.height : 0
         app.swipeUp(velocity: .slow)
         sleep(1)
         shot(name)
-        XCTAssertLessThan(heading.frame.height, large * 0.8, "The title should get smaller as the page scrolls")
+        if short {
+            XCTAssertEqual(heading.frame.height, large, accuracy: 1, "With nothing to scroll the title should keep its size")
+        } else {
+            XCTAssertLessThan(heading.frame.height, large * 0.8, "The title should get smaller as the page scrolls")
+            if tall > 0 {
+                XCTAssertLessThan(tabs.frame.height, tall - 4, "The tabs should get smaller too")
+                XCTAssertGreaterThan(tabs.frame.minY, heading.frame.midY, "The tabs should stay below the title")
+                XCTAssertTrue(tabs.isHittable, "The tabs should stay in reach")
+            }
+        }
         app.swipeDown(velocity: .fast)
         sleep(1)
         app.swipeDown(velocity: .fast)
         sleep(1)
         XCTAssertEqual(heading.frame.height, large, accuracy: 1, "At the top the title should have its size back")
+        if tall > 0 { XCTAssertEqual(tabs.frame.height, tall, accuracy: 1, "At the top the tabs should have their size back") }
     }
 
     func button(_ label: String) -> XCUIElement {

@@ -132,7 +132,7 @@ final class BrandJourneyTests: JourneyTestCase {
             let cards = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting menu'"))
             XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20))
             shot("14-invitations")
-            shotScrolled("14b-invitations-scrolled")
+            shotScrolled("14b-invitations-scrolled", short: true)
             cards.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
             XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
             shot("15-invitation")
@@ -238,6 +238,7 @@ final class BrandJourneyTests: JourneyTestCase {
             let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 20))
             shot("28-inbox")
+            shotScrolled("28b-inbox-scrolled")
             row.tap()
             let composer = app.textFields["Write a message"]
             XCTAssertTrue(composer.waitForExistence(timeout: 20))
