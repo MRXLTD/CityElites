@@ -36,7 +36,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertFalse(button(beginning: "Activity").exists, "Home has no bell")
             let greeting = app.staticTexts.matching(identifier: "page-title").firstMatch
             XCTAssertEqual(greeting.frame.midY, button("My Card").frame.midY, accuracy: 6, "The greeting and the card's button share a line")
-            shotScrolled("02b-home-scrolled")
+            shotScrolled("02b-home-scrolled", short: true)
             // The button takes a tap, though the page passes behind it.
             button("My Card").tap()
             let away = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -321,6 +321,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             replace(app.textFields["UserNameTextField"], with: address)
             replace(app.textFields["PasswordTextField"], with: "password")
             app.buttons["SaveButton"].tap()
+            allowSavedLogin()
             XCTAssertTrue(home.waitForExistence(timeout: 30), "Email and password should arrive together, and sign in")
             dismissSavePassword()
         }
@@ -334,9 +335,20 @@ final class CreatorJourneyTests: JourneyTestCase {
                 if round == 1 { shot("23-saved-login") }
                 let saved = NSPredicate(format: "label ==[c] %@", address)
                 app.staticTexts.matching(identifier: "AccountItem").matching(saved).firstMatch.tap()
+                allowSavedLogin()
                 XCTAssertTrue(home.waitForExistence(timeout: 30), "One look should sign in, and open Home")
                 if round == 1 { shot("24-signed-in-with-one-look") }
             }
+        }
+    }
+
+    /// iOS may ask once whether a saved login may be used with this app, which
+    /// has no website of its own to vouch for it.
+    private func allowSavedLogin() {
+        let allow = NSPredicate(format: "label == 'Use & Add App'")
+        for place in [app!, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+            let yes = place.buttons.matching(allow).firstMatch
+            if yes.waitForExistence(timeout: 4) { return yes.tap() }
         }
     }
 
