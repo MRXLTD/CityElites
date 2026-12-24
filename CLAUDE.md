@@ -121,7 +121,10 @@ spec is not in the repo: ask the user.
   no IPA; a name ending in `-macos-15` uses the older image. Its Xcode is
   stricter, so submit the same code to both: each job has to pass once, and
   GitHub drops queued jobs unstarted (rerun the failed ones). The path filter
-  needs an iOS change in the push. A black screenshot is a slow simulator:
+  needs an iOS change in the push, or start it by hand (`gh workflow run ios.yml
+  --ref <branch>`). A release waits less in both queues: the same commit also on
+  `release/<version>-macos-15`; the first app file makes the tag, then cancel the
+  other run. A black screenshot is a slow simulator:
   compare it with the other image's.
   Artifacts: `ipa`, `screenshots`, `journey-Creator`, `journey-Brand`.
 
