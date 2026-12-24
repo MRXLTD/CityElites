@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { rewardsLine } from '../rewards';
-import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, EmptyState, HeaderGlass, MapView, PhotoCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm, nextDay } from '../format';
@@ -127,7 +127,9 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
     <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
       {/* Installed on a phone: the list goes under this instead of through the clock (no height in a browser tab). */}
       <div aria-hidden="true" className="pointer-events-none sticky top-0 z-20 h-0 lg:hidden">
-        <div ref={clock} className="bg-bg pt-safe opacity-0" />
+        <div ref={clock} className="relative pt-safe">
+          <HeaderGlass />
+        </div>
       </div>
       {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
       <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:my-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
@@ -259,8 +261,8 @@ function useMapFade(map: React.RefObject<HTMLDivElement | null>, list: React.Ref
       const fade = desktop.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / (el.offsetHeight || 1)));
       el.style.opacity = String(1 - fade);
       el.style.visibility = fade >= 1 ? 'hidden' : '';
-      const under = strip.offsetHeight - sheet.getBoundingClientRect().top;
-      strip.style.opacity = String(Math.min(1, Math.max(0, under / 16)));
+      const under = strip.offsetHeight ? strip.offsetHeight - sheet.getBoundingClientRect().top : 0;
+      strip.style.setProperty('--ch-fade-shown', String(Math.min(1, Math.max(0, under / 16))));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(paint);

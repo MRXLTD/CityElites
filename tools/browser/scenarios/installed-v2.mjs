@@ -18,9 +18,10 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(zoom.y >= NOTCH, `the map's buttons start below the clock (${zoom.y})`);
     const strip = creator.locator('.sticky > .pt-safe').first();
     expect(await strip.evaluate((el) => el.offsetHeight) === NOTCH, 'the strip is as tall as the clock');
-    expect(await strip.evaluate((el) => getComputedStyle(el).opacity) === '0', 'no strip over the map');
+    const sheet = strip.locator('.ch-header-glass > i').first();
+    expect(await sheet.evaluate((el) => getComputedStyle(el).opacity) === '0', 'no strip over the map');
     await scroll(creator, 430);
-    expect(await strip.evaluate((el) => getComputedStyle(el).opacity === '1' && el.getBoundingClientRect().top === 0), 'the strip covers the list behind the clock');
+    expect(await sheet.evaluate((el) => getComputedStyle(el).opacity === '1' && el.getBoundingClientRect().top === 0), 'the list fades out behind the clock');
     await shot(creator, 'installed-1-discover');
 
     step('the page animation lets go: one that stays applied costs the bars their blur');
