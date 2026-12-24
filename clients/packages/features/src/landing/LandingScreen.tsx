@@ -25,9 +25,9 @@ export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: Site
           <img src={OPENING_PHOTOS.home} alt="" aria-hidden="true" decoding="sync" className="absolute inset-0 -z-10 size-full object-cover grayscale" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/95 via-bg/60 to-transparent" />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-linear-to-t from-bg to-transparent" />
-        <section className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 pt-32 pb-24 md:px-8 md:pt-40 lg:pt-52 lg:pb-36">
+        <section className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 pt-32 pb-24 md:px-8 md:pt-40 lg:pt-64 lg:pb-36">
           <Reveal><Pill tone="accent">{t('landing.eyebrow')}</Pill></Reveal>
-          <Reveal as="h1" delay={1} className="font-display ch-head text-5xl leading-none tracking-tight md:text-7xl lg:text-8xl">{t('landing.title')}</Reveal>
+          <Reveal as="h1" delay={1} className="max-w-4xl font-display ch-head text-5xl leading-none tracking-tight md:text-7xl">{t('landing.title')}</Reveal>
           <Reveal as="p" delay={2} className="max-w-xl text-lg text-fg-muted">{t('landing.lead')}</Reveal>
           <Reveal delay={3} className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button size="lg" className="whitespace-nowrap" onClick={onJoin}>{t('auth.requestMembership')}</Button>

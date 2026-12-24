@@ -1,5 +1,5 @@
 import { t, wordmarkParts } from '@collabhub/i18n';
-import { Button, Icon, Pill, Wordmark, cx, dissolve } from '@collabhub/ui';
+import { Button, Icon, Wordmark, cx, dissolve } from '@collabhub/ui';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useMe } from '../session';
 import { OPENING_PHOTOS } from './blocks';
@@ -34,10 +34,11 @@ function useOpeningPhotos() {
     const later = window.setTimeout(() => {
       for (const src of Object.values(OPENING_PHOTOS)) {
         const img = new Image();
+        img.fetchPriority = 'low';
         img.src = src;
         fetched.push(img);
       }
-    }, 1000);
+    }, 600);
     return () => window.clearTimeout(later);
   }, []);
 }
@@ -256,16 +257,5 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
         </div>
       </footer>
     </div>
-  );
-}
-
-/** The opening block of a plain inner page: eyebrow, large title and lead. */
-export function SiteHero({ eyebrow, title, lead }: { eyebrow: string; title: string; lead: string }) {
-  return (
-    <section className="mx-auto flex max-w-7xl flex-col items-start gap-6 px-5 pt-16 pb-16 md:px-8 md:pt-24 lg:pt-28 lg:pb-24">
-      <Pill tone="accent">{eyebrow}</Pill>
-      <h1 className="max-w-4xl font-display ch-head text-5xl leading-none tracking-tight md:text-7xl">{title}</h1>
-      <p className="max-w-2xl text-lg text-fg-muted">{lead}</p>
-    </section>
   );
 }

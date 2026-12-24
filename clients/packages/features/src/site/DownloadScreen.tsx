@@ -52,7 +52,7 @@ export function DownloadScreen(nav: SiteNav) {
 
   return (
     <SiteLayout current="download" nav={nav}>
-      <PhotoHero banner src={OPENING_PHOTOS.download} eyebrow={t('site.download.eyebrow')} title={t('site.download.title')} lead={t('site.download.lead')} />
+      <PhotoHero src={OPENING_PHOTOS.download} eyebrow={t('site.download.eyebrow')} title={t('site.download.title')} lead={t('site.download.lead')} />
 
       {/* Above the photo, which would cover the panel's top hairline. */}
       <section className="relative mx-auto max-w-7xl px-5 pb-24 md:px-8" aria-labelledby="download-options">

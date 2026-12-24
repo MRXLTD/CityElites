@@ -6,7 +6,7 @@ import { SiteLayout, type SiteNav } from './SiteLayout';
 const VALUES = ['1', '2', '3', '4'] as const;
 
 /**
- * /about: a full-bleed photo, the story in three columns, the principles as
+ * /about: a low photo, the story in three columns, the principles as
  * outlined numbers, who it is for on two photo tiles, and the closing line on
  * a dimmed photo band.
  */
@@ -16,7 +16,7 @@ export function AboutScreen(nav: SiteNav) {
       <PhotoHero src={OPENING_PHOTOS.about} eyebrow={t('site.about.eyebrow')} title={t('site.about.title')} lead={t('site.about.lead')} />
 
       {/* The story in three columns, as on the Rawtracks About page. */}
-      <section className="relative mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-12 md:px-8 md:py-32" aria-labelledby="about-story">
+      <section className="relative mx-auto grid max-w-7xl gap-10 px-5 pt-16 pb-24 md:grid-cols-12 md:px-8 md:pb-32" aria-labelledby="about-story">
         <Reveal className="md:col-span-3">
           <h2 id="about-story">
             <Pill tone="accent">{t('site.about.storyTitle')}</Pill>

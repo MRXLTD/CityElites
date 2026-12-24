@@ -5,7 +5,7 @@ function canDissolve(): boolean {
   return typeof document !== 'undefined' && typeof document.startViewTransition === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** The new page's opening photos, loaded, though never waited for longer than a third of a second. */
+/** The new page's opening photos, loaded, though never waited for longer than a fifth of a second. */
 function photosLoaded(): Promise<unknown> {
   const missing = [...document.images].filter((img) => !img.complete && img.loading !== 'lazy');
   if (!missing.length) return Promise.resolve();
@@ -16,7 +16,7 @@ function photosLoaded(): Promise<unknown> {
         img.addEventListener('error', () => done(), { once: true });
       }),
   );
-  return Promise.race([Promise.all(loaded), new Promise<void>((done) => setTimeout(done, 350))]);
+  return Promise.race([Promise.all(loaded), new Promise<void>((done) => setTimeout(done, 200))]);
 }
 
 /**

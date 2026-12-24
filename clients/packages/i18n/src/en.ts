@@ -244,7 +244,7 @@ export const en = {
       eyebrow: 'About us',
       title: 'A club, not a coupon book.',
       storyLink: 'Talk to us',
-      lead: 'We started {app} because the best brands and the best creators kept missing each other: buried in DMs, discount codes and follower counts nobody could check.',
+      lead: 'We started {app} because the best brands and the best creators kept missing each other.',
       storyTitle: 'Why we exist',
       story1: 'Hospitality runs on word of mouth, and today word of mouth is a post. But inviting a creator usually means a cold message, a vague promise and a hope that the content arrives.',
       story2: 'We built a quieter, more deliberate way: a members’ club where brands post real invitations, verified creators request them, and every visit is agreed, checked in and rated like the professional exchange it is.',
