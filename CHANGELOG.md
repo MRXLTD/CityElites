@@ -11,16 +11,13 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
-## On the website since 0.9.0
-
-- The public pages dissolve into each other instead of being cut, and so does the phone's menu.
-- How it works, About us and Contact open on the same low hero as Download, their titles in the same size and place; Home's hero is unchanged, its title now has that size too. The slides on How it works follow a swipe.
-- New: a Download page with the App Store, Google Play and the web version. The stores' buttons say "Coming soon" until Admin → Settings has their links.
-- "New for you this week" wears the site's artwork in the member's own theme colour.
-
-## In the next iPhone build
+## 0.9.1
 
 - Fixed: after Log out, the next login could open on Me and show a made-up name for a moment. It always opens on Home.
+- Website: the public pages dissolve into each other instead of being cut, and so does the phone's menu.
+- Website: How it works, About us and Contact open on the same low hero as Download, their titles in the same size and place; Home's hero is unchanged, its title now has that size too. The slides on How it works follow a swipe.
+- Website: a Download page with the App Store, Google Play and the web version. The stores' buttons say "Coming soon" until Admin → Settings has their links.
+- Website: "New for you this week" wears the site's artwork in the member's own theme colour.
 
 ## 0.9.0
 
