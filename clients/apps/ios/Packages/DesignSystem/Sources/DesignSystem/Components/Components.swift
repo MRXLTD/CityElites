@@ -441,6 +441,8 @@ public struct GlassIconButton: View {
                 .foregroundStyle(accent ? theme.accent : theme.fg)
                 .frame(width: 48, height: 48)
                 .glassSurface(Circle(), interactive: true)
+                // All of the circle takes the tap: glass alone leaves it to the symbol.
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

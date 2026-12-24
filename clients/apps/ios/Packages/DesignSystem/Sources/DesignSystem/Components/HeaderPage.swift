@@ -60,14 +60,14 @@ public struct HeaderPage<Trailing: View, Content: View>: View {
 }
 
 extension View {
-    /// A header's glass. A tap on it never reaches the rows passing behind it.
+    /// A header's glass. A tap on it never reaches the rows passing behind it:
+    /// they are covered by something that is there to touch, though not to see.
+    /// (Never by a tap gesture of its own: the header's button lost its taps to it.)
     func standsOnGlass(_ depths: ScrollDepths, page: AnyHashable = 0) -> some View {
         background {
             ZStack {
                 FollowingGlass(depths: depths, page: page)
-                Color.clear
-                    .contentShape(Rectangle())
-                    .onTapGesture {}
+                Color.black.opacity(0.001)
                     .accessibilityHidden(true)
             }
         }
