@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Lists that page sideways under a header that stays, a title and a
 /// `TabSlider`: a swipe on a list opens the next one, and the slider and the
@@ -45,6 +46,7 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
                         BetweenBars(top: geo.safeAreaInsets.top + height, bottom: geo.safeAreaInsets.bottom) {
                             page(value).passesBehindHeader { depths[value] = $0 }
                         }
+                        .background { PagerStaysPut() }
                         .accessibilityHidden(value != selection)
                         .tag(value)
                     }
@@ -99,6 +101,42 @@ private struct BetweenBars<Content: View>: View {
             content
                 .safeAreaPadding(.top, max(0, top - own.safeAreaInsets.top))
                 .safeAreaPadding(.bottom, max(0, bottom - own.safeAreaInsets.bottom))
+        }
+    }
+}
+
+/// Put behind a page: the pager around it no longer insets itself for the clock
+/// and the tab bar. It is as tall as the screen, so with those insets it could
+/// move up and down, and a list opened from the slider landed too high, its
+/// first row behind the header. The pages keep clear of the bars themselves.
+private struct PagerStaysPut: UIViewRepresentable {
+    func makeUIView(context _: Context) -> Finder { Finder() }
+    func updateUIView(_ finder: Finder, context _: Context) { finder.settle() }
+
+    final class Finder: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) { fatalError("Made in code only") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            settle()
+        }
+
+        /// The first scroll view around a page is the pager.
+        func settle() {
+            var around: UIView? = superview
+            while let view = around {
+                if let pager = view as? UIScrollView {
+                    if pager.contentInsetAdjustmentBehavior != .never { pager.contentInsetAdjustmentBehavior = .never }
+                    return
+                }
+                around = view.superview
+            }
         }
     }
 }

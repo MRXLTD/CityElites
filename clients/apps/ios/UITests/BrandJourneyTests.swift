@@ -3,7 +3,8 @@ import XCTest
 /// The whole brand side, tapped through like a brand would, against the test
 /// server CI starts on this Mac: Harbour Kitchen (brand@sandbox.test) with
 /// Leo's request waiting, Mia booked for today and Leo's content to approve.
-/// CI passes Mia's member code and card number (MIA_CODE, MIA_CARD).
+/// CI passes Mia's member code and card number (MIA_CODE, MIA_CARD). In four
+/// parts, run in this order.
 @MainActor
 final class BrandJourneyTests: JourneyTestCase {
     private var environment: [String: String] { ProcessInfo.processInfo.environment }
@@ -17,9 +18,11 @@ final class BrandJourneyTests: JourneyTestCase {
         app.launch()
     }
 
-    func testBrandFromAToZ() throws {
+    private let address = "brand@sandbox.test"
+
+    func test1DeskAndScanner() throws {
         try step("Log in") {
-            try logIn(as: "brand@sandbox.test", until: text(containing: "Requests waiting"))
+            try logIn(as: address, until: text(containing: "Requests waiting"))
         }
 
         // 1. The Desk: figures, arrivals, a request.
@@ -57,6 +60,11 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("06-checked-in")
             back()
         }
+
+    }
+
+    func test2Requests() throws {
+        try stillIn(as: address, until: text(containing: "Requests waiting"))
 
         // 3. Leo's request: conversation, then accept.
         step("Answer a request") {
@@ -110,6 +118,11 @@ final class BrandJourneyTests: JourneyTestCase {
                 assertRunning(scope)
             }
         }
+
+    }
+
+    func test3InvitationsAndClub() throws {
+        try stillIn(as: address, until: text(containing: "The Club"))
 
         // 5. Invitations: open one, pause it, add a date, edit it.
         step("An invitation") {
@@ -213,6 +226,11 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(button("Invitation sent").waitForExistence(timeout: 20))
             shot("27-invited")
         }
+
+    }
+
+    func test4InboxAndMe() throws {
+        try stillIn(as: address, until: text(containing: "The Club"))
 
         // 8. The Inbox: a message, then updates.
         step("Inbox") {

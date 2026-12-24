@@ -25,13 +25,24 @@ class JourneyTestCase: XCTestCase {
         dismissSavePassword()
     }
 
-    /// Every failure leaves a picture of the screen it happened on. The journey
-    /// goes on (a Mac is hard to come by), so one run shows all that is wrong.
+    /// A later part of a journey: the app was opened again, and the member is
+    /// still logged in. (If the part before never got that far, they log in now.)
+    func stillIn(as address: String, until arrived: XCUIElement) throws {
+        if !arrived.waitForExistence(timeout: 40) { try logIn(as: address, until: arrived) }
+    }
+
+    /// Every failure leaves a picture of the screen it happened on. A journey
+    /// goes on after one where it can, and comes in parts, since a tap on
+    /// something that is not there ends the part (a Mac is hard to come by, so
+    /// one run should show all that is wrong).
     nonisolated override func record(_ issue: XCTIssue) {
         MainActor.assumeIsolated {
             if app != nil, failures < 12 {
                 failures += 1
-                shot("99-failed-\(failures)")
+                // "-[Tests test2Requests]": which part it was.
+                let method: Substring = name.split(separator: " ").last ?? "part"
+                let part: Substring = method.prefix(while: { $0 != "]" })
+                shot("99-failed-\(part)-\(failures)")
             }
         }
         super.record(issue)
@@ -131,6 +142,7 @@ class JourneyTestCase: XCTestCase {
             for _ in 0 ..< 6 where !segment(scope).isSelected { usleep(300_000) }
             XCTAssertTrue(segment(scope).isSelected, "One tap should open \(scope)")
             expectHeading(heading)
+            expectInPlace(scope)
         }
         func swipe(from: Double, to: Double) {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.32))
@@ -140,6 +152,7 @@ class JourneyTestCase: XCTestCase {
             for _ in 0 ..< 12 where !segment(scope).isSelected { usleep(500_000) }
             XCTAssertTrue(segment(scope).isSelected, "A swipe should open \(scope)")
             expectHeading(pages.first { $0.key == scope }?.value ?? scope)
+            expectInPlace(scope)
         }
         for scope in scopes.dropFirst() {
             swipe(from: 0.85, to: 0.15)
@@ -149,6 +162,13 @@ class JourneyTestCase: XCTestCase {
         expect(scopes[scopes.count - 2])
         assertRunning("swiped lists")
         shot(name)
+    }
+
+    /// However a list was opened, the pager stays where it is: moved up, it
+    /// hides the list's first row behind the header.
+    func expectInPlace(_ scope: String) {
+        let page = app.collectionViews.firstMatch.cells.firstMatch
+        XCTAssertEqual(page.frame.minY, 0, accuracy: 1, "\(scope) should start below the header")
     }
 
     /// The large title over a page with a slider.
