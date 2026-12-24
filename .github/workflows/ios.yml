@@ -239,7 +239,16 @@ jobs:
                       shutil.move(src, os.path.join("journey", name + os.path.splitext(src)[1]))
           PY
           cp ../../../storage/logs/serve.log ../../../storage/logs/laravel.log journey/ 2>/dev/null || true
-          cp films/*.mov journey/ 2>/dev/null || true
+          # The films, and each as pictures.
+          for film in films/*.mov; do
+            [ -e "$film" ] || continue
+            cp "$film" journey/
+            xcrun swift scripts/frames.swift "$film" "journey/$(basename "$film" .mov)-frames" || true
+          done
+          # Xcode's own recording of a failed run: what happened between two steps.
+          for film in journey/*.mp4; do
+            [ -e "$film" ] && xcrun swift scripts/frames.swift "$film" journey/failed-frames 1 || true
+          done
           # Crash reports from the simulator's apps land on the Mac.
           mkdir -p journey/crashes
           find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer journey.xcresult -exec cp {} journey/crashes/ \; 2>/dev/null || true
