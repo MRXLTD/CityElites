@@ -168,6 +168,7 @@ struct SupportNewScreen: View {
             }
             .padding(20)
         }
+        .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .navigationTitle("New request")

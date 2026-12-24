@@ -77,6 +77,7 @@ struct CardSettingsScreen: View {
             }
             .padding(20)
         }
+        .topGlass()
         .background(theme.bg)
         .navigationTitle("Card settings")
         .navigationBarTitleDisplayMode(.inline)

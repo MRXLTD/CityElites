@@ -48,6 +48,7 @@ struct LocationsScreen: View {
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .navigationTitle("Locations")

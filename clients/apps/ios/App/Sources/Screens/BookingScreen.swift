@@ -34,6 +34,7 @@ struct BookingScreen: View {
                 ProgressView().padding(.top, 60)
             }
         }
+        .topGlass()
         .background(theme.bg)
         // The title is the page's own large heading; the bar keeps Back and the status.
         .navigationBarTitleDisplayMode(.inline)
@@ -446,6 +447,7 @@ struct ChangesSheet: View {
                 }
                 .padding(20)
             }
+            .topGlass()
             .background(theme.bg)
             .navigationTitle("Request changes")
             .navigationBarTitleDisplayMode(.inline)
@@ -503,6 +505,7 @@ struct DeliverySheet: View {
                 }
                 .padding(20)
             }
+            .topGlass()
             .background(theme.bg)
             .navigationTitle(booking.delivery == nil ? "Submit delivery" : "Resubmit delivery")
             .navigationBarTitleDisplayMode(.inline)

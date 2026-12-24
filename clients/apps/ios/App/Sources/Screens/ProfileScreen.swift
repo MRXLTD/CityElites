@@ -134,6 +134,7 @@ struct ProfileScreen: View {
                 ProgressView().padding(.top, 60)
             }
         }
+        .topGlass()
         .background {
             // The member's photo as a boundless wash behind the whole screen
             // (user decision 2026-12-18): from the very top (under the bar),

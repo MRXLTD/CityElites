@@ -45,6 +45,7 @@ struct LeaveScreen: View {
             }
             .padding(20)
         }
+        .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .navigationTitle("Leave \(AppConfig.displayName)")

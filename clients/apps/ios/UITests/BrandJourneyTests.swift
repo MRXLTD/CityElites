@@ -14,7 +14,7 @@ final class BrandJourneyTests: JourneyTestCase {
         app = XCUIApplication()
         // The simulator has no camera and its photo picker cannot be driven:
         // the scanner reads a picture of Mia's card, the builder gets a sample photo.
-        app.launchArguments = ["-journey.scan", "https://example.test/\(environment["MIA_CODE"] ?? "")", "-journey.photo", environment["PHOTO"] ?? "none"]
+        app.launchArguments = ["-journey.calm", "YES", "-journey.scan", "https://example.test/\(environment["MIA_CODE"] ?? "")", "-journey.photo", environment["PHOTO"] ?? "none"]
         app.launch()
     }
 

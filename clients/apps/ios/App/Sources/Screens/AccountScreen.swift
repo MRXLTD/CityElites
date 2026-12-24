@@ -83,6 +83,7 @@ private struct AccountForm: View {
             }
             leaveSection
         }
+        .topGlass()
         .scrollContentBackground(.hidden)
         .background(theme.bg)
         .foregroundStyle(theme.fg)

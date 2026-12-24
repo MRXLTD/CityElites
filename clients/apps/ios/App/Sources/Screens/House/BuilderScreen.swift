@@ -39,6 +39,7 @@ struct BuilderScreen: View {
                     ProgressView().padding(.top, 60)
                 }
             }
+            .topGlass()
             .background(theme.bg)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("New invitation")
