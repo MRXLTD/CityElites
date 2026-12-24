@@ -110,8 +110,13 @@ spec is not in the repo: ask the user.
   `tools/browser/out`. Look at mobile AND desktop before handing back.
 - Publish the web: `bin/publish-app` (builds to `public/app`, served by
   `SpaController`).
-- **iPhone builds**: only a push to `master` that touches iOS paths makes an
-  IPA (the user wants to know before one runs). Check first on
+- **Versions (U 2026-12-24)**: one number for everything in `VERSION` (the app's
+  Me → This build, the health check, the admin's footer), what changed in
+  `CHANGELOG.md`, which also says which part of the number to raise. Every IPA is a
+  new version: raise it first.
+- **iPhone builds**: only a push to `master` that touches iOS paths, with a
+  `VERSION` that has no tag `v…` yet, makes an IPA and its tag (the user wants to
+  know before one runs, and sees pictures first). Check first on
   `ios-check/<name>`: compiles, screenshots and runs both XCUITest journeys,
   no IPA; a name ending in `-macos-15` uses the older image. Its Xcode is
   stricter, so submit the same code to both: each job has to pass once, and
@@ -144,9 +149,9 @@ spec is not in the repo: ask the user.
   favicon are the crown set.
 - **City Elite only (U 2026-12-23):** the crown appears for the top status and
   nowhere else, always the logo's own mark (web `Icon name="logo"`, iOS
-  `LogoMark`), never a drawn crown, seal or medal. **Their photo wears a ring
-  in the accent and the crown in a bubble at the top right, everywhere** (web
-  and iOS `Avatar elite`; the ring takes no extra room). Every API answer with
+  `LogoMark`), never a drawn crown, seal or medal. **Their photo wears the
+  crown in a bubble at the top right, everywhere, and no ring** (web and iOS
+  `Avatar elite`; ring withdrawn 2026-12-24). Every API answer with
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
   updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon is the
   logo mark too.
@@ -166,6 +171,12 @@ spec is not in the repo: ask the user.
   card photos are 16:9. Disabled buttons stay solid (the accent darkened).
   Log out is a small plain link, never a pill. No bell button: updates live in
   the Inbox.
+- **Headers are glass (U 2026-12-24):** a page passes behind its header,
+  blurred, and is never cut off at its edge, which fades out: web `HeaderGlass`
+  (in `PageHeader` and the chats), iOS `HeaderPage`, `TabPages`, `topGlass()`.
+  A tab's page has its title and button on one line, to save space, and a
+  page's own button is a round icon there (New request, New invitation), never
+  a large pill below.
 - **Titles name the open list (U 2026-12-23):** Upcoming bookings / Requests /
   Delivery / Past bookings (brands also Arriving today), Messages / Updates,
   Live / Ended / All invitations, on the web and on iPhone, changing with the
@@ -180,7 +191,9 @@ spec is not in the repo: ask the user.
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
   profile = Club or Discover). Signed-in pages are `max-w-6xl`, the public site
   `max-w-7xl`.
-- `PageHeader`: large title handing over to a blurred bar with Back, title and
+- `PageHeader`: on phones a page without Back has its large title in the bar
+  itself (one line that shrinks to fit). Elsewhere the large title hands over to
+  a blurred bar with Back, title and
   `BarButton`s (the title never goes under them); `hero` replaces the title on
   profiles. `Sheet` = drawer (dialog
   at lg) with a `footer`. Feedback = `useToast()` banners. `SegmentedControl
@@ -229,8 +242,8 @@ spec is not in the repo: ask the user.
   Apple's `UISegmentedControl` with the accent thumb (a drawn one on iOS
   17–25); an extra tap recogniser makes one tap enough inside scroll views.
 - Vertical pages use `PageScrollView`, never a bare `ScrollView` (stack
-  overflow crash on long pages). A page without a visible bar gets a `TopScrim`
-  under the clock. A mark beside a word in a `List` is an HStack,
+  overflow crash on long pages). A page without a title of its own gets
+  `topGlass()` under the clock. A mark beside a word in a `List` is an HStack,
   never a `Label`.
 - Sizes follow Apple: buttons 50pt (compact 34, 44pt tap), titles
   34/28/22/20/17; Next booking's title is `.headline` (U). Only My Card may
@@ -243,7 +256,8 @@ spec is not in the repo: ask the user.
   icon is ticked (`scripts/accent-icons.php` makes the icons).
 - UI tests (`UITests`, helpers in `JourneyTestCase`) run against a throwaway
   server on the Mac (`browser:seed --reference=fixture --ios`);
-  `-journey.scan`/`-journey.photo` stand in for the camera and photo picker.
+  `-journey.scan`/`-journey.photo` stand in for the camera and photo picker;
+  `film(name) { }` records what a picture cannot show (`films/` in the artifact).
   They use `thumbTap` (one tap must do), `swipeThrough`, `expectHeading`.
 
 ## Collaborations (`app/Domain/Collaboration`)
@@ -303,7 +317,9 @@ spec is not in the repo: ask the user.
 - **Card** (`GET /me/card`, web `MemberPass`, iOS `MemberCard`): full screen on
   black, prints the status (City Elite prints "Elite"), number as two blocks of
   four, bare QR of `/MXXXX`. Finishes and shimmers unlock by status
-  (`CardStyle`); locked ones are dimmed, never with a lock. Number:
+  (`CardStyle`); locked ones are dimmed, never with a lock. Card settings has
+  the finishes on one strip that scrolls sideways, the statuses above it (U;
+  `CardFinishPicker`; desktop shows all ten). Number:
   `User::newCardNumber()` (first two digits in a pattern, Luhn check digit),
   never the M-code, never reissued.
 - The profile row shows Status, Collaborations, Replies; Audience = each
@@ -313,7 +329,11 @@ spec is not in the repo: ask the user.
 
 - **Login (U)**: email first, then "Receive a code" or "Log in with password";
   codes are 6 digits, 10 minutes, 5 tries, hashed (`LoginCodes`), the email's
-  link signs in only from JavaScript. A saved password signs in by itself.
+  link signs in only from JavaScript. A saved login signs in with one look, at
+  the first step (U 2026-12-24): phones fill in email and password together only
+  while the page has both, so the email step also has a real password field
+  behind the email, invisible but never hidden, without a size or out of the tab
+  order.
   Forgot password = code or link, new password, signed in at once
   (`ResetCodes`). API login with `device_name` gives a bearer token; the web
   uses the Sanctum cookie (`GET /session`).
@@ -332,7 +352,9 @@ spec is not in the repo: ask the user.
   code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
 - **Settings order (U)**: Your profile, Card settings (brands: Locations), App
   settings, Member Support, Log out as a link.
-- Account: name / known as, photo (500²), socials (one row per platform, + and
+- Account: name / known as, photo (500²; framed in its circle first, drag and
+  zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
+  that frame an invitation's covers), socials (one row per platform, + and
   − buttons), 1–3 cities (first = home), 1–4 niches, email change by code. No
   username changes (U). Handles are stored without `@`, phones start with `+`.
 
@@ -349,8 +371,8 @@ spec is not in the repo: ask the user.
   /collaborations/{code}/thread?after=&since=&wait=`. The first notice shows the
   invitation's card (`invitation` in the thread answer). Attachments: photo,
   file ≤10 MB, location (private disk).
-- **Support** = conversations (`SupportDesk`, codes TXXXX), either side closes,
-  a closed one is never reopened; admin answers at `/admin/support`. The site's
+- **Support** = conversations (`SupportDesk`, codes TXXXX), begun from the round
+  button in the bar (U), either side closes, a closed one is never reopened; admin answers at `/admin/support`. The site's
   Contact form is separate (Admin → Messages).
 - **Emails share one design (U)**: a Mailable in `app/Mail` on `emails/layout`
   with a text version (`{!! !!}` there), added to `EmailDesignTest`; never
@@ -363,7 +385,9 @@ spec is not in the repo: ask the user.
 
 ## Brand and creator pages
 
-- **Discover**: map (greyscale, accent pins; the list slides over it), sort
+- **Discover**: cards glide to their places in a new order, never jump (U; web
+  `useGlide`, iOS one `withAnimation`), and the map stays put while the places
+  are the same. Map (greyscale, accent pins; the list slides over it), sort
   Near you / Latest / Earliest, show For you (default) / All, niche pills; no
   search. Ineligible invitations are greyscale "On request". Two columns.
 - **Home / Desk**: four small tiles that open their lists, next booking, new
@@ -480,6 +504,8 @@ Rawtracks demo art: replace before launch.
   strips are `sticky`. A page animation must end (`backwards`, never `both`), or
   Chrome drops the blur of every bar inside. The card is sized to its stage (`card-stage`, `cqh`), not the
   viewport.
+- The older Xcode gives up on one long SwiftUI expression ("unable to
+  type-check"): gestures, layers and arithmetic in parts with their types.
 - Leaflet markers are buttons named like the invitation: scenarios find cards
   with `locator('button').filter({ hasText })`.
 - `imagedestroy()` is deprecated; `STRICT_DEPRECATIONS=1 bin/verify` before a

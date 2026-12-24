@@ -3,6 +3,27 @@
 // Settings, and a brand "scans" it: the member code opens the profile.
 export default async function ({ as, shot, step, expect }) {
     // Finishes and shimmers unlock by status (2026-12-18): a new member's card has none.
+    // They sit on one strip under the statuses (2026-12-24): greyed out, still to be seen.
+    step('a Member sees every finish on one strip, theirs in front, the rest greyed out');
+    const member = await as('influencer');
+    await member.goto('/me/card');
+    const finishes = member.getByRole('radiogroup', { name: 'Finish' });
+    await finishes.waitFor();
+    expect((await finishes.getByRole('radio').count()) === 10, 'all ten finishes are there');
+    expect((await finishes.getByRole('radio', { disabled: true }).count()) === 9, 'nine are not theirs yet');
+    const inside = async (name) => {
+        const [strip, tile] = [await finishes.boundingBox(), await finishes.getByRole('radio', { name }).boundingBox()];
+        return tile.x >= strip.x - 1 && tile.x + tile.width <= strip.x + strip.width + 1;
+    };
+    if (member.viewportSize().width < 1024) {
+        expect(!(await inside(/^Platinum/)), 'the strip is longer than the screen');
+        await member.getByRole('button', { name: 'City Elite', exact: true }).click();
+        await member.getByText('Reach City Elite').filter({ visible: true }).waitFor();
+        await member.waitForTimeout(700);
+        await shot(member, 'card-00-strip-elite');
+    }
+    for (const name of [/^Black/, /^Gold/, /^Platinum/]) expect(await inside(name), `${name} is in full view`);
+
     step('an admin fixes Mia\u2019s status at City Elite');
     const admin = await as('admin');
     await admin.goto('/admin/users?q=Mia');

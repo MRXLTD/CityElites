@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { rewardsLine } from '../rewards';
-import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm, nextDay } from '../format';
@@ -33,6 +33,8 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const list = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLDivElement>(null);
   useMapFade(mapBox, list, clock);
+  const cards = useRef<HTMLDivElement>(null);
+  useGlide(cards);
   const query = useInvitations({});
   const all = useMemo(() => query.data?.data ?? [], [query.data]);
   const home = me.data?.home ?? null;
@@ -194,7 +196,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
           ) : null}
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
+        <div ref={cards} className="relative mt-6 grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
           {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
           {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
           {items.map(({ inv, km }) => {

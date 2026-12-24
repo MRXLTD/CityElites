@@ -1,7 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Cover, Icon, cx } from '@collabhub/ui';
 import { useRef } from 'react';
-import { CoverPicker, type CoverPickerHandle } from './CoverPicker';
+import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useStageCover } from './queries';
 
 export interface GalleryItem {
@@ -18,7 +18,7 @@ const MAX_PHOTOS = 5;
  * last). Reports the new order; the screen decides when to save it.
  */
 export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[]; onChange: (next: GalleryItem[]) => void; busy?: boolean }) {
-  const picker = useRef<CoverPickerHandle>(null);
+  const picker = useRef<PhotoPickerHandle>(null);
   const stage = useStageCover();
   const full = items.length >= MAX_PHOTOS;
   const working = busy || stage.isPending;
@@ -96,10 +96,11 @@ export function GalleryEditor({ items, onChange, busy }: { items: GalleryItem[];
         {t('builder.photosHint')} {items.length > 0 ? `· ${t('builder.photosCount', { count: items.length })}` : ''}
       </p>
 
-      <CoverPicker
+      <PhotoPicker
         ref={picker}
+        kind="cover"
         busy={working}
-        onCropped={(file) => stage.mutateAsync(file).then((r) => onChange([...items, { key: r.cover, url: r.url }]))}
+        onPicked={(file) => stage.mutateAsync(file).then((r) => onChange([...items, { key: r.cover, url: r.url }]))}
       />
     </div>
   );

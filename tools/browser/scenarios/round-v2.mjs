@@ -50,7 +50,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.getByText('Sunday Brunch Club').first().click();
     await mia.getByLabel('Write a message').waitFor();
     await mia.waitForTimeout(300);
-    const bar = await mia.locator('header.glass').first().evaluate((el) => [Math.round(el.getBoundingClientRect().width), Math.round(el.parentElement.getBoundingClientRect().width)]);
+    const bar = await mia.locator('header:has(> .ch-header-glass)').first().evaluate((el) => [Math.round(el.getBoundingClientRect().width), Math.round(el.parentElement.getBoundingClientRect().width)]);
     expect(bar[0] === bar[1], `bar spans the page (${bar[0]} of ${bar[1]})`);
     if (width >= 768) expect(await fits(), 'thread is one screen tall');
     await shot(mia, 'round-4-thread');

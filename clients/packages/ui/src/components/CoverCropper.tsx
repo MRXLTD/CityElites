@@ -14,7 +14,11 @@ export interface CoverCropperProps {
   src: string;
   /** Width / height of the result. Covers are 16:9. */
   aspect?: number;
+  /** A profile picture: what its circle leaves out is dimmed. */
+  round?: boolean;
   onChange: (rect: CropRect, image: HTMLImageElement) => void;
+  /** The file is no picture the browser can show. */
+  onError?: () => void;
   /** Accessible names (the kit has no strings of its own). */
   label: string;
   zoomLabel: string;
@@ -29,7 +33,7 @@ const MAX_ZOOM = 4;
  * frame, zoom with the slider, a pinch, or +/−. Reports the visible rectangle
  * in the image's own pixels.
  */
-export function CoverCropper({ src, aspect = 16 / 9, onChange, label, zoomLabel, hint, className }: CoverCropperProps) {
+export function CoverCropper({ src, aspect = 16 / 9, round, onChange, onError, label, zoomLabel, hint, className }: CoverCropperProps) {
   const frame = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
@@ -130,7 +134,10 @@ export function CoverCropper({ src, aspect = 16 / 9, onChange, label, zoomLabel,
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
-        className="relative w-full cursor-grab touch-none overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border outline-focus select-none focus-visible:outline-2 active:cursor-grabbing"
+        className={cx(
+          'relative w-full cursor-grab touch-none overflow-hidden rounded-lg bg-surface-raised ring-1 ring-border outline-focus select-none focus-visible:outline-2 active:cursor-grabbing',
+          round && 'mx-auto max-w-sm',
+        )}
         style={{ aspectRatio: aspect }}
       >
         {/* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
@@ -145,6 +152,7 @@ export function CoverCropper({ src, aspect = 16 / 9, onChange, label, zoomLabel,
             setCenter({ x: el.naturalWidth / 2, y: el.naturalHeight / 2 });
             setZoom(1);
           }}
+          onError={onError}
           className="pointer-events-none absolute top-0 left-0 max-w-none origin-top-left"
           style={
             natural
@@ -152,7 +160,11 @@ export function CoverCropper({ src, aspect = 16 / 9, onChange, label, zoomLabel,
               : { opacity: 0 }
           }
         />
-        <div className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-border-strong" />
+        {round ? (
+          <div className="ch-crop-circle pointer-events-none absolute inset-1 rounded-round border-2 border-accent" />
+        ) : (
+          <div className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-border-strong" />
+        )}
       </div>
       <input
         type="range"

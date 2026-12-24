@@ -7,6 +7,7 @@ import {
     useRef,
     useState,
     type FormEvent,
+    type RefObject,
 } from "react";
 import { errorMessage } from "../errors";
 import { useLogin, useLoginWithCode, useSendLoginCode } from "../session";
@@ -14,10 +15,34 @@ import { useLogin, useLoginWithCode, useSendLoginCode } from "../session";
 type Step = "email" | "choose" | "code" | "password";
 
 /**
+ * Whether the browser itself filled the form in when the page opened (desktop
+ * browsers do), rather than the member choosing a saved login: that waits for
+ * Continue, or the first click anywhere would sign them in.
+ */
+function useFilledOnLoad(form: RefObject<HTMLFormElement | null>) {
+    const filled = useRef(true);
+    useEffect(() => {
+        const look = () => {
+            const field = form.current?.querySelector<HTMLInputElement>("input[type=password]");
+            filled.current = !!field && (field.value !== "" || field.matches(":autofill"));
+        };
+        const once = { capture: true, once: true };
+        window.addEventListener("pointerdown", look, once);
+        window.addEventListener("keydown", look, once);
+        return () => {
+            window.removeEventListener("pointerdown", look, once);
+            window.removeEventListener("keydown", look, once);
+        };
+    }, [form]);
+    return filled;
+}
+
+/**
  * Log in in three steps: the email, then the emailed 6-digit code (it signs
  * in by itself once the last digit is in, and the phone can offer it above
  * the keyboard), or the password instead. The email also carries a one-time
- * sign-in button (LoginLinkScreen).
+ * sign-in button (LoginLinkScreen). A login the device has saved signs in at
+ * the first step, with one look (user decision 2026-12-24).
  */
 export function LoginScreen({
     onDone,
@@ -32,6 +57,8 @@ export function LoginScreen({
     const [email, setEmail] = useState("");
     const [code, setCode] = useState("");
     const [password, setPassword] = useState("");
+    /** Filled in by the device together with the email, on the first step. */
+    const [saved, setSaved] = useState("");
     const [wait, setWait] = useState(0);
     const [wrong, setWrong] = useState(0);
     const send = useSendLoginCode();
@@ -39,6 +66,8 @@ export function LoginScreen({
     const login = useLogin();
     const toast = useToast();
     const frame = useRef<HTMLDivElement>(null);
+    const emailForm = useRef<HTMLFormElement>(null);
+    const filledOnLoad = useFilledOnLoad(emailForm);
 
     // Each step puts the cursor in its field (not on first load: the page title reads first).
     const moved = useRef(false);
@@ -73,7 +102,22 @@ export function LoginScreen({
      *  sent unless asked for (user decision 2026-12-18). */
     const submitEmail = (e: FormEvent) => {
         e.preventDefault();
+        if (saved) return signInWithSaved();
+        login.reset();
         setStep("choose");
+    };
+
+    /** Both fields as they stand now: the email may have been filled in a moment after the password. */
+    const signInWithSaved = () => {
+        if (!emailForm.current || login.isPending) return;
+        const data = new FormData(emailForm.current);
+        const [address, secret] = [data.get("email"), data.get("password")].map(String);
+        if (!address || !secret) return;
+        login.mutate(
+            { email: address, password: secret },
+            // Out of date: the next Continue offers a code or the password.
+            { onSuccess: onDone, onError: () => setSaved("") },
+        );
     };
 
     const complete = useCallback(
@@ -105,25 +149,51 @@ export function LoginScreen({
                 {step === "email" ? (
                     <form
                         key="email"
+                        ref={emailForm}
                         onSubmit={submitEmail}
                         className="ch-step-in flex flex-col gap-8"
                     >
                         <AuthHeading title={t("auth.title")}>
                             {t("auth.subtitle")}
                         </AuthHeading>
-                        {send.error ? (
-                            <Banner>{errorMessage(send.error)}</Banner>
+                        {send.error || login.error ? (
+                            <Banner>{errorMessage(send.error ?? login.error)}</Banner>
                         ) : null}
-                        <TextField
-                            label={t("auth.email")}
-                            type="email"
-                            autoComplete="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                        />
-                        <Button type="submit" size="lg">
-                            {t("common.continue")}
+                        <div className="relative flex flex-col">
+                            <TextField
+                                label={t("auth.email")}
+                                type="email"
+                                name="email"
+                                autoComplete="username"
+                                required
+                                value={email}
+                                onChange={(e) => {
+                                    // Another address typed: not the saved login any more.
+                                    if (Math.abs(e.target.value.length - email.length) === 1) setSaved("");
+                                    setEmail(e.target.value);
+                                }}
+                            />
+                            {/* A real field, invisible behind the email until the keyboard reaches it: phones
+                                fill in a saved login's email and password together only while the page has
+                                both (never hidden, without a size or out of the tab order, or they skip it). */}
+                            <TextField
+                                label={t("auth.password")}
+                                type="password"
+                                name="password"
+                                autoComplete="current-password"
+                                className="pointer-events-none absolute inset-x-0 bottom-0 opacity-0 focus-within:pointer-events-auto focus-within:static focus-within:pt-5 focus-within:opacity-100"
+                                value={saved}
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    const kind = (e.nativeEvent as InputEvent).inputType;
+                                    const filled = saved === "" && value.length > 1 && kind !== "insertFromPaste";
+                                    setSaved(value);
+                                    if (filled && !filledOnLoad.current) window.setTimeout(signInWithSaved, 200);
+                                }}
+                            />
+                        </div>
+                        <Button type="submit" size="lg" disabled={login.isPending}>
+                            {login.isPending ? t("auth.signingIn") : t("common.continue")}
                         </Button>
                         {/* Links, not buttons (user decision 2026-12-18): beside Forgot password. */}
                         {onActivate || onForgot ? (

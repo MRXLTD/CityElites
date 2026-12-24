@@ -1,4 +1,5 @@
 export { cx } from './cx';
+export { useGlide } from './useGlide';
 export { Icon, type IconProps } from './components/Icon';
 export { iconPaths, type IconName } from './components/icons';
 export { Button, type ButtonProps } from './components/Button';
@@ -19,6 +20,7 @@ export { Sheet, type SheetProps } from './components/Sheet';
 export { ThemeProvider, useTheme, type Appearance, type AppearanceMode } from './components/ThemeProvider';
 export { AppShell, type AppShellProps, type NavItem, type ShellAction } from './components/AppShell';
 export { PageHeader, BarButton, type PageHeaderProps } from './components/PageHeader';
+export { HeaderGlass } from './components/HeaderGlass';
 export { PhotoCard, type PhotoCardProps } from './components/PhotoCard';
 export { Banner, type BannerProps } from './components/Banner';
 export { TextArea, type TextAreaProps } from "./components/TextArea";

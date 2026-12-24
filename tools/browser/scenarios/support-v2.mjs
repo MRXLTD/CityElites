@@ -1,14 +1,20 @@
-// Me → Support as conversations (2026-12-18): "New request" in the middle
-// when there is no history, at the top once there is; the team answers in the
-// admin; the member closes the request, which stays readable but takes no
-// more messages from either side. Reseed after.
+// Me → Support as conversations (2026-12-18): "New request" is the round
+// button in the bar (2026-12-24), with and without a history; the team answers
+// in the admin; the member closes the request, which stays readable but takes
+// no more messages from either side. Reseed after.
 export default async function ({ as, go, shot, step, expect }) {
     const mia = await as('influencer');
 
-    step('no history: New request in the middle');
+    const newRequest = async (when) => {
+        const box = await mia.getByRole('button', { name: 'New request' }).boundingBox();
+        expect(box.width === box.height && box.y < 20 && box.x + box.width > mia.viewportSize().width * 0.9, `${when}: New request is one round button at the top right (${JSON.stringify(box)})`);
+    };
+
+    step('no history: New request in the bar');
     await go(mia, '/settings');
     await mia.getByRole('button', { name: 'Member Support' }).click();
     await mia.getByRole('heading', { name: 'How can we help?' }).waitFor();
+    await newRequest('no history');
     await shot(mia, 's-1-empty');
 
     step('the creator opens a request');
@@ -43,9 +49,10 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(await mia.getByLabel('Write a message').count() === 0, 'no composer on a closed request');
     await shot(mia, 's-5-closed');
 
-    step('the list has the history, New request at the top');
+    step('the list has the history, New request still in the bar');
     await go(mia, '/me/support');
     await mia.getByText('My card does not open').waitFor();
+    await newRequest('with a history');
     await shot(mia, 's-6-list');
     await go(mia, new URL(url).pathname);
     await mia.getByText(/You closed this request/).waitFor();

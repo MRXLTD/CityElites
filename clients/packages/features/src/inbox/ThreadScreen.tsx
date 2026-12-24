@@ -1,5 +1,5 @@
 import { t, type MessageKey } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, Icon, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot } from '../format';
@@ -176,44 +176,45 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
     // Full width (the bar and the scroll area reach the edges), content kept to the column;
     // exactly one screen tall from tablets up (cancels the shell's bottom padding).
     <div className="flex thread-height flex-col md:-mb-10 md:h-dvh">
-      <header className="glass glass-bar border-b border-border px-3 pb-3 pt-safe">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
-          <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
-            <Icon name="back" size="lg" />
-          </button>
-          {meta ? (
-            <>
-              {/* Their name and photo open their profile. */}
-              <button
-                type="button"
-                disabled={!onOpenProfile || !meta.other.username}
-                onClick={() => meta.other.username && onOpenProfile?.(meta.other.username)}
-                aria-label={t('inbox.openProfile', { name: meta.other.name })}
-                className="tap flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-focus active:opacity-70 focus-visible:outline-2 disabled:cursor-default"
-              >
-                <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} elite={meta.other.elite} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display text-lg leading-tight">{meta.other.name}</span>
-                  <span className="block truncate text-sm text-fg-muted">{meta.title}</span>
+      <div className="flex-1 overflow-y-auto">
+        <header className="sticky top-0 z-10 px-3 pb-3 pt-safe">
+          <HeaderGlass />
+          <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
+            <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
+              <Icon name="back" size="lg" />
+            </button>
+            {meta ? (
+              <>
+                {/* Their name and photo open their profile. */}
+                <button
+                  type="button"
+                  disabled={!onOpenProfile || !meta.other.username}
+                  onClick={() => meta.other.username && onOpenProfile?.(meta.other.username)}
+                  aria-label={t('inbox.openProfile', { name: meta.other.name })}
+                  className="tap flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-focus active:opacity-70 focus-visible:outline-2 disabled:cursor-default"
+                >
+                  <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} elite={meta.other.elite} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-display text-lg leading-tight">{meta.other.name}</span>
+                    <span className="block truncate text-sm text-fg-muted">{meta.title}</span>
+                  </span>
+                </button>
+                <span className="md:hidden">
+                  <BarButton icon="calendar" label={t('inbox.openBooking')} onClick={onOpenBooking} />
                 </span>
-              </button>
-              <span className="md:hidden">
-                <BarButton icon="calendar" label={t('inbox.openBooking')} onClick={onOpenBooking} />
-              </span>
-              <span className="hidden md:block">
-                <Button size="bar" variant="secondary" onClick={onOpenBooking}>
-                  {t('inbox.openBooking')}
-                </Button>
-              </span>
-            </>
-          ) : (
-            <Skeleton className="h-9 flex-1 rounded-pill" />
-          )}
-        </div>
-      </header>
+                <span className="hidden md:block">
+                  <Button size="bar" variant="secondary" onClick={onOpenBooking}>
+                    {t('inbox.openBooking')}
+                  </Button>
+                </span>
+              </>
+            ) : (
+              <Skeleton className="h-9 flex-1 rounded-pill" />
+            )}
+          </div>
+        </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6">
-        <div className="mx-auto w-full max-w-6xl">
+        <div className="mx-auto w-full max-w-6xl px-4 py-4 md:px-6">
         {error && !meta ? <Banner>{t('inbox.loadError')}</Banner> : null}
         {!meta && !error ? <Skeleton className="h-24 rounded-lg" /> : null}
         <ul className="flex flex-col gap-3" aria-live="polite">

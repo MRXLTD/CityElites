@@ -35,6 +35,8 @@ export function MapView({ pins, me, activeId, onSelect, label, bleeds, className
   const layer = useRef<L.LayerGroup | null>(null);
   const select = useRef(onSelect);
   select.current = onSelect;
+  // The same places in another order are the same map.
+  const places = JSON.stringify([...pins].sort((a, b) => a.id - b.id || a.lat - b.lat || a.lng - b.lng));
 
   useEffect(() => {
     if (!host.current || map.current) return;
@@ -64,7 +66,7 @@ export function MapView({ pins, me, activeId, onSelect, label, bleeds, className
     if (!m || !g) return;
     g.clearLayers();
     const points: L.LatLngExpression[] = [];
-    for (const p of pins) {
+    for (const p of JSON.parse(places) as MapPin[]) {
       const icon = L.divIcon({ className: '', html: `<div class="ch-pin${p.id === activeId ? ' is-active' : ''}${p.muted ? ' is-muted' : ''}">${p.short ?? ''}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
       L.marker([p.lat, p.lng], { icon, title: p.label, keyboard: true }).on('click', () => select.current?.(p.id)).addTo(g);
       points.push([p.lat, p.lng]);
@@ -75,7 +77,7 @@ export function MapView({ pins, me, activeId, onSelect, label, bleeds, className
     }
     if (points.length === 1) m.setView(points[0]!, 14, { animate: false });
     else if (points.length > 1) m.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15, animate: false });
-  }, [pins, me, activeId]);
+  }, [places, me, activeId]);
 
   return <div ref={host} role="region" aria-label={label} className={cx('ch-map overflow-hidden', bleeds && 'ch-map-bleed', className)} />;
 }

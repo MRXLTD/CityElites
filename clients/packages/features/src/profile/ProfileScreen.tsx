@@ -6,6 +6,7 @@ import { errorMessage } from '../errors';
 import { isTop } from '../standing';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
 import { useHouseInvitations } from '../house/queries';
+import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useInvite, useProfile } from './queries';
 
 /** A creator's or brand's public profile, as in the original /{username} page. */
@@ -33,7 +34,7 @@ export function ProfileScreen({
   const [inviting, setInviting] = useState(false);
   // Tapping the photo (user decision 2026-12-19): your own picks a new one, anyone else's opens it large.
   const [enlarged, setEnlarged] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
+  const picker = useRef<PhotoPickerHandle>(null);
   const upload = useUploadPhoto();
   const toast = useToast();
   const resolved = q.data?.username;
@@ -75,22 +76,16 @@ export function ProfileScreen({
               type="button"
               aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
               disabled={!p.is_me && !p.image_url}
-              onClick={() => (p.is_me ? picker.current?.click() : setEnlarged(true))}
+              onClick={() => (p.is_me ? picker.current?.open() : setEnlarged(true))}
               className="shrink-0 rounded-round outline-focus focus-visible:outline-2"
             >
               <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" elite={isTop(s.badge)} className="shadow-lg" />
             </button>
             {p.is_me ? (
-              <input
+              <PhotoPicker
                 ref={picker}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (file) upload.mutate(file, { onSuccess: () => { void q.refetch(); toast.show(t('account.saved')); }, onError: (err) => toast.show(errorMessage(err), 'error') });
-                }}
+                kind="profile"
+                onPicked={(file) => upload.mutateAsync(file).then(() => { void q.refetch(); toast.show(t('account.saved')); })}
               />
             ) : null}
             <div className="min-w-0 flex-1">
