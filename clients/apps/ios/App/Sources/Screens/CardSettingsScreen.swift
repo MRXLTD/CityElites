@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Card Settings (the web's /me/card): the card's finish and shimmer, with a
 /// live preview, saved to the account so the web shows the same card.
-/// Finishes are grouped by the status that unlocks them (locked ones dimmed);
-/// shimmers unlock one per status, so a Member (Matte only) has no choice.
+/// The finishes sit on one strip under the statuses that unlock them; shimmers
+/// unlock one per status, so a Member (Matte only) has no choice.
 struct CardSettingsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -16,31 +16,33 @@ struct CardSettingsScreen: View {
     @State private var failure: String?
 
     private static let shimmerNames = ["matte": "Matte", "sheen": "Sheen", "holo": "Holo", "glitter": "Glitter"]
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
 
     private var status: String { card?.tier ?? "member" }
     private var rank: Int { Tokens.cardStatuses.firstIndex(of: status) ?? 0 }
     private var nextStatus: String? { rank + 1 < Tokens.cardStatuses.count ? Tokens.cardStatuses[rank + 1] : nil }
     private var openShimmers: [String] { Array(Tokens.cardShimmers.prefix(rank + 1)) }
     private func name(_ status: String) -> String { StandingText.statuses[status] ?? status }
-    private func isOpen(_ s: String) -> Bool { (Tokens.cardStatuses.firstIndex(of: s) ?? 0) <= rank }
+    /// The statuses over the finishes: which is theirs, and which are still to reach.
+    private var groups: [CardFinishPicker.Group] {
+        Tokens.cardStatuses.enumerated().map { index, s in
+            .init(status: s, title: name(s), note: index == rank ? "Your status" : index > rank ? "Reach \(name(s))" : "", open: index <= rank)
+        }
+    }
 
     var body: some View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 preview
 
-                VStack(alignment: .leading, spacing: 4) {
-                    label("Finish")
-                    ForEach(Tokens.cardStatuses, id: \.self) { group in
-                        finishGroup(group)
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    CardFinishPicker("Finish", selection: $finish, groups: groups)
+                        // The strip runs from edge to edge.
+                        .padding(.horizontal, -20)
                     if status == "member", let next = nextStatus {
                         let finishes = Tokens.cardFinishes.filter { $0.status == next }.map(\.label)
                         Text("Reach \(name(next)) to unlock \(finishes.formatted(.list(type: .and))) and the \(Self.shimmerNames[Tokens.cardShimmers[rank + 1]] ?? "") shimmer.")
                             .font(.footnote)
                             .foregroundStyle(theme.fgMuted)
-                            .padding(.top, 8)
                     }
                 }
 
@@ -115,61 +117,6 @@ struct CardSettingsScreen: View {
         .id(finish + shimmer)
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity)
-    }
-
-    /// One status's finishes: its name, whether it is theirs, or still to reach (nothing for one already passed).
-    private func finishGroup(_ group: String) -> some View {
-        let open = isOpen(group)
-        let note = group == status ? "Your status" : open ? "" : "Reach \(name(group))"
-        return VStack(alignment: .leading, spacing: 12) {
-            Divider().overlay(theme.border).opacity(group == Tokens.cardStatuses.first ? 0 : 1)
-            HStack(alignment: .firstTextBaseline) {
-                Text(name(group))
-                    .displayFont(17, relativeTo: .headline)
-                    .foregroundStyle(group == "city_elite" ? theme.accent : theme.fg)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(group == status ? theme.accent : theme.fgMuted)
-            }
-            LazyVGrid(columns: columns, spacing: 16) {
-                ForEach(Tokens.cardFinishes.filter { $0.status == group }, id: \.name) { item in
-                    swatch(item, open: open, note: note)
-                }
-            }
-        }
-        .padding(.top, 8)
-    }
-
-    private func swatch(_ item: CardFinishTokens, open: Bool, note: String) -> some View {
-        let on = item.name == finish
-        return Button {
-            finish = item.name
-        } label: {
-            VStack(spacing: 8) {
-                TokenShape(10)
-                    .fill(item.background.gradient)
-                    .overlay { CardFinishGlow(item).clipShape(TokenShape(10)) }
-                    .aspectRatio(MemberCard.ratio, contentMode: .fit)
-                    .overlay { TokenShape(10).strokeBorder(on ? theme.fg : theme.border, lineWidth: on ? 2 : 1) }
-                    .overlay {
-                        if on {
-                            Image(systemName: "checkmark").font(.footnote.bold()).foregroundStyle(item.ink.color)
-                        }
-                    }
-                    .opacity(open ? 1 : 0.35)
-                Text(item.label)
-                    .font(.caption)
-                    .foregroundStyle(on ? theme.fg : open ? theme.fgMuted : theme.fgSubtle)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .buttonStyle(.plain)
-        .disabled(!open)
-        .accessibilityLabel(open ? item.label : "\(item.label), \(note)")
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func label(_ text: String) -> some View {

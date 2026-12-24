@@ -55,6 +55,28 @@ class JourneyTestCase: XCTestCase {
         add(attachment)
     }
 
+    /// A film of what `body` does, for motion that a picture cannot show: the
+    /// Mac records the simulator while a file with that name stands in FILM_DIR.
+    func film(_ name: String, _ body: () -> Void) {
+        guard let folder = ProcessInfo.processInfo.environment["FILM_DIR"] else { return body() }
+        let marker = "\(folder)/\(name)"
+        FileManager.default.createFile(atPath: marker, contents: nil)
+        sleep(4)
+        body()
+        sleep(1)
+        try? FileManager.default.removeItem(atPath: marker)
+        sleep(2)
+    }
+
+    /// The page moved up under its header, and back.
+    func shotScrolled(_ name: String) {
+        app.swipeUp(velocity: .slow)
+        sleep(1)
+        shot(name)
+        app.swipeDown(velocity: .fast)
+        sleep(1)
+    }
+
     func button(_ label: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
     }

@@ -57,7 +57,7 @@ class MessageController extends Controller
                 'other' => [
                     'name' => $brandSide ? ($c->influencer->known_as ?: $c->influencer->user->name) : $c->brand->business_name,
                     'image_url' => $brandSide ? $c->influencer->profileImageUrl() : $c->brand->profileImageUrl(),
-                    /** A City Elite creator: their photo wears the ring and the crown. */
+                    /** A City Elite creator: their photo wears the crown. */
                     'elite' => $elite[$c->influencer_profile_id] ?? false,
                 ],
                 'last_message' => $preview ? mb_strimwidth($preview, 0, 120, '…') : null,
@@ -139,7 +139,7 @@ class MessageController extends Controller
             'other' => [
                 'name' => $brandSide ? ($collaboration->influencer->known_as ?: $collaboration->influencer->user->name) : $collaboration->brand->business_name,
                 'image_url' => $brandSide ? $collaboration->influencer->profileImageUrl() : $collaboration->brand->profileImageUrl(),
-                /** A City Elite creator: their photo wears the ring and the crown. */
+                /** A City Elite creator: their photo wears the crown. */
                 'elite' => $brandSide && (Reputation::elite([$collaboration->influencer_profile_id])[$collaboration->influencer_profile_id] ?? false),
                 /** Opens their profile at /{username}. */
                 'username' => (string) ($brandSide ? $collaboration->influencer->user->username : $collaboration->brand->user->username),

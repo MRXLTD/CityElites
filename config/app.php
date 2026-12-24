@@ -45,6 +45,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    /* One version for the iPhone app, the website and the server (see CHANGELOG.md). */
+    'version' => trim((string) file_get_contents(__DIR__.'/../VERSION')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

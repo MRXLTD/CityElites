@@ -126,17 +126,33 @@ enum LaunchOptions {
     /// Shows the login screen even in a preview build (`-screenshot.login YES`).
     /// `-screenshot.auth join|forgot` opens that signed-out page (with `-screenshot.login YES`).
     static var authRoute: AuthRoute? { AuthRoute(rawValue: UserDefaults.standard.string(forKey: "screenshot.auth") ?? "") }
-    /// `-screenshot.invitation ETAST`, `-screenshot.scrolled YES`, `-screenshot.thread CSPAM`.
+    /// `-screenshot.invitation ETAST`, `-screenshot.thread CSPAM`.
     static var openInvitation: String? { UserDefaults.standard.string(forKey: "screenshot.invitation") }
-    static var discoverScrolled: Bool { UserDefaults.standard.bool(forKey: "screenshot.scrolled") }
+    /// `-screenshot.scrolled 180`: the open page, moved up by that much (what passes behind a header).
+    @MainActor static func scrollPage() async {
+        let points = UserDefaults.standard.double(forKey: "screenshot.scrolled")
+        guard points > 0 else { return }
+        try? await Task.sleep(for: .milliseconds(1500))
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        guard let window = scene?.keyWindow else { return }
+        var view = window.hitTest(CGPoint(x: window.bounds.midX, y: window.bounds.height * 0.6), with: nil)
+        while let current = view {
+            if let page = current as? UIScrollView, page.contentSize.height > page.bounds.height {
+                page.setContentOffset(CGPoint(x: 0, y: page.contentOffset.y + points), animated: true)
+                return
+            }
+            view = current.superview
+        }
+    }
     /// `-screenshot.updates YES`: the Inbox on its Updates tab.
     static var showsUpdates: Bool { UserDefaults.standard.bool(forKey: "screenshot.updates") }
-    /// The brand journey: `-journey.scan <text>` hands the scanner a picture
-    /// of a dark card's code with that text, `-journey.photo YES` stands in for
-    /// the photo picker. The simulator has no camera.
+    /// The journeys: `-journey.scan <text>` hands the scanner a picture of a
+    /// dark card's code with that text, `-journey.photo <file>` stands in for the
+    /// photo picker (stripes without that file). The simulator has no camera.
     static var scanDrill: String? { UserDefaults.standard.string(forKey: "journey.scan") }
     @MainActor static var samplePhoto: UIImage? {
-        guard UserDefaults.standard.bool(forKey: "journey.photo") else { return nil }
+        guard let file = UserDefaults.standard.string(forKey: "journey.photo") else { return nil }
+        if let photo = UIImage(contentsOfFile: file) { return photo }
         let size = CGSize(width: 1500, height: 1500)
         return UIGraphicsImageRenderer(size: size).image { context in
             for i in 0 ..< 10 {

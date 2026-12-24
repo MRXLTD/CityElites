@@ -24,8 +24,8 @@ struct InboxScreen: View {
             TabPages("Inbox", title: tab == .messages ? "Messages" : "Updates", selection: $tab, options: [
                 (value: Tab.messages, label: badge.messages > 0 ? "Messages \(badge.messages)" : "Messages"),
                 (value: Tab.updates, label: badge.updates > 0 ? "Updates \(badge.updates)" : "Updates"),
-            ]) { page, bottom in
-                list(page, bottom: bottom)
+            ]) { page in
+                list(page)
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
@@ -38,8 +38,7 @@ struct InboxScreen: View {
         }
     }
 
-    /// One tab's list; `bottom` keeps its last row clear of the tab bar.
-    private func list(_ page: Tab, bottom: CGFloat) -> some View {
+    private func list(_ page: Tab) -> some View {
         List {
             if page == tab, let failure {
                 FormMessage(failure).listRowBackground(theme.bg).listRowSeparator(.hidden)
@@ -50,7 +49,7 @@ struct InboxScreen: View {
             }
         }
         .listStyle(.plain)
-        .contentMargins(.bottom, bottom + 16, for: .scrollContent)
+        .contentMargins(.bottom, 16, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(theme.bg)
         .refreshable { await load() }

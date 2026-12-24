@@ -157,6 +157,21 @@ enum Sample {
     static let inbox: [InboxRow] = {
         let now = Date()
         func ago(_ minutes: Int) -> String { now.addingTimeInterval(Double(-minutes * 60)).formatted(.iso8601) }
+        let earlier = [
+            ("Linen Atelier", "Autumn collection shoot", "The pieces are packed, thank you for the photos."),
+            ("Harbour Kitchen", "Sunday brunch", "Thank you for coming, it was a pleasure."),
+            ("Mežaparks Tennis", "A morning on court", "Rackets are on us. Bring shoes for clay."),
+            ("Studio Nord", "Portrait session", "The light is best before eleven."),
+            ("Jūrmala Dunes Hotel", "A night by the sea", "Your room looks over the pines."),
+            ("Baltic Roasters", "Coffee cupping", "We start at nine sharp."),
+            ("Old Mill Bakery", "Sourdough evening", "Aprons are ready."),
+            ("Riga Sail Club", "Sunset sail", "Bring something warm for the way back."),
+        ].enumerated().map { i, row in
+            """
+            , {"collaboration_id": \(10 + i), "code": "CMOR\(["A", "B", "C", "D", "E", "F", "G", "H"][i])", "status": "completed", "title": "\(row.1)",
+              "other": {"name": "\(row.0)", "image_url": null}, "last_message": "\(row.2)", "last_at": "\(ago(60 * 24 * (6 + 4 * i)))", "unread": 0}
+            """
+        }.joined()
         let json = """
         {"data": [
          {"collaboration_id": 1, "code": "CSPAM", "status": "confirmed", "title": "Spa morning",
@@ -165,6 +180,7 @@ enum Sample {
           "other": {"name": "Old Town Wine Room", "image_url": null}, "last_message": "Your table by the window is set.", "last_at": "\(ago(60 * 26))", "unread": 0},
          {"collaboration_id": 3, "code": "CCHEF", "status": "requested", "title": "Chef’s table",
           "other": {"name": "Kalnciema Kitchen", "image_url": null}, "last_message": null, "last_at": "\(ago(60 * 24 * 4))", "unread": 0}
+         \(earlier)
         ]}
         """
         return (try? APIClient.decoder.decode(InboxList.self, from: Data(json.utf8)).data) ?? []

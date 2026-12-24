@@ -66,9 +66,9 @@ struct MeScreen: View {
                     }
                 }
             }
+            .topGlass()
             .scrollContentBackground(.hidden)
             .background(theme.bg)
-            .overlay(alignment: .top) { TopScrim() }
             .foregroundStyle(theme.fg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard, path: $path)
@@ -90,7 +90,7 @@ struct MeScreen: View {
         switch LaunchOptions.openMePage {
         case "account": return [.account]
         case "card-settings": return [.cardSettings]
-        case "support": return [.support]
+        case "support", "support-empty": return [.support]
         case "support-new": return [.support, .supportNew]
         case "support-thread": return [.support, .supportTicket("TCARD")]
         case "leave": return [.account, .leave]

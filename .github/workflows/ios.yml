@@ -1,7 +1,9 @@
 name: iOS
 
 # Builds the native iOS app (clients/apps/ios) on GitHub's Macs:
-#  - an unsigned IPA, installed on a phone with iLoader (free Apple ID),
+#  - an unsigned IPA, installed on a phone with iLoader (free Apple ID), once for
+#    every version: raise VERSION (and CHANGELOG.md) for a new one. The version is
+#    then marked with a tag; the same version again is checked but makes no IPA,
 #  - screenshots of the simulator build, dark and light.
 # A push to an ios-check/ branch compiles, screenshots and walks both journeys
 # without making an IPA; a name ending in -macos-15 or -macos-15-intel uses
@@ -16,6 +18,7 @@ on:
       - 'app/Console/Commands/BrowserSeed.php'
       - 'database/fixtures/**'
       - '.github/workflows/ios.yml'
+      - 'VERSION'
   workflow_dispatch:
 
 concurrency:
@@ -26,6 +29,8 @@ jobs:
   build:
     runs-on: ${{ endsWith(github.ref, '-macos-15-intel') && 'macos-15-intel' || endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
     timeout-minutes: 40
+    permissions:
+      contents: write # the version's tag
     env:
       APP_NAME: ${{ vars.APP_NAME || 'Preview' }}
       API_BASE_URL: ${{ vars.API_BASE_URL || '' }}
@@ -35,6 +40,20 @@ jobs:
         working-directory: clients/apps/ios
     steps:
       - uses: actions/checkout@v4
+
+      - name: Which version, and is it a new one
+        id: version
+        working-directory: .
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "MARKETING_VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" == refs/heads/ios-check/* ]]; then
+            echo "Version $VERSION: a check, no IPA"
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::notice::Version $VERSION already has its build. Raise VERSION for a new IPA."
+          else
+            echo "ipa=yes" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Newest Xcode on the older image
         if: contains(github.ref, '-macos-15')
@@ -50,17 +69,18 @@ jobs:
         run: xcodegen generate
 
       - name: Build for iPhone (unsigned)
-        if: ${{ !startsWith(github.ref, 'refs/heads/ios-check/') }}
+        if: steps.version.outputs.ipa == 'yes'
         run: |
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build/device \
-            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="$API_BASE_URL" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="$API_BASE_URL" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | xcbeautify --renderer github-actions
 
       - name: Package the IPA
-        if: ${{ !startsWith(github.ref, 'refs/heads/ios-check/') }}
+        if: steps.version.outputs.ipa == 'yes'
         run: |
           rm -rf ipa && mkdir -p ipa/Payload
           cp -R build/device/Build/Products/Release-iphoneos/App.app ipa/Payload/
@@ -68,11 +88,18 @@ jobs:
           ls -la "App-$BUILD_NUMBER.ipa"
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !startsWith(github.ref, 'refs/heads/ios-check/') }}
+        if: steps.version.outputs.ipa == 'yes'
         with:
           name: ipa
           path: clients/apps/ios/App-${{ github.run_number }}.ipa
           retention-days: 14
+
+      - name: Mark the version
+        if: steps.version.outputs.ipa == 'yes'
+        run: |
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            tag -a "v$MARKETING_VERSION" -m "Version $MARKETING_VERSION, iPhone build $BUILD_NUMBER"
+          git push origin "v$MARKETING_VERSION"
 
       - name: Build for the simulator
         run: |
@@ -81,7 +108,8 @@ jobs:
           # preview) instead of stopping at the login screen.
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
-            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGNING_ALLOWED=NO \
             build | xcbeautify --renderer github-actions
 
@@ -172,6 +200,19 @@ jobs:
           # Mia's member code and card number, for the brand's scanner.
           read -r CODE CARD < <(cd "$GITHUB_WORKSPACE" && APP_KEY="base64:$(openssl rand -base64 32)" php artisan tinker --execute '$u = App\Models\User::where("username", "mia-travels")->first(); echo $u->code." ".$u->cardNumber()."\n";' | grep -E '^M')
           export TEST_RUNNER_MIA_CODE="$CODE" TEST_RUNNER_MIA_CARD="$CARD"
+          # What the test "chooses" as a new photo.
+          export TEST_RUNNER_PHOTO="$GITHUB_WORKSPACE/public/gfx/images/site/face-4.webp"
+          # Films (JourneyTestCase.film): while a file stands in this folder the screen is recorded under its name.
+          export TEST_RUNNER_FILM_DIR="$RUNNER_TEMP/film"
+          mkdir -p "$TEST_RUNNER_FILM_DIR" films
+          ( while sleep 0.3; do
+              for marker in "$TEST_RUNNER_FILM_DIR"/*; do
+                [ -e "$marker" ] || continue
+                xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "films/$(basename "$marker").mov" & film=$!
+                while [ -e "$marker" ]; do sleep 0.3; done
+                kill -INT $film; wait $film || true
+              done
+            done ) > /dev/null 2>&1 &
           xcodebuild test -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Debug \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
@@ -198,6 +239,7 @@ jobs:
                       shutil.move(src, os.path.join("journey", name + os.path.splitext(src)[1]))
           PY
           cp ../../../storage/logs/serve.log ../../../storage/logs/laravel.log journey/ 2>/dev/null || true
+          cp films/*.mov journey/ 2>/dev/null || true
           # Crash reports from the simulator's apps land on the Mac.
           mkdir -p journey/crashes
           find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer journey.xcresult -exec cp {} journey/crashes/ \; 2>/dev/null || true

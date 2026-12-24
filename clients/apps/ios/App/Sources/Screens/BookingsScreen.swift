@@ -35,8 +35,8 @@ struct BookingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPages("Bookings", title: title, selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) { page, bottom in
-                list(page, bottom: bottom)
+            TabPages("Bookings", title: title, selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) { page in
+                list(page)
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
@@ -49,8 +49,7 @@ struct BookingsScreen: View {
         }
     }
 
-    /// One list; `bottom` keeps its last row clear of the tab bar.
-    private func list(_ page: Scope, bottom: CGFloat) -> some View {
+    private func list(_ page: Scope) -> some View {
         PageScrollView {
             VStack(spacing: 12) {
                 if page == scope, let failure {
@@ -83,8 +82,7 @@ struct BookingsScreen: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, bottom + 32)
+            .padding(.bottom, 32)
         }
         .refreshable { await load() }
     }

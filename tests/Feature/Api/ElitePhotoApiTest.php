@@ -12,7 +12,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
-/** A City Elite creator's photo wears a ring and the crown wherever it appears (user decision 2026-12-23): every answer with their photo says so. */
+/** A City Elite creator's photo wears the crown wherever it appears (user decision 2026-12-23): every answer with their photo says so. */
 class ElitePhotoApiTest extends TestCase
 {
     use BuildsMarketplace;

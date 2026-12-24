@@ -206,10 +206,8 @@ struct GalleryEditor: View {
     /// The whole new order.
     let change: ([HouseInvitation.Photo]) -> Void
 
-    private struct Picked: Identifiable { let id = UUID(); let image: UIImage }
-
     @State private var item: PhotosPickerItem?
-    @State private var picked: Picked?
+    @State private var picked: PickedPhoto?
     @State private var uploading = false
     @State private var failure: String?
 
@@ -285,7 +283,7 @@ struct GalleryEditor: View {
 
         if let sample = LaunchOptions.samplePhoto {
             // The CI journey: the system's photo picker cannot be driven reliably.
-            Button { picked = Picked(image: sample) } label: { label }.buttonStyle(.plain).disabled(uploading)
+            Button { picked = PickedPhoto(image: sample) } label: { label }.buttonStyle(.plain).disabled(uploading)
         } else {
             PhotosPicker(selection: $item, matching: .images) { label }.buttonStyle(.plain).disabled(uploading)
         }
@@ -295,11 +293,8 @@ struct GalleryEditor: View {
         guard let item else { return }
         self.item = nil
         failure = nil
-        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
-            failure = "That photo could not be used. Try another one."
-            return
-        }
-        picked = Picked(image: image)
+        picked = await PickedPhoto(item)
+        if picked == nil { failure = PickedPhoto.unusable }
     }
 
     private func upload(_ jpeg: Data) async {
@@ -313,98 +308,6 @@ struct GalleryEditor: View {
             session.handle(error)
             failure = error.localizedDescription
         }
-    }
-}
-
-/// Frames a photo in 16:9: drag to place it, pinch to zoom. Always covers the frame.
-struct PhotoCropper: View {
-    @Environment(\.theme) private var theme
-    let image: UIImage
-    let cancel: () -> Void
-    let use: (Data) -> Void
-
-    @State private var zoom: CGFloat = 1
-    @State private var zoomStart: CGFloat = 1
-    @State private var offset: CGSize = .zero
-    @State private var offsetStart: CGSize = .zero
-
-    var body: some View {
-        NavigationStack {
-            GeometryReader { geo in
-                let frame = CGSize(width: geo.size.width, height: geo.size.width * 9 / 16)
-                VStack(spacing: 20) {
-                    Spacer()
-                    Color.black
-                        .frame(width: frame.width, height: frame.height)
-                        .overlay {
-                            let size = shown(in: frame)
-                            Image(uiImage: image)
-                                .resizable()
-                                .frame(width: size.width, height: size.height)
-                                .offset(offset)
-                        }
-                        .clipped()
-                        .overlay { Rectangle().strokeBorder(theme.accent, lineWidth: 1) }
-                        .contentShape(Rectangle())
-                        .gesture(
-                            DragGesture()
-                                .onChanged { offset = held(CGSize(width: offsetStart.width + $0.translation.width, height: offsetStart.height + $0.translation.height), in: frame) }
-                                .onEnded { _ in offsetStart = offset }
-                                .simultaneously(with: MagnifyGesture()
-                                    .onChanged {
-                                        zoom = min(max(zoomStart * $0.magnification, 1), 5)
-                                        offset = held(offset, in: frame)
-                                    }
-                                    .onEnded { _ in
-                                        zoomStart = zoom
-                                        offsetStart = offset
-                                    })
-                        )
-                        .accessibilityLabel("Photo framing")
-                    Text("Drag to position, pinch to zoom.")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
-                    Spacer()
-                    Button("Use this photo") {
-                        if let jpeg = render(frame) { use(jpeg) }
-                    }
-                    .buttonStyle(.primary)
-                    .padding(20)
-                }
-            }
-            .background(Color.black.ignoresSafeArea())
-            .navigationTitle("Frame your photo")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) } }
-        }
-        .environment(\.colorScheme, .dark)
-    }
-
-    /// The photo's size on screen: it fills the frame, times the zoom.
-    private func shown(in frame: CGSize) -> CGSize {
-        let w = max(image.size.width, 1), h = max(image.size.height, 1)
-        let fill = max(frame.width / w, frame.height / h) * zoom
-        return CGSize(width: w * fill, height: h * fill)
-    }
-
-    /// Never past the photo's edge.
-    private func held(_ value: CGSize, in frame: CGSize) -> CGSize {
-        let size = shown(in: frame)
-        let x = max(0, (size.width - frame.width) / 2), y = max(0, (size.height - frame.height) / 2)
-        return CGSize(width: min(max(value.width, -x), x), height: min(max(value.height, -y), y))
-    }
-
-    private func render(_ frame: CGSize) -> Data? {
-        guard frame.width > 0 else { return nil }
-        let out = CGSize(width: 1600, height: 900)
-        let k = out.width / frame.width
-        let size = shown(in: frame)
-        let rect = CGRect(x: ((frame.width - size.width) / 2 + offset.width) * k, y: ((frame.height - size.height) / 2 + offset.height) * k,
-                          width: size.width * k, height: size.height * k)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: out, format: format).jpegData(withCompressionQuality: 0.88) { _ in image.draw(in: rect) }
     }
 }
 

@@ -2133,7 +2133,7 @@ export interface components {
             card_finish: string;
             card_shimmer: string;
             image_url: string | null;
-            /** @description A City Elite creator: their photo wears the ring and the crown, for themselves too. */
+            /** @description A City Elite creator: their photo wears the crown, for themselves too. */
             elite: boolean;
             /** @description Where "near me" falls back to when the device denies its location. */
             home: {

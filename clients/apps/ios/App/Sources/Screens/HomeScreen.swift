@@ -24,93 +24,92 @@ struct HomeScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            PageScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    LazyVGrid(columns: columns, spacing: 10) {
-                        tile(figure(counts?.upcoming), "Upcoming") { open(.upcoming) }
-                        tile(figure(counts?.requests), "Requests") { open(.requests) }
-                        tile(figure(completed), "Completed") { open(.past) }
-                        tile(figure(eligible), "Eligible now") { open(nil) }
-                    }
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle("Next booking")
-                        if let next {
-                            nextBooking(next)
-                        } else if loaded {
-                            Card {
-                                EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation and request a spot.", action: ("Browse invitations", { open(nil) }))
-                            }
-                        } else {
-                            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 24)
-                        }
-                    }
-
-                    if !fresh.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            SectionTitle("New for you this week")
-                            Text(fresh.count == 1 ? "One invitation" : "\(fresh.count) invitations")
-                                .font(.subheadline)
-                                .foregroundStyle(theme.fgMuted)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                // Grid-sized cards: two in view, a third peeking.
-                                HStack(alignment: .top, spacing: 12) {
-                                    ForEach(fresh) { item in
-                                        NavigationLink(value: AppRoute.invitation(item.code)) {
-                                            InvitationCard(invitation: item, compact: true)
-                                                .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                            }
-                            .scrollClipDisabled()
-                        }
-                    }
-
-                    if !openList.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(alignment: .firstTextBaseline) {
-                                SectionTitle("Open invitations")
-                                Spacer()
-                                Button("See all") { open(nil) }
-                                    .font(.subheadline)
-                                    .foregroundStyle(theme.accent)
-                            }
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 12) {
-                                    ForEach(openList) { item in
-                                        NavigationLink(value: AppRoute.invitation(item.code)) {
-                                            InvitationCard(invitation: item, compact: true)
-                                                .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                            }
-                            .scrollClipDisabled()
-                        }
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+            // The greeting and the card's button on one line (user decision 2026-12-24).
+            HeaderPage(greeting) {
+                GlassIconButton("My Card", systemImage: "person.text.rectangle", accent: true) { showsCard = true }
+            } content: {
+                page
             }
             .background(theme.bg)
-            .navigationTitle(greeting)
+            .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard, path: $path)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showsCard = true
-                    } label: {
-                        Image(systemName: "person.text.rectangle")
-                    }
-                    .accessibilityLabel("My Card")
-                }
-            }
-            .refreshable { await load() }
             .onAppear { Task { await load() } }
         }
+    }
+
+    private var page: some View {
+        PageScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                LazyVGrid(columns: columns, spacing: 10) {
+                    tile(figure(counts?.upcoming), "Upcoming") { open(.upcoming) }
+                    tile(figure(counts?.requests), "Requests") { open(.requests) }
+                    tile(figure(completed), "Completed") { open(.past) }
+                    tile(figure(eligible), "Eligible now") { open(nil) }
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Next booking")
+                    if let next {
+                        nextBooking(next)
+                    } else if loaded {
+                        Card {
+                            EmptyList(systemImage: "calendar", title: "Nothing booked yet", message: "Find an invitation and request a spot.", action: ("Browse invitations", { open(nil) }))
+                        }
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity).padding(.vertical, 24)
+                    }
+                }
+
+                if !fresh.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle("New for you this week")
+                        Text(fresh.count == 1 ? "One invitation" : "\(fresh.count) invitations")
+                            .font(.subheadline)
+                            .foregroundStyle(theme.fgMuted)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            // Grid-sized cards: two in view, a third peeking.
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(fresh) { item in
+                                    NavigationLink(value: AppRoute.invitation(item.code)) {
+                                        InvitationCard(invitation: item, compact: true)
+                                            .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .scrollClipDisabled()
+                    }
+                }
+
+                if !openList.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .firstTextBaseline) {
+                            SectionTitle("Open invitations")
+                            Spacer()
+                            Button("See all") { open(nil) }
+                                .font(.subheadline)
+                                .foregroundStyle(theme.accent)
+                        }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(openList) { item in
+                                    NavigationLink(value: AppRoute.invitation(item.code)) {
+                                        InvitationCard(invitation: item, compact: true)
+                                            .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .scrollClipDisabled()
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
+        }
+        .refreshable { await load() }
     }
 
     /// "Hello, Leo."

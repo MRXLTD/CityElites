@@ -172,9 +172,8 @@ public struct SectionTitle: View {
 }
 
 /// A member's photo, always a circle: their initials until it loads or without
-/// one. A City Elite member's wears a ring in the accent and the logo's crown
-/// in a bubble at the top right, wherever it appears (user decisions
-/// 2026-12-23); the ring takes no extra room.
+/// one. A City Elite member's wears the logo's crown in a bubble at the top
+/// right, wherever it appears (user decisions 2026-12-23; no ring: 2026-12-24).
 public struct Avatar: View {
     @Environment(\.theme) private var theme
     private let name: String
@@ -190,32 +189,25 @@ public struct Avatar: View {
     }
 
     public var body: some View {
-        if elite {
-            photo(size - 4 * ring)
-                .frame(width: size, height: size)
-                .overlay { Circle().strokeBorder(theme.accent, lineWidth: ring) }
-                .overlay(alignment: .topTrailing) { bubble }
-                .accessibilityHidden(true)
-        } else {
-            photo(size).accessibilityHidden(true)
-        }
+        photo
+            .overlay(alignment: .topTrailing) { if elite { bubble } }
+            .accessibilityHidden(true)
     }
-
-    /// The ring's width, and the gap between it and the photo.
-    private var ring: CGFloat { max(1.5, (size / 36).rounded()) }
 
     private var bubble: some View {
         let width = max(15, size * 0.3)
+        // A line of the page's colour keeps it apart from the photo.
+        let gap = max(1.5, (size / 36).rounded())
         return LogoMark(crown: theme.bg, bar: theme.bg)
             .frame(width: width * 0.62)
             .frame(width: width, height: width)
             .background(theme.accent, in: Circle())
-            .padding(ring)
+            .padding(gap)
             .background(theme.bg, in: Circle())
-            .offset(x: ring, y: -ring)
+            .offset(x: gap, y: -gap)
     }
 
-    private func photo(_ size: CGFloat) -> some View {
+    private var photo: some View {
         ZStack {
             Text(initials)
                 .font(.system(size: size * 0.36, weight: .medium))
@@ -427,15 +419,18 @@ public struct PhotoPlaceholder: View {
 }
 
 /// A round glass button (circles use the `round` radius in every theme).
+/// `accent`: a page's own button in its header, its icon in the accent.
 public struct GlassIconButton: View {
     @Environment(\.theme) private var theme
     private let systemImage: String
     private let label: String
+    private let accent: Bool
     private let action: () -> Void
 
-    public init(_ label: String, systemImage: String, action: @escaping () -> Void) {
+    public init(_ label: String, systemImage: String, accent: Bool = false, action: @escaping () -> Void) {
         self.label = label
         self.systemImage = systemImage
+        self.accent = accent
         self.action = action
     }
 
@@ -443,7 +438,7 @@ public struct GlassIconButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(theme.fg)
+                .foregroundStyle(accent ? theme.accent : theme.fg)
                 .frame(width: 48, height: 48)
                 .glassSurface(Circle(), interactive: true)
         }

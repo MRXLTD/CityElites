@@ -63,6 +63,8 @@ struct DiscoverScreen: View {
 
     /// How far the list's rounded top reaches over the map (the web's -mt-6).
     private let overlap: CGFloat = 24
+    /// The cards glide to their new places whenever the list changes (user decision 2026-12-24).
+    private static let glide = Animation.snappy(duration: 0.4)
     /// The map's share of the screen below the clock.
     private static let mapShare: CGFloat = 0.42
 
@@ -70,7 +72,6 @@ struct DiscoverScreen: View {
         NavigationStack(path: $path) {
             GeometryReader { geo in
                 let mapHeight = geo.size.height * Self.mapShare + geo.safeAreaInsets.top
-                ScrollViewReader { reader in
                 PageScrollView {
                     VStack(spacing: 0) {
                         Color.clear.frame(height: 0)
@@ -88,13 +89,6 @@ struct DiscoverScreen: View {
                 }
                 .ignoresSafeArea(.container, edges: .top)
                 .scrollDismissesKeyboard(.interactively)
-                .task(id: items?.count) {
-                    // Screenshots: the list part-way over the map.
-                    guard LaunchOptions.discoverScrolled, items?.isEmpty == false else { return }
-                    try? await Task.sleep(for: .milliseconds(600))
-                    withAnimation { reader.scrollTo("results", anchor: .center) }
-                }
-                }
             }
             .background(theme.bg)
             .overlay(alignment: .top) {
@@ -102,7 +96,7 @@ struct DiscoverScreen: View {
                     // From where the list has covered the map up to the clock.
                     let under: CGFloat = scrolled + overlap - geo.size.height * Self.mapShare
                     let cover: CGFloat = min(max(under / 16, 0), 1)
-                    TopScrim().opacity(Double(cover))
+                    HeaderGlass(depth: Double(cover)).frame(height: 0)
                 }
                 .allowsHitTesting(false)
             }
@@ -126,7 +120,7 @@ struct DiscoverScreen: View {
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
                 GlassIconButton("Use my location", systemImage: "location") {
-                    sort = .near
+                    withAnimation(Self.glide) { sort = .near }
                     locateTick &+= 1
                     Task { await locate() }
                 }
@@ -168,10 +162,10 @@ struct DiscoverScreen: View {
             }
 
             filter("Sort by") {
-                TabSlider("Sort by", selection: $sort, options: Sort.allCases.map { (value: $0, label: $0.label) })
+                TabSlider("Sort by", selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
             }
             filter("Show") {
-                TabSlider("Show", selection: $show, options: Show.allCases.map { (value: $0, label: $0.label) })
+                TabSlider("Show", selection: $show.animation(Self.glide), options: Show.allCases.map { (value: $0, label: $0.label) })
             }
 
             if !niches.isEmpty {
@@ -199,7 +193,6 @@ struct DiscoverScreen: View {
                     }
                 }
                 .padding(.top, 8)
-                .id("results")
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
             }
@@ -223,9 +216,9 @@ struct DiscoverScreen: View {
     private var nichePills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                choice("All niches", on: niche == nil) { niche = nil }
+                choice("All niches", on: niche == nil) { withAnimation(Self.glide) { niche = nil } }
                 ForEach(niches, id: \.self) { name in
-                    choice(name, on: niche == name) { niche = niche == name ? nil : name }
+                    choice(name, on: niche == name) { withAnimation(Self.glide) { niche = niche == name ? nil : name } }
                 }
             }
         }
@@ -263,7 +256,8 @@ struct DiscoverScreen: View {
     }
 
     private var shown: [Entry] {
-        let point = sort == .near ? origin?.point : nil
+        // Always with the distance: a card stays as tall in every order.
+        let point = origin?.point
         var list = (items ?? [])
             .filter { niche == nil || $0.niches.contains(niche!) }
             .map { Entry(item: $0, km: $0.km(from: point)) }
@@ -306,7 +300,7 @@ struct DiscoverScreen: View {
     private func load() async {
         do {
             let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: "", session: session)
-            items = loaded
+            withAnimation(items == nil ? nil : Self.glide) { items = loaded }
             failure = nil
             if let niche, !niches.contains(niche) { self.niche = nil }
             if allNiches == nil, let api = session.api {
@@ -327,17 +321,19 @@ struct DiscoverScreen: View {
             guard let home else { return .none }
             return .city(home.city, CLLocation(latitude: home.lat, longitude: home.lng), denied: denied)
         }
-        guard session.api != nil else {
-            origin = fallback(false)
-            return
+        let found: Origin
+        if session.api == nil {
+            found = fallback(false)
+        } else {
+            do {
+                found = .device(try await locator.current())
+            } catch LocationFetcher.Failure.denied {
+                found = fallback(true)
+            } catch {
+                found = fallback(false)
+            }
         }
-        do {
-            origin = .device(try await locator.current())
-        } catch LocationFetcher.Failure.denied {
-            origin = fallback(true)
-        } catch {
-            origin = fallback(false)
-        }
+        withAnimation(Self.glide) { origin = found }
     }
 }
 
@@ -453,7 +449,8 @@ struct DiscoverMap: View {
             }
         }
         .onAppear { frame() }
-        .onChange(of: items.map(\.id)) { frame() }
+        // Which invitations, not their order: sorting leaves the map where it is.
+        .onChange(of: Set(items.map(\.id))) { frame() }
         .onChange(of: center?.coordinate.latitude) { frame() }
         .onChange(of: locateTick) {
             // The member's location, close in; the system follows it once

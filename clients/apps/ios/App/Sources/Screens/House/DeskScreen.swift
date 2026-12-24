@@ -22,28 +22,27 @@ struct DeskScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            PageScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    if let failure { FormMessage(failure) }
-                    if let desk {
-                        content(desk)
-                    } else if failure == nil {
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
+            // The brand's name and the scanner's button on one line (user decision 2026-12-24).
+            HeaderPage(session.me?.displayName ?? "Desk") {
+                GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
+            } content: {
+                PageScrollView {
+                    VStack(alignment: .leading, spacing: 28) {
+                        if let failure { FormMessage(failure) }
+                        if let desk {
+                            content(desk)
+                        } else if failure == nil {
+                            ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 32)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+                .refreshable { await load() }
             }
             .background(theme.bg)
-            .navigationTitle(session.me?.displayName ?? "Desk")
+            .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: .constant(false), path: $path)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: AppRoute.scan) { Image(systemName: "qrcode.viewfinder") }
-                        .accessibilityLabel("Scan a card")
-                }
-            }
-            .refreshable { await load() }
             .onAppear { Task { await load() } }
         }
     }

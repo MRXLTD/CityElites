@@ -23,11 +23,11 @@ struct InvitationsScreen: View {
                 selection: $scope,
                 options: Scope.allCases.map { (value: $0, label: $0.rawValue.capitalized) }
             ) {
-                GlassIconButton("New invitation", systemImage: "plus") { building = true }
+                GlassIconButton("New invitation", systemImage: "plus", accent: true) { building = true }
                     .disabled(!canPublish)
                     .opacity(canPublish ? 1 : 0.45)
-            } page: { page, bottom in
-                list(page, bottom: bottom)
+            } page: { page in
+                list(page)
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
@@ -47,8 +47,7 @@ struct InvitationsScreen: View {
         }
     }
 
-    /// One list; `bottom` keeps its last row clear of the tab bar.
-    private func list(_ page: Scope, bottom: CGFloat) -> some View {
+    private func list(_ page: Scope) -> some View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if session.me?.profileComplete == false { SetupCard() }
@@ -75,8 +74,7 @@ struct InvitationsScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, bottom + 32)
+            .padding(.bottom, 32)
         }
         .refreshable { await load() }
     }
