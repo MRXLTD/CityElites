@@ -82,13 +82,20 @@ class JourneyTestCase: XCTestCase {
         sleep(2)
     }
 
-    /// The page moved up under its header, and back.
+    /// The page moved up under its header, and back: its title gets smaller, and
+    /// at the top it has its size again (user decision 2026-12-24).
     func shotScrolled(_ name: String) {
+        let heading = app.staticTexts.matching(identifier: "page-title").firstMatch
+        let large = heading.frame.height
         app.swipeUp(velocity: .slow)
         sleep(1)
         shot(name)
+        XCTAssertLessThan(heading.frame.height, large * 0.8, "The title should get smaller as the page scrolls")
         app.swipeDown(velocity: .fast)
         sleep(1)
+        app.swipeDown(velocity: .fast)
+        sleep(1)
+        XCTAssertEqual(heading.frame.height, large, accuracy: 1, "At the top the title should have its size back")
     }
 
     func button(_ label: String) -> XCUIElement {
