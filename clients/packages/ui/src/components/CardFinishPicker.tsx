@@ -120,14 +120,17 @@ export function CardFinishPicker({
                           onClick={() => open && onChange(f.name)}
                           className="tap group flex flex-col items-center gap-2 rounded-md outline-focus focus-visible:outline-2 disabled:cursor-not-allowed"
                         >
+                          {/* Greyed out inside a clearer edge: even a black one is still seen on a black page. */}
                           <span
-                            style={{ backgroundImage: cardFinishBackground(f) }}
                             className={cx(
-                              'aspect-card w-full rounded-md ring-1 ring-border transition-transform transition-base',
-                              on ? 'shadow-sm ring-2 ring-fg ring-offset-2 ring-offset-surface' : 'scale-90',
-                              open ? 'group-active:scale-95' : 'ch-greyed',
+                              'relative aspect-card w-full rounded-md transition-transform transition-base',
+                              on ? 'shadow-sm ring-2 ring-fg ring-offset-2 ring-offset-surface' : 'scale-90 ring-1',
+                              !on && (open ? 'ring-border' : 'ring-border-strong'),
+                              open && 'group-active:scale-95',
                             )}
-                          />
+                          >
+                            <span style={{ backgroundImage: cardFinishBackground(f) }} className={cx('absolute inset-0 rounded-md', !open && 'ch-greyed')} />
+                          </span>
                           <span className={cx('text-xs whitespace-nowrap', on ? 'text-fg' : open ? 'text-fg-muted' : 'text-fg-subtle')}>{f.label}</span>
                         </button>
                       );

@@ -216,7 +216,7 @@
   .ch-finish-group { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 }
 /* Not theirs yet: greyed out, still to be seen (never a lock). */
-.ch-greyed { filter: saturate(0.15); opacity: 0.4; }
+.ch-greyed { filter: saturate(0.15); opacity: 0.6; }
 /* The framing area: a picture with a transparent background is saved on black, so
    it stands on black here as well, in the light theme too. */
 .ch-crop-area { background: black; }

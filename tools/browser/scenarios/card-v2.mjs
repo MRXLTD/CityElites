@@ -21,6 +21,11 @@ export default async function ({ as, shot, step, expect }) {
         await member.getByText('Reach City Elite').filter({ visible: true }).waitFor();
         await member.waitForTimeout(700);
         await shot(member, 'card-00-strip-elite');
+        await member.getByRole('button', { name: 'Club', exact: true }).click();
+        await member.waitForTimeout(700);
+        await shot(member, 'card-00-strip-club');
+        await member.getByRole('button', { name: 'City Elite', exact: true }).click();
+        await member.waitForTimeout(700);
     }
     for (const name of [/^Black/, /^Gold/, /^Platinum/]) expect(await inside(name), `${name} is in full view`);
 
