@@ -6,8 +6,8 @@ import { ThemeProvider, ToastProvider } from '@collabhub/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import { AppRouter } from './AppRouter';
 import './app.css';
 
 // The served page carries APP_NAME (SpaController); dev and preview builds read it from the .env.
@@ -27,9 +27,9 @@ createRoot(root).render(
       <ToastProvider>
       <QueryClientProvider client={queryClient}>
         <ApiProvider baseUrl="/api/v1">
-          <BrowserRouter basename={(import.meta.env.VITE_ROUTER_BASE ?? import.meta.env.BASE_URL).replace(/\/$/, '')}>
+          <AppRouter basename={(import.meta.env.VITE_ROUTER_BASE ?? import.meta.env.BASE_URL).replace(/\/$/, '')}>
             <App />
-          </BrowserRouter>
+          </AppRouter>
         </ApiProvider>
       </QueryClientProvider>
       </ToastProvider>

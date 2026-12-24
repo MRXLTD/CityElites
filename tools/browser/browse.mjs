@@ -35,7 +35,7 @@ const PASSWORD = 'password'; // sandbox-only fixture value (app/Console/Commands
 
 // The pages members and admins use (the retired Blade screens are not swept).
 const PAGES = {
-    guest: ['/', '/how-it-works', '/about', '/contact', '/login', '/join', '/join/brand', '/activate', '/password/forgot', '/harbour-kitchen', '/mia-travels'],
+    guest: ['/', '/how-it-works', '/download', '/about', '/contact', '/login', '/join', '/join/brand', '/activate', '/password/forgot', '/harbour-kitchen', '/mia-travels'],
     brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/inbox?tab=updates', '/scan', '/me', '/me/account', '/house/locations',
         '/settings', '/settings/app', '/me/support', '/me/leave', '/leo-eats'],
     influencer: ['/', '/discover', '/bookings', '/inbox', '/inbox?tab=updates', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/me/support', '/me/leave', '/harbour-kitchen'],

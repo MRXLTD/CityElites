@@ -32,5 +32,6 @@ export { SupportThreadScreen } from './support/SupportThreadScreen';
 export { CollaborateStrip, ProfileScreen } from './profile/ProfileScreen';
 export { SiteLayout, SITE_PAGES, type SiteNav, type SitePage } from './site/SiteLayout';
 export { HowItWorksScreen } from './site/HowItWorksScreen';
+export { DownloadScreen } from './site/DownloadScreen';
 export { AboutScreen } from './site/AboutScreen';
 export { ContactScreen } from './site/ContactScreen';

@@ -1,5 +1,6 @@
 export { cx } from './cx';
 export { useGlide } from './useGlide';
+export { dissolve } from './dissolve';
 export { Icon, type IconProps } from './components/Icon';
 export { iconPaths, type IconName } from './components/icons';
 export { Button, type ButtonProps } from './components/Button';

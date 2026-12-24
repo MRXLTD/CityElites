@@ -1,7 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Accordion, Icon, MemberPass, Pill, QrCode, SegmentedControl, cx } from '@collabhub/ui';
 import { useState } from 'react';
-import { HeroSlider, PhotoBand, Reveal, RuleTitle, photo } from './blocks';
+import { HeroSlider, OPENING_PHOTOS, PhotoBand, Reveal, RuleTitle, photo } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
 
 const STEPS = ['1', '2', '3', '4', '5'] as const;
@@ -23,7 +23,7 @@ const STANDING = ['member', 'insider', 'club', 'city_elite'] as const;
 const STANDING_HINT = { member: 'site.how.tierMemberBody', insider: 'site.how.tierInsiderBody', club: 'site.how.tierClubBody', city_elite: 'site.how.tierEliteBody' } as const;
 const STANDING_SIZE = ['text-2xl', 'text-3xl', 'text-4xl', 'text-5xl text-accent'] as const;
 const FAQ = ['1', '2', '3', '4', '5'] as const;
-const SLIDES = ['hero-dining', 'hero-shopping', 'hero-phone'] as const;
+const SLIDES = [OPENING_PHOTOS.how, photo('hero-shopping'), photo('hero-phone')];
 
 /**
  * /how-it-works: a hero slider, the steps as a list (pointing at one softens
@@ -38,7 +38,7 @@ export function HowItWorksScreen(nav: SiteNav) {
   return (
     <SiteLayout current="how" nav={nav}>
       <HeroSlider
-        slides={SLIDES.map((p, k) => ({ src: photo(p), title: t(`site.how.s${(k + 1) as 1 | 2 | 3}Title`), lead: t(`site.how.s${(k + 1) as 1 | 2 | 3}Lead`) }))}
+        slides={SLIDES.map((src, k) => ({ src, title: t(`site.how.s${(k + 1) as 1 | 2 | 3}Title`), lead: t(`site.how.s${(k + 1) as 1 | 2 | 3}Lead`) }))}
         pagerLabel={t('site.slides')}
         prevLabel={t('site.prev')}
         nextLabel={t('site.next')}

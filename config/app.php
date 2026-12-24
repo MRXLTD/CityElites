@@ -105,6 +105,15 @@ return [
     // sender address so no domain is ever written into the code.
     'support_email' => env('SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS')),
 
+    /*
+    | The app's page in each store, for the buttons on /download. Empty until
+    | the app is listed: the button then says it is coming.
+    */
+    'stores' => [
+        'ios' => env('APP_STORE_URL'),
+        'android' => env('GOOGLE_PLAY_URL'),
+    ],
+
     // Whether brands have a status anyone sees (Domain\Collaboration\BrandLevel).
     // Off since 2026-12-23: profiles, invitations and admin show none.
     'brand_statuses' => (bool) env('BRAND_STATUSES', false),

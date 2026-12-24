@@ -209,8 +209,8 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
                   'ch-caps flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-round text-3xs tracking-normal outline-focus transition-colors transition-base active:scale-95 focus-visible:outline-2',
                   // The whole tab carries the active highlight, icon and label together.
                   active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted',
-                  // Six tabs: a long label gets a wider tab instead of being cut.
-                  items.length > 5 ? 'flex-auto' : 'flex-1',
+                  // Six tabs, or a long label among them: it gets a wider tab instead of being cut.
+                  items.length > 5 || items.some((i) => (i.shortLabel ?? i.label).length > 10) ? 'flex-auto' : 'flex-1',
                 )}
               >
                 <span className="relative flex size-7 items-center justify-center">

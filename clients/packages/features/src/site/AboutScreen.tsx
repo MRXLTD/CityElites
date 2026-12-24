@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Icon, Pill } from '@collabhub/ui';
-import { PhotoBand, PhotoHero, Reveal, RuleTitle, photo } from './blocks';
+import { OPENING_PHOTOS, PhotoBand, PhotoHero, Reveal, RuleTitle, photo } from './blocks';
 import { SiteLayout, type SiteNav } from './SiteLayout';
 
 const VALUES = ['1', '2', '3', '4'] as const;
@@ -13,7 +13,7 @@ const VALUES = ['1', '2', '3', '4'] as const;
 export function AboutScreen(nav: SiteNav) {
   return (
     <SiteLayout current="about" nav={nav}>
-      <PhotoHero src={photo('hero-bar')} eyebrow={t('site.about.eyebrow')} title={t('site.about.title')} lead={t('site.about.lead')} />
+      <PhotoHero src={OPENING_PHOTOS.about} eyebrow={t('site.about.eyebrow')} title={t('site.about.title')} lead={t('site.about.lead')} />
 
       {/* The story in three columns, as on the Rawtracks About page. */}
       <section className="relative mx-auto grid max-w-7xl gap-10 px-5 py-24 md:grid-cols-12 md:px-8 md:py-32" aria-labelledby="about-story">

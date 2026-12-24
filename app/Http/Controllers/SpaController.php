@@ -31,7 +31,7 @@ class SpaController extends Controller
         // application-name meta the client reads), so APP_NAME in .env renames
         // it without a rebuild.
         $html = str_replace('%APP_NAME%', e((string) config('app.name')), (string) file_get_contents($index));
-        $html = str_replace('</head>', self::appearanceMeta().'</head>', $html);
+        $html = str_replace('</head>', self::appearanceMeta().self::storeMeta().'</head>', $html);
 
         // Installed on an iPhone, a clock drawn over the page is always white:
         // a member in light mode gets the phone's own status bar instead.
@@ -60,6 +60,15 @@ class SpaController extends Controller
         }
 
         return sprintf('<meta name="appearance" data-mode="%s" data-accent="%s" />', e((string) $user->theme_mode), e((string) $user->accent_color));
+    }
+
+    /** The app's page in each store, once an admin has filled it in: the Download page's buttons lead there. */
+    private static function storeMeta(): string
+    {
+        return collect((array) config('app.stores'))
+            ->filter(fn ($url) => is_string($url) && str_starts_with($url, 'https://'))
+            ->map(fn (string $url, string $store) => sprintf('<meta name="store-%s" content="%s" />', e($store), e($url)))
+            ->implode('');
     }
 
     /** Sandbox only (route exists only when SPA_BUILD_PATH is set). */

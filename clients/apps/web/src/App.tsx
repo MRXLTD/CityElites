@@ -16,6 +16,7 @@ import {
   LoginLinkScreen,
   LandingScreen,
   HowItWorksScreen,
+  DownloadScreen,
   AboutScreen,
   ContactScreen,
   type SiteNav,
@@ -142,15 +143,9 @@ function AdminHandoff() {
   return <Splash />;
 }
 
-/** The public pages' links: the menu, the join buttons and log in. */
+/** The public pages' links: the menu, the join buttons and log in. AppRouter dissolves one page into the next. */
 function useSiteNav(): SiteNav {
   const navigate = useNavigate();
-  const navType = useNavigationType();
-  const { pathname } = useLocation();
-  // A new public page opens at its top; Back keeps the place.
-  useEffect(() => {
-    if (navType !== 'POP') window.scrollTo(0, 0);
-  }, [pathname, navType]);
   return { onNavigate: (path) => navigate(path), onJoin: () => navigate('/join'), onJoinBrand: () => navigate('/join/brand'), onLogin: () => navigate('/login') };
 }
 
@@ -159,9 +154,10 @@ function Landing() {
 }
 
 /** A public page for guests and members alike. */
-function SitePage({ page }: { page: 'how' | 'about' | 'contact' }) {
+function SitePage({ page }: { page: 'how' | 'download' | 'about' | 'contact' }) {
   const nav = useSiteNav();
-  return page === 'how' ? <HowItWorksScreen {...nav} /> : page === 'about' ? <AboutScreen {...nav} /> : <ContactScreen {...nav} />;
+  const Screen = { how: HowItWorksScreen, download: DownloadScreen, about: AboutScreen, contact: ContactScreen }[page];
+  return <Screen {...nav} />;
 }
 
 function JoinRoute() {
@@ -207,6 +203,7 @@ function isProfilePath(path: string) {
 const siteNav: NavItem[] = [
   { href: '/', label: t('site.nav.home'), icon: 'home' },
   { href: '/how-it-works', label: t('site.nav.how'), icon: 'list' },
+  { href: '/download', label: t('site.nav.download'), icon: 'download' },
   { href: '/about', label: t('site.nav.about'), icon: 'star' },
   { href: '/contact', label: t('site.nav.contact'), icon: 'mail' },
 ];
@@ -569,6 +566,7 @@ export function App() {
         <Route path="/activate" element={<Activate />} />
         <Route path="/activate/:number" element={<Activate />} />
         <Route path="/how-it-works" element={<SitePage page="how" />} />
+        <Route path="/download" element={<SitePage page="download" />} />
         <Route path="/about" element={<SitePage page="about" />} />
         <Route path="/contact" element={<SitePage page="contact" />} />
         <Route path="/join" element={<JoinRoute />} />

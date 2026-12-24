@@ -8,7 +8,14 @@ Every iPhone build carries its own number:
 - **1.0.0** is the launch in the App Store.
 
 The newest is on top and is the one in `VERSION` (a test checks it). In the app:
-Me → This build. In the admin: the foot of every page.
+Me → This build. In the admin: the foot of every page. The website can change
+between two builds: those lines stand first and move under the next build's number.
+
+## On the website since 0.9.0
+
+- The public pages dissolve into each other instead of being cut, and so does the phone's menu.
+- New: a Download page with the App Store, Google Play and the web version. The stores' buttons say "Coming soon" until Admin → Settings has their links.
+- "New for you this week" wears the site's artwork in the member's own theme colour.
 
 ## 0.9.0
 

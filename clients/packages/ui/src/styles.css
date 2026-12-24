@@ -265,6 +265,15 @@
 }
 
 /* ── Public site motion (Rawtracks-style), all off for reduced motion ── */
+/* A page dissolves into the next one (dissolve.ts): both pictures fade at the
+   same pace, so what they share (the header) stays as it is. Taps go through to
+   the new page meanwhile. The menu's accent bar glides to the page's new item. */
+:root { --ch-dissolve: 0.45s; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root), ::view-transition-group(site-here) { animation-duration: var(--ch-dissolve); animation-timing-function: var(--ch-motion-ease); }
+.ch-site-here { view-transition-name: site-here; }
+/* Browsers that cannot dissolve: the new page at least fades in. */
+@supports not (view-transition-name: none) { .ch-site-page { animation: ch-fade-in var(--ch-dissolve) var(--ch-motion-ease) backwards; } }
 /* Outlined display numbers. */
 @utility ch-outline { color: transparent; -webkit-text-stroke: 1px var(--ch-color-fg-subtle); }
 /* Blocks rise into place the first time they scroll into view (data-in set by Reveal). */
@@ -274,6 +283,14 @@
 .ch-reveal[data-delay='2'] { transition-delay: 0.24s; }
 .ch-reveal[data-delay='3'] { transition-delay: 0.36s; }
 .ch-reveal[data-delay='4'] { transition-delay: 0.48s; }
+/* While a page dissolves in, its photo comes first and its words follow, so the
+   old words are gone before the new ones can be read. */
+:root:active-view-transition .ch-reveal { transition-delay: 0.22s; }
+:root:active-view-transition .ch-reveal[data-delay='1'] { transition-delay: 0.32s; }
+:root:active-view-transition .ch-reveal[data-delay='2'] { transition-delay: 0.42s; }
+:root:active-view-transition .ch-reveal[data-delay='3'] { transition-delay: 0.52s; }
+:root:active-view-transition .ch-reveal[data-delay='4'] { transition-delay: 0.62s; }
+:root:active-view-transition .ch-site-page .ch-page-in { animation-delay: 0.22s; }
 /* A list where pointing at one row dims and softens the others. */
 .ch-focus-row { transition: opacity 0.4s var(--ch-motion-ease), filter 0.4s var(--ch-motion-ease); }
 @media (hover: hover) {
@@ -299,7 +316,7 @@
 .ch-progress { transform-origin: left; animation: ch-progress 7s linear both; }
 @media (prefers-reduced-motion: reduce) {
   .ch-reveal { opacity: 1; transform: none; transition: none; }
-  .ch-progress { animation: none; }
+  .ch-progress, .ch-site-page { animation: none; }
   .ch-drawer, .ch-fold, .ch-fold > *, .ch-plus::before, .ch-plus::after, .ch-focus-row { transition: none; }
 }
 
