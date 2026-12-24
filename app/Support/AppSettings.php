@@ -24,6 +24,8 @@ final class AppSettings
         'BRAND_STATUSES' => ['label' => 'Brand statuses', 'help' => 'Off: no brand shows a status and Brand levels are hidden here. Creators keep theirs.', 'type' => 'bool', 'default' => 'false'],
         'SOCIALS_ENABLED' => ['label' => 'Follower crawler', 'help' => 'Counts followers on public pages, daily and after a handle changes.', 'type' => 'bool', 'default' => 'true'],
         'SOCIALS_PROXY_PLATFORMS' => ['label' => 'Platforms crawled through the proxy', 'help' => 'Comma-separated: instagram,x. Empty turns those two off.', 'type' => 'text', 'default' => 'instagram,x'],
+        'APP_STORE_URL' => ['label' => 'App Store link', 'help' => 'Where the Download page\'s App Store button leads. Empty: it says the app is coming.', 'type' => 'url', 'default' => ''],
+        'GOOGLE_PLAY_URL' => ['label' => 'Google Play link', 'help' => 'The same for the Google Play button.', 'type' => 'url', 'default' => ''],
     ];
 
     /** Keys in `.env` that nothing in the app reads. */

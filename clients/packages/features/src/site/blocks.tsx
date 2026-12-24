@@ -4,6 +4,14 @@ import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'r
 /** Greyscale photography for the public pages (Unsplash, fetched greyscale), served from the site's public folder. */
 export const photo = (name: string) => `/gfx/images/site/${name}.webp`;
 
+/** The photo each page opens on, fetched ahead so a page change dissolves into it. */
+export const OPENING_PHOTOS = {
+  home: '/gfx/images/landing/marex-kai-dj-ella.webp',
+  how: photo('hero-dining'),
+  download: photo('hero-download'),
+  about: photo('hero-bar'),
+} as const;
+
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Sets data-in on the element the first time it scrolls into view. */
@@ -43,23 +51,30 @@ export function Reveal({ as: Tag = 'div', delay, className, children }: { as?: E
   );
 }
 
-/** A full-bleed greyscale photo opening a page, the title sits low on the left. */
-export function PhotoHero({ src, eyebrow, title, lead, children }: { src: string; eyebrow?: string; title: string; lead?: string; children?: ReactNode }) {
+/**
+ * A full-bleed greyscale photo opening a page, the title sits low on the left.
+ * It fills the screen; `banner` is a low one that leaves room for what follows:
+ * from tablets up its photo keeps to the right and fades out behind the words.
+ */
+export function PhotoHero({ src, eyebrow, title, lead, banner, children }: { src: string; eyebrow?: string; title: string; lead?: string; banner?: boolean; children?: ReactNode }) {
   return (
-    <div className="relative isolate -mt-16 flex min-h-svh items-end overflow-hidden lg:-mt-20 lg:min-h-0 lg:h-dvh">
-      <img src={src} alt="" aria-hidden="true" className="absolute inset-0 -z-10 size-full object-cover grayscale" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-bg via-bg/40 to-bg/50" />
-      <section className="mx-auto flex w-full max-w-7xl flex-col items-start gap-6 px-5 pt-32 pb-16 md:px-8 lg:pb-24">
+    <div className={cx('relative isolate -mt-16 flex items-end overflow-hidden lg:-mt-20', banner ? 'min-h-96 lg:min-h-120' : 'min-h-svh lg:h-dvh lg:min-h-0')}>
+      <div aria-hidden="true" className={cx('absolute inset-y-0 right-0 -z-10 w-full', banner && 'md:w-3/4 lg:w-2/3')}>
+        <img src={src} alt="" decoding="sync" className={cx('size-full object-cover grayscale', banner && 'object-right-top')} />
+        <div className={cx('absolute inset-0 bg-linear-to-t from-bg', banner ? 'via-bg/45 to-bg/40 md:via-bg/10 md:to-bg/30' : 'via-bg/40 to-bg/50')} />
+        {banner ? <div className="absolute inset-0 hidden bg-linear-to-r from-bg via-bg/20 to-transparent md:block" /> : null}
+      </div>
+      <section className={cx('mx-auto flex w-full max-w-7xl flex-col items-start px-5 pt-32 md:px-8', banner ? 'gap-5 pb-10 lg:pb-14' : 'gap-6 pb-16 lg:pb-24')}>
         {eyebrow ? (
           <Reveal>
             <Pill tone="accent">{eyebrow}</Pill>
           </Reveal>
         ) : null}
-        <Reveal as="h1" delay={1} className="max-w-5xl font-display ch-head text-6xl leading-none tracking-tight md:text-8xl lg:text-9xl">
+        <Reveal as="h1" delay={1} className={cx('max-w-5xl font-display ch-head leading-none tracking-tight', banner ? 'text-balance text-5xl md:text-7xl' : 'text-6xl md:text-8xl lg:text-9xl')}>
           {title}
         </Reveal>
         {lead ? (
-          <Reveal as="p" delay={2} className="max-w-2xl text-lg text-fg-muted">
+          <Reveal as="p" delay={2} className={cx('text-lg text-fg-muted', banner ? 'max-w-xl' : 'max-w-2xl')}>
             {lead}
           </Reveal>
         ) : null}
@@ -121,6 +136,7 @@ export function HeroSlider({ slides, pagerLabel, prevLabel, nextLabel }: { slide
           src={s.src}
           alt=""
           aria-hidden="true"
+          decoding={k === 0 ? 'sync' : undefined}
           className={cx('absolute inset-0 -z-10 size-full object-cover grayscale transition-opacity transition-slow', k === i ? 'opacity-100' : 'opacity-0')}
         />
       ))}

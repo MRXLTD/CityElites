@@ -1,6 +1,6 @@
 // The public pages: the top menu (phone: the full-screen index), How it works
-// with its side switch, About, and sending the Contact form. Run at mobile and
-// desktop. Changes data (one contact message): reseed after.
+// with its side switch, Download, how one page changes into the next, About, and
+// sending the Contact form. Run at mobile and desktop. Changes data (one contact message): reseed after.
 export default async function ({ as, go, shot, step, expect }) {
     const page = await as('guest');
     const phone = (page.viewportSize()?.width ?? 1280) < 1024;
@@ -68,6 +68,52 @@ export default async function ({ as, go, shot, step, expect }) {
         await shot(page, 'site-3-path');
     }
     await shot(page, 'site-3-how', { full: true });
+
+    step('download: a low photo, then the three ways to use the app');
+    await open('Download');
+    await page.getByRole('heading', { name: 'Take the club with you.', level: 1 }).waitFor();
+    expect(new URL(page.url()).pathname === '/download', 'the menu goes to /download');
+    const hero = await page.evaluate(() => document.querySelector('h1').closest('.isolate').getBoundingClientRect().height / innerHeight);
+    expect(hero < 0.7, `the photo leaves room for what follows (${Math.round(hero * 100)}% of the screen)`);
+    const ways = (await page.locator('main h3').allTextContents()).join(', ');
+    expect(ways === 'iPhone, Android, Web version', ways);
+    await shot(page, 'site-8-download', { full: true });
+    for (const [store, device] of [['App Store', 'iPhone'], ['Google Play', 'Android']]) {
+        await page.getByRole('button', { name: new RegExp(store) }).click();
+        await page.getByText(`The ${device} app is coming soon.`).first().waitFor();
+    }
+    await page.getByRole('button', { name: /Web version/ }).click();
+    await page.getByRole('heading', { name: 'Welcome' }).waitFor();
+    expect(new URL(page.url()).pathname === '/login', 'the web version starts at the login');
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Take the club with you.', level: 1 }).waitFor();
+
+    step('pages dissolve, open at their top, and Back keeps the place');
+    await page.waitForTimeout(700);
+    await page.evaluate(() => {
+        const start = document.startViewTransition.bind(document);
+        window.fades = 0;
+        document.startViewTransition = (draw) => { window.fades++; return start(draw); };
+        window.scrollTo(0, 420);
+    });
+    const at = () => page.evaluate(() => Math.round(window.scrollY));
+    const left = await at();
+    await page.locator('footer').getByRole('link', { name: 'About us' }).evaluate((el) => el.click());
+    await page.getByRole('heading', { name: 'A club, not a coupon book.', level: 1 }).waitFor();
+    expect((await at()) === 0, `the next page opens at its top (${await at()})`);
+    await page.waitForTimeout(700);
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Take the club with you.', level: 1 }).waitFor();
+    await page.waitForTimeout(300);
+    expect(left > 0 && Math.abs((await at()) - left) < 2, `Back keeps the place (${left} and ${await at()})`);
+    expect((await page.evaluate(() => window.fades)) === 2, `both changes dissolved (${await page.evaluate(() => window.fades)})`);
+
+    step('a member who opens the site goes back to the app');
+    const member = await as('influencer');
+    await go(member, '/download');
+    await member.getByRole('button', { name: /Web version/ }).click();
+    await member.getByRole('heading', { name: /Mia/ }).first().waitFor();
+    expect(new URL(member.url()).pathname === '/', 'the web version opens the app');
 
     step('about');
     await open('About us');

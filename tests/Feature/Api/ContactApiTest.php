@@ -104,10 +104,10 @@ class ContactApiTest extends TestCase
 
     public function test_the_public_pages_are_served_and_reserved(): void
     {
-        foreach (['/how-it-works', '/about', '/contact'] as $path) {
+        foreach (['/how-it-works', '/download', '/about', '/contact'] as $path) {
             $this->get($path)->assertOk();
         }
-        foreach (['how-it-works', 'about', 'contact'] as $name) {
+        foreach (['how-it-works', 'download', 'about', 'contact'] as $name) {
             $this->assertContains($name, User::reservedUsernames());
         }
     }

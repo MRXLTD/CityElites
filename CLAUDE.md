@@ -207,6 +207,11 @@ spec is not in the repo: ask the user.
 - Navigating to a new page scrolls to the top (not on Back); `useBack()`
   returns to where you came from. Discover and its drawer are ONE route
   (`/discover/:code?`).
+- **Public pages dissolve into each other (U 2026-12-24)**, never cut: `AppRouter`
+  (in place of BrowserRouter, which cannot do it) wraps their page changes in
+  `dissolve()` (packages/ui, a view transition), as the phone's menu does. The
+  photo comes first, the words follow, the menu's accent bar glides. App pages,
+  login and logout change at once. No `img.decode()` inside: drawing is paused.
 - Pages: `/` (Home, Desk or the landing page), `/discover[/EXXXX]`,
   `/bookings[/CXXXX]`, `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`,
   `/club`, `/inbox[/CXXXX]` (`?tab=updates`), `/scan`, `/card`, `/me` (→ your
@@ -427,15 +432,22 @@ creator owns the handle.
 
 ## Public site (`features/src/{landing,site}`)
 
-`/`, `/how-it-works`, `/about`, `/contact` in `SiteLayout`; signed-out forms in
-`AuthPage`. Photos greyscale only (Unsplash, `public/gfx/images/site`), no
+`/`, `/how-it-works`, `/download`, `/about`, `/contact` in `SiteLayout` (menu
+order = `SITE_PAGES`); signed-out forms in `AuthPage`. **Download (U
+2026-12-24)**: a low photo banner, never full screen, then App Store, Google
+Play and the web version. The stores' buttons are placeholders ("Coming soon")
+until Admin → Settings has `APP_STORE_URL` / `GOOGLE_PLAY_URL`; at launch use
+the stores' official badges. Photos greyscale only (Unsplash, `public/gfx/images/site`), no
 brand logos. Banned (U): vertical text, circular arrow buttons (except the How
 it works slider), accent tiles over photos, photo galleries/marquees, all-caps
 manifestos, hover photos, any photo zoom or parallax. Section labels are
 `<Pill tone="accent">`; FAQs use `Accordion`. The sample card is always
 Standard lime + Sheen, MEMBER, 0000 1111. The status scale lists the four
 statuses and what earns each. The marquee video and `Banner-img-1.jpg` are
-Rawtracks demo art: replace before launch.
+Rawtracks demo art: replace before launch, then run
+`clients/scripts/banner-folds.php`: it makes that artwork's folds without their
+colour, which Home's "New for you this week" lays over the member's accent
+(hard-light, U 2026-12-24; a token test keeps its words readable).
 
 ## Admin (`/admin`)
 

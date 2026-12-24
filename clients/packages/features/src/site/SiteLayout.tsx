@@ -1,12 +1,14 @@
 import { t, wordmarkParts } from '@collabhub/i18n';
-import { Button, Icon, Pill, Wordmark, cx } from '@collabhub/ui';
+import { Button, Icon, Pill, Wordmark, cx, dissolve } from '@collabhub/ui';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useMe } from '../session';
+import { OPENING_PHOTOS } from './blocks';
 
 /** The public pages, in menu order. */
 export const SITE_PAGES = [
   { key: 'home', path: '/' },
   { key: 'how', path: '/how-it-works' },
+  { key: 'download', path: '/download' },
   { key: 'about', path: '/about' },
   { key: 'contact', path: '/contact' },
 ] as const;
@@ -21,12 +23,30 @@ export interface SiteNav {
   onLogin: () => void;
 }
 
+/** Kept here, so the browser keeps them ready. */
+const fetched: HTMLImageElement[] = [];
+
+/** Once a page has settled, fetches the photos the others open on, so a page change dissolves into a finished page. */
+function useOpeningPhotos() {
+  useEffect(() => {
+    const saves = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (fetched.length || saves) return;
+    const later = window.setTimeout(() => {
+      for (const src of Object.values(OPENING_PHOTOS)) {
+        const img = new Image();
+        img.src = src;
+        fetched.push(img);
+      }
+    }, 1000);
+    return () => window.clearTimeout(later);
+  }, []);
+}
+
 /** A real link that navigates inside the app on a plain click. */
-function SiteLink({ path, onNavigate, className, current, children, onDone }: { path: string; onNavigate: (path: string) => void; className?: string; current?: boolean; children: ReactNode; onDone?: () => void }) {
+function SiteLink({ path, onNavigate, className, current, children }: { path: string; onNavigate: (path: string) => void; className?: string; current?: boolean; children: ReactNode }) {
   const click = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    onDone?.();
     onNavigate(path);
   };
   return (
@@ -48,6 +68,11 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useOpeningPhotos();
+
+  const showMenu = (on: boolean) => dissolve(() => setOpen(on));
+  // From the open menu to another page: the menu itself dissolves into it (it goes with the page it belongs to).
+  const fromMenu = (path: string) => (SITE_PAGES.find((p) => p.key === current)?.path === path ? showMenu(false) : nav.onNavigate(path));
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -63,7 +88,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && dissolve(() => setOpen(false));
     window.addEventListener('keydown', key);
     return () => {
       document.body.style.overflow = prev;
@@ -112,7 +137,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
                         0{i + 1}
                       </span>
                       {t(`site.nav.${p.key}`)}
-                      <span aria-hidden="true" className={cx('absolute inset-x-3 bottom-1.5 h-0.5 origin-left bg-accent transition-transform transition-base', here ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50')} />
+                      <span aria-hidden="true" className={cx('absolute inset-x-3 bottom-1.5 h-0.5 origin-left bg-accent transition-transform transition-base', here ? 'ch-site-here scale-x-100' : 'scale-x-0 group-hover:scale-x-50')} />
                     </SiteLink>
                   </li>
                 );
@@ -128,7 +153,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
               aria-label={t('site.menu')}
               aria-expanded={open}
               aria-controls="site-menu"
-              onClick={() => setOpen(true)}
+              onClick={() => showMenu(true)}
               className="tap flex size-12 items-center justify-center rounded-round text-fg ring-1 ring-border outline-focus focus-visible:outline-2 lg:hidden"
             >
               <Icon name="menu" className="text-accent" />
@@ -141,14 +166,14 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       {open ? (
         <div id="site-menu" role="dialog" aria-modal="true" aria-label={t('site.menu')} className="glass glass-bar fixed inset-0 z-50 flex flex-col overflow-y-auto pt-safe pb-safe lg:hidden">
           <div className="flex h-16 shrink-0 items-center justify-between px-5 md:px-8">
-            <SiteLink path="/" onNavigate={nav.onNavigate} onDone={() => setOpen(false)} className="outline-focus focus-visible:outline-2">
+            <SiteLink path="/" onNavigate={fromMenu} className="outline-focus focus-visible:outline-2">
               <Wordmark {...wordmarkParts()} />
             </SiteLink>
             <button
               ref={closeRef}
               type="button"
               aria-label={t('site.closeMenu')}
-              onClick={() => setOpen(false)}
+              onClick={() => showMenu(false)}
               className="tap flex size-12 items-center justify-center rounded-round text-fg ring-1 ring-border outline-focus focus-visible:outline-2"
             >
               <Icon name="close" />
@@ -162,8 +187,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
                   <li key={p.key} className="border-b border-border">
                     <SiteLink
                       path={p.path}
-                      onNavigate={nav.onNavigate}
-                      onDone={() => setOpen(false)}
+                      onNavigate={fromMenu}
                       current={here}
                       className={cx('flex items-baseline gap-4 py-5 outline-focus focus-visible:outline-2', here ? 'text-accent' : 'text-fg')}
                     >
@@ -178,17 +202,15 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
           </nav>
           <div className="flex flex-col gap-3 px-5 pb-8 md:px-8">
             {member ? (
-              <Button size="lg" onClick={() => { setOpen(false); nav.onNavigate('/'); }}>{t('site.openApp')}</Button>
+              <Button size="lg" onClick={() => nav.onNavigate('/')}>{t('site.openApp')}</Button>
             ) : (
-              <>
-                <Button size="lg" onClick={() => { setOpen(false); nav.onLogin(); }}>{t('site.login')}</Button>
-              </>
+              <Button size="lg" onClick={nav.onLogin}>{t('site.login')}</Button>
             )}
           </div>
         </div>
       ) : null}
 
-      <main>{children}</main>
+      <main className="ch-site-page">{children}</main>
 
       {cta && !member ? (
         <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8">

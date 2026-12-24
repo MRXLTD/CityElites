@@ -36,7 +36,7 @@
                                     <option value="false" {{ in_array(strtolower($value), ['true', '1'], true) ? '' : 'selected' }}>Off</option>
                                 </select>
                             @else
-                                <input id="rule-{{ $key }}" type="{{ $rule['type'] === 'int' ? 'number' : 'text' }}" @if ($rule['type'] === 'int') min="1" @endif name="env[{{ $key }}]" class="form-control" value="{{ $value }}" autocomplete="off">
+                                <input id="rule-{{ $key }}" type="{{ ['int' => 'number', 'url' => 'url'][$rule['type']] ?? 'text' }}" @if ($rule['type'] === 'int') min="1" @endif name="env[{{ $key }}]" class="form-control" value="{{ $value }}" autocomplete="off">
                             @endif
                             <div class="form-hint">{{ $rule['help'] }} <code>{{ $key }}</code>@unless (array_key_exists($key, $values)) (default)@endunless</div>
                         </div>

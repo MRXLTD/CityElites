@@ -2,7 +2,7 @@
 // revealed itself), then captures it whole. Read-only.
 export default async function ({ as, go, shot, step }) {
     const page = await as('guest');
-    for (const [path, name] of [['/', 'home'], ['/how-it-works', 'how'], ['/about', 'about'], ['/contact', 'contact']]) {
+    for (const [path, name] of [['/', 'home'], ['/how-it-works', 'how'], ['/download', 'download'], ['/about', 'about'], ['/contact', 'contact']]) {
         step(path);
         await go(page, path);
         await page.evaluate(async () => {

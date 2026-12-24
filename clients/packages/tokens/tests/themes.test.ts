@@ -95,6 +95,17 @@ describe.each(accents.map((a) => [a.name, a] as const))('accent %s', (_name, a) 
     expect(ratio(parse(v.text), bg), 'accent text on ground').toBeGreaterThanOrEqual(4.5);
     expect(ratio(parse(v.text), over(parse(theme.color.surface), bg)), 'accent text on cards').toBeGreaterThanOrEqual(4.5);
   });
+
+  // "New for you this week" wears the site's artwork as folds of light and dark blended over the accent (hard-light);
+  // clients/scripts/banner-folds.php keeps their grey between these two tones.
+  it.each([111, 143])('keeps the words on the folded banner readable where its grey is %i', (grey) => {
+    const s = grey / 255;
+    const fold = (c: number) => 255 * (s <= 0.5 ? (c / 255) * 2 * s : 1 - (1 - c / 255) * (2 - 2 * s));
+    for (const v of [a.dark, a.light]) {
+      const [r, g, b] = parse(v.fill);
+      expect(ratio(parse(v.onFill), [fold(r), fold(g), fold(b), 1]), v.fill).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
 
 it('unlocks one shimmer per status and groups every finish under one', () => {

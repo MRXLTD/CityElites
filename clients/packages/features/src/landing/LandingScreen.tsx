@@ -1,12 +1,11 @@
 import { t } from '@collabhub/i18n';
 import { Button, Card, Marquee, Pill } from '@collabhub/ui';
-import { Reveal } from '../site/blocks';
+import { OPENING_PHOTOS, Reveal } from '../site/blocks';
 import { SiteLayout, type SiteNav } from '../site/SiteLayout';
 
 const STEPS = ['1', '2', '3', '4'] as const;
 const STRIP = ['strip1', 'strip2', 'strip3', 'strip4', 'strip5'] as const;
 // Landing photography, served from the site's public folder.
-const HERO_PHOTO = '/gfx/images/landing/marex-kai-dj-ella.webp';
 const SELECTIVE_PHOTO = '/gfx/images/landing/nubelson-fernandes-iE71-TMrrkE-unsplash.webp';
 const STRIP_VIDEO = '/gfx/video/landing-strip.mp4';
 // Rawtracks artwork behind the two audience cards (placeholders until licensed art replaces them).
@@ -23,7 +22,7 @@ export function LandingScreen({ onNavigate, onJoin, onJoinBrand, onLogin }: Site
     <SiteLayout current="home" nav={{ onNavigate, onJoin, onJoinBrand, onLogin }} cta={false}>
         {/* The hero photo runs up under the clear header and fades into the page behind the words. */}
         <div className="relative isolate -mt-16 overflow-hidden lg:-mt-20">
-          <img src={HERO_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 -z-10 size-full object-cover grayscale" />
+          <img src={OPENING_PHOTOS.home} alt="" aria-hidden="true" decoding="sync" className="absolute inset-0 -z-10 size-full object-cover grayscale" />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-bg/95 via-bg/60 to-transparent" />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-linear-to-t from-bg to-transparent" />
         <section className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 pt-32 pb-24 md:px-8 md:pt-40 lg:pt-52 lg:pb-36">

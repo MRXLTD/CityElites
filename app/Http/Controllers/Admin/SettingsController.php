@@ -69,6 +69,9 @@ class SettingsController extends Controller
             if ($rule && $rule['type'] === 'bool' && ! in_array(strtolower($value), ['true', 'false', '1', '0'], true)) {
                 $problems["env.$key"] = $rule['label'].' is on or off.';
             }
+            if ($rule && $rule['type'] === 'url' && $value !== '' && ! (str_starts_with($value, 'https://') && filter_var($value, FILTER_VALIDATE_URL))) {
+                $problems["env.$key"] = $rule['label'].' is a full address that starts with https://.';
+            }
             $updates[$key] = $value;
         }
         $length = fn (string $key) => (int) ($updates[$key] ?? $current[$key] ?? AppSettings::RULES[$key]['default']);

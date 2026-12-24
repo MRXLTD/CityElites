@@ -6,6 +6,9 @@ import { useInvitations } from '../discover/queries';
 import { nextDay, formatSlot } from '../format';
 import { useMe } from '../session';
 
+/** The light and dark of the site's lime artwork without its colour: laid over the accent, middle grey leaves it as it is. */
+const FOLDS = '/gfx/images/landing/banner-folds.webp';
+
 const WEEK = 7 * 86400_000;
 
 /** The creator dashboard: figures, next booking, new this week, recommendations. */
@@ -73,7 +76,8 @@ export function HomeScreen({
           <button
             type="button"
             onClick={onBrowse}
-            className="tap flex items-center gap-4 rounded-xl bg-action-gradient p-5 text-left text-action-fg shadow-glow outline-focus active:scale-98 focus-visible:outline-2"
+            className="tap flex items-center gap-4 rounded-xl bg-action bg-cover bg-center p-5 text-left text-action-fg bg-blend-hard-light shadow-glow outline-focus active:scale-98 focus-visible:outline-2"
+            style={{ backgroundImage: `url('${FOLDS}')` }}
           >
             <span className="flex size-12 shrink-0 items-center justify-center rounded-round bg-bg text-accent">
               <Icon name="send" />
