@@ -304,9 +304,14 @@ final class BrandJourneyTests: JourneyTestCase {
         }
     }
 
-    /// A slow swipe down dismisses the keyboard, as on every form.
+    /// Pulled down from the page through the keys, as a member closes a number
+    /// pad. Left open it covers what a test taps next, and the tap types a number.
     private func hideKeyboard() {
-        guard app.keyboards.firstMatch.exists else { return }
-        app.swipeDown(velocity: .slow)
+        for _ in 0 ..< 3 where app.keyboards.firstMatch.exists {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.98)), withVelocity: .slow, thenHoldForDuration: 0)
+            sleep(1)
+        }
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Pulling the page down should close the keyboard")
     }
 }
