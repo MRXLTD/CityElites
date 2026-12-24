@@ -85,6 +85,35 @@ export default async function ({ as, shot, step, expect }) {
     expect(frames.some((f) => f[back]), `"${back}" is back`);
     expect((await titles()).join() === orders['Near you'], 'in the same order as before');
 
+    // What stands above the cards said more or less in another order, and moved them all.
+    await mia.unrouteAll({ behavior: 'wait' });
+    let home = true;
+    await mia.route(/\/api\/v1\/session$/, async (route) => {
+        const answer = await route.fetch();
+        const { user } = await answer.json();
+        await route.fulfill({ response: answer, json: { user: home ? user : { ...user, home: null } } });
+    });
+    for (const [where, said] of [['at the device\u2019s place', 'Showing invitations near you'], ['at the saved city', /Showing invitations near (?!you)/], ['without any place', 'Showing the latest invitations']]) {
+        step(`sorting ${where}: the page above the cards stays as it is`);
+        if (where.includes('device')) {
+            await mia.context().grantPermissions(['geolocation']);
+            await mia.context().setGeolocation({ latitude: 38.72, longitude: -9.14 });
+        } else await mia.context().clearPermissions();
+        home = !where.startsWith('without');
+        await mia.goto('/discover');
+        await mia.getByText(said).first().waitFor({ timeout: 10000 });
+        await mia.waitForTimeout(500);
+        const near = mia.getByRole('radio', { name: 'Near you', exact: true });
+        const top = async () => Math.round((await near.boundingBox()).y);
+        const start = await top();
+        for (const order of ['Latest', 'Earliest', 'Near you']) {
+            await mia.getByRole('radio', { name: order, exact: true }).click();
+            await mia.waitForTimeout(150);
+            expect((await top()) === start, `${order} leaves it at ${start} (${await top()})`);
+        }
+        await shot(mia, `glide-2-${where.replace(/\W+/g, '-')}`);
+    }
+
     step('members who asked for less motion see no glide');
     const calm = await open();
     await calm.emulateMedia({ reducedMotion: 'reduce' });

@@ -40,7 +40,6 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const home = me.data?.home ?? null;
 
   const locate = () => {
-    setLocated('asking');
     const fallback = () => {
       if (home) {
         setWhere({ lat: home.lat, lng: home.lng, source: 'home' });
@@ -99,17 +98,19 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
     [items],
   );
 
-  // One caption for every sort, so the list never jumps (user decision 2026-12-19).
+  // One caption for every sort, so the list never jumps (user decisions 2026-12-19
+  // and 2026-12-24). Nothing to say while the device is still being located: its
+  // line is kept all the same.
   const locationLine =
-    sort === 'newest'
-      ? t('discover.showingLatest')
-      : sort === 'oldest'
-        ? t('discover.showingEarliest')
+    sort === 'oldest'
+      ? t('discover.showingEarliest')
+      : sort === 'newest' || located === 'none'
+        ? t('discover.showingLatest')
         : located === 'device'
-      ? t('discover.nearYou')
-      : located === 'home' && home
-        ? t('discover.nearCity', { city: home.city })
-        : null;
+          ? t('discover.nearYou')
+          : located === 'home' && home
+            ? t('discover.nearCity', { city: home.city })
+            : null;
 
   const map = (
     <MapView
@@ -141,12 +142,13 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
       <div ref={list} className="relative z-10 -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-6 lg:pb-10">
         <div className="flex flex-col gap-4 px-5 md:px-8 lg:px-0">
           <div>
-            {locationLine ? <p className="ch-caps mb-2 text-2xs text-accent">{locationLine}</p> : null}
+            <p aria-hidden={!locationLine} className="ch-caps mb-2 text-2xs text-accent">{locationLine ?? '\u00a0'}</p>
             <h1 className="font-display text-4xl ch-head leading-tight tracking-tight md:text-5xl">{t('discover.title')}</h1>
             {query.data ? <p className="mt-1 text-sm text-fg-muted">{t('discover.results', { count: items.length })}</p> : null}
           </div>
+          {/* In every sort: a notice that came and went would move the list. */}
           {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
-          {located === 'none' && sort === 'near' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
+          {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
 
           <div className="grid gap-3 md:grid-cols-2 md:gap-4">
             <Filter label={t('discover.sortLabel')}>
