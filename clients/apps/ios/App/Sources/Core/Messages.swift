@@ -139,7 +139,8 @@ final class InboxBadge {
     private(set) var updates = 0
 
     func watch(_ session: Session) async {
-        while !Task.isCancelled {
+        let login = session.logins
+        while !Task.isCancelled, session.logins == login {
             await refresh(session)
             try? await Task.sleep(for: .seconds(20))
         }

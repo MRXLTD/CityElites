@@ -325,15 +325,18 @@ final class CreatorJourneyTests: JourneyTestCase {
             dismissSavePassword()
         }
 
-        step("Choose it from the list: one look and in") {
-            openTab("Me")
-            logOut()
-            openPasswords()
-            shot("23-saved-login")
-            let saved = NSPredicate(format: "label ==[c] %@", address)
-            app.staticTexts.matching(identifier: "AccountItem").matching(saved).firstMatch.tap()
-            XCTAssertTrue(home.waitForExistence(timeout: 30), "One look should sign in")
-            shot("24-signed-in-with-one-look")
+        // Three times: what faded out at Log out came back with the next login, on Me, now and then.
+        for round in 1 ... 3 {
+            step("Choose it from the list: one look and in, on Home (\(round))") {
+                openTab("Me")
+                logOut()
+                openPasswords()
+                if round == 1 { shot("23-saved-login") }
+                let saved = NSPredicate(format: "label ==[c] %@", address)
+                app.staticTexts.matching(identifier: "AccountItem").matching(saved).firstMatch.tap()
+                XCTAssertTrue(home.waitForExistence(timeout: 30), "One look should sign in, and open Home")
+                if round == 1 { shot("24-signed-in-with-one-look") }
+            }
         }
     }
 

@@ -15,7 +15,7 @@ struct MeScreen: View {
                 Section {
                     NavigationLink(value: AppRoute.profile(username)) {
                         HStack(spacing: 16) {
-                            Avatar(name: name, imageURL: session.me?.imageURL, size: 72, elite: session.me?.elite == true)
+                            Avatar(name: name, imageURL: session.shown?.imageURL, size: 72, elite: session.shown?.elite == true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(name)
                                     .displayFont(22)
@@ -36,7 +36,7 @@ struct MeScreen: View {
                 // Order and words (user decision 2026-12-19).
                 Section {
                     link("Your profile", "person.crop.circle", .account)
-                    if session.me?.isBrand == true {
+                    if session.shown?.isBrand == true {
                         link("Locations", "mappin.and.ellipse", .locations)
                     } else {
                         link("Card settings", "person.text.rectangle", .cardSettings)
@@ -51,7 +51,7 @@ struct MeScreen: View {
                         .listRowBackground(theme.surface)
                 }
 
-                if session.me != nil {
+                if session.shown != nil {
                     // A small link, like "Leave" (user decision 2026-12-19).
                     Section {
                         Button {
@@ -75,8 +75,8 @@ struct MeScreen: View {
         }
     }
 
-    private var name: String { session.me?.displayName ?? Sample.member }
-    private var username: String { session.me?.username ?? Sample.handle }
+    private var name: String { session.shown?.displayName ?? Sample.member }
+    private var username: String { session.shown?.username ?? Sample.handle }
 
     private func link(_ title: String, _ systemImage: String, _ route: AppRoute) -> some View {
         NavigationLink(value: route) {

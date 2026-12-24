@@ -30,6 +30,9 @@ struct SessionGate: View {
                 }
             }
         }
+        // A login starts on its first tab: without a name of its own per login,
+        // SwiftUI may bring back the pages that faded out at the last Log out.
+        .id(session.logins)
         .animation(.default, value: session.state)
     }
 }

@@ -114,7 +114,7 @@ struct HomeScreen: View {
 
     /// "Hello, Leo."
     private var greeting: String {
-        let name = session.me?.displayName ?? Sample.member
+        let name = session.shown?.displayName ?? Sample.member
         return "Hello, \(name.split(separator: " ").first.map(String.init) ?? name)"
     }
 

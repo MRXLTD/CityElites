@@ -23,7 +23,7 @@ struct DeskScreen: View {
     var body: some View {
         NavigationStack(path: $path) {
             // The brand's name and the scanner's button on one line (user decision 2026-12-24).
-            HeaderPage(session.me?.displayName ?? "Desk") {
+            HeaderPage(session.shown?.displayName ?? "Desk") {
                 GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
             } content: {
                 PageScrollView {

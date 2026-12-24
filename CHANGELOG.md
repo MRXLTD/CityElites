@@ -18,6 +18,10 @@ between two builds: those lines stand first and move under the next build's numb
 - New: a Download page with the App Store, Google Play and the web version. The stores' buttons say "Coming soon" until Admin → Settings has their links.
 - "New for you this week" wears the site's artwork in the member's own theme colour.
 
+## In the next iPhone build
+
+- Fixed: after Log out, the next login could open on Me and show a made-up name for a moment. It always opens on Home.
+
 ## 0.9.0
 
 - Headers are glass: the page passes behind them, blurred, and is no longer cut off.

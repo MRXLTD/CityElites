@@ -19,6 +19,10 @@ final class Session {
     }
 
     private(set) var state: State
+    /// Counts the logins: each one gets fresh pages (SessionGate).
+    private(set) var logins = 0
+    /// Whose pages are on the screen: still theirs while they fade out after Log out, when `me` is gone.
+    private(set) var shown: Me?
     /// A refused login, shown on the login screen.
     var loginError: String?
     private(set) var isWorking = false
@@ -242,6 +246,7 @@ final class Session {
     /// touching this device's appearance.
     func update(_ me: Me) {
         guard self.me != nil else { return }
+        shown = me
         state = .signedIn(me)
     }
 
@@ -269,6 +274,8 @@ final class Session {
         if Tokens.accents.contains(where: { $0.name == me.accentColor }) {
             appearance.accentName = me.accentColor
         }
+        logins += 1
+        shown = me
         state = .signedIn(me)
     }
 
