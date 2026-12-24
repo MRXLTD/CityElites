@@ -260,7 +260,7 @@ spec is not in the repo: ask the user.
   server on the Mac (`browser:seed --reference=fixture --ios`), each side in
   parts (`test1…`, `test2…`, in that order; a tap on something missing ends a part);
   `-journey.scan`/`-journey.photo` stand in for the camera and photo picker;
-  `film(name) { }` records what a picture cannot show (`films/` in the artifact);
+  `film(name) { }` records what a picture cannot show (`<name>-frames/` in the artifact);
   while the file `FACE` stands, Face ID says yes (`test4SavedLogin`).
   They use `thumbTap` (one tap must do), `swipeThrough`, `expectHeading`.
 
