@@ -62,15 +62,17 @@ class DatabaseBackupTest extends TestCase
     public function test_only_its_own_old_copies_are_cleared_and_seven_always_stay(): void
     {
         $byHand = $this->copy('before-cleanup.dump', 400);
+        $copies = [];
         foreach (range(31, 40) as $days) {
-            $this->copy('nightly-'.now()->subDays($days)->format('Ymd-His').'.dump', $days);
+            $copies[$days] = $this->copy('nightly-'.now()->subDays($days)->format('Ymd-His').'.dump', $days);
         }
 
         $this->artisan('db:backup')->assertSuccessful();
 
         $this->assertFileExists($byHand);
         $this->assertCount(DatabaseBackup::KEEP_AT_LEAST, File::glob("$this->dir/nightly-*.dump"));
-        $this->assertFileExists("$this->dir/nightly-".now()->subDays(31)->format('Ymd-His').'.dump');
+        // By the name it was given: worked out again, the clock may be a second further.
+        $this->assertFileExists($copies[31]);
     }
 
     public function test_the_admin_dashboard_warns_when_a_night_was_missed(): void
