@@ -10,6 +10,8 @@ final class CreatorJourneyTests: JourneyTestCase {
     override func setUp() async throws {
         continueAfterFailure = true
         app = XCUIApplication()
+        // The system's photo picker cannot be driven: a photo from the Mac stands in for it.
+        app.launchArguments = ["-journey.photo", ProcessInfo.processInfo.environment["PHOTO"] ?? "none"]
         app.launch()
     }
 
@@ -25,6 +27,9 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "Next booking").waitForExistence(timeout: 15))
             shot("02-home")
             XCTAssertFalse(button(beginning: "Activity").exists, "Home has no bell")
+            let greeting = app.staticTexts.matching(identifier: "page-title").firstMatch
+            XCTAssertEqual(greeting.frame.midY, button("My Card").frame.midY, accuracy: 6, "The greeting and the card's button share a line")
+            shotScrolled("02b-home-scrolled")
         }
 
         // 3. Discover, an invitation, and a request.
@@ -33,6 +38,18 @@ final class CreatorJourneyTests: JourneyTestCase {
             allowLocationIfAsked()
             XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
+            // Another order: the cards glide to their new places.
+            app.swipeUp(velocity: .slow)
+            sleep(1)
+            film("discover-sort") {
+                for order in ["Latest", "Earliest", "Near"] {
+                    thumbTap(segment(order))
+                    sleep(2)
+                    XCTAssertTrue(segment(order).isSelected, "One tap should sort by \(order)")
+                }
+            }
+            shot("04a-discover-sorted")
+            app.swipeDown(velocity: .slow)
             // The cards sit below the filters, their titles beside the floating
             // tab bar (a tap there lands on the bar), and a swipe that starts
             // on the map pans the map instead of the list. So: tap the card's
@@ -193,6 +210,22 @@ final class CreatorJourneyTests: JourneyTestCase {
             let knownAs = app.textFields["Known as"]
             XCTAssertTrue(knownAs.waitForExistence(timeout: 20), "Account should load")
             shot("18-account")
+            // A new photo is framed in a circle before it goes up.
+            button("Change photo").tap()
+            let use = button("Use this photo")
+            XCTAssertTrue(use.waitForExistence(timeout: 10), "A new photo should be framed first")
+            sleep(1)
+            shot("18a-photo")
+            let framing = text(containing: "Photo framing")
+            framing.pinch(withScale: 1.7, velocity: 1.5)
+            framing.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: framing.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.56)))
+            sleep(1)
+            shot("18b-photo-zoomed")
+            use.tap()
+            XCTAssertTrue(button("Change photo").waitForExistence(timeout: 30), "The framed photo should upload")
+            sleep(2)
+            shot("18c-photo-changed")
             knownAs.tap()
             knownAs.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "Mia Tested")
             app.buttons.matching(NSPredicate(format: "label == 'Save'")).firstMatch.tap()
@@ -210,6 +243,24 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertFalse(locked.isEnabled, "A finish above the status cannot be picked")
             sleep(2)
             shot("20-card-settings")
+            // A status over the strip brings its finishes to the front.
+            button("Club").tap()
+            XCTAssertTrue(text(containing: "Reach Club").waitForExistence(timeout: 5), "The status in front says how to get there")
+            sleep(1)
+            shot("20b-card-settings-club")
+            button("City Elite").tap()
+            sleep(1)
+            shot("20c-card-settings-elite")
+            back()
+
+            // Member Support: the tabs' header with a round button.
+            button(beginning: "Member Support").tap()
+            expectHeading("Member Support")
+            shot("20d-support")
+            app.navigationBars.buttons["New request"].tap()
+            XCTAssertTrue(button("Add a screenshot").waitForExistence(timeout: 10), "The plus should open a new request")
+            shot("20e-support-new")
+            back()
             back()
 
             button(beginning: "App settings").tap()

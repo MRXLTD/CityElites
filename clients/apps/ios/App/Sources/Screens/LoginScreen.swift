@@ -6,7 +6,8 @@ import UIKit
 /// or "Log in with password"; no code is sent unless asked for), then the emailed 6-digit
 /// code (the keyboard offers it from Mail or Messages; it signs in by itself
 /// once the last digit is in), or the password instead. The email's button
-/// opens the app and signs in (`Session.open`). On the web's backdrop with
+/// opens the app and signs in (`Session.open`). A saved login from AutoFill
+/// signs in at once, with one look (user decision 2026-12-24). On the web's backdrop with
 /// the photo; no app name. Joining is on the web only; a newly approved
 /// creator activates their card here (`ActivateCardScreen`).
 struct LoginScreen: View {
@@ -23,6 +24,8 @@ struct LoginScreen: View {
     @State private var code = ""
     @State private var shakes = 0
     @State private var password = ""
+    /// The password iOS fills in together with a saved login's email.
+    @State private var savedPassword = ""
     @State private var showsPassword = false
     @State private var wait = 0
     @FocusState private var focus: Field?
@@ -98,6 +101,7 @@ struct LoginScreen: View {
                         .focused($focus, equals: .email)
                         .onSubmit(chooseHow)
                 }
+                .background(alignment: .bottom) { savedPasswordField }
                 if let error = session.loginError {
                     FormMessage(error)
                 }
@@ -114,6 +118,23 @@ struct LoginScreen: View {
                 .foregroundStyle(theme.accent)
             }
         }
+    }
+
+    /// Nothing to see, and nothing to type in: iOS fills in a saved login's
+    /// email and password together only while the page has a field for both.
+    /// Without it one look fills the email and the password needs a second one.
+    private var savedPasswordField: some View {
+        SecureField("", text: $savedPassword)
+            .textContentType(.password)
+            .foregroundStyle(.clear)
+            .tint(.clear)
+            .frame(height: 20)
+            .padding(.horizontal, 16)
+            .accessibilityHidden(true)
+            // It arrives whole; typing would add one character at a time.
+            .onChange(of: savedPassword) { old, new in
+                if old.isEmpty && new.count > 1 { useSavedLogin() }
+            }
     }
 
     /// After the email: a code or the password. No code is sent unless asked
@@ -281,6 +302,18 @@ struct LoginScreen: View {
                 code = ""
                 shakes += 1
             }
+        }
+    }
+
+    private func useSavedLogin() {
+        Task {
+            // iOS fills one field after the other: wait for both.
+            try? await Task.sleep(for: .milliseconds(300))
+            let saved = savedPassword
+            savedPassword = ""
+            guard step == .email, validEmail, !saved.isEmpty, !session.isWorking else { return }
+            focus = nil
+            await session.logIn(email: email, password: saved)
         }
     }
 

@@ -66,7 +66,7 @@ final class Reputation
     }
 
     /**
-     * Which of these creators are City Elite: their photo wears a ring and the
+     * Which of these creators are City Elite: their photo wears the
      * crown wherever it appears (user decision 2026-12-23). Made for lists:
      * only creators with enough rated collaborations are worked out in full.
      *

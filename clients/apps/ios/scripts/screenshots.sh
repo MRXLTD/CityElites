@@ -54,7 +54,10 @@ for mode in dark light; do
   shot "$mode-activate" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth activate
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
-  shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled YES
+  # What passes behind a header.
+  shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled 420
+  shot "$mode-inbox-scrolled" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.scrolled 205
+  shot "$mode-home-scrolled" -appearance.mode "$mode" -screenshot.tab home -screenshot.scrolled 150
   shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
   shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
   shot "$mode-my-profile" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile
@@ -62,6 +65,7 @@ for mode in dark light; do
   shot "$mode-updates" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.updates YES
   shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings
   shot "$mode-support" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support
+  shot "$mode-support-empty" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-empty
   shot "$mode-support-thread" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-thread
   shot "$mode-leave" -appearance.mode "$mode" -screenshot.tab me -screenshot.me leave
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN

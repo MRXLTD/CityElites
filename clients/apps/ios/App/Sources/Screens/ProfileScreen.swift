@@ -118,6 +118,7 @@ struct ProfileScreen: View {
     @State private var asksPhoto = false
     @State private var picksPhoto = false
     @State private var photoItem: PhotosPickerItem?
+    @State private var picked: PickedPhoto?
     @State private var enlarged = false
     /// Brands: the invite sheet, then the booking it made.
     @State private var inviting = false
@@ -182,7 +183,8 @@ struct ProfileScreen: View {
             if profile?.imageUrl != nil { Button("View photo") { enlarged = true } }
         }
         .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
-        .onChange(of: photoItem) { Task { await uploadPhoto() } }
+        .onChange(of: photoItem) { Task { await openPhoto() } }
+        .framesProfilePhoto($picked) { jpeg in Task { await upload(jpeg) } }
         .fullScreenCover(isPresented: $enlarged) {
             if let url = profile?.imageUrl.url {
                 PhotoViewer(url: url, name: profile?.name ?? "") { enlarged = false }
@@ -190,12 +192,15 @@ struct ProfileScreen: View {
         }
     }
 
-    private func uploadPhoto() async {
-        guard let photoItem else { return }
-        defer { self.photoItem = nil }
+    private func openPhoto() async {
+        guard let item = photoItem else { return }
+        photoItem = nil
+        picked = await PickedPhoto(item)
+        if picked == nil { failure = PickedPhoto.unusable }
+    }
+
+    private func upload(_ jpeg: Data) async {
         do {
-            guard let data = try await photoItem.loadTransferable(type: Data.self),
-                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else { return }
             _ = try await AccountAPI.photo(jpeg, session)
             await load()
         } catch {

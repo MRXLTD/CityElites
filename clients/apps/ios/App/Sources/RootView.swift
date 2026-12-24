@@ -65,5 +65,6 @@ struct RootView: View {
             MyCardScreen()
         }
         .task { await badge.watch(session) }
+        .task { await LaunchOptions.scrollPage() }
     }
 }

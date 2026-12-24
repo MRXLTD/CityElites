@@ -4,5 +4,6 @@
 APP_DISPLAY_NAME = Preview
 APP_BUNDLE_ID = com.mrxltd.members.preview
 API_BASE_URL =
-MARKETING_VERSION = 0.1.0
+// The real one is the file VERSION at the top of the repository.
+MARKETING_VERSION = 0.0.0
 CURRENT_PROJECT_VERSION = 1

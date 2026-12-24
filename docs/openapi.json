@@ -10517,7 +10517,7 @@
                     },
                     "elite": {
                         "type": "boolean",
-                        "description": "A City Elite creator: their photo wears the ring and the crown, for themselves too."
+                        "description": "A City Elite creator: their photo wears the crown, for themselves too."
                     },
                     "home": {
                         "type": [

@@ -64,8 +64,8 @@ struct ThreadScreen: View {
                 withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo("end", anchor: .bottom) }
             }
         }
+        .topGlass()
         .background(theme.bg)
-        .overlay(alignment: .top) { TopScrim() }
         .safeAreaInset(edge: .bottom) { composer }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

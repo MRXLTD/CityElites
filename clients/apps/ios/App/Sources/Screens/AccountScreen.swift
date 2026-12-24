@@ -52,8 +52,9 @@ private struct AccountForm: View {
     @State private var newEmail = ""
     @State private var pendingEmail: String?
     @State private var code = ""
-    // Photo
+    // Photo: chosen, then framed.
     @State private var photoItem: PhotosPickerItem?
+    @State private var picked: PickedPhoto?
     // Socials: one handle per platform; empty = removed.
     @State private var handles: [String: String] = [:]
     @FocusState private var focusedPlatform: String?
@@ -87,7 +88,8 @@ private struct AccountForm: View {
         .foregroundStyle(theme.fg)
         .tint(theme.accent)
         .onAppear { fill(account) }
-        .onChange(of: photoItem) { Task { await uploadPhoto() } }
+        .onChange(of: photoItem) { Task { await openPhoto() } }
+        .framesProfilePhoto($picked) { jpeg in Task { await run("photo") { try await AccountAPI.photo(jpeg, session) } } }
         .task(id: cityQuery) { await searchCities() }
         .sensoryFeedback(.success, trigger: saved)
     }
@@ -98,11 +100,9 @@ private struct AccountForm: View {
         Section {
             HStack(spacing: 16) {
                 Avatar(name: account.user.displayName, imageURL: account.user.imageURL, size: 72, elite: account.user.elite == true)
-                PhotosPicker(selection: $photoItem, matching: .images) {
-                    Label(busy == "photo" ? "Uploading" : "Change photo", systemImage: "plus")
-                }
-                .buttonStyle(.secondary)
-                .disabled(busy != nil)
+                changePhoto
+                    .buttonStyle(.secondary)
+                    .disabled(busy != nil)
             }
             .padding(.vertical, 6)
             .listRowBackground(theme.surface)
@@ -111,6 +111,17 @@ private struct AccountForm: View {
             header("Profile picture")
         } footer: {
             Text("Shown to brands and creators across the app.")
+        }
+    }
+
+    @ViewBuilder
+    private var changePhoto: some View {
+        let label = Label(busy == "photo" ? "Uploading" : "Change photo", systemImage: "plus")
+        if let sample = LaunchOptions.samplePhoto {
+            // The CI journey: the system's photo picker cannot be driven reliably.
+            Button { picked = PickedPhoto(image: sample) } label: { label }
+        } else {
+            PhotosPicker(selection: $photoItem, matching: .images) { label }
         }
     }
 
@@ -392,14 +403,12 @@ private struct AccountForm: View {
         }
     }
 
-    private func uploadPhoto() async {
-        guard let photoItem else { return }
-        await run("photo") {
-            guard let data = try await photoItem.loadTransferable(type: Data.self),
-                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else { return nil }
-            return try await AccountAPI.photo(jpeg, session)
-        }
-        self.photoItem = nil
+    private func openPhoto() async {
+        guard let item = photoItem else { return }
+        photoItem = nil
+        errors["photo"] = nil
+        picked = await PickedPhoto(item)
+        if picked == nil { errors["photo"] = PickedPhoto.unusable }
     }
 
     private func requestEmail() async {

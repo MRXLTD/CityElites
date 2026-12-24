@@ -4,11 +4,12 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Me → Support (user decision 2026-12-18): the member's requests, each a
-/// conversation with the team. "New request" sits at the top once there is a
-/// history, in the middle of the screen when there is none.
+/// Me → Member Support (user decision 2026-12-18): the member's requests, each
+/// a conversation with the team. The header is the tabs' own: a large title and
+/// a round button for a new request (user decision 2026-12-24).
 struct SupportScreen: View {
     @Environment(\.theme) private var theme
+    @Environment(\.openRoute) private var openRoute
     @Environment(Session.self) private var session
     @State private var tickets: [SupportTicketRow]?
     @State private var failure: String?
@@ -20,9 +21,11 @@ struct SupportScreen: View {
                     FormMessage(failure)
                 } else if let tickets {
                     if tickets.isEmpty {
-                        empty
+                        EmptyList(
+                            systemImage: "bubble.left.and.bubble.right", title: "How can we help?",
+                            message: "Ask us anything about your membership, a booking or the app. Each request is a conversation with our team."
+                        )
                     } else {
-                        newButton
                         VStack(spacing: 0) {
                             ForEach(tickets) { row in
                                 NavigationLink(value: AppRoute.supportTicket(row.code)) { ticketRow(row) }
@@ -35,39 +38,23 @@ struct SupportScreen: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
         }
+        .refreshable { await load() }
+        .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
         .navigationTitle("Member Support")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            LargeBarTitle("Member Support")
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { openRoute(.supportNew) } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("New request")
+            }
+        }
         .task { await load() }
-        .refreshable { await load() }
-    }
-
-    private var newButton: some View {
-        NavigationLink(value: AppRoute.supportNew) {
-            Text("New request").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.primary)
-    }
-
-    private var empty: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "bubble.left.and.bubble.right")
-                .font(.system(size: 26, weight: .medium))
-                .foregroundStyle(theme.accent)
-                .frame(width: 60, height: 60)
-                .background(theme.accent.opacity(0.15), in: Circle())
-            Text("How can we help?").displayFont(22)
-            Text("Ask us anything about your membership, a booking or the app. Each request is a conversation with our team.")
-                .font(.subheadline)
-                .foregroundStyle(theme.fgMuted)
-                .multilineTextAlignment(.center)
-            newButton.padding(.top, 8)
-        }
-        .frame(maxWidth: .infinity)
-        .containerRelativeFrame(.vertical, alignment: .center) { length, _ in length * 0.75 }
     }
 
     /// Laid out like an Inbox row (user decision 2026-12-19): the app's icon
@@ -253,6 +240,7 @@ struct SupportThreadScreen: View {
                 withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo("end", anchor: .bottom) }
             }
         }
+        .topGlass()
         .background(theme.bg)
         .safeAreaInset(edge: .bottom) { composer }
         .navigationBarTitleDisplayMode(.inline)

@@ -96,6 +96,7 @@ enum SupportAPI {
 
 extension Sample {
     static var supportTickets: [SupportTicketRow] {
+        if LaunchOptions.openMePage == "support-empty" { return [] }
         let now = Date()
         func ago(_ minutes: Int) -> String { now.addingTimeInterval(Double(-minutes * 60)).formatted(.iso8601) }
         let json = """

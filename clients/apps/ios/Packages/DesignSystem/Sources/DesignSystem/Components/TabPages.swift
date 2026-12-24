@@ -1,21 +1,24 @@
 import SwiftUI
 
-/// Lists that page sideways under a title and a `TabSlider`, which both stay
-/// put: a swipe on a list opens the next one, and the slider and the title
-/// follow (Bookings, a brand's Requests and Invitations, the Inbox; user
+/// Lists that page sideways under a header that stays, a title and a
+/// `TabSlider`: a swipe on a list opens the next one, and the slider and the
+/// title follow (Bookings, a brand's Requests and Invitations, the Inbox; user
 /// decisions 2026-12-23). `trailing` is a button beside the title.
 ///
-/// `page` also gets the height of the tab bar below: the lists run under it, so
-/// each keeps its last row clear of it by that much. Nothing in a page may
-/// swipe sideways itself (a card's photos), or it takes the swipe.
+/// Each list fills the screen and passes behind the header and the tab bar; it
+/// gets their heights as safe area, so its first row starts below the one and
+/// its last ends above the other. Nothing in a page may swipe sideways itself
+/// (a card's photos), or it takes the swipe.
 public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
-    @Environment(\.theme) private var theme
+    @State private var depths = ScrollDepths()
+    /// The header's height, measured (larger text makes it taller).
+    @State private var height: CGFloat = 122
     private let label: String
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
     private let title: String
     private let trailing: Trailing
-    private let page: (Value, CGFloat) -> Page
+    private let page: (Value) -> Page
 
     /// `label` names the slider for VoiceOver; `title` is the open list's own.
     public init(
@@ -24,7 +27,7 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
         selection: Binding<Value>,
         options: [(value: Value, label: String)],
         @ViewBuilder trailing: () -> Trailing,
-        @ViewBuilder page: @escaping (Value, CGFloat) -> Page
+        @ViewBuilder page: @escaping (Value) -> Page
     ) {
         self.label = label
         self.title = title
@@ -36,44 +39,37 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
 
     public var body: some View {
         GeometryReader { geo in
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Text(title)
-                        .displayFont(34, relativeTo: .largeTitle)
-                        .foregroundStyle(theme.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.2), value: title)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("page-title")
-                    Spacer(minLength: 0)
-                    trailing
-                }
-                .frame(minHeight: 44)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 14)
-
-                TabSlider(
-                    label,
-                    selection: Binding(get: { selection }, set: { new in withAnimation(.snappy) { selection = new } }),
-                    options: options
-                )
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
-
+            ZStack(alignment: .top) {
                 TabView(selection: $selection) {
                     ForEach(options.map(\.value), id: \.self) { value in
-                        page(value, geo.safeAreaInsets.bottom)
-                            .accessibilityHidden(value != selection)
-                            .tag(value)
+                        BetweenBars(top: geo.safeAreaInsets.top + height, bottom: geo.safeAreaInsets.bottom) {
+                            page(value).passesBehindHeader { depths[value] = $0 }
+                        }
+                        .accessibilityHidden(value != selection)
+                        .tag(value)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea(.container, edges: .vertical)
+
+                header
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             }
         }
+    }
+
+    private var header: some View {
+        VStack(spacing: 0) {
+            HeaderTitle(title) { trailing }
+            TabSlider(
+                label,
+                selection: Binding(get: { selection }, set: { new in withAnimation(.snappy) { selection = new } }),
+                options: options
+            )
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+        }
+        .standsOnGlass(depths, page: selection)
     }
 }
 
@@ -84,8 +80,25 @@ public extension TabPages where Trailing == EmptyView {
         title: String,
         selection: Binding<Value>,
         options: [(value: Value, label: String)],
-        @ViewBuilder page: @escaping (Value, CGFloat) -> Page
+        @ViewBuilder page: @escaping (Value) -> Page
     ) {
         self.init(label, title: title, selection: selection, options: options, trailing: { EmptyView() }, page: page)
+    }
+}
+
+/// Keeps a page's scroll view clear of the header above and the tab bar below
+/// while it passes behind both. The pager may already pass some of the
+/// screen's own safe area on to its pages: that part is not added twice.
+private struct BetweenBars<Content: View>: View {
+    let top: CGFloat
+    let bottom: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { own in
+            content
+                .safeAreaPadding(.top, max(0, top - own.safeAreaInsets.top))
+                .safeAreaPadding(.bottom, max(0, bottom - own.safeAreaInsets.bottom))
+        }
     }
 }

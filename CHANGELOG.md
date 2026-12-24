@@ -1,0 +1,27 @@
+# What changed
+
+One version for the iPhone app, the website and the server, kept in `VERSION`.
+Every iPhone build carries its own number:
+
+- the **middle** number goes up when something is new,
+- the **last** number goes up when a build only fixes things,
+- **1.0.0** is the launch in the App Store.
+
+The newest is on top and is the one in `VERSION` (a test checks it). In the app:
+Me → This build. In the admin: the foot of every page.
+
+## 0.9.0
+
+- Headers are glass: the page passes behind them, blurred, and is no longer cut off.
+- Home and the Desk have their title and their round button on one line.
+- Discover's cards glide to their new places when the order or a niche changes.
+- A new profile picture is framed first: drag it, zoom it, see it in its circle.
+- Member Support has the same header as the other pages, with a round button for a new request.
+- Card settings fit on one screen: the finishes are one strip under the statuses that unlock them.
+- A saved login signs in with one look (Face ID), without a second step for the password.
+- City Elite photos wear the crown without a ring.
+- Versions: this list, and a number of its own for every build.
+
+## 0.1.0
+
+- Everything before versions were kept: iPhone builds 1 to 78, until 23 December 2026.

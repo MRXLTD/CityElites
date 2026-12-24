@@ -17,7 +17,7 @@ class HealthController extends Controller
     {
         return response()->json([
             'status' => 'ok',
-            'version' => (string) config('scramble.info.version'),
+            'version' => (string) config('app.version'),
             'time' => now()->toIso8601String(),
         ]);
     }

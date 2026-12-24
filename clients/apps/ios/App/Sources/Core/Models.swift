@@ -28,7 +28,7 @@ struct Me: Codable, Sendable, Equatable {
     var niches: [String]? = nil
     /// A brand with a photo and a location (it can publish then).
     var profileComplete: Bool? = nil
-    /// A City Elite creator: their photo wears the ring and the crown.
+    /// A City Elite creator: their photo wears the crown.
     var elite: Bool? = nil
 
     struct Home: Codable, Sendable, Equatable {

@@ -13,7 +13,7 @@ final class BrandJourneyTests: JourneyTestCase {
         app = XCUIApplication()
         // The simulator has no camera and its photo picker cannot be driven:
         // the scanner reads a picture of Mia's card, the builder gets a sample photo.
-        app.launchArguments = ["-journey.scan", "https://example.test/\(environment["MIA_CODE"] ?? "")", "-journey.photo", "YES"]
+        app.launchArguments = ["-journey.scan", "https://example.test/\(environment["MIA_CODE"] ?? "")", "-journey.photo", environment["PHOTO"] ?? "none"]
         app.launch()
     }
 
@@ -29,11 +29,12 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("02-desk")
             let request = text(containing: "Leo Eats")
             XCTAssertTrue(request.waitForExistence(timeout: 10), "Leo's request should wait on the Desk")
+            shotScrolled("02b-desk-scrolled")
         }
 
         // 2. Checking Mia in: the scanned card, then the typed number.
         step("Scan and check in") {
-            app.navigationBars.buttons.matching(NSPredicate(format: "label ==[c] 'Scan a card'")).firstMatch.tap()
+            button("Scan a card").tap()
             XCTAssertTrue(text(containing: "Check that this is the person").waitForExistence(timeout: 20), "A dark card's code should be read")
             XCTAssertTrue(text(containing: "Mia Travels").exists)
             shot("03-scanned")
@@ -118,6 +119,7 @@ final class BrandJourneyTests: JourneyTestCase {
             let cards = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Tasting menu'"))
             XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20))
             shot("14-invitations")
+            shotScrolled("14b-invitations-scrolled")
             cards.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
             XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
             shot("15-invitation")

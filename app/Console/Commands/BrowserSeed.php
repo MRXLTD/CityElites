@@ -80,7 +80,7 @@ class BrowserSeed extends Command
             [['instagram', 'miatravels', 48000], ['tiktok', 'miatravels', 120000]], $niches->take(4));
         $leo = $this->influencer('leo-eats', 'influencer2@sandbox.test', 'Leo Martins', 'Leo Eats',
             [['instagram', 'leoeats', 9000]], $niches->slice(2, 3));
-        // City Elite, set by an admin: his photo wears the ring and the crown.
+        // City Elite, set by an admin: his photo wears the crown.
         $leo->forceFill(['status_override' => 'city_elite', 'status_override_at' => now()])->save();
 
         $this->user('admin', 'admin', 'admin@sandbox.test', 'Sandbox Admin');

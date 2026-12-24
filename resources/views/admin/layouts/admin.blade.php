@@ -188,6 +188,11 @@
 
                 </div>
             </div>
+
+            {{-- The same version as the iPhone app and the website (VERSION, CHANGELOG.md). --}}
+            <footer class="footer footer-transparent d-print-none py-3">
+                <div class="container-xl text-secondary">Version {{ config('app.version') }}</div>
+            </footer>
         </div>
     </div>
 
