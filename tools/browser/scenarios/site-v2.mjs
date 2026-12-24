@@ -17,6 +17,19 @@ export default async function ({ as, go, shot, step, expect }) {
     await go(page, '/');
     await shot(page, 'site-1-home');
 
+    step('the ribbon is decoration: no player controls, and on an iPhone no player at all');
+    const ribbon = await page.locator('.ch-marquee-video').first().evaluate((el) => [el.tagName, el.controls, getComputedStyle(el).pointerEvents]);
+    expect(ribbon.join() === 'VIDEO,false,none', `the clip has no controls (${ribbon.join()})`);
+    const iphone = await page.context().newPage();
+    await iphone.addInitScript(() => {
+        Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.' });
+        Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+    });
+    await iphone.goto(new URL('/', page.url()).href);
+    await iphone.locator('.ch-marquee').first().waitFor();
+    expect((await iphone.locator('video').count()) === 0 && (await iphone.locator('img.ch-marquee-video').count()) === 1, 'an iPhone plays the clip as a picture');
+    await iphone.close();
+
     if (phone) {
         step('the phone menu');
         await page.getByRole('button', { name: 'Menu', exact: true }).click();
