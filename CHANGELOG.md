@@ -11,14 +11,10 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
-## On the website since 0.10.0
+## 0.11.0
 
-- Titles get smaller as a page scrolls and grow back at the top. The Inbox's, Bookings', Requests' and Invitations' tabs stay below the title and do the same.
-- Fixed: the ribbons could show a video player's controls on an iPhone.
-
-## In the next iPhone build
-
-- Titles and tabs get smaller as a page scrolls, as on the web: Home, the Desk, Discover, Bookings, Requests, Invitations, the Inbox and Member Support.
+- Titles get smaller as a page scrolls and grow back at the top, on the iPhone and on the web. The tabs of the Inbox, Bookings, Requests and Invitations stay below the title and do the same.
+- Fixed: the website's ribbons could show a video player's controls on an iPhone.
 
 ## 0.10.0
 
