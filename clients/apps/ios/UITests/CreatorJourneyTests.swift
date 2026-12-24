@@ -3,8 +3,8 @@ import XCTest
 /// The whole creator side, tapped through like a member would, against the
 /// test server CI starts on this Mac (`browser:seed --reference=fixture --ios`):
 /// Mia (influencer@sandbox.test) with a booking today, one to deliver,
-/// one to rate and open dates to request. Every step leaves a screenshot in
-/// the test results; a missing screen fails the run.
+/// one to rate and open dates to request. In three parts, run in this order.
+/// Every step leaves a screenshot in the test results; a missing screen fails the run.
 @MainActor
 final class CreatorJourneyTests: JourneyTestCase {
     override func setUp() async throws {
@@ -15,11 +15,13 @@ final class CreatorJourneyTests: JourneyTestCase {
         app.launch()
     }
 
-    func testCreatorFromAToZ() throws {
+    private let address = "influencer@sandbox.test"
+
+    func test1HomeDiscoverAndBookings() throws {
         // 1. Log in with the emailed code (read from the test server's mail
         // log; the code boxes sign in by themselves).
         try step("Log in") {
-            try logIn(as: "influencer@sandbox.test", until: text(containing: "Hello,"))
+            try logIn(as: address, until: text(containing: "Hello,"))
         }
 
         // 2. Home: no bell any more, updates live in the Inbox.
@@ -137,6 +139,11 @@ final class CreatorJourneyTests: JourneyTestCase {
             back()
         }
 
+    }
+
+    func test2ListsAndInbox() throws {
+        try stillIn(as: address, until: text(containing: "Hello,"))
+
         // 5b. Every list opens its bookings (the requested one included).
         step("Every bookings tab") {
             openTab("Bookings")
@@ -201,6 +208,11 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("15-thread")
             back()
         }
+
+    }
+
+    func test3Me() throws {
+        try stillIn(as: address, until: text(containing: "Hello,"))
 
         // 7. Me: profile, account, card, settings, log out.
         step("Me") {
