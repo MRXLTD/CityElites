@@ -254,6 +254,8 @@
    Always black words on the lime clip, whatever the theme. */
 .ch-marquee { position: relative; isolation: isolate; overflow: hidden; background: rgb(241 252 0); color: black; }
 .ch-marquee-video { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* Decoration, never a player. */
+.ch-marquee-video::-webkit-media-controls, .ch-marquee-video::-webkit-media-controls-start-playback-button { display: none !important; }
 .ch-marquee-track { display: flex; width: max-content; animation: ch-marquee 40s linear infinite; }
 .ch-marquee:hover .ch-marquee-track { animation-play-state: paused; }
 .ch-marquee-run { display: flex; flex-shrink: 0; align-items: center; margin: 0; padding: 0; list-style: none; }

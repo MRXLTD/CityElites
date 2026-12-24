@@ -537,6 +537,8 @@ colour, which Home's "New for you this week" lays over the member's accent
 - iPhone: a sheet of the headers' blur (`BlurSheet`) is a blur held on its way
   (all of `.dark` is 20pt, of `.light` 30pt). Size, then mask, then blur: with
   the mask last it ends in a hard line. Stopping the animator loses the blur.
+- iOS may lay its own player over any `<video>`: decoration plays there as
+  `<img src="….mp4">` (Safari's engine only; `Marquee`).
 - Playwright's WebKit on Linux draws no `backdrop-filter` at all: judge glass on
   the web in the simulator's Safari on a Mac (`simctl openurl`).
 - iPhone: every login gets fresh pages (`SessionGate`, `.id(session.logins)`):

@@ -12,6 +12,13 @@ export interface MarqueeProps {
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
+ * iPhones and iPads (every browser there is Safari's engine) may lay their own
+ * player over a video that never asked for controls. The same clip as a picture
+ * plays there too, silent and endless, and has no player (user report 2026-12-24).
+ */
+const playsAsPicture = () => typeof navigator !== 'undefined' && navigator.vendor.startsWith('Apple') && navigator.maxTouchPoints > 0;
+
+/**
  * A full-width strip of uppercase phrases scrolling right to left over a
  * looping video (the Rawtracks "text marquee, video background" section).
  * The track holds the phrases four times and slides by one copy, so the
@@ -39,9 +46,12 @@ export function Marquee({ items, videoSrc, className }: MarqueeProps) {
     </ul>
   );
 
+  const picture = playsAsPicture();
   return (
     <div className={cx('ch-marquee', still && 'is-still', className)}>
-      {videoSrc ? (
+      {/* Held still there: the strip's own colour, for a picture cannot be stopped. */}
+      {videoSrc && picture && !still ? <img className="ch-marquee-video" src={videoSrc} alt="" draggable={false} /> : null}
+      {videoSrc && !picture ? (
         <video
           className="ch-marquee-video"
           src={videoSrc}
@@ -49,6 +59,8 @@ export function Marquee({ items, videoSrc, className }: MarqueeProps) {
           muted
           loop
           playsInline
+          disablePictureInPicture
+          disableRemotePlayback
           preload="metadata"
           aria-hidden="true"
           tabIndex={-1}
