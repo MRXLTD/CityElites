@@ -184,6 +184,8 @@ class BrowserSeed extends Command
     {
         $slot = fn (Offer $offer, $at) => \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => $at, 'capacity' => 3, 'party_size_max' => 2]);
         $slot($brunch, now()->addDays(6)->setTime(11, 0));
+        // Of another day than the tasting menu: Discover's Latest and Earliest are two orders.
+        $brunch->forceFill(['created_at' => now()->subDays(4)])->save();
 
         $booking = function (Offer $offer, $at, \App\Domain\Collaboration\Status $status, array $extra, array $events) use ($slot, $brand, $harbour, $mia) {
             $c = \App\Domain\Collaboration\Collaboration::query()->create([

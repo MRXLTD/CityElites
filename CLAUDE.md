@@ -320,7 +320,8 @@ spec is not in the repo: ask the user.
 - **Card** (`GET /me/card`, web `MemberPass`, iOS `MemberCard`): full screen on
   black, prints the status (City Elite prints "Elite"), number as two blocks of
   four, bare QR of `/MXXXX`. Finishes and shimmers unlock by status
-  (`CardStyle`); locked ones are dimmed, never with a lock. Card settings has
+  (`CardStyle`); locked ones are greyed out inside a clearer edge, still easy to
+  see (U), never with a lock. Card settings has
   the finishes on one strip that scrolls sideways, the statuses above it (U;
   `CardFinishPicker`; desktop shows all ten). Number:
   `User::newCardNumber()` (first two digits in a pattern, Luhn check digit),
@@ -391,7 +392,8 @@ spec is not in the repo: ask the user.
 
 - **Discover**: cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
-  are the same. Map (greyscale, accent pins; the list slides over it), sort
+  are the same. Nothing above the cards may come, go or change height with the
+  order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), sort
   Near you / Latest / Earliest, show For you (default) / All, niche pills; no
   search. Ineligible invitations are greyscale "On request". Two columns.
 - **Home / Desk**: four small tiles that open their lists, next booking, new
@@ -510,6 +512,9 @@ Rawtracks demo art: replace before launch.
   viewport.
 - iPhone: nothing behind a header's buttons may have a tap gesture (they lose
   their taps to it); a nearly clear colour keeps taps from the rows instead.
+- iPhone: a closure written in main-actor code that iOS may call on another
+  thread (an `errorHandler`, a completion) is `@Sendable`, or the app crashes
+  there (closing My Card did, when a turn of the screen was not answered).
 - The older Xcode gives up on one long SwiftUI expression ("unable to
   type-check"): gestures, layers and arithmetic in parts with their types.
 - Leaflet markers are buttons named like the invitation: scenarios find cards

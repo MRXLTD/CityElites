@@ -179,6 +179,11 @@ jobs:
           composer install --no-interaction --prefer-dist --no-progress
           cp .env.example .env
           export APP_KEY="base64:$(openssl rand -base64 32)"
+          # Photos for the invitations (the seed takes what lies here); served
+          # from the same place as the members' own uploads.
+          mkdir -p storage/app/public/campaigns
+          cp public/gfx/images/site/{band,brand,hero}-*.webp storage/app/public/campaigns/
+          php artisan storage:link
           php artisan browser:seed --reference=fixture --ios
           nohup php artisan serve --host=127.0.0.1 --port=8765 > storage/logs/serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/v1/health && break; sleep 1; done
@@ -216,6 +221,7 @@ jobs:
           xcodebuild test -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Debug \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
+            MARKETING_VERSION="$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/VERSION")" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
             | xcbeautify --renderer github-actions
 

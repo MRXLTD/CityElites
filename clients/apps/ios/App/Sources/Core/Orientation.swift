@@ -20,7 +20,7 @@ enum Orientation {
     /// For screenshots: turn the simulator's screen sideways.
     static func turnSideways() {
         for scene in scenes {
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { @Sendable error in
                 print("Orientation: could not turn sideways: \(error)")
             }
         }
@@ -37,7 +37,9 @@ enum Orientation {
                 }
             }
             if mask == .portrait {
-                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }
+                // `@Sendable`: iOS reports a request it could not answer in time on a
+                // thread of its own, and a handler tied to the main one crashed the app.
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { @Sendable _ in }
             }
         }
     }

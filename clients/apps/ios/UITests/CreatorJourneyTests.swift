@@ -17,6 +17,11 @@ final class CreatorJourneyTests: JourneyTestCase {
 
     private let address = "influencer@sandbox.test"
 
+    /// An invitation's card, not the map pin with the same title.
+    private func card(_ title: String) -> XCUIElement? {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", title)).allElementsBoundByIndex.first { $0.frame.height > 100 }
+    }
+
     func test1HomeDiscoverAndBookings() throws {
         // 1. Log in with the emailed code (read from the test server's mail
         // log; the code boxes sign in by themselves).
@@ -47,14 +52,20 @@ final class CreatorJourneyTests: JourneyTestCase {
             allowLocationIfAsked()
             XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
-            // Another order: the cards glide to their new places.
+            // Another order: the cards glide to their new places (the brunch is
+            // four days older than the dinner), and nothing above them moves.
             app.swipeUp(velocity: .slow)
             sleep(1)
+            let place = segment("Near").frame.minY
             film("discover-sort") {
-                for order in ["Latest", "Earliest", "Near"] {
+                for (order, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near", false)] {
                     thumbTap(segment(order))
                     sleep(2)
                     XCTAssertTrue(segment(order).isSelected, "One tap should sort by \(order)")
+                    XCTAssertEqual(segment("Near").frame.minY, place, accuracy: 1, "Sorting by \(order) should leave the page where it is")
+                    let dinner = card("Tasting menu for two")?.frame.minX ?? 0
+                    let brunch = card("Sunday Brunch Club")?.frame.minX ?? 0
+                    XCTAssertEqual(dinner < brunch, dinnerFirst, "\(order) should put the \(dinnerFirst ? "dinner" : "brunch") first")
                 }
             }
             shot("04a-discover-sorted")
@@ -63,12 +74,9 @@ final class CreatorJourneyTests: JourneyTestCase {
             // tab bar (a tap there lands on the bar), and a swipe that starts
             // on the map pans the map instead of the list. So: tap the card's
             // photo, its upper part, which is clear of the bar.
-            let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Tasting menu for two"))
-            XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20), "Discover should list the tasting menu")
-            // The card, not the map pin with the same title.
-            let card = cards.allElementsBoundByIndex.first { $0.frame.height > 100 } ?? cards.firstMatch
+            XCTAssertTrue(text(containing: "Tasting menu for two").waitForExistence(timeout: 20), "Discover should list the tasting menu")
             shot("04b-discover-card")
-            card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            card("Tasting menu for two")?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
             let request = button("Request a spot")
             XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
             shot("05-invitation")
@@ -245,7 +253,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(button("Change photo").waitForExistence(timeout: 30), "The framed photo should upload")
             sleep(2)
             shot("18c-photo-changed")
-            knownAs.tap()
+            // At its end, where the text stands: from there it can be deleted.
+            knownAs.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
             knownAs.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "Mia Tested")
             app.buttons.matching(NSPredicate(format: "label == 'Save'")).firstMatch.tap()
             XCTAssertTrue(text(containing: "Saved").waitForExistence(timeout: 20), "Details should save")
