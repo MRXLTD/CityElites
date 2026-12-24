@@ -112,56 +112,79 @@ struct PhotoCropper: View {
         .environment(\.colorScheme, .dark)
     }
 
+    // In parts, each with its types: the older compiler gives up on one long expression.
     private func picture(_ box: CGSize) -> some View {
-        let size = shown(in: box)
-        return Color.black
-            .overlay {
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: size.width, height: size.height)
-                    .offset(offset)
-            }
-            .overlay {
-                Surroundings(hole: box, round: frame == .profile)
-                    .fill(Color.black.opacity(0.62), style: FillStyle(eoFill: true))
-            }
-            .overlay {
-                Group {
-                    if frame == .profile {
-                        Circle().strokeBorder(theme.accent, lineWidth: 2)
-                    } else {
-                        Rectangle().strokeBorder(theme.accent, lineWidth: 1)
-                    }
-                }
-                .frame(width: box.width, height: box.height)
-            }
+        layers(box)
             .clipped()
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture()
-                    .onChanged { offset = held(CGSize(width: offsetStart.width + $0.translation.width, height: offsetStart.height + $0.translation.height), in: box) }
-                    .onEnded { _ in offsetStart = offset }
-                    .simultaneously(with: MagnifyGesture()
-                        .onChanged { zoom(to: zoomStart * $0.magnification, in: box) }
-                        .onEnded { _ in
-                            zoomStart = zoom
-                            offsetStart = offset
-                        })
-            )
+            .gesture(framing(in: box))
             .accessibilityElement()
             .accessibilityLabel("Photo framing")
-            .accessibilityValue("Zoom \(Int((zoom * 100).rounded())) percent")
-            .accessibilityAdjustableAction { direction in
-                zoom(to: zoom + (direction == .increment ? 0.25 : -0.25), in: box)
-                zoomStart = zoom
-                offsetStart = offset
+            .accessibilityValue(zoomInWords)
+            .accessibilityAdjustableAction { step($0, in: box) }
+    }
+
+    private func layers(_ box: CGSize) -> some View {
+        let size: CGSize = shown(in: box)
+        let photo = Image(uiImage: image)
+            .resizable()
+            .frame(width: size.width, height: size.height)
+            .offset(offset)
+        let around = Surroundings(hole: box, round: frame == .profile)
+            .fill(Color.black.opacity(0.62), style: FillStyle(eoFill: true))
+        let edge = outline.frame(width: box.width, height: box.height)
+        return Color.black
+            .overlay { photo }
+            .overlay { around }
+            .overlay { edge }
+    }
+
+    @ViewBuilder
+    private var outline: some View {
+        if frame == .profile {
+            Circle().strokeBorder(theme.accent, lineWidth: 2)
+        } else {
+            Rectangle().strokeBorder(theme.accent, lineWidth: 1)
+        }
+    }
+
+    private func framing(in box: CGSize) -> some Gesture {
+        let drag = DragGesture()
+            .onChanged { (value: DragGesture.Value) in
+                let x: CGFloat = offsetStart.width + value.translation.width
+                let y: CGFloat = offsetStart.height + value.translation.height
+                offset = held(CGSize(width: x, height: y), in: box)
             }
+            .onEnded { _ in offsetStart = offset }
+        let pinch = MagnifyGesture()
+            .onChanged { (value: MagnifyGesture.Value) in
+                zoom(to: zoomStart * value.magnification, in: box)
+            }
+            .onEnded { _ in settle() }
+        return drag.simultaneously(with: pinch)
+    }
+
+    private var zoomInWords: String {
+        let percent = Int((zoom * 100).rounded())
+        return "Zoom \(percent) percent"
+    }
+
+    private func step(_ direction: AccessibilityAdjustmentDirection, in box: CGSize) {
+        let change: CGFloat = direction == .increment ? 0.25 : -0.25
+        zoom(to: zoom + change, in: box)
+        settle()
+    }
+
+    /// The next gesture starts from here.
+    private func settle() {
+        zoomStart = zoom
+        offsetStart = offset
     }
 
     /// Zooms on the middle of the frame: whatever is there stays there.
     private func zoom(to wanted: CGFloat, in box: CGSize) {
-        let new = min(max(wanted, 1), Self.most)
-        let ratio = new / zoom
+        let new: CGFloat = min(max(wanted, 1), Self.most)
+        let ratio: CGFloat = new / zoom
         zoom = new
         offsetStart = CGSize(width: offsetStart.width * ratio, height: offsetStart.height * ratio)
         offset = held(CGSize(width: offset.width * ratio, height: offset.height * ratio), in: box)
@@ -169,25 +192,28 @@ struct PhotoCropper: View {
 
     /// The photo's size on screen: it fills the frame, times the zoom.
     private func shown(in box: CGSize) -> CGSize {
-        let w = max(image.size.width, 1), h = max(image.size.height, 1)
-        let fill = max(box.width / w, box.height / h) * zoom
+        let w: CGFloat = max(image.size.width, 1)
+        let h: CGFloat = max(image.size.height, 1)
+        let fill: CGFloat = max(box.width / w, box.height / h) * zoom
         return CGSize(width: w * fill, height: h * fill)
     }
 
     /// Never past the photo's edge.
     private func held(_ value: CGSize, in box: CGSize) -> CGSize {
-        let size = shown(in: box)
-        let x = max(0, (size.width - box.width) / 2), y = max(0, (size.height - box.height) / 2)
+        let size: CGSize = shown(in: box)
+        let x: CGFloat = max(0, (size.width - box.width) / 2)
+        let y: CGFloat = max(0, (size.height - box.height) / 2)
         return CGSize(width: min(max(value.width, -x), x), height: min(max(value.height, -y), y))
     }
 
     private func render(_ box: CGSize) -> Data? {
         guard box.width > 1 else { return nil }
-        let out = frame.output
-        let k = out.width / box.width
-        let size = shown(in: box)
-        let rect = CGRect(x: ((box.width - size.width) / 2 + offset.width) * k, y: ((box.height - size.height) / 2 + offset.height) * k,
-                          width: size.width * k, height: size.height * k)
+        let out: CGSize = frame.output
+        let k: CGFloat = out.width / box.width
+        let size: CGSize = shown(in: box)
+        let x: CGFloat = (box.width - size.width) / 2 + offset.width
+        let y: CGFloat = (box.height - size.height) / 2 + offset.height
+        let rect = CGRect(x: x * k, y: y * k, width: size.width * k, height: size.height * k)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
