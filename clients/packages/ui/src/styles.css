@@ -217,6 +217,9 @@
 }
 /* Not theirs yet: greyed out, still to be seen (never a lock). */
 .ch-greyed { filter: saturate(0.15); opacity: 0.4; }
+/* The framing area: a picture with a transparent background is saved on black, so
+   it stands on black here as well, in the light theme too. */
+.ch-crop-area { background: black; }
 /* The part of a profile picture its circle leaves out, inside the framing area. */
 .ch-crop-circle { box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.6); }
 
