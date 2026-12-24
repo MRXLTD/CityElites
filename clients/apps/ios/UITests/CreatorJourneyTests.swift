@@ -3,7 +3,7 @@ import XCTest
 /// The whole creator side, tapped through like a member would, against the
 /// test server CI starts on this Mac (`browser:seed --reference=fixture --ios`):
 /// Mia (influencer@sandbox.test) with a booking today, one to deliver,
-/// one to rate and open dates to request. In three parts, run in this order.
+/// one to rate and open dates to request. In four parts, run in this order.
 /// Every step leaves a screenshot in the test results; a missing screen fails the run.
 @MainActor
 final class CreatorJourneyTests: JourneyTestCase {
@@ -296,11 +296,72 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("21-app-settings")
             back()
 
-            let logOut = button("Log out")
-            scrollTo(logOut)
-            logOut.tap()
-            XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
+            logOut()
             shot("22-logged-out")
         }
+    }
+
+    /// A login saved on the phone signs in with one look (user decision
+    /// 2026-12-24): iOS fills in the email and, out of sight, the password.
+    /// The simulator never offers to save one, so it is put in iOS's own list
+    /// first. Face ID says yes by itself while the file FACE stands (see the workflow).
+    func test4SavedLogin() throws {
+        let face = ProcessInfo.processInfo.environment["FACE"] ?? ""
+        FileManager.default.createFile(atPath: face, contents: nil)
+        defer { try? FileManager.default.removeItem(atPath: face) }
+        let home = text(containing: "Hello,")
+        if home.waitForExistence(timeout: 10) {
+            openTab("Me")
+            logOut()
+        }
+
+        step("Save a login: it is filled in at once") {
+            openPasswords()
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Create New Password'")).allElementsBoundByIndex.last?.tap()
+            replace(app.textFields["UserNameTextField"], with: address)
+            replace(app.textFields["PasswordTextField"], with: "password")
+            app.buttons["SaveButton"].tap()
+            XCTAssertTrue(home.waitForExistence(timeout: 30), "Email and password should arrive together, and sign in")
+            dismissSavePassword()
+        }
+
+        step("Choose it from the list: one look and in") {
+            openTab("Me")
+            logOut()
+            openPasswords()
+            shot("23-saved-login")
+            let saved = NSPredicate(format: "label ==[c] %@", address)
+            app.staticTexts.matching(identifier: "AccountItem").matching(saved).firstMatch.tap()
+            XCTAssertTrue(home.waitForExistence(timeout: 30), "One look should sign in")
+            shot("24-signed-in-with-one-look")
+        }
+    }
+
+    private func logOut() {
+        let link = button("Log out")
+        _ = link.waitForExistence(timeout: 10)
+        scrollTo(link)
+        link.tap()
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
+    }
+
+    /// The email's keyboard, its Passwords key, a look, and iOS's list is there.
+    private func openPasswords() {
+        let email = app.textFields.firstMatch
+        XCTAssertTrue(email.waitForExistence(timeout: 30), "The login screen should show")
+        email.tap()
+        let key = app.buttons["Passwords"]
+        XCTAssertTrue(key.waitForExistence(timeout: 15), "The keyboard should offer Passwords")
+        key.tap()
+        XCTAssertTrue(app.navigationBars["AutoFill Password"].waitForExistence(timeout: 30), "iOS should open its list after a look")
+        sleep(2)
+    }
+
+    /// Types over what a field of iOS's own form holds.
+    private func replace(_ field: XCUIElement, with value: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "iOS's form should have \(field)")
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        sleep(1)
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 45) + value)
     }
 }

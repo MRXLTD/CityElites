@@ -207,13 +207,24 @@ jobs:
           export TEST_RUNNER_MIA_CODE="$CODE" TEST_RUNNER_MIA_CARD="$CARD"
           # What the test "chooses" as a new photo.
           export TEST_RUNNER_PHOTO="$GITHUB_WORKSPACE/public/gfx/images/site/face-4.webp"
+          # Face ID (test4SavedLogin): enrolled, and while the file FACE stands it says yes, every second.
+          export TEST_RUNNER_FACE="$RUNNER_TEMP/face"
+          xcrun simctl spawn "$DEVICE" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1 || true
+          xcrun simctl spawn "$DEVICE" notifyutil -p com.apple.BiometricKit.enrollmentChanged || true
+          ( while sleep 1; do
+              [ -e "$TEST_RUNNER_FACE" ] && xcrun simctl spawn "$DEVICE" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
+            done ) > /dev/null 2>&1 &
           # Films (JourneyTestCase.film): while a file stands in this folder the screen is recorded under its name.
+          # The recorder can need ten seconds to begin; the test waits for its file in the folder "running".
           export TEST_RUNNER_FILM_DIR="$RUNNER_TEMP/film"
-          mkdir -p "$TEST_RUNNER_FILM_DIR" films
+          mkdir -p "$TEST_RUNNER_FILM_DIR" "$TEST_RUNNER_FILM_DIR-running" films
           ( while sleep 0.3; do
               for marker in "$TEST_RUNNER_FILM_DIR"/*; do
                 [ -e "$marker" ] || continue
-                xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "films/$(basename "$marker").mov" & film=$!
+                name=$(basename "$marker")
+                xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "films/$name.mov" > "films/$name.log" 2>&1 & film=$!
+                while [ -e "$marker" ] && ! grep -q "Recording started" "films/$name.log"; do sleep 0.2; done
+                touch "$TEST_RUNNER_FILM_DIR-running/$name"
                 while [ -e "$marker" ]; do sleep 0.3; done
                 kill -INT $film; wait $film || true
               done
@@ -249,7 +260,7 @@ jobs:
           for film in films/*.mov; do
             [ -e "$film" ] || continue
             cp "$film" journey/
-            xcrun swift scripts/frames.swift "$film" "journey/$(basename "$film" .mov)-frames" || true
+            xcrun swift scripts/frames.swift "$film" "journey/$(basename "$film" .mov)-frames" 0.05 || true
           done
           # Xcode's own recording of a failed run: what happened between two steps.
           for film in journey/*.mp4; do
