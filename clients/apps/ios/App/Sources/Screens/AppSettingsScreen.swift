@@ -9,6 +9,9 @@ struct AppSettingsScreen: View {
     @Environment(Session.self) private var session
     @AppStorage(AccentIcon.key) private var iconFollowsAccent = false
 
+    /// A preview build shows the sample member's switches.
+    private var me: Me? { session.me ?? (session.state == .preview ? Sample.account.user : nil) }
+
     private let swatchColumns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 6)
 
     var body: some View {
@@ -79,12 +82,13 @@ struct AppSettingsScreen: View {
                     }
                 }
 
-                if session.me != nil {
+                if let me {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Notifications")
                             .controlLabel()
                             .foregroundStyle(theme.fgMuted)
-                        Toggle(isOn: Binding(get: { session.me?.notificationSoundEnabled ?? true }, set: { on in Task { await saveSound(on) } })) {
+                        PushSwitch()
+                        Toggle(isOn: Binding(get: { me.notificationSoundEnabled ?? true }, set: { on in Task { await saveSound(on) } })) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Sound")
                                 Text("Play a chime when a new message arrives.")
@@ -94,6 +98,7 @@ struct AppSettingsScreen: View {
                         }
                         .tint(theme.action)
                     }
+                    if let kinds = me.notifications, !kinds.isEmpty { NoticeSwitches(kinds: kinds) }
                 }
             }
             .padding(20)

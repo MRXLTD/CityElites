@@ -3,3 +3,5 @@
 {!! $m->body ?? '(an attachment)' !!}
 
 Answer in the admin: {!! $url !!}
+
+Turn these emails off: {!! $off !!}

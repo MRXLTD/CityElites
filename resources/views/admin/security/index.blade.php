@@ -55,6 +55,23 @@
                     @endif
                 </div>
             </div>
+
+            <div class="card mt-3" id="emails">
+                <div class="card-header"><h3 class="card-title">Emails to you</h3></div>
+                <div class="card-body">
+                    <p>Sent to <strong>{{ $admin->email }}</strong>, one for each new thing, with a link to it in the admin.</p>
+                    <form method="POST" action="{{ route('admin.security.emails') }}" class="d-flex flex-column gap-2">
+                        @csrf
+                        @foreach ($emails as $row)
+                            <label class="form-check form-switch mb-0">
+                                <input type="checkbox" class="form-check-input" name="on[]" value="{{ $row['kind'] }}" @checked($row['on'])>
+                                <span class="form-check-label">{{ $row['label'] }}</span>
+                            </label>
+                        @endforeach
+                        <button class="btn btn-primary align-self-start mt-2" type="submit">Save</button>
+                    </form>
+                </div>
+            </div>
         </div>
         <div class="col-lg-5 mt-3 mt-lg-0">
             <div class="card mb-3">

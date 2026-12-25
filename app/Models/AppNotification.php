@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
-use App\Services\WebPushService;
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Notices\NoticeEmails;
+use App\Domain\Notices\NoticeKind;
+use App\Domain\Notices\Push;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -118,6 +121,7 @@ class AppNotification extends Model
         ?string $url = null,
         ?string $imageUrl = null,
         ?User $about = null,
+        ?Collaboration $booking = null,
     ): self {
         $about ??= self::subjectFromImage($imageUrl);
         $subject = ['subject_user_id' => $about?->id, 'subject_name' => $about && str_starts_with($title, (string) $about->displayName()) ? $about->displayName() : null];
@@ -151,23 +155,25 @@ class AppNotification extends Model
         ]);
 
         $notification->deliverPush($recipient);
+        NoticeEmails::send($recipient, $notification, $booking);
 
         return $notification;
     }
 
     /**
-     * Web push delivery of this row to every device the recipient opted
-     * in on (WebPushService — sent after the response). Messages share a
-     * tag per conversation so a burst replaces itself on the lock screen
-     * instead of stacking, mirroring the in-place row update above.
+     * Push delivery of this row to every device the recipient opted in on
+     * (sent after the response), unless its kind is switched off in App
+     * settings. Messages share a tag per conversation so a burst replaces
+     * itself on the lock screen instead of stacking, mirroring the in-place
+     * row update above.
      */
     public function deliverPush(User $recipient): void
     {
         // Nothing reaches a paused member (user decision 2026-12-18).
-        if ($recipient->paused_at !== null) {
+        if ($recipient->paused_at !== null || ! NoticeKind::wants($recipient, NoticeKind::of((string) $this->type), 'push')) {
             return;
         }
-        app(WebPushService::class)->sendToUser($recipient, [
+        app(Push::class)->send($recipient, [
             'title' => $this->title,
             'body' => $this->type === 'message' ? $this->body : trim($this->category().' · '.$this->body, ' ·'),
             'url' => $this->url ?: '/inbox?tab=updates',
@@ -246,7 +252,9 @@ class AppNotification extends Model
             'support_reply', 'support_closed' => 'Support',
             'v2_reschedule_requested', 'v2_rescheduled', 'v2_reschedule_declined' => 'Date',
             'v2_ratings_revealed' => 'Ratings',
-            'v2_reminder', 'v2_answer_reminder', 'v2_delivery_reminder' => 'Reminder',
+            'v2_reminder', 'v2_today', 'v2_answer_reminder', 'v2_delivery_reminder' => 'Reminder',
+            'v2_conversation_opened' => 'Conversation',
+            'new_invitation' => 'New invitation',
             'v2_arrival_asked', 'v2_unresolved' => 'Your visit',
             'v2_disputed' => 'In review',
             'v2_terms_updated', 'v2_terms_proposed', 'v2_terms_accepted', 'v2_terms_kept' => 'Terms',

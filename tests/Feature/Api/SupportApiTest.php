@@ -26,7 +26,7 @@ class SupportApiTest extends TestCase
     {
         Mail::fake();
         Storage::fake('local');
-        config(['app.support_email' => 'help@club.test']);
+        $admin = $this->makeUser('admin');
         $creator = $this->makeInfluencer();
 
         $this->postJson('/api/v1/support/tickets', ['body' => 'My card will not open.'])->assertUnauthorized();
@@ -44,14 +44,13 @@ class SupportApiTest extends TestCase
             ->assertJsonPath('messages.0.mine', true)
             ->json('code');
         $this->assertMatchesRegularExpression('/^T[A-Z]{4}$/', $code);
-        Mail::assertSent(SupportTicketMail::class, fn ($m) => $m->hasTo('help@club.test') && $m->first);
+        Mail::assertSent(SupportTicketMail::class, fn ($m) => $m->hasTo($admin->email) && $m->first);
 
         $ticket = SupportTicket::query()->sole();
         $photo = $ticket->messages()->first();
         $this->get("/api/v1/support/messages/{$photo->id}/attachment")->assertOk();
 
         // The team answers in the admin: the member is notified and emailed.
-        $admin = $this->makeUser('admin');
         $this->actingAs($admin)->get(route('admin.support.index'))->assertOk()->assertSee($code)->assertSee('Waiting for us');
         $this->actingAs($admin)->get(route('admin.support.show', $ticket))->assertOk()->assertSee('It spins and then nothing.');
         $this->actingAs($admin)->post(route('admin.support.reply', $ticket), ['body' => 'Try updating the app, then open it again.'])->assertSessionHas('admin_success');

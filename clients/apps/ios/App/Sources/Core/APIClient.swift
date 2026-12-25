@@ -60,7 +60,7 @@ struct APIClient: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try Self.encoder.encode(body)
         }
-        return try await decode(perform(request), as: type)
+        return try await decode(perform(request), as: type, from: path)
     }
 
     /// A file part of a multipart upload (a chat photo or document).
@@ -89,7 +89,7 @@ struct APIClient: Sendable {
         }
         add("--\(boundary)--\r\n")
         request.httpBody = body
-        return try await decode(perform(request), as: type)
+        return try await decode(perform(request), as: type, from: path)
     }
 
     /// Raw bytes from a path on the site (`/api/v1/messages/5/attachment`):
@@ -131,10 +131,11 @@ struct APIClient: Sendable {
         return (data, status)
     }
 
-    private func decode<T: Decodable>(_ result: (data: Data, status: Int), as type: T.Type) throws -> T {
+    private func decode<T: Decodable>(_ result: (data: Data, status: Int), as type: T.Type, from path: String) throws -> T {
         do {
             return try Self.decoder.decode(T.self, from: result.data.isEmpty ? Data("{}".utf8) : result.data)
         } catch {
+            ErrorReports.shared.unreadable(path.split(separator: "?").first.map(String.init), error)
             throw APIError(status: result.status, code: "bad_response", message: "Something went wrong. Please try again.")
         }
     }

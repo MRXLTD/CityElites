@@ -1,6 +1,6 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/plus-jakarta-sans';
-import { ApiProvider } from '@collabhub/features';
+import { ApiProvider, BrokenPage, watchErrors } from '@collabhub/features';
 import { appName, setAppName } from '@collabhub/i18n';
 import { ThemeProvider, ToastProvider } from '@collabhub/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,6 +14,8 @@ import './app.css';
 if (!appName()) setAppName(import.meta.env.VITE_APP_NAME ?? '');
 if (document.title.includes('%')) document.title = appName();
 
+watchErrors(import.meta.env.VITE_APP_VERSION);
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
@@ -24,15 +26,17 @@ const queryClient = new QueryClient({
 createRoot(root).render(
   <StrictMode>
     <ThemeProvider>
-      <ToastProvider>
-      <QueryClientProvider client={queryClient}>
-        <ApiProvider baseUrl="/api/v1">
-          <AppRouter basename={(import.meta.env.VITE_ROUTER_BASE ?? import.meta.env.BASE_URL).replace(/\/$/, '')}>
-            <App />
-          </AppRouter>
-        </ApiProvider>
-      </QueryClientProvider>
-      </ToastProvider>
+      <BrokenPage>
+        <ToastProvider>
+          <QueryClientProvider client={queryClient}>
+            <ApiProvider baseUrl="/api/v1">
+              <AppRouter basename={(import.meta.env.VITE_ROUTER_BASE ?? import.meta.env.BASE_URL).replace(/\/$/, '')}>
+                <App />
+              </AppRouter>
+            </ApiProvider>
+          </QueryClientProvider>
+        </ToastProvider>
+      </BrokenPage>
     </ThemeProvider>
   </StrictMode>,
 );

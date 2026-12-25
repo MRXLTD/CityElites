@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ErrorController;
 use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
@@ -27,6 +28,11 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
 
     Route::get('/log', [LogController::class, 'index'])->name('log.index');
 
+    Route::get('/errors', [ErrorController::class, 'index'])->name('errors.index');
+    Route::get('/errors/{report}', [ErrorController::class, 'show'])->whereNumber('report')->name('errors.show');
+    Route::post('/errors/{report}/settle', [ErrorController::class, 'resolve'])->whereNumber('report')->name('errors.resolve');
+    Route::delete('/errors/{report}', [ErrorController::class, 'destroy'])->whereNumber('report')->name('errors.destroy');
+
     Route::get('/security', [SecurityController::class, 'index'])->name('security.index');
     Route::post('/security/enable', [SecurityController::class, 'enable'])->name('security.enable');
     Route::post('/security/confirm', [SecurityController::class, 'confirm'])->name('security.confirm');
@@ -36,6 +42,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/security/email/confirm', [SecurityController::class, 'confirmEmail'])->middleware('throttle:10,1')->name('security.email.confirm');
     Route::post('/security/email/cancel', [SecurityController::class, 'cancelEmail'])->name('security.email.cancel');
     Route::post('/security/password', [SecurityController::class, 'password'])->middleware('throttle:10,1')->name('security.password');
+    Route::post('/security/emails', [SecurityController::class, 'emails'])->name('security.emails');
     Route::get('/two-factor', [SecurityController::class, 'challenge'])->name('two-factor.challenge');
     Route::post('/two-factor', [SecurityController::class, 'verify'])->name('two-factor.verify');
     Route::post('/users/{user:code}/role', [UserController::class, 'updateRole'])->name('users.role');
@@ -48,6 +55,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/users/{user:code}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::post('/users/{user:code}/push/test', [PushSubscriptionController::class, 'test'])->name('users.push.test');
     Route::delete('/users/{user:code}/push/{pushSubscription}', [PushSubscriptionController::class, 'destroy'])->name('users.push.destroy');
+    Route::delete('/users/{user:code}/devices/{device}', [PushSubscriptionController::class, 'destroyPhone'])->name('users.devices.destroy');
     Route::delete('/users/{user:code}', [UserController::class, 'destroy'])->name('users.destroy');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
 

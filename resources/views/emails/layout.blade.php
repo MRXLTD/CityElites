@@ -1,7 +1,7 @@
 @php
     // The one design every email shares (user decision 2026-12-23): the crown and the name on
     // black, one heading, the message, then a quiet note. Tables and inline styles: what every
-    // mail app draws the same. Sections: title, preheader, heading, body, note, sent.
+    // mail app draws the same. Sections: title, preheader, heading, body, note, sent, off (the link that turns its kind off).
     [$markLead, $markAccent] = \App\Mail\LoginCodeMail::wordmark((string) config('app.name'));
 @endphp
 <!doctype html>
@@ -32,7 +32,11 @@
       @endif
     </td></tr>
   </table>
-  <p style="max-width:520px;margin:18px auto 0;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#7a7a7a;text-align:center;">@hasSection('sent')@yield('sent')<br>@endif{{ config('app.name') }}</p>
+  <p style="max-width:520px;margin:18px auto 0;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#7a7a7a;text-align:center;">@hasSection('sent')@yield('sent')<br>@endif
+
+    @hasSection('off')<a href="@yield('off')" style="color:#9a9a9a;text-decoration:underline;">Turn these emails off</a><br>@endif
+
+    {{ config('app.name') }}</p>
 </td></tr>
 </table>
 </body>

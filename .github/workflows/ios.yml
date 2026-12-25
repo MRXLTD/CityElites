@@ -86,6 +86,8 @@ jobs:
           cp -R build/device/Build/Products/Release-iphoneos/App.app ipa/Payload/
           (cd ipa && zip -qry "../App-$BUILD_NUMBER.ipa" Payload)
           ls -la "App-$BUILD_NUMBER.ipa"
+          # What turns the numbers of a crash (Admin → Errors) into names and lines.
+          (cd build/device/Build/Products/Release-iphoneos && zip -qry "$GITHUB_WORKSPACE/clients/apps/ios/Symbols-$BUILD_NUMBER.zip" App.app.dSYM) || true
 
       - uses: actions/upload-artifact@v4
         if: steps.version.outputs.ipa == 'yes'
@@ -93,6 +95,14 @@ jobs:
           name: ipa
           path: clients/apps/ios/App-${{ github.run_number }}.ipa
           retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.ipa == 'yes'
+        with:
+          name: symbols
+          path: clients/apps/ios/Symbols-${{ github.run_number }}.zip
+          if-no-files-found: ignore
+          retention-days: 90
 
       - name: Mark the version
         if: steps.version.outputs.ipa == 'yes'
@@ -150,6 +160,11 @@ jobs:
       LEGACY_UI: 'true'
       SESSION_DRIVER: file
       CACHE_STORE: file
+      # The app offers push once the server has Apple's key; this one opens nothing (test5Push).
+      APNS_KEY: ${{ matrix.side == 'Creator' && 'none' || '' }}
+      APNS_KEY_ID: none
+      APNS_TEAM_ID: none
+      APNS_BUNDLE_ID: none
     steps:
       - uses: actions/checkout@v4
 
@@ -202,9 +217,9 @@ jobs:
           xcrun simctl bootstatus "$DEVICE" -b
           # The test reads the login code from the server's mail log.
           export TEST_RUNNER_MAIL_LOG="$GITHUB_WORKSPACE/storage/logs/laravel.log"
-          # Mia's member code and card number, for the brand's scanner.
-          read -r CODE CARD < <(cd "$GITHUB_WORKSPACE" && APP_KEY="base64:$(openssl rand -base64 32)" php artisan tinker --execute '$u = App\Models\User::where("username", "mia-travels")->first(); echo $u->code." ".$u->cardNumber()."\n";' | grep -E '^M')
-          export TEST_RUNNER_MIA_CODE="$CODE" TEST_RUNNER_MIA_CARD="$CARD"
+          # Mia's member code and card number, for the brand's scanner, and a booking of theirs.
+          read -r CODE CARD BOOKING < <(cd "$GITHUB_WORKSPACE" && APP_KEY="base64:$(openssl rand -base64 32)" php artisan tinker --execute '$u = App\Models\User::where("username", "mia-travels")->first(); echo $u->code." ".$u->cardNumber()." ".App\Domain\Collaboration\Collaboration::whereRelation("influencer", "user_id", $u->id)->where("status", "confirmed")->first()?->code."\n";' | grep -E '^M')
+          export TEST_RUNNER_MIA_CODE="$CODE" TEST_RUNNER_MIA_CARD="$CARD" TEST_RUNNER_MIA_BOOKING="$BOOKING"
           # What the test "chooses" as a new photo.
           export TEST_RUNNER_PHOTO="$GITHUB_WORKSPACE/public/gfx/images/site/face-4.webp"
           # Face ID (test4SavedLogin): enrolled, and while the file FACE stands it says yes, every second.
@@ -213,6 +228,17 @@ jobs:
           xcrun simctl spawn "$DEVICE" notifyutil -p com.apple.BiometricKit.enrollmentChanged || true
           ( while sleep 1; do
               [ -e "$TEST_RUNNER_FACE" ] && xcrun simctl spawn "$DEVICE" notifyutil -p com.apple.BiometricKit_Sim.pearl.match || true
+            done ) > /dev/null 2>&1 &
+          # Push (test5Push): this Mac plays Apple and hands the simulator every notice put into this folder.
+          export TEST_RUNNER_PUSH_DIR="$RUNNER_TEMP/push"
+          mkdir -p "$TEST_RUNNER_PUSH_DIR"
+          BUNDLE=$(sed -n 's/^APP_BUNDLE_ID = //p' Config/App.xcconfig)
+          ( while sleep 0.5; do
+              for notice in "$TEST_RUNNER_PUSH_DIR"/*.json; do
+                [ -e "$notice" ] || continue
+                xcrun simctl push "$DEVICE" "$BUNDLE" "$notice" || true
+                rm -f "$notice"
+              done
             done ) > /dev/null 2>&1 &
           # Films (JourneyTestCase.film): while a file stands in this folder the screen is recorded under its name.
           # The recorder can need ten seconds to begin; the test waits for its file in the folder "running".

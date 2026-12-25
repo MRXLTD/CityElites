@@ -268,6 +268,23 @@ class JourneyTestCase: XCTestCase {
         }
     }
 
+    /// Hands the phone a notice, as Apple would: the Mac takes it from the folder PUSH_DIR.
+    func push(_ title: String, _ body: String, url: String) {
+        let folder = ProcessInfo.processInfo.environment["PUSH_DIR"] ?? ""
+        let notice: [String: Any] = ["aps": ["alert": ["title": title, "body": body], "sound": "default"], "url": url]
+        // Whole at once: the Mac only looks for .json files.
+        let draft = "\(folder)/notice.part"
+        FileManager.default.createFile(atPath: draft, contents: try? JSONSerialization.data(withJSONObject: notice))
+        try? FileManager.default.moveItem(atPath: draft, toPath: "\(folder)/\(UUID().uuidString).json")
+    }
+
+    /// The banner of a notice, wherever the phone is.
+    func banner(_ title: String) -> XCUIElement {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let match = NSPredicate(format: "identifier == 'NotificationShortLookView' OR label CONTAINS[c] %@", title)
+        return springboard.descendants(matching: .any).matching(match).firstMatch
+    }
+
     func allowLocationIfAsked() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'While Using'")).firstMatch

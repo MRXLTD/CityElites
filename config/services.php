@@ -48,6 +48,15 @@ return [
         'url_schemes' => env('IOS_URL_SCHEMES', ''),
     ],
 
+    // Push to iPhones, straight to Apple. Blank = nothing is sent and the app says so.
+    // The key is the .p8 file's text on one line, with \n for its line breaks.
+    'apns' => [
+        'key' => env('APNS_KEY'),
+        'key_id' => env('APNS_KEY_ID'),
+        'team_id' => env('APNS_TEAM_ID'),
+        'bundle_id' => env('APNS_BUNDLE_ID'),
+    ],
+
     // Web push. Blank keys = push disabled (no prompt, nothing sent).
     'webpush' => [
         'public_key' => env('VAPID_PUBLIC_KEY'),

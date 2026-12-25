@@ -65,6 +65,7 @@ class ThreadService
                 '/inbox/'.$c->code,
                 $brand->brandProfile?->profileImageUrl(),
                 $brand,
+                $c,
             );
         }
 
@@ -127,7 +128,7 @@ class ThreadService
     public function unsend(CollabMessage $message, User $user): void
     {
         $this->assertOwnAndFresh($message, $user);
-        $preview = $this->preview($message);
+        $preview = self::preview($message);
         $message->forceFill(['deleted_at' => now(), 'body' => null])->save();
         $this->dropAttachment($message);
         $this->scrubNotification($message, $preview);
@@ -136,7 +137,7 @@ class ThreadService
     /** Admin moderation: hides the message for both parties. */
     public function adminRemove(CollabMessage $message): void
     {
-        $preview = $this->preview($message);
+        $preview = self::preview($message);
         $message->forceFill(['removed_by_admin_at' => now(), 'body' => null])->save();
         $this->dropAttachment($message);
         $this->scrubNotification($message, $preview);
@@ -150,7 +151,7 @@ class ThreadService
             ->where('body', $preview)->update(['body' => 'This message was removed']);
     }
 
-    private function preview(CollabMessage $message): string
+    public static function preview(CollabMessage $message): string
     {
         return $message->body ? mb_strimwidth($message->body, 0, 120, '…') : ($message->attachment_lat !== null ? 'Shared a location' : ($message->attachment_name ? 'Sent a file' : 'Sent a photo'));
     }
@@ -288,7 +289,7 @@ class ThreadService
             $recipient,
             'message',
             $name,
-            $this->preview($message),
+            self::preview($message),
             "/inbox/{$c->code}",
             $sender->profileImageUrl(),
             $sender,

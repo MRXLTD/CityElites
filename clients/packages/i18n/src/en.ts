@@ -1004,6 +1004,11 @@ export const en = {
     pushBlocked: 'Notifications are blocked for this site in your browser settings.',
     pushOn: 'Push notifications are on for this device.',
     pushOff: 'Push notifications are off for this device.',
+    /** The switches for each kind of notice; the kinds themselves are the server's. */
+    kinds: 'What we tell you about',
+    email: 'Email',
+    pushShort: 'Push',
+    kindsHint: 'Push goes to every device you turned it on for.',
     sound: 'Sound',
     soundHint: 'Play a chime when a new message arrives.',
     saved: 'Saved',
@@ -1071,6 +1076,22 @@ export const en = {
     contact: 'Contact us',
   },
 
+  emailsOff: {
+    title: 'Turn these emails off?',
+    body: 'You will get no more emails about {kind}. The app still shows them.',
+    kinds: { requests: 'requests and answers', bookings: 'changes and cancellations', reminders: 'visits and deadlines coming up', messages: 'unread messages', invitations: 'new invitations' },
+    action: 'Turn them off',
+    doneTitle: 'Turned off',
+    doneBody: 'No more emails about {kind}. You can turn them on again in App settings.',
+    settings: 'App settings',
+    invalid: 'This link does not work. Log in and turn the emails off in App settings.',
+  },
+  /** A page that broke (BrokenPage). */
+  broken: {
+    title: 'Something broke',
+    body: 'It’s our fault, not yours, and we have been told. Loading the page again usually helps.',
+    again: 'Load again',
+  },
   errors: {
     already_been: 'You have already been here on this invitation.',
     same_date: 'Choose another date than last time.',

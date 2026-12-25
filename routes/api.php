@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CardController;
 use App\Http\Controllers\Api\V1\CollaborationController;
 use App\Http\Controllers\Api\V1\ContactController;
+use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\EmailsOffController;
+use App\Http\Controllers\Api\V1\ErrorController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\House;
 use App\Http\Controllers\Api\V1\InvitationController;
@@ -39,6 +42,9 @@ Route::post('join/brand', [JoinController::class, 'brand'])->middleware('throttl
 Route::post('join/brand/verify', [JoinController::class, 'brandVerify'])->middleware('throttle:20,1')->name('api.v1.join.brand.verify');
 Route::get('join/invitation/{token}', [JoinController::class, 'invitation'])->middleware('throttle:30,1')->name('api.v1.join.invitation');
 Route::post('join/accept', [JoinController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.join.accept');
+// From an email's foot, without logging in; and what broke in a browser or on an iPhone.
+Route::post('emails/off', EmailsOffController::class)->middleware('throttle:30,1')->name('api.v1.emails.off');
+Route::post('errors', ErrorController::class)->middleware('throttle:20,1')->name('api.v1.errors');
 Route::post('auth/login', [AuthController::class, 'login'])->name('api.v1.auth.login');
 Route::post('auth/login-code', [AuthController::class, 'sendCode'])->middleware('throttle:login-code')->name('api.v1.auth.login-code');
 Route::post('auth/login-code/verify', [AuthController::class, 'verifyCode'])->middleware('throttle:20,1')->name('api.v1.auth.login-code.verify');
@@ -53,6 +59,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('me', MeController::class)->name('api.v1.me');
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
+    Route::post('me/devices', [DeviceController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.me.devices.store');
+    Route::delete('me/devices/{token}', [DeviceController::class, 'destroy'])->middleware('throttle:30,1')->name('api.v1.me.devices.destroy');
     Route::get('account', [AccountController::class, 'show'])->name('api.v1.account.show');
     Route::post('account/delete', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('api.v1.account.destroy');
     Route::get('account/open-bookings', [AccountController::class, 'openBookings'])->name('api.v1.account.open-bookings');

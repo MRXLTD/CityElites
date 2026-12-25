@@ -4,6 +4,12 @@
 {!! $line !!}
 
 @endforeach
+@if ($facts ?? [])
+@foreach ($facts as $label => $value)
+{!! $label !!}: {!! $value !!}
+@endforeach
+
+@endif
 @if ($action ?? null)
 {!! $action['label'] !!}: {!! $action['url'] !!}
 
@@ -12,4 +18,5 @@
 {!! $note !!}
 
 @endif
+@include('emails.partials.foot-text')
 {!! config('app.name') !!}

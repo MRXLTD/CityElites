@@ -23,7 +23,7 @@ final class AdminRoles
     /** Their own sign-in security is everyone's. */
     private const EVERYONE = ['admin.dashboard', 'admin.security.*', 'admin.two-factor.*', 'admin.locations.search'];
 
-    private const OWNER_ONLY = ['admin.settings.*', 'admin.brand-levels.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
+    private const OWNER_ONLY = ['admin.settings.*', 'admin.errors.*', 'admin.brand-levels.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
 
     private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.support.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
 

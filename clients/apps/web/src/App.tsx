@@ -36,6 +36,7 @@ import {
   ProfileScreen,
   CollaborateStrip,
   SettingsScreen,
+  EmailsOffScreen,
 } from '@collabhub/features';
 import { AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
@@ -352,6 +353,13 @@ function LoginLink() {
   return <LoginLinkScreen token={token} app={params.get('app')} onDone={() => navigate('/', { replace: true })} onLogin={() => navigate('/login', { replace: true })} />;
 }
 
+/** "Turn these emails off" at the foot of an email. */
+function EmailsOff() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  return <EmailsOffScreen member={params.get('member') ?? ''} kind={params.get('kind') ?? ''} signature={params.get('signature') ?? ''} onSettings={() => navigate('/settings/app')} />;
+}
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -571,6 +579,7 @@ export function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/login/link/:token" element={<LoginLink />} />
+        <Route path="/emails/off" element={<EmailsOff />} />
         <Route path="/activate" element={<Activate />} />
         <Route path="/activate/:number" element={<Activate />} />
         <Route path="/how-it-works" element={<SitePage page="how" />} />

@@ -4,7 +4,9 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Notices\NoticeKind;
 use App\Models\User;
+use App\Services\ApnsService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -61,6 +63,14 @@ class UserResource extends JsonResource
                 )))
                 : [],
             'push_key' => config('services.webpush.public_key') ? (string) config('services.webpush.public_key') : null,
+            /** Apple's key is in place: the iPhone app can offer push. */
+            'iphone_push' => (bool) app(ApnsService::class)->isConfigured(),
+            /**
+             * What they can be told about, in the order of App settings: each kind has an Email and a Push switch.
+             *
+             * @var list<array{kind: string, label: string, hint: string, email: bool, push: bool}>
+             */
+            'notifications' => NoticeKind::settings($this->resource),
         ];
     }
 

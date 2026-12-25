@@ -221,6 +221,7 @@ final class Session {
         _ = try? await api.post("auth/logout", Empty(), as: Empty.self)
         api.tokens.clear()
         state = .signedOut
+        Push.shared.signedOut()
     }
 
     /// Any request answered 401 ends the session.
@@ -228,6 +229,7 @@ final class Session {
         if let error = error as? APIError, error.isUnauthenticated {
             api?.tokens.clear()
             state = .signedOut
+            Push.shared.signedOut()
         }
     }
 

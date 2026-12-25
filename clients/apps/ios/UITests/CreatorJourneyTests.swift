@@ -3,7 +3,7 @@ import XCTest
 /// The whole creator side, tapped through like a member would, against the
 /// test server CI starts on this Mac (`browser:seed --reference=fixture --ios`):
 /// Mia (influencer@sandbox.test) with a booking today, one to deliver,
-/// one to rate and open dates to request. In four parts, run in this order.
+/// one to rate and open dates to request. In five parts, run in this order.
 /// Every step leaves a screenshot in the test results; a missing screen fails the run.
 @MainActor
 final class CreatorJourneyTests: JourneyTestCase {
@@ -342,6 +342,70 @@ final class CreatorJourneyTests: JourneyTestCase {
                 XCTAssertTrue(home.waitForExistence(timeout: 30), "One look should sign in, and open Home")
                 if round == 1 { shot("24-signed-in-with-one-look") }
             }
+        }
+    }
+
+    /// Push: iOS asks once, and a tapped notice opens the page it is about, with
+    /// the app open and with it closed. The Mac plays Apple (see the workflow).
+    func test5Push() throws {
+        try stillIn(as: address, until: text(containing: "Hello,"))
+
+        step("Turn on notifications") {
+            let on = button("Turn on")
+            XCTAssertTrue(on.waitForExistence(timeout: 20), "Home should offer notifications")
+            shot("25-push-card")
+            on.tap()
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+            XCTAssertTrue(allow.waitForExistence(timeout: 15), "iOS should ask")
+            shot("25b-push-asked")
+            allow.tap()
+            XCTAssertTrue(on.waitForNonExistence(timeout: 15), "The card should go")
+        }
+
+        step("Email and Push for each kind") {
+            openTab("Me")
+            button(beginning: "App settings").tap()
+            XCTAssertTrue(title("App settings").waitForExistence(timeout: 10), "App settings should open")
+            let email = app.switches["Reminders: Email"]
+            XCTAssertTrue(email.waitForExistence(timeout: 10), "Every kind should have its switches")
+            scrollTo(app.switches["New invitations: Push"])
+            shot("26-notice-switches")
+            XCTAssertEqual(email.value as? String, "1", "A kind never touched is on")
+            email.tap()
+            sleep(3)
+            XCTAssertEqual(email.value as? String, "0", "The switch should stay off once saved")
+            XCTAssertEqual(app.switches["Reminders: Push"].value as? String, "1", "Push has a switch of its own")
+            back()
+        }
+
+        step("A notice while the app is open") {
+            openTab("Home")
+            let code = ProcessInfo.processInfo.environment["MIA_BOOKING"] ?? ""
+            push("Your booking tomorrow", "Show your card when you arrive", url: "/bookings/\(code)")
+            let notice = banner("Your booking tomorrow")
+            XCTAssertTrue(notice.waitForExistence(timeout: 20), "A banner should show over the app")
+            shot("27-push-banner")
+            notice.tap()
+            XCTAssertTrue(button("Conversation").waitForExistence(timeout: 20), "The tap should open the booking")
+            XCTAssertTrue(app.tabBars.buttons["Bookings"].isSelected, "On the tab it belongs to")
+            shot("27b-push-opened")
+            // Leaving the tab and coming back starts at its list again.
+            openTab("Home")
+            openTab("Bookings")
+            expectHeading("Upcoming bookings")
+        }
+
+        step("A notice with the app closed") {
+            app.terminate()
+            push("The Club", "Something new for you", url: "/inbox?tab=updates")
+            let notice = banner("Something new for you")
+            XCTAssertTrue(notice.waitForExistence(timeout: 20), "A banner should show on the Home Screen")
+            shot("28-push-closed")
+            notice.tap()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "The tap should open the app")
+            XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 30), "The app should start")
+            expectHeading("Updates")
+            shot("28b-push-launched")
         }
     }
 

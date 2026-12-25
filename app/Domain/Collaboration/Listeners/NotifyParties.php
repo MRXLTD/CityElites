@@ -4,12 +4,13 @@ namespace App\Domain\Collaboration\Listeners;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationTransitioned;
+use App\Domain\Notices\AdminAlerts;
 use App\Models\AppNotification;
 use App\Models\User;
 
 /**
- * Turns collaboration changes into in-app notifications (and web push, via
- * AppNotification::send) for the party who did NOT make the change.
+ * Turns collaboration changes into in-app notifications (with push and email,
+ * via AppNotification::send) for the party who did NOT make the change.
  */
 final class NotifyParties
 {
@@ -22,8 +23,8 @@ final class NotifyParties
         $brand = $c->brand?->business_name ?? '';
         $creator = $c->influencer ? ($c->influencer->known_as ?: $c->influencer->user?->name) : '';
 
-        $toCreator = fn (string $title, ?string $body = null) => $this->send($c->influencer?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/bookings/{$c->code}", $c->brand?->profileImageUrl(), $c->brand?->user);
-        $toBrand = fn (string $title, ?string $body = null) => $this->send($c->brand?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/requests/{$c->code}", $c->influencer?->profileImageUrl(), $c->influencer?->user);
+        $toCreator = fn (string $title, ?string $body = null) => $this->send($c->influencer?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/bookings/{$c->code}", $c->brand?->profileImageUrl(), $c->brand?->user, $c);
+        $toBrand = fn (string $title, ?string $body = null) => $this->send($c->brand?->user, $actorId, "v2_{$type}", $title, $body ?? $offer, "/requests/{$c->code}", $c->influencer?->profileImageUrl(), $c->influencer?->user, $c);
 
         match ($type) {
             'requested', 'waitlisted' => $actorId === $c->brandUserId()
@@ -81,13 +82,21 @@ final class NotifyParties
             'ratings_revealed' => [$toCreator('Ratings are in', "See how {$brand} rated your visit"), $toBrand('Ratings are in', "See how {$creator} rated the visit")],
             default => null,
         };
+
+        // What the team hears about: a no-show to settle, and a brand that keeps calling off late.
+        if ($type === 'disputed') {
+            AdminAlerts::disputed($c);
+        }
+        if ($type === 'cancelled' && $c->late_cancel && $c->cancelled_by === 'brand') {
+            AdminAlerts::lateBrand($c);
+        }
     }
 
-    private function send(?User $to, ?int $actorId, string $type, string $title, ?string $body, string $url, ?string $image, ?User $about): void
+    private function send(?User $to, ?int $actorId, string $type, string $title, ?string $body, string $url, ?string $image, ?User $about, Collaboration $booking): void
     {
         if (! $to || $to->id === $actorId) {
             return;
         }
-        AppNotification::send($to, $type, $title, $body, $url, $image, $about);
+        AppNotification::send($to, $type, $title, $body, $url, $image, $about, $booking);
     }
 }

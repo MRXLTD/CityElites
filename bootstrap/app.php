@@ -20,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('collaborations:sweep')->hourly()->withoutOverlapping();
         $schedule->command('collaborations:send-reminders')->dailyAt('09:00');
         $schedule->command('members:sweep-paused')->dailyAt('10:00');
+        // Emails and alerts (config/notices.php): unread messages, new invitations, the week's overview.
+        $schedule->command('messages:email-unread')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('invitations:announce')->everyTenMinutes()->withoutOverlapping();
+        $schedule->command('invitations:weekly-email')->hourly()->withoutOverlapping();
+        $schedule->call(fn () => \App\Domain\Ops\ErrorLog::prune())->dailyAt('04:00')->name('errors:prune');
         // Follower crawler, every platform it can reach (also after signup and
         // profile saves: FollowerSync::afterResponse).
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();
@@ -38,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();
+        // Reports of what broke must arrive whatever broke; they change nothing for anybody.
+        $middleware->validateCsrfTokens(except: ['api/v1/errors']);
 
         $middleware->alias([
             'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
@@ -62,11 +69,17 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
+        // Every fault is also collected in the admin, by kind, with one email for a new one.
+        $exceptions->report(function (\Throwable $e): void {
+            \App\Domain\Ops\ErrorLog::server($e);
+        });
+
         // A refused action is an answer, not a fault: it goes to the client, not the log.
         $exceptions->dontReport([
             \App\Domain\Collaboration\CollaborationException::class,
             \App\Domain\Messaging\MessagingException::class,
             \App\Domain\Membership\MembershipException::class,
+            \App\Domain\SupportDesk\SupportDeskException::class,
         ]);
 
         // Rule violations from the Collaboration domain become stable, translatable API errors.

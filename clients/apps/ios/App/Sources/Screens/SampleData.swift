@@ -263,7 +263,14 @@ enum Sample {
     static let meJSON = """
     {"id": 1, "code": "MLEOM", "name": "\(member)", "display_name": "\(member)", "username": "\(handle)", "email": "leo@example.com",
      "account_type": "influencer", "approved": true, "theme_mode": "dark", "accent_color": "lime", "card_finish": "lime",
-     "card_shimmer": "sheen", "image_url": null, "home": {"city": "Rīga", "lat": 56.9496, "lng": 24.1052}}
+     "card_shimmer": "sheen", "image_url": null, "home": {"city": "Rīga", "lat": 56.9496, "lng": 24.1052},
+     "notifications": [
+       {"kind": "requests", "label": "Requests and answers", "hint": "A brand answers your request or invites you.", "email": true, "push": true},
+       {"kind": "bookings", "label": "Changes and cancellations", "hint": "A new date, new terms, a cancellation, content and ratings.", "email": true, "push": true},
+       {"kind": "reminders", "label": "Reminders", "hint": "The day before a visit, and before your content is due.", "email": true, "push": true},
+       {"kind": "messages", "label": "Messages", "hint": "The email comes once, when a message has waited for an hour.", "email": false, "push": true},
+       {"kind": "invitations", "label": "New invitations", "hint": "Push at most twice a day, and one email a week.", "email": true, "push": false}
+     ]}
     """
 
     // MARK: - Activity

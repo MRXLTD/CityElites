@@ -5077,6 +5077,302 @@
                 }
             }
         },
+        "/me/devices": {
+            "post": {
+                "operationId": "v1.me.devices.store",
+                "description": "`token` is the one Apple gave the app, `sandbox` true for a build signed\nfor development. Sent after every start: the token can change. A phone\nbelongs to whoever signed in last, and logging out forgets it.",
+                "summary": "Take push on this iPhone",
+                "tags": [
+                    "Device"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-fA-F]{64,200}$"
+                                    },
+                                    "sandbox": {
+                                        "type": "boolean"
+                                    },
+                                    "app_version": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 30
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/devices/{token}": {
+            "delete": {
+                "operationId": "v1.me.devices.destroy",
+                "summary": "Stop push on this iPhone",
+                "tags": [
+                    "Device"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/emails/off": {
+            "post": {
+                "operationId": "v1.emails.off",
+                "description": "From the link at the foot of an email, without logging in. Mail apps post\nhere by themselves when somebody presses their \"Unsubscribe\".",
+                "summary": "Turn a kind of email off",
+                "tags": [
+                    "EmailsOff"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "member": {
+                                        "type": "string",
+                                        "minLength": 5,
+                                        "maxLength": 5
+                                    },
+                                    "kind": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "signature": {
+                                        "type": "string",
+                                        "minLength": 32,
+                                        "maxLength": 32
+                                    }
+                                },
+                                "required": [
+                                    "member",
+                                    "kind",
+                                    "signature"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "kind": {
+                                            "type": "string"
+                                        },
+                                        "label": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "kind",
+                                        "label"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/errors": {
+            "post": {
+                "operationId": "v1.errors",
+                "description": "What broke in a browser or in the iPhone app, for the team (Admin \u2192\nErrors). Signed in or not. No text a member typed belongs in here.",
+                "summary": "Report an error",
+                "tags": [
+                    "Error"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "source": {
+                                        "type": "string",
+                                        "enum": [
+                                            "web",
+                                            "iphone"
+                                        ]
+                                    },
+                                    "message": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                    },
+                                    "stack": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 8000
+                                    },
+                                    "page": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    },
+                                    "version": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 30
+                                    },
+                                    "device": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "source",
+                                    "message"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                },
+                "security": []
+            }
+        },
         "/health": {
             "get": {
                 "operationId": "v1.health",
@@ -7936,7 +8232,7 @@
         "/me/preferences": {
             "patch": {
                 "operationId": "v1.me.preferences",
-                "description": "Appearance (auto/light/dark), accent colour, the message chime and the\nmember card's finish and shimmer (a creator's status must have unlocked\nthem: GET /me/card `unlocked`).\nSend only the fields that change.",
+                "description": "Appearance (auto/light/dark), accent colour, the message chime and the\nmember card's finish and shimmer (a creator's status must have unlocked\nthem: GET /me/card `unlocked`), and which emails and push notifications\nthey want (`notifications`, the kinds of GET /me).\nSend only the fields that change.",
                 "summary": "Update preferences",
                 "tags": [
                     "Preferences"
@@ -7997,6 +8293,34 @@
                                             "holo",
                                             "glitter"
                                         ]
+                                    },
+                                    "notifications": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "requests",
+                                                        "bookings",
+                                                        "reminders",
+                                                        "messages",
+                                                        "invitations"
+                                                    ]
+                                                },
+                                                "email": {
+                                                    "type": "boolean"
+                                                },
+                                                "push": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind"
+                                            ]
+                                        },
+                                        "maxItems": 10
                                     }
                                 }
                             }
@@ -11531,6 +11855,41 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "iphone_push": {
+                        "type": "boolean",
+                        "description": "Apple's key is in place: the iPhone app can offer push."
+                    },
+                    "notifications": {
+                        "type": "array",
+                        "description": "What they can be told about, in the order of App settings: each kind has an Email and a Push switch.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "kind": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": "string"
+                                },
+                                "hint": {
+                                    "type": "string"
+                                },
+                                "email": {
+                                    "type": "boolean"
+                                },
+                                "push": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "label",
+                                "hint",
+                                "email",
+                                "push"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -11553,7 +11912,9 @@
                     "elite",
                     "home",
                     "niches",
-                    "push_key"
+                    "push_key",
+                    "iphone_push",
+                    "notifications"
                 ],
                 "title": "UserResource"
             }

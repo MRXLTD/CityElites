@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Notices\AdminAlerts;
+use App\Domain\Notices\NoticeKind;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Mail\AdminEmailChangedMail;
@@ -83,6 +85,20 @@ class SecurityController extends Controller
         return redirect()->route('admin.security.index')->with('admin_success', 'Password changed. Other devices are signed out.');
     }
 
+    /** Which emails about the site this admin wants. */
+    public function emails(Request $request): RedirectResponse
+    {
+        $admin = $request->user();
+        $on = (array) $request->input('on', []);
+        $changes = [];
+        foreach (array_keys(AdminAlerts::kindsFor($admin)) as $kind) {
+            $changes[$kind] = ['email' => in_array($kind, $on, true)];
+        }
+        NoticeKind::save($admin, $changes);
+
+        return redirect()->route('admin.security.index')->with('admin_success', 'Saved which emails you get.');
+    }
+
     public function index(Request $request): View
     {
         $admin = $request->user();
@@ -93,6 +109,7 @@ class SecurityController extends Controller
             'secret' => $pending,
             'qr' => $pending ? $this->qr($this->totp->qrCodeUrl(config('app.name').' Admin', $admin->email, $pending)) : null,
             'codes' => $request->session()->get('admin_recovery_codes'),
+            'emails' => array_map(fn (string $label, string $kind) => ['kind' => $kind, 'label' => $label, 'on' => NoticeKind::wants($admin, $kind, 'email')], $kinds = AdminAlerts::kindsFor($admin), array_keys($kinds)),
         ]);
     }
 

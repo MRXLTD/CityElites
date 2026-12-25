@@ -28,6 +28,12 @@ targets:
       - path: App/Assets.xcassets
     dependencies:
       - package: DesignSystem
+    # Push. Only a build signed with a paid account may have it; an unsigned one carries none
+    # of this, and Xcode turns "development" into "production" for the store.
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        aps-environment: development
     info:
       path: App/Info.plist
       properties:
