@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Messaging\CollabMessage;
 use App\Models\InfluencerProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -32,7 +33,7 @@ class ElitePhotoApiTest extends TestCase
 
         // The Inbox shows conversations someone has written in.
         foreach ([$theirs, $other] as $c) {
-            \App\Domain\Messaging\CollabMessage::query()->create(['collaboration_id' => $c->id, 'sender_user_id' => $brand->user_id, 'body' => 'Hello']);
+            CollabMessage::query()->create(['collaboration_id' => $c->id, 'sender_user_id' => $brand->user_id, 'body' => 'Hello']);
         }
 
         Sanctum::actingAs($brand->user);
