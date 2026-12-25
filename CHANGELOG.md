@@ -11,6 +11,21 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.13.0
+
+- An invitation says everything before a creator asks: what the brand wants, the type, the address, when the content is due and what the brand may do with it.
+- Ratings are one to five stars with an optional comment, from the delivery on and for 14 days. Brands show their average on their profile from three ratings on.
+- A booking keeps the terms it was made on. When a brand changes the reward, the brief, the guests or the use of the content, each booked creator accepts or keeps what was agreed.
+- Content has a deadline the brand picks: 3, 7, 14 or 30 days. When it passes, the brand gives more time or closes the booking.
+- A forgotten scan is no longer a no-show by itself: the brand is asked whether the creator came, after three days the creator. A creator can object to a no-show, and the team decides.
+- A request is answered within 72 hours, with two reminders, or it expires.
+- A review completes by itself after three days unless something agreed is missing. Advertisements still need the brand's approval.
+- Cancelling less than 24 hours before says so first; three times within a year weigh as one no-show.
+- New invitation is short, with the rest under More options. An invitation can be repeated, a single date closed, and a creator let back in on another date.
+- A live invitation suggests up to ten creators who fit it.
+- Followers count only on the platforms an invitation asks for.
+- Pausing waits until open bookings are over or cancelled.
+
 ## 0.12.0
 
 - The crown comes from one vector drawing everywhere, on the iPhone and on the web: the logo, the City Elite bubble, every app icon, the browser's tab and the emails have clean edges at any size.

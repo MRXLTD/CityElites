@@ -165,7 +165,7 @@ spec is not in the repo: ask the user.
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
   number", never "member no."; "eligible", never "qualify"; "Experience",
   never "comp"; "For you" / "By invitation". Members never see a score, a rate
-  or "%": `features/src/format.ts` (iOS `StandingText`, `BookingText`,
+  or "%" (except a brand's stars, U 2026-12-25): `features/src/format.ts` (iOS `StandingText`, `BookingText`,
   `HouseText`) words them: collaborations spelled out to nine, "An audience of 129K"
   (`shortCount()`: one decimal, half up, "<1K"), replies in short bounds, dates
   through `formatSlot()`. Nothing names the product or domain in code: `{app}`
@@ -294,12 +294,30 @@ spec is not in the repo: ask the user.
 
 - **`CollaborationMachine` is the only thing that changes a status**
   (requested, waitlisted, confirmed, checked_in, delivered, completed, declined,
-  cancelled, expired, no_show, disputed); `availableActionsFor()` decides the
-  buttons both apps show. `CollaborationTransitioned` → `NotifyParties`.
-  `collaborations:sweep` hourly (no-shows, expiry, lapsed date changes, silence
-  approves after N days); `collaborations:send-reminders` daily 09:00 (both the
-  day before, the creator on the day). Refusals are `{error:{code,message,context}}`, not
-  logged.
+  cancelled, expired, no_show, not_delivered, disputed); `availableActionsFor()`
+  decides the buttons both apps show. `CollaborationTransitioned` → `NotifyParties`.
+  `collaborations:sweep` hourly does everything below that waits for time;
+  `collaborations:send-reminders` daily 09:00 (both the day before, the creator on
+  the day). Refusals are `{error:{code,message,context}}`, not logged. The numbers
+  are in `config/collaboration.php`.
+- **Booking rules (U 2026-12-25)**:
+  - *Terms*: a booking has its own copy (`terms`, `Terms::of()`, set when it is
+    created): show `agreed()`, never the invitation as it is now. Changing reward,
+    brief, guests or reuse asks everyone booked (`terms_proposed`); undecided
+    requests take the new ones.
+  - *Answers*: 72 h, reminders at 24 and 48, less when the date is closer; only
+    requests by creators, a brand's invitation waits until its date.
+  - *Nobody scanned*: never a no-show by itself. After the day the brand is asked
+    (`arrived`/`not_arrived`), after 3 days the creator, after 7 more it expires.
+    A no-show said by the brand can be objected to for 7 days: `disputed`, settled
+    in the admin (attended or no-show).
+  - *Content*: due 3/7/14/30 days after the visit (`deliver_by`), reminder the day
+    before; then the brand extends or closes (`not_delivered`).
+  - *Reviews* complete after 3 days unless the brand says something agreed is
+    missing; advertisements need approval (7 days of silence approve).
+  - *Late cancellation* (< 24 h): three in 12 months weigh as one no-show.
+  - *Coming back* needs `repeat_allowed` and another date; a closed date is
+    `is_blackout` (no new requests, bookings stay).
 - Tables `offer_slots`, `collaborations`, `collaboration_events`. An invitation
   is an `offers` row plus its `campaigns` collection; slots mirror the legacy
   window columns (`Offer::syncWindowFromSlots()`).
@@ -310,8 +328,12 @@ spec is not in the repo: ask the user.
   `isToday()`. An invitation keeps at least one date; day and time are fixed
   once someone is booked. Raising places calls `placesAdded()`,
   changing guests `Offer::syncPartySize()`.
-- **Types**: review (creative control), advertisement (brief; the delivery can
-  be sent back with `request_changes`), attendance (check-in completes it).
+- **Types**: review (creative control), advertisement (brief; needs approval),
+  attendance (check-in completes it, nothing to deliver).
+- **New invitation is short (U 2026-12-25)**: photos, name, brief, rewards, places,
+  dates; the rest under More options with usual choices (no niches = everyone). The
+  server fills in what is left out. Repeat copies everything but the dates.
+  `SuggestedCreators` offers up to ten who fit.
 - **Requests and invites**: brands cannot invite into a full slot, creators may
   join a waitlist; Instant Book confirms at once; one eligible location is set
   by the server, several must be chosen. The receiver of an undecided request
@@ -320,7 +342,11 @@ spec is not in the repo: ask the user.
   types the 8 digits (`GET /house/scan/{member}` → confirm the face → `POST
   /house/scan {collaboration_id, card, typed}`). No PIN in either app; the PIN
   route only remains for old builds.
-- **Ratings** are blind until both have rated. **Rewards**: 1–4 of experience,
+- **Ratings (U 2026-12-25)**: 1–5 stars and a comment for the two sides and the
+  admins only, from the delivery on (an event: the check-in), blind until both have
+  rated or 14 days are over; then a one-sided rating counts and is shown. 4 and 5 are
+  positive. Brands show "4.9/5" from three ratings on (`Reputation::brandRating`),
+  before that "New"; creators only ever show their status. **Rewards**: 1–4 of experience,
   product, gift_card, custom with the brand's words (`Offer::REWARD_TYPES`,
   `House\RewardInput`).
 - What creators may request: `Offer::scopeOpenToCreators()`. Limits: 5 photos
@@ -378,7 +404,8 @@ spec is not in the repo: ask the user.
 - **Only approved members use the app** (`account_status` 2, alias `approved`);
   suspension signs out everywhere at once (`EnsureNotSuspended`, alias
   `active`).
-- **Leaving (U)**: Pause (signed out, hidden, logging in reactivates; after a
+- **Leaving (U)**: Pause (not while bookings are open, undecided requests end;
+  signed out, hidden, logging in reactivates; after a
   year paused, warned a week before, cancelled) or Cancel my card (password or
   code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
 - **Settings order (U)**: Your profile, Card settings (brands: Locations), App
@@ -460,7 +487,8 @@ from logged-out pages; Instagram and X go through Bright Data
 `socials:refresh` daily 03:00; a new or changed handle is counted right after
 the response; blocks and errors leave the count unchanged. Always change
 handles with `InfluencerProfile::syncSocials()`. Audience = every platform
-added up; eligibility is per platform. Checks without saving:
+added up; an invitation counts only the platforms it asks for, and one reaching the
+minimum is enough (U 2026-12-25). Checks without saving:
 `socials:brightdata-check`, `socials:proxy-check`. Off in tests
 (`SOCIALS_ENABLED=false`), faked in the sandbox. Not built: proof that the
 creator owns the handle.
