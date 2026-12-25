@@ -1,9 +1,9 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/plus-jakarta-sans';
-import { ApiProvider, BrokenPage, watchErrors } from '@collabhub/features';
+import { ApiFailure, ApiProvider, BrokenPage, watchErrors } from '@collabhub/features';
 import { appName, setAppName } from '@collabhub/i18n';
 import { ThemeProvider, ToastProvider } from '@collabhub/ui';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -19,7 +19,14 @@ watchErrors(import.meta.env.VITE_APP_VERSION);
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
-const queryClient = new QueryClient({
+/** Logged out or suspended meanwhile: ask again who is signed in, and RequireAuth shows the page for that. */
+const askAgain = (error: unknown) => {
+  if (error instanceof ApiFailure && (error.status === 401 || error.error.code === 'account_suspended')) void queryClient.invalidateQueries({ queryKey: ['me'] });
+};
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: askAgain }),
+  mutationCache: new MutationCache({ onError: askAgain }),
   defaultOptions: { queries: { staleTime: 30_000, retry: (count, error) => count < 2 && !(error as { status?: number }).status } },
 });
 

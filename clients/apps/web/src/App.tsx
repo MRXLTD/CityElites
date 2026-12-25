@@ -25,6 +25,8 @@ import {
   MeScreen,
   ReceivedScreen,
   PendingScreen,
+  SuspendedScreen,
+  WelcomeBackScreen,
   WelcomeScreen,
   useMe,
   useLogout,
@@ -190,7 +192,9 @@ function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   if (me.data.account_type !== 'influencer' && me.data.account_type !== 'brand') return <AdminHandoff />;
+  if (me.data.suspended) return <Suspended />;
   if (!me.data.approved) return <Pending />;
+  if (me.data.welcome_back) return <WelcomeBackScreen />;
   return children;
 }
 
@@ -244,6 +248,12 @@ function GuestProfile() {
 function Pending() {
   const navigate = useNavigate();
   return <PendingScreen onLoggedOut={() => navigate('/login', { replace: true })} onContact={() => navigate('/contact')} />;
+}
+
+/** Suspended: the only screen there is, at every address of the app. */
+function Suspended() {
+  const navigate = useNavigate();
+  return <SuspendedScreen onLoggedOut={() => navigate('/login', { replace: true })} />;
 }
 
 /** The menu item a page belongs to, in the sidebar and rail and in the phone tab bar (no Settings there: it lives in Me). */

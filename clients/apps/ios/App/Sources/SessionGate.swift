@@ -1,8 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// Chooses the first screen: the tabs, the login, the waiting screen for a
-/// membership still in review, or a retry when the server cannot be reached.
+/// Chooses the first screen: the tabs, the login, what stands between the two
+/// (`Me.door`), or a retry when the server cannot be reached.
 struct SessionGate: View {
     @Environment(Session.self) private var session
     @Environment(\.theme) private var theme
@@ -11,7 +11,11 @@ struct SessionGate: View {
         Group {
             switch session.state {
             case .preview:
-                RootView()
+                switch LaunchOptions.door {
+                case "suspended": SuspendedScreen(me: Sample.me)
+                case "welcomeBack": WelcomeBackScreen(me: Sample.me)
+                default: RootView()
+                }
             case .starting:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -21,12 +25,12 @@ struct SessionGate: View {
             case let .offline(message):
                 OfflineScreen(message: message)
             case let .signedIn(me):
-                if !me.approved {
-                    PendingScreen()
-                } else if me.isBrand {
-                    BrandRootView()
-                } else {
-                    RootView()
+                switch me.door {
+                case .suspended: SuspendedScreen(me: me)
+                case .pending: PendingScreen()
+                case .welcomeBack: WelcomeBackScreen(me: me)
+                case nil:
+                    if me.isBrand { BrandRootView() } else { RootView() }
                 }
             }
         }

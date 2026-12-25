@@ -11,6 +11,17 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.14.0
+
+- Everything a member is told about can come by email and as a push notification: requests and answers, changes and cancellations, reminders, messages, new invitations. App settings has an Email and a Push switch for each, and every email can turn its own kind off.
+- A message nobody has read for an hour comes by email, once.
+- New invitations that fit a creator: at most two notifications a day, and one email a week with all of them.
+- The iPhone app is ready for push notifications and offers them on Home and the Desk as soon as Apple's key is in place. A tap opens the page the notification is about.
+- A member who is suspended can still log in, with a code, a password or a new one. All they see is that their card has been deactivated, with Log out and Get support; support answers by email.
+- Whoever ends a pause by logging in is welcomed back.
+- Admins get an email for every application, contact message and support request, with a link to it. Each can turn that off.
+- What breaks on the website, on the server or in the iPhone app is collected in the admin, with one email when something new appears. A page that breaks says so and offers to load again.
+
 ## 0.13.0
 
 - An invitation says everything before a creator asks: what the brand wants, the type, the address, when the content is due and what the brand may do with it.

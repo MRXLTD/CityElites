@@ -6,10 +6,14 @@ use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** To the member: the team answered in their Support request; the conversation goes on in the app. */
+/**
+ * To the member: the team answered in their Support request. The conversation
+ * goes on in the app; a suspended member can't open it, so this email is all of it.
+ */
 class SupportTicketReplyMail extends Mailable
 {
     public function __construct(public SupportTicket $ticket, public SupportMessage $message) {}
@@ -30,8 +34,24 @@ class SupportTicketReplyMail extends Mailable
                 'ticket' => $this->ticket,
                 'm' => $this->message,
                 'name' => (string) $this->ticket->user?->displayName(),
-                'url' => url('/me/support/'.$this->ticket->code),
+                'url' => $this->isWhole() ? null : url('/me/support/'.$this->ticket->code),
             ],
         );
+    }
+
+    /** @return list<Attachment> */
+    public function attachments(): array
+    {
+        if (! $this->isWhole() || ! $this->message->attachment_path) {
+            return [];
+        }
+        $file = Attachment::fromStorageDisk('local', $this->message->attachment_path)->as($this->message->attachment_name ?? basename($this->message->attachment_path));
+
+        return [$this->message->attachment_mime ? $file->withMime($this->message->attachment_mime) : $file];
+    }
+
+    private function isWhole(): bool
+    {
+        return (bool) $this->ticket->user?->isSuspended();
     }
 }

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Mail;
  * Leaving the club (user decision 2026-12-18): pause, or cancel the card.
  *
  * Pause: signed out everywhere, no notifications sent; signing in again
- * reactivates (EnsureNotSuspended clears it on the next signed-in request).
+ * reactivates, and the app welcomes them back once (user decision 2026-12-25).
  * A card paused for a year is cancelled, with a branded warning email
  * (Reactivate button) a week before. Cancel: the account goes (Removal), its
  * holder is kept in cancelled_cards.
@@ -62,7 +62,7 @@ class Leaving
     public function resume(User $user): void
     {
         if ($user->paused_at !== null) {
-            $user->forceFill(['paused_at' => null, 'pause_warned_at' => null])->saveQuietly();
+            $user->forceFill(['paused_at' => null, 'pause_warned_at' => null, 'resumed_at' => now()])->saveQuietly();
         }
     }
 

@@ -34,6 +34,9 @@ struct Me: Codable, Sendable, Equatable {
     var iphonePush: Bool? = nil
     /// What they can be told about, each with an Email and a Push switch (App settings).
     var notifications: [Notice]? = nil
+    var suspended: Bool? = nil
+    /// Logging in ended their pause, and they have not been welcomed back yet.
+    var welcomeBack: Bool? = nil
 
     struct Notice: Codable, Sendable, Equatable, Identifiable {
         let kind: String
@@ -53,6 +56,14 @@ struct Me: Codable, Sendable, Equatable {
     var isCreator: Bool { accountType == "influencer" }
     var isBrand: Bool { accountType == "brand" }
     var imageURL: URL? { imageUrl.url }
+
+    /// What they see in place of the app.
+    enum Door: Sendable { case suspended, pending, welcomeBack }
+    var door: Door? {
+        if suspended == true { return .suspended }
+        if !approved { return .pending }
+        return welcomeBack == true ? .welcomeBack : nil
+    }
 }
 
 /// `POST /auth/login` with `device_name`: the account and its bearer token.

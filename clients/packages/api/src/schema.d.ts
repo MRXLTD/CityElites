@@ -1730,6 +1730,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/welcomed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Welcomed back
+         * @description The member has seen that logging in ended their pause (`welcome_back`),
+         *     and goes on to the app.
+         */
+        post: operations["v1.me.welcomed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/preferences": {
         parameters: {
             query?: never;
@@ -1835,11 +1856,34 @@ export interface paths {
         /**
          * Current session
          * @description Who is signed in, or `user: null` for a guest. Unlike `/me` this never
-         *     returns 401, so clients can ask at start-up without logging an error.
+         *     returns 401, so clients can ask at start-up without logging an error. A
+         *     suspended member is still one (`user.suspended`): the app only shows that.
          */
         get: operations["v1.session"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/support/suspended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to support while suspended
+         * @description All a suspended member can do besides logging out. A second message goes
+         *     into the request that is still open. The answer comes by email, whole:
+         *     there is no Inbox to read it in.
+         */
+        post: operations["v1.support.suspended"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2486,6 +2530,10 @@ export interface components {
             email_verified: boolean;
             /** @description Reviewed by the team; until then the app only shows that the account is waiting. */
             approved: boolean;
+            /** @description The app shows only that they are suspended, with Get support and Log out; everything else is refused. */
+            suspended: boolean;
+            /** @description Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
+            welcome_back: boolean;
             /** @description Creators finish their profile when approved; brands still add locations. */
             profile_complete: boolean;
             theme_mode: string;
@@ -3347,8 +3395,8 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @constant */
-                            message: "Your account has been suspended.";
+                            /** @enum {string} */
+                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
                         };
                     };
                 };
@@ -3456,8 +3504,8 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @constant */
-                            message: "Your account has been suspended.";
+                            /** @enum {string} */
+                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
                         };
                     };
                 };
@@ -3513,8 +3561,8 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @constant */
-                            message: "Your account has been suspended.";
+                            /** @enum {string} */
+                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
                         };
                     };
                 };
@@ -3570,8 +3618,8 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @constant */
-                            message: "Your account has been suspended.";
+                            /** @enum {string} */
+                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
                         };
                     };
                 };
@@ -3717,8 +3765,8 @@ export interface operations {
                         error: {
                             /** @constant */
                             code: "account_suspended";
-                            /** @constant */
-                            message: "Your account has been suspended.";
+                            /** @enum {string} */
+                            message: "Your card has been deactivated." | "Your membership has been deactivated." | "Your account has been deactivated.";
                         };
                     };
                 };
@@ -6129,6 +6177,27 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.me.welcomed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.me.preferences": {
         parameters: {
             query?: never;
@@ -6419,6 +6488,50 @@ export interface operations {
                 content: {
                     "application/json": {
                         user: components["schemas"]["UserResource"] | null;
+                    };
+                };
+            };
+        };
+    };
+    "v1.support.suspended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "sent";
+                        email: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };

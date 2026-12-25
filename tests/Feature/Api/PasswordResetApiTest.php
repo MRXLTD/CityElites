@@ -120,10 +120,10 @@ class PasswordResetApiTest extends TestCase
         $this->postJson(route('api.v1.auth.reset.code'), ['email' => $this->member->email, 'code' => $code])->assertStatus(422);
     }
 
-    public function test_unknown_and_suspended_addresses_get_the_same_answer_and_no_email(): void
+    public function test_an_unknown_address_and_a_suspended_admin_get_the_same_answer_and_no_email(): void
     {
-        $this->member->forceFill(['suspended_at' => now()])->save();
-        foreach (['nobody@example.test', $this->member->email] as $email) {
+        $admin = $this->makeUser('admin', ['suspended_at' => now()]);
+        foreach (['nobody@example.test', $admin->email] as $email) {
             $this->postJson(route('api.v1.auth.forgot'), ['email' => $email])->assertStatus(202)->assertExactJson(['status' => 'sent', 'resend_after' => 30]);
         }
         Mail::assertNothingSent();

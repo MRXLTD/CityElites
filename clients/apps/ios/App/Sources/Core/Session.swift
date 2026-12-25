@@ -46,6 +46,13 @@ final class Session {
         return nil
     }
 
+    /// The login and the pages in its look (suspended, welcome back) are always
+    /// dark, the clock and the keyboard with them.
+    var isInLoginLook: Bool {
+        if state == .signedOut || LaunchOptions.door != nil { return true }
+        return me?.door == .suspended || me?.door == .welcomeBack
+    }
+
     /// On launch: a saved token signs straight in.
     func restore() async {
         guard let api, state == .starting || isOffline else { return }
@@ -224,12 +231,16 @@ final class Session {
         Push.shared.signedOut()
     }
 
-    /// Any request answered 401 ends the session.
+    /// Any request answered 401 ends the session; one refused because they were
+    /// suspended meanwhile brings the page that says so.
     func handle(_ error: Error) {
-        if let error = error as? APIError, error.isUnauthenticated {
+        guard let error = error as? APIError else { return }
+        if error.isUnauthenticated {
             api?.tokens.clear()
             state = .signedOut
             Push.shared.signedOut()
+        } else if error.code == "account_suspended", me?.door != .suspended {
+            Task { await reloadMe() }
         }
     }
 

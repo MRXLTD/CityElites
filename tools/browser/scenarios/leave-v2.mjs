@@ -1,6 +1,18 @@
-// This round's member pieces (2026-12-18): a public profile for guests (site
-// menu, Log in, the Collaborate bar) and Account → Leave: Pause (signing in again brings the member back)
-// and Cancel my card (the admin keeps the holder). Reseed after.
+// A public profile for guests (site menu, Log in, the Collaborate bar) and
+// Account → Leave: Pause (not while a booking is open; logging in again brings
+// the member back) and Cancel my card (the admin keeps the holder). Reseed after.
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+/** Every booking of a creator is over. */
+const settle = (username) =>
+    execFileSync('/opt/plesk/php/8.5/bin/php', ['artisan', 'tinker', '--execute', `App\\Domain\\Collaboration\\Collaboration::query()->whereRelation('influencer.user', 'username', '${username}')->update(['status' => 'cancelled']);`], {
+        cwd: root,
+        env: { ...process.env, DB_DATABASE: 'influencer_browser' },
+        encoding: 'utf8',
+    });
+
 export default async function ({ as, go, shot, step, expect, allow }) {
     allow(/404 GET .*\/mia-travels|status of 404/);
     step('a guest opens a creator profile');
@@ -13,9 +25,16 @@ export default async function ({ as, go, shot, step, expect, allow }) {
 
     const mia = await as('influencer');
 
-    step('the creator pauses the membership');
+    step('no pause while a booking is open');
     await go(mia, '/me/account');
     await mia.getByRole('button', { name: /^Leave / }).click();
+    await mia.getByText('Settle these first').waitFor();
+    expect(await mia.getByRole('button', { name: 'Pause membership' }).isDisabled(), 'Pause waits for the open bookings');
+    await shot(mia, 'l-3-open-bookings');
+
+    step('the creator pauses the membership');
+    settle('mia-travels');
+    await go(mia, '/me/leave');
     await mia.getByRole('button', { name: 'Pause membership' }).waitFor();
     await shot(mia, 'l-4-leave');
     await mia.getByRole('button', { name: 'Cancel my card' }).click();
@@ -38,6 +57,8 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await back.getByRole('button', { name: 'Continue' }).click();
     await back.getByRole('button', { name: 'Log in with password' }).click();
     await back.getByLabel('Password').fill('password');
+    await back.getByRole('heading', { name: 'Welcome back' }).waitFor();
+    await back.getByRole('button', { name: 'Continue' }).click();
     await back.getByRole('heading', { name: /Hello/ }).waitFor();
     await go(guest, '/mia-travels');
     await guest.getByRole('button', { name: /Collaborate with me/ }).first().waitFor();

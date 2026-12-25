@@ -58,6 +58,8 @@ Route::post('auth/reset-password', [AuthController::class, 'reset'])->middleware
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('me', MeController::class)->name('api.v1.me');
+    Route::post('me/welcomed', [PreferencesController::class, 'welcomed'])->name('api.v1.me.welcomed');
+    Route::post('support/suspended', [SupportController::class, 'suspended'])->middleware('throttle:10,60')->name('api.v1.support.suspended');
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
     Route::post('me/devices', [DeviceController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.me.devices.store');
     Route::delete('me/devices/{token}', [DeviceController::class, 'destroy'])->middleware('throttle:30,1')->name('api.v1.me.devices.destroy');

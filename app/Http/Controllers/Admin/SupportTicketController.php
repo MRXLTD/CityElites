@@ -80,7 +80,7 @@ class SupportTicketController extends Controller
             $this->desk->close($ticket, $request->user(), true);
         }
 
-        return redirect()->route('admin.support.show', $ticket)->with('admin_success', $request->boolean('close') ? 'Answer sent and request closed.' : 'Answer sent. The member is notified.');
+        return redirect()->route('admin.support.show', $ticket)->with('admin_success', ($ticket->user?->isSuspended() ? 'Answer emailed.' : 'Answer sent. The member is notified.').($request->boolean('close') ? ' The request is closed.' : ''));
     }
 
     public function close(Request $request, SupportTicket $ticket): RedirectResponse

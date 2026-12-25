@@ -241,6 +241,17 @@ class JourneyTestCase: XCTestCase {
         target.typeText(text)
     }
 
+    /// Pulled down from the page through the keys, as a member closes a number
+    /// pad. Left open it covers what a test taps next, and the tap types a number.
+    func hideKeyboard() {
+        for _ in 0 ..< 3 where app.keyboards.firstMatch.exists {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.98)), withVelocity: .slow, thenHoldForDuration: 0)
+            sleep(1)
+        }
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Pulling the page down should close the keyboard")
+    }
+
     /// The last login code in the test server's mail log (MAIL_LOG, passed
     /// as TEST_RUNNER_MAIL_LOG; the simulator reads the Mac's files).
     func emailedCode() -> String? {

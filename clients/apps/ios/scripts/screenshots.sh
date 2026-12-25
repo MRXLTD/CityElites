@@ -51,6 +51,10 @@ for mode in dark light; do
   shot "$mode-login-code" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep code
   shot "$mode-login-password" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep password
   shot "$mode-forgot" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth forgot
+  shot "$mode-suspended" -appearance.mode "$mode" -screenshot.door suspended
+  shot "$mode-suspended-support" -appearance.mode "$mode" -screenshot.door suspended -screenshot.doorStep write
+  shot "$mode-suspended-sent" -appearance.mode "$mode" -screenshot.door suspended -screenshot.doorStep sent
+  shot "$mode-welcome-back" -appearance.mode "$mode" -screenshot.door welcomeBack
   shot "$mode-activate" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth activate
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST

@@ -20,7 +20,7 @@ class ResetCodes extends LoginCodes
     public function send(string $email, ?string $appScheme = null): void
     {
         $user = User::findByEmail($email);
-        if (! $user || $user->isSuspended() || $this->throttled($user)) {
+        if (! $user || ! $user->mayLogIn() || $this->throttled($user)) {
             return;
         }
         $this->mail($user, Password::broker()->createToken($user));
@@ -40,7 +40,7 @@ class ResetCodes extends LoginCodes
     {
         $user = $this->verifyCode($email, $code);
 
-        return $user && ! $user->isSuspended() ? Password::broker()->createToken($user) : null;
+        return $user && $user->mayLogIn() ? Password::broker()->createToken($user) : null;
     }
 
     /** Once the password is changed, a code still open must not change it again. */

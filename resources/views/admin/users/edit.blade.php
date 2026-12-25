@@ -522,7 +522,7 @@
                                 <button type="submit" class="btn btn-outline-warning w-100">
                                     <i class="ti ti-lock me-1"></i> Suspend Account
                                 </button>
-                                <div class="form-hint mt-2">Signs them out at once and hides their profile and invitations.</div>
+                                <div class="form-hint mt-2">@if ($editedUser->account_type === 'admin') Signs them out at once.@else Takes effect at once: their profile and invitations are hidden, and all they see is that they are suspended, with Get support and Log out.@endif</div>
                             @endif
                         </form>
 

@@ -34,6 +34,10 @@ class UserResource extends JsonResource
             'email_verified' => (int) $this->account_status >= 1,
             /** Reviewed by the team; until then the app only shows that the account is waiting. */
             'approved' => $this->resource->isApproved(),
+            /** The app shows only that they are suspended, with Get support and Log out; everything else is refused. */
+            'suspended' => $this->resource->isSuspended(),
+            /** Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
+            'welcome_back' => $this->resource->isBackFromPause(),
             // Creators finish their profile when approved; brands still add locations.
             'profile_complete' => (bool) (match ($this->account_type) {
                 'influencer' => $this->influencerProfile?->profile_completed_at,

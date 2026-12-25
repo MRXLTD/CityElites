@@ -1076,6 +1076,29 @@ export const en = {
     contact: 'Contact us',
   },
 
+  /** All a suspended member sees, whatever page they open. */
+  suspended: {
+    creator: 'Card deactivated',
+    brand: 'Membership deactivated',
+    body: 'You can’t use {app} for now. If you have a question, write to us.',
+    support: 'Get support',
+    supportBody: 'Write us a message. We answer by email, at {email}.',
+    message: 'How can we help?',
+    send: 'Send',
+    back: 'Back',
+    sentTitle: 'Message sent',
+    sentBody: 'We answer by email, at {email}.',
+    done: 'Done',
+  },
+
+  /** Once, when logging in ended their pause. */
+  welcomeBack: {
+    title: 'Welcome back',
+    creator: 'Your card is active again, and brands can find you in the Club.',
+    brand: 'Your membership is active again, and creators can see your invitations.',
+    action: 'Continue',
+  },
+
   emailsOff: {
     title: 'Turn these emails off?',
     body: 'You will get no more emails about {kind}. The app still shows them.',
@@ -1106,7 +1129,7 @@ export const en = {
     invalid_credentials: 'The email or password is not correct.',
     invalid_code: 'That code is not right or has expired.',
     invalid_link: 'This link has been used or has expired. Ask for a new code.',
-    account_suspended: 'Your account has been suspended.',
+    account_suspended: 'Your account has been deactivated.',
     too_many_attempts: 'Too many attempts. Wait a minute and try again.',
     forbidden: 'You cannot do that.',
     already_requested: 'You already have an active request for this invitation.',
