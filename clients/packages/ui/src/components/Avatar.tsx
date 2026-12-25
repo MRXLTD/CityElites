@@ -1,4 +1,5 @@
 import { cx } from '../cx';
+import { MarkIcon } from './LogoMark';
 
 export interface AvatarProps {
   /** Used for the image alt text and for the initials fallback. */
@@ -48,7 +49,7 @@ export function Avatar({ name, src, size = 'md', elite, className }: AvatarProps
     <span data-elite="" className={cx('relative inline-flex shrink-0 rounded-round', sizes[size], className)}>
       <Photo name={name} src={src} className="size-full" />
       <span aria-hidden="true" className={cx('absolute -right-0.5 -top-0.5 flex items-center justify-center rounded-round bg-accent text-bg ring-2 ring-bg', bubbles[size])}>
-        <span className={cx('ch-mark-icon', crowns[size])} />
+        <MarkIcon className={crowns[size]} />
       </span>
     </span>
   );

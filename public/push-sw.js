@@ -48,7 +48,7 @@ self.addEventListener('push', function (event) {
             return self.registration.showNotification(data.title || 'New notification', {
                 body: data.body || '',
                 icon: data.icon || '/icon-192.png',
-                badge: '/gfx/app/icons/icon-128x128.png',
+                badge: '/push-badge.png',
                 tag: data.tag || undefined,
                 renotify: !!data.tag,
                 data: { url: url },
