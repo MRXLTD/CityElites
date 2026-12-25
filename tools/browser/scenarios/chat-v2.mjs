@@ -18,7 +18,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('creator sends a message');
     await mia.getByLabel('Write a message').fill('Hi! Is a table by the window possible?');
-    await mia.getByRole('button', { name: 'Send' }).click();
+    await mia.getByRole('button', { name: 'Send', exact: true }).click();
     await mia.getByText('Is a table by the window possible?').waitFor();
     await shot(mia, 'chat-2-sent');
 
@@ -33,7 +33,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('brand replies and it arrives live for the creator');
     await brand.getByLabel('Write a message').fill('Of course, we will reserve it.');
-    await brand.getByRole('button', { name: 'Send' }).click();
+    await brand.getByRole('button', { name: 'Send', exact: true }).click();
     await mia.getByText('we will reserve it').waitFor({ timeout: 25000 });
     await shot(mia, 'chat-4-live-reply');
     await shot(brand, 'chat-5-brand-thread');

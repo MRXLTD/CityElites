@@ -265,17 +265,38 @@ class AccountController extends Controller
     /**
      * Pause membership (Leave)
      *
-     * Signs out everywhere and sends nothing while paused; signing in again
+     * Not possible while bookings are open (`open_bookings`, listed by
+     * GET /account/open-bookings); undecided requests end. Signs out everywhere
+     * and sends nothing while paused; signing in again
      * reactivates. A card paused for a year is cancelled (a warning email
      * goes out a week before).
      */
     public function pause(Request $request, Leaving $leaving): JsonResponse
     {
         $user = $request->user();
-        $this->signOutHere($request);
         $leaving->pause($user);
+        $this->signOutHere($request);
 
         return response()->json(['paused' => true]);
+    }
+
+    /**
+     * Bookings to settle before pausing
+     *
+     * @return array{data: list<array{code: string, title: string, other: string, status: string, starts_at: string|null, any_time: bool}>}
+     */
+    public function openBookings(Request $request, Leaving $leaving): array
+    {
+        $brand = $request->user()->account_type === 'brand';
+
+        return ['data' => $leaving->openBookings($request->user())->map(fn (\App\Domain\Collaboration\Collaboration $c) => [
+            'code' => (string) $c->code,
+            'title' => (string) $c->offer->displayName(),
+            'other' => (string) ($brand ? ($c->influencer->known_as ?: $c->influencer->user->name) : $c->brand->business_name),
+            'status' => (string) $c->status->value,
+            'starts_at' => $c->slot?->starts_at->toIso8601String(),
+            'any_time' => (bool) $c->slot?->any_time,
+        ])->values()->all()];
     }
 
     private function signOutHere(Request $request): void

@@ -551,10 +551,76 @@
                 }
             }
         },
+        "/account/open-bookings": {
+            "get": {
+                "operationId": "v1.account.open-bookings",
+                "summary": "Bookings to settle before pausing",
+                "tags": [
+                    "Account"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "other": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "starts_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "any_time": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "title",
+                                                    "other",
+                                                    "status",
+                                                    "starts_at",
+                                                    "any_time"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/account/pause": {
             "post": {
                 "operationId": "v1.account.pause",
-                "description": "Signs out everywhere and sends nothing while paused; signing in again\nreactivates. A card paused for a year is cancelled (a warning email\ngoes out a week before).",
+                "description": "Not possible while bookings are open (`open_bookings`, listed by\nGET /account/open-bookings); undecided requests end. Signs out everywhere\nand sends nothing while paused; signing in again\nreactivates. A card paused for a year is cancelled (a warning email\ngoes out a week before).",
                 "summary": "Pause membership (Leave)",
                 "tags": [
                     "Account"
@@ -4142,7 +4208,7 @@
         "/collaborations/{collaboration}/changes": {
             "post": {
                 "operationId": "v1.collaborations.changes",
-                "description": "Advertisement only. Sends the delivery back to the creator with a note;\nthe booking returns to `checked_in` and the creator resubmits.",
+                "description": "Sends the delivery back to the creator with a note: an advertisement with\nwhat to change, a review because something agreed is missing. The booking\nreturns to `checked_in` and the creator resubmits.",
                 "summary": "Request changes to a delivery",
                 "tags": [
                     "Collaboration"
@@ -4211,11 +4277,11 @@
                 }
             }
         },
-        "/collaborations/{collaboration}/rating": {
+        "/collaborations/{collaboration}/arrival": {
             "post": {
-                "operationId": "v1.collaborations.rate",
-                "description": "Blind mutual rating: `positive` yes/no, once each, after check-in.\nEach side sees the other's answer only when both have rated.",
-                "summary": "Rate the other side",
+                "operationId": "v1.collaborations.arrival",
+                "description": "After a visit nobody was scanned for: first the brand is asked, after\nthree days of silence the creator (`arrived` / `not_arrived` in\n`available_actions`).",
+                "summary": "Say whether the creator came",
                 "tags": [
                     "Collaboration"
                 ],
@@ -4237,13 +4303,361 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "positive": {
+                                    "came": {
                                         "type": "boolean"
                                     }
                                 },
                                 "required": [
-                                    "positive"
+                                    "came"
                                 ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/objection": {
+            "post": {
+                "operationId": "v1.collaborations.object",
+                "description": "Creators, within seven days: the booking goes in review and our team settles it.",
+                "summary": "Object to a no-show",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "note": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 1000
+                                    }
+                                },
+                                "required": [
+                                    "note"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/delivery/extend": {
+            "post": {
+                "operationId": "v1.collaborations.extend",
+                "description": "Brands, once the deadline has passed.",
+                "summary": "Give more time to deliver",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "days": {
+                                        "type": "integer",
+                                        "enum": [
+                                            "3",
+                                            "7",
+                                            "14"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "days"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/delivery/close": {
+            "post": {
+                "operationId": "v1.collaborations.close",
+                "description": "Brands, once the deadline has passed.",
+                "summary": "Close as not delivered",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/terms": {
+            "post": {
+                "operationId": "v1.collaborations.terms",
+                "description": "The brand changed the invitation after you were booked: `accept` true\ntakes the new terms, false keeps what was agreed.",
+                "summary": "Answer changed terms",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "accept": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "accept"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CollaborationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/CollaborationResource"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "required": [
+                                                "events"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/rating": {
+            "post": {
+                "operationId": "v1.collaborations.rate",
+                "description": "Blind mutual rating: `stars` 1 to 5 and an optional `comment`, once each,\nfrom the delivery on (an event: from the check-in) and for 14 days. Each\nside sees the other's when both have rated or the time is over.",
+                "summary": "Rate the other side",
+                "tags": [
+                    "Collaboration"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "stars": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                    },
+                                    "comment": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 1000
+                                    },
+                                    "positive": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ],
+                                        "description": "From apps before 0.13.0: yes is five stars, no is two."
+                                    }
+                                }
                             }
                         }
                     }
@@ -5150,6 +5564,7 @@
             },
             "patch": {
                 "operationId": "v1.house.invitations.update",
+                "description": "Creators already booked keep what they agreed on until they accept a new\nreward, brief, number of guests or use of the content.",
                 "summary": "Edit an invitation or pause and resume it",
                 "tags": [
                     "Invitation"
@@ -5193,6 +5608,176 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/house/invitations/{offer}/suggestions": {
+            "get": {
+                "operationId": "v1.house.invitations.suggestions",
+                "description": "Up to ten who fit this invitation: niche, platform and followers as it\nasks, near one of its locations first, higher statuses first. Not those\nalready asked, booked or been.",
+                "summary": "Suggested creators",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "offer",
+                        "in": "path",
+                        "required": true,
+                        "description": "The offer code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "city": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "niches": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "audience": {
+                                                        "type": "integer"
+                                                    },
+                                                    "badge": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "tier": {
+                                                                "type": "string"
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "tier",
+                                                            "label"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "username",
+                                                    "name",
+                                                    "image_url",
+                                                    "city",
+                                                    "niches",
+                                                    "audience",
+                                                    "badge"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/house/slots/{slot}/closed": {
+            "put": {
+                "operationId": "v1.house.slots.close",
+                "description": "A closed date takes no new requests; bookings already made for it stay.\nRequests nobody has answered yet are kept too, for the brand to decide.",
+                "summary": "Close or reopen a date",
+                "tags": [
+                    "Invitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "description": "The slot ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "closed": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "closed"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BrandInvitationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BrandInvitationResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -7604,6 +8189,33 @@
                                                         "badge"
                                                     ]
                                                 },
+                                                "rating": {
+                                                    "type": "object",
+                                                    "description": "What creators gave, on average, from three ratings on (\"4.9/5\"); before that `label` is null: the brand is new.",
+                                                    "properties": {
+                                                        "average": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "count": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "label": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "average",
+                                                        "count",
+                                                        "label"
+                                                    ]
+                                                },
                                                 "reply_time": {
                                                     "type": "string"
                                                 },
@@ -7679,6 +8291,7 @@
                                                 "locations",
                                                 "open_invitations",
                                                 "standing",
+                                                "rating",
                                                 "reply_time",
                                                 "reply_minutes",
                                                 "pages",
@@ -7812,6 +8425,9 @@
                                                         "label"
                                                     ]
                                                 },
+                                                "rating": {
+                                                    "type": "null"
+                                                },
                                                 "reply_time": {
                                                     "type": "string"
                                                 },
@@ -7887,6 +8503,7 @@
                                                 "locations",
                                                 "open_invitations",
                                                 "standing",
+                                                "rating",
                                                 "reply_time",
                                                 "reply_minutes",
                                                 "pages",
@@ -8866,6 +9483,15 @@
                     "guests_allowed": {
                         "type": "integer"
                     },
+                    "deliver_days": {
+                        "type": "integer"
+                    },
+                    "content_reuse": {
+                        "type": "string"
+                    },
+                    "repeat_allowed": {
+                        "type": "boolean"
+                    },
                     "location_mode": {
                         "type": "string"
                     },
@@ -8942,6 +9568,10 @@
                                 },
                                 "instant_book": {
                                     "type": "boolean"
+                                },
+                                "closed": {
+                                    "type": "boolean",
+                                    "description": "Takes no new requests; its bookings stay."
                                 }
                             },
                             "required": [
@@ -8952,7 +9582,8 @@
                                 "held",
                                 "pending",
                                 "party_size_max",
-                                "instant_book"
+                                "instant_book",
+                                "closed"
                             ]
                         }
                     },
@@ -8992,6 +9623,9 @@
                     "niche_ids",
                     "allow_ineligible_to_apply",
                     "guests_allowed",
+                    "deliver_days",
+                    "content_reuse",
+                    "repeat_allowed",
                     "location_mode",
                     "locations",
                     "window_start",
@@ -9105,6 +9739,14 @@
                                         "details"
                                     ]
                                 }
+                            },
+                            "deliver_days": {
+                                "type": "integer",
+                                "description": "Days after the visit to deliver the content."
+                            },
+                            "content_reuse": {
+                                "type": "string",
+                                "description": "What the brand may do with the content: none, own (its own channels) or ads (also paid ads)."
                             }
                         },
                         "required": [
@@ -9117,8 +9759,93 @@
                             "images",
                             "description",
                             "brief",
-                            "rewards"
+                            "rewards",
+                            "deliver_days",
+                            "content_reuse"
                         ]
+                    },
+                    "terms_change": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer).",
+                        "properties": {
+                            "changed": {
+                                "type": "array",
+                                "items": {}
+                            },
+                            "brief": {
+                                "type": "string"
+                            },
+                            "rewards": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": "string"
+                                        },
+                                        "details": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "details"
+                                    ]
+                                }
+                            },
+                            "guests_allowed": {
+                                "type": "integer"
+                            },
+                            "content_reuse": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "changed",
+                            "brief",
+                            "rewards",
+                            "guests_allowed",
+                            "content_reuse"
+                        ]
+                    },
+                    "terms_waiting": {
+                        "type": "boolean",
+                        "description": "Brands: a change this creator has not answered yet."
+                    },
+                    "answer_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Until when the request can be answered."
+                    },
+                    "deliver_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Until when the content is due, and whether that has passed."
+                    },
+                    "delivery_overdue": {
+                        "type": "boolean"
+                    },
+                    "cancels_late": {
+                        "type": "boolean",
+                        "description": "Cancelling now counts as late: say so before it happens."
+                    },
+                    "been_before": {
+                        "type": "boolean",
+                        "description": "Brands: this creator has been here on the same invitation before."
+                    },
+                    "objection": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What the creator wrote when objecting to a no-show."
                     },
                     "brand": {
                         "type": "object",
@@ -9355,12 +10082,47 @@
                             },
                             "revealed": {
                                 "type": "boolean"
+                            },
+                            "my_stars": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "my_comment": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "their_stars": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "their_comment": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "closes_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
                             }
                         },
                         "required": [
                             "mine",
                             "theirs",
-                            "revealed"
+                            "revealed",
+                            "my_stars",
+                            "my_comment",
+                            "their_stars",
+                            "their_comment",
+                            "closes_at"
                         ]
                     },
                     "reschedule": {
@@ -9477,6 +10239,14 @@
                     "party_size",
                     "intro_note",
                     "offer",
+                    "terms_change",
+                    "terms_waiting",
+                    "answer_by",
+                    "deliver_by",
+                    "delivery_overdue",
+                    "cancels_late",
+                    "been_before",
+                    "objection",
                     "brand",
                     "creator",
                     "slot",
@@ -9686,6 +10456,14 @@
                     "guests_allowed": {
                         "type": "integer"
                     },
+                    "deliver_days": {
+                        "type": "integer",
+                        "description": "Days after the visit to deliver the content."
+                    },
+                    "content_reuse": {
+                        "type": "string",
+                        "description": "What the brand may do with the content: none, own (its own channels) or ads (also paid ads)."
+                    },
                     "locations": {
                         "type": "array",
                         "items": {
@@ -9849,6 +10627,10 @@
                             "reasons"
                         ]
                     },
+                    "may_repeat": {
+                        "type": "boolean",
+                        "description": "You have been there, and the brand lets you come again on another date."
+                    },
                     "my_collaboration": {
                         "type": [
                             "object",
@@ -9888,11 +10670,14 @@
                     "window_start",
                     "window_end",
                     "guests_allowed",
+                    "deliver_days",
+                    "content_reuse",
                     "locations",
                     "niches",
                     "created_at",
                     "slots",
                     "eligibility",
+                    "may_repeat",
                     "my_collaboration"
                 ],
                 "title": "InvitationResource"
@@ -10167,6 +10952,29 @@
                         ],
                         "minimum": 0,
                         "maximum": 5
+                    },
+                    "deliver_days": {
+                        "type": "integer",
+                        "description": "Days after the visit to deliver the content: 3, 7, 14 (standard) or 30.",
+                        "enum": [
+                            "3",
+                            "7",
+                            "14",
+                            "30"
+                        ]
+                    },
+                    "content_reuse": {
+                        "type": "string",
+                        "description": "What you may do with the content: none, own (your own channels) or ads (also paid ads).",
+                        "enum": [
+                            "none",
+                            "own",
+                            "ads"
+                        ]
+                    },
+                    "repeat_allowed": {
+                        "type": "boolean",
+                        "description": "Creators who have been there may ask again for another date."
                     },
                     "location_mode": {
                         "type": "string",
@@ -10577,6 +11385,29 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 5
+                    },
+                    "deliver_days": {
+                        "type": "integer",
+                        "description": "Days after the visit to deliver the content: 3, 7, 14 (standard) or 30.",
+                        "enum": [
+                            "3",
+                            "7",
+                            "14",
+                            "30"
+                        ]
+                    },
+                    "content_reuse": {
+                        "type": "string",
+                        "description": "What you may do with the content: none, own (your own channels) or ads (also paid ads).",
+                        "enum": [
+                            "none",
+                            "own",
+                            "ads"
+                        ]
+                    },
+                    "repeat_allowed": {
+                        "type": "boolean",
+                        "description": "Creators who have been there may ask again for another date."
                     },
                     "location_mode": {
                         "type": "string",

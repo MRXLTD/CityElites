@@ -2,9 +2,15 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationException;
+use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
+use App\Domain\Collaboration\Status;
 use App\Mail\PausedCardWarningMail;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -22,10 +28,33 @@ class Leaving
 
     public const WARN_DAYS_BEFORE = 7;
 
-    public function __construct(private readonly Removal $removal) {}
+    public function __construct(private readonly Removal $removal, private readonly CollaborationMachine $machine) {}
 
+    /**
+     * Bookings to finish or cancel before the card can rest (user decision 2026-12-25).
+     *
+     * @return Collection<int, Collaboration>
+     */
+    public function openBookings(User $user): Collection
+    {
+        return $this->bookings($user)->whereIn('status', [Status::Confirmed->value, Status::CheckedIn->value, Status::Delivered->value, Status::Disputed->value])
+            ->with('offer.campaign', 'brand', 'influencer.user', 'slot')->orderBy('id')->get();
+    }
+
+    private function bookings(User $user): Builder
+    {
+        return Collaboration::query()->where($user->account_type === 'brand' ? 'brand_profile_id' : 'influencer_profile_id', ($user->brandProfile ?? $user->influencerProfile)?->id ?? 0);
+    }
+
+    /** Undecided requests end; with bookings still open it refuses. */
     public function pause(User $user): void
     {
+        if ($this->openBookings($user)->isNotEmpty()) {
+            throw CollaborationException::openBookings();
+        }
+        foreach ($this->bookings($user)->whereIn('status', [Status::Requested->value, Status::Waitlisted->value])->get() as $c) {
+            $c->receiverUserId() === $user->id ? $this->machine->decline($c, $user) : $this->machine->cancel($c, $user);
+        }
         $user->forceFill(['paused_at' => now(), 'pause_warned_at' => null])->saveQuietly();
         $user->signOutEverywhere();
     }

@@ -110,6 +110,6 @@ class BrandLocation extends Model
             || $this->applications()->exists()
             // An open v2 booking at this address (finished ones keep history via nullOnDelete).
             || Collaboration::query()->where('brand_location_id', $this->id)
-                ->whereNotIn('status', ['completed', 'declined', 'expired', 'cancelled', 'no_show'])->exists();
+                ->whereNotIn('status', ['completed', 'declined', 'expired', 'cancelled', 'no_show', 'not_delivered'])->exists();
     }
 }

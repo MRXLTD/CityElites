@@ -14,6 +14,8 @@ enum Status: string
     case Expired = 'expired';
     case Cancelled = 'cancelled';
     case NoShow = 'no_show';
+    /** The brand closed a visit whose content never came. */
+    case NotDelivered = 'not_delivered';
     case Disputed = 'disputed';
 
     /** The words the app uses for this state (i18n `bookings.status`); admin shows the same. */
@@ -22,6 +24,7 @@ enum Status: string
         return match ($this) {
             self::CheckedIn => 'Checked in',
             self::NoShow => 'No-show',
+            self::NotDelivered => 'Not delivered',
             self::Disputed => 'In review',
             default => ucfirst($this->value),
         };

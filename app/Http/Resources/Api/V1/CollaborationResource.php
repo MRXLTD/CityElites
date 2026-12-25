@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Collaboration\Terms;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,6 +24,10 @@ class CollaborationResource extends JsonResource
         $c = $this->resource;
         $user = $request->user();
         $offer = $c->offer;
+        // The booking's own terms, not the invitation as it is now.
+        $agreed = $c->agreed();
+        $rewards = collect($agreed['rewards'] ?? []);
+        $asked = $c->partyOf($user) === 'influencer' ? $c->terms_proposed : null;
 
         return [
             'id' => (int) $c->id,
@@ -36,17 +41,42 @@ class CollaborationResource extends JsonResource
                 'id' => $offer->id,
                 'code' => (string) $offer->code,
                 'title' => $offer->displayName(),
-                'collaboration_type' => $offer->collaboration_type,
+                'collaboration_type' => ($agreed['collaboration_type'] ?? null) === null ? null : (string) $agreed['collaboration_type'],
                 /** The reward types, in order. */
-                'reward_types' => collect($offer->rewardList())->pluck('type')->map(fn ($t) => (string) $t)->all(),
+                'reward_types' => $rewards->pluck('type')->map(fn ($t) => (string) $t)->all(),
                 'cover_url' => $offer->featureImageUrl() ?? $offer->campaign->featureImageUrl(),
                 /** The cover first, then up to four more photos. */
                 'images' => collect($offer->imageUrls())->map(fn ($u) => (string) $u)->values()->all(),
-                'description' => $offer->campaign?->description === null ? null : (string) $offer->campaign->description,
-                'brief' => $offer->brand_brief === null ? null : (string) $offer->brand_brief,
+                'description' => ($agreed['description'] ?? null) === null ? null : (string) $agreed['description'],
+                'brief' => ($agreed['brief'] ?? null) === null ? null : (string) $agreed['brief'],
                 /** What the creator receives, in the brand's order, with the brand's words. */
-                'rewards' => collect($offer->rewardList())->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->values()->all(),
+                'rewards' => $rewards->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->values()->all(),
+                /** Days after the visit to deliver the content. */
+                'deliver_days' => (int) ($agreed['deliver_days'] ?? 14),
+                /** What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
+                'content_reuse' => (string) ($agreed['content_reuse'] ?? 'none'),
             ],
+            /** The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
+            'terms_change' => $asked ? [
+                'changed' => Terms::changed($agreed, $asked),
+                'brief' => (string) ($asked['brief'] ?? ''),
+                'rewards' => collect($asked['rewards'] ?? [])->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->values()->all(),
+                'guests_allowed' => (int) ($asked['guests_allowed'] ?? 0),
+                'content_reuse' => (string) ($asked['content_reuse'] ?? 'none'),
+            ] : null,
+            /** Brands: a change this creator has not answered yet. */
+            'terms_waiting' => $c->partyOf($user) === 'brand' && $c->terms_proposed !== null,
+            /** Until when the request can be answered. */
+            'answer_by' => $c->status->value === 'requested' ? $c->answer_by?->toIso8601String() : null,
+            /** Until when the content is due, and whether that has passed. */
+            'deliver_by' => $c->status->value === 'checked_in' ? $c->deliver_by?->toIso8601String() : null,
+            'delivery_overdue' => $c->status->value === 'checked_in' && $c->deliver_overdue_at !== null,
+            /** Cancelling now counts as late: say so before it happens. */
+            'cancels_late' => (bool) $c->wouldCancelLate(),
+            /** Brands: this creator has been here on the same invitation before. */
+            'been_before' => $c->partyOf($user) === 'brand' && $c->hasBeenBefore(),
+            /** What the creator wrote when objecting to a no-show. */
+            'objection' => $c->objection_note === null ? null : (string) $c->objection_note,
             'brand' => [
                 'id' => $c->brand->id,
                 'name' => $c->brand->business_name,
@@ -118,13 +148,15 @@ class CollaborationResource extends JsonResource
     }
 
     /**
-     * Blind until both have rated: you always see your own answer, theirs only once both are in.
+     * Blind until both have rated or the 14 days are over: you always see your
+     * own, theirs only then. `mine` and `theirs` are for apps before 0.13.0.
      *
-     * @return array{mine: bool|null, theirs: bool|null, revealed: bool}
+     * @return array{mine: bool|null, theirs: bool|null, revealed: bool, my_stars: int|null, my_comment: string|null, their_stars: int|null, their_comment: string|null, closes_at: string|null}
      */
     private function rating(Collaboration $c, ?string $party): array
     {
-        $revealed = $c->brand_rated_at !== null && $c->creator_rated_at !== null;
+        $revealed = $c->ratingsShown();
+        [$me, $them] = $party === 'brand' ? ['brand', 'creator'] : ['creator', 'brand'];
         $mine = $party === 'brand' ? $c->brand_rates_creator : ($party === 'influencer' ? $c->creator_rates_brand : null);
         $theirs = $party === 'brand' ? $c->creator_rates_brand : ($party === 'influencer' ? $c->brand_rates_creator : null);
 
@@ -132,6 +164,11 @@ class CollaborationResource extends JsonResource
             'mine' => $mine === null ? null : (bool) $mine,
             'theirs' => $revealed && $theirs !== null ? (bool) $theirs : null,
             'revealed' => $revealed,
+            'my_stars' => $party === null || $c->{"{$me}_stars"} === null ? null : (int) $c->{"{$me}_stars"},
+            'my_comment' => $party === null || $c->{"{$me}_comment"} === null ? null : (string) $c->{"{$me}_comment"},
+            'their_stars' => ! $revealed || $party === null || $c->{"{$them}_stars"} === null ? null : (int) $c->{"{$them}_stars"},
+            'their_comment' => ! $revealed || $party === null || $c->{"{$them}_comment"} === null ? null : (string) $c->{"{$them}_comment"},
+            'closes_at' => $revealed ? null : $c->rating_closes_at?->toIso8601String(),
         ];
     }
 }

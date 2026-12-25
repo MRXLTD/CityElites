@@ -55,6 +55,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::patch('me/preferences', PreferencesController::class)->name('api.v1.me.preferences');
     Route::get('account', [AccountController::class, 'show'])->name('api.v1.account.show');
     Route::post('account/delete', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('api.v1.account.destroy');
+    Route::get('account/open-bookings', [AccountController::class, 'openBookings'])->name('api.v1.account.open-bookings');
     Route::post('account/pause', [AccountController::class, 'pause'])->middleware('throttle:5,1')->name('api.v1.account.pause');
 });
 
@@ -93,6 +94,11 @@ Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
     Route::post('collaborations/{collaboration:code}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
     Route::post('collaborations/{collaboration:code}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
     Route::post('collaborations/{collaboration:code}/changes', [CollaborationController::class, 'requestChanges'])->name('api.v1.collaborations.changes');
+    Route::post('collaborations/{collaboration:code}/arrival', [CollaborationController::class, 'arrival'])->name('api.v1.collaborations.arrival');
+    Route::post('collaborations/{collaboration:code}/objection', [CollaborationController::class, 'object'])->name('api.v1.collaborations.object');
+    Route::post('collaborations/{collaboration:code}/delivery/extend', [CollaborationController::class, 'extendDelivery'])->name('api.v1.collaborations.extend');
+    Route::post('collaborations/{collaboration:code}/delivery/close', [CollaborationController::class, 'closeUndelivered'])->name('api.v1.collaborations.close');
+    Route::post('collaborations/{collaboration:code}/terms', [CollaborationController::class, 'answerTerms'])->name('api.v1.collaborations.terms');
     Route::post('collaborations/{collaboration:code}/rating', [CollaborationController::class, 'rate'])->name('api.v1.collaborations.rate');
     Route::post('collaborations/{collaboration:code}/reschedule', [CollaborationController::class, 'reschedule'])->name('api.v1.collaborations.reschedule');
     Route::post('collaborations/{collaboration:code}/reschedule/accept', [CollaborationController::class, 'acceptReschedule'])->name('api.v1.collaborations.reschedule.accept');
@@ -124,6 +130,8 @@ Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
         Route::post('covers', [House\InvitationController::class, 'stageCover'])->middleware('throttle:30,1')->name('api.v1.house.covers.store');
         Route::post('invitations', [House\InvitationController::class, 'store'])->name('api.v1.house.invitations.store');
         Route::get('invitations/{offer:code}', [House\InvitationController::class, 'show'])->name('api.v1.house.invitations.show');
+        Route::get('invitations/{offer:code}/suggestions', [House\InvitationController::class, 'suggestions'])->name('api.v1.house.invitations.suggestions');
+        Route::put('slots/{slot}/closed', [House\InvitationController::class, 'closeSlot'])->name('api.v1.house.slots.close');
         Route::patch('invitations/{offer:code}', [House\InvitationController::class, 'update'])->name('api.v1.house.invitations.update');
         Route::post('invitations/{offer:code}/cover', [House\InvitationController::class, 'cover'])->name('api.v1.house.invitations.cover');
         Route::put('invitations/{offer:code}/images', [House\InvitationController::class, 'images'])->name('api.v1.house.invitations.images');

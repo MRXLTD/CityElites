@@ -42,11 +42,30 @@ final class NotifyParties
                 ? [$toCreator("Your visit to {$brand} is recorded"), $toBrand('A visit is recorded', "{$creator} · {$offer}")]
                 : $toCreator("You're checked in at {$brand}"),
             'delivered' => $toBrand(! empty($e->event->payload['resubmitted']) ? "{$creator} resubmitted their content" : "{$creator} delivered their content"),
-            'changes_requested' => $toCreator("{$brand} asked for changes", (string) str($c->changes_note ?: $offer)->limit(120)),
+            'changes_requested' => $toCreator($c->requiresContentApproval() ? "{$brand} asked for changes" : "{$brand} says something is missing", (string) str($c->changes_note ?: $offer)->limit(120)),
+            // A review completed by itself; the brand hears about an objection settled in the creator's favour with 'checked_in'.
             'completed', 'auto_released' => ($e->event->payload['by'] ?? null) === 'admin'
                 ? [$toCreator('Collaboration completed'), $toBrand('Collaboration completed', "{$creator} · {$offer}")]
                 : $toCreator('Collaboration completed'),
-            'no_show' => [$toCreator('Marked as a no-show'), $toBrand('No-show', "{$creator} · {$offer}")],
+            'no_show' => match ($e->event->payload['by'] ?? null) {
+                'admin' => [$toCreator('We looked into it: the no-show stands'), $toBrand('We looked into it: the no-show stands', "{$creator} · {$offer}")],
+                'brand' => $toCreator("{$brand} says you didn't come", 'If that is wrong, tell us within seven days.'),
+                default => $toBrand("{$creator} says they didn't come"),
+            },
+            'arrival_asked' => ($e->event->payload['of'] ?? null) === 'creator'
+                ? $toCreator("Did you visit {$brand}?", 'Nobody scanned your card. Tell us whether you were there.')
+                : $toBrand("Did {$creator} come?", "Nobody scanned their card. {$offer}"),
+            'unresolved' => [$toCreator('A booking has closed', "Nobody told us whether the visit took place. {$offer}"), $toBrand('A booking has closed', "Nobody told us whether the visit took place. {$creator} · {$offer}")],
+            'disputed' => $toBrand("{$creator} says they were there", 'Our team looks into it and decides.'),
+            'answer_reminder' => $toBrand("{$creator} is waiting for your answer"),
+            'terms_updated' => $toCreator("{$brand} changed the invitation", "Your request goes on with the new terms. {$offer}"),
+            'terms_proposed' => $toCreator("{$brand} changed the terms", 'Accept them, or keep what you agreed on.'),
+            'terms_accepted' => $toBrand("{$creator} accepted the new terms"),
+            'terms_kept' => $toBrand("{$creator} keeps the agreed terms"),
+            'delivery_reminder' => $toCreator('Your content is due tomorrow', "{$brand} · {$offer}"),
+            'delivery_overdue' => [$toCreator('Your content is overdue', "{$brand} now decides whether to give you more time."), $toBrand("{$creator} hasn't delivered", 'Give more time, or close the booking.')],
+            'delivery_extended' => $toCreator("{$brand} gives you more time"),
+            'not_delivered' => $toCreator('Closed as not delivered', "{$brand} · {$offer}"),
             'expired' => $c->initiated_by === 'brand'
                 ? [$toCreator('An invitation expired', "{$brand} · {$offer}"), $toBrand('Your invitation expired', "{$creator} · {$offer}")]
                 : $toCreator('Your request expired'),

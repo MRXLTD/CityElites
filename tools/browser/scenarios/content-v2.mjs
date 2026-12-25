@@ -9,7 +9,7 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/');
     await nav(brand, 'Requests').click();
-    await brand.getByRole('radio', { name: 'Delivery' }).click();
+    await brand.getByRole('radio', { name: /^Past/ }).click();
     await brand.getByText('Leo Eats').first().click();
     await brand.getByText('https://instagram.com/p/winepairing').waitFor();
     await brand.getByText(/needs your sign-off/).waitFor();
@@ -50,7 +50,7 @@ export default async function ({ as, shot, step, expect }) {
     // php -S cannot serve SPA deep links: navigate inside the app.
     await brand.goto('/');
     await nav(brand, 'Requests').click();
-    await brand.getByRole('radio', { name: 'Delivery' }).click();
+    await brand.getByRole('radio', { name: /^Past/ }).click();
     await brand.getByText('Leo Eats').first().click();
     await brand.getByText('https://instagram.com/p/winepairing-v2').waitFor();
     await brand.getByRole('button', { name: 'Approve delivery' }).click();

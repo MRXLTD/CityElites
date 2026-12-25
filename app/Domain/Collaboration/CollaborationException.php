@@ -57,6 +57,22 @@ class CollaborationException extends RuntimeException
         return new self('already_rated', 'You have already rated this collaboration.');
     }
 
+    /** Pausing waits until these are over. */
+    public static function openBookings(): self
+    {
+        return new self('open_bookings', 'Finish or cancel your open bookings first.');
+    }
+
+    public static function ratingClosed(): self
+    {
+        return new self('rating_closed', 'The time for rating this collaboration is over.');
+    }
+
+    public static function objectionClosed(): self
+    {
+        return new self('objection_closed', 'The time to object is over.');
+    }
+
     public static function tooManyAttempts(): self
     {
         return new self('too_many_attempts', 'Too many attempts. Wait a minute and try again.');
@@ -76,11 +92,6 @@ class CollaborationException extends RuntimeException
     public static function lastDate(): self
     {
         return new self('last_date', 'An invitation keeps at least one date. Add another date first, or pause it.');
-    }
-
-    public static function advertisementOnly(): self
-    {
-        return new self('advertisement_only', 'Only advertisement content can be sent back for changes; a review is the creator\'s call.');
     }
 
     public static function missing(string $what): self

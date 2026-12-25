@@ -36,13 +36,15 @@ class CampaignEligibilityService
     public function inputsFor(?InfluencerProfile $profile): array
     {
         if (!$profile) {
-            return ['niche_ids' => [], 'platforms' => [], 'followers' => 0];
+            return ['niche_ids' => [], 'platforms' => [], 'followers' => 0, 'reach' => []];
         }
 
         return [
             'niche_ids' => $profile->niches()->pluck('content_niche_id')->all(),
             'platforms' => $profile->socials()->pluck('platform')->all(),
             'followers' => (int) ($profile->socials()->max('following_count') ?? 0),
+            /** Followers on each platform: an invitation looks only at those it asks for. */
+            'reach' => $profile->socials()->pluck('following_count', 'platform')->map(fn ($n) => (int) $n)->all(),
         ];
     }
 
@@ -63,8 +65,9 @@ class CampaignEligibilityService
      */
     public function isEligible(Campaign $campaign, Offer $offer, array $inputs): bool
     {
+        // Reached on at least one of the platforms asked for (user decision 2026-12-25).
         $meetsFollowers = $offer->min_followers === null
-            || $inputs['followers'] >= $offer->min_followers;
+            || $this->reachOn($offer, $inputs) >= $offer->min_followers;
 
         $hasNicheMatch = $campaign->niches
             ->pluck('content_niche_id')
@@ -77,6 +80,15 @@ class CampaignEligibilityService
             ->isNotEmpty();
 
         return $meetsFollowers && $hasNicheMatch && $hasPlatformMatch;
+    }
+
+    /** The creator's largest following among the platforms the offer asks for (all of theirs when it names none). */
+    private function reachOn(Offer $offer, array $inputs): int
+    {
+        $asked = $offer->platforms->pluck('platform');
+        $reach = collect($inputs['reach'] ?? []);
+
+        return (int) ($asked->isEmpty() ? $reach : $reach->only($asked->all()))->max();
     }
 
     /**
@@ -92,9 +104,9 @@ class CampaignEligibilityService
 
         return [
             'followers' => [
-                'ok' => $offer->min_followers === null || $inputs['followers'] >= $offer->min_followers,
+                'ok' => $offer->min_followers === null || $this->reachOn($offer, $inputs) >= $offer->min_followers,
                 'need' => $offer->min_followers,
-                'have' => $inputs['followers'],
+                'have' => $this->reachOn($offer, $inputs),
             ],
             'niche' => [
                 'ok' => $campaign->niches->pluck('content_niche_id')->intersect($inputs['niche_ids'])->isNotEmpty(),

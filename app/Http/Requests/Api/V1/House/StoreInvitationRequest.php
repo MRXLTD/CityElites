@@ -31,6 +31,12 @@ class StoreInvitationRequest extends FormRequest
             'niche_ids.*' => ['integer', 'exists:content_niches,id'],
             'allow_ineligible_to_apply' => ['nullable', 'boolean'],
             'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
+            /** Days after the visit to deliver the content: 3, 7, 14 (standard) or 30. */
+            'deliver_days' => ['sometimes', 'integer', 'in:'.implode(',', \App\Domain\Collaboration\Terms::DELIVER_DAYS)],
+            /** What you may do with the content: none, own (your own channels) or ads (also paid ads). */
+            'content_reuse' => ['sometimes', 'in:'.implode(',', \App\Domain\Collaboration\Terms::REUSE)],
+            /** Creators who have been there may ask again for another date. */
+            'repeat_allowed' => ['sometimes', 'boolean'],
             'location_mode' => ['required', 'in:all,specific'],
             'location_ids' => ['nullable', 'array', 'required_if:location_mode,specific'],
             'location_ids.*' => ['integer'],

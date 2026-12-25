@@ -24,6 +24,8 @@ class DashboardController extends Controller
 
         // Deliveries close to "silence approves", so a brand that forgot can be reminded.
         $silentFrom = now()->subDays(max(0, (int) config('collaboration.auto_release_days') - 2));
+        // An advertisement alone waits for the brand's word; a review completes by itself.
+        $forgotten = Collaboration::query()->with('offer')->where('status', Status::Delivered->value)->where('delivered_at', '<=', $silentFrom)->get()->filter(fn (Collaboration $c) => $c->requiresContentApproval())->count();
 
         return view('admin.dashboard.index', [
             'attention' => array_values(array_filter([
@@ -33,7 +35,7 @@ class DashboardController extends Controller
                 ['n' => ContactMessage::query()->whereNull('read_at')->count(), 'one' => 'unread message', 'many' => 'unread messages', 'url' => route('admin.contact.index'), 'icon' => 'mail'],
                 ['n' => $members()->where('account_status', 1)->whereNull('suspended_at')->count(), 'one' => 'member not approved', 'many' => 'members not approved', 'url' => route('admin.users.index', ['state' => 'unapproved']), 'icon' => 'users'],
                 ['n' => $n(Status::Disputed), 'one' => 'booking in review', 'many' => 'bookings in review', 'url' => route('admin.collaborations.index', ['status' => 'disputed']), 'icon' => 'alert-circle'],
-                ['n' => Collaboration::query()->where('status', Status::Delivered->value)->where('delivered_at', '<=', $silentFrom)->count(), 'one' => 'delivery about to complete without an answer', 'many' => 'deliveries about to complete without an answer', 'url' => route('admin.collaborations.index', ['status' => 'delivered']), 'icon' => 'clock'],
+                ['n' => $forgotten, 'one' => 'delivery about to complete without an answer', 'many' => 'deliveries about to complete without an answer', 'url' => route('admin.collaborations.index', ['status' => 'delivered']), 'icon' => 'clock'],
                 ['n' => MembershipRequest::query()->where('status', 'approved')->whereNull('accepted_at')->where('invite_expires_at', '<', now())->count(), 'one' => 'approval whose link expired unused', 'many' => 'approvals whose links expired unused', 'url' => route('admin.membership.index', ['status' => 'approved']), 'icon' => 'link-off'],
             ], fn ($row) => $row['n'] > 0)),
             'brandCount' => User::where('account_type', 'brand')->count(),
@@ -47,7 +49,7 @@ class DashboardController extends Controller
                 'upcoming' => $n(Status::Confirmed),
                 'delivery' => $n(Status::CheckedIn, Status::Delivered),
                 'completed' => $n(Status::Completed),
-                'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NoShow),
+                'ended' => $n(Status::Cancelled, Status::Declined, Status::Expired, Status::NotDelivered, Status::NoShow),
             ],
             'crawler' => $this->crawler(),
             'backup' => $backup->latest(),

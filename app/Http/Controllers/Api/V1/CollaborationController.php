@@ -96,7 +96,7 @@ class CollaborationController extends Controller
             'delivery' => [Status::CheckedIn, Status::Delivered],
             'today' => [Status::Confirmed],
             // A brand has no list of its own for deliveries: they follow the visit (user decision 2026-12-25).
-            'past' => [...($this->forBrand(request()) ? [Status::Delivered, Status::CheckedIn] : []), Status::Completed, Status::Declined, Status::Expired, Status::Cancelled, Status::NoShow],
+            'past' => [...($this->forBrand(request()) ? [Status::Delivered, Status::CheckedIn] : []), Status::Completed, Status::Declined, Status::Expired, Status::Cancelled, Status::NoShow, Status::NotDelivered, Status::Disputed],
             default => null,
         };
         if ($statuses) {
@@ -233,8 +233,9 @@ class CollaborationController extends Controller
     /**
      * Request changes to a delivery
      *
-     * Advertisement only. Sends the delivery back to the creator with a note;
-     * the booking returns to `checked_in` and the creator resubmits.
+     * Sends the delivery back to the creator with a note: an advertisement with
+     * what to change, a review because something agreed is missing. The booking
+     * returns to `checked_in` and the creator resubmits.
      */
     public function requestChanges(Request $request, Collaboration $collaboration): CollaborationResource
     {
@@ -246,14 +247,82 @@ class CollaborationController extends Controller
     /**
      * Rate the other side
      *
-     * Blind mutual rating: `positive` yes/no, once each, after check-in.
-     * Each side sees the other's answer only when both have rated.
+     * Blind mutual rating: `stars` 1 to 5 and an optional `comment`, once each,
+     * from the delivery on (an event: from the check-in) and for 14 days. Each
+     * side sees the other's when both have rated or the time is over.
      */
     public function rate(Request $request, Collaboration $collaboration): CollaborationResource
     {
-        $data = $request->validate(['positive' => ['required', 'boolean']]);
+        $data = $request->validate([
+            'stars' => ['required_without:positive', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+            /** From apps before 0.13.0: yes is five stars, no is two. */
+            'positive' => ['nullable', 'boolean'],
+        ]);
+        $stars = isset($data['stars']) ? (int) $data['stars'] : ($request->boolean('positive') ? 5 : 2);
 
-        return $this->present($request, $this->machine->rate($this->owned($request, $collaboration), $request->user(), (bool) $data['positive']));
+        return $this->present($request, $this->machine->rate($this->owned($request, $collaboration), $request->user(), $stars, $data['comment'] ?? null));
+    }
+
+    /**
+     * Say whether the creator came
+     *
+     * After a visit nobody was scanned for: first the brand is asked, after
+     * three days of silence the creator (`arrived` / `not_arrived` in
+     * `available_actions`).
+     */
+    public function arrival(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['came' => ['required', 'boolean']]);
+
+        return $this->present($request, $this->machine->answerArrival($this->owned($request, $collaboration), $request->user(), (bool) $data['came']));
+    }
+
+    /**
+     * Object to a no-show
+     *
+     * Creators, within seven days: the booking goes in review and our team settles it.
+     */
+    public function object(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'min:3', 'max:1000']]);
+
+        return $this->present($request, $this->machine->object($this->owned($request, $collaboration), $request->user(), trim($data['note'])));
+    }
+
+    /**
+     * Give more time to deliver
+     *
+     * Brands, once the deadline has passed.
+     */
+    public function extendDelivery(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['days' => ['required', 'integer', 'in:3,7,14']]);
+
+        return $this->present($request, $this->machine->extendDelivery($this->owned($request, $collaboration), $request->user(), (int) $data['days']));
+    }
+
+    /**
+     * Close as not delivered
+     *
+     * Brands, once the deadline has passed.
+     */
+    public function closeUndelivered(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        return $this->present($request, $this->machine->closeUndelivered($this->owned($request, $collaboration), $request->user()));
+    }
+
+    /**
+     * Answer changed terms
+     *
+     * The brand changed the invitation after you were booked: `accept` true
+     * takes the new terms, false keeps what was agreed.
+     */
+    public function answerTerms(Request $request, Collaboration $collaboration): CollaborationResource
+    {
+        $data = $request->validate(['accept' => ['required', 'boolean']]);
+
+        return $this->present($request, $this->machine->answerTerms($this->owned($request, $collaboration), $request->user(), (bool) $data['accept']));
     }
 
     /**

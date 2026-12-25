@@ -43,6 +43,9 @@ class BrandInvitationResource extends JsonResource
             'niche_ids' => $campaign->niches->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all(),
             'allow_ineligible_to_apply' => (bool) $offer->allow_ineligible_to_apply,
             'guests_allowed' => (int) $offer->guests_allowed,
+            'deliver_days' => (int) $offer->deliver_days,
+            'content_reuse' => (string) $offer->content_reuse,
+            'repeat_allowed' => (bool) $offer->repeat_allowed,
             'location_mode' => (string) $offer->location_mode,
             /** Where it can take place: the brand's locations this invitation uses. */
             'locations' => $offer->eligibleLocations()->map(fn ($l) => ['id' => (int) $l->id, 'label' => $l->label(), 'address' => (string) $l->formatted_address, 'city' => $l->city === null ? null : (string) $l->city])->values()->all(),
@@ -58,6 +61,8 @@ class BrandInvitationResource extends JsonResource
                 'pending' => (int) ($s->pending_count ?? 0),
                 'party_size_max' => (int) $s->party_size_max,
                 'instant_book' => (bool) $s->instant_book,
+                /** Takes no new requests; its bookings stay. */
+                'closed' => (bool) $s->is_blackout,
             ])->values()->all(),
             'counts' => [
                 'requests' => (int) (($counts['requested'] ?? 0) + ($counts['waitlisted'] ?? 0)),

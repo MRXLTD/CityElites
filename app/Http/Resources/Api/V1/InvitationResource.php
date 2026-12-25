@@ -55,6 +55,10 @@ class InvitationResource extends JsonResource
             'window_start' => $offer->visit_window_start?->toDateString(),
             'window_end' => $offer->visit_window_end?->toDateString(),
             'guests_allowed' => (int) $offer->guests_allowed,
+            /** Days after the visit to deliver the content. */
+            'deliver_days' => (int) $offer->deliver_days,
+            /** What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
+            'content_reuse' => (string) $offer->content_reuse,
             'locations' => $offer->eligibleLocations()->map(fn ($l) => [
                 'id' => $l->id,
                 /** Street and city, for choosing and listing. */
@@ -91,6 +95,9 @@ class InvitationResource extends JsonResource
                     ],
                 ],
             ],
+            /** You have been there, and the brand lets you come again on another date. */
+            'may_repeat' => $mine !== null && $offer->repeat_allowed && in_array($mine->status->value, ['completed', 'not_delivered'], true)
+                && $offer->bookingSlots->contains(fn ($s) => (int) $s->id !== (int) $mine->offer_slot_id),
             'my_collaboration' => $mine ? ['id' => (int) $mine->id, 'code' => (string) $mine->code, 'status' => (string) $mine->status->value] : null,
         ];
     }
