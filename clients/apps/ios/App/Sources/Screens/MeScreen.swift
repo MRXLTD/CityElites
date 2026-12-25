@@ -7,7 +7,7 @@ struct MeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @Binding var showsCard: Bool
-    @State private var path: [AppRoute] = MeScreen.startPath
+    @State private var path: [AppRoute] = LaunchOptions.slidesIn ? [] : MeScreen.startPath
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -72,6 +72,11 @@ struct MeScreen: View {
             .foregroundStyle(theme.fg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard, path: $path)
+            .task {
+                guard LaunchOptions.slidesIn, path.isEmpty else { return }
+                try? await Task.sleep(for: .milliseconds(1200))
+                for route in Self.startPath { path.append(route) }
+            }
         }
     }
 
@@ -94,6 +99,7 @@ struct MeScreen: View {
         case "support-new": return [.support, .supportNew]
         case "support-thread": return [.support, .supportTicket("TCARD")]
         case "leave": return [.account, .leave]
+        case "server": return [.server]
         case "profile": return [.profile(Sample.handle)]
         default: return []
         }

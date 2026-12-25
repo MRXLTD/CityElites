@@ -135,19 +135,22 @@ enum LaunchOptions {
     @MainActor static func scrollPage() async {
         let points = UserDefaults.standard.double(forKey: "screenshot.scrolled")
         guard points > 0 else { return }
-        try? await Task.sleep(for: .milliseconds(1500))
+        try? await Task.sleep(for: .milliseconds(slidesIn ? 2600 : 1500))
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         guard let window = scene?.keyWindow else { return }
         var view = window.hitTest(CGPoint(x: window.bounds.midX, y: window.bounds.height * 0.6), with: nil)
         while let current = view {
             if let page = current as? UIScrollView,
-               page.contentSize.height + page.adjustedContentInset.top + page.adjustedContentInset.bottom > page.bounds.height {
+               slidesIn || page.contentSize.height + page.adjustedContentInset.top + page.adjustedContentInset.bottom > page.bounds.height {
                 page.setContentOffset(CGPoint(x: 0, y: page.contentOffset.y + points), animated: true)
                 return
             }
             view = current.superview
         }
     }
+    /// `-screenshot.slidesIn YES`: a page of Me is opened from Me, as a tap does, instead of being
+    /// there from the start: a header made during that slide can differ. A short page moves up too.
+    static var slidesIn: Bool { UserDefaults.standard.bool(forKey: "screenshot.slidesIn") }
     /// `-screenshot.updates YES`: the Inbox on its Updates tab.
     static var showsUpdates: Bool { UserDefaults.standard.bool(forKey: "screenshot.updates") }
     /// The journeys: `-journey.scan <text>` hands the scanner a picture of a
