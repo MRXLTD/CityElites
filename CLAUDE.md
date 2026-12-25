@@ -32,9 +32,9 @@ brand's own space, never the platform.
 (translation-ready). Creators **never pay**. **No cash**: the platform is
 never the middleman for money (if cash returns: escrow by a licensed
 provider, Mangopay or Stripe Connect). Brands may later pay by subscription,
-per scanned booking or hybrid (plans are admin data). Company in Latvia
+per scanned booking or hybrid (plans are admin data). Company: MRX LTD, UK (U)
 (PSD2, DAC7, ad disclosure need a lawyer/accountant). Store listing within a
-year. Android not started. Dropped: chat nudge, venue integrations. Deferred:
+year. Android: fully native, built closer to launch (U 2026-12-25). Dropped: chat nudge, venue integrations. Deferred:
 translation, access waves, Wallet pass, AI builder, mentions (`@` reserved).
 
 Plans (private claude.ai docs): audit
@@ -44,7 +44,7 @@ spec is not in the repo: ask the user.
 
 ## Map
 
-- **Backend**: Laravel 13 (PHP 8.5), PostgreSQL 10 only. API first: `/api/v1`
+- **Backend**: Laravel 13 (PHP 8.5), PostgreSQL 16 only. API first: `/api/v1`
   (`routes/api.php`, `app/Http/Controllers/Api/V1`, resources in
   `app/Http/Resources/Api/V1`), domain code in `app/Domain/{Collaboration,
   Membership,Identity,Messaging,Social,SupportDesk,Ops}`. Architecture note:
@@ -469,8 +469,8 @@ manifestos, hover photos, any photo zoom or parallax. Section labels are
 `<Pill tone="accent">`; FAQs use `Accordion`. The sample card is always
 Standard lime + Sheen, MEMBER, 0000 1111. The status scale lists the four
 statuses and what earns each. The marquee video and `Banner-img-1.jpg` are
-Rawtracks demo art: replace before launch, then run
-`clients/scripts/banner-folds.php`: it makes that artwork's folds without their
+template art, licensed and staying (U 2026-12-25);
+`clients/scripts/banner-folds.php` makes that artwork's folds without their
 colour, which Home's "New for you this week" lays over the member's accent
 (hard-light, U 2026-12-24; a token test keeps its words readable).
 
@@ -529,7 +529,7 @@ colour, which Home's "New for you this week" lays over the member's accent
   (disposable; never point a tool at the live one).
 - Composer: `COMPOSER_ALLOW_SUPERUSER=1 /opt/plesk/php/8.5/bin/php
   /usr/local/psa/var/modules/composer/composer.phar`, then chown back.
-  `composer audit` lists 21 packages with advisories: update before launch.
+  `composer audit --locked` was clean on 2026-12-25: keep it so.
 - `SESSION_COOKIE` is fixed in `.env` so renaming the app signs nobody out.
 
 ## Standing gotchas
@@ -580,11 +580,10 @@ colour, which Home's "New for you this week" lays over the member's accent
 
 ## Open items
 
-- For the user on a real iPhone: scanning a real card, Updates with content,
+- For the user on a real iPhone (0.11.0 tried, all good, 2026-12-25):
   the look and feel of each new build.
-- Before launch: composer advisories, two-factor for admins, privacy and terms
-  pages, a way to report a member, the site's placeholder video and art,
-  removing the Riga demo brands, making the repository private again.
+- Before launch: privacy and terms pages, a way to report a member, removing
+  every demo and test account (U), making the repository private again.
 - Not ported from the old app: collections (grouping, pooled capacity), list
   filters on Bookings/Requests, "You might also like" after a decline, camera
   capture in chat, typing indicator.
