@@ -207,7 +207,7 @@ class CollaborationApiTest extends TestCase
         $this->asBrand($otherBrand)->getJson('/api/v1/collaborations')->assertOk()->assertJsonCount(0, 'data');
     }
 
-    public function test_unverified_or_unfinished_creators_cannot_request(): void
+    public function test_creators_who_have_not_set_up_their_account_cannot_request(): void
     {
         $slot = $this->slot();
         foreach ([0, 1] as $status) {
@@ -216,11 +216,10 @@ class CollaborationApiTest extends TestCase
                 ->assertForbidden()->assertJsonPath('error.code', 'membership_pending');
         }
 
-        $this->creator->user->forceFill(['account_status' => 2])->save();
-        $this->creator->forceFill(['profile_completed_at' => null])->save();
+        $this->creator->user->forceFill(['account_status' => 2, 'setup_done' => ['photo', 'name']])->save();
         $this->creator = InfluencerProfile::query()->findOrFail($this->creator->id);
         $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])
-            ->assertForbidden()->assertJsonPath('error.context.why', 'profile_incomplete');
+            ->assertForbidden()->assertJsonPath('error.context.why', 'setup_open')->assertJsonPath('error.message', 'Finish setting up your account first.');
     }
 
     public function test_the_list_scopes_filter_by_stage(): void

@@ -21,9 +21,9 @@ class CollaborationException extends RuntimeException
         return new self('invalid_transition', "Cannot {$action} a collaboration that is {$from->value}.", ['from' => $from->value, 'action' => $action]);
     }
 
-    public static function forbidden(string $why = 'not_a_party'): self
+    public static function forbidden(string $why = 'not_a_party', string $message = 'You are not allowed to do that.'): self
     {
-        return new self('forbidden', 'You are not allowed to do that.', ['why' => $why]);
+        return new self('forbidden', $message, ['why' => $why]);
     }
 
     public static function slotFull(): self
@@ -61,6 +61,12 @@ class CollaborationException extends RuntimeException
     public static function openBookings(): self
     {
         return new self('open_bookings', 'Finish or cancel your open bookings first.');
+    }
+
+    /** Blocking someone waits until the visit is over or called off. */
+    public static function upcomingBooking(string $code): self
+    {
+        return new self('open_bookings', 'You have an upcoming booking together. Cancel it first.', ['code' => $code]);
     }
 
     public static function ratingClosed(): self

@@ -79,7 +79,7 @@ class SecurityController extends Controller
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'string', Password::min(12), 'confirmed', 'different:current_password'],
         ]);
-        $admin->forceFill(['password' => Hash::make($data['password'])])->save();
+        $admin->forceFill(['password' => Hash::make($data['password']), 'password_set_at' => now()])->save();
         $admin->signOutEverywhere($request->session()->getId());
 
         return redirect()->route('admin.security.index')->with('admin_success', 'Password changed. Other devices are signed out.');

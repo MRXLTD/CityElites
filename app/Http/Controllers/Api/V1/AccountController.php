@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Membership\Leaving;
+use App\Domain\Membership\Setup;
+use App\Domain\Social\AccountProof;
 use App\Domain\Social\FollowerSync;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
@@ -19,7 +21,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +36,18 @@ class AccountController extends Controller
 
     public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'];
 
+    public const PHONE = 'regex:/^\+[1-9][0-9().-]{6,28}$/';
+
+    /** A date of birth: a real one, of somebody old enough. @return list<mixed> */
+    public static function birthday(): array
+    {
+        return ['date_format:Y-m-d', 'after:1900-01-01', function (string $attribute, mixed $value, \Closure $fail) {
+            if (strtotime((string) $value) !== false && ! Setup::isOldEnough((string) $value)) {
+                $fail(Setup::TOO_YOUNG);
+            }
+        }];
+    }
+
     /**
      * Account details
      *
@@ -48,25 +61,37 @@ class AccountController extends Controller
     /**
      * Update account details
      *
-     * Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,
-     * `contact_phone` (starts with +). The username cannot be changed by
-     * members (user decision 2026-12-18; an admin can); a `username` sent is ignored.
+     * Creators: `name`, `known_as`, `phone` (starts with +; only our team sees
+     * it), and until the first setup is done `born_on` (18 or older; after
+     * that only an admin corrects it). Brands: `business_name`, `contact_name`,
+     * `contact_phone`. Both: `guests_see_profile`. The username cannot be
+     * changed by members (user decision 2026-12-18; an admin can); a
+     * `username` sent is ignored.
      */
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
-        $brand = $user->account_type === 'brand';
+        $brand = $user?->account_type === 'brand';
         $request->merge(array_filter([
             'contact_phone' => $request->has('contact_phone') ? preg_replace('/\s+/', '', (string) $request->input('contact_phone')) : null,
+            'phone' => $request->has('phone') ? preg_replace('/\s+/', '', (string) $request->input('phone')) : null,
         ], fn ($v) => $v !== null));
+        // What the setup asked for is changed later on, never taken away.
+        $done = (array) $user?->setup_done;
 
         $data = $request->validate([
+            'guests_see_profile' => ['sometimes', 'boolean'],
             'name' => [Rule::excludeIf($brand), 'sometimes', 'required', 'string', 'max:255'],
             'known_as' => [Rule::excludeIf($brand), 'sometimes', 'nullable', 'string', 'max:255'],
+            'phone' => [Rule::excludeIf($brand), 'sometimes', in_array('phone', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
+            'born_on' => [Rule::excludeIf($brand || in_array('birthday', $done, true)), 'sometimes', 'required', ...self::birthday()],
             'business_name' => [Rule::excludeIf(! $brand), 'sometimes', 'required', 'string', 'max:255'],
-            'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', 'nullable', 'string', 'max:255'],
-            'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', 'nullable', 'string', 'max:30', 'regex:/^\+[1-9][0-9().-]{6,28}$/'],
-        ]);
+            'contact_name' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:255'],
+            'contact_phone' => [Rule::excludeIf(! $brand), 'sometimes', in_array('contact', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
+        ], ['phone.regex' => 'Start with + and the country code.', 'contact_phone.regex' => 'Start with + and the country code.']);
+        if (isset($data['guests_see_profile'])) {
+            $user->guests_see_profile = (bool) $data['guests_see_profile'];
+        }
 
         if ($brand && $user->brandProfile) {
             $user->brandProfile->fill(array_intersect_key($data, array_flip(['business_name', 'contact_name', 'contact_phone'])))->save();
@@ -78,6 +103,7 @@ class AccountController extends Controller
             if (array_key_exists('known_as', $data) && $user->influencerProfile) {
                 $user->influencerProfile->update(['known_as' => $data['known_as'] ?: null]);
             }
+            $user->influencerProfile?->forceFill(array_intersect_key($data, array_flip(['phone', 'born_on'])))->save();
         }
         $user->save();
 
@@ -120,7 +146,8 @@ class AccountController extends Controller
         abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 403);
         $request->merge(['socials' => collect((array) $request->input('socials'))->map(fn ($s) => is_array($s) ? ['username' => ltrim((string) ($s['username'] ?? ''), '@')] + $s : $s)->all()]);
         $data = $request->validate([
-            'socials' => ['present', 'array', 'max:5'],
+            // Who finished the setup keeps at least one.
+            'socials' => in_array('socials', (array) $user?->setup_done, true) ? ['required', 'array', 'min:1', 'max:5'] : ['present', 'array', 'max:5'],
             'socials.*.platform' => ['required', 'string', Rule::in(self::PLATFORMS), 'distinct'],
             'socials.*.username' => ['required', 'string', 'max:255'],
         ]);
@@ -132,6 +159,28 @@ class AccountController extends Controller
         FollowerSync::afterResponse($user->influencerProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
+    }
+
+    /**
+     * Show that an account is mine (creators)
+     *
+     * Put `proof_code` (from GET /account) in the bio of that account, then
+     * call this. We read its public page; the answer comes a little later in
+     * GET /account: `proven`, or in `proof` why not (`missing`: the code isn't
+     * there, `not_found`, `unavailable`: try later). The code can go again
+     * once it worked. Twelve tries an hour.
+     */
+    public function prove(Request $request, AccountProof $proof, string $platform): JsonResponse
+    {
+        $profile = $request->user()->influencerProfile;
+        abort_unless($profile, 403);
+        $account = $profile->socials()->where('platform', $platform)->firstOrFail();
+        if (! AccountProof::allowed($profile)) {
+            return response()->json(['error' => ['code' => 'too_many_attempts', 'message' => 'Too many tries. Try again in an hour.']], 429);
+        }
+        $proof->start($account);
+
+        return response()->json($this->payload($request->user()->fresh()));
     }
 
     /**
@@ -236,8 +285,8 @@ class AccountController extends Controller
     /**
      * Cancel my card (Leave)
      *
-     * Confirmed with the current password, or for a member without one (email
-     * code or card sign-in) with a `code` from `POST /auth/login-code`; an
+     * Confirmed with the `password`, or with a `code` from `POST
+     * /auth/login-code` (who never chose a password has only that); an
      * optional `reason`. The account goes (live bookings are cancelled first,
      * so the other party is told); who held the card is kept for admin and
      * the number is never issued again. Signs out.
@@ -246,16 +295,11 @@ class AccountController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'password' => [Rule::requiredIf($user->password !== null), 'nullable', 'string'],
-            'code' => [Rule::requiredIf($user->password === null), 'nullable', 'string', 'size:6'],
+            'password' => ['required_without:code', 'nullable', 'string'],
+            'code' => ['required_without:password', 'nullable', 'string', 'size:6'],
             'reason' => ['nullable', 'string', 'max:2000'],
         ]);
-        $ok = $user->password !== null
-            ? Hash::check((string) $data['password'], $user->password)
-            : $codes->verifyCode((string) $user->email, (string) $data['code'])?->is($user) === true;
-        if (! $ok) {
-            throw ValidationException::withMessages([$user->password !== null ? 'password' : 'code' => $user->password !== null ? 'That password is not right.' : 'That code is not right.']);
-        }
+        SecurityController::confirmIsMember($user, $codes, $data['password'] ?? null, $data['code'] ?? null);
 
         $this->signOutHere($request);
         $leaving->cancel($user, $data['reason'] ?? null);
@@ -319,7 +363,15 @@ class AccountController extends Controller
         return [
             'user' => new UserResource($user),
             /** Cancel my card asks for the password when there is one, else an emailed code. */
-            'has_password' => $user->password !== null,
+            'has_password' => $user->hasPassword(),
+            /** Whether people who aren't signed in see the profile. */
+            'guests_see_profile' => (bool) $user->guests_see_profile,
+            /** Creators: only the member and our team see it. */
+            'phone' => $creator?->phone,
+            /** Until the first setup is done; after that only our team sees it. */
+            'born_on' => in_array('birthday', (array) $user->setup_done, true) ? null : $creator?->born_on?->toDateString(),
+            /** What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+            'proof_code' => $creator ? (string) AccountProof::code((int) $creator->id) : null,
             'known_as' => $creator?->known_as,
             'bio' => $creator?->bio,
             'business_name' => $brand?->business_name,
@@ -332,6 +384,10 @@ class AccountController extends Controller
                 // crawled: the count comes from the platform and cannot be typed.
                 'crawled' => (bool) $crawl->isCrawled((string) $s->platform),
                 'verified_at' => $s->verified_at?->toIso8601String(),
+                /** Shown to be theirs, with the code in its bio. */
+                'proven' => $s->proven_at !== null,
+                /** The last check: checking, missing, not_found, unavailable, or null. */
+                'proof' => AccountProof::status($s),
             ])->values()->all() : [],
             'platforms' => self::PLATFORMS,
             'cities' => $creator ? $creator->locations()->with('location')->orderBy('sort_order')->get()

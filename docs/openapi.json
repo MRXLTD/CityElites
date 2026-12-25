@@ -33,6 +33,31 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -86,6 +111,17 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -93,7 +129,9 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at"
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
                                                 ]
                                             }
                                         },
@@ -192,6 +230,10 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -217,7 +259,7 @@
             },
             "patch": {
                 "operationId": "v1.account.update",
-                "description": "Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,\n`contact_phone` (starts with +). The username cannot be changed by\nmembers (user decision 2026-12-18; an admin can); a `username` sent is ignored.",
+                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`. Both: `guests_see_profile`. The username cannot be\nchanged by members (user decision 2026-12-18; an admin can); a\n`username` sent is ignored.",
                 "summary": "Update account details",
                 "tags": [
                     "Account"
@@ -228,6 +270,9 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "guests_see_profile": {
+                                        "type": "boolean"
+                                    },
                                     "name": {
                                         "type": "string",
                                         "maxLength": 255
@@ -238,6 +283,18 @@
                                             "null"
                                         ],
                                         "maxLength": 255
+                                    },
+                                    "phone": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^\\+[1-9][0-9().-]{6,28}$",
+                                        "maxLength": 30
+                                    },
+                                    "born_on": {
+                                        "type": "string",
+                                        "format": "date"
                                     },
                                     "business_name": {
                                         "type": "string",
@@ -278,6 +335,31 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -331,6 +413,17 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -338,7 +431,9 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at"
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
                                                 ]
                                             }
                                         },
@@ -437,6 +532,10 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -467,7 +566,7 @@
         "/account/delete": {
             "post": {
                 "operationId": "v1.account.destroy",
-                "description": "Confirmed with the current password, or for a member without one (email\ncode or card sign-in) with a `code` from `POST /auth/login-code`; an\noptional `reason`. The account goes (live bookings are cancelled first,\nso the other party is told); who held the card is kept for admin and\nthe number is never issued again. Signs out.",
+                "description": "Confirmed with the `password`, or with a `code` from `POST\n/auth/login-code` (who never chose a password has only that); an\noptional `reason`. The account goes (live bookings are cancelled first,\nso the other party is told); who held the card is kept for admin and\nthe number is never issued again. Signs out.",
                 "summary": "Cancel my card (Leave)",
                 "tags": [
                     "Account"
@@ -713,6 +812,31 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -766,6 +890,17 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -773,7 +908,9 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at"
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
                                                 ]
                                             }
                                         },
@@ -872,6 +1009,10 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -935,6 +1076,7 @@
                                 "properties": {
                                     "socials": {
                                         "type": "array",
+                                        "description": "Who finished the setup keeps at least one.",
                                         "items": {
                                             "type": "object",
                                             "properties": {
@@ -983,6 +1125,31 @@
                                         "has_password": {
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
                                         },
                                         "known_as": {
                                             "type": [
@@ -1037,6 +1204,17 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -1044,7 +1222,9 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at"
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
                                                 ]
                                             }
                                         },
@@ -1143,6 +1323,10 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -1185,6 +1369,334 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/socials/{platform}/proof": {
+            "post": {
+                "operationId": "v1.account.socials.proof",
+                "description": "Put `proof_code` (from GET /account) in the bio of that account, then\ncall this. We read its public page; the answer comes a little later in\nGET /account: `proven`, or in `proof` why not (`missing`: the code isn't\nthere, `not_found`, `unavailable`: try later). The code can go again\nonce it worked. Twelve tries an hour.",
+                "summary": "Show that an account is mine (creators)",
+                "tags": [
+                    "Account"
+                ],
+                "parameters": [
+                    {
+                        "name": "platform",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        },
+                                        "has_password": {
+                                            "type": "boolean",
+                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
+                                        },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
+                                        },
+                                        "known_as": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "bio": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "business_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "contact_phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "socials": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "platform": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "following_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "crawled": {
+                                                        "type": "boolean",
+                                                        "description": "crawled: the count comes from the platform and cannot be typed."
+                                                    },
+                                                    "verified_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "platform",
+                                                    "username",
+                                                    "following_count",
+                                                    "crawled",
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
+                                                ]
+                                            }
+                                        },
+                                        "platforms": {
+                                            "type": "array",
+                                            "prefixItems": [
+                                                {
+                                                    "type": "string",
+                                                    "const": "instagram"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "tiktok"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "youtube"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "facebook"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "const": "x"
+                                                }
+                                            ],
+                                            "minItems": 5,
+                                            "maxItems": 5
+                                        },
+                                        "cities": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "country": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "country"
+                                                ]
+                                            }
+                                        },
+                                        "max_cities": {
+                                            "type": "integer",
+                                            "const": 3
+                                        },
+                                        "niches": {
+                                            "type": "array",
+                                            "description": "Every niche to choose from, and the ones this creator has.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "niche_ids": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "max_niches": {
+                                            "type": "integer",
+                                            "const": 4
+                                        },
+                                        "pending_email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "user",
+                                        "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
+                                        "known_as",
+                                        "bio",
+                                        "business_name",
+                                        "contact_name",
+                                        "contact_phone",
+                                        "socials",
+                                        "platforms",
+                                        "cities",
+                                        "max_cities",
+                                        "niches",
+                                        "niche_ids",
+                                        "max_niches",
+                                        "pending_email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "error": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "code": {
+                                                            "type": "string",
+                                                            "const": "too_many_attempts"
+                                                        },
+                                                        "message": {
+                                                            "type": "string",
+                                                            "const": "Too many tries. Try again in an hour."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "code",
+                                                        "message"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "error"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1239,6 +1751,31 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1292,6 +1829,17 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -1299,7 +1847,9 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at"
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
                                                 ]
                                             }
                                         },
@@ -1398,6 +1948,10 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -1605,6 +2159,31 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1658,6 +2237,17 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -1665,7 +2255,9 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at"
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
                                                 ]
                                             }
                                         },
@@ -1764,6 +2356,10 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -1930,6 +2526,31 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
+                                        "guests_see_profile": {
+                                            "type": "boolean",
+                                            "description": "Whether people who aren't signed in see the profile."
+                                        },
+                                        "phone": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Creators: only the member and our team see it."
+                                        },
+                                        "born_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Until the first setup is done; after that only our team sees it."
+                                        },
+                                        "proof_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
+                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1983,6 +2604,17 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "proven": {
+                                                        "type": "boolean",
+                                                        "description": "Shown to be theirs, with the code in its bio."
+                                                    },
+                                                    "proof": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -1990,7 +2622,9 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at"
+                                                    "verified_at",
+                                                    "proven",
+                                                    "proof"
                                                 ]
                                             }
                                         },
@@ -2089,6 +2723,10 @@
                                     "required": [
                                         "user",
                                         "has_password",
+                                        "guests_see_profile",
+                                        "phone",
+                                        "born_on",
+                                        "proof_code",
                                         "known_as",
                                         "bio",
                                         "business_name",
@@ -3016,6 +3654,230 @@
                                     },
                                     "required": [
                                         "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/blocks": {
+            "get": {
+                "operationId": "v1.blocks.index",
+                "summary": "Members I blocked",
+                "tags": [
+                    "Block"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "since": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "username",
+                                                    "name",
+                                                    "image_url",
+                                                    "since"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.blocks.store",
+                "description": "Undecided requests between you end. With an upcoming booking it answers\n409 `open_bookings` and the booking's `code`: cancel that one first.",
+                "summary": "Block a member",
+                "tags": [
+                    "Block"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "username"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "since": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "username",
+                                                    "name",
+                                                    "image_url",
+                                                    "since"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/blocks/{username}": {
+            "delete": {
+                "operationId": "v1.blocks.destroy",
+                "summary": "Unblock a member",
+                "tags": [
+                    "Block"
+                ],
+                "parameters": [
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "since": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "username",
+                                                    "name",
+                                                    "image_url",
+                                                    "since"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -4103,6 +4965,7 @@
         "/collaborations/{collaboration}/delivery": {
             "post": {
                 "operationId": "v1.collaborations.deliver",
+                "description": "`ad_labelled`: the creator ticked that the content says it is an\nadvertisement; the apps ask for it (user decision 2026-12-25).",
                 "summary": "Submit proof of delivery",
                 "tags": [
                     "Collaboration"
@@ -4138,6 +5001,17 @@
                                             "null"
                                         ],
                                         "maxLength": 1000
+                                    },
+                                    "ad_labelled": {
+                                        "description": "Older iPhone builds don't send it.",
+                                        "enum": [
+                                            "yes",
+                                            "on",
+                                            "1",
+                                            1,
+                                            "true",
+                                            true
+                                        ]
                                     }
                                 }
                             }
@@ -8249,6 +9123,159 @@
                 }
             }
         },
+        "/pages/{page}": {
+            "get": {
+                "operationId": "v1.pages.show",
+                "description": "`terms` or `privacy`, as blocks for the app to set in its own type:\na heading, a paragraph or a list. Words may hold **bold** and\n[links](https://\u2026).",
+                "summary": "Terms and privacy policy",
+                "tags": [
+                    "Page"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "page": {
+                                            "type": "string"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "type": "string"
+                                        },
+                                        "blocks": {
+                                            "type": "array",
+                                            "items": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "const": "text"
+                                                            },
+                                                            "text": {
+                                                                "type": "string"
+                                                            },
+                                                            "items": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                },
+                                                                "minItems": 0,
+                                                                "maxItems": 0
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "text",
+                                                            "items"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "const": "list"
+                                                            },
+                                                            "text": {
+                                                                "type": "string",
+                                                                "const": ""
+                                                            },
+                                                            "items": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "text",
+                                                            "items"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "const": "heading"
+                                                            },
+                                                            "text": {
+                                                                "type": "string"
+                                                            },
+                                                            "items": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                },
+                                                                "minItems": 0,
+                                                                "maxItems": 0
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "kind",
+                                                            "text",
+                                                            "items"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "page",
+                                        "title",
+                                        "version",
+                                        "blocks"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "security": []
+            }
+        },
         "/me/welcomed": {
             "post": {
                 "operationId": "v1.me.welcomed",
@@ -8722,12 +9749,16 @@
                                                             },
                                                             "followers": {
                                                                 "type": "integer"
+                                                            },
+                                                            "proven": {
+                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
                                                             "platform",
                                                             "username",
-                                                            "followers"
+                                                            "followers",
+                                                            "proven"
                                                         ]
                                                     }
                                                 },
@@ -8907,6 +9938,151 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/reports": {
+            "post": {
+                "operationId": "v1.reports.store",
+                "description": "A `profile` (its `username`), an `invitation` (its `code`) or a\n`conversation` of mine (its booking's `code`). Anyone may report a public\nprofile; without signing in they give their `name` and `email`. Our team\nlooks at every report, and emails whoever sent it what it decided.\n`reason`: fake, scam, abuse, explicit, false, illegal or other (then\n`details` says what).",
+                "summary": "Report something",
+                "tags": [
+                    "Report"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "subject": {
+                                        "type": "string",
+                                        "enum": [
+                                            "profile",
+                                            "invitation",
+                                            "conversation"
+                                        ]
+                                    },
+                                    "username": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 10
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "enum": [
+                                            "fake",
+                                            "scam",
+                                            "abuse",
+                                            "explicit",
+                                            "false",
+                                            "illegal",
+                                            "other"
+                                        ]
+                                    },
+                                    "details": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 2000
+                                    },
+                                    "name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "email": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "email",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "subject",
+                                    "reason"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "integer",
+                                    "const": 201
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             }
@@ -9123,6 +10299,437 @@
                 }
             }
         },
+        "/account/password": {
+            "put": {
+                "operationId": "v1.account.password",
+                "description": "Confirmed with the `current_password`, or with a `code` from `POST\n/auth/login-code` (who never chose a password has only that). Ends every\nother sign-in.",
+                "summary": "Set a password",
+                "tags": [
+                    "Security"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "current_password": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "minLength": 6,
+                                        "maxLength": 6
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "password",
+                                    "password_confirmation"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "changed"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/sign-ins": {
+            "get": {
+                "operationId": "v1.account.sign-ins.index",
+                "description": "Browsers and phones, this one first.",
+                "summary": "Where I am signed in",
+                "tags": [
+                    "Security"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "description": "Never the session's own id: that is the key to it."
+                                                            },
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "const": "web"
+                                                            },
+                                                            "name": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Edge",
+                                                                            "Opera",
+                                                                            "Samsung Internet",
+                                                                            "Firefox",
+                                                                            "Chrome",
+                                                                            "Safari",
+                                                                            "A browser"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "ip": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "last_active_at": {
+                                                                "type": "string"
+                                                            },
+                                                            "current": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "name",
+                                                            "ip",
+                                                            "last_active_at",
+                                                            "current"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "string"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.account.sign-ins.destroy-others",
+                "summary": "Log out everywhere else",
+                "tags": [
+                    "Security"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "description": "Never the session's own id: that is the key to it."
+                                                            },
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "const": "web"
+                                                            },
+                                                            "name": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Edge",
+                                                                            "Opera",
+                                                                            "Samsung Internet",
+                                                                            "Firefox",
+                                                                            "Chrome",
+                                                                            "Safari",
+                                                                            "A browser"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "ip": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "last_active_at": {
+                                                                "type": "string"
+                                                            },
+                                                            "current": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "name",
+                                                            "ip",
+                                                            "last_active_at",
+                                                            "current"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "string"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/sign-ins/{id}": {
+            "delete": {
+                "operationId": "v1.account.sign-ins.destroy",
+                "summary": "Log out a device",
+                "tags": [
+                    "Security"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "description": "Never the session's own id: that is the key to it."
+                                                            },
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "const": "web"
+                                                            },
+                                                            "name": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "Edge",
+                                                                            "Opera",
+                                                                            "Samsung Internet",
+                                                                            "Firefox",
+                                                                            "Chrome",
+                                                                            "Safari",
+                                                                            "A browser"
+                                                                        ]
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "ip": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "last_active_at": {
+                                                                "type": "string"
+                                                            },
+                                                            "current": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "name",
+                                                            "ip",
+                                                            "last_active_at",
+                                                            "current"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "string"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/account/export": {
+            "get": {
+                "operationId": "v1.account.export",
+                "description": "Everything we keep about the signed-in member as one ZIP: a page to\nread, the same as data, and the files they sent.",
+                "summary": "Download my data",
+                "tags": [
+                    "Security"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/zip": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=.zip"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/session": {
             "get": {
                 "operationId": "v1.session",
@@ -9161,11 +10768,57 @@
                 "security": []
             }
         },
+        "/me/setup": {
+            "post": {
+                "operationId": "v1.me.setup",
+                "description": "The first time a member logs in, the app asks for what `GET /me` lists in\n`setup`, one step at a time and none to skip. Save a step's fields with\nthe account's own endpoints, then confirm it here (422 while something is\nmissing). Creators: `photo`, `name` (their name and city), `socials` (one\naccount shown to be theirs), `birthday`, `phone`. Brands: `photo`,\n`location`, `contact`. Confirming the last one accepts the terms and\nopens the app; a brand then waits until our team has approved it.",
+                "summary": "Confirm a setup step",
+                "tags": [
+                    "Setup"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "step": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "step"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResource"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/support/suspended": {
             "post": {
                 "operationId": "v1.support.suspended",
-                "description": "All a suspended member can do besides logging out. A second message goes\ninto the request that is still open. The answer comes by email, whole:\nthere is no Inbox to read it in.",
-                "summary": "Write to support while suspended",
+                "description": "For whoever sees one page instead of the app: a suspended member, a brand\nwe didn't take, and who is stuck in the first setup. A second message\ngoes into the request that is still open. The answer comes by email,\nwhole: there is no Inbox to read it in.",
+                "summary": "Write to support without the app",
                 "tags": [
                     "Support"
                 ],
@@ -10482,12 +12135,17 @@
                             },
                             "rounds": {
                                 "type": "integer"
+                            },
+                            "ad_labelled": {
+                                "type": "boolean",
+                                "description": "The creator says it is marked as an advertisement."
                             }
                         },
                         "required": [
                             "url",
                             "note",
-                            "rounds"
+                            "rounds",
+                            "ad_labelled"
                         ]
                     },
                     "content_approval": {
@@ -11157,6 +12815,11 @@
                         "type": "string",
                         "maxLength": 120
                     },
+                    "born_on": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Only our team sees it. Members are 18 or older."
+                    },
                     "socials": {
                         "type": "array",
                         "items": {
@@ -11209,6 +12872,7 @@
                     "email",
                     "name",
                     "city",
+                    "born_on",
                     "socials",
                     "niche_ids"
                 ],
@@ -11924,6 +13588,24 @@
                         "type": "boolean",
                         "description": "The app shows only that they are suspended, with Get support and Log out; everything else is refused."
                     },
+                    "setup": {
+                        "type": "array",
+                        "description": "The steps of the first setup still to do, in order (POST /me/setup). The app shows nothing else until it is empty.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "brand_waiting": {
+                        "type": "boolean",
+                        "description": "A brand that has set itself up and waits for our approval: it can look around, not publish or invite."
+                    },
+                    "declined": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A brand we didn't take: the app shows only this reason, with Get support and Log out."
+                    },
                     "welcome_back": {
                         "type": "boolean",
                         "description": "Logging in ended their pause: the app welcomes them back once (POST /me/welcomed)."
@@ -12039,6 +13721,9 @@
                     "email_verified",
                     "approved",
                     "suspended",
+                    "setup",
+                    "brand_waiting",
+                    "declined",
                     "welcome_back",
                     "profile_complete",
                     "theme_mode",
@@ -12088,8 +13773,8 @@
                     }
                 }
             },
-            "AuthenticationException": {
-                "description": "Unauthenticated",
+            "ModelNotFoundException": {
+                "description": "Not found",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -12107,8 +13792,8 @@
                     }
                 }
             },
-            "ModelNotFoundException": {
-                "description": "Not found",
+            "AuthenticationException": {
+                "description": "Unauthenticated",
                 "content": {
                     "application/json": {
                         "schema": {

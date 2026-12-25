@@ -5,9 +5,9 @@ namespace App\Domain\Social;
 interface FollowerFetcher
 {
     /**
-     * Current follower/subscriber count for a normalised handle.
+     * The public page of a normalised handle: its follower or subscriber count and its bio.
      *
      * @throws FetchFailed
      */
-    public function followers(string $handle): int;
+    public function read(string $handle): Reading;
 }

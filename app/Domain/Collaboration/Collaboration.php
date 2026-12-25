@@ -47,6 +47,7 @@ class Collaboration extends Model
             'confirmed_at' => 'datetime',
             'checked_in_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'ad_labelled_at' => 'datetime',
             'completed_at' => 'datetime',
             'conversation_opened_at' => 'datetime',
             'cancelled_at' => 'datetime',

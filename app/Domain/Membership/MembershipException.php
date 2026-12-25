@@ -26,6 +26,11 @@ class MembershipException extends RuntimeException
         return new self('another_open', 'The same email address has a newer request in the queue.');
     }
 
+    public static function undecidedBrand(): self
+    {
+        return new self('undecided_brand', 'This brand is waiting for an answer. Approve or decline it first.');
+    }
+
     public static function notReviewable(): self
     {
         return new self('not_reviewable', 'This request has already been dealt with.');

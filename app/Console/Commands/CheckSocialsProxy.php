@@ -45,7 +45,7 @@ class CheckSocialsProxy extends Command
             }
             $started = microtime(true);
             try {
-                $count = $fetcher->followers($handle);
+                $count = $fetcher->read($handle)->count();
                 $this->info(sprintf('%s: %s followers (%.1fs)', $pair, number_format($count), microtime(true) - $started));
             } catch (FetchFailed $e) {
                 $this->warn(sprintf('%s: %s — %s (%.1fs)', $pair, $e->kind, $e->getMessage(), microtime(true) - $started));

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Collaboration;
 
+use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
@@ -56,6 +57,7 @@ final class SuggestedCreators
 
         return InfluencerProfile::query()->whereNotNull('profile_completed_at')
             ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at'))
+            ->whereNotIn('user_id', Blocks::around($offer->campaign->brandProfile?->user_id))
             ->when($offer->campaign->niches->isNotEmpty(), fn (Builder $q) => $q->whereHas('niches', fn (Builder $n) => $n->whereIn('content_niche_id', $offer->campaign->niches->pluck('content_niche_id'))))
             ->whereHas('socials', fn (Builder $s) => $s->whereIn('platform', $offer->platforms->pluck('platform'))
                 ->when($offer->min_followers !== null, fn (Builder $q) => $q->where('following_count', '>=', $offer->min_followers)))

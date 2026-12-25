@@ -19,10 +19,12 @@
         </table>
       </td></tr></table>
       <p style="margin:28px 0 14px;font-size:15px;line-height:1.6;color:#b5b5b5;">To begin, tap the button below: on your phone it opens the app, on a computer the website. Or choose <span style="color:#ffffff;">Activate your card</span> when you log in and enter your card number.</p>
+      @elseif ($here)
+      @include('emails.partials.text', ['slot' => 'We’ve looked at your brand and approved it. You can publish invitations and invite creators now.'])
       @else
       @include('emails.partials.text', ['slot' => 'Your membership is approved. Log in with this email address: we will send you a code each time.'])
       @endif
-      @include('emails.partials.button', ['url' => $url, 'label' => $creator ? 'Activate your card' : 'Log in to '.config('app.name')])
+      @include('emails.partials.button', ['url' => $url, 'label' => $creator ? 'Activate your card' : ($here ? 'Create your first invitation' : 'Log in to '.config('app.name'))])
 @endsection
 @if ($creator)
 @section('note', 'Your card number activates your membership once. After that you log in with a code we email you. Keep this email to yourself until then.')

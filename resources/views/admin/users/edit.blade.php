@@ -96,9 +96,16 @@
                                 <input type="text" name="known_as" class="form-control" value="{{ old('known_as', $editedUser->influencerProfile?->known_as) }}">
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label">Phone</label>
-                                <input type="text" name="phone" class="form-control" value="{{ old('phone', $editedUser->influencerProfile?->phone) }}">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label" for="phone">Phone</label>
+                                    <input type="text" id="phone" name="phone" class="form-control" value="{{ old('phone', $editedUser->influencerProfile?->phone) }}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label" for="born_on">Date of birth</label>
+                                    <input type="date" id="born_on" name="born_on" class="form-control" value="{{ old('born_on', $editedUser->influencerProfile?->born_on?->toDateString()) }}">
+                                    @if ($editedUser->influencerProfile?->born_on)<p class="form-hint mb-0">{{ $editedUser->influencerProfile->born_on->age }} years old. Only admins see it.</p>@endif
+                                </div>
                             </div>
 
                             <div class="mb-3">
@@ -244,7 +251,10 @@
                                         <div class="col-md-2">
                                             <button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button>
                                         </div>
-                                        <div class="col-12 small text-secondary">{{ $social->crawlStatus() }}</div>
+                                        <div class="col-12 small text-secondary">{{ $social->crawlStatus() }}.
+                                            @if ($social->proven_at)<span class="text-green">Shown to be theirs {{ $social->proven_at->diffForHumans() }}.</span>@else Not shown to be theirs.@endif
+                                            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline" formaction="{{ route('admin.users.socials.proven', [$editedUser, $social->platform]) }}">{{ $social->proven_at ? 'Take that back' : 'Mark as theirs' }}</button>
+                                        </div>
                                     </div>
                                 @empty
                                 @endforelse
@@ -320,6 +330,8 @@
                         @endphp
                         <dl class="row mb-3">
                             <dt class="col-6">Code</dt><dd class="col-6"><code>{{ $editedUser->code }}</code></dd>
+                            <dt class="col-6">Terms accepted</dt><dd class="col-6">@if ($editedUser->terms_accepted_at)@include('admin.partials.when', ['at' => $editedUser->terms_accepted_at, 'day' => true])@else Not yet @endif</dd>
+                            <dt class="col-6">Seen by guests</dt><dd class="col-6">{{ $editedUser->guests_see_profile ? 'Yes' : 'No' }}</dd>
                             @if ($editedUser->account_type === 'influencer')
                                 <dt class="col-6">Card number</dt><dd class="col-6">{{ trim(chunk_split($editedUser->cardNumber(), 4, ' ')) }}</dd>
                             @endif
@@ -383,6 +395,20 @@
                         @endif
                     </div>
                 </div>
+
+                @if ($reports->isNotEmpty() || $blocks->isNotEmpty())
+                    <div class="card mb-3">
+                        <div class="card-header"><h3 class="card-title">Reports and blocks</h3></div>
+                        <div class="list-group list-group-flush">
+                            @foreach ($reports as $report)
+                                <a class="list-group-item list-group-item-action" href="{{ route('admin.reports.show', $report) }}">Reported: {{ \App\Domain\Trust\Report::REASONS[$report->reason] ?? $report->reason }} <span class="text-secondary small">{{ \App\Domain\Trust\Report::STATUSES[$report->status] ?? $report->status }}, {{ $report->created_at->diffForHumans() }}</span></a>
+                            @endforeach
+                            @foreach ($blocks as $block)
+                                @if ($block->blocked)<a class="list-group-item list-group-item-action" href="{{ route('admin.users.edit', $block->blocked) }}">Has blocked {{ $block->blocked->displayName() }} <span class="text-secondary small">{{ $block->created_at->diffForHumans() }}</span></a>@endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
                 <div class="card mb-3">
                     <div class="card-header"><h3 class="card-title">Recent Notifications</h3></div>

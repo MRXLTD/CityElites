@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
+use App\Domain\Trust\Report;
 use App\Mail\AdminEmailChangedMail;
 use App\Mail\AdminNoticeMail;
 use App\Mail\ConfirmEmailMail;
@@ -15,6 +16,7 @@ use App\Mail\MembershipWelcome;
 use App\Mail\NoticeMail;
 use App\Mail\PasswordResetMail;
 use App\Mail\PausedCardWarningMail;
+use App\Mail\ReportMail;
 use App\Mail\SupportReplyMail;
 use App\Mail\SupportTicketMail;
 use App\Mail\SupportTicketReplyMail;
@@ -64,6 +66,7 @@ class EmailDesignTest extends TestCase
             new WeeklyInvitationsMail($user, [
                 ['title' => 'Lunch & wine', 'brand' => "Anna's Table", 'place' => 'Riga', 'dates' => '3 dates from Friday 25 December', 'image' => null, 'url' => url('/discover/EABCD')],
             ], 4),
+            ReportMail::reason((new Report)->forceFill(['subject' => 'invitation', 'about' => 'Lunch & wine', 'reason' => 'false', 'status' => 'removed', 'decision_note' => "The dinner it promises isn't on your menu."])->setRelation('reported', $user)),
             new AdminNoticeMail('applications', 'Elena asks to join', ['A new request to join waits for your answer.'], ['Name' => 'Elena', 'City' => ''], url('/admin/membership/1')),
         ];
 

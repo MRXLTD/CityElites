@@ -5,6 +5,7 @@ namespace App\Domain\Membership;
 use App\Domain\Notices\AdminAlerts;
 use App\Mail\MembershipDecision;
 use App\Mail\MembershipWelcome;
+use App\Models\AppNotification;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Location;
@@ -46,6 +47,7 @@ class MembershipService
         ])->values()->all();
         $details = [
             'city' => $data['city'],
+            'born_on' => $data['born_on'] ?? null,
             'socials' => $socials,
             'niche_ids' => array_map('intval', $data['niche_ids']),
         ];
@@ -74,7 +76,37 @@ class MembershipService
     {
         $this->review($request, $admin, 'approved', null, $note);
 
-        return $this->welcome($request);
+        return $request->user ? $this->admit($request) : $this->welcome($request);
+    }
+
+    /** A brand that registered and set itself up waits for our answer (user decision 2026-12-25): until then it can look around, not publish or invite. */
+    public function askForBrand(User $user): void
+    {
+        $brand = $user->brandProfile;
+        if (MembershipRequest::query()->where('user_id', $user->id)->whereIn('status', ['pending', 'waitlisted'])->exists()) {
+            return;
+        }
+        $places = $brand->locations()->get();
+        AdminAlerts::application(MembershipRequest::query()->create([
+            'type' => 'brand',
+            'email' => Str::lower($user->email),
+            'name' => $brand->contact_name ?: $user->name,
+            'handle' => $user->username,
+            'business_name' => $brand->business_name,
+            'details' => ['city' => $places->pluck('city')->filter()->unique()->implode(', '), 'phone' => $brand->contact_phone, 'address' => $places->first()?->formatted_address],
+            'user_id' => $user->id,
+        ]));
+    }
+
+    private function admit(MembershipRequest $request): User
+    {
+        $user = $request->user;
+        $user->brandProfile->forceFill(['approved_at' => now(), 'declined_at' => null, 'decline_reason' => null])->save();
+        $request->forceFill(['accepted_at' => now()])->save();
+        AppNotification::send($user, 'brand_approved', 'Your brand is approved', 'You can publish invitations and invite creators now.', '/invitations/new');
+        Mail::to($user->email)->send(new MembershipWelcome($user));
+
+        return $user;
     }
 
     /**
@@ -101,6 +133,8 @@ class MembershipService
     public function decline(MembershipRequest $request, User $admin, string $reason, ?string $note = null): void
     {
         $this->review($request, $admin, 'declined', config("membership.decline_reasons.$reason", $reason), $note);
+        // A brand that is here already gets the page that says so (`/me` → declined).
+        $request->user?->brandProfile?->forceFill(['declined_at' => now(), 'decline_reason' => $request->decision_reason])->save();
         Mail::to($request->email)->send(new MembershipDecision($request));
     }
 
@@ -127,11 +161,16 @@ class MembershipService
             'invite_expires_at' => null,
             'invited_at' => null,
         ])->save();
+        $request->user?->brandProfile?->forceFill(['declined_at' => null, 'decline_reason' => null])->save();
     }
 
     /** Removes a request and its private screenshot (spam, or the applicant asked). An account it created stays. */
     public function delete(MembershipRequest $request): void
     {
+        // Without its request a brand would wait for ever.
+        if ($request->user?->brandProfile?->isApproved() === false && in_array($request->status, ['pending', 'waitlisted'], true)) {
+            throw MembershipException::undecidedBrand();
+        }
         if ($request->proof_path) {
             Storage::disk('local')->delete($request->proof_path);
         }
@@ -229,8 +268,8 @@ class MembershipService
     }
 
     /**
-     * A brand that registered on the site (BrandSignup proved the email):
-     * approved at once, finishes its profile (photo, locations) in the app.
+     * A brand that registered on the site (BrandSignup proved the email): it
+     * sets itself up in the app, then our team looks at it (askForBrand).
      */
     public function registerBrand(string $email, string $name, string $businessName): User
     {
@@ -256,6 +295,7 @@ class MembershipService
             'email' => $email,
             'email_verified_at' => now(),
             'password' => $password ?? Str::random(48),
+            'password_set_at' => $password === null ? null : now(),
             'account_type' => $type,
             // 2 = approved (see CLAUDE.md). The emailed code or card proves the address.
             'account_status' => 2,
@@ -282,7 +322,8 @@ class MembershipService
         $user = $this->newUser($request->email, 'influencer', $username, $request->name, $password);
         $details = $request->details;
 
-        $profile = InfluencerProfile::forceCreate(['user_id' => $user->id, 'profile_completed_at' => now()]);
+        // Brands find them once they have finished the first setup (Setup), where all of this is theirs to confirm.
+        $profile = InfluencerProfile::forceCreate(['user_id' => $user->id, 'born_on' => $details['born_on'] ?? null]);
         // The city they gave becomes their home city when the city list knows it (they can change it in Account).
         if ($city = self::findCity((string) ($details['city'] ?? ''))) {
             $profile->locations()->create(['location_id' => $city->id, 'sort_order' => 1]);
@@ -320,6 +361,7 @@ class MembershipService
             'business_name' => $request->business_name,
             'contact_name' => $request->name,
             'contact_phone' => $request->details['phone'] ?? null,
+            'approved_at' => now(),
         ]);
 
         return $user;

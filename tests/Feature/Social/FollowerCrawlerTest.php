@@ -38,7 +38,7 @@ class FollowerCrawlerTest extends TestCase
     private function fetch(string $platform, string $handle): int|string
     {
         try {
-            return app(FollowerSources::class)->for($platform)->followers($handle);
+            return app(FollowerSources::class)->for($platform)->read($handle)->count();
         } catch (FetchFailed $e) {
             return $e->kind;
         }

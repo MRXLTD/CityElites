@@ -32,7 +32,7 @@ class BrightDataFetcher implements FollowerFetcher
             && in_array($platform, (array) config('socials.brightdata.platforms'), true);
     }
 
-    public function followers(string $handle): int
+    public function read(string $handle): Reading
     {
         $url = Handle::profileUrl($this->platform, $handle)
             ?? throw new FetchFailed(FetchFailed::NOT_FOUND, 'Not a valid handle');
@@ -47,7 +47,7 @@ class BrightDataFetcher implements FollowerFetcher
             $response = $this->awaitSnapshot((string) ($response->json('snapshot_id') ?? ''), (int) ($response->header('Retry-After') ?: 10));
         }
 
-        return $this->countFrom($this->records($response), $handle);
+        return $this->readingFrom($this->records($response), $handle);
     }
 
     /** The snapshot a slow /scrape turned into: poll its progress for a while, then download it. */
@@ -113,7 +113,7 @@ class BrightDataFetcher implements FollowerFetcher
     }
 
     /** @param  list<array<string, mixed>>  $records */
-    private function countFrom(array $records, string $handle): int
+    private function readingFrom(array $records, string $handle): Reading
     {
         $record = $records[0] ?? throw new FetchFailed(FetchFailed::UNAVAILABLE, 'Bright Data returned no record');
 
@@ -124,11 +124,9 @@ class BrightDataFetcher implements FollowerFetcher
         }
 
         $count = $record['followers'] ?? null;
-        if (is_numeric($count)) {
-            return (int) $count;
-        }
-        if (is_string($count) && ($parsed = Count::parse($count)) !== null) {
-            return $parsed;
+        $count = is_numeric($count) ? (int) $count : (is_string($count) ? Count::parse($count) : null);
+        if ($count !== null) {
+            return new Reading($count, is_string($record['biography'] ?? null) ? $record['biography'] : null);
         }
 
         // Error records (include_errors): a missing or private account is "not found" (0);

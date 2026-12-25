@@ -13,6 +13,7 @@ return [
         'reach' => 'We are not able to offer membership at your current reach.',
         'fit' => 'We do not think the club is the right fit right now.',
         'incomplete' => 'We could not verify the details in your request.',
+        'business' => 'We could not confirm that this business is yours.',
     ],
     'waitlist_reasons' => [
         'capacity' => 'We are admitting new members in small groups and will come back to you.',

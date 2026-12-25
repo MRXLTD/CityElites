@@ -6,7 +6,11 @@ use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\BrandLevel;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Membership\Setup;
+use App\Domain\Social\AccountProof;
 use App\Domain\Social\FollowerSync;
+use App\Domain\Trust\Block;
+use App\Domain\Trust\Report;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
 use App\Models\BrandLocation;
@@ -44,7 +48,7 @@ class UserController extends Controller
         'all' => 'Any state',
         'unapproved' => 'Not approved yet',
         'unverified' => 'Email not verified',
-        'incomplete' => 'Profile not finished',
+        'incomplete' => 'Still setting up',
         'suspended' => 'Suspended',
     ];
 
@@ -103,9 +107,7 @@ class UserController extends Controller
             'suspended' => $query->whereNotNull('suspended_at'),
             'unverified' => $query->where('account_type', '!=', 'admin')->where('account_status', 0),
             'unapproved' => $query->where('account_type', '!=', 'admin')->where('account_status', 1),
-            'incomplete' => $query->where(fn ($w) => $w
-                ->whereHas('brandProfile', fn ($b) => $b->whereNull('profile_completed_at'))
-                ->orWhereHas('influencerProfile', fn ($i) => $i->whereNull('profile_completed_at'))),
+            'incomplete' => $query->where('account_type', '!=', 'admin')->whereNull('setup_completed_at'),
             default => null,
         };
     }
@@ -128,6 +130,8 @@ class UserController extends Controller
             'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
             'live' => Removal::liveCount($user),
             'missing' => self::missingFromProfile($user),
+            'reports' => Report::query()->where('reported_user_id', $user->id)->latest('id')->limit(10)->get(),
+            'blocks' => Block::query()->where('user_id', $user->id)->with('blocked')->latest('id')->get(),
         ]);
     }
 
@@ -141,12 +145,16 @@ class UserController extends Controller
         if (! $user->isApproved()) {
             $missing[] = ((int) $user->account_status < 1 ? 'Email not verified and not approved' : 'Not approved').': can sign in, but not use the app.';
         }
-        if ($user->account_type === 'influencer') {
-            if (! $user->influencerProfile?->profile_completed_at) {
-                $missing[] = 'Profile not finished: cannot request, not shown in the Club.';
+        $steps = ['photo' => 'a photo', 'name' => 'their name and city', 'socials' => 'an account shown to be theirs', 'birthday' => 'the date of birth', 'phone' => 'a phone number', 'location' => 'a location', 'contact' => 'a contact person'];
+        if ($open = Setup::open($user)) {
+            $missing[] = 'Still setting up the account, so '.($user->account_type === 'brand' ? 'they cannot publish or invite' : 'they cannot ask for a spot').'. To do: '.implode(', ', array_map(fn (string $s) => $steps[$s], $open)).'.';
+        }
+        if ($brand = $user->brandProfile) {
+            if ($brand->declined_at) {
+                $missing[] = 'Declined '.$brand->declined_at->diffForHumans().($brand->decline_reason ? ': '.$brand->decline_reason : '.');
+            } elseif (! $brand->isApproved() && ! $open) {
+                $missing[] = 'This brand waits for your approval (Requests).';
             }
-        } elseif (! $user->brandProfile?->profile_completed_at) {
-            $missing[] = 'Profile not finished (needs a photo and a location): cannot publish.';
         }
 
         return $missing;
@@ -187,6 +195,16 @@ class UserController extends Controller
         ])->save();
 
         return back()->with('admin_success', 'Account status: '.self::ACCOUNT_STATUSES[$status].'.');
+    }
+
+    /** Whether an account is really theirs, where the code in its bio cannot be read (or was wrong). */
+    public function proveSocial(User $user, string $platform): RedirectResponse
+    {
+        $social = $user->influencerProfile?->socials()->where('platform', $platform)->firstOrFail();
+        abort_unless($social, 404);
+        AccountProof::set($social, $social->proven_at === null);
+
+        return back()->with('admin_success', InfluencerSocial::PLATFORM_LABELS[$platform].($social->proven_at ? ' is marked as theirs.' : ' is no longer marked as theirs.'));
     }
 
     /** The creator's Member card look (as in their Card Settings). */
@@ -286,6 +304,7 @@ class UserController extends Controller
         if ($user->account_type === 'influencer') {
             $rules['known_as'] = ['nullable', 'string', 'max:255'];
             $rules['bio'] = ['nullable', 'string', 'max:1000'];
+            $rules['born_on'] = ['nullable', ...AccountController::birthday()];
             $rules['phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user->influencerProfile?->phone)];
         }
 
@@ -307,6 +326,7 @@ class UserController extends Controller
             // password casts as 'hashed' on User — plain assignment
             // hashes it automatically on save(), no Hash::make() needed.
             $user->password = $validated['password'];
+            $user->password_set_at = now();
         }
 
         $user->save();
@@ -330,6 +350,7 @@ class UserController extends Controller
                 'bio' => $validated['bio'] ?? null,
                 'phone' => $validated['phone'] ?? null,
             ]);
+            $user->influencerProfile->forceFill(['born_on' => $validated['born_on'] ?? null])->save();
         }
 
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Account updated.');

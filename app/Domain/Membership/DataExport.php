@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Domain\Membership;
+
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationEvent;
+use App\Domain\Messaging\CollabMessage;
+use App\Domain\SupportDesk\SupportMessage;
+use App\Domain\Trust\Block;
+use App\Domain\Trust\Report;
+use App\Models\Offer;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use ZipArchive;
+
+/**
+ * Everything we keep about a member, for themselves (user decision
+ * 2026-12-25): one ZIP with a page to read (index.html), the same as data
+ * (data.json) and the files they sent us. What others wrote to them is theirs
+ * to read too; other members appear by name only.
+ */
+final class DataExport
+{
+    /** @var array<string, string> name in the ZIP => absolute path */
+    private array $files = [];
+
+    /** The ZIP's path; whoever asks for it deletes it. */
+    public function make(User $user): string
+    {
+        $sections = $this->sections($user);
+        $path = tempnam(sys_get_temp_dir(), 'export');
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::OVERWRITE);
+        $zip->addFromString('index.html', view('export.index', ['name' => $user->displayName(), 'sections' => $sections, 'made' => now()])->render());
+        $zip->addFromString('data.json', json_encode($sections, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        foreach ($this->files as $name => $file) {
+            $zip->addFile($file, $name);
+        }
+        $zip->close();
+
+        return $path;
+    }
+
+    /** @return array<string, array<string, mixed>|list<array<string, mixed>>> title => one record, or a list of them */
+    private function sections(User $user): array
+    {
+        $creator = $user->influencerProfile;
+        $brand = $user->brandProfile;
+        $when = fn ($at) => $at?->copy()->utc()->format('Y-m-d H:i').($at ? ' UTC' : '');
+        $public = fn (?string $path) => $this->file($path ? public_path($path) : null, 'photos');
+
+        $bookings = Collaboration::query()
+            ->where(fn ($q) => $creator ? $q->where('influencer_profile_id', $creator->id) : $q->where('brand_profile_id', $brand?->id ?? 0))
+            ->with('offer.campaign', 'brand', 'influencer.user', 'slot', 'location')->orderBy('id')->get();
+        $titles = $bookings->mapWithKeys(fn (Collaboration $c) => [$c->id => $c->offer?->displayName()]);
+
+        return array_filter([
+            'Account' => [
+                'Name' => $user->name,
+                'Email' => $user->email,
+                'Username' => $user->username,
+                'Code' => $user->code,
+                'Kind' => $user->typeLabel(),
+                'Card number' => $creator ? $user->card_number : null,
+                'Joined' => $when($user->created_at),
+                'Terms accepted' => $user->terms_accepted_at ? 'Version '.$user->terms_version.', '.$when($user->terms_accepted_at) : null,
+                'Seen by people who aren’t signed in' => $user->guests_see_profile ? 'Yes' : 'No',
+                'Appearance' => trim(($user->theme_mode ?: 'dark').', '.($user->accent_color ?: 'lime')),
+                'Notification settings' => $user->notification_settings,
+            ],
+            'Profile' => $creator ? [
+                'Known as' => $creator->known_as,
+                'About' => $creator->bio,
+                'Phone' => $creator->phone,
+                'Date of birth' => $creator->born_on?->toDateString(),
+                'Photo' => $public($creator->profile_image),
+                'Cities' => $creator->locations()->with('location')->orderBy('sort_order')->get()->map(fn ($l) => $l->location?->name)->filter()->values()->all(),
+                'Niches' => $creator->niches()->with('contentNiche')->get()->map(fn ($n) => $n->contentNiche?->name)->filter()->values()->all(),
+            ] : [
+                'Business' => $brand?->business_name,
+                'Contact person' => $brand?->contact_name,
+                'Phone' => $brand?->contact_phone,
+                'Photo' => $public($brand?->profile_image),
+                'Locations' => $brand?->locations()->orderBy('id')->pluck('formatted_address')->all() ?? [],
+            ],
+            'Social accounts' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
+                'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at), 'Shown to be yours' => $when($s->proven_at),
+            ])->all(),
+            'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower($user->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [
+                'Sent' => $when($r->created_at), 'Name' => $r->name, 'Business' => $r->business_name, 'City' => $r->details['city'] ?? null, 'Answer' => $r->status, 'Reason' => $r->decision_reason, 'Sent from (IP address)' => $r->ip,
+            ])->all(),
+            'Invitations' => $brand ? Offer::query()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id))->with('campaign')->orderBy('id')->get()->map(fn (Offer $o) => [
+                'Code' => $o->code, 'Name' => $o->displayName(), 'Published' => $when($o->created_at), 'About' => $o->campaign->description, 'Brief' => $o->brand_brief,
+                'Rewards' => collect($o->rewards ?? [])->map(fn ($r) => $r['type'].': '.$r['details'])->all(),
+                'Photos' => array_values(array_filter(array_map($public, [$o->feature_image, ...($o->gallery ?? [])]))),
+            ])->all() : null,
+            'Bookings and requests' => $bookings->map(fn (Collaboration $c) => [
+                'Code' => $c->code, 'Invitation' => $titles[$c->id], 'With' => $creator ? $c->brand?->business_name : $c->influencer?->user?->displayName(), 'Status' => $c->status->value,
+                'Date' => $when($c->slot?->starts_at), 'Place' => $c->location?->formatted_address, 'Note' => $c->intro_note, 'Asked' => $when($c->created_at),
+                'Delivered' => trim($c->delivery_url.' '.$c->delivery_note) ?: null,
+                'Rating you gave' => $this->rating($c, $creator ? 'creator' : 'brand'),
+                'Rating you got' => $c->ratingsShown() ? $this->rating($c, $creator ? 'brand' : 'creator') : null,
+            ])->all(),
+            'Messages' => CollabMessage::query()->whereIn('collaboration_id', $bookings->modelKeys())->whereNull('deleted_at')->whereNull('removed_by_admin_at')->with('sender')->orderBy('collaboration_id')->orderBy('id')->get()->map(fn (CollabMessage $m) => [
+                'Conversation' => $titles[$m->collaboration_id], 'From' => $m->sender_user_id === $user->id ? 'You' : $m->sender?->displayName(), 'Sent' => $when($m->created_at), 'Message' => $m->body,
+                'Attachment' => $this->file($m->attachment_path ? Storage::disk('local')->path($m->attachment_path) : null, 'messages'),
+                'Place' => $m->attachment_lat !== null ? $m->attachment_lat.', '.$m->attachment_lng : null,
+            ])->all(),
+            'Support' => SupportMessage::query()->whereHas('ticket', fn ($q) => $q->where('user_id', $user->id))->with('ticket')->orderBy('id')->get()->map(fn (SupportMessage $m) => [
+                'Request' => $m->ticket->code, 'From' => $m->staff ? 'Our team' : 'You', 'Sent' => $when($m->created_at), 'Message' => $m->body,
+                'Attachment' => $this->file($m->attachment_path ? Storage::disk('local')->path($m->attachment_path) : null, 'support'),
+            ])->all(),
+            'What you did with bookings' => CollaborationEvent::query()->where('actor_user_id', $user->id)->orderBy('id')->get()->map(fn (CollaborationEvent $e) => [
+                'Booking' => $titles[$e->collaboration_id] ?? null, 'What' => $e->type, 'When' => $when($e->created_at),
+            ])->all(),
+            'Updates' => $user->appNotifications()->where('type', '!=', 'message')->orderBy('id')->get()->map(fn ($n) => ['Update' => $n->title, 'Text' => $n->body, 'Sent' => $when($n->created_at)])->all(),
+            'Reports you sent' => Report::query()->where('reporter_user_id', $user->id)->orderBy('id')->get()->map(fn (Report $r) => [
+                'About' => $r->about, 'Reason' => Report::REASONS[$r->reason] ?? $r->reason, 'What you wrote' => $r->details, 'Sent' => $when($r->created_at), 'Answer' => Report::STATUSES[$r->status] ?? $r->status,
+            ])->all(),
+            'Blocked members' => Block::query()->where('user_id', $user->id)->with('blocked')->orderBy('id')->get()->map(fn (Block $b) => ['Member' => $b->blocked?->displayName(), 'Since' => $when($b->created_at)])->all(),
+            'Where you’re signed in' => array_map(fn (array $s) => ['Device' => $s['name'], 'Last used' => $s['last_active_at'], 'IP address' => $s['ip']], SignIns::of($user)),
+        ]);
+    }
+
+    private function rating(Collaboration $c, string $by): ?string
+    {
+        return $c->{"{$by}_stars"} === null ? null : trim($c->{"{$by}_stars"}.' of 5 '.$c->{"{$by}_comment"});
+    }
+
+    /** Takes a file along, and says where it is in the ZIP. */
+    private function file(?string $path, string $folder): ?string
+    {
+        if ($path === null || ! is_file($path)) {
+            return null;
+        }
+        $name = $folder.'/'.basename($path);
+        $this->files[$name] = $path;
+
+        return $name;
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Membership\Setup;
 use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
@@ -64,16 +65,17 @@ class SupportController extends Controller
     }
 
     /**
-     * Write to support while suspended
+     * Write to support without the app
      *
-     * All a suspended member can do besides logging out. A second message goes
-     * into the request that is still open. The answer comes by email, whole:
-     * there is no Inbox to read it in.
+     * For whoever sees one page instead of the app: a suspended member, a brand
+     * we didn't take, and who is stuck in the first setup. A second message
+     * goes into the request that is still open. The answer comes by email,
+     * whole: there is no Inbox to read it in.
      */
     public function suspended(Request $request): JsonResponse
     {
         $member = $request->user();
-        abort_unless($member->isSuspended(), 404);
+        abort_unless($member->isSuspended() || $member->brandProfile?->declined_at !== null || Setup::open($member) !== [], 404);
         $data = $request->validate(['message' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
 
         $open = SupportTicket::query()->where('user_id', $member->id)->whereNull('closed_at')->latest('id')->first();

@@ -9,7 +9,7 @@ class TikTokScraper implements FollowerFetcher
 
     public function __construct(private PageClient $client) {}
 
-    public function followers(string $handle): int
+    public function read(string $handle): Reading
     {
         $r = $this->client->get('tiktok', 'https://www.tiktok.com/@'.rawurlencode($handle));
         if (! $r->successful()) {
@@ -35,6 +35,6 @@ class TikTokScraper implements FollowerFetcher
             throw new FetchFailed(FetchFailed::UNAVAILABLE, 'No follower count on the page');
         }
 
-        return (int) $count;
+        return new Reading((int) $count, isset($info['user']['signature']) ? (string) $info['user']['signature'] : null);
     }
 }

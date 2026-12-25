@@ -99,13 +99,15 @@ class Offer extends Model
      * What a creator can still ask for: live, from an active member, with a
      * date ahead (a full one can be waitlisted). The window alone is not
      * enough: an old invitation without dates, or one whose last date was
-     * earlier today, cannot be requested.
+     * earlier today, cannot be requested. For one creator (`$viewerId`, their
+     * user id) also without the brands they blocked or that blocked them.
      */
-    public function scopeOpenToCreators(Builder $query): Builder
+    public function scopeOpenToCreators(Builder $query, ?int $viewerId = null): Builder
     {
         return $query->bookable()
             ->whereHas('campaign', fn ($q) => $q->where('status', 'active')
-                ->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')))
+                ->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')
+                    ->when($viewerId !== null, fn ($b) => $b->whereNotIn('users.id', \App\Domain\Trust\Blocks::around($viewerId)))))
             ->whereHas('bookingSlots', fn ($s) => $s->where('is_blackout', false)->where('starts_at', '>', now()));
     }
 

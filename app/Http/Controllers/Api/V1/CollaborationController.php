@@ -7,6 +7,7 @@ use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Membership\Setup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ListCollaborationsRequest;
 use App\Http\Requests\Api\V1\RequestCollaborationRequest;
@@ -140,12 +141,7 @@ class CollaborationController extends Controller
         $user = $request->user();
         $profile = $user->account_type === 'influencer' ? $user->influencerProfile : null;
         abort_unless($profile, 403, 'Only creators can request invitations.');
-        if ((int) $user->account_status < 1) {
-            throw CollaborationException::forbidden('email_unverified');
-        }
-        if (! $profile->profile_completed_at) {
-            throw CollaborationException::forbidden('profile_incomplete');
-        }
+        Setup::require($user);
 
         $slot = $request->filled('slot_id') ? OfferSlot::query()->where('offer_id', $offer->id)->find($request->integer('slot_id')) : null;
         if ($request->filled('slot_id') && ! $slot) {
@@ -167,6 +163,8 @@ class CollaborationController extends Controller
     /** Accept a request or invite */
     public function accept(Request $request, Collaboration $collaboration): CollaborationResource
     {
+        Setup::require($request->user());
+
         return $this->present($request, $this->machine->accept($this->owned($request, $collaboration), $request->user()));
     }
 
@@ -217,12 +215,22 @@ class CollaborationController extends Controller
         return $this->present($request, $this->machine->checkIn($this->owned($request, $collaboration), $request->user(), $data['code']));
     }
 
-    /** Submit proof of delivery */
+    /**
+     * Submit proof of delivery
+     *
+     * `ad_labelled`: the creator ticked that the content says it is an
+     * advertisement; the apps ask for it (user decision 2026-12-25).
+     */
     public function deliver(Request $request, Collaboration $collaboration): CollaborationResource
     {
-        $data = $request->validate(['url' => ['nullable', 'url', 'max:500'], 'note' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate([
+            'url' => ['nullable', 'url', 'max:500'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            // Older iPhone builds don't send it.
+            'ad_labelled' => ['sometimes', 'accepted'],
+        ], ['ad_labelled.accepted' => 'Mark your content as an ad first, then tick the box.']);
 
-        return $this->present($request, $this->machine->deliver($this->owned($request, $collaboration), $request->user(), $data['url'] ?? null, $data['note'] ?? null));
+        return $this->present($request, $this->machine->deliver($this->owned($request, $collaboration), $request->user(), $data['url'] ?? null, $data['note'] ?? null, isset($data['ad_labelled'])));
     }
 
     /** Approve delivery and complete the collaboration */

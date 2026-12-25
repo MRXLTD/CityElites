@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Membership\Setup;
+use App\Domain\Site\SiteTexts;
 use App\Models\Application;
 use App\Models\BrandLocation;
 use App\Models\BrandProfile;
@@ -28,6 +30,8 @@ use Illuminate\Support\Str;
  *   influencer@sandbox.test   "Mia Travels" (Instagram 48k, TikTok 120k)
  *   influencer2@sandbox.test  "Leo Eats" (Instagram 9k)
  *   admin@sandbox.test        admin
+ *   new@sandbox.test          a creator who has not set up their account yet
+ *   newbrand@sandbox.test     a brand that has not
  *
  * v2 bookings: Mia confirmed for Sunday Brunch today (pass + check-in),
  * Leo's request for the tasting menu, and Leo's delivered "Wine pairing
@@ -72,10 +76,12 @@ class BrowserSeed extends Command
             'contact_name' => 'Ana Ruiz',
             'contact_phone' => '+351910000000',
             'profile_completed_at' => now(),
+            'approved_at' => now(),
         ]);
         $harbour = BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Rua do Porto 12, Lisbon', 'latitude' => 38.7071, 'longitude' => -9.1355]);
         BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Avenida da Praia 3, Cascais', 'latitude' => 38.6979, 'longitude' => -9.4215]);
 
+        $this->newcomers($niches->take(2));
         $mia = $this->influencer('mia-travels', 'influencer@sandbox.test', 'Mia Fernandes', 'Mia Travels',
             [['instagram', 'miatravels', 48000], ['tiktok', 'miatravels', 120000]], $niches->take(4));
         $leo = $this->influencer('leo-eats', 'influencer2@sandbox.test', 'Leo Martins', 'Leo Eats',
@@ -249,9 +255,36 @@ class BrowserSeed extends Command
             // Creators are approved members (joining is by request), so they appear in the Club.
             'account_type' => $type, 'account_status' => 2,
             'username_selected_at' => $type === 'admin' ? null : now(),
+            'password_set_at' => now(),
+            'setup_done' => match ($type) {
+                'influencer' => Setup::CREATOR,
+                'brand' => Setup::BRAND,
+                default => null,
+            },
+            'setup_completed_at' => now(),
+            'terms_version' => SiteTexts::version('terms'), 'terms_accepted_at' => now(),
         ])->save();
 
         return $user;
+    }
+
+    /** Two who log in for the first time: the app asks them to set up their account first. */
+    private function newcomers($nicheIds): void
+    {
+        $new = ['setup_done' => null, 'setup_completed_at' => null, 'terms_version' => null, 'terms_accepted_at' => null, 'password_set_at' => null];
+        $nora = $this->user('influencer', 'noralind', 'new@sandbox.test', 'Nora Lind');
+        $nora->forceFill($new)->save();
+        $profile = InfluencerProfile::forceCreate(['user_id' => $nora->id, 'born_on' => '1996-04-12']);
+        $profile->socials()->create(['platform' => 'instagram', 'username' => 'noralind']);
+        foreach ($nicheIds as $id) {
+            $profile->niches()->create(['content_niche_id' => $id]);
+        }
+        if ($city = DB::table('locations')->where('name', 'Lisbon')->value('id')) {
+            $profile->locations()->create(['location_id' => $city, 'sort_order' => 1]);
+        }
+        $brand = $this->user('brand', 'casa-verde', 'newbrand@sandbox.test', 'Rui Matos');
+        $brand->forceFill($new)->save();
+        BrandProfile::forceCreate(['user_id' => $brand->id, 'business_name' => 'Casa Verde', 'contact_name' => 'Rui Matos']);
     }
 
     private function influencer(string $username, string $email, string $name, string $knownAs, array $socials, $nicheIds): InfluencerProfile
@@ -260,12 +293,13 @@ class BrowserSeed extends Command
             'user_id' => $this->user('influencer', $username, $email, $name)->id,
             'known_as' => $knownAs,
             'phone' => '+351920000000',
+            'born_on' => '1994-06-21',
             'bio' => 'Food & travel stories from Lisbon and beyond.',
             'profile_completed_at' => now(),
         ]);
 
         foreach ($socials as [$platform, $handle, $followers]) {
-            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers, 'verified_at' => now()]);
+            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers, 'verified_at' => now(), 'proven_at' => $platform === $socials[0][0] ? now() : null]);
         }
         foreach ($nicheIds as $id) {
             DB::table('influencer_content_niches')->insert(['influencer_profile_id' => $profile->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);

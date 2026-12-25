@@ -39,6 +39,7 @@ class MembershipTest extends TestCase
             'email' => 'elena@studio.test',
             'name' => 'Elena Vasiljeva',
             'city' => 'Riga',
+            'born_on' => '1995-03-14',
             'socials' => [['platform' => 'instagram', 'username' => '@Elena.V', 'followers' => 12400]], // a typed number is ignored
             'niche_ids' => [$this->niche->id],
         ], $o);
@@ -181,7 +182,9 @@ class MembershipTest extends TestCase
         $this->assertNull($user->card_activated_at);
         $this->assertTrue(User::isCardNumber((string) $user->card_number));
         $profile = $user->influencerProfile;
-        $this->assertNotNull($profile->profile_completed_at);
+        $this->assertSame('1995-03-14', $profile->born_on->toDateString());
+        // Brands find them only after the first setup.
+        $this->assertNull($profile->profile_completed_at);
         // A typed follower number never counts: the handle starts at 0 until crawled.
         $this->assertSame('elena.v', $profile->socials()->value('username'));
         $this->assertSame(0, (int) $profile->socials()->max('following_count'));
