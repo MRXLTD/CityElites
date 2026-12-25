@@ -126,6 +126,26 @@ private final class BlurSheets: UIView {
     }
 
     @objc private func again() { sheets.forEach { $0.hold() } }
+
+    /// A page that slides in is laid out in the middle of that slide: its blur is
+    /// held once more when the slide is over.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
+        Task { @MainActor [weak self] in
+            guard let self, let slide = self.owner?.transitionCoordinator else { return }
+            slide.animate(alongsideTransition: nil) { [weak self] _ in self?.again() }
+        }
+    }
+
+    private var owner: UIViewController? {
+        var next: UIResponder? = self
+        while let current = next {
+            if let controller = current as? UIViewController { return controller }
+            next = current.next
+        }
+        return nil
+    }
 }
 
 /// Apple's blur at part of its strength. iOS has no public way to ask for less
@@ -167,11 +187,16 @@ private final class BlurSheet: UIVisualEffectView {
     /// Size, mask, blur, in this order: a mask given to a blur that is already
     /// held is not kept to, and the sheet ends in a hard line. iOS lets go of a
     /// held change when the view leaves the screen or the app the foreground:
-    /// it is taken up anew then.
+    /// it is taken up anew then. While a page slides in, iOS has animations off,
+    /// and a change made then is there at once and whole: an even grey sheet that
+    /// ends in a hard line (App settings, until 0.11.0). So they are on in here.
     func hold() {
         letGo()
         guard window != nil, let style, bounds.width > 0, bounds.height > 0 else { return }
         heldSize = bounds.size
+        let animates = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(true)
+        defer { UIView.setAnimationsEnabled(animates) }
         let ramp = UIImageView(image: ramp(height: bounds.height))
         ramp.frame = bounds
         mask = ramp
@@ -251,19 +276,16 @@ struct FollowingGlass: View {
 public extension View {
     /// Glass from the top of the screen down to where the page starts: behind
     /// the clock, and behind the system's bar on a page that has one. Apply it
-    /// to the page's scroll view. `depths`: shared with a `LargeBarTitle`,
-    /// which gets smaller as the page scrolls.
-    func topGlass(_ depths: ScrollDepths? = nil) -> some View {
-        modifier(TopGlass(shared: depths))
+    /// to the page's scroll view.
+    func topGlass() -> some View {
+        modifier(TopGlass())
     }
 }
 
 private struct TopGlass: ViewModifier {
-    @State private var own = ScrollDepths()
-    let shared: ScrollDepths?
+    @State private var depths = ScrollDepths()
 
     func body(content: Content) -> some View {
-        let depths = shared ?? own
         content
             .passesBehindHeader { depths.report($0) }
             .overlay(alignment: .top) { FollowingGlass(depths: depths).frame(height: 0) }

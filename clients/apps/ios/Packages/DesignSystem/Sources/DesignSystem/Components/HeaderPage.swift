@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The header every tab shares: the page's title in the large face and, on the
-/// same line, its button. `small`, 0 to 1: as the page scrolls it gets lower,
-/// its title and button smaller (user decision 2026-12-24).
+/// same line, its button. `small`, 0 to 1: over a list with tabs it gets lower as
+/// the page scrolls, its title and button smaller (user decision 2026-12-24).
 struct HeaderTitle<Trailing: View>: View {
     @Environment(\.theme) private var theme
     /// As tall as a round button, with or without one: every tab's title sits at the same height. Larger text makes it taller.
@@ -74,11 +74,10 @@ struct ShrinkingHeader<Bar: View>: View {
     }
 }
 
-/// A page under a header that stays: its title and, on the same line, its
-/// button (Home, a brand's Desk; user decision 2026-12-24). `content` is the
-/// page's scroll view, which passes behind the header.
+/// A page of the tab bar whose title is its first line, with the page's button
+/// beside it, and scrolls away with the rest (Home, a brand's Desk; user decision
+/// 2026-12-25). `content`: what stands below, laid out by the page itself.
 public struct HeaderPage<Trailing: View, Content: View>: View {
-    @State private var depths = ScrollDepths()
     private let title: String
     private let trailing: Trailing
     private let content: Content
@@ -90,47 +89,12 @@ public struct HeaderPage<Trailing: View, Content: View>: View {
     }
 
     public var body: some View {
-        content
-            .passesBehindHeader { depths.report($0) }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                ShrinkingHeader(depths: depths, less: HeaderTitle<Trailing>.less) { small in
-                    HeaderTitle(title, small: small) { trailing }
-                }
+        PageScrollView {
+            VStack(spacing: 0) {
+                HeaderTitle(title, small: 0) { trailing }
+                content
             }
-    }
-}
-
-/// The title of a page opened from another one, in the tabs' large face and on
-/// one line with Back and the page's button (Member Support; user decision 2026-12-24).
-public struct LargeBarTitle: ToolbarContent {
-    private let title: String
-    private let depths: ScrollDepths
-
-    /// `depths`: the page's own, given to its `topGlass` too. The title gets smaller as the page scrolls.
-    public init(_ title: String, depths: ScrollDepths) {
-        self.title = title
-        self.depths = depths
-    }
-
-    public var body: some ToolbarContent {
-        ToolbarItem(placement: .principal) { BarTitle(title: title, depths: depths) }
-    }
-}
-
-private struct BarTitle: View {
-    @Environment(\.theme) private var theme
-    let title: String
-    let depths: ScrollDepths
-
-    var body: some View {
-        Text(title)
-            .displayFont(28, relativeTo: .title)
-            .foregroundStyle(theme.fg)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .scaleEffect(1 - 0.3 * depths.small(), anchor: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("page-title")
+        }
+        .topGlass()
     }
 }
