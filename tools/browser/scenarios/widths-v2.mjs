@@ -1,0 +1,54 @@
+// Every signed-in page is as wide as the others (user decision): the outermost things on it
+// start and end at the same places. Run at desktop and wide.
+export default async function ({ as, go, step, expect }) {
+    const mia = await as('influencer');
+    const brand = await as('brand');
+    const { width } = mia.viewportSize();
+    if (width < 1024) return step('phones and tablets use the whole width: nothing to compare');
+
+    // Only what can be seen: cards, photos, buttons and fields, and the words themselves, beside the sidebar.
+    const edges = (page) => page.evaluate(() => {
+        const start = Math.max(0, ...[...document.querySelectorAll('nav, aside')].map((n) => n.getBoundingClientRect()).filter((r) => r.left < 5 && r.height > innerHeight / 2).map((r) => r.right));
+        let left = Infinity;
+        let right = -Infinity;
+        const take = (r) => {
+            if (r.width < 8 || r.height < 8 || r.left < start || r.right > innerWidth - 4) return;
+            left = Math.min(left, r.left);
+            right = Math.max(right, r.right);
+        };
+        for (const el of document.querySelectorAll('.ch-page-in *')) {
+            const s = getComputedStyle(el);
+            if (s.visibility === 'hidden' || Number(s.opacity) === 0 || s.position === 'fixed' || el.closest('[aria-hidden="true"], [class*="leaflet-"] *, .ch-top')) continue;
+            const painted = el.tagName === 'IMG' || el.classList.contains('leaflet-container') || (s.borderTopWidth !== '0px' && !/, 0\)$/.test(s.borderTopColor)) || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.borderRadius !== '0px');
+            if (painted) take(el.getBoundingClientRect());
+            for (const n of el.childNodes) {
+                if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+                const range = document.createRange();
+                range.selectNodeContents(n);
+                take(range.getBoundingClientRect());
+            }
+        }
+        return { left: Math.round(left), right: Math.round(right) };
+    });
+    const pages = [
+        [mia, ['/', '/discover', '/bookings', '/inbox', '/me/account', '/me/card', '/me/support', '/settings', '/settings/app', '/harbour-kitchen']],
+        [brand, ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/scan', '/house/locations', '/settings', '/mia-travels']],
+    ];
+    const seen = [];
+    for (const [page, paths] of pages) {
+        for (const path of paths) {
+            await go(page, path);
+            await page.waitForTimeout(350);
+            const e = await edges(page);
+            seen.push({ path, ...e, width: e.right - e.left });
+            step(`${path.padEnd(18)} ${e.left} to ${e.right}: ${e.right - e.left}`);
+        }
+    }
+    // A short list ends earlier and an empty page stands in the middle, but nothing starts elsewhere or runs further.
+    const left = Math.min(...seen.map((s) => s.left));
+    const right = Math.max(...seen.map((s) => s.right));
+    const off = seen.filter((s) => (s.width > 400 || s.path === '/discover') && Math.abs(s.left - left) > 2);
+    expect(off.length === 0, `pages that do not start at ${left}: ${off.map((s) => `${s.path} (${s.left})`).join(', ')}`);
+    const discover = seen.find((s) => s.path === '/discover');
+    expect(Math.abs(discover.right - right) <= 2, `Discover ends at ${right} like the others, not at ${discover.right}`);
+}
