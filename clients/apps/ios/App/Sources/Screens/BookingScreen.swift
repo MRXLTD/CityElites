@@ -21,6 +21,8 @@ struct BookingScreen: View {
     @State private var confirmsCancel = false
     @State private var choosesDate = false
     @State private var delivering = false
+    /// "I was there": the creator objects to a no-show.
+    @State private var objecting = false
     /// A brand sending advertisement content back.
     @State private var sendingBack = false
 
@@ -53,8 +55,15 @@ struct BookingScreen: View {
         .refreshable { await load() }
         .sheet(isPresented: $sendingBack) {
             if let booking {
-                ChangesSheet(creator: booking.creatorName) { note in
+                ChangesSheet(creator: booking.creatorName, missing: booking.contentApproval != true) { note in
                     await perform("changes", body: ChangesBody(note: note), done: "Sent back for changes")
+                }
+            }
+        }
+        .sheet(isPresented: $objecting) {
+            if let booking {
+                ObjectionSheet(brand: booking.brand.name) { note in
+                    await perform("objection", body: AnswerBody(note: note), done: "Sent. We’ll look into it.")
                 }
             }
         }
@@ -106,6 +115,11 @@ struct BookingScreen: View {
 
             facts(c)
 
+            if c.beenBefore == true, c.can("accept") {
+                Text("\(c.creatorName) has already been to you on this invitation, and asks for another date.")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.accent)
+            }
             if let notice {
                 Label(notice, systemImage: "checkmark.circle")
                     .font(.subheadline)
@@ -114,13 +128,20 @@ struct BookingScreen: View {
             if let failure {
                 FormMessage(failure)
             }
+            if c.asks {
+                BookingQuestions(booking: c, working: working) { action, body, done in
+                    await perform(action, body: body, done: done)
+                } object: {
+                    objecting = true
+                }
+            }
             if let reschedule = c.reschedule {
                 rescheduleCard(c, reschedule)
             }
             if let changes = c.changes, changes.open {
                 Card {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(c.isBrandSide ? "You asked for changes" : "\(c.brand.name) asked for changes")
+                        Text(c.isBrandSide ? "You asked for changes" : c.contentApproval == true ? "\(c.brand.name) asked for changes" : "\(c.brand.name) says something is missing")
                             .displayFont(17, relativeTo: .headline)
                             .foregroundStyle(theme.fg)
                         Text(changes.note).font(.subheadline).foregroundStyle(theme.fgMuted)
@@ -133,8 +154,10 @@ struct BookingScreen: View {
 
             actions(c)
 
-            if c.can("rate") || c.rating.mine != nil {
-                ratingCard(c)
+            if c.can("rate") || c.rating.myStars != nil || c.rating.theirStars != nil {
+                RatingCard(booking: c, working: working) { stars, comment in
+                    await perform("rating", body: RatingBody(stars: stars, comment: comment), done: "Thanks for rating")
+                }
             }
 
             if let description = c.offer.description, !description.isEmpty {
@@ -210,9 +233,30 @@ struct BookingScreen: View {
                 Divider().overlay(theme.border)
                 fact("Type", type)
             }
+            contentFacts(c)
         }
         .background(theme.surface, in: TokenShape(theme.radius.lg))
         .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+    }
+
+    /// By when to answer or deliver, and what the brand may do with the content.
+    @ViewBuilder
+    private func contentFacts(_ c: Booking) -> some View {
+        if !c.isAttendance {
+            Divider().overlay(theme.border)
+            fact("Use of the content", BookingText.reuse(c.offer.contentReuse, brand: c.isBrandSide))
+        }
+        if c.isBrandSide, let by = c.answerBy {
+            Divider().overlay(theme.border)
+            fact("Answer by", BookingText.moment(by))
+        }
+        if let by = c.deliverBy {
+            Divider().overlay(theme.border)
+            fact("Content due", BookingText.day(by))
+        } else if c.status == "confirmed", !c.isAttendance, let days = c.offer.deliverDays {
+            Divider().overlay(theme.border)
+            fact("Content due", "\(days) days after the visit")
+        }
     }
 
     private func fact(_ label: String, _ value: String, link: Bool = false) -> some View {
@@ -250,11 +294,12 @@ struct BookingScreen: View {
                     .buttonStyle(.primary)
             }
             if c.can("approve") {
-                Button(c.contentApproval == true ? "Approve" : "Mark as completed") { Task { await perform("approve", done: "Completed") } }
+                Button("Approve") { Task { await perform("approve", done: "Completed") } }
                     .buttonStyle(.primary)
             }
             if c.can("request_changes") {
-                Button("Request changes") { sendingBack = true }.buttonStyle(.secondary)
+                // A review is the creator's own opinion: only something agreed can be missing.
+                Button(c.contentApproval == true ? "Request changes" : "Something is missing") { sendingBack = true }.buttonStyle(.secondary)
             }
             if c.can("decline") {
                 Button("Decline") { Task { await perform("decline", done: "Declined") } }
@@ -307,6 +352,12 @@ struct BookingScreen: View {
                         Task { await perform("cancel", done: withdrawing ? "Withdrawn" : "Booking cancelled") }
                     }
                     Button("Keep it", role: .cancel) {}
+                } message: {
+                    if c.cancelsLate == true {
+                        Text(c.isBrandSide
+                            ? "It is less than 24 hours until the visit, so this counts as a late cancellation."
+                            : "It is less than 24 hours until the visit, so this counts as a late cancellation. Three of them within a year weigh as one no-show.")
+                    }
                 }
             }
         }
@@ -350,40 +401,13 @@ struct BookingScreen: View {
                     if let note = d.note, !note.isEmpty {
                         Text(note).font(.subheadline).foregroundStyle(theme.fg)
                     }
-                }
-            }
-        }
-    }
-
-    private func ratingCard(_ c: Booking) -> some View {
-        let r = c.rating
-        let answer = { (yes: Bool) in yes ? "yes" : "no" }
-        return Card {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("How was it?")
-                    .displayFont(20, relativeTo: .title3)
-                    .foregroundStyle(theme.fg)
-                if c.can("rate") {
-                    Text("Would you recommend \(c.otherName)?")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
-                    HStack(spacing: 12) {
-                        Button("Yes") { Task { await perform("rating", body: RatingBody(positive: true), done: "Thanks for rating") } }
-                            .buttonStyle(.primary)
-                        Button("No") { Task { await perform("rating", body: RatingBody(positive: false), done: "Thanks for rating") } }
-                            .buttonStyle(.secondary)
+                    if c.isBrandSide, c.status == "delivered" {
+                        Text(c.contentApproval == true
+                            ? "An advertisement needs your sign-off. Approve it, or send it back with what to change."
+                            : "A review is the creator’s own opinion. It completes by itself after three days, unless something you agreed on is missing.")
+                            .font(.footnote)
+                            .foregroundStyle(theme.fgMuted)
                     }
-                    .disabled(working)
-                }
-                if let mine = r.mine {
-                    Text("You said \(answer(mine)).").font(.subheadline).foregroundStyle(theme.fg)
-                }
-                if r.revealed, let theirs = r.theirs {
-                    Text("\(c.otherName) said \(answer(theirs)).").font(.subheadline).foregroundStyle(theme.accent)
-                } else if r.mine != nil {
-                    Text("Thanks. Ratings stay hidden until both sides have rated.")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
                 }
             }
         }
@@ -418,6 +442,7 @@ struct BookingScreen: View {
             notice = done
             delivering = false
             sendingBack = false
+            objecting = false
             return true
         } catch {
             session.handle(error)
@@ -427,11 +452,13 @@ struct BookingScreen: View {
     }
 }
 
-/// What the creator should change (advertisement content only).
+/// What the creator should change, or what is missing from a review.
 struct ChangesSheet: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     let creator: String
+    /// A review: only something agreed can be missing, the opinion stays the creator's.
+    let missing: Bool
     let send: @MainActor (String) async -> Void
     @State private var note = ""
     @State private var sending = false
@@ -440,8 +467,11 @@ struct ChangesSheet: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("Tell \(creator) what to change. The booking goes back to them to resubmit.").foregroundStyle(theme.fgMuted)
-                    LongField("What should change?", text: $note, limit: 1000)
+                    Text(missing
+                        ? "Tell \(creator) what you agreed on is missing, for example a link. The opinion itself stays theirs."
+                        : "Tell \(creator) what to change. The booking goes back to them to resubmit.")
+                        .foregroundStyle(theme.fgMuted)
+                    LongField(missing ? "What is missing?" : "What should change?", text: $note, limit: 1000)
                     Button("Send back") {
                         Task {
                             sending = true
@@ -456,7 +486,7 @@ struct ChangesSheet: View {
             }
             .topGlass()
             .background(theme.bg)
-            .navigationTitle("Request changes")
+            .navigationTitle(missing ? "Something is missing" : "Request changes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }

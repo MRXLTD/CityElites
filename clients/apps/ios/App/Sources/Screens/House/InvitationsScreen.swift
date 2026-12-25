@@ -129,6 +129,7 @@ struct SetupCard: View {
 /// people waiting, the dates and the photos.
 struct HouseInvitationScreen: View {
     @Environment(\.theme) private var theme
+    @Environment(\.openRoute) private var openRoute
     @Environment(Session.self) private var session
     let code: String
 
@@ -138,6 +139,9 @@ struct HouseInvitationScreen: View {
     @State private var editing = false
     @State private var slot: HouseInvitation.Slot?
     @State private var addsDate = false
+    /// Repeat invitation: the builder with everything but the dates filled in (user decision 2026-12-25).
+    @State private var repeating = false
+    @State private var suggested: [SuggestedCreator] = []
 
     var body: some View {
         PageScrollView {
@@ -167,6 +171,12 @@ struct HouseInvitationScreen: View {
         }
         .sheet(isPresented: $addsDate) {
             SlotSheet(code: code, slot: nil, party: (invitation?.guestsAllowed ?? 0) + 1) { Task { await load() } }
+        }
+        .fullScreenCover(isPresented: $repeating) {
+            BuilderScreen(repeating: invitation) { published in
+                repeating = false
+                openRoute(.houseInvitation(published.code))
+            }
         }
     }
 
@@ -203,11 +213,13 @@ struct HouseInvitationScreen: View {
                 }
                 Divider().overlay(theme.border)
                 FactRow("Guests allowed", HouseText.guests(i.guestsAllowed))
+                contentFacts(i)
             }
             .background(theme.surface, in: TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
 
             dates(i)
+            if !suggested.isEmpty { suggestions }
 
             if let description = i.description, !description.isEmpty {
                 Text(description).foregroundStyle(theme.fgMuted)
@@ -224,9 +236,50 @@ struct HouseInvitationScreen: View {
             FormGroup("Photos") {
                 GalleryEditor(photos: i.images) { photos in Task { await arrange(photos) } }.disabled(working)
             }
+            Button("Repeat invitation") { repeating = true }.buttonStyle(.secondary)
         }
         .padding(20)
         .padding(.bottom, 24)
+    }
+
+    @ViewBuilder
+    private func contentFacts(_ i: HouseInvitation) -> some View {
+        if i.collaborationType != "attendance" {
+            Divider().overlay(theme.border)
+            FactRow("Content due", "\(i.deliverDays ?? 14) days after the visit")
+            Divider().overlay(theme.border)
+            FactRow("Use of the content", BookingText.reuse(i.contentReuse, brand: true))
+        }
+    }
+
+    /// Creators who fit, the best known first; a tap opens the profile, with Invite.
+    private var suggestions: some View {
+        FormGroup("Creators who fit", hint: "Chosen by city, niche and followers. Open a profile to invite them.") {
+            VStack(spacing: 0) {
+                ForEach(suggested) { creator in
+                    NavigationLink(value: AppRoute.profile(creator.username)) { suggestion(creator) }.buttonStyle(.plain)
+                    if creator.id != suggested.last?.id { Divider().overlay(theme.border) }
+                }
+            }
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
+            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+        }
+    }
+
+    private func suggestion(_ creator: SuggestedCreator) -> some View {
+        HStack(spacing: 14) {
+            Avatar(name: creator.name, imageURL: creator.imageUrl.url, size: 48, elite: creator.badge?.isTop == true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(creator.name).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg).lineLimit(1)
+                if !creator.line.isEmpty { Text(creator.line).font(.footnote).foregroundStyle(theme.fgMuted).lineLimit(1) }
+                Text(StandingText.audience(creator.audience)).font(.footnote).foregroundStyle(theme.fgMuted)
+            }
+            Spacer(minLength: 8)
+            StatusTag(badge: creator.badge)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+        }
+        .padding(14)
+        .contentShape(Rectangle())
     }
 
     private func dates(_ i: HouseInvitation) -> some View {
@@ -260,6 +313,7 @@ struct HouseInvitationScreen: View {
         var parts = ["\(s.held) of \(s.capacity) taken"]
         if s.pending > 0 { parts.append("\(s.pending) waiting") }
         if s.instantBook { parts.append("Instant Book") }
+        if s.isClosed { parts.append("Closed") }
         return parts.joined(separator: " · ")
     }
 
@@ -273,6 +327,9 @@ struct HouseInvitationScreen: View {
 
     private func load() async {
         await run { try await HouseAPI.invitation(code, session) }
+        // Only a live one looks for creators; without an answer the page simply goes without.
+        guard invitation?.isLive == true else { suggested = []; return }
+        if let found = try? await HouseAPI.suggestions(code, session) { suggested = found }
     }
 
     private func run(_ call: () async throws -> HouseInvitation) async {
@@ -323,6 +380,11 @@ struct SlotSheet: View {
                     Card { SlotFields(draft: $draft, dateFixed: slot?.isTaken == true, minPlaces: slot?.held ?? 1) }
                     if let failure { FormMessage(failure) }
                     Button(slot == nil ? "Add this date" : "Save") { Task { await save() } }.buttonStyle(.primary)
+                    if let slot {
+                        Button(slot.isClosed ? "Reopen this date" : "Close this date") { Task { await close(slot) } }.buttonStyle(.secondary)
+                        Text(slot.isClosed ? "It takes no new requests." : "A closed date takes no new requests. Its bookings stay.")
+                            .font(.footnote).foregroundStyle(theme.fgMuted)
+                    }
                     if let slot, !slot.isTaken {
                         Button("Remove this date", role: .destructive) { Task { await remove(slot) } }.buttonStyle(.secondary)
                     }
@@ -353,6 +415,10 @@ struct SlotSheet: View {
                 _ = try await HouseAPI.addSlot(code, draft.body(party: party), session)
             }
         }
+    }
+
+    private func close(_ slot: HouseInvitation.Slot) async {
+        await run { try await HouseAPI.close(slot.id, !slot.isClosed, session) }
     }
 
     private func remove(_ slot: HouseInvitation.Slot) async {
@@ -390,6 +456,7 @@ struct EditInvitationSheet: View {
     @State private var guests: Int
     @State private var allowsOthers: Bool
     @State private var places: ChosenPlaces
+    @State private var content: ContentRules
     @State private var options: HouseOptions?
     @State private var failure: String?
     @State private var working = false
@@ -404,6 +471,7 @@ struct EditInvitationSheet: View {
         _reach = State(initialValue: i.minFollowers.map(String.init) ?? "")
         _guests = State(initialValue: i.guestsAllowed)
         _allowsOthers = State(initialValue: i.allowIneligibleToApply)
+        _content = State(initialValue: ContentRules(i))
         _places = State(initialValue: ChosenPlaces(all: i.locationMode != "specific", ids: Set(i.locations.map(\.id))))
     }
 
@@ -414,12 +482,18 @@ struct EditInvitationSheet: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 26) {
+                    if invitation.counts.upcoming > 0 {
+                        Text("Creators already booked keep what you agreed on until they accept a new reward, brief, number of guests or use of the content.")
+                            .font(.subheadline)
+                            .foregroundStyle(theme.accent)
+                    }
                     WordsFields(title: $title, description: $description, brief: $brief, limits: limits)
                     FormGroup("What the creator receives", hint: "Choose one or more.") { RewardsEditor(rewards: $rewards) }
                     RulesFields(reach: $reach, guests: $guests, allowsOthers: $allowsOthers, limits: limits)
                     if own.count > 1 {
                         FormGroup("Locations") { PlacePicker(locations: own, chosen: $places) }
                     }
+                    ContentFields(rules: $content, delivers: invitation.collaborationType != "attendance")
                     if let failure { FormMessage(failure) }
                     Button("Save changes") { Task { await save() } }.buttonStyle(.primary).disabled(working)
                 }
@@ -442,7 +516,8 @@ struct EditInvitationSheet: View {
         defer { working = false }
         do {
             var patch = InvitationPatch(title: title, description: description, brief: brief, rewards: RewardsEditor.bodies(rewards),
-                                        minFollowers: Int(reach), guestsAllowed: guests, allowIneligibleToApply: allowsOthers)
+                                        minFollowers: Int(reach), guestsAllowed: guests, allowIneligibleToApply: allowsOthers,
+                                        deliverDays: content.deliverDays, contentReuse: content.reuse, repeatAllowed: content.repeats)
             if own.count > 1 {
                 patch.locationMode = places.all ? "all" : "specific"
                 patch.locationIds = places.all ? nil : places.ids.sorted()
@@ -460,7 +535,8 @@ struct EditInvitationSheet: View {
 struct WordsFields: View {
     @Environment(\.theme) private var theme
     @Binding var title: String
-    @Binding var description: String
+    /// Not asked for in the short form: it waits under More options.
+    var description: Binding<String>?
     @Binding var brief: String
     let limits: HouseOptions.Limits?
 
@@ -471,15 +547,15 @@ struct WordsFields: View {
                     .accessibilityLabel("Name")
                     .onChange(of: title) { if title.count > 60 { title = String(title.prefix(60)) } }
             }
-            long("The experience", $description)
-            long("What you need from the creator", $brief)
+            if let description { long("The experience", description, needed: false) }
+            long("What you need from the creator", $brief, needed: true)
         }
     }
 
-    private func long(_ label: String, _ text: Binding<String>) -> some View {
+    private func long(_ label: String, _ text: Binding<String>, needed: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             LongField(label, text: text, limit: limits?.descriptionMax ?? 500)
-            if let limits {
+            if needed, let limits {
                 Text("\(text.wrappedValue.count) of \(limits.descriptionMax), at least \(limits.descriptionMin) characters")
                     .font(.footnote).foregroundStyle(theme.fgMuted)
             }
@@ -515,6 +591,53 @@ struct RulesFields: View {
                 .foregroundStyle(theme.fg)
                 .tint(theme.accent)
             }
+        }
+    }
+}
+
+/// How the content is due, what the brand may do with it, and whether creators
+/// may come again (user decisions 2026-12-25).
+struct ContentRules: Equatable, Sendable {
+    var deliverDays = 14
+    var reuse = "none"
+    var repeats = false
+
+    init(_ invitation: HouseInvitation? = nil) {
+        guard let invitation else { return }
+        deliverDays = invitation.deliverDays ?? 14
+        reuse = invitation.contentReuse ?? "none"
+        repeats = invitation.repeatAllowed ?? false
+    }
+}
+
+struct ContentFields: View {
+    @Environment(\.theme) private var theme
+    @Binding var rules: ContentRules
+    /// An event has nothing to deliver.
+    let delivers: Bool
+
+    var body: some View {
+        if delivers {
+            FormGroup("Content due after the visit") {
+                FlowLayout(spacing: 8) {
+                    ForEach([3, 7, 14, 30], id: \.self) { days in
+                        ChoicePill("\(days) days", on: rules.deliverDays == days) { rules.deliverDays = days }
+                    }
+                }
+            }
+            FormGroup("What you may do with the content") {
+                FlowLayout(spacing: 8) {
+                    ForEach(["none", "own", "ads"], id: \.self) { value in
+                        ChoicePill(BookingText.reuse(value, brand: true), on: rules.reuse == value) { rules.reuse = value }
+                    }
+                }
+            }
+        }
+        Card {
+            Toggle("Creators who have been here may come again on another date", isOn: $rules.repeats)
+                .font(.subheadline)
+                .foregroundStyle(theme.fg)
+                .tint(theme.accent)
         }
     }
 }

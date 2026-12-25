@@ -79,7 +79,10 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
         let pending: Int
         let partySizeMax: Int
         let instantBook: Bool
+        /// Takes no new requests; its bookings stay.
+        let closed: Bool?
 
+        var isClosed: Bool { closed == true }
         var label: String { BookingText.slot(startsAt, anyTime: anyTime) }
         var isTaken: Bool { held + pending > 0 }
         var isAhead: Bool { (BookingText.parse(startsAt) ?? .distantPast) > Date() }
@@ -97,8 +100,13 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     let images: [Photo]
     let rewards: [Invitation.Reward]
     let minFollowers: Int?
+    let platforms: [String]?
+    let nicheIds: [Int]?
     let allowIneligibleToApply: Bool
     let guestsAllowed: Int
+    let deliverDays: Int?
+    let contentReuse: String?
+    let repeatAllowed: Bool?
     let locationMode: String?
     let locations: [HouseOptions.Location]
     let slots: [Slot]
@@ -139,6 +147,9 @@ struct PublishBody: Encodable, Sendable {
     let nicheIds: [Int]
     let allowIneligibleToApply: Bool
     let guestsAllowed: Int
+    let deliverDays: Int
+    let contentReuse: String
+    let repeatAllowed: Bool
     let locationMode: String
     let locationIds: [Int]?
     let slots: [SlotBody]
@@ -153,6 +164,9 @@ struct InvitationPatch: Encodable, Sendable {
     var minFollowers: Int?
     var guestsAllowed: Int?
     var allowIneligibleToApply: Bool?
+    var deliverDays: Int?
+    var contentReuse: String?
+    var repeatAllowed: Bool?
     var locationMode: String?
     var locationIds: [Int]?
     var status: String?
@@ -174,6 +188,20 @@ struct ChosenPlaces: Equatable, Sendable {
         ids = next
         all = Set(own).isSubset(of: next)
     }
+}
+
+/// `GET /house/invitations/{code}/suggestions`: creators who fit an invitation.
+struct SuggestedCreator: Decodable, Sendable, Identifiable {
+    let code: String
+    let username: String
+    let name: String
+    let imageUrl: String?
+    let city: String?
+    let niches: [String]
+    let audience: Int
+    let badge: MemberCardData.Badge?
+    var id: String { code }
+    var line: String { [city, niches.first].compactMap { $0 }.joined(separator: " · ") }
 }
 
 struct HouseLocations: Decodable, Sendable {
@@ -292,6 +320,8 @@ enum HouseAPI {
     private struct PlaceBody: Encodable, Sendable { let placeId: String }
     private struct KeysBody: Encodable, Sendable { let images: [String] }
     private struct Staged: Decodable, Sendable { let cover: String; let url: String }
+    private struct Suggestions: Decodable, Sendable { let data: [SuggestedCreator] }
+    private struct ClosedBody: Encodable, Sendable { let closed: Bool }
     private struct InviteBody: Encodable, Sendable { let username: String; let slotId: Int; let note: String?; let locationId: Int? }
     private struct Invited: Decodable, Sendable { let code: String }
     private struct ScanBody: Encodable, Sendable { let collaborationId: Int; let card: String; let typed: Bool }
@@ -349,6 +379,14 @@ enum HouseAPI {
 
     static func removeSlot(_ id: Int, _ s: Session) async throws {
         _ = try await server(s).delete("house/slots/\(id)", as: Empty.self)
+    }
+
+    static func close(_ slot: Int, _ closed: Bool, _ s: Session) async throws {
+        _ = try await server(s).put("house/slots/\(slot)/closed", ClosedBody(closed: closed), as: Empty.self)
+    }
+
+    static func suggestions(_ code: String, _ s: Session) async throws -> [SuggestedCreator] {
+        try await server(s).get("house/invitations/\(code)/suggestions", as: Suggestions.self).data
     }
 
     static func invite(_ username: String, to code: String, slot: Int, note: String, location: Int?, _ s: Session) async throws -> String {

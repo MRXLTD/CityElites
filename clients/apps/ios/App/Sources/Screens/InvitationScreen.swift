@@ -7,6 +7,7 @@ import SwiftUI
 struct InvitationScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
+    @Environment(\.openURL) private var openURL
     let code: String
 
     @State private var invitation: Invitation?
@@ -33,7 +34,7 @@ struct InvitationScreen: View {
         .background(theme.bg)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            if let invitation, invitation.myCollaboration == nil, booked == nil {
+            if let invitation, invitation.canAsk, booked == nil {
                 requestBar(invitation)
             }
         }
@@ -64,7 +65,8 @@ struct InvitationScreen: View {
             }
 
             // Order (user decision 2026-12-19): eligibility, description,
-            // reach and guests, what you receive.
+            // reach and guests, what you receive. What the brand asks for, the
+            // type and the address are there before the request (2026-12-25).
             eligibility(inv)
 
             if let description = inv.description, !description.isEmpty {
@@ -72,10 +74,20 @@ struct InvitationScreen: View {
                     .foregroundStyle(theme.fgMuted)
             }
 
+            if let brief = inv.brief, !brief.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("What the brand asks for").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                    Text(brief).foregroundStyle(theme.fg)
+                }
+            }
+
             facts(inv)
             rewards(inv)
 
-            if let mine = inv.myCollaboration {
+            if inv.mayRepeat == true, booked == nil {
+                Text("You have been here before. You can ask for another date.").font(.subheadline).foregroundStyle(theme.accent)
+            }
+            if let mine = inv.myCollaboration, !inv.canAsk || booked != nil {
                 Card {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
@@ -89,7 +101,7 @@ struct InvitationScreen: View {
                         .buttonStyle(.secondaryCompact)
                     }
                 }
-            } else if booked == nil, inv.eligibility?.mayRequest ?? true {
+            } else if booked == nil, inv.canAsk, inv.eligibility?.mayRequest ?? true {
                 form(inv)
             }
         }
@@ -97,34 +109,69 @@ struct InvitationScreen: View {
         .padding(.bottom, 24)
     }
 
-    @ViewBuilder
-    private func facts(_ inv: Invitation) -> some View {
-        let reach = (inv.minFollowers ?? 0) > 0
-        if reach || inv.guestsAllowed > 0 {
-            VStack(spacing: 0) {
-                if let min = inv.minFollowers, min > 0 {
-                    row("Minimum reach", "\(StandingText.short(min))+")
-                }
-                if inv.guestsAllowed > 0 {
-                    if reach { Divider().overlay(theme.border) }
-                    row("Guests", "You plus \(inv.guestsAllowed)")
-                }
-            }
-            .background(theme.surface, in: TokenShape(theme.radius.lg))
-            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
-        }
+    private struct Fact: Identifiable {
+        let label: String
+        let value: String
+        var hint: String?
+        var map: URL?
+        var id: String { label }
     }
 
-    private func row(_ label: String, _ value: String) -> some View {
-        HStack(spacing: 16) {
-            Text(label).font(.subheadline).foregroundStyle(theme.fgMuted)
+    private func factList(_ inv: Invitation) -> [Fact] {
+        var list: [Fact] = []
+        if let type = InvitationText.type(inv.collaborationType) {
+            list.append(Fact(label: "Type", value: type, hint: InvitationText.typeHint(inv.collaborationType)))
+        }
+        if inv.locations.count == 1, let place = inv.locations.first {
+            list.append(Fact(label: "Where", value: place.address, map: URL(string: "https://maps.apple.com/?ll=\(place.lat),\(place.lng)")))
+        }
+        if inv.collaborationType != "attendance" {
+            if let days = inv.deliverDays { list.append(Fact(label: "Content due", value: "\(days) days after the visit")) }
+            list.append(Fact(label: "Use of the content", value: BookingText.reuse(inv.contentReuse, brand: false)))
+        }
+        if let min = inv.minFollowers, min > 0 {
+            list.append(Fact(label: "Minimum reach", value: "\(StandingText.short(min))+"))
+        }
+        if inv.guestsAllowed > 0 {
+            list.append(Fact(label: "Guests", value: "You plus \(inv.guestsAllowed)"))
+        }
+        return list
+    }
+
+    private func facts(_ inv: Invitation) -> some View {
+        let list = factList(inv)
+        return VStack(spacing: 0) {
+            ForEach(list) { fact in
+                if fact.id != list.first?.id { Divider().overlay(theme.border) }
+                if let map = fact.map {
+                    Button { openURL(map) } label: { row(fact) }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Opens Maps")
+                } else {
+                    row(fact)
+                }
+            }
+        }
+        .background(theme.surface, in: TokenShape(theme.radius.lg))
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+    }
+
+    private func row(_ fact: Fact) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(fact.label).font(.subheadline).foregroundStyle(theme.fgMuted)
             Spacer(minLength: 8)
-            Text(value)
-                .displayFont(17, relativeTo: .body)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(theme.fg)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(fact.value)
+                    .displayFont(17, relativeTo: .body)
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(fact.map == nil ? theme.fg : theme.accent)
+                if let hint = fact.hint {
+                    Text(hint).font(.footnote).multilineTextAlignment(.trailing).foregroundStyle(theme.fgMuted)
+                }
+            }
         }
         .padding(16)
+        .contentShape(Rectangle())
     }
 
     private func rewards(_ inv: Invitation) -> some View {
