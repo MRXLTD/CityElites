@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { rewardsLine } from '../rewards';
-import { Banner, BarButton, EmptyState, HeaderGlass, MapView, PhotoCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, ClockGlass, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm, nextDay } from '../format';
@@ -32,11 +32,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const mapBox = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLDivElement>(null);
-  const own = useRef<HTMLDivElement>(null);
-  const mark = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
   useMapFade(mapBox, list, clock);
-  useListTitle(heading, mark, own);
   const cards = useRef<HTMLDivElement>(null);
   useGlide(cards);
   const query = useInvitations({});
@@ -129,12 +125,8 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 
   return (
     <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
-      {/* What the list fades out behind: the clock of an installed app, and its own title. */}
-      <div aria-hidden="true" className="pointer-events-none sticky top-0 z-20 h-0 lg:hidden">
-        <div ref={clock} className="ch-top-list-glass relative pt-safe">
-          <HeaderGlass />
-        </div>
-      </div>
+      {/* What the list fades out behind: the clock of an installed app. */}
+      <ClockGlass ref={clock} />
       {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
       <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:my-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
         {map}
@@ -145,20 +137,11 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
         </div>
       </div>
 
-      {/* No layer of its own: the title in it has to stand above the strip at the top. */}
       <div ref={list} className="relative -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-10">
-        <div aria-hidden="true" className="pointer-events-none sticky top-0 z-20 h-0 max-lg:hidden">
-          <div ref={own} className="ch-top-list-glass relative">
-            <HeaderGlass />
-          </div>
-        </div>
-        {/* Not padding: what stays at the top would stop below it. */}
         <div aria-hidden="true" className="h-6 max-lg:hidden" />
         <p aria-hidden={!locationLine} className="ch-caps px-5 pb-2 text-2xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
-        <div ref={mark} aria-hidden="true" />
-        <h1 ref={heading} className="ch-top-lands ch-top-list px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">
-          <span className="ch-top-word">{t('discover.title')}</span>
-        </h1>
+        {/* Scrolls away with the list (user decision 2026-12-25). */}
+        <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>
         <div className="flex flex-col gap-4 px-5 pb-6 md:px-8 lg:px-0">
           {query.data ? <p className="pt-1 text-sm text-fg-muted">{t('discover.results', { count: items.length })}</p> : null}
           {/* In every sort: a notice that came and went would move the list. */}
@@ -300,37 +283,4 @@ function Filter({ label, children }: { label: string; children: React.ReactNode 
       {children}
     </div>
   );
-}
-
-/**
- * The title stops at the top of the screen, getting smaller on the last stretch
- * of its way there and bigger again on the way back (user decision 2026-12-24).
- * On desktop, where the list scrolls by itself, its own strip comes in with it.
- */
-function useListTitle(title: React.RefObject<HTMLElement | null>, mark: React.RefObject<HTMLElement | null>, strip: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const el = title.current;
-    const from = mark.current;
-    if (!el || !from) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let frame = 0;
-    const paint = () => {
-      frame = 0;
-      const left = from.getBoundingClientRect().top - parseFloat(getComputedStyle(el).top);
-      const near = Math.min(1, Math.max(0, 1 - left / 56));
-      el.style.setProperty('--ch-p', still ? String(Math.round(near)) : near.toFixed(3));
-      strip.current?.style.setProperty('--ch-fade-shown', String(Math.min(1, Math.max(0, 1 - left / 16))));
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(paint);
-    };
-    paint();
-    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('scroll', onScroll, { capture: true });
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [title, mark, strip]);
 }

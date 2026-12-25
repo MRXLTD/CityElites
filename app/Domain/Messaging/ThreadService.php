@@ -21,6 +21,9 @@ class ThreadService
 
     public const AFTER_COMPLETION_DAYS = 14;
 
+    /** How many messages a conversation shows at first, and adds for each scroll up. */
+    public const PAGE = 50;
+
     /** Why this user cannot write now, or null when they can. */
     public function lockReason(Collaboration $c, User $user): ?string
     {
@@ -219,10 +222,29 @@ class ThreadService
         }
         $messages = $after > 0
             ? $q->orderBy('id')->limit(200)->get()
-            : $q->orderByDesc('id')->limit(50)->get()->reverse()->values();
+            : $q->orderByDesc('id')->limit(self::PAGE)->get()->reverse()->values();
         $marker = CollabMessage::query()->where('collaboration_id', $c->id)->max('updated_at');
 
         return ['messages' => $messages, 'marker' => $marker ? (string) \Illuminate\Support\Carbon::parse($marker)->format('Y-m-d H:i:s.u') : ''];
+    }
+
+    /**
+     * The messages before `$before`, for scrolling up.
+     *
+     * @return Collection<int, CollabMessage>
+     */
+    public function older(Collaboration $c, int $before): Collection
+    {
+        return CollabMessage::query()->where('collaboration_id', $c->id)->where('id', '<', $before)
+            ->whereNull('deleted_at')->whereNull('removed_by_admin_at')
+            ->orderByDesc('id')->limit(self::PAGE)->get()->reverse()->values();
+    }
+
+    /** Whether there is anything to scroll up to. */
+    public function hasBefore(Collaboration $c, ?int $id): bool
+    {
+        return $id !== null && CollabMessage::query()->where('collaboration_id', $c->id)->where('id', '<', $id)
+            ->whereNull('deleted_at')->whereNull('removed_by_admin_at')->exists();
     }
 
     /** Cheap fingerprint the long-poll loop compares. */

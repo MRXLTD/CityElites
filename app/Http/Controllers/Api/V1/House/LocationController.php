@@ -22,7 +22,7 @@ class LocationController extends Controller
     /**
      * List locations
      *
-     * @return array{data: list<array{id: int, address: string, city: string|null, lat: float, lng: float, in_use: bool}>, max: int, profile_complete: bool}
+     * @return array{data: list<array{id: int, label: string, address: string, city: string|null, lat: float, lng: float, in_use: bool}>, max: int, profile_complete: bool}
      */
     public function index(Request $request): array
     {
@@ -122,6 +122,7 @@ class LocationController extends Controller
         return [
             'data' => $brand->locations()->orderBy('id')->get()->map(fn (BrandLocation $l) => [
                 'id' => (int) $l->id,
+                'label' => $l->label(),
                 'address' => (string) $l->formatted_address,
                 'city' => $l->city === null ? null : (string) $l->city,
                 'lat' => (float) $l->latitude,

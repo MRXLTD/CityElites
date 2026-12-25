@@ -115,7 +115,7 @@ export function useUpdateInvitation(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: Record<string, string | number | boolean | null | { type: string; details: string }[]>) =>
+    mutationFn: async (body: Record<string, string | number | boolean | null | number[] | { type: string; details: string }[]>) =>
       unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: code } }, body: body as never })),
     onSuccess: refresh,
   });

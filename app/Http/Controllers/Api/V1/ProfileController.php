@@ -14,6 +14,9 @@ use Illuminate\Http\Request;
 
 class ProfileController extends Controller
 {
+    /** Past collaborations or open invitations on one page (user decision: pages once there are more than nine). */
+    public const PER_PAGE = 9;
+
     /**
      * Public profile
      *
@@ -21,9 +24,11 @@ class ProfileController extends Controller
      * card holds `/MXXXX`): identity, socials, standing (score, badge,
      * completed, reply time) and their invitations or past work. Public
      * (user decision 2026-12-18): guests see it too, signed in or not.
+     * `items` come in pages of nine; `page` picks one, `pages` says how many.
      */
     public function show(Request $request, string $username): JsonResponse
     {
+        $page = (int) ($request->validate(['page' => ['nullable', 'integer', 'min:1', 'max:1000']])['page'] ?? 1);
         $user = User::query()
             ->when(PublicCode::isCode($username), fn ($q) => $q->where('code', $username), fn ($q) => $q->where('username', strtolower($username)))
             ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->whereNull('paused_at')->firstOrFail();
@@ -33,7 +38,7 @@ class ProfileController extends Controller
         if ($user->account_type === 'influencer') {
             $p = $user->influencerProfile()->with(['socials', 'locations.location', 'niches.contentNiche'])->firstOrFail();
             $work = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)
-                ->with('offer.campaign', 'brand')->latest('completed_at')->limit(12)->get();
+                ->with('offer.campaign', 'brand')->latest('completed_at')->latest('id')->paginate(self::PER_PAGE, page: $page);
 
             return response()->json([
                 'type' => 'influencer',
@@ -53,7 +58,8 @@ class ProfileController extends Controller
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
                 'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
-                'items' => $work->map(fn (Collaboration $c) => [
+                'pages' => (int) $work->lastPage(),
+                'items' => $work->getCollection()->map(fn (Collaboration $c) => [
                     'id' => (int) $c->offer_id,
                     'code' => (string) $c->offer->code,
                     'title' => (string) $c->offer->displayName(),
@@ -69,7 +75,8 @@ class ProfileController extends Controller
 
         $p = $user->brandProfile()->with('locations')->firstOrFail();
         $open = Offer::query()->openToCreators()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $p->id));
-        $offers = (clone $open)->with(['campaign.niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->limit(12)->get();
+        $offers = (clone $open)->with(['campaign.niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $page);
+        $about = (clone $open)->with('campaign.niches.contentNiche')->latest('id')->limit(50)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
 
         return response()->json([
@@ -81,7 +88,7 @@ class ProfileController extends Controller
             'bio' => null,
             'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
             /** What their open invitations are about. */
-            'niches' => $offers->flatMap(fn (Offer $o) => $o->campaign->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
+            'niches' => $about->flatMap(fn (Offer $o) => $o->campaign->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
             'socials' => [],
             'audience' => null,
             'locations' => ['count' => (int) $p->locations->count(), 'cities' => $cities],
@@ -89,7 +96,8 @@ class ProfileController extends Controller
             'standing' => Reputation::brandForMembers($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
             'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
-            'items' => $offers->map(fn (Offer $o) => [
+            'pages' => (int) $offers->lastPage(),
+            'items' => $offers->getCollection()->map(fn (Offer $o) => [
                 'id' => (int) $o->id,
                 'code' => (string) $o->code,
                 'title' => (string) $o->displayName(),

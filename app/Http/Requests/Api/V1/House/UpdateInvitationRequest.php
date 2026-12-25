@@ -18,6 +18,10 @@ class UpdateInvitationRequest extends FormRequest
             'min_followers' => ['sometimes', 'integer', 'min:'.(int) config('app.min_followers_threshold')],
             'allow_ineligible_to_apply' => ['sometimes', 'boolean'],
             'guests_allowed' => ['sometimes', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
+            /** Every location of the brand, also later ones, or only the ones in `location_ids`. */
+            'location_mode' => ['sometimes', 'in:all,specific'],
+            'location_ids' => ['array', 'min:1', 'required_if:location_mode,specific'],
+            'location_ids.*' => ['integer', 'distinct'],
             /** Pause or resume the invitation (its collection's status). */
             'status' => ['sometimes', 'in:active,inactive'],
         ]);

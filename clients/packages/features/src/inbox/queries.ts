@@ -27,6 +27,8 @@ export interface ThreadMeta {
   other_read_up_to: number;
   events: { type: string; at: string; mine: boolean; starts_at: string | null; any_time?: boolean }[];
   available_actions: string[];
+  /** There is more before the first message that came with the first answer. */
+  has_older: boolean;
 }
 
 /** Unread messages, updates and both together (the nav badge). Cheap, refreshed every 20 seconds and whenever the window regains focus. */
@@ -62,6 +64,8 @@ export function useThread(code: string) {
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [error, setError] = useState<unknown>(null);
   const cursor = useRef({ after: 0, since: '' });
+  /** Whether scrolling up brings more. Only the first answer and the older pages know: later ones hold just what is new. */
+  const [hasOlder, setHasOlder] = useState(false);
 
   const apply = useCallback((data: Record<string, unknown>) => {
     const incoming = (data.messages ?? []) as ThreadMessage[];
@@ -73,6 +77,7 @@ export function useThread(code: string) {
       return sortById([...map.values()]);
     });
     setMeta(data as unknown as ThreadMeta);
+    if (cursor.current.after === 0) setHasOlder(data.has_older === true);
     const maxId = Math.max(cursor.current.after, ...incoming.map((m) => m.id));
     cursor.current = { after: maxId, since: String(data.marker ?? '') };
   }, []);
@@ -82,6 +87,7 @@ export function useThread(code: string) {
     cursor.current = { after: 0, since: '' };
     setMessages([]);
     setMeta(null);
+    setHasOlder(false);
 
     const run = async () => {
       let first = true;
@@ -144,5 +150,15 @@ export function useThread(code: string) {
     onSuccess: (m) => setMessages((prev) => prev.map((x) => (x.id === m.id ? m : x))),
   });
 
-  return { meta, messages, error, send, unsend, edit };
+  const first = messages[0]?.id;
+  const older = useMutation({
+    mutationFn: async () =>
+      unwrap(await api.GET('/collaborations/{collaboration}/thread/older', { params: { path: { collaboration: code }, query: { before: first ?? 0 } } })) as unknown as { messages: ThreadMessage[]; has_older: boolean },
+    onSuccess: (page) => {
+      setMessages((prev) => sortById([...page.messages.filter((m) => !prev.some((x) => x.id === m.id)), ...prev]));
+      setHasOlder(page.has_older);
+    },
+  });
+
+  return { meta, messages, error, send, unsend, edit, older, hasOlder: hasOlder && first !== undefined };
 }

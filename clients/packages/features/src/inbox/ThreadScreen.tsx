@@ -1,6 +1,6 @@
 import { t, type MessageKey } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, Pill, Sheet, Skeleton, cx, useToast } from '@collabhub/ui';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot } from '../format';
 import { useThread, type ThreadMessage, type ThreadMeta } from './queries';
@@ -116,7 +116,7 @@ export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage;
 }
 
 export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { code: string; onBack: () => void; onOpenBooking: () => void; onOpenProfile?: (username: string) => void }) {
-  const { meta, messages, error, send, unsend, edit } = useThread(code);
+  const { meta, messages, error, send, unsend, edit, older, hasOlder } = useThread(code);
   const toast = useToast();
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
@@ -124,21 +124,52 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState<ThreadMessage | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const start = useRef<HTMLDivElement>(null);
   const photoPicker = useRef<HTMLInputElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const lastId = messages[messages.length - 1]?.id;
+  const firstId = messages[0]?.id;
 
   const items = useMemo<Item[]>(() => {
     const list: Item[] = [
       ...messages.map((m) => ({ kind: 'message' as const, at: m.created_at, m })),
-      ...(meta?.events ?? []).map((e) => ({ kind: 'event' as const, at: e.at, e })),
+      // What happened before the oldest message shown comes with the messages around it.
+      ...(meta?.events ?? []).filter((e) => !hasOlder || !messages[0] || new Date(e.at) >= new Date(messages[0].created_at)).map((e) => ({ kind: 'event' as const, at: e.at, e })),
     ];
     return list.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-  }, [messages, meta?.events]);
+  }, [messages, meta?.events, hasOlder]);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [lastId, meta?.events?.length]);
+
+  // Scrolling up brings older messages by itself (user decision 2026-12-25), and
+  // what was being read stays where it is: the page grows above it.
+  const height = useRef(0);
+  const loadOlder = older.mutate;
+  const loading = older.isPending;
+  const failed = older.isError;
+  useEffect(() => {
+    const box = scroller.current;
+    const mark = start.current;
+    if (!box || !mark || !hasOlder || loading || failed) return;
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        height.current = box.scrollHeight;
+        loadOlder();
+      },
+      { root: box, rootMargin: '400px 0px 0px' },
+    );
+    watch.observe(mark);
+    return () => watch.disconnect();
+  }, [hasOlder, loading, failed, loadOlder, firstId]);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (box && height.current) box.scrollTop += box.scrollHeight - height.current;
+    height.current = 0;
+  }, [firstId]);
 
   const reset = () => {
     setBody('');
@@ -176,7 +207,8 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
     // Full width (the bar and the scroll area reach the edges), content kept to the column;
     // exactly one screen tall from tablets up (cancels the shell's bottom padding).
     <div className="flex thread-height flex-col md:-mb-10 md:h-dvh">
-      <div className="flex-1 overflow-y-auto">
+      {/* `anchor` off: the browser's own correction would add to ours. */}
+      <div ref={scroller} className="scroll-still flex-1 overflow-y-auto">
         <header className="sticky top-0 z-10 px-3 pb-3 pt-safe">
           <HeaderGlass />
           <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
@@ -217,6 +249,13 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
         <div className="mx-auto w-full max-w-6xl px-4 py-4 md:px-6">
         {error && !meta ? <Banner>{t('inbox.loadError')}</Banner> : null}
         {!meta && !error ? <Skeleton className="h-24 rounded-lg" /> : null}
+        <div ref={start} aria-hidden="true" />
+        {loading ? <Skeleton className="mb-3 h-12 rounded-lg" /> : null}
+        {failed ? (
+          <div className="mb-3 flex justify-center">
+            <Button size="sm" variant="secondary" onClick={() => loadOlder()}>{t('inbox.olderAgain')}</Button>
+          </div>
+        ) : null}
         <ul className="flex flex-col gap-3" aria-live="polite">
           {items.map((it) =>
             it.kind === 'message' ? (
@@ -281,12 +320,6 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
               maxLength={2000}
               aria-label={t('inbox.compose')}
               placeholder={t('inbox.compose')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
-                }
-              }}
               className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-fg outline-none placeholder:text-fg-subtle"
             />
             <button

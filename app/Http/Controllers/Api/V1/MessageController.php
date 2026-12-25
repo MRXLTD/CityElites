@@ -22,7 +22,8 @@ class MessageController extends Controller
     /**
      * Inbox
      *
-     * One row per conversation, newest activity first.
+     * One row per conversation, newest activity first. Only those someone has
+     * written in; a new one begins on the booking's page (user decision 2026-12-25).
      *
      * @return array{data: list<array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_at: string|null, unread: int}>}
      */
@@ -35,6 +36,7 @@ class MessageController extends Controller
 
         $collabs = Collaboration::query()
             ->where($col, $profileId)
+            ->whereIn('id', CollabMessage::query()->select('collaboration_id'))
             ->with(['offer.campaign', 'brand', 'influencer.user'])
             ->orderByDesc('updated_at')->limit(100)->get();
         $ids = $collabs->pluck('id')->all();
@@ -86,6 +88,26 @@ class MessageController extends Controller
     }
 
     /**
+     * Read older messages
+     *
+     * The 50 messages before the message id `before`, oldest first, and
+     * whether there are more. For scrolling up in a conversation.
+     *
+     * @return array{messages: list<array<string, mixed>>, has_older: bool}
+     */
+    public function older(Request $request, Collaboration $collaboration): JsonResponse
+    {
+        $this->authorizeParty($collaboration, $request->user());
+        $data = $request->validate(['before' => ['required', 'integer', 'min:1']]);
+        $messages = $this->threads->older($collaboration, (int) $data['before']);
+
+        return response()->json([
+            'messages' => ThreadMessageResource::collection($messages)->resolve($request),
+            'has_older' => $this->threads->hasBefore($collaboration, $messages->first()?->id),
+        ]);
+    }
+
+    /**
      * Read a thread
      *
      * First call (`after=0`) returns the latest 50 messages. Later calls pass the
@@ -94,7 +116,7 @@ class MessageController extends Controller
      * removed. `wait` (seconds, max 20) holds the request open until something
      * changes: this is the realtime channel (swappable for websockets later).
      *
-     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool, username: string}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
+     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool, username: string}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, has_older: bool, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
      */
     public function thread(Request $request, Collaboration $collaboration): JsonResponse
     {
@@ -156,6 +178,8 @@ class MessageController extends Controller
             'can_send' => $reason === null,
             'lock_reason' => $reason,
             'messages' => ThreadMessageResource::collection($live->values())->resolve($request),
+            /** Whether there is more before the first of these messages (GET …/thread/older). */
+            'has_older' => $this->threads->hasBefore($collaboration, $changes['messages']->first()?->id),
             'removed_ids' => $removed,
             'other_read_up_to' => $this->threads->lastReadBy($collaboration, $otherUserId),
             'marker' => $changes['marker'],

@@ -85,7 +85,13 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
             </button>
           );
         })()}
-        {brandSide && c.intro_note ? <Card padding="md" className="text-sm leading-relaxed">{c.intro_note}</Card> : null}
+        {/* The note that came with the request or the invitation: both sides see it. */}
+        {c.intro_note ? (
+          <section aria-labelledby="booking-note" className="flex flex-col gap-2">
+            <h2 id="booking-note" className="ch-caps text-xs text-fg-muted">{t('bookings.note', { name: (c.initiated_by === 'brand' ? c.brand.name : c.creator.name) ?? '' })}</h2>
+            <Card padding="md" className="text-sm leading-relaxed whitespace-pre-line">{c.intro_note}</Card>
+          </section>
+        ) : null}
 
         {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
 
@@ -134,17 +140,17 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               {t('bookings.accept')}
             </Button>
           ) : null}
+          {actions.includes('decline') ? (
+            <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>
+              <Icon name="close" size="sm" />
+              {t('bookings.decline')}
+            </Button>
+          ) : null}
           {actions.includes('start_conversation') ? (
             // Opens the thread for both sides before deciding (user decision 2026-12-18).
             <Button variant="secondary" onClick={() => startConversation.mutate(undefined, { onSuccess: () => onConversation?.() })} disabled={startConversation.isPending}>
               <Icon name="chat" size="sm" />
               {t('bookings.startConversation')}
-            </Button>
-          ) : null}
-          {actions.includes('decline') ? (
-            <Button variant="secondary" onClick={() => decline.mutate()} disabled={decline.isPending}>
-              <Icon name="close" size="sm" />
-              {t('bookings.decline')}
             </Button>
           ) : null}
           {actions.includes('deliver') ? (

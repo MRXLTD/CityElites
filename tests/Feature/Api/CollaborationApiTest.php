@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
@@ -238,6 +239,39 @@ class CollaborationApiTest extends TestCase
         $this->asCreator()->getJson('/api/v1/collaborations?scope=past')->assertJsonCount(0, 'data');
     }
 
+    public function test_a_brand_sees_what_it_sent_apart_from_what_it_received(): void
+    {
+        $machine = app(CollaborationMachine::class);
+        $slot = $this->slot(['capacity' => 3]);
+        $received = $machine->request($this->creator, $this->offer, $slot);
+        $guest = $this->makeInfluencer();
+        $sent = $machine->invite($this->brand->user, $guest, $this->offer, $slot, 'We would love to host you.');
+
+        $this->asBrand()->getJson('/api/v1/collaborations?scope=requests')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $received->code);
+        $this->asBrand()->getJson('/api/v1/collaborations?scope=sent')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $sent->code);
+        $this->asBrand()->getJson('/api/v1/collaborations/counts')->assertJsonPath('requests', 1)->assertJsonPath('sent', 1);
+
+        // A creator has one list for both ways.
+        Sanctum::actingAs($guest->user);
+        $this->getJson('/api/v1/collaborations?scope=requests')->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/collaborations?scope=sent')->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/collaborations/counts')->assertJsonPath('sent', 0);
+    }
+
+    public function test_a_brands_past_begins_with_the_content_waiting_for_it(): void
+    {
+        $slot = $this->slot(['capacity' => 5]);
+        $codes = [];
+        foreach (['delivered', 'checked_in', 'completed'] as $status) {
+            $c = app(CollaborationMachine::class)->request($this->makeInfluencer(), $this->offer, $slot);
+            $c->forceFill(['status' => $status])->save();
+            $codes[] = $c->code;
+        }
+
+        $this->assertSame($codes, $this->asBrand()->getJson('/api/v1/collaborations?scope=past')->json('data.*.code'));
+        $this->asBrand()->getJson('/api/v1/collaborations/counts')->assertJsonPath('to_approve', 1);
+    }
+
     public function test_upcoming_lists_the_soonest_visit_first(): void
     {
         // Booked first but sooner: Home's "Next booking" is the first of this list.
@@ -262,13 +296,13 @@ class CollaborationApiTest extends TestCase
         $code = $this->asCreator()->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->json('code');
 
         $this->asBrand()->getJson('/api/v1/collaborations/counts')
-            ->assertOk()->assertExactJson(['requests' => 1, 'today' => 0, 'upcoming' => 0, 'delivery' => 0]);
+            ->assertOk()->assertExactJson(['requests' => 1, 'sent' => 0, 'today' => 0, 'upcoming' => 0, 'delivery' => 0, 'to_approve' => 0]);
 
         $this->asBrand()->postJson("/api/v1/collaborations/{$code}/accept")->assertOk();
 
         // Booked for today: it is in Today and in Upcoming, as the lists are.
         $this->asCreator()->getJson('/api/v1/collaborations/counts')
-            ->assertOk()->assertExactJson(['requests' => 0, 'today' => 1, 'upcoming' => 1, 'delivery' => 0]);
+            ->assertOk()->assertExactJson(['requests' => 0, 'sent' => 0, 'today' => 1, 'upcoming' => 1, 'delivery' => 0, 'to_approve' => 0]);
         $this->assertCount(1, $this->asCreator()->getJson('/api/v1/collaborations?scope=today')->json('data'));
     }
 }

@@ -166,6 +166,22 @@ class RestoredFeaturesApiTest extends TestCase
         $this->assertNull($u->fresh());
     }
 
+    public function test_past_collaborations_come_in_pages_of_nine(): void
+    {
+        $brand = $this->makeBrand();
+        $creator = $this->makeInfluencer();
+        foreach (range(1, 11) as $n) {
+            $offer = $this->makeOffer($brand);
+            $slot = \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 1, 'party_size_max' => 1]);
+            $c = app(\App\Domain\Collaboration\CollaborationMachine::class)->request($creator, $offer, $slot);
+            $c->forceFill(['status' => 'completed', 'completed_at' => now()->subDays($n)])->save();
+        }
+        $url = '/api/v1/profiles/'.$creator->user->username;
+        $this->getJson($url)->assertOk()->assertJsonCount(9, 'items')->assertJsonPath('pages', 2);
+        $this->getJson($url.'?page=2')->assertJsonCount(2, 'items');
+        $this->getJson('/api/v1/profiles/'.$brand->user->username.'?page=2')->assertJsonCount(2, 'items')->assertJsonPath('pages', 2);
+    }
+
     public function test_profiles_are_public_and_hide_suspended_accounts(): void
     {
         $this->getJson('/api/v1/profiles/'.$this->creator->user->username)->assertOk()

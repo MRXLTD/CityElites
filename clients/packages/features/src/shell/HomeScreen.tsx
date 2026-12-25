@@ -5,6 +5,7 @@ import { rewardsLine } from '../rewards';
 import { useInvitations } from '../discover/queries';
 import { nextDay, formatSlot } from '../format';
 import { useMe } from '../session';
+import { PushCard } from '../settings/PushCard';
 
 /** The light and dark of the site's lime artwork without its colour: laid over the accent, middle grey leaves it as it is. */
 const FOLDS = '/gfx/images/landing/banner-folds.webp';
@@ -41,8 +42,9 @@ export function HomeScreen({
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader eyebrow={t('home.eyebrow')} title={t('home.greeting', { name: first })} />
+      <PageHeader scrolls eyebrow={t('home.eyebrow')} title={t('home.greeting', { name: first })} />
       <div className="flex flex-col gap-10 px-4 md:px-8">
+        <PushCard />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat size="sm" label={t('home.statUpcoming')} value={count(upcoming)} highlight onClick={() => onBookings?.('upcoming')} />
           <Stat size="sm" label={t('home.statRequests')} value={count(requests)} onClick={() => onBookings?.('requests')} />

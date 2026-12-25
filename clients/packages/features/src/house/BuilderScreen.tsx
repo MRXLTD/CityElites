@@ -7,6 +7,7 @@ import { errorMessage } from '../errors';
 import { useHouseOptions, usePublish, type BuilderBody } from './queries';
 import { NichePicker } from '../account/NichePicker';
 import { platformName, slotFields } from '../format';
+import { PlacePicker, type Places } from './PlacePicker';
 
 type Slot = { day: string; at: string; capacity: number; instant_book: boolean };
 /** Offer::GUESTS_MAX. */
@@ -57,8 +58,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
   const [platforms, setPlatforms] = useState<string[]>(['instagram']);
   const [niches, setNiches] = useState<number[]>([]);
   const [guests, setGuests] = useState(1);
-  const [allowAll, setAllowAll] = useState(true);
-  const [locationIds, setLocationIds] = useState<number[]>([]);
+  const [places, setPlaces] = useState<Places>({ all: true, ids: [] });
   const [allowIneligible, setAllowIneligible] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([{ day: '', at: '', capacity: 2, instant_book: false }]);
 
@@ -85,8 +85,8 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
       niche_ids: niches,
       allow_ineligible_to_apply: allowIneligible,
       guests_allowed: guests,
-      location_mode: allowAll ? 'all' : 'specific',
-      location_ids: allowAll ? undefined : locationIds,
+      location_mode: places.all ? 'all' : 'specific',
+      location_ids: places.all ? undefined : places.ids,
       slots: slots.filter((s) => s.day).map((s) => ({ ...slotFields(s.day, s.at), capacity: s.capacity, party_size_max: guests + 1, instant_book: s.instant_book })),
     };
     publish.mutate(body, { onSuccess: (inv) => onPublished(inv.code) });
@@ -153,15 +153,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
 
         {o.locations.length > 1 ? (
           <Group title={t('builder.locations')}>
-            <Chips
-              items={[{ value: 0, label: t('builder.allLocations') }, ...o.locations.map((l) => ({ value: l.id, label: l.city ?? l.address }))]}
-              selected={allowAll ? [0] : locationIds}
-              onToggle={(v) => {
-                if (v === 0) return setAllowAll(true);
-                setAllowAll(false);
-                setLocationIds((l) => toggle(l, v));
-              }}
-            />
+            <PlacePicker locations={o.locations} value={places} onChange={setPlaces} />
           </Group>
         ) : null}
 

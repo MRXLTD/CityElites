@@ -496,8 +496,12 @@ export interface paths {
         /**
          * List my collaborations
          * @description Requests, bookings and history for the signed-in creator or brand.
-         *     `scope`: requests, upcoming, delivery, past or all (default). Upcoming
+         *     `scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming
          *     and today list the soonest visit first, the others the newest.
+         *
+         *     A brand's requests are the ones it received; those it sent to creators
+         *     are `sent`. Its `past` begins with the visit: content waiting for its
+         *     approval comes first, then content still to be delivered.
          */
         get: operations["v1.collaborations.index"];
         put?: never;
@@ -517,7 +521,8 @@ export interface paths {
         };
         /**
          * Count my collaborations per scope
-         * @description For the badges on the list tabs (past is history, so it is not counted).
+         * @description For the badges on the list tabs. Past is history, so it is not counted;
+         *     `to_approve` is the content waiting for a brand there.
          */
         get: operations["v1.collaborations.counts"];
         put?: never;
@@ -1278,7 +1283,8 @@ export interface paths {
         };
         /**
          * Inbox
-         * @description One row per conversation, newest activity first.
+         * @description One row per conversation, newest activity first. Only those someone has
+         *     written in; a new one begins on the booking's page (user decision 2026-12-25).
          */
         get: operations["v1.inbox.index"];
         put?: never;
@@ -1326,6 +1332,27 @@ export interface paths {
          *     changes: this is the realtime channel (swappable for websockets later).
          */
         get: operations["v1.thread.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/thread/older": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read older messages
+         * @description The 50 messages before the message id `before`, oldest first, and
+         *     whether there are more. For scrolling up in a conversation.
+         */
+        get: operations["v1.thread.older"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1487,6 +1514,7 @@ export interface paths {
          *     card holds `/MXXXX`): identity, socials, standing (score, badge,
          *     completed, reply time) and their invitations or past work. Public
          *     (user decision 2026-12-18): guests see it too, signed in or not.
+         *     `items` come in pages of nine; `page` picks one, `pages` says how many.
          */
         get: operations["v1.profiles.show"];
         put?: never;
@@ -1722,6 +1750,7 @@ export interface components {
             /** @description Where it can take place: the brand's locations this invitation uses. */
             locations: {
                 id: number;
+                label: string;
                 address: string;
                 city: string | null;
             }[];
@@ -1801,6 +1830,7 @@ export interface components {
             } | null;
             location: {
                 id: number;
+                label: string;
                 address: string;
                 lat: number;
                 lng: number;
@@ -1902,6 +1932,8 @@ export interface components {
             guests_allowed: number;
             locations: {
                 id: number;
+                /** @description Street and city, for choosing and listing. */
+                label: string;
                 address: string;
                 city: string | null;
                 lat: number;
@@ -2105,6 +2137,12 @@ export interface components {
             min_followers?: number;
             allow_ineligible_to_apply?: boolean;
             guests_allowed?: number;
+            /**
+             * @description Every location of the brand, also later ones, or only the ones in `location_ids`.
+             * @enum {string}
+             */
+            location_mode?: "all" | "specific";
+            location_ids?: number[];
             /**
              * @description Pause or resume the invitation (its collection's status).
              * @enum {string}
@@ -3518,8 +3556,8 @@ export interface operations {
     "v1.collaborations.index": {
         parameters: {
             query?: {
-                /** @description `requests`, `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
-                scope?: "requests" | "upcoming" | "delivery" | "past" | "today" | null;
+                /** @description `requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all. */
+                scope?: "requests" | "sent" | "upcoming" | "delivery" | "past" | "today" | null;
                 page?: number | null;
                 per_page?: number | null;
             };
@@ -3585,9 +3623,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         requests: number;
+                        sent: number;
                         today: number;
                         upcoming: number;
                         delivery: number;
+                        to_approve: number;
                     };
                 };
             };
@@ -4738,6 +4778,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            label: string;
                             address: string;
                             city: string | null;
                             lat: number;
@@ -4776,6 +4817,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            label: string;
                             address: string;
                             city: string | null;
                             lat: number;
@@ -4853,6 +4895,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            label: string;
                             address: string;
                             city: string | null;
                             lat: number;
@@ -4891,6 +4934,7 @@ export interface operations {
                         platforms: string[];
                         locations: {
                             id: number;
+                            label: string;
                             address: string;
                             city: string | null;
                         }[];
@@ -5058,6 +5102,7 @@ export interface operations {
                         messages: {
                             [key: string]: unknown;
                         }[];
+                        has_older: boolean;
                         removed_ids: number[];
                         other_read_up_to: number;
                         marker: string;
@@ -5070,6 +5115,38 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.thread.older": {
+        parameters: {
+            query: {
+                before: number;
+            };
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        messages: {
+                            [key: string]: unknown;
+                        }[];
+                        has_older: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.collaborations.conversation": {
@@ -5341,7 +5418,9 @@ export interface operations {
     };
     "v1.profiles.show": {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number | null;
+            };
             header?: never;
             path: {
                 username: string;
@@ -5387,6 +5466,7 @@ export interface operations {
                         };
                         reply_time: string;
                         reply_minutes: number | null;
+                        pages: number;
                         items: {
                             id: number;
                             code: string;
@@ -5433,6 +5513,7 @@ export interface operations {
                         reply_time: string;
                         /** @description Average reply time in minutes (null: nothing to measure yet); the app words it. */
                         reply_minutes: number | null;
+                        pages: number;
                         items: {
                             id: number;
                             code: string;
@@ -5447,6 +5528,7 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

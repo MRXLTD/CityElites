@@ -2,6 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, EmptyState, Icon, ListRow, PageHeader, RowLines, Skeleton, Stat, Statement } from '@collabhub/ui';
 import { useAction } from '../bookings/queries';
 import { useMe } from '../session';
+import { PushCard } from '../settings/PushCard';
 import { errorMessage } from '../errors';
 import { audienceLine, collaborationsLine, formatSlot, platformName, replyLine, spelled, welcomeLine } from '../format';
 import { StandingSeal, isTop } from '../standing';
@@ -67,7 +68,7 @@ export function DeskScreen({
 }: {
   onOpenRequest: (code: string) => void;
   /** A tile, or See all: Requests on that list. */
-  onSeeRequests: (scope: 'requests' | 'today' | 'upcoming' | 'delivery') => void;
+  onSeeRequests: (scope: 'requests' | 'upcoming' | 'past') => void;
   onScan: () => void;
   onSetup: () => void;
   onOpenInvitation?: (code: string) => void;
@@ -78,17 +79,17 @@ export function DeskScreen({
   if (desk.isError) return <div className="p-5"><Banner>{errorMessage(desk.error)}</Banner></div>;
   const d = desk.data;
   const i = d.insights;
-  const stats: [string, number, 'requests' | 'today' | 'upcoming' | 'delivery'][] = [
+  const stats: [string, number, 'requests' | 'upcoming' | 'past'][] = [
     [t('house.statRequests'), d.counts.requests, 'requests'],
-    [t('house.statToday'), d.counts.today, 'today'],
+    [t('house.statToday'), d.counts.today, 'upcoming'],
     [t('house.statUpcoming'), d.counts.upcoming, 'upcoming'],
-    [t('house.statApprove'), d.counts.to_approve, 'delivery'],
+    [t('house.statApprove'), d.counts.to_approve, 'past'],
   ];
 
   return (
     <div className="mx-auto max-w-6xl pb-8">
       {/* Laid out like the creator's Home: four small tiles that open their lists first. */}
-      <PageHeader eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} />
+      <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} />
       <div className="flex flex-col gap-10 px-4 md:px-8">
         {me.data && !me.data.profile_complete ? (
           <Banner tone="accent">
@@ -99,6 +100,7 @@ export function DeskScreen({
             </button>
           </Banner>
         ) : null}
+        <PushCard />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {stats.map(([label, n, scope]) => (
             <Stat key={label} size="sm" value={n} label={label} highlight={scope === 'requests'} onClick={() => onSeeRequests(scope)} />
@@ -106,14 +108,7 @@ export function DeskScreen({
         </div>
 
         <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl ch-head tracking-tight">{t('house.arrivalsToday')}</h2>
-            {d.arrivals.length > 0 ? (
-              <Button size="sm" onClick={onScan}>
-                {t('house.scan')}
-              </Button>
-            ) : null}
-          </div>
+          <h2 className="font-display text-2xl ch-head tracking-tight">{t('house.arrivalsToday')}</h2>
           {d.arrivals.length === 0 ? (
             <p className="text-sm text-fg-muted">{t('house.noArrivals')}</p>
           ) : (
@@ -130,6 +125,11 @@ export function DeskScreen({
               ))}
             </Card>
           )}
+          {/* Phones have no floating button for it; the rail and the sidebar always do (user decision 2026-12-25). */}
+          <Button size="lg" onClick={onScan} className="md:hidden">
+            <Icon name="scan" size="sm" />
+            {t('house.scan')}
+          </Button>
         </section>
 
         <section className="flex flex-col gap-3" aria-labelledby="desk-requests">
