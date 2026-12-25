@@ -1,3 +1,5 @@
+import { LogoMark } from './LogoMark';
+
 export interface WordmarkProps {
   /** The plain part of the name. */
   lead: string;
@@ -6,16 +8,6 @@ export interface WordmarkProps {
   size?: 'md' | 'lg';
   /** Initials only, for the tablet rail. */
   compact?: boolean;
-}
-
-/** The crown mark: accent crown over a bar in the text colour (`.ch-mark`, sized by font size). */
-function LogoMark({ className }: { className?: string }) {
-  return (
-    <span aria-hidden="true" className={`ch-mark ${className ?? ''}`}>
-      <span className="ch-mark-crown" />
-      <span className="ch-mark-bar" />
-    </span>
-  );
 }
 
 /** The text logo: the crown mark, then one name, the second half in the accent colour. */

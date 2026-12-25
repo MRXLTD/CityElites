@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="653" height="436" viewBox="0 0 653 436">
+  <!-- The logo's mark, the one drawing behind every crown: clients/scripts/brand-mark.php
+       makes the rest from it. Straight edges only (M, L, Z). It is crown-as-delivered.svg
+       with its edges straight, level and the same on both sides. -->
+  <path id="crown" d="M326.5 0L467 196L653 73L574.5 354L78.5 354L0 73L186 196Z M326.5 93L200.5 268L87 192L121.5 302L531.5 302L566 192L452.5 268Z"/>
+  <path id="bar" d="M82.5 390L570.5 390L570.5 436L82.5 436Z"/>
+</svg>

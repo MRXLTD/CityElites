@@ -246,7 +246,7 @@ public struct LogoMark: View {
             Image("MarkCrown", bundle: .module).renderingMode(.template).resizable().scaledToFit().foregroundStyle(crown)
             Image("MarkBar", bundle: .module).renderingMode(.template).resizable().scaledToFit().foregroundStyle(bar)
         }
-        .aspectRatio(777 / 517, contentMode: .fit)
+        .aspectRatio(653 / 436, contentMode: .fit)
         .accessibilityHidden(true)
     }
 }

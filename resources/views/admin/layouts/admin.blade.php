@@ -14,7 +14,8 @@
     <meta name="color-scheme" content="light">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=crown4" sizes="32x32">
+    <link rel="icon" href="{{ asset('favicon.svg') }}?v=crown4" type="image/svg+xml">
     <title>@yield('title', 'Admin') · {{ config('app.name') }} Admin</title>
 
     {{-- Same "unregister any stale Service Worker" cleanup layouts/app.
