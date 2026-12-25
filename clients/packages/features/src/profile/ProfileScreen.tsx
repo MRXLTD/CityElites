@@ -62,7 +62,8 @@ export function ProfileScreen({
         actions={
           p.is_me && onEdit ? (
             <>
-              {onSettings ? <BarButton icon="gear" label={t('nav.settings')} onClick={onSettings} /> : null}
+              {/* Phones only: beside the menu Settings is in it (user decision 2026-12-25). */}
+              {onSettings ? <span className="md:hidden"><BarButton icon="gear" label={t('nav.settings')} onClick={onSettings} /></span> : null}
               <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
             </>
           ) : p.can_invite && !p.is_me ? (
@@ -70,7 +71,7 @@ export function ProfileScreen({
           ) : undefined
         }
         hero={
-          <div className="relative flex items-center gap-5 px-5 pt-2 md:gap-8 md:px-8 md:pt-6">
+          <div className={cx('relative flex items-center gap-5 px-5 pt-2 md:gap-8 md:px-8', guest ? 'md:pt-6' : 'md:pt-0')}>
             <button
               type="button"
               aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
@@ -107,7 +108,7 @@ export function ProfileScreen({
           </div>
         }
       />
-      <div className="relative mt-8 flex flex-col gap-8 px-4 md:px-8">
+      <div className="relative mt-8 flex flex-col gap-8 px-5 md:px-8">
         {/* One row, like the audience: status in words (never a score), the count, a reply bound. */}
         <ul aria-label={t('standing.title')} className="flex border-t border-border pt-4">
           {[

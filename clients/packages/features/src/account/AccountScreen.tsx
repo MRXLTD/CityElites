@@ -70,7 +70,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         backLabel={onBack ? t('nav.settings') : undefined}
         actions={onViewProfile ? <Button size="bar" variant="secondary" onClick={() => onViewProfile(a.user.username)}>{t('account.viewProfile')}</Button> : undefined}
       />
-      <div className="flex flex-col gap-8 px-4 md:px-8">
+      <div className="flex flex-col gap-8 px-5 md:px-8">
         <Section title={t('account.photo')} hint={t('account.photoHint')}>
           <div className="flex items-center gap-4">
             <Avatar name={a.user.display_name} src={a.user.image_url ?? undefined} size="lg" elite={a.user.elite} />

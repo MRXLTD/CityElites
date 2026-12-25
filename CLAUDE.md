@@ -208,7 +208,10 @@ spec is not in the repo: ask the user.
   `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
   profile = Club or Discover). Signed-in pages are `max-w-6xl`, the public site
-  `max-w-7xl` (`bin/browse run widths-v2 --width wide` measures them).
+  `max-w-7xl`. **Beside the menu every signed-in page begins 48px from the top (U
+  2026-12-25)**; with a Back link, right below it; on phones the sides are 20px
+  everywhere, `px-5` (`bin/browse run widths-v2` at every width measures it). Your
+  own profile has a Settings cog on phones only (U).
 - `PageHeader`: on phones a page without Back has its large title in the bar
   itself (one line that shrinks to fit). Elsewhere the large title moves up with
   the page and lands in the bar, small, clear of Back and the `BarButton`s; one too

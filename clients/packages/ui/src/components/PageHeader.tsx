@@ -65,7 +65,8 @@ function FirstLine({ title, subtitle, eyebrow, actions }: PageHeaderProps) {
     <>
       <ClockGlass shown={covers} />
       <header className="pt-safe">
-        <div aria-hidden="true" className="h-17 max-md:hidden lg:h-22" />
+        {/* Beside the menu every page begins 48px from the top (user decision 2026-12-25). */}
+        <div aria-hidden="true" className="h-12 max-md:hidden" />
         {eyebrow ? <p className="ch-caps px-8 pb-2 text-xs text-accent max-md:hidden">{eyebrow}</p> : null}
         <div className="flex min-h-16 items-center gap-3 px-3 md:min-h-0 md:px-8">
           <LineTitle>{title}</LineTitle>
@@ -256,7 +257,8 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
         </div>
         {hero ? null : (
           <>
-            <div aria-hidden="true" className={root ? 'max-md:hidden md:h-1 lg:h-6' : 'h-1 lg:h-6'} />
+            {/* 48px from the top here too, up into the bar's empty left side; Back has that row to itself. */}
+            <div aria-hidden="true" className={root ? 'max-md:hidden md:-mt-4' : 'h-1'} />
             {eyebrow ? <p className={cx('ch-caps px-5 pb-2 text-xs text-accent md:px-8', root && 'max-md:hidden')}>{eyebrow}</p> : null}
             <div ref={above} aria-hidden="true" />
             <h1
@@ -279,8 +281,8 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
         {tabs ? <div className="ch-top-tabs px-5 md:px-8">{tabs}</div> : null}
       </div>
       {hero ? (
-        // With nothing in the bar the page begins higher: it would be an empty strip.
-        <header className={cx('relative', !onBack && !actions && 'max-md:-mt-7')}>
+        // On phones it begins higher when the bar is empty; beside the menu 48px from the top, like every page.
+        <header className={cx('relative', !onBack && 'md:-mt-4', !onBack && !actions && 'max-md:-mt-7')}>
           {/* At the foot of the name, not the hero's bottom: the small title takes over after a short scroll however tall the hero is. */}
           <div ref={sentinel} aria-hidden="true" className="absolute top-12" />
           {hero}

@@ -28,7 +28,7 @@ export function InboxScreen({ tab, onTab, onOpen, onOpenUrl }: { tab: InboxTab; 
           />
         }
       />
-      <div className="flex flex-col gap-5 px-4 pt-2 md:px-8">
+      <div className="flex flex-col gap-5 px-5 pt-2 md:px-8">
         {tab === 'updates' ? <UpdatesTab onOpen={onOpenUrl} /> : <Conversations onOpen={onOpen} />}
       </div>
     </div>

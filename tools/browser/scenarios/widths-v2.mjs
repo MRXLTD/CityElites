@@ -1,10 +1,10 @@
-// Every signed-in page is as wide as the others (user decision): the outermost things on it
-// start and end at the same places. Run at desktop and wide.
+// Every signed-in page is as wide as the others and begins at the same height (user decisions):
+// the outermost things on it start and end at the same places, the first line stands 48px from
+// the top (with a Back link: right below it). On phones titles are in the bar: only the sides count.
 export default async function ({ as, go, step, expect }) {
     const mia = await as('influencer');
     const brand = await as('brand');
     const { width } = mia.viewportSize();
-    if (width < 1024) return step('phones and tablets use the whole width: nothing to compare');
 
     // Only what can be seen: cards, photos, buttons and fields, and the words themselves, beside the sidebar.
     const edges = (page) => page.evaluate(() => {
@@ -18,7 +18,8 @@ export default async function ({ as, go, step, expect }) {
         };
         for (const el of document.querySelectorAll('.ch-page-in *')) {
             const s = getComputedStyle(el);
-            if (s.visibility === 'hidden' || Number(s.opacity) === 0 || s.position === 'fixed' || el.closest('[aria-hidden="true"], [class*="leaflet-"] *, .ch-top')) continue;
+            // One pixel wide: words for screen readers only.
+            if (s.visibility === 'hidden' || Number(s.opacity) === 0 || s.position === 'fixed' || el.offsetWidth === 1 || el.closest('[aria-hidden="true"], [class*="leaflet-"] *, .ch-top')) continue;
             const painted = el.tagName === 'IMG' || el.classList.contains('leaflet-container') || (s.borderTopWidth !== '0px' && !/, 0\)$/.test(s.borderTopColor)) || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.borderRadius !== '0px');
             if (painted) take(el.getBoundingClientRect());
             for (const n of el.childNodes) {
@@ -28,7 +29,13 @@ export default async function ({ as, go, step, expect }) {
                 take(range.getBoundingClientRect());
             }
         }
-        return { left: Math.round(left), right: Math.round(right) };
+        // The first line: an eyebrow or the title, else the first words or picture of a profile.
+        const first = [...document.querySelectorAll('.ch-page-in :is(p, h1, h2, img)')].filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.height > 8 && r.width > 8 && r.left < start + 420 && r.top >= 0 && !el.closest('[aria-hidden="true"], .ch-top-bar') && Number(getComputedStyle(el).opacity) > 0;
+        }).map((el) => el.getBoundingClientRect().top);
+        const back = [...document.querySelectorAll('.ch-top-bar button[aria-label]')].some((b) => b.getBoundingClientRect().left < start + 200 && b.offsetWidth > 0);
+        return { left: Math.round(left), right: Math.round(right), top: Math.round(Math.min(...first)), back };
     });
     const pages = [
         [mia, ['/', '/discover', '/bookings', '/inbox', '/me/account', '/me/card', '/me/support', '/settings', '/settings/app', '/harbour-kitchen']],
@@ -41,14 +48,19 @@ export default async function ({ as, go, step, expect }) {
             await page.waitForTimeout(350);
             const e = await edges(page);
             seen.push({ path, ...e, width: e.right - e.left });
-            step(`${path.padEnd(18)} ${e.left} to ${e.right}: ${e.right - e.left}`);
+            step(`${path.padEnd(18)} ${e.left} to ${e.right}: ${e.right - e.left}${width < 768 ? '' : `, first line at ${e.top}${e.back ? ' below Back' : ''}`}`);
         }
     }
     // A short list ends earlier and an empty page stands in the middle, but nothing starts elsewhere or runs further.
     const left = Math.min(...seen.map((s) => s.left));
     const right = Math.max(...seen.map((s) => s.right));
-    const off = seen.filter((s) => (s.width > 400 || s.path === '/discover') && Math.abs(s.left - left) > 2);
+    const off = seen.filter((s) => (s.width > Math.min(400, width * 0.8) || s.path === '/discover') && Math.abs(s.left - left) > 2);
     expect(off.length === 0, `pages that do not start at ${left}: ${off.map((s) => `${s.path} (${s.left})`).join(', ')}`);
+    // On phones Discover's niches run off the side, to be swiped.
+    if (width < 768) return;
     const discover = seen.find((s) => s.path === '/discover');
     expect(Math.abs(discover.right - right) <= 2, `Discover ends at ${right} like the others, not at ${discover.right}`);
+    // Tablets have Discover's map above its title.
+    const low = seen.filter((s) => (s.back ? s.top < 64 || s.top > 72 : s.top !== 48) && !(s.path === '/discover' && width < 1024));
+    expect(low.length === 0, `pages that do not begin 48px from the top: ${low.map((s) => `${s.path} (${s.top})`).join(', ')}`);
 }
