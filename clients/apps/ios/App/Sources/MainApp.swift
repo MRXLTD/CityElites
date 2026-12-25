@@ -13,6 +13,7 @@ struct MainApp: App {
     init() {
         Typography.registerFonts()
         NavigationBarStyle.apply()
+        CardLight.fixed = LaunchOptions.cardLight
         let appearance = AppearanceStore()
         _appearance = State(initialValue: appearance)
         _session = State(initialValue: Session(appearance: appearance))
@@ -172,7 +173,8 @@ enum LaunchOptions {
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     /// `-screenshot.loginStep code|password` opens that step of the login (screenshots).
     static var loginStep: LoginScreen.Step { LoginScreen.Step(rawValue: UserDefaults.standard.string(forKey: "screenshot.loginStep") ?? "") ?? .email }
-    /// `-screenshot.door suspended|welcomeBack`: what stands between the login and the app;
+    /// `-screenshot.door suspended|welcomeBack`: what stands between the login and the app
+    /// (`cards`: all ten finishes at once);
     /// `-screenshot.doorStep write|sent` opens that step of the first.
     static var door: String? { UserDefaults.standard.string(forKey: "screenshot.door") }
     static var suspendedStep: SuspendedScreen.Step { SuspendedScreen.Step(rawValue: UserDefaults.standard.string(forKey: "screenshot.doorStep") ?? "") ?? .page }
@@ -181,4 +183,11 @@ enum LaunchOptions {
     static var openMePage: String? { UserDefaults.standard.string(forKey: "screenshot.me") }
     /// The preview card's status: member, insider (default), club or city_elite.
     static var sampleStatus: String { UserDefaults.standard.string(forKey: "screenshot.status") ?? "insider" }
+    /// Its finish and shimmer (`-screenshot.finish gold -screenshot.shimmer glitter`).
+    static var sampleFinish: String? { UserDefaults.standard.string(forKey: "screenshot.finish") }
+    static var sampleShimmer: String? { UserDefaults.standard.string(forKey: "screenshot.shimmer") }
+    /// `-screenshot.light 0.36`: the light on a card stands still there, so pictures can be compared.
+    static var cardLight: Double? {
+        UserDefaults.standard.object(forKey: "screenshot.light") == nil ? nil : UserDefaults.standard.double(forKey: "screenshot.light")
+    }
 }

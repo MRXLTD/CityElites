@@ -66,35 +66,46 @@ public struct MemberCard: View {
                     identity
                     Spacer(minLength: 0)
                     QRCodeView(code, ink: ink)
-                        .frame(width: 84, height: 84)
+                        .frame(width: codeSide, height: codeSide)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 24) {
                     identity
                     QRCodeView(code, ink: ink)
-                        .frame(width: 120, height: 120)
+                        .frame(width: codeSide, height: codeSide)
                         .frame(maxWidth: .infinity)
                 }
             }
         }
         .foregroundStyle(ink)
-        .padding(landscape ? 28 : 24)
+        .padding(padding)
         .aspectRatio(landscape ? Self.ratio : 1 / Self.ratio, contentMode: .fit)
         .background {
-            // The shadow belongs to the card's shape only, not to its text.
-            shape
-                .fill((finish?.background ?? theme.tokens.memberCard).gradient)
-                .overlay { if let finish { CardFinishGlow(finish).clipShape(shape) } }
-                .shadow(theme.tokens.shadow.lg, theme: theme)
-        }
-        .overlay {
-            if let shimmer {
-                // Light ink = a dark card: the light is milder there.
-                CardShimmer(shimmer, onDark: finish.map { ($0.ink.r + $0.ink.g + $0.ink.b) / 3 > 0.5 } ?? false).clipShape(shape)
+            ZStack {
+                // The shadow belongs to the card's shape only, not to its text.
+                shape
+                    .fill((finish?.background ?? theme.tokens.memberCard).gradient)
+                    .overlay { if let finish { CardFinishGlow(finish).clipShape(shape) } }
+                    .shadow(theme.tokens.shadow.lg, theme: theme)
+                // The light lies under the words and the code.
+                if let shimmer, let finish = finish ?? Tokens.cardFinishes.first {
+                    GeometryReader { geo in
+                        CardShimmer(shimmer, finish: finish, seed: handle, quiet: codeFrame(in: geo.size)).clipShape(shape)
+                    }
+                }
             }
         }
         .overlay { shape.strokeBorder(theme.border, lineWidth: 1) }
         .accessibilityElement(children: .combine)
+    }
+
+    private var padding: CGFloat { landscape ? 28 : 24 }
+    private var codeSide: CGFloat { landscape ? 84 : 120 }
+
+    /// Where the QR code stands: at the foot, in the middle or on the right.
+    private func codeFrame(in size: CGSize) -> CGRect {
+        let x = landscape ? size.width - padding - codeSide : (size.width - codeSide) / 2
+        return CGRect(x: x, y: size.height - padding - codeSide, width: codeSide, height: codeSide)
     }
 
     private var identity: some View {

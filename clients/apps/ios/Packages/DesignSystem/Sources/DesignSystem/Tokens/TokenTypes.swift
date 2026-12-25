@@ -281,6 +281,26 @@ public struct AccentTokens: Sendable, Hashable, Identifiable {
     }
 }
 
+/// The colours of the light on one finish (cardFoil.ts on the web), each `0xRRGGBBAA`.
+public struct CardLightTokens: Sendable, Hashable {
+    /// A dark card with light ink: light on it is milder.
+    public let dark: Bool
+    /// One band of the Holo's light, edge to edge: softly over the card, and through its lines.
+    public let wash: [UInt32]
+    public let line: [UInt32]
+    /// The Glitter's facets.
+    public let deep: UInt32
+    public let bright: UInt32
+
+    public init(dark: Bool, wash: [UInt32], line: [UInt32], deep: UInt32, bright: UInt32) {
+        self.dark = dark
+        self.wash = wash
+        self.line = line
+        self.deep = deep
+        self.bright = bright
+    }
+}
+
 public struct CardFinishTokens: Sendable, Hashable, Identifiable {
     public let name: String
     public let label: String
@@ -291,10 +311,12 @@ public struct CardFinishTokens: Sendable, Hashable, Identifiable {
     public let glow: RGBA?
     public let ink: RGBA
     public let edge: RGBA
+    /** What the Holo and the Glitter look like on it. */
+    public let light: CardLightTokens
 
     public var id: String { name }
 
-    public init(name: String, label: String, status: String, background: LinearGradientToken, glow: RGBA? = nil, ink: RGBA, edge: RGBA) {
+    public init(name: String, label: String, status: String, background: LinearGradientToken, glow: RGBA? = nil, ink: RGBA, edge: RGBA, light: CardLightTokens) {
         self.name = name
         self.label = label
         self.status = status
@@ -302,5 +324,6 @@ public struct CardFinishTokens: Sendable, Hashable, Identifiable {
         self.glow = glow
         self.ink = ink
         self.edge = edge
+        self.light = light
     }
 }

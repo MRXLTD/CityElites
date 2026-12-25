@@ -21,6 +21,10 @@ between two builds: those lines stand first and move under the next build's numb
 - Whoever ends a pause by logging in is welcomed back.
 - Admins get an email for every application, contact message and support request, with a link to it. Each can turn that off.
 - What breaks on the website, on the server or in the iPhone app is collected in the admin, with one email when something new appears. A page that breaks says so and offers to load again.
+- Holo is new on every card: a band of light in all its colours glides over the card and shows in finely engraved lines. Its colours belong to each finish.
+- Glitter is new: a close mosaic of tiny facets in the card's own colour, with sparks that light up one after another. It looks like glitter on light cards too.
+- The light on a card follows the phone as it would on a real card, without a jump, and never lies over the name or the code.
+- Invitations: the plus comes first, Scan is on its right.
 
 ## 0.13.0
 

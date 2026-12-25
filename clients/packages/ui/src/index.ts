@@ -16,7 +16,7 @@ export { Skeleton } from './components/Skeleton';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState';
 export { MemberPass, type MemberPassProps } from './components/MemberPass';
 export { CardFinishPicker, type CardFinishGroup } from './components/CardFinishPicker';
-export { requestTiltPermission } from './components/tiltLight';
+export { requestTiltPermission } from './components/cardLight';
 export { Sheet, type SheetProps } from './components/Sheet';
 export { ThemeProvider, useTheme, type Appearance, type AppearanceMode } from './components/ThemeProvider';
 export { AppShell, type AppShellProps, type NavItem, type ShellAction } from './components/AppShell';

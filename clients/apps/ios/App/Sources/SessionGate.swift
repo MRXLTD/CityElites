@@ -14,6 +14,7 @@ struct SessionGate: View {
                 switch LaunchOptions.door {
                 case "suspended": SuspendedScreen(me: Sample.me)
                 case "welcomeBack": WelcomeBackScreen(me: Sample.me)
+                case "cards": CardSheet(shimmer: LaunchOptions.sampleShimmer ?? "holo")
                 default: RootView()
                 }
             case .starting:
