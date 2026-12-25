@@ -15,6 +15,7 @@ use App\Http\Requests\Api\V1\House\UpdateInvitationRequest;
 use App\Http\Resources\Api\V1\House\BrandInvitationResource;
 use App\Models\BrandProfile;
 use App\Models\Campaign;
+use App\Models\InfluencerSocial;
 use App\Models\Offer;
 use App\Models\User;
 use App\Services\ImageCropService;
@@ -80,7 +81,7 @@ class InvitationController extends Controller
             throw CollaborationException::forbidden('profile_incomplete');
         }
 
-        $data = $request->validated() + ['collaboration_type' => 'review', 'min_followers' => (int) config('app.min_followers_threshold'), 'platforms' => array_keys(\App\Models\InfluencerSocial::PLATFORM_LABELS), 'niche_ids' => [], 'location_mode' => 'all'];
+        $data = $request->validated() + ['collaboration_type' => 'review', 'min_followers' => (int) config('app.min_followers_threshold'), 'platforms' => array_keys(InfluencerSocial::PLATFORM_LABELS), 'niche_ids' => [], 'location_mode' => 'all'];
         $data['description'] = trim((string) ($data['description'] ?? ''));
         $locationIds = collect($data['location_ids'] ?? []);
         if ($data['location_mode'] === 'specific'

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 class CollaborationController extends Controller
 {
@@ -297,7 +298,7 @@ class CollaborationController extends Controller
      */
     public function extendDelivery(Request $request, Collaboration $collaboration): CollaborationResource
     {
-        $data = $request->validate(['days' => ['required', 'integer', \Illuminate\Validation\Rule::in([3, 7, 14])]]);
+        $data = $request->validate(['days' => ['required', 'integer', Rule::in([3, 7, 14])]]);
 
         return $this->present($request, $this->machine->extendDelivery($this->owned($request, $collaboration), $request->user(), (int) $data['days']));
     }
