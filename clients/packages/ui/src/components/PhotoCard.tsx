@@ -20,6 +20,8 @@ export interface PhotoCardProps {
   /** A short line under the title, for example the brand. */
   eyebrow?: string;
   title: string;
+  /** The card's name for screen readers, when the title alone is not enough to tell cards apart (start with the title). */
+  label?: string;
   /** Accent line under the title, for example the value and date. */
   meta?: ReactNode;
   /** Top-left label on the photo, for example "New". */
@@ -44,7 +46,7 @@ export interface PhotoCardProps {
  * readers use, so the photo track can scroll freely (a button cannot hold a
  * scrolling area reliably).
  */
-export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, tagTone = 'accent', person, muted, footer, photoLabel, onClick, className }: PhotoCardProps) {
+export function PhotoCard({ src, images, alt = '', eyebrow, title, label, meta, tag, tagTone = 'accent', person, muted, footer, photoLabel, onClick, className }: PhotoCardProps) {
   const photos = images?.length ? images : src ? [src] : [];
   return (
     // The title button below is the keyboard path; this only widens the pointer target.
@@ -76,6 +78,7 @@ export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, ta
       {onClick ? (
         <button
           type="button"
+          aria-label={label}
           onClick={(e) => {
             e.stopPropagation();
             onClick();
