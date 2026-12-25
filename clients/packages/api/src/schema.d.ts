@@ -2246,15 +2246,18 @@ export interface components {
             images?: string[] | null;
             /** @description The invitation's name, shown to creators. */
             title: string;
-            /** @description What the experience is. Stored on the collection. */
-            description: string;
+            /** @description More about the experience. */
+            description?: string | null;
             /** @description What you need from the creator. */
             brief: string;
             /** @enum {string} */
-            collaboration_type: "advertisement" | "review" | "attendance";
-            min_followers: number;
-            platforms: ("instagram" | "tiktok" | "youtube" | "facebook" | "x")[];
-            niche_ids: number[];
+            collaboration_type?: "advertisement" | "review" | "attendance";
+            /** @description Left out: the least the platform allows. */
+            min_followers?: number;
+            /** @description Left out: every platform. */
+            platforms?: ("instagram" | "tiktok" | "youtube" | "facebook" | "x")[];
+            /** @description Left out or empty: creators of every niche. */
+            niche_ids?: number[];
             allow_ineligible_to_apply?: boolean | null;
             guests_allowed?: number | null;
             /**
@@ -2270,7 +2273,7 @@ export interface components {
             /** @description Creators who have been there may ask again for another date. */
             repeat_allowed?: boolean;
             /** @enum {string} */
-            location_mode: "all" | "specific";
+            location_mode?: "all" | "specific";
             location_ids?: number[] | null;
             /** @description Add to an existing collection instead of creating a new one. */
             collection_id?: number | null;
@@ -2360,7 +2363,7 @@ export interface components {
             }[];
             title?: string;
             brief?: string;
-            description?: string;
+            description?: string | null;
             min_followers?: number;
             allow_ineligible_to_apply?: boolean;
             guests_allowed?: number;

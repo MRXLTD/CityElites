@@ -23,11 +23,12 @@ export function useHouseInvitations(scope: 'live' | 'ended' | 'all') {
   });
 }
 
-export function useHouseInvitation(code: string) {
+export function useHouseInvitation(code: string, enabled = true) {
   const api = useApi();
   return useQuery({
     queryKey: ['house', 'invitation', code],
     queryFn: async () => unwrap(await api.GET('/house/invitations/{offer}', { params: { path: { offer: code } } })),
+    enabled,
   });
 }
 
@@ -195,5 +196,25 @@ export function useClub(filters: ClubFilters) {
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => unwrap(await api.GET('/house/club', { params: { query: { ...filters, page: pageParam } } })),
     getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
+  });
+}
+
+/** A closed date takes no new requests; its bookings stay. */
+export function useCloseSlot() {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({ id, closed }: { id: number; closed: boolean }) => unwrap(await api.PUT('/house/slots/{slot}/closed', { params: { path: { slot: id } }, body: { closed } })),
+    onSuccess: refresh,
+  });
+}
+
+/** Creators who fit an invitation. */
+export function useSuggestions(code: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['house', 'suggestions', code],
+    queryFn: async () => unwrap(await api.GET('/house/invitations/{offer}/suggestions', { params: { path: { offer: code } } })).data,
+    enabled,
   });
 }

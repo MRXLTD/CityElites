@@ -10894,9 +10894,11 @@
                         "maxLength": 60
                     },
                     "description": {
-                        "type": "string",
-                        "description": "What the experience is. Stored on the collection.",
-                        "minLength": 30,
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "More about the experience.",
                         "maxLength": 500
                     },
                     "brief": {
@@ -10915,10 +10917,12 @@
                     },
                     "min_followers": {
                         "type": "integer",
+                        "description": "Left out: the least the platform allows.",
                         "minimum": 2000
                     },
                     "platforms": {
                         "type": "array",
+                        "description": "Left out: every platform.",
                         "items": {
                             "type": "string",
                             "enum": [
@@ -10933,10 +10937,10 @@
                     },
                     "niche_ids": {
                         "type": "array",
+                        "description": "Left out or empty: creators of every niche.",
                         "items": {
                             "type": "integer"
                         },
-                        "minItems": 1,
                         "maxItems": 4
                     },
                     "allow_ineligible_to_apply": {
@@ -11079,13 +11083,7 @@
                 },
                 "required": [
                     "title",
-                    "description",
                     "brief",
-                    "collaboration_type",
-                    "min_followers",
-                    "platforms",
-                    "niche_ids",
-                    "location_mode",
                     "slots",
                     "rewards"
                 ],
@@ -11370,8 +11368,10 @@
                         "maxLength": 500
                     },
                     "description": {
-                        "type": "string",
-                        "minLength": 30,
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "maxLength": 500
                     },
                     "min_followers": {

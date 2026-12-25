@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
 import { eligibilityMessages, errorMessage } from '../errors';
-import { formatSlot, shortCount, statusLabel } from '../format';
+import { formatSlot, reuseLabel, shortCount, statusLabel } from '../format';
 import { RewardsList } from '../rewards';
 import { StandingSeal } from '../standing';
 import { useInvitation } from './queries';
@@ -63,9 +63,9 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
   const maxParty = slot?.party_size_max ?? inv.guests_allowed + 1;
   const reasons = inv.eligibility ? eligibilityMessages(inv.eligibility.reasons) : [];
   const needsLocation = inv.locations.length > 1;
-  const canSubmit = !inv.my_collaboration && chosen !== null && (!needsLocation || locationId !== null) && (inv.eligibility?.may_request ?? true);
+  const canSubmit = (!inv.my_collaboration || inv.may_repeat) && chosen !== null && (!needsLocation || locationId !== null) && (inv.eligibility?.may_request ?? true);
 
-  const cta = inv.my_collaboration ? undefined : (
+  const cta = inv.my_collaboration && !inv.may_repeat ? undefined : (
     <Button size="lg" disabled={!canSubmit || request.isPending} onClick={() => request.mutate()}>
       {request.isPending ? t('invitation.requesting') : t('invitation.request')}
     </Button>
@@ -102,8 +102,24 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
 
         {inv.description ? <p className="text-base leading-relaxed text-fg-muted">{inv.description}</p> : null}
 
-        {inv.min_followers || inv.guests_allowed > 0 ? (
+        {/* All a creator needs to know before asking (user decision 2026-12-25). */}
+        {inv.brief ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="ch-caps text-xs text-fg-muted">{t('invitation.brief')}</h2>
+            <p className="leading-relaxed whitespace-pre-line">{inv.brief}</p>
+          </section>
+        ) : null}
+
+        {inv.collaboration_type || inv.locations.length ? (
           <Card tone="list" padding="none">
+            {inv.collaboration_type ? <Row label={t('invitation.type')} value={t(`builder.${TYPES[inv.collaboration_type as Type]}`)} hint={t(`invitation.typeHint.${inv.collaboration_type as Type}`)} /> : null}
+            {inv.locations.length === 1 ? <Row label={t('invitation.where')} value={inv.locations[0]!.address} href={`https://www.openstreetmap.org/?mlat=${inv.locations[0]!.lat}&mlon=${inv.locations[0]!.lng}#map=17/${inv.locations[0]!.lat}/${inv.locations[0]!.lng}`} /> : null}
+            {inv.collaboration_type !== 'attendance' ? (
+              <>
+                <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
+                <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, false)} />
+              </>
+            ) : null}
             {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
             {inv.guests_allowed > 0 ? <Row label={t('invitation.guests')} value={t('invitation.guestsValue', { count: inv.guests_allowed })} /> : null}
           </Card>
@@ -111,7 +127,8 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
 
         <RewardsList rewards={inv.rewards} brand={inv.brand.name} />
 
-        {inv.my_collaboration ? (
+        {inv.may_repeat ? <Banner tone="accent">{t('invitation.beenThere')}</Banner> : null}
+        {inv.my_collaboration && !inv.may_repeat ? (
           <Card tone="glass" className="flex items-center justify-between gap-3">
             <div>
               <p className="ch-caps text-xs text-fg-muted">{t('invitation.yourRequest')}</p>
@@ -198,11 +215,23 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, hint, href }: { label: string; value: string; hint?: string; href?: string }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3.5 text-sm">
-      <span className="text-fg-muted">{label}</span>
-      <span className="font-display text-base text-fg">{value}</span>
+      <span className="shrink-0 text-fg-muted">{label}</span>
+      <span className="text-right">
+        {href ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" title={t('bookings.openMap')} className="font-display text-base text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+            {value}
+          </a>
+        ) : (
+          <span className="font-display text-base text-fg">{value}</span>
+        )}
+        {hint ? <span className="block text-xs text-fg-muted">{hint}</span> : null}
+      </span>
     </div>
   );
 }
+
+type Type = 'review' | 'advertisement' | 'attendance';
+const TYPES = { review: 'typeReview', advertisement: 'typeAd', attendance: 'typeAttendance' } as const;

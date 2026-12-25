@@ -20,6 +20,7 @@ export { requestTiltPermission } from './components/tiltLight';
 export { Sheet, type SheetProps } from './components/Sheet';
 export { ThemeProvider, useTheme, type Appearance, type AppearanceMode } from './components/ThemeProvider';
 export { AppShell, type AppShellProps, type NavItem, type ShellAction } from './components/AppShell';
+export { Stars } from './components/Stars';
 export { PageHeader, BarButton, ClockGlass, type PageHeaderProps } from './components/PageHeader';
 export { HeaderGlass } from './components/HeaderGlass';
 export { PhotoCard, type PhotoCardProps } from './components/PhotoCard';

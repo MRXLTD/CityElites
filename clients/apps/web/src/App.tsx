@@ -370,11 +370,19 @@ function useBack() {
   return (fallback: string) => () => (location.key !== 'default' ? navigate(-1) : navigate(fallback));
 }
 
+/** `?from=EXXXX` repeats that invitation. */
+function BuilderRoute() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const from = params.get('from') ?? '';
+  return <BuilderScreen from={/^E[A-Z]{4}$/.test(from) ? from : undefined} onBack={() => navigate(from ? `/invitations/${from}` : '/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />;
+}
+
 function HouseInvitationRoute() {
   const code = codeParam(useParams().code);
   const navigate = useNavigate();
   const back = useBack();
-  return <HouseInvitationScreen code={code} onBack={back('/invitations')} onRequests={() => navigate('/requests')} />;
+  return <HouseInvitationScreen code={code} onBack={back('/invitations')} onRequests={() => navigate('/requests')} onRepeat={() => navigate(`/invitations/new?from=${code}`)} onOpenProfile={(u) => navigate(`/${u}`)} />;
 }
 
 function RequestRoute() {
@@ -600,7 +608,7 @@ export function App() {
           <Route path="inbox" element={<InboxRoute />} />
           <Route path="inbox/:code" element={<ThreadRoute />} />
           <Route path="invitations" element={<Role brand={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} onScan={() => navigate('/scan')} />} creator={<Navigate to="/discover" replace />} />} />
-          <Route path="invitations/new" element={<Role brand={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />} creator={<Navigate to="/" replace />} />} />
+          <Route path="invitations/new" element={<Role brand={<BuilderRoute />} creator={<Navigate to="/" replace />} />} />
           <Route path="invitations/:code" element={<Role brand={<HouseInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
           <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} actions={<span className="md:hidden"><BarButton icon="scan" label={t('house.scan')} onClick={() => navigate('/scan')} /></span>} />} creator={<Navigate to="/bookings" replace />} />} />
           <Route path="requests/:code" element={<Role brand={<RequestRoute />} creator={<OtherSide to="/bookings" />} />} />
@@ -612,7 +620,7 @@ export function App() {
           <Route path="me" element={<MeRoute />} />
           <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
           <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
-          <Route path="me/leave" element={<LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate('/login', { replace: true })} />} />
+          <Route path="me/leave" element={<LeaveScreen onBack={() => navigate(-1)} onLeft={() => navigate('/login', { replace: true })} onOpenBooking={(code) => navigate(`/bookings/${code}`)} />} />
           <Route path="me/support" element={<SupportRoute />} />
           <Route path="me/support/new" element={<SupportNewScreen onBack={() => navigate(-1)} onOpened={(code) => navigate(`/me/support/${code}`, { replace: true })} />} />
           <Route path="me/support/:code" element={<SupportTicketRoute />} />

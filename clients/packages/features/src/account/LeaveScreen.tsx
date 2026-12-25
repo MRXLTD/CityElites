@@ -1,9 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, CodeInput, PageHeader, TextArea, TextField } from '@collabhub/ui';
+import { Banner, Button, Card, CodeInput, Icon, ListRow, PageHeader, TextArea, TextField } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
+import { formatSlot } from '../format';
 import { useMe } from '../session';
-import { useAccount, useDeleteAccount, usePauseAccount, useSendLeaveCode } from './queries';
+import { useAccount, useDeleteAccount, useOpenBookings, usePauseAccount, useSendLeaveCode } from './queries';
 
 /**
  * Leave (user decision 2026-12-18): Pause membership (the accent choice:
@@ -11,10 +12,11 @@ import { useAccount, useDeleteAccount, usePauseAccount, useSendLeaveCode } from 
  * with an email a week before) or, muted, Cancel my card (password or an
  * emailed code, optional reason). Both sign out.
  */
-export function LeaveScreen({ onBack, onLeft }: { onBack: () => void; onLeft: () => void }) {
+export function LeaveScreen({ onBack, onLeft, onOpenBooking }: { onBack: () => void; onLeft: () => void; onOpenBooking: (code: string) => void }) {
   const me = useMe();
   const account = useAccount();
   const pause = usePauseAccount();
+  const open = useOpenBookings();
   const remove = useDeleteAccount();
   const sendCode = useSendLeaveCode();
   const [cancelling, setCancelling] = useState(false);
@@ -48,8 +50,17 @@ export function LeaveScreen({ onBack, onLeft }: { onBack: () => void; onLeft: ()
                 <li>{t(brand ? 'leave.pause2Brand' : 'leave.pause2')}</li>
                 <li>{t(brand ? 'leave.pause3Brand' : 'leave.pause3')}</li>
               </ul>
+              {open.data?.length ? (
+                <div className="flex flex-col gap-2">
+                  <p className="font-display">{t('leave.openTitle')}</p>
+                  <p className="text-sm text-fg-muted">{t('leave.openBody')}</p>
+                  {open.data.map((b) => (
+                    <ListRow key={b.code} title={b.title} subtitle={b.other} detail={b.starts_at ? formatSlot(b.starts_at, b.any_time) : undefined} trailing={<Icon name="chevron" size="sm" className="text-fg-muted" />} onClick={() => onOpenBooking(b.code)} />
+                  ))}
+                </div>
+              ) : null}
               {pause.isError ? <Banner>{errorMessage(pause.error)}</Banner> : null}
-              <Button size="lg" disabled={pause.isPending} onClick={() => pause.mutate(undefined, { onSuccess: onLeft })}>
+              <Button size="lg" disabled={pause.isPending || !open.isSuccess || open.data.length > 0} onClick={() => pause.mutate(undefined, { onSuccess: onLeft })}>
                 {t('leave.pause')}
               </Button>
             </Card>

@@ -69,7 +69,8 @@ class CampaignEligibilityService
         $meetsFollowers = $offer->min_followers === null
             || $this->reachOn($offer, $inputs) >= $offer->min_followers;
 
-        $hasNicheMatch = $campaign->niches
+        // An invitation without niches is for every creator (user decision 2026-12-25: they are an option now).
+        $hasNicheMatch = $campaign->niches->isEmpty() || $campaign->niches
             ->pluck('content_niche_id')
             ->intersect($inputs['niche_ids'])
             ->isNotEmpty();
@@ -109,7 +110,7 @@ class CampaignEligibilityService
                 'have' => $this->reachOn($offer, $inputs),
             ],
             'niche' => [
-                'ok' => $campaign->niches->pluck('content_niche_id')->intersect($inputs['niche_ids'])->isNotEmpty(),
+                'ok' => $campaign->niches->isEmpty() || $campaign->niches->pluck('content_niche_id')->intersect($inputs['niche_ids'])->isNotEmpty(),
             ],
             'platform' => [
                 'ok' => collect($needPlatforms)->intersect($inputs['platforms'])->isNotEmpty(),

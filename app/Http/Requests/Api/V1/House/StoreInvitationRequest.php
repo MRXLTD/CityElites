@@ -19,25 +19,28 @@ class StoreInvitationRequest extends FormRequest
             'images.*' => ['required', 'string', 'max:64', 'distinct'],
             /** The invitation's name, shown to creators. */
             'title' => ['required', 'string', 'min:5', 'max:60'],
-            /** What the experience is. Stored on the collection. */
-            'description' => ['required', 'string', "min:$min", "max:$max"],
+            /** More about the experience. */
+            'description' => ['nullable', 'string', "max:$max"],
             /** What you need from the creator. */
             'brief' => ['required', 'string', "min:$min", "max:$max"],
-            'collaboration_type' => ['required', 'in:advertisement,review,attendance'],
-            'min_followers' => ['required', 'integer', 'min:'.(int) config('app.min_followers_threshold')],
-            'platforms' => ['required', 'array', 'min:1'],
+            'collaboration_type' => ['sometimes', 'in:advertisement,review,attendance'],
+            /** Left out: the least the platform allows. */
+            'min_followers' => ['sometimes', 'integer', 'min:'.(int) config('app.min_followers_threshold')],
+            /** Left out: every platform. */
+            'platforms' => ['sometimes', 'array', 'min:1'],
             'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
-            'niche_ids' => ['required', 'array', 'min:1', 'max:'.\App\Models\Campaign::MAX_NICHES],
+            /** Left out or empty: creators of every niche. */
+            'niche_ids' => ['sometimes', 'array', 'max:'.\App\Models\Campaign::MAX_NICHES],
             'niche_ids.*' => ['integer', 'exists:content_niches,id'],
             'allow_ineligible_to_apply' => ['nullable', 'boolean'],
             'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
             /** Days after the visit to deliver the content: 3, 7, 14 (standard) or 30. */
-            'deliver_days' => ['sometimes', 'integer', 'in:'.implode(',', \App\Domain\Collaboration\Terms::DELIVER_DAYS)],
+            'deliver_days' => ['sometimes', 'integer', \Illuminate\Validation\Rule::in(\App\Domain\Collaboration\Terms::DELIVER_DAYS)],
             /** What you may do with the content: none, own (your own channels) or ads (also paid ads). */
             'content_reuse' => ['sometimes', 'in:'.implode(',', \App\Domain\Collaboration\Terms::REUSE)],
             /** Creators who have been there may ask again for another date. */
             'repeat_allowed' => ['sometimes', 'boolean'],
-            'location_mode' => ['required', 'in:all,specific'],
+            'location_mode' => ['sometimes', 'in:all,specific'],
             'location_ids' => ['nullable', 'array', 'required_if:location_mode,specific'],
             'location_ids.*' => ['integer'],
             /** Add to an existing collection instead of creating a new one. */
