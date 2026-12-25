@@ -3,7 +3,7 @@ import { rewardsLine } from '../rewards';
 import { Banner, BarButton, ClockGlass, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
-import { distanceKm, nextDay } from '../format';
+import { countLine, distanceKm, nextDay } from '../format';
 import { useMe } from '../session';
 import { useJoinOptions } from '../join/queries';
 import { useInvitations } from './queries';
@@ -140,11 +140,11 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
 
         <div ref={list} className="relative -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-10">
           <div aria-hidden="true" className="h-12 max-lg:hidden" />
-          <p aria-hidden={!locationLine} className="ch-caps px-5 pb-2 text-2xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
+          <p aria-hidden={!locationLine} className="ch-caps truncate px-5 pb-2 text-xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
           {/* Scrolls away with the list (user decision 2026-12-25). */}
           <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>
           <div className="flex flex-col gap-4 px-5 pb-6 md:px-8 lg:px-0">
-            {query.data ? <p className="pt-1 text-sm text-fg-muted">{t('discover.results', { count: items.length })}</p> : null}
+            {query.data ? <p className="pt-1 text-sm text-fg-muted">{countLine(items.length, 'discover.resultsOne', 'discover.results')}</p> : null}
             {/* In every sort: a notice that came and went would move the list. */}
             {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
             {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}

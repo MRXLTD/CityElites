@@ -29,6 +29,7 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
     <div className="mx-auto max-w-6xl pb-8">
       {/* The title follows the open list (user decision 2026-12-23). */}
       <PageHeader
+        eyebrow={t(`bookings.${side === 'brand' ? 'captionsBrand' : 'captions'}.${scope}`)}
         title={t(`bookings.titles.${scope}`)}
         actions={actions}
         tabs={

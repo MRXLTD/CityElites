@@ -112,7 +112,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
 
   return (
     <div className="mx-auto max-w-6xl pb-12">
-      <PageHeader title={t(source ? 'builder.repeatTitle' : 'builder.title')} subtitle={source ? t('builder.repeatHint') : undefined} onBack={onBack} backLabel={t('common.back')} />
+      <PageHeader eyebrow={t('builder.eyebrow')} title={t(source ? 'builder.repeatTitle' : 'builder.title')} subtitle={source ? t('builder.repeatHint') : undefined} onBack={onBack} backLabel={t('common.back')} />
       <form
         className="flex flex-col gap-8 px-5 md:px-8"
         onSubmit={(e) => {

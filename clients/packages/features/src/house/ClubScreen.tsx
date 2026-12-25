@@ -138,8 +138,8 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   return (
     <div className="mx-auto max-w-6xl pb-12">
       <PageHeader
+        eyebrow={t('club.eyebrow')}
         title={t('club.title')}
-        subtitle={t('club.subtitle')}
         actions={
           <span className="md:hidden">
             <BarButton icon="sliders" label={t('club.filters')} badge={filtered} onClick={() => setFiltering(true)} />

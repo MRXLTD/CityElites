@@ -69,7 +69,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
   if (done) {
     return (
       <div className="mx-auto max-w-6xl pb-10">
-        <PageHeader title={t('scan.title')} onBack={onBack} backLabel={t('common.back')} />
+        <PageHeader eyebrow={t('scan.eyebrow')} title={t('scan.title')} onBack={onBack} backLabel={t('common.back')} />
         <div className="flex flex-col items-center gap-5 px-5 md:px-8 text-center">
           <Card tone="glass" padding="lg" className="flex w-full flex-col items-center gap-4">
             <Avatar name={done.creator.name ?? ''} size="lg" src={done.creator.image_url ?? undefined} elite={isTop(done.creator.badge)} />
@@ -88,7 +88,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
     // Nothing is checked in yet: staff compare the face with the photo, then pick the booking.
     return (
       <div className="mx-auto max-w-6xl pb-10">
-        <PageHeader title={t('scan.confirmTitle')} onBack={onBack} backLabel={t('common.back')} />
+        <PageHeader eyebrow={t('scan.eyebrow')} title={t('scan.confirmTitle')} onBack={onBack} backLabel={t('common.back')} />
         <div className="flex flex-col gap-5 px-5 md:px-8">
           <Card tone="glass" padding="lg" className="flex flex-col items-center gap-3 text-center">
             <Avatar name={found.member.name} size="lg" src={found.member.image_url} elite={isTop(found.member.badge)} />
@@ -134,7 +134,7 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={t('scan.title')} subtitle={t('scan.hint')} onBack={onBack} backLabel={t('common.back')} />
+      <PageHeader eyebrow={t('scan.eyebrow')} title={t('scan.title')} subtitle={t('scan.hint')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex max-w-xl flex-col gap-5 px-5 md:px-8">
         <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-raised">
           <video ref={video} muted className="size-full object-cover" />

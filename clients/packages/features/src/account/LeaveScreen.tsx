@@ -37,7 +37,7 @@ export function LeaveScreen({ onBack, onLeft, onOpenBooking }: { onBack: () => v
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={t('leave.title')} onBack={onBack} backLabel={t('common.back')} />
+      <PageHeader eyebrow={t('leave.eyebrow')} title={t('leave.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-6 px-5 md:px-8">
         {/* Pause is open by default; opening one collapses the other into a button (user decision
             2026-12-18), sliding up and down like drawers, never fading (user decision 2026-12-19). */}

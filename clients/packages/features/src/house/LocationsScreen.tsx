@@ -37,7 +37,7 @@ export function LocationsScreen({ onBack, onAccount }: { onBack: () => void; onA
 
   return (
     <div className="mx-auto max-w-6xl pb-12">
-      <PageHeader title={t('locations.title')} subtitle={t('locations.subtitle')} onBack={onBack} backLabel={t('common.back')} />
+      <PageHeader eyebrow={t('locations.eyebrow')} title={t('locations.title')} onBack={onBack} backLabel={t('common.back')} />
       <div className="flex flex-col gap-6 px-5 md:px-8">
         {list.data && !list.data.profile_complete ? (
           <Banner tone="accent">

@@ -14,6 +14,7 @@ export function InboxScreen({ tab, onTab, onOpen, onOpenUrl }: { tab: InboxTab; 
     <div className="mx-auto max-w-6xl pb-8">
       {/* The title follows the open tab (user decision 2026-12-23). */}
       <PageHeader
+        eyebrow={t(`inbox.captions.${tab}`)}
         title={t(tab === 'updates' ? 'inbox.updates' : 'inbox.messages')}
         tabs={
           <SegmentedControl

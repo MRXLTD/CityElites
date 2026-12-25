@@ -51,7 +51,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={t('settings.title')} onBack={onBack} backLabel={onBack ? t('nav.settings') : undefined} />
+      <PageHeader eyebrow={t('settings.eyebrow')} title={t('settings.title')} onBack={onBack} backLabel={onBack ? t('nav.settings') : undefined} />
       <div className="flex flex-col gap-8 px-5 md:px-8">
         <Section title={t('settings.appearance')}>
           <Card tone="list" padding="none">
