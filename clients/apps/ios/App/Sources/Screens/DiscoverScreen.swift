@@ -61,13 +61,8 @@ struct DiscoverScreen: View {
     @State private var scrolled: CGFloat = 0
     @State private var restY: CGFloat?
 
-    /// Where the title stands in the list: its middle, from the list's top.
-    @State private var titleY: CGFloat = 64
-
     /// How far the list's rounded top reaches over the map (the web's -mt-6).
     private let overlap: CGFloat = 24
-    /// The row below the clock where the title lands, small, once the list has covered the map.
-    private let row: CGFloat = 44
     /// The cards glide to their new places whenever the list changes (user decision 2026-12-24).
     private static let glide = Animation.snappy(duration: 0.4)
     /// The map's share of the screen below the clock.
@@ -77,7 +72,6 @@ struct DiscoverScreen: View {
         NavigationStack(path: $path) {
             GeometryReader { geo in
                 let mapHeight = geo.size.height * Self.mapShare + geo.safeAreaInsets.top
-                let small: CGFloat = min(max(1 - toLand(geo) / 56, 0), 1)
                 PageScrollView {
                     VStack(spacing: 0) {
                         Color.clear.frame(height: 0)
@@ -86,7 +80,7 @@ struct DiscoverScreen: View {
                                 scrolled = max(0, (restY ?? y) - y)
                             }
                         mapBlock(height: mapHeight, topInset: geo.safeAreaInsets.top)
-                        sheet(small: small)
+                        sheet
                             .frame(minHeight: geo.size.height + geo.safeAreaInsets.top, alignment: .top)
                             .background(theme.bg, in: UnevenRoundedRectangle(topLeadingRadius: theme.radius.xl, topTrailingRadius: theme.radius.xl, style: .continuous))
                             .padding(.top, -overlap)
@@ -99,21 +93,11 @@ struct DiscoverScreen: View {
             .background(theme.bg)
             .overlay(alignment: .top) {
                 GeometryReader { geo in
-                    // From where the list has covered the map up to the clock.
+                    // Behind the clock alone, from where the list has covered the map: the title
+                    // scrolls away with the list (user decision 2026-12-25).
                     let under: CGFloat = scrolled + overlap - geo.size.height * Self.mapShare
                     let cover: CGFloat = min(max(under / 16, 0), 1)
-                    // Then it follows the title down, which has landed below the clock.
-                    let past: CGFloat = min(max(-toLand(geo) / 16, 0), 1)
-                    ZStack(alignment: .leading) {
-                        HeaderGlass(depth: Double(cover))
-                            .offset(y: (past - 1) * row)
-                        title
-                            .scaleEffect(0.62, anchor: .leading)
-                            .padding(.horizontal, 20)
-                            .opacity(toLand(geo) <= 0 ? 1 : 0)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(height: row)
+                    HeaderGlass(depth: Double(cover)).frame(height: 0)
                 }
                 .allowsHitTesting(false)
             }
@@ -125,12 +109,6 @@ struct DiscoverScreen: View {
             }
             .refreshable { await load() }
         }
-    }
-
-    /// How far the title still has to go to its place below the clock.
-    private func toLand(_ geo: GeometryProxy) -> CGFloat {
-        let atRest: CGFloat = geo.size.height * Self.mapShare - overlap + titleY
-        return atRest - scrolled - row / 2
     }
 
     private var title: some View {
@@ -164,9 +142,7 @@ struct DiscoverScreen: View {
 
     // MARK: - List
 
-    /// `small`, 0 to 1: the title gets smaller on the last stretch of its way
-    /// up, then the one below the clock takes its place (user decision 2026-12-24).
-    private func sheet(small: CGFloat) -> some View {
+    private var sheet: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 // Its line is kept while there is nothing to say yet, so the list never jumps.
@@ -177,10 +153,7 @@ struct DiscoverScreen: View {
                     .minimumScaleFactor(0.7)
                     .accessibilityHidden(locationLine == nil)
                 title
-                    .scaleEffect(1 - 0.38 * small, anchor: .leading)
-                    .opacity(small < 1 ? 1 : 0)
                     .accessibilityAddTraits(.isHeader)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("list")).midY } action: { titleY = $0 }
                 if items != nil {
                     Text(shown.count == 1 ? "1 result" : "\(shown.count) results")
                         .font(.subheadline)
@@ -235,7 +208,6 @@ struct DiscoverScreen: View {
         .padding(.horizontal, 20)
         .padding(.top, overlap)
         .padding(.bottom, 32)
-        .coordinateSpace(name: "list")
     }
 
     private func filter<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {

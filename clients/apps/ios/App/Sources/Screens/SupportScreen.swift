@@ -4,7 +4,7 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Me → Member Support (user decision 2026-12-18): the member's requests, each
+/// Me → Member support (user decision 2026-12-18): the member's requests, each
 /// a conversation with the team. The header is the tabs' own: a large title and
 /// a round button for a new request (user decision 2026-12-24).
 struct SupportScreen: View {
@@ -13,7 +13,6 @@ struct SupportScreen: View {
     @Environment(Session.self) private var session
     @State private var tickets: [SupportTicketRow]?
     @State private var failure: String?
-    @State private var depths = ScrollDepths()
 
     var body: some View {
         PageScrollView {
@@ -43,13 +42,12 @@ struct SupportScreen: View {
             .padding(.vertical, 8)
         }
         .refreshable { await load() }
-        .topGlass(depths)
+        .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("Member Support")
+        .navigationTitle("Member support")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            LargeBarTitle("Member Support", depths: depths)
             ToolbarItem(placement: .topBarTrailing) {
                 Button { openRoute(.supportNew) } label: { Image(systemName: "plus") }
                     .accessibilityLabel("New request")
@@ -65,7 +63,7 @@ struct SupportScreen: View {
             SupportAvatar(size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Member Support")
+                    Text("Member support")
                         .font(.headline)
                         .foregroundStyle(theme.fg)
                         .lineLimit(1)
@@ -496,7 +494,7 @@ struct SupportThreadScreen: View {
     }
 }
 
-/// The team's photo in Member Support: the app's icon in its standard colours,
+/// The team's photo in Member support: the app's icon in its standard colours,
 /// never the member's accent (user decision 2026-12-19).
 struct SupportAvatar: View {
     let size: CGFloat

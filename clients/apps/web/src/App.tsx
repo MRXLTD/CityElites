@@ -521,7 +521,7 @@ function MeRoute() {
   return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings: Your profile, Card settings (creators) or Locations (brands), App settings, Member Support. */
+/** /settings: Your profile, Card settings (creators) or Locations (brands), App settings, Member support. */
 function SettingsListRoute() {
   const navigate = useNavigate();
   return (

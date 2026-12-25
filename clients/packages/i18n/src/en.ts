@@ -855,9 +855,9 @@ export const en = {
     codeSentBrand: 'We sent a code to {email}. Enter it to cancel your membership.',
   },
   support: {
-    title: 'Member Support',
+    title: 'Member support',
     new: 'New request',
-    team: 'Member Support',
+    team: 'Member support',
     you: 'You',
     unread: '{count} new',
     closed: 'Closed',
@@ -875,7 +875,7 @@ export const en = {
     closedByYou: 'You closed this request on {date}. Start a new request for anything else.',
     closedBySupport: 'Our team closed this request on {date}. Start a new request for anything else.',
   },
-  me: { supportRow: 'Member Support', leaveRow: 'Leave {app}', settings: 'App settings', cardRow: 'Card settings', accountRow: 'Your profile', locationsRow: 'Locations' },
+  me: { supportRow: 'Member support', leaveRow: 'Leave {app}', settings: 'App settings', cardRow: 'Card settings', accountRow: 'Your profile', locationsRow: 'Locations' },
   settings: {
     title: 'App settings',
     appearance: 'Appearance',

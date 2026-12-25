@@ -26,20 +26,18 @@ struct DeskScreen: View {
             HeaderPage(session.shown?.displayName ?? "Desk") {
                 GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
             } content: {
-                PageScrollView {
-                    VStack(alignment: .leading, spacing: 28) {
-                        if let failure { FormMessage(failure) }
-                        if let desk {
-                            content(desk)
-                        } else if failure == nil {
-                            ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
-                        }
+                VStack(alignment: .leading, spacing: 28) {
+                    if let failure { FormMessage(failure) }
+                    if let desk {
+                        content(desk)
+                    } else if failure == nil {
+                        ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 32)
                 }
-                .refreshable { await load() }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
             }
+            .refreshable { await load() }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: .constant(false), path: $path)

@@ -8,4 +8,4 @@
       <p style="margin:0 0 28px;font-size:13px;line-height:1.6;color:#8a8a8a;">In your request: {{ $ticket->subject }}</p>
       @include('emails.partials.button', ['url' => $url, 'label' => 'Open the conversation'])
 @endsection
-@section('note', 'Answer in the app: Me → Member Support.')
+@section('note', 'Answer in the app: Me → Member support.')
