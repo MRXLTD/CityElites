@@ -41,6 +41,9 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}
         <Cover src={c.offer.cover_url} images={c.offer.images} label={c.offer.title} photoLabel={(n) => t('discover.photoN', { n })} />
 
+        {/* What the page was opened for comes first. */}
+        <BookingQuestions c={c} />
+
         <Card tone="list" padding="none" className="text-sm">
           <Line label={t('bookings.when')} value={c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : t('bookings.tbc')} />
           {c.location ? (
@@ -98,8 +101,6 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
         {c.been_before && actions.includes('accept') ? <Banner tone="accent">{t('bookings.beenBefore', { name: other })}</Banner> : null}
         {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
-
-        <BookingQuestions c={c} />
 
         {c.reschedule ? <RescheduleCard c={c} /> : null}
 

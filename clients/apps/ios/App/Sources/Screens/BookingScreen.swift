@@ -101,6 +101,15 @@ struct BookingScreen: View {
                 Pill(BookingText.status(c.status), tone: BookingText.tone(c.status))
             }
 
+            // What the page was opened for comes first.
+            if c.asks {
+                BookingQuestions(booking: c, working: working) { action, body, done in
+                    await perform(action, body: body, done: done)
+                } object: {
+                    objecting = true
+                }
+            }
+
             if c.isBrandSide { creatorCard(c) }
 
             // The note that came with the request or the invitation: both sides see it.
@@ -127,13 +136,6 @@ struct BookingScreen: View {
             }
             if let failure {
                 FormMessage(failure)
-            }
-            if c.asks {
-                BookingQuestions(booking: c, working: working) { action, body, done in
-                    await perform(action, body: body, done: done)
-                } object: {
-                    objecting = true
-                }
             }
             if let reschedule = c.reschedule {
                 rescheduleCard(c, reschedule)
