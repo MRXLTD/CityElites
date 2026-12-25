@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Collaboration\Collaboration;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Membership\Leaving;
 use App\Domain\Social\FollowerSync;
@@ -289,7 +290,7 @@ class AccountController extends Controller
     {
         $brand = $request->user()->account_type === 'brand';
 
-        return ['data' => $leaving->openBookings($request->user())->map(fn (\App\Domain\Collaboration\Collaboration $c) => [
+        return ['data' => $leaving->openBookings($request->user())->map(fn (Collaboration $c) => [
             'code' => (string) $c->code,
             'title' => (string) $c->offer->displayName(),
             'other' => (string) ($brand ? ($c->influencer->known_as ?: $c->influencer->user->name) : $c->brand->business_name),
