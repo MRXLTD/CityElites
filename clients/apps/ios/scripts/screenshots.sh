@@ -41,49 +41,10 @@ shot() {
 
 for mode in dark light; do
   xcrun simctl ui "$UDID" appearance "$mode"
-  for tab in home discover bookings inbox me; do
-    shot "$mode-$tab" -appearance.mode "$mode" -screenshot.tab "$tab"
-  done
-  shot "$mode-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES
-  shot "$mode-card" -appearance.mode "$mode" -screenshot.card YES
-  shot "$mode-card-landscape" -appearance.mode "$mode" -screenshot.card YES -screenshot.landscape YES
-  shot "$mode-login" -appearance.mode "$mode" -screenshot.login YES
-  shot "$mode-login-code" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep code
-  shot "$mode-login-password" -appearance.mode "$mode" -screenshot.login YES -screenshot.loginStep password
-  shot "$mode-forgot" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth forgot
-  shot "$mode-activate" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth activate
-  shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
-  shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
-  # What passes behind a header.
-  shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled 420
-  shot "$mode-inbox-scrolled" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.scrolled 205
-  shot "$mode-home-scrolled" -appearance.mode "$mode" -screenshot.tab home -screenshot.scrolled 150
-  shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
-  shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
-  shot "$mode-my-profile" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile
-  shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account
-  shot "$mode-updates" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.updates YES
-  shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings
-  shot "$mode-support" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support
-  shot "$mode-support-empty" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-empty
-  shot "$mode-support-thread" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-thread
-  shot "$mode-leave" -appearance.mode "$mode" -screenshot.tab me -screenshot.me leave
-  # Opened with a slide, as a tap does, then moved up under the header.
   for page in account card-settings support server; do
     WAIT=6 shot "$mode-$page-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.me "$page" -screenshot.slidesIn YES -screenshot.scrolled 90
   done
   WAIT=6 shot "$mode-settings-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES -screenshot.slidesIn YES -screenshot.scrolled 60
-  shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
-done
-
-# The splash, which every other picture skips.
-shot "dark-splash" -appearance.mode dark -screenshot.splash YES
-
-# One accent other than lime, to see the swatch carry through.
-shot "dark-home-blue" -appearance.mode dark -appearance.accent blue -screenshot.tab home
-
-# Card Settings and My Card at each status (sample card; -screenshot.status).
-for status in member insider club city_elite; do
-  shot "dark-card-settings-$status" -appearance.mode dark -screenshot.tab me -screenshot.me card-settings -screenshot.status "$status"
-  shot "dark-card-$status" -appearance.mode dark -screenshot.card YES -screenshot.status "$status"
+  shot "$mode-home-scrolled" -appearance.mode "$mode" -screenshot.tab home -screenshot.scrolled 150
+  shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled 420
 done
