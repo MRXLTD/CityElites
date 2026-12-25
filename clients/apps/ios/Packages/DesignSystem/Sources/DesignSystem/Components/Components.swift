@@ -255,18 +255,38 @@ public struct LogoMark: View {
 public struct PhotoTag: View {
     @Environment(\.theme) private var theme
     private let text: String
+    private let tone: Pill.Tone?
 
-    public init(_ text: String) {
+    /// With a `tone` it says how a booking stands: solid, to read on any photo.
+    public init(_ text: String, tone: Pill.Tone? = nil) {
         self.text = text
+        self.tone = tone
     }
 
     public var body: some View {
-        Text(text)
-            .controlLabel(size: 11)
-            .foregroundStyle(theme.onPhoto)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .glassSurface(TokenShape(theme.radius.pill), tint: Color.black.opacity(0.25))
+        let label = Text(text)
+            .controlLabel(size: tone == nil ? 11 : 9)
+            .lineLimit(1)
+            .padding(.horizontal, tone == nil ? 10 : 8)
+            .padding(.vertical, tone == nil ? 6 : 5)
+        if let tone {
+            label
+                .foregroundStyle(foreground(tone))
+                .background(tone == .accent ? theme.action : theme.surfaceRaised, in: TokenShape(theme.radius.pill))
+        } else {
+            label
+                .foregroundStyle(theme.onPhoto)
+                .glassSurface(TokenShape(theme.radius.pill), tint: Color.black.opacity(0.25))
+        }
+    }
+
+    private func foreground(_ tone: Pill.Tone) -> Color {
+        switch tone {
+        case .accent: return theme.actionFg
+        case .neutral: return theme.fg
+        case .positive: return theme.positive
+        case .negative: return theme.negative
+        }
     }
 }
 
@@ -279,17 +299,22 @@ public struct PhotoCard: View {
     private let subtitle: String
     private let detail: String
     private let tag: String?
+    private let tone: Pill.Tone?
+    private let person: Avatar?
     private let seed: Int
     private let images: [URL]
     private let muted: Bool
     private let compact: Bool
 
-    /// `compact`: the grid size (two columns), with smaller type.
-    public init(title: String, subtitle: String, detail: String, tag: String? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false, compact: Bool = false) {
+    /// `compact`: the grid size (two columns), with smaller type. `person`: whose
+    /// it is, on the photo; `tone`: how it stands, for the tag.
+    public init(title: String, subtitle: String, detail: String, tag: String? = nil, tone: Pill.Tone? = nil, person: Avatar? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false, compact: Bool = false) {
         self.title = title
         self.subtitle = subtitle
         self.detail = detail
         self.tag = tag
+        self.tone = tone
+        self.person = person
         self.seed = seed
         self.images = images
         self.muted = muted
@@ -302,8 +327,11 @@ public struct PhotoCard: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(alignment: .topLeading) {
                     if let tag {
-                        PhotoTag(tag).padding(compact ? 6 : 10)
+                        PhotoTag(tag, tone: tone).padding(compact ? 6 : 10)
                     }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if let person { person.padding(compact ? 8 : 12) }
                 }
                 .clipShape(TokenShape(compact ? theme.radius.md : theme.radius.lg))
             VStack(alignment: .leading, spacing: compact ? 2 : 4) {

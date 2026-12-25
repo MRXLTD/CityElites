@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, EmptyState, ListRow, PageHeader, Pill, SegmentedControl, Skeleton, Icon } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, EmptyState, PageHeader, PhotoCard, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, statusLabel } from '../format';
@@ -45,24 +45,34 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOp
           />
         }
       />
-      <div className="px-5 pt-2 md:px-8">
-        {query.isPending ? <Skeleton className="h-24 rounded-lg" /> : null}
+      <div className="px-5 pt-5 md:px-8">
+        {query.isPending ? (
+          <div className="grid grid-cols-2 gap-x-4 lg:grid-cols-3 lg:gap-x-8">
+            {[0, 1].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />)}
+          </div>
+        ) : null}
         {query.isError ? <Banner>{errorMessage(query.error)}</Banner> : null}
         {items.length > 0 ? (
-          <Card tone="list" padding="none">
-            {items.map((c) => (
-              <ListRow
-                key={c.id}
-                title={c.my_role === 'brand' ? (c.creator.name ?? '') : c.offer.title}
-                subtitle={c.my_role === 'brand' ? c.offer.title : c.brand.name}
-                detail={c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : undefined}
-                leading={<Avatar name={(c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? ''} src={(c.my_role === 'brand' ? c.creator.image_url : c.brand.image_url) ?? undefined} elite={c.my_role === 'brand' && isTop(c.creator.badge)} />}
-                tag={<Pill tone={tone(c.status)}>{statusLabel(c.status)}</Pill>}
-                trailing={<Icon name="chevron" size="sm" className="text-fg-muted max-md:hidden" />}
-                onClick={() => onOpen(c.code)}
-              />
-            ))}
-          </Card>
+          // Cards with the invitation's photo and the other side on it, as in the original app (user decision 2026-12-25).
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-12">
+            {items.map((c) => {
+              const brand = c.my_role === 'brand';
+              const other = brand ? c.creator : c.brand;
+              return (
+                <PhotoCard
+                  key={c.id}
+                  src={c.offer.cover_url}
+                  tag={statusLabel(c.status)}
+                  tagTone={tone(c.status)}
+                  person={<Avatar size="xs" name={other.name ?? ''} src={other.image_url ?? undefined} elite={brand && isTop(c.creator.badge)} />}
+                  title={brand ? (c.creator.name ?? '') : c.offer.title}
+                  meta={c.slot ? <span>{formatSlot(c.slot.starts_at, c.slot.any_time)}</span> : undefined}
+                  eyebrow={brand ? c.offer.title : (c.brand.name ?? undefined)}
+                  onClick={() => onOpen(c.code)}
+                />
+              );
+            })}
+          </div>
         ) : null}
         {query.isSuccess && items.length === 0 ? (
           <Card padding="none">

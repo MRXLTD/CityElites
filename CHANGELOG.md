@@ -13,6 +13,7 @@ between two builds: those lines stand first and move under the next build's numb
 
 - The crown comes from one vector drawing everywhere, on the iPhone and on the web: the logo, the City Elite bubble, every app icon, the browser's tab and the emails have clean edges at any size.
 - Fixed: a notification on Android showed a power button as its small mark. It's the crown now.
+- Bookings and Requests show cards with the invitation's photo, its status and the other side on it, instead of a list: on the web and on the iPhone.
 
 ## 0.11.0
 

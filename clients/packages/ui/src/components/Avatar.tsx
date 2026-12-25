@@ -5,7 +5,7 @@ export interface AvatarProps {
   /** Used for the image alt text and for the initials fallback. */
   name: string;
   src?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** A City Elite member: the logo's crown in a bubble at the top right, everywhere (user decisions 2026-12-23; no ring: 2026-12-24). */
   elite?: boolean;
   className?: string;
@@ -13,13 +13,14 @@ export interface AvatarProps {
 
 /** Always a full circle, in every theme. */
 const sizes = {
+  xs: 'size-9 text-xs md:size-12 md:text-sm',
   sm: 'size-12 text-sm',
   md: 'size-16 text-lg',
   lg: 'size-28 text-3xl md:size-36 md:text-4xl',
 } as const;
 
-const bubbles = { sm: 'size-5', md: 'size-6', lg: 'size-9 md:size-11' } as const;
-const crowns = { sm: 'size-3', md: 'size-3.5', lg: 'size-6 md:size-7' } as const;
+const bubbles = { xs: 'size-4 md:size-5', sm: 'size-5', md: 'size-6', lg: 'size-9 md:size-11' } as const;
+const crowns = { xs: 'size-2.5 md:size-3', sm: 'size-3', md: 'size-3.5', lg: 'size-6 md:size-7' } as const;
 
 const initials = (name: string) =>
   name

@@ -2,6 +2,14 @@ import type { ReactNode } from 'react';
 import { cx } from '../cx';
 import { Carousel } from './Carousel';
 
+/** Solid enough to read on any photo. */
+const tagTones = {
+  accent: 'bg-action-gradient text-action-fg',
+  neutral: 'glass text-fg',
+  positive: 'bg-surface-raised text-positive',
+  negative: 'bg-surface-raised text-negative',
+} as const;
+
 export interface PhotoCardProps {
   /** Cover photo. When missing, a neutral surface is used. */
   src?: string | null;
@@ -16,8 +24,10 @@ export interface PhotoCardProps {
   meta?: ReactNode;
   /** Top-left label on the photo, for example "New". */
   tag?: string;
-  /** `neutral` for a quiet label, for example "Ineligible". */
-  tagTone?: 'accent' | 'neutral';
+  /** `neutral` for a quiet label, for example "Ineligible"; the others say how a booking stands. */
+  tagTone?: keyof typeof tagTones;
+  /** Bottom-left on the photo: whose it is (an Avatar). */
+  person?: ReactNode;
   /** Greyscale photo, for something the member cannot take up. */
   muted?: boolean;
   /** Bottom row, for example spots left. */
@@ -34,7 +44,7 @@ export interface PhotoCardProps {
  * readers use, so the photo track can scroll freely (a button cannot hold a
  * scrolling area reliably).
  */
-export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, tagTone = 'accent', muted, footer, photoLabel, onClick, className }: PhotoCardProps) {
+export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, tagTone = 'accent', person, muted, footer, photoLabel, onClick, className }: PhotoCardProps) {
   const photos = images?.length ? images : src ? [src] : [];
   return (
     // The title button below is the keyboard path; this only widens the pointer target.
@@ -55,12 +65,13 @@ export function PhotoCard({ src, images, alt = '', eyebrow, title, meta, tag, ta
           <span
             className={cx(
               'ch-caps pointer-events-none absolute left-3 top-3 rounded-pill px-2.5 py-1 text-2xs shadow-sm',
-              tagTone === 'neutral' ? 'glass text-fg' : 'bg-action-gradient text-action-fg',
+              tagTones[tagTone],
             )}
           >
             {tag}
           </span>
         ) : null}
+        {person ? <span className="pointer-events-none absolute bottom-2 left-2 flex md:bottom-3 md:left-3">{person}</span> : null}
       </span>
       {onClick ? (
         <button
