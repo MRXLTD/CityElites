@@ -103,7 +103,7 @@ return [
 
     // The address members write to for help (mail links); falls back to the
     // sender address so no domain is ever written into the code.
-    'support_email' => env('SUPPORT_EMAIL', env('MAIL_FROM_ADDRESS')),
+    'support_email' => env('SUPPORT_EMAIL') ?: env('MAIL_FROM_ADDRESS'),
 
     /*
     | The app's page in each store, for the buttons on /download. Empty until
