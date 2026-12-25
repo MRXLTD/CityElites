@@ -236,10 +236,12 @@ final class BrandJourneyTests: JourneyTestCase {
         // 8. The Inbox: a message, then updates.
         step("Inbox") {
             openTab("Inbox")
-            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats'")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 20))
+            // Only conversations someone has written in (user decision 2026-12-25): Mia's, so the list is short.
+            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Mia Travels'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "The Inbox should list the conversation with Mia")
+            XCTAssertFalse(app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'No messages yet'")).firstMatch.exists, "Nobody has written: not in the list")
             shot("28-inbox")
-            shotScrolled("28b-inbox-scrolled")
+            shotScrolled("28b-inbox-scrolled", short: true)
             row.tap()
             let composer = app.textFields["Write a message"]
             XCTAssertTrue(composer.waitForExistence(timeout: 20))

@@ -10,10 +10,9 @@ import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { Pages } from './Pages';
 import { useInvite, useProfile } from './queries';
 
-/** A creator's or brand's public profile, as in the original /{username} page. */
+/** A creator's or brand's public profile, as in the original /{username} page. No Back link (user decision 2026-12-25). */
 export function ProfileScreen({
   username,
-  onBack,
   onOpenItem,
   onEdit,
   onSettings,
@@ -23,7 +22,6 @@ export function ProfileScreen({
   /** Your own profile is the Me tab: Settings opens the list (user decision 2026-12-19). */
   onSettings?: () => void;
   username: string;
-  onBack: () => void;
   onOpenItem?: (code: string, type: 'influencer' | 'brand') => void;
   onEdit?: () => void;
   /** Opened by a member code (a scanned card): called with the real username so the address can show it. */
@@ -61,8 +59,6 @@ export function ProfileScreen({
       <PageHeader
         bar={!guest}
         title={p.name}
-        onBack={onBack}
-        backLabel={t('common.back')}
         actions={
           p.is_me && onEdit ? (
             <>
