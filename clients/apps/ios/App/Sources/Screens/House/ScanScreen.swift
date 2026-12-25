@@ -74,7 +74,7 @@ struct ScanScreen: View {
         if notCard { FormMessage("That is not a Member card. Ask the creator to open My Card.") }
         if let failure { FormMessage(failure) }
 
-        FormGroup("Or enter the card number", hint: "The eight digits on the creator’s card.") {
+        FormGroup("Or enter the card number", hint: "The 8 digits on the creator’s card.") {
             FilledField("Card number") {
                 TextField("", text: $number)
                     .keyboardType(.numberPad)

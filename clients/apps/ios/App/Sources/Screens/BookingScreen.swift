@@ -358,7 +358,7 @@ struct BookingScreen: View {
                     if c.cancelsLate == true {
                         Text(c.isBrandSide
                             ? "It is less than 24 hours until the visit, so this counts as a late cancellation."
-                            : "It is less than 24 hours until the visit, so this counts as a late cancellation. Three of them within a year weigh as one no-show.")
+                            : "It is less than 24 hours until the visit, so this counts as a late cancellation. 3 of them within a year count as a no-show.")
                     }
                 }
             }
@@ -406,7 +406,7 @@ struct BookingScreen: View {
                     if c.isBrandSide, c.status == "delivered" {
                         Text(c.contentApproval == true
                             ? "An advertisement needs your sign-off. Approve it, or send it back with what to change."
-                            : "A review is the creator’s own opinion. It completes by itself after three days, unless something you agreed on is missing.")
+                            : "A review is the creator’s own opinion. It completes by itself after 3 days, unless something you agreed on is missing.")
                             .font(.footnote)
                             .foregroundStyle(theme.fgMuted)
                     }

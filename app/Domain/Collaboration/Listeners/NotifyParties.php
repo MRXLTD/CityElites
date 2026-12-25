@@ -49,7 +49,7 @@ final class NotifyParties
                 : $toCreator('Collaboration completed'),
             'no_show' => match ($e->event->payload['by'] ?? null) {
                 'admin' => [$toCreator('We looked into it: the no-show stands'), $toBrand('We looked into it: the no-show stands', "{$creator} · {$offer}")],
-                'brand' => $toCreator("{$brand} says you didn't come", 'If that is wrong, tell us within seven days.'),
+                'brand' => $toCreator("{$brand} says you didn't come", 'If that is wrong, tell us within 7 days.'),
                 default => $toBrand("{$creator} says they didn't come"),
             },
             'arrival_asked' => ($e->event->payload['of'] ?? null) === 'creator'

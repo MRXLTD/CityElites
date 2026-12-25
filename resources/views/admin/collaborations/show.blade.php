@@ -148,7 +148,7 @@
                     <div class="card-header"><h3 class="card-title">Ratings</h3></div>
                     <form method="POST" action="{{ route('admin.collaborations.rate', $c) }}" class="card-body">
                         @csrf
-                        <p class="text-secondary">One to five stars; four and five count as positive for a creator's status. A change counts at once. "Not rated" lets that side rate again. Members see the ratings when both are in, or after 14 days.</p>
+                        <p class="text-secondary">1 to 5 stars; 4 and 5 count as positive for a creator's status. A change counts at once. "Not rated" lets that side rate again. Members see the ratings when both are in, or after 14 days.</p>
                         <div class="row g-2">
                             @foreach (['brand_stars' => 'The brand about the creator', 'creator_stars' => 'The creator about the brand'] as $field => $text)
                                 <div class="col-sm-6">

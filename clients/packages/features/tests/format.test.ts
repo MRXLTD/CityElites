@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
+import { collaborationsLine, countLine, figure, nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
 
 describe('shortCount (follower counts, one decimal rounded half up)', () => {
   it.each([
@@ -57,5 +57,17 @@ describe('nextDay', () => {
   it('reads an any-time day in UTC and answers null when nothing is ahead', () => {
     expect(nextDay([{ starts_at: '2026-12-24T23:59:00+00:00', any_time: true }], now)).toBe('Thu 24 Dec');
     expect(nextDay([{ starts_at: '2026-12-20T19:00:00+00:00' }], now)).toBeNull();
+  });
+});
+
+describe('counts are always digits', () => {
+  it('never spells a number out', () => {
+    expect(figure(3)).toBe('3');
+    expect(figure(1_200)).toBe('1,200');
+    expect(collaborationsLine(0)).toBe('Collaborations to come');
+    expect(collaborationsLine(1)).toBe('1 collaboration');
+    expect(collaborationsLine(9)).toBe('9 collaborations');
+    expect(countLine(1, 'invitations.requestsCountOne', 'invitations.requestsCount')).toBe('1 request');
+    expect(countLine(3, 'invitations.requestsCountOne', 'invitations.requestsCount')).toBe('3 requests');
   });
 });

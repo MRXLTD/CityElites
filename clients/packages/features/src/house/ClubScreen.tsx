@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, EmptyState, PageHeader, Pill, SegmentedControl, Sheet, Skeleton, TextField, cx } from '@collabhub/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
-import { audienceLine, spelled } from '../format';
+import { audienceLine, figure } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { useClub, useHouseOptions, type ClubFilters } from './queries';
 
@@ -178,7 +178,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
           </div>
         </Sheet>
 
-        {club.isSuccess ? <p className="text-sm text-fg-muted">{total === 1 ? t('club.countOne') : t('club.count', { count: spelled(total) })}</p> : null}
+        {club.isSuccess ? <p className="text-sm text-fg-muted">{total === 1 ? t('club.countOne') : t('club.count', { count: figure(total) })}</p> : null}
         {club.isError ? <Banner>{errorMessage(club.error)}</Banner> : null}
         {club.isPending ? (
           <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">

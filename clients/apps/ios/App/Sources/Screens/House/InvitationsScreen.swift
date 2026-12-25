@@ -86,7 +86,7 @@ struct InvitationsScreen: View {
     private var canPublish: Bool { session.me?.profileComplete != false }
 
     private func subtitle(_ i: HouseInvitation) -> String {
-        [HouseText.count(i.counts.requests, "request", "requests"), i.counts.upcoming == 0 ? "None booked" : "\(HouseText.spelled(i.counts.upcoming)) booked"]
+        [HouseText.count(i.counts.requests, "request", "requests"), i.counts.upcoming == 0 ? "None booked" : "\(HouseText.figure(i.counts.upcoming)) booked"]
             .joined(separator: " · ")
     }
 
@@ -200,9 +200,9 @@ struct HouseInvitationScreen: View {
                 .disabled(working)
                 .padding(16)
                 Divider().overlay(theme.border)
-                FactRow("Requests", i.counts.requests == 0 ? "None" : HouseText.spelled(i.counts.requests))
+                FactRow("Requests", i.counts.requests == 0 ? "None" : HouseText.figure(i.counts.requests))
                 Divider().overlay(theme.border)
-                FactRow("Booked", i.counts.upcoming == 0 ? "None" : HouseText.spelled(i.counts.upcoming))
+                FactRow("Booked", i.counts.upcoming == 0 ? "None" : HouseText.figure(i.counts.upcoming))
                 if let type = InvitationText.type(i.collaborationType) {
                     Divider().overlay(theme.border)
                     FactRow("Type", type)
