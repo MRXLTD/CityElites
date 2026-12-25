@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
@@ -172,8 +173,8 @@ class RestoredFeaturesApiTest extends TestCase
         $creator = $this->makeInfluencer();
         foreach (range(1, 11) as $n) {
             $offer = $this->makeOffer($brand);
-            $slot = \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 1, 'party_size_max' => 1]);
-            $c = app(\App\Domain\Collaboration\CollaborationMachine::class)->request($creator, $offer, $slot);
+            $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3), 'capacity' => 1, 'party_size_max' => 1]);
+            $c = app(CollaborationMachine::class)->request($creator, $offer, $slot);
             $c->forceFill(['status' => 'completed', 'completed_at' => now()->subDays($n)])->save();
         }
         $url = '/api/v1/profiles/'.$creator->user->username;
