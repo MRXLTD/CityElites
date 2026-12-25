@@ -129,7 +129,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
       <ClockGlass ref={clock} />
       <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
         {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
-        <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:my-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
+        <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:mt-12 lg:mb-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
           {map}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-400 flex justify-end p-3 pt-safe md:pt-3">
             <div className="pointer-events-auto mt-2">
@@ -139,7 +139,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
         </div>
 
         <div ref={list} className="relative -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-10">
-          <div aria-hidden="true" className="h-6 max-lg:hidden" />
+          <div aria-hidden="true" className="h-12 max-lg:hidden" />
           <p aria-hidden={!locationLine} className="ch-caps px-5 pb-2 text-2xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
           {/* Scrolls away with the list (user decision 2026-12-25). */}
           <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>

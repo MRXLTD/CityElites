@@ -90,7 +90,7 @@ export function DeskScreen({
     <div className="mx-auto max-w-6xl pb-8">
       {/* Laid out like the creator's Home: four small tiles that open their lists first. */}
       <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} />
-      <div className="flex flex-col gap-10 px-4 md:px-8">
+      <div className="flex flex-col gap-10 px-5 md:px-8">
         {me.data && !me.data.profile_complete ? (
           <Banner tone="accent">
             <span className="block font-display">{t('setup.brandTitle')}</span>

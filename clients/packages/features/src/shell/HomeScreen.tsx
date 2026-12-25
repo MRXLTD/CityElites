@@ -43,7 +43,7 @@ export function HomeScreen({
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader scrolls eyebrow={t('home.eyebrow')} title={t('home.greeting', { name: first })} />
-      <div className="flex flex-col gap-10 px-4 md:px-8">
+      <div className="flex flex-col gap-10 px-5 md:px-8">
         <PushCard />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat size="sm" label={t('home.statUpcoming')} value={count(upcoming)} highlight onClick={() => onBookings?.('upcoming')} />
@@ -100,7 +100,7 @@ export function HomeScreen({
                 {t('home.seeAll')}
               </button>
             </div>
-            <div className="tap -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+            <div className="tap -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
               {recommended.map((inv) => (
                 <PhotoCard
                   key={inv.id}

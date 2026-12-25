@@ -40,7 +40,7 @@ export function MeScreen({
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader title={t('nav.settings')} />
-      <div className="flex flex-col gap-6 px-4 md:px-8">
+      <div className="flex flex-col gap-6 px-5 md:px-8">
         <Card tone="list" padding="none">
           {row('user', t('me.accountRow'), onAccount)}
           {me.data?.account_type === 'brand' ? row('pin', t('me.locationsRow'), onLocations) : null}
