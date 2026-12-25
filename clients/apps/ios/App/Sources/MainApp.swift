@@ -8,7 +8,7 @@ struct MainApp: App {
     @State private var session: Session
     @Environment(\.scenePhase) private var scenePhase
     /// Over everything while the session starts, at least a second, then fades.
-    @State private var splash = !ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-screenshot.") }
+    @State private var splash = LaunchOptions.holdsSplash || !ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-screenshot.") }
 
     init() {
         Typography.registerFonts()
@@ -39,11 +39,12 @@ struct MainApp: App {
                 await session.restore()
                 let left = 1 - Date().timeIntervalSince(start)
                 if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+                guard !LaunchOptions.holdsSplash else { return }
                 withAnimation(.easeOut(duration: 0.5)) { splash = false }
             }
             // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
-            // The home-screen icon's E follows the accent colour when the
+            // The home-screen icon's crown follows the accent colour when the
             // member asked for it (App Settings → Apply to app icon).
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { AccentIcon.follow(appearance.accentName) }
@@ -116,6 +117,8 @@ enum LaunchOptions {
         AppTab(rawValue: UserDefaults.standard.string(forKey: "screenshot.tab") ?? "") ?? .home
     }
 
+    /// `-screenshot.splash YES`: the splash stays, for its picture.
+    static var holdsSplash: Bool { UserDefaults.standard.bool(forKey: "screenshot.splash") }
     static var showsCard: Bool { UserDefaults.standard.bool(forKey: "screenshot.card") }
     /// `-screenshot.bookings past` opens that list; `-screenshot.booking CSPAM` opens that booking.
     static var bookingsScope: BookingsScreen.Scope {

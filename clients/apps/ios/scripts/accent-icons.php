@@ -2,8 +2,8 @@
 
 /**
  * One app icon per accent colour (App Settings → Accent colour): the base
- * icon's lime (the E and the glow at the bottom) is swapped for the accent's
- * dark-scheme fill; the white C and the black stay. Every pixel of the base
+ * icon's lime (the crown and the glow at the bottom) is swapped for the accent's
+ * dark-scheme fill; the white bar and the black stay. Every pixel of the base
  * is a neutral grey plus some amount of lime, so the swap is exact:
  * grey = blue channel, amount = (min(red, green) - blue) / lime's green-ish
  * strength. Run after the base icon or the accents change:
