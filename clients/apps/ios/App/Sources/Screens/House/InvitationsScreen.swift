@@ -23,9 +23,12 @@ struct InvitationsScreen: View {
                 selection: $scope,
                 options: Scope.allCases.map { (value: $0, label: $0.rawValue.capitalized) }
             ) {
-                GlassIconButton("New invitation", systemImage: "plus", accent: true) { building = true }
-                    .disabled(!canPublish)
-                    .opacity(canPublish ? 1 : 0.45)
+                HStack(spacing: 10) {
+                    GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder") { path.append(.scan) }
+                    GlassIconButton("New invitation", systemImage: "plus", accent: true) { building = true }
+                        .disabled(!canPublish)
+                        .opacity(canPublish ? 1 : 0.45)
+                }
             } page: { page in
                 list(page)
             }
@@ -386,7 +389,8 @@ struct EditInvitationSheet: View {
     @State private var reach: String
     @State private var guests: Int
     @State private var allowsOthers: Bool
-    @State private var limits: HouseOptions.Limits?
+    @State private var places: ChosenPlaces
+    @State private var options: HouseOptions?
     @State private var failure: String?
     @State private var working = false
 
@@ -400,7 +404,11 @@ struct EditInvitationSheet: View {
         _reach = State(initialValue: i.minFollowers.map(String.init) ?? "")
         _guests = State(initialValue: i.guestsAllowed)
         _allowsOthers = State(initialValue: i.allowIneligibleToApply)
+        _places = State(initialValue: ChosenPlaces(all: i.locationMode != "specific", ids: Set(i.locations.map(\.id))))
     }
+
+    private var limits: HouseOptions.Limits? { options?.limits }
+    private var own: [HouseOptions.Location] { options?.locations ?? [] }
 
     var body: some View {
         NavigationStack {
@@ -409,6 +417,9 @@ struct EditInvitationSheet: View {
                     WordsFields(title: $title, description: $description, brief: $brief, limits: limits)
                     FormGroup("What the creator receives", hint: "Choose one or more.") { RewardsEditor(rewards: $rewards) }
                     RulesFields(reach: $reach, guests: $guests, allowsOthers: $allowsOthers, limits: limits)
+                    if own.count > 1 {
+                        FormGroup("Locations") { PlacePicker(locations: own, chosen: $places) }
+                    }
                     if let failure { FormMessage(failure) }
                     Button("Save changes") { Task { await save() } }.buttonStyle(.primary).disabled(working)
                 }
@@ -420,7 +431,7 @@ struct EditInvitationSheet: View {
             .navigationTitle("Edit invitation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-            .task { limits = try? await HouseAPI.options(session).limits }
+            .task { options = try? await HouseAPI.options(session) }
         }
         .interactiveDismissDisabled()
     }
@@ -430,8 +441,12 @@ struct EditInvitationSheet: View {
         failure = nil
         defer { working = false }
         do {
-            let patch = InvitationPatch(title: title, description: description, brief: brief, rewards: RewardsEditor.bodies(rewards),
+            var patch = InvitationPatch(title: title, description: description, brief: brief, rewards: RewardsEditor.bodies(rewards),
                                         minFollowers: Int(reach), guestsAllowed: guests, allowIneligibleToApply: allowsOthers)
+            if own.count > 1 {
+                patch.locationMode = places.all ? "all" : "specific"
+                patch.locationIds = places.all ? nil : places.ids.sorted()
+            }
             saved(try await HouseAPI.update(invitation.code, patch, session))
             dismiss()
         } catch {

@@ -82,10 +82,18 @@ struct ThreadState: Decodable, Sendable {
     let canSend: Bool
     let lockReason: String?
     let messages: [ThreadMessage]
+    /// There is more before the first of these messages.
+    let hasOlder: Bool?
     let removedIds: [Int]
     let otherReadUpTo: Int
     let marker: String
     let events: [Event]
+}
+
+/// `GET /collaborations/{code}/thread/older`: the messages before one, for scrolling up.
+struct OlderMessages: Decodable, Sendable {
+    let messages: [ThreadMessage]
+    let hasOlder: Bool
 }
 
 /// `GET /inbox/summary`: the Inbox badge (both tabs), and each tab's share.
@@ -193,6 +201,11 @@ enum InboxAPI {
             path += "&since=\(encoded)"
         }
         return try await api.send("GET", path, body: Optional<Empty>.none, as: ThreadState.self, timeout: TimeInterval(wait + 20))
+    }
+
+    static func older(_ code: String, before id: Int, session: Session) async throws -> OlderMessages {
+        guard let api = session.api, session.me != nil else { return OlderMessages(messages: [], hasOlder: false) }
+        return try await api.get("collaborations/\(code)/thread/older?before=\(id)")
     }
 
     static func send(text: String, to code: String, session: Session) async throws -> ThreadMessage {

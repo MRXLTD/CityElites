@@ -43,8 +43,9 @@ struct HouseOptions: Decodable, Sendable {
     struct Location: Decodable, Sendable, Hashable, Identifiable {
         let id: Int
         let address: String
-        let city: String?
-        var label: String { city ?? address }
+        /// Street and city.
+        let label: String?
+        var name: String { label ?? address }
     }
 
     struct Limits: Decodable, Sendable {
@@ -98,6 +99,7 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     let minFollowers: Int?
     let allowIneligibleToApply: Bool
     let guestsAllowed: Int
+    let locationMode: String?
     let locations: [HouseOptions.Location]
     let slots: [Slot]
     let counts: Counts
@@ -151,17 +153,39 @@ struct InvitationPatch: Encodable, Sendable {
     var minFollowers: Int?
     var guestsAllowed: Int?
     var allowIneligibleToApply: Bool?
+    var locationMode: String?
+    var locationIds: [Int]?
     var status: String?
+}
+
+/// Where an invitation takes place. Picking every place one by one is "All
+/// locations", and with that on each place is on too, so that a tap takes one
+/// out; one always stays (user decision 2026-12-25; the web's `togglePlace`).
+struct ChosenPlaces: Equatable, Sendable {
+    var all = true
+    var ids: Set<Int> = []
+
+    func has(_ id: Int) -> Bool { all || ids.contains(id) }
+
+    mutating func toggle(_ id: Int, own: [Int]) {
+        let now = all ? Set(own) : ids
+        let next = now.symmetricDifference([id])
+        guard !next.isEmpty else { return }
+        ids = next
+        all = Set(own).isSubset(of: next)
+    }
 }
 
 struct HouseLocations: Decodable, Sendable {
     struct Place: Decodable, Sendable, Identifiable, Equatable {
         let id: Int
         let address: String
-        let city: String?
+        /// Street and city.
+        let label: String?
         let lat: Double
         let lng: Double
         let inUse: Bool
+        var name: String { label ?? address }
     }
 
     let data: [Place]

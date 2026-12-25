@@ -84,7 +84,8 @@ class JourneyTestCase: XCTestCase {
 
     /// The page moved up under its header, and back: its title gets smaller, so do
     /// the tabs below it, which stay, and at the top both have their size again
-    /// (user decision 2026-12-24). A `short` page has nothing to scroll: they keep it.
+    /// (user decision 2026-12-24). A `short` page has nothing to scroll, and on Home and
+    /// the Desk the title scrolls away with the page: there it keeps its size.
     func shotScrolled(_ name: String, short: Bool = false) {
         let heading = app.staticTexts.matching(identifier: "page-title").firstMatch
         let tabs = app.descendants(matching: .any).matching(identifier: "tabslider").firstMatch
@@ -94,7 +95,7 @@ class JourneyTestCase: XCTestCase {
         sleep(1)
         shot(name)
         if short {
-            XCTAssertEqual(heading.frame.height, large, accuracy: 1, "With nothing to scroll the title should keep its size")
+            XCTAssertEqual(heading.frame.height, large, accuracy: 1, "The title should keep its size here")
         } else {
             XCTAssertLessThan(heading.frame.height, large * 0.8, "The title should get smaller as the page scrolls")
             if tall > 0 {

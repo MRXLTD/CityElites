@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageNumbers } from '../src/profile/Pages';
+import { pageNumbers } from '../src/profile/pageNumbers';
 
 describe('pages of past collaborations', () => {
   it('shows every number while there are few', () => {

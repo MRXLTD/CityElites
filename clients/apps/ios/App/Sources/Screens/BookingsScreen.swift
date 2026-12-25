@@ -2,17 +2,19 @@ import DesignSystem
 import SwiftUI
 
 /// The bookings (the web's /bookings, a brand's /requests): Upcoming, Requests,
-/// Delivery and Past, with counts; a booking opens its page. A brand's list
-/// starts with Requests and shows the creators.
+/// Delivery and Past, with counts; a booking opens its page. A brand's page has
+/// Sent instead of Delivery: what follows the visit is in its Past (user
+/// decision 2026-12-25). It opens on Requests and shows the creators.
 struct BookingsScreen: View {
     enum Scope: String, CaseIterable, Identifiable {
-        case upcoming, requests, delivery, past
+        case upcoming, requests, sent, delivery, past
         var id: String { rawValue }
 
         var label: String {
             switch self {
             case .upcoming: return "Upcoming"
             case .requests: return "Requests"
+            case .sent: return "Sent"
             case .delivery: return "Delivery"
             case .past: return "Past"
             }
@@ -35,7 +37,11 @@ struct BookingsScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPages("Bookings", title: title, selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) { page in
+            TabPages("Bookings", title: title, selection: $scope, options: scopes.map { (value: $0, label: label(for: $0)) }) {
+                if forBrand {
+                    GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
+                }
+            } page: { page in
                 list(page)
             }
             .background(theme.bg)
@@ -82,13 +88,14 @@ struct BookingsScreen: View {
         .refreshable { await load() }
     }
 
-    private var scopes: [Scope] { forBrand ? [.requests, .upcoming, .delivery, .past] : Scope.allCases }
+    private var scopes: [Scope] { forBrand ? [.upcoming, .requests, .sent, .past] : [.upcoming, .requests, .delivery, .past] }
 
     /// Follows the open list (user decision 2026-12-23).
     private var title: String {
         switch scope {
         case .upcoming: return "Upcoming bookings"
         case .requests: return "Requests"
+        case .sent: return "Sent invitations"
         case .delivery: return "Delivery"
         case .past: return "Past bookings"
         }
@@ -96,6 +103,7 @@ struct BookingsScreen: View {
 
     private func emptyTitle(_ page: Scope) -> String {
         if page == .upcoming { return "Nothing booked yet" }
+        if page == .sent { return "No invitations waiting" }
         return forBrand && page == .requests ? "No requests waiting" : "Nothing in \(page.label.lowercased())"
     }
 
@@ -104,8 +112,10 @@ struct BookingsScreen: View {
         let count: Int? = switch scope {
         case .upcoming: counts?.upcoming
         case .requests: counts?.requests
+        case .sent: nil
         case .delivery: counts?.delivery
-        case .past: nil
+        // A brand's Past begins with the content waiting for its approval.
+        case .past: forBrand ? counts?.toApprove : nil
         }
         guard let count, count > 0 else { return scope.label }
         return "\(scope.label) \(count)"

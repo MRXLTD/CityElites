@@ -42,7 +42,7 @@ enum Sample {
     }
 
     static var bookingCounts: BookingCounts {
-        BookingCounts(requests: bookings("requests").count, today: 1, upcoming: bookings("upcoming").count, delivery: bookings("delivery").count)
+        BookingCounts(requests: bookings("requests").count, today: 1, upcoming: bookings("upcoming").count, delivery: bookings("delivery").count, toApprove: nil)
     }
 
     static let allBookings: [Booking] = {

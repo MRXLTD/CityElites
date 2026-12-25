@@ -206,7 +206,7 @@ struct InvitationScreen: View {
                         Button {
                             locationId = place.id
                         } label: {
-                            Text(place.city ?? place.address)
+                            Text(place.name)
                                 .controlLabel(size: 11)
                                 .padding(.horizontal, 14)
                                 .frame(height: 40)

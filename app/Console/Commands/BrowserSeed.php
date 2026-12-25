@@ -142,6 +142,11 @@ class BrowserSeed extends Command
             \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $v2->id, 'type' => $type, 'to_status' => $type]);
         }
 
+        // They have written to each other: the Inbox shows only conversations someone has written in.
+        foreach ([[$mia->user_id, 'Looking forward to brunch. Is the terrace open?'], [$brand->user_id, 'It is. Your table by the window is set.']] as [$from, $words]) {
+            \App\Domain\Messaging\CollabMessage::query()->create(['collaboration_id' => $v2->id, 'sender_user_id' => $from, 'body' => $words]);
+        }
+
         // A request waiting on the brand's desk (Leo asks for the second dinner date).
         $leoRequest = \App\Domain\Collaboration\Collaboration::query()->create([
             'offer_id' => $dinnerRange->id, 'offer_slot_id' => \App\Domain\Collaboration\OfferSlot::query()->where('offer_id', $dinnerRange->id)->orderByDesc('starts_at')->value('id'),

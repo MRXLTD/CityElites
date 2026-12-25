@@ -57,14 +57,15 @@ struct LocationsScreen: View {
         .task(id: q) { await search() }
         .confirmationDialog("Remove this location?", isPresented: Binding(get: { asksRemove != nil }, set: { if !$0 { asksRemove = nil } }), titleVisibility: .visible, presenting: asksRemove) { place in
             Button("Remove", role: .destructive) { Task { await run { try await HouseAPI.removeLocation(place.id, session) } } }
-        } message: { Text($0.address) }
+        } message: { Text($0.name) }
     }
 
     private func row(_ place: HouseLocations.Place, last: Bool) -> some View {
         let fixed = last || place.inUse
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(place.address).font(.subheadline)
+                Text(place.name).font(.subheadline)
+                Text(place.address).font(.footnote).foregroundStyle(theme.fgMuted)
                 if place.inUse {
                     Text("Used by an invitation or an open booking").font(.footnote).foregroundStyle(theme.fgMuted)
                 } else if last {
@@ -77,7 +78,7 @@ struct LocationsScreen: View {
                     Image(systemName: "minus.circle").foregroundStyle(theme.fgMuted).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Remove \(place.address)")
+                .accessibilityLabel("Remove \(place.name)")
             }
         }
         .listRowBackground(theme.surface)
