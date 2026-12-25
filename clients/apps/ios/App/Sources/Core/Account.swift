@@ -47,6 +47,20 @@ struct AccountPatch: Encodable, Sendable {
     var contactPhone: String?
 }
 
+/// `GET /account/open-bookings`: to finish or cancel before pausing.
+struct OpenBooking: Decodable, Sendable, Identifiable {
+    let code: String
+    let title: String
+    let other: String
+    let status: String
+    let startsAt: String?
+    let anyTime: Bool
+    var id: String { code }
+    var when: String? { startsAt.map { BookingText.slot($0, anyTime: anyTime) } }
+}
+
+struct OpenBookings: Decodable, Sendable { let data: [OpenBooking] }
+
 struct SocialsBody: Encodable, Sendable {
     struct Item: Encodable, Sendable { let platform: String; let username: String }
     let socials: [Item]
@@ -114,6 +128,11 @@ enum AccountAPI {
         let api = try server(session)
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         _ = try await api.post("account/delete", CancelBody(password: password, code: code, reason: trimmed.isEmpty ? nil : trimmed), as: Empty.self)
+    }
+
+    static func openBookings(_ session: Session) async throws -> [OpenBooking] {
+        let list: OpenBookings = try await server(session).get("account/open-bookings")
+        return list.data
     }
 
     /// Pause membership: signed out everywhere; logging in again reactivates.

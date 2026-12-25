@@ -17,6 +17,8 @@ struct LeaveScreen: View {
     @State private var reason = ""
     @State private var busy = false
     @State private var failure: String?
+    /// Bookings to settle before pausing (user decision 2026-12-25); nil until known.
+    @State private var open: [OpenBooking]?
 
     var body: some View {
         PageScrollView {
@@ -53,6 +55,10 @@ struct LeaveScreen: View {
         .task {
             if let account = try? await AccountAPI.load(session) { hasPassword = account.hasPassword ?? true }
         }
+        .onAppear {
+            // Again on the way back from a booking just cancelled.
+            Task { open = try? await AccountAPI.openBookings(session) }
+        }
     }
 
     /// Brands have no card, so theirs says membership.
@@ -67,15 +73,41 @@ struct LeaveScreen: View {
                 bullet("Log in again whenever you like: your membership and \(isBrand ? "invitations" : "card") come back at once.")
                 bullet("After a year without logging in, your \(isBrand ? "membership" : "card") is cancelled. We email you a week before.")
             }
+            if let open, !open.isEmpty { settle(open) }
+            if !cancelling, let failure { FormMessage(failure) }
             Button { Task { await pause() } } label: {
                 Text("Pause membership").frame(maxWidth: .infinity)
             }
             .buttonStyle(.primary)
-            .disabled(busy)
+            .disabled(busy || open?.isEmpty == false)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: TokenShape(theme.radius.lg))
+    }
+
+    private func settle(_ open: [OpenBooking]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Settle these first").displayFont(17, relativeTo: .headline)
+            Text("You can pause once these bookings are over or cancelled. Requests nobody has answered yet are withdrawn.")
+                .font(.subheadline)
+                .foregroundStyle(theme.fgMuted)
+            ForEach(open) { booking in
+                NavigationLink(value: AppRoute.booking(booking.code)) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(booking.title).displayFont(17, relativeTo: .body).foregroundStyle(theme.fg)
+                            Text([booking.other, booking.when].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(theme.fgMuted)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private var cancelBlock: some View {

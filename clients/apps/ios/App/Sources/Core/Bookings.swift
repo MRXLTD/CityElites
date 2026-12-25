@@ -14,6 +14,9 @@ struct Booking: Decodable, Sendable, Identifiable {
         let description: String?
         let brief: String?
         let rewards: [Invitation.Reward]?
+        /// Days after the visit to deliver, and what the brand may do with the content (none, own, ads).
+        let deliverDays: Int?
+        let contentReuse: String?
 
         var imageURLs: [URL] {
             let list = (images ?? []).isEmpty ? [coverUrl].compactMap { $0 } : (images ?? [])
@@ -62,10 +65,24 @@ struct Booking: Decodable, Sendable, Identifiable {
         let open: Bool
     }
 
+    /// Stars and comments; the other side's only once both have rated or the time is over.
     struct Rating: Decodable, Sendable {
-        let mine: Bool?
-        let theirs: Bool?
         let revealed: Bool
+        let myStars: Int?
+        let myComment: String?
+        let theirStars: Int?
+        let theirComment: String?
+        let closesAt: String?
+    }
+
+    /// The brand changed the invitation after the booking: accept it, or keep what was agreed.
+    struct TermsChange: Decodable, Sendable {
+        /// brief, rewards, guests_allowed, content_reuse
+        let changed: [String]
+        let brief: String
+        let rewards: [Invitation.Reward]
+        let guestsAllowed: Int
+        let contentReuse: String
     }
 
     struct Reschedule: Decodable, Sendable {
@@ -107,6 +124,18 @@ struct Booking: Decodable, Sendable, Identifiable {
     let rescheduleOptions: [Option]
     let availableActions: [String]
     let events: [Event]?
+    let termsChange: TermsChange?
+    /// Brands: a change the creator has not answered yet.
+    let termsWaiting: Bool?
+    let answerBy: String?
+    let deliverBy: String?
+    let deliveryOverdue: Bool?
+    /// Cancelling now counts as late.
+    let cancelsLate: Bool?
+    /// Brands: this creator has been to them on this invitation before.
+    let beenBefore: Bool?
+    /// What the creator wrote when objecting to a no-show.
+    let objection: String?
 
     /// Advertisement content the brand signs off (and may send back).
     let contentApproval: Bool?
@@ -120,6 +149,14 @@ struct Booking: Decodable, Sendable, Identifiable {
     var otherIsElite: Bool { isBrandSide && creator.isElite }
 
     func can(_ action: String) -> Bool { availableActions.contains(action) }
+
+    var isAttendance: Bool { offer.collaborationType == "attendance" }
+
+    /// Something apart from the usual buttons waits for an answer, or should be known (`BookingQuestions`).
+    var asks: Bool {
+        can("arrived") || can("object") || status == "disputed" || can("close_undelivered") || can("accept_terms")
+            || termsWaiting == true || (deliveryOverdue == true && !isBrandSide)
+    }
 
     /// The visit day of a confirmed booking: the card.
     var showsCard: Bool { can("pass") }
@@ -156,7 +193,16 @@ struct ChangesBody: Encodable, Sendable {
 }
 
 struct RatingBody: Encodable, Sendable {
-    let positive: Bool
+    let stars: Int
+    let comment: String?
+}
+
+/// The short answers a booking asks for; what is not set is left out.
+struct AnswerBody: Encodable, Sendable {
+    var came: Bool?
+    var accept: Bool?
+    var days: Int?
+    var note: String?
 }
 
 struct RescheduleBody: Encodable, Sendable {
@@ -177,6 +223,7 @@ enum BookingText {
         case "expired": return "Expired"
         case "cancelled": return "Cancelled"
         case "no_show": return "No-show"
+        case "not_delivered": return "Not delivered"
         case "disputed": return "In review"
         default: return status.capitalized
         }
@@ -185,7 +232,7 @@ enum BookingText {
     static func tone(_ status: String) -> Pill.Tone {
         switch status {
         case "confirmed", "completed", "checked_in": return .positive
-        case "declined", "cancelled", "no_show", "expired": return .negative
+        case "declined", "cancelled", "no_show", "not_delivered", "expired": return .negative
         default: return .accent
         }
     }
@@ -214,6 +261,18 @@ enum BookingText {
         case "ratings_revealed": return "Ratings revealed"
         case "rated": return "Rated"
         case "rating_changed": return "Rating corrected"
+        case "arrival_asked": return "Asked whether the visit took place"
+        case "unresolved": return "Closed without an answer"
+        case "disputed": return "The creator objects"
+        case "answer_reminder": return "Reminder to answer"
+        case "terms_updated": return "Terms changed"
+        case "terms_proposed": return "New terms proposed"
+        case "terms_accepted": return "New terms accepted"
+        case "terms_kept": return "Agreed terms kept"
+        case "delivery_reminder": return "Reminder to deliver"
+        case "delivery_overdue": return "Content overdue"
+        case "delivery_extended": return "More time given"
+        case "not_delivered": return "Closed as not delivered"
         default: return type.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
@@ -230,6 +289,21 @@ enum BookingText {
     }
 
     static func moment(_ iso: String) -> String { slot(iso, anyTime: false) }
+
+    /// "Sat 19 Dec"
+    static func day(_ iso: String) -> String {
+        guard let date = parse(iso) else { return iso }
+        return date.formatted(Date.FormatStyle().locale(locale).weekday(.abbreviated).day().month(.abbreviated))
+    }
+
+    /// What the brand may do with the content, as each side reads it (en.ts `reuse.*`).
+    static func reuse(_ reuse: String?, brand: Bool) -> String {
+        switch reuse {
+        case "own": return brand ? "On our own channels" : "The brand may repost it on its channels"
+        case "ads": return brand ? "Our channels and paid ads" : "The brand may repost it and use it in paid ads"
+        default: return brand ? "No reuse" : "Only on your own channels"
+        }
+    }
 
     static func parse(_ iso: String) -> Date? {
         let plain = ISO8601DateFormatter()

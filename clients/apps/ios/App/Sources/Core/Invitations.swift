@@ -70,12 +70,19 @@ struct Invitation: Decodable, Sendable, Identifiable {
     let minFollowers: Int?
     let platforms: [String]
     let guestsAllowed: Int
+    /// Days after the visit to deliver, and what the brand may do with the content (none, own, ads).
+    let deliverDays: Int?
+    let contentReuse: String?
     let locations: [Location]
     let niches: [String]
     let createdAt: String
     let slots: [Slot]
     let eligibility: Eligibility?
     let myCollaboration: Mine?
+    /// They have been here, and the brand lets them come again on another date.
+    let mayRepeat: Bool?
+
+    var canAsk: Bool { myCollaboration == nil || mayRepeat == true }
 
     var isIneligible: Bool { eligibility.map { !$0.eligible } ?? false }
 
@@ -136,6 +143,15 @@ enum InvitationText {
         case "review": return "Review"
         case "advertisement": return "Advertisement"
         case "attendance": return "Attendance"
+        default: return nil
+        }
+    }
+
+    static func typeHint(_ type: String?) -> String? {
+        switch type {
+        case "review": return "You share your own honest opinion."
+        case "advertisement": return "You make the content as agreed, and the brand approves it."
+        case "attendance": return "You come along. Nothing to deliver."
         default: return nil
         }
     }

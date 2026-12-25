@@ -17,6 +17,12 @@ struct Profile: Decodable, Sendable {
         let badge: MemberCardData.Badge?
     }
 
+    /// What creators gave a brand, from three ratings on ("4.9/5"); before that it is new.
+    struct Stars: Decodable, Sendable {
+        let label: String?
+        let count: Int
+    }
+
     struct Places: Decodable, Sendable {
         let count: Int
         let cities: [String]
@@ -42,6 +48,7 @@ struct Profile: Decodable, Sendable {
     let locations: Places?
     let openInvitations: Int?
     let standing: Standing
+    let rating: Stars?
     let replyMinutes: Int?
     var items: [Item]
     /// How many pages of nine there are.
@@ -233,6 +240,7 @@ struct ProfileScreen: View {
                 HStack(alignment: .top, spacing: 0) {
                     // Brands have none while brand statuses are off (user decision 2026-12-23).
                     if let status = p.standing.label { stat("Status", status, seal: p.standing.badge?.isTop == true) }
+                    if p.isBrand { stat("Rating", p.rating?.label ?? "New") }
                     stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
                     stat("Replies", StandingText.replyShort(p.replyMinutes))
                 }
