@@ -22,7 +22,7 @@ final class SuggestedCreators
 
         $creators = InfluencerProfile::query()->whereNotNull('profile_completed_at')
             ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at'))
-            ->whereHas('niches', fn (Builder $n) => $n->whereIn('content_niche_id', $offer->campaign->niches->pluck('content_niche_id')))
+            ->when($offer->campaign->niches->isNotEmpty(), fn (Builder $q) => $q->whereHas('niches', fn (Builder $n) => $n->whereIn('content_niche_id', $offer->campaign->niches->pluck('content_niche_id'))))
             ->whereHas('socials', fn (Builder $s) => $s->whereIn('platform', $offer->platforms->pluck('platform'))
                 ->when($offer->min_followers !== null, fn (Builder $q) => $q->where('following_count', '>=', $offer->min_followers)))
             ->whereNotIn('id', Collaboration::query()->where('offer_id', $offer->id)->select('influencer_profile_id'))

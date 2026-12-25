@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -79,7 +80,8 @@ class InvitationController extends Controller
             throw CollaborationException::forbidden('profile_incomplete');
         }
 
-        $data = $request->validated();
+        $data = $request->validated() + ['collaboration_type' => 'review', 'min_followers' => (int) config('app.min_followers_threshold'), 'platforms' => array_keys(\App\Models\InfluencerSocial::PLATFORM_LABELS), 'niche_ids' => [], 'location_mode' => 'all'];
+        $data['description'] = trim((string) ($data['description'] ?? ''));
         $locationIds = collect($data['location_ids'] ?? []);
         if ($data['location_mode'] === 'specific'
             && $locationIds->diff($brand->locations()->pluck('id'))->isNotEmpty()) {
@@ -87,7 +89,7 @@ class InvitationController extends Controller
         }
 
         // The photos were cropped and uploaded first (POST /house/covers); they must be this brand's.
-        $paths = array_map(fn (string $token) => $this->stagedPath($token, $brand) ?? throw ValidationException::withMessages(['cover' => 'Add a cover photo.']), $data['images'] ?? [$data['cover']]);
+        $paths = array_map(fn (string $token) => $this->stagedPath($token, $brand) ?? $this->copyOfOwn($token, $brand) ?? throw ValidationException::withMessages(['cover' => 'Add a cover photo.']), $data['images'] ?? [$data['cover']]);
         $cover = ['path' => $paths[0]];
         $gallery = array_slice($paths, 1);
 
@@ -189,8 +191,8 @@ class InvitationController extends Controller
             if (isset($data['status'])) {
                 $offer->campaign->forceFill(['status' => $data['status']])->save();
             }
-            if (isset($data['description'])) {
-                $offer->campaign->forceFill(['description' => $data['description']])->save();
+            if (array_key_exists('description', $data)) {
+                $offer->campaign->forceFill(['description' => trim((string) $data['description'])])->save();
             }
         });
         $machine->termsChanged($offer->refresh(), $request->user());
@@ -290,6 +292,21 @@ class InvitationController extends Controller
         $staged = Cache::get(self::coverKey($token));
 
         return is_array($staged) && (int) $staged['brand'] === (int) $brand->id ? (string) $staged['path'] : null;
+    }
+
+    /** Repeat invitation: a copy of a photo from one of the brand's own invitations, so each keeps its own file. */
+    private function copyOfOwn(string $key, BrandProfile $brand): ?string
+    {
+        $path = Offer::query()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id))->latest('id')->get()
+            ->flatMap(fn (Offer $o) => $o->imagePaths())->first(fn (string $p) => Offer::imageKey($p) === $key);
+        $file = $path === null ? null : Str::after($path, 'storage/');
+        if ($file === null || ! Storage::disk('public')->exists($file)) {
+            return null;
+        }
+        $copy = dirname($file).'/'.Str::random(40).'.'.pathinfo($file, PATHINFO_EXTENSION);
+        Storage::disk('public')->copy($file, $copy);
+
+        return 'storage/'.$copy;
     }
 
     /** @return array{x: float, y: float, width: float, height: float}|null */

@@ -6,7 +6,7 @@ import { formatSlot, statusLabel } from '../format';
 import { isTop } from '../standing';
 import { useCollaborationCounts, useCollaborations, type Scope } from './queries';
 
-const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
+const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'not_delivered', 'expired'].includes(s) ? 'negative' : 'accent');
 
 /** The tabs of each side (brands: user decision 2026-12-25). */
 const LISTS: Record<'influencer' | 'brand', Scope[]> = {

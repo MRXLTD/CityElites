@@ -2,10 +2,10 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
-import { audienceLine, eventLabel, formatSlot, isPlatform, platformName, statusLabel } from '../format';
+import { audienceLine, eventLabel, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { RewardsList } from '../rewards';
-import { RatingCard, RescheduleCard } from './BookingExtras';
+import { BookingQuestions, RatingCard, RescheduleCard } from './BookingExtras';
 import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
 
 export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversation }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void; onConversation?: () => void }) {
@@ -53,6 +53,9 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           ) : null}
           <Line label={t('invitation.guests')} value={brandSide ? (c.party_size > 1 ? t('bookings.creatorPlus', { count: c.party_size - 1 }) : t('bookings.creatorAlone')) : c.party_size > 1 ? t('bookings.party', { count: c.party_size }) : t('bookings.justYou')} />
           {typeLabel(c.offer.collaboration_type) ? <Line label={t('bookings.type')} value={typeLabel(c.offer.collaboration_type)!} /> : null}
+          {c.offer.collaboration_type !== 'attendance' ? <Line label={t('bookings.reuse')} value={reuseLabel(c.offer.content_reuse, brandSide)} /> : null}
+          {brandSide && c.answer_by ? <Line label={t('bookings.answerBy')} value={formatSlot(c.answer_by)} /> : null}
+          {c.deliver_by ? <Line label={t('bookings.deliverBy')} value={formatDay(c.deliver_by)} /> : c.status === 'confirmed' && c.offer.collaboration_type !== 'attendance' ? <Line label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: c.offer.deliver_days })} /> : null}
         </Card>
 
         {(() => {
@@ -93,13 +96,16 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           </section>
         ) : null}
 
+        {c.been_before && actions.includes('accept') ? <Banner tone="accent">{t('bookings.beenBefore', { name: other })}</Banner> : null}
         {failure ? <Banner>{errorMessage(failure)}</Banner> : null}
+
+        <BookingQuestions c={c} />
 
         {c.reschedule ? <RescheduleCard c={c} /> : null}
 
         {c.changes?.open ? (
           <Banner tone="accent">
-            <span className="block font-display">{c.my_role === 'brand' ? t('bookings.changesSent') : t('bookings.changesAsked', { brand: c.brand.name ?? '' })}</span>
+            <span className="block font-display">{c.my_role === 'brand' ? t('bookings.changesSent') : t(c.content_approval ? 'bookings.changesAsked' : 'bookings.missingAsked', { brand: c.brand.name ?? '' })}</span>
             <span className="block whitespace-pre-line">{c.changes.note}</span>
           </Banner>
         ) : null}
@@ -118,7 +124,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                 </a>
               ) : null}
               {c.delivery.note ? <p className="whitespace-pre-line leading-relaxed">{c.delivery.note}</p> : null}
-              {c.my_role === 'brand' && actions.includes('approve') ? (
+              {c.my_role === 'brand' && c.status === 'delivered' ? (
                 <p className="text-xs text-fg-muted">{c.content_approval ? t('bookings.reviewAd') : t('bookings.reviewReview')}</p>
               ) : null}
             </Card>
@@ -174,7 +180,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           {actions.includes('request_changes') ? (
             <Button variant="secondary" onClick={() => setSendingBack(true)}>
               <Icon name="pencil" size="sm" />
-              {t('bookings.requestChanges')}
+              {t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')}
             </Button>
           ) : null}
           {/* Nothing to open yet while the brand can still start it. */}
@@ -223,6 +229,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
       </div>
 
       <Sheet open={confirm} onOpenChange={setConfirm} title={t('bookings.cancelConfirm')} closeLabel={t('common.close')}>
+        {c.cancels_late ? <Banner className="mb-4">{t(brandSide ? 'bookings.cancelLateBrand' : 'bookings.cancelLate')}</Banner> : null}
         <div className="flex gap-3">
           <Button variant="secondary" onClick={() => setConfirm(false)}>{t('bookings.cancelKeep')}</Button>
           <Button onClick={() => cancel.mutate(undefined, { onSuccess: () => setConfirm(false) })} disabled={cancel.isPending}>{t('bookings.cancelDo')}</Button>
@@ -255,10 +262,10 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         </div>
       </Sheet>
 
-      <Sheet open={sendingBack} onOpenChange={setSendingBack} title={t('bookings.requestChanges')} closeLabel={t('common.close')}>
+      <Sheet open={sendingBack} onOpenChange={setSendingBack} title={t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')} closeLabel={t('common.close')}>
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-fg-muted">{t('bookings.requestChangesBody', { creator: c.creator.name ?? '' })}</p>
-          <TextArea label={t('bookings.requestChangesNote')} value={changes} onChange={(e) => setChanges(e.target.value)} rows={4} maxLength={1000} />
+          <p className="text-sm text-fg-muted">{t(c.content_approval ? 'bookings.requestChangesBody' : 'bookings.missingBody', { creator: c.creator.name ?? '' })}</p>
+          <TextArea label={t(c.content_approval ? 'bookings.requestChangesNote' : 'bookings.missingNote')} value={changes} onChange={(e) => setChanges(e.target.value)} rows={4} maxLength={1000} />
           {requestChanges.isError ? <Banner>{errorMessage(requestChanges.error)}</Banner> : null}
           <Button
             size="lg"
@@ -302,4 +309,4 @@ function Line({ label, value, href, hrefLabel }: { label: string; value: string;
 const typeLabel = (type: string | null | undefined): string | null =>
   type === 'review' ? t('builder.typeReview') : type === 'advertisement' ? t('builder.typeAd') : type === 'attendance' ? t('builder.typeAttendance') : null;
 
-const statusTone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
+const statusTone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'not_delivered', 'expired'].includes(s) ? 'negative' : 'accent');

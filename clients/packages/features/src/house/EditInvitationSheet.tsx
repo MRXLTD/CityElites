@@ -1,8 +1,9 @@
 import { t } from '@collabhub/i18n';
-import { Button, Sheet, Switch, TextArea, TextField, useToast } from '@collabhub/ui';
+import { Banner, Button, SegmentedControl, Sheet, Switch, TextArea, TextField, cx, useToast } from '@collabhub/ui';
 import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from '../rewards';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
+import { reuseLabel } from '../format';
 import type { useHouseInvitation} from './queries';
 import { PlacePicker, type Places } from './PlacePicker';
 import { useHouseOptions, useUpdateInvitation } from './queries';
@@ -18,6 +19,9 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
   const [allow, setAllow] = useState(false);
   const [rewards, setRewards] = useState<Partial<Record<RewardType, string>>>({});
   const [places, setPlaces] = useState<Places>({ all: true, ids: [] });
+  const [deliverDays, setDeliverDays] = useState(14);
+  const [reuse, setReuse] = useState('none');
+  const [repeats, setRepeats] = useState(false);
   const limits = options.data?.limits;
   const own = options.data?.locations ?? [];
 
@@ -32,6 +36,9 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
     });
     setAllow(inv.allow_ineligible_to_apply);
     setRewards(rewardsToState(inv.rewards));
+    setDeliverDays(inv.deliver_days);
+    setReuse(inv.content_reuse);
+    setRepeats(inv.repeat_allowed);
     setPlaces({ all: inv.location_mode === 'all', ids: inv.locations.map((l) => l.id) });
   }, [open, inv]);
 
@@ -49,6 +56,9 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
         ...(f.min_followers ? { min_followers: Number(f.min_followers) } : {}),
         guests_allowed: Number(f.guests_allowed || 0),
         allow_ineligible_to_apply: allow,
+        deliver_days: deliverDays,
+        content_reuse: reuse,
+        repeat_allowed: repeats,
         ...(own.length > 1 ? (places.all ? { location_mode: 'all' } : { location_mode: 'specific', location_ids: places.ids }) : {}),
       },
       { onSuccess: () => { onOpenChange(false); toast.show(t('builder.saved')); }, onError: (e) => toast.show(errorMessage(e), 'error') },
@@ -63,8 +73,9 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
       footer={<Button size="lg" disabled={save.isPending} onClick={submit}>{t('builder.saveChanges')}</Button>}
     >
       <div className="flex flex-col gap-4">
+        {inv.counts.upcoming > 0 ? <Banner tone="accent">{t('builder.termsNote')}</Banner> : null}
         <TextField label={t('builder.name')} value={f.title ?? ''} onChange={set('title')} maxLength={60} error={err('title')} />
-        <TextArea label={t('builder.description')} hint={hint} value={f.description ?? ''} onChange={set('description')} maxLength={limits?.description_max} error={err('description')} />
+        <TextArea label={t('builder.description')} value={f.description ?? ''} onChange={set('description')} maxLength={limits?.description_max} error={err('description')} />
         <TextArea label={t('builder.brief')} hint={hint} value={f.brief ?? ''} onChange={set('brief')} maxLength={limits?.description_max} error={err('brief')} />
         <div className="flex flex-col gap-2">
           <span className="ch-caps px-1 text-2xs text-fg-muted">{t('builder.rewards')}</span>
@@ -81,6 +92,26 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
             <PlacePicker locations={own} value={places} onChange={setPlaces} />
           </div>
         ) : null}
+        {inv.collaboration_type !== 'attendance' ? (
+          <>
+            <div className="flex flex-col gap-2">
+              <span className="ch-caps px-1 text-2xs text-fg-muted">{t('builder.deliverDays')}</span>
+              <SegmentedControl block label={t('builder.deliverDays')} value={String(deliverDays)} onValueChange={(v) => setDeliverDays(Number(v))} options={[3, 7, 14, 30].map((n) => ({ value: String(n), label: t('builder.days', { count: n }) }))} />
+            </div>
+            <div role="radiogroup" aria-label={t('builder.reuse')} className="flex flex-col gap-2">
+              <span className="ch-caps px-1 text-2xs text-fg-muted">{t('builder.reuse')}</span>
+              {['none', 'own', 'ads'].map((r) => (
+                <button key={r} type="button" role="radio" aria-checked={reuse === r} onClick={() => setReuse(r)} className={cx('tap rounded-md px-4 py-3 text-left text-sm outline-focus ring-1 focus-visible:outline-2', reuse === r ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}>
+                  {reuseLabel(r, true)}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+        <div className="flex items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 ring-1 ring-border">
+          <label htmlFor="repeat-edit" className="text-sm">{t('builder.repeatAllowed')}</label>
+          <Switch id="repeat-edit" checked={repeats} onCheckedChange={setRepeats} label={t('builder.repeatAllowed')} />
+        </div>
         <div className="flex items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 ring-1 ring-border">
           <label htmlFor="allow-inel" className="text-sm">{t('builder.allowIneligible')}</label>
           <Switch id="allow-inel" checked={allow} onCheckedChange={setAllow} label={t('builder.allowIneligible')} />

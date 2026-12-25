@@ -1,15 +1,18 @@
 import { t } from '@collabhub/i18n';
-import { RewardsEditor, rewardsFromState, type RewardType } from '../rewards';
-import { Banner, Button, PageHeader, Skeleton, Switch, TextArea, TextField } from '@collabhub/ui';
+import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from '../rewards';
+import { Banner, Button, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
 import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
 import { errorMessage } from '../errors';
-import { useHouseOptions, usePublish, type BuilderBody } from './queries';
+import { useHouseInvitation, useHouseOptions, usePublish, type BuilderBody, type HouseInvitation } from './queries';
 import { NichePicker } from '../account/NichePicker';
-import { platformName, slotFields } from '../format';
+import { platformName, reuseLabel, slotFields } from '../format';
 import { PlacePicker, type Places } from './PlacePicker';
 
 type Slot = { day: string; at: string; capacity: number; instant_book: boolean };
+/** Terms::REUSE. */
+const REUSE = ['none', 'own', 'ads'] as const;
+type Reuse = (typeof REUSE)[number];
 /** Offer::GUESTS_MAX. */
 const GUESTS = [0, 1, 2, 3, 4, 5];
 
@@ -44,27 +47,39 @@ function Group({ title, children }: { title?: string; children: React.ReactNode 
   );
 }
 
-export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onPublished: (code: string) => void }) {
+/** `from`: another invitation to repeat; everything but the dates is copied (user decision 2026-12-25). */
+export function BuilderScreen({ onBack, onPublished, from }: { onBack: () => void; onPublished: (code: string) => void; from?: string }) {
   const options = useHouseOptions();
+  const source = useHouseInvitation(from ?? '', !!from);
+  if (options.isPending || (from && source.isPending)) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
+  if (options.isError) return <div className="p-5"><Banner>{errorMessage(options.error)}</Banner></div>;
+  return <Builder options={options.data} source={source.data} onBack={onBack} onPublished={onPublished} />;
+}
+
+type Options = NonNullable<ReturnType<typeof useHouseOptions>['data']>;
+
+/** Short at first: photos, a name, what the creator gets and gives, where and when. The rest waits under More options. */
+function Builder({ options: o, source, onBack, onPublished }: { options: Options; source?: HouseInvitation; onBack: () => void; onPublished: (code: string) => void }) {
   const publish = usePublish();
-  const [photos, setPhotos] = useState<GalleryItem[]>([]);
+  const [photos, setPhotos] = useState<GalleryItem[]>(source?.images ?? []);
   const [coverMissing, setCoverMissing] = useState(false);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [brief, setBrief] = useState('');
-  const [type, setType] = useState<'review' | 'advertisement' | 'attendance'>('review');
-  const [rewards, setRewards] = useState<Partial<Record<RewardType, string>>>({ experience: '' });
-  const [minFollowers, setMinFollowers] = useState('');
-  const [platforms, setPlatforms] = useState<string[]>(['instagram']);
-  const [niches, setNiches] = useState<number[]>([]);
-  const [guests, setGuests] = useState(1);
-  const [places, setPlaces] = useState<Places>({ all: true, ids: [] });
-  const [allowIneligible, setAllowIneligible] = useState(false);
+  const [title, setTitle] = useState(source?.title ?? '');
+  const [description, setDescription] = useState(source?.description ?? '');
+  const [brief, setBrief] = useState(source?.brief ?? '');
+  const [type, setType] = useState<'review' | 'advertisement' | 'attendance'>((source?.collaboration_type as 'review' | undefined) ?? 'review');
+  const [rewards, setRewards] = useState<Partial<Record<RewardType, string>>>(source ? rewardsToState(source.rewards) : { experience: '' });
+  const [minFollowers, setMinFollowers] = useState(String(source?.min_followers ?? o.limits.min_followers));
+  const [platforms, setPlatforms] = useState<string[]>(source?.platforms ?? o.platforms.map(String));
+  const [niches, setNiches] = useState<number[]>(source?.niche_ids ?? []);
+  const [guests, setGuests] = useState(source?.guests_allowed ?? 1);
+  const [deliverDays, setDeliverDays] = useState(source?.deliver_days ?? 14);
+  const [reuse, setReuse] = useState<Reuse>((source?.content_reuse as Reuse | undefined) ?? 'none');
+  const [repeats, setRepeats] = useState(source?.repeat_allowed ?? false);
+  const [more, setMore] = useState(false);
+  const [places, setPlaces] = useState<Places>({ all: source?.location_mode !== 'specific', ids: source?.locations.map((l) => l.id) ?? [] });
+  const [allowIneligible, setAllowIneligible] = useState(source?.allow_ineligible_to_apply ?? false);
   const [slots, setSlots] = useState<Slot[]>([{ day: '', at: '', capacity: 2, instant_book: false }]);
 
-  if (options.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
-  if (options.isError) return <div className="p-5"><Banner>{errorMessage(options.error)}</Banner></div>;
-  const o = options.data;
   const min = o.limits.description_min;
 
   const submit = () => {
@@ -76,7 +91,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
     const body: BuilderBody = {
       images: photos.map((p) => p.key),
       title,
-      description,
+      description: description.trim() || undefined,
       brief,
       collaboration_type: type,
       rewards: rewardsFromState(rewards),
@@ -85,6 +100,9 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
       niche_ids: niches,
       allow_ineligible_to_apply: allowIneligible,
       guests_allowed: guests,
+      deliver_days: deliverDays as never,
+      content_reuse: reuse,
+      repeat_allowed: repeats,
       location_mode: places.all ? 'all' : 'specific',
       location_ids: places.all ? undefined : places.ids,
       slots: slots.filter((s) => s.day).map((s) => ({ ...slotFields(s.day, s.at), capacity: s.capacity, party_size_max: guests + 1, instant_book: s.instant_book })),
@@ -94,7 +112,7 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
 
   return (
     <div className="mx-auto max-w-6xl pb-12">
-      <PageHeader title={t('builder.title')} onBack={onBack} backLabel={t('common.back')} />
+      <PageHeader title={t(source ? 'builder.repeatTitle' : 'builder.title')} subtitle={source ? t('builder.repeatHint') : undefined} onBack={onBack} backLabel={t('common.back')} />
       <form
         className="flex flex-col gap-8 px-5 md:px-8"
         onSubmit={(e) => {
@@ -116,39 +134,12 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
 
         <Group>
           <TextField label={t('builder.name')} icon="star" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required />
-          <TextArea label={t('builder.description')} hint={t('builder.minChars', { count: min })} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={o.limits.description_max} />
           <TextArea label={t('builder.brief')} hint={t('builder.minChars', { count: min })} value={brief} onChange={(e) => setBrief(e.target.value)} maxLength={o.limits.description_max} />
-        </Group>
-
-        <Group title={t('builder.type')}>
-          <Chips
-            items={[
-              { value: 'review', label: t('builder.typeReview') },
-              { value: 'advertisement', label: t('builder.typeAd') },
-              { value: 'attendance', label: t('builder.typeAttendance') },
-            ]}
-            selected={[type]}
-            onToggle={setType}
-          />
         </Group>
 
         <Group title={t('builder.rewards')}>
           <p className="-mt-1 px-1 text-xs text-fg-muted">{t('builder.rewardsHint')}</p>
           <RewardsEditor value={rewards} onChange={setRewards} />
-        </Group>
-
-        <Group title={t('builder.minFollowers')}>
-          <TextField label={t('builder.minFollowers')} hideLabel icon="user" type="number" min={o.limits.min_followers} hint={t('builder.minFollowersHint', { count: o.limits.min_followers.toLocaleString('en-GB') })} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
-          <Chips items={o.platforms.map((p) => ({ value: String(p), label: platformName(String(p)) }))} selected={platforms} onToggle={(v) => setPlatforms((l) => toggle(l, v))} />
-        </Group>
-
-        <Group title={t('builder.niches')}>
-          <NichePicker niches={o.niches} chosen={niches} max={o.limits.max_niches} onChange={setNiches} />
-          <p className="text-sm text-fg-muted">{t('builder.nichesHint', { max: o.limits.max_niches })}</p>
-        </Group>
-
-        <Group title={t('builder.guests')}>
-          <Chips items={GUESTS.map((n) => ({ value: n, label: String(n) }))} selected={[guests]} onToggle={setGuests} />
         </Group>
 
         {o.locations.length > 1 ? (
@@ -183,10 +174,65 @@ export function BuilderScreen({ onBack, onPublished }: { onBack: () => void; onP
           </Button>
         </Group>
 
+        <section className="flex flex-col gap-8 rounded-lg bg-surface p-4 ring-1 ring-border md:p-6">
+          <button type="button" aria-expanded={more} onClick={() => setMore((x) => !x)} className="tap flex items-center gap-4 text-left outline-focus focus-visible:outline-2">
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg">{t('builder.more')}</span>
+              <span className="mt-1 block text-sm text-fg-muted">{t('builder.moreHint')}</span>
+            </span>
+            <Icon name="chevron" className={cx('text-fg-muted transition-transform transition-base', more ? '-rotate-90' : 'rotate-90')} />
+          </button>
+          {more ? (
+            <>
+              <TextArea label={t('builder.description')} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={o.limits.description_max} />
+        <Group title={t('builder.type')}>
+          <Chips
+            items={[
+              { value: 'review', label: t('builder.typeReview') },
+              { value: 'advertisement', label: t('builder.typeAd') },
+              { value: 'attendance', label: t('builder.typeAttendance') },
+            ]}
+            selected={[type]}
+            onToggle={setType}
+          />
+        </Group>
+
+        <Group title={t('builder.minFollowers')}>
+          <TextField label={t('builder.minFollowers')} hideLabel icon="user" type="number" min={o.limits.min_followers} hint={t('builder.minFollowersHint', { count: o.limits.min_followers.toLocaleString('en-GB') })} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
+          <Chips items={o.platforms.map((p) => ({ value: String(p), label: platformName(String(p)) }))} selected={platforms} onToggle={(v) => setPlatforms((l) => toggle(l, v))} />
+        </Group>
+
+        <Group title={t('builder.niches')}>
+          <NichePicker niches={o.niches} chosen={niches} max={o.limits.max_niches} onChange={setNiches} />
+          <p className="text-sm text-fg-muted">{t('builder.nichesHint', { max: o.limits.max_niches })}</p>
+        </Group>
+
+        <Group title={t('builder.guests')}>
+          <Chips items={GUESTS.map((n) => ({ value: n, label: String(n) }))} selected={[guests]} onToggle={setGuests} />
+        </Group>
+
+              {type !== 'attendance' ? (
+                <>
+                  <Group title={t('builder.deliverDays')}>
+                    <Chips items={[3, 7, 14, 30].map((n) => ({ value: n, label: t('builder.days', { count: n }) }))} selected={[deliverDays]} onToggle={setDeliverDays} />
+                  </Group>
+                  <Group title={t('builder.reuse')}>
+                    <Chips items={REUSE.map((r) => ({ value: r, label: reuseLabel(r, true) }))} selected={[reuse]} onToggle={setReuse} />
+                  </Group>
+                </>
+              ) : null}
+              <div className="flex items-center gap-3 text-sm font-display">
+                <Switch id="repeat-allowed" checked={repeats} onCheckedChange={setRepeats} label={t('builder.repeatAllowed')} />
+                <label htmlFor="repeat-allowed">{t('builder.repeatAllowed')}</label>
+              </div>
         <div className="flex items-center gap-3 text-sm font-display">
           <Switch id="allow-ineligible" checked={allowIneligible} onCheckedChange={setAllowIneligible} label={t('builder.allowIneligible')} />
           <label htmlFor="allow-ineligible">{t('builder.allowIneligible')}</label>
         </div>
+
+            </>
+          ) : null}
+        </section>
 
         {publish.isError ? <Banner>{errorMessage(publish.error)}</Banner> : null}
         <Button type="submit" size="lg" disabled={publish.isPending}>

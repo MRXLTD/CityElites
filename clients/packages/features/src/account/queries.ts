@@ -103,3 +103,9 @@ export function useUpdateCities() {
   const write = useAccountWrite(async (ids: number[]) => unwrap(await api.PUT('/account/cities', { body: { ids } })));
   return { ...write, mutate: (ids: number[], opts?: Parameters<typeof write.mutate>[1]) => write.mutate(ids, { ...opts, onSuccess: (...args) => { void qc.invalidateQueries({ queryKey: ['me'] }); opts?.onSuccess?.(...args); } }) };
 }
+
+/** Bookings to finish or cancel before pausing. */
+export function useOpenBookings() {
+  const api = useApi();
+  return useQuery({ queryKey: ['account', 'open-bookings'], queryFn: async () => unwrap(await api.GET('/account/open-bookings')).data });
+}

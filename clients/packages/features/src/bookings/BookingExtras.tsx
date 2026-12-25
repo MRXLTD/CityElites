@@ -1,53 +1,160 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, Card, Icon, Sheet, useToast, cx } from '@collabhub/ui';
-import { useState } from 'react';
+import { Banner, Button, Card, Icon, Sheet, Stars, TextArea, useToast, cx } from '@collabhub/ui';
+import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
-import { formatSlot } from '../format';
+import { formatDay, formatSlot, reuseLabel } from '../format';
+import { RewardsList } from '../rewards';
 import { useCollabPost, type useCollaboration } from './queries';
 
 type C = NonNullable<ReturnType<typeof useCollaboration>['data']>;
 
-/** Blind mutual rating, as in the original app's rate sheet. */
+/** Blind mutual rating: stars and, if they like, a comment (user decision 2026-12-25). */
 export function RatingCard({ c }: { c: C }) {
-  const rate = useCollabPost<{ positive: boolean }>(c.code, 'rating');
+  const rate = useCollabPost<{ stars: number; comment?: string }>(c.code, 'rating');
   const toast = useToast();
-  const actions = c.available_actions as string[];
-  const other = (c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? '';
-  const answer = (v: boolean) => (v ? t('rating.yes') : t('rating.no')).toLowerCase();
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const open = (c.available_actions as string[]).includes('rate');
+  const name = (c.my_role === 'brand' ? c.creator.name : c.brand.name) ?? '';
   const r = c.rating;
-  if (!actions.includes('rate') && r.mine === null) return null;
+  if (!open && r.my_stars === null && r.their_stars === null) return null;
+  const text = (n: number) => t('rating.stars', { count: n });
+  const closes = r.closes_at ? formatDay(r.closes_at) : '';
 
   return (
     <Card className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-round bg-accent-soft text-accent">
-          <Icon name="star" />
-        </span>
-        <div className="min-w-0">
-          <p className="font-display text-lg">{t('rating.title')}</p>
-          <p className="text-sm text-fg-muted">{c.my_role === 'brand' ? t('rating.askBrand', { name: other }) : t('rating.askCreator', { name: other })}</p>
-        </div>
+      <div>
+        <p className="font-display text-lg">{t('rating.title')}</p>
+        {open ? <p className="text-sm text-fg-muted">{t('rating.ask', { name })}{closes ? ` ${t('rating.until', { date: closes })}` : ''}</p> : null}
       </div>
-      {actions.includes('rate') ? (
-        <div className="grid grid-cols-2 gap-3">
-          {[true, false].map((v) => (
-            <Button
-              key={String(v)}
-              variant={v ? 'primary' : 'secondary'}
-              disabled={rate.isPending}
-              onClick={() => rate.mutate({ positive: v }, { onSuccess: () => toast.show(t('rating.thanks')), onError: (e) => toast.show(errorMessage(e), 'error') })}
-            >
-              {v ? t('rating.yes') : t('rating.no')}
-            </Button>
-          ))}
-        </div>
+      {open ? (
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (stars) rate.mutate({ stars, comment: comment.trim() || undefined }, { onError: (er) => toast.show(errorMessage(er), 'error') });
+          }}
+        >
+          <Stars value={stars} onChange={setStars} label={t('rating.starsLabel')} text={text} />
+          {stars ? <TextArea label={t('rating.comment')} hint={t('rating.commentHint', { name })} rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} /> : null}
+          <Button type="submit" disabled={!stars || rate.isPending}>
+            {t('rating.send')}
+          </Button>
+        </form>
       ) : (
-        <div className="flex flex-col gap-1 text-sm">
-          {r.mine !== null ? <p className="text-fg">{t('rating.youSaid', { answer: answer(r.mine) })}</p> : null}
-          {r.revealed && r.theirs !== null ? <p className="text-accent">{t('rating.theySaid', { name: other, answer: answer(r.theirs) })}</p> : <p className="text-fg-muted">{t('rating.thanks')}</p>}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {r.my_stars !== null ? <Given label={t('rating.mine')} stars={r.my_stars} comment={r.my_comment} text={text} /> : null}
+          {r.their_stars !== null ? <Given label={t('rating.theirs', { name })} stars={r.their_stars} comment={r.their_comment} text={text} /> : null}
+          {r.their_stars === null ? <p className="text-sm text-fg-muted">{r.revealed ? t('rating.none', { name }) : t('rating.thanks', { name, date: closes })}</p> : null}
         </div>
       )}
     </Card>
+  );
+}
+
+function Given({ label, stars, comment, text }: { label: string; stars: number; comment: string | null; text: (n: number) => string }) {
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <span className="ch-caps text-2xs text-fg-muted">{label}</span>
+      <Stars value={stars} label={label} text={text} />
+      {comment ? <p className="text-sm whitespace-pre-line text-fg">{comment}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * What a booking asks of you apart from its usual buttons: whether the visit
+ * took place, an objection, content that is late, changed terms (user
+ * decisions 2026-12-25).
+ */
+export function BookingQuestions({ c }: { c: C }) {
+  const toast = useToast();
+  const arrival = useCollabPost<{ came: boolean }>(c.code, 'arrival');
+  const objection = useCollabPost<{ note: string }>(c.code, 'objection');
+  const extend = useCollabPost<{ days: number }>(c.code, 'delivery/extend');
+  const close = useCollabPost(c.code, 'delivery/close');
+  const terms = useCollabPost<{ accept: boolean }>(c.code, 'terms');
+  const [objecting, setObjecting] = useState(false);
+  const [note, setNote] = useState('');
+  const actions = c.available_actions as string[];
+  const brand = c.my_role === 'brand';
+  const name = (brand ? c.creator.name : c.brand.name) ?? '';
+  const failed = { onError: (e: unknown) => toast.show(errorMessage(e), 'error') };
+  const pair = 'grid gap-3 sm:grid-cols-2 [&>button]:justify-center';
+
+  return (
+    <>
+      {actions.includes('arrived') ? (
+        <Question title={t(brand ? 'bookings.arrivalTitleBrand' : 'bookings.arrivalTitleCreator', { name })} body={t('bookings.arrivalBody')}>
+          <div className={pair}>
+            <Button disabled={arrival.isPending} onClick={() => arrival.mutate({ came: true }, failed)}>{t(brand ? 'bookings.arrivalYesBrand' : 'bookings.arrivalYes')}</Button>
+            <Button variant="secondary" disabled={arrival.isPending} onClick={() => arrival.mutate({ came: false }, failed)}>{t(brand ? 'bookings.arrivalNoBrand' : 'bookings.arrivalNo')}</Button>
+          </div>
+        </Question>
+      ) : null}
+      {actions.includes('object') ? (
+        <Question title={t('bookings.objectTitle', { name })} body={t('bookings.objectBody')}>
+          {objecting ? (
+            <>
+              <TextArea label={t('bookings.objectNote')} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+              <Button disabled={note.trim().length < 3 || objection.isPending} onClick={() => objection.mutate({ note: note.trim() }, { ...failed, onSuccess: () => toast.show(t('bookings.objectSent')) })}>{t('bookings.objectSend')}</Button>
+            </>
+          ) : (
+            <Button onClick={() => setObjecting(true)}>{t('bookings.object')}</Button>
+          )}
+        </Question>
+      ) : null}
+      {c.status === 'disputed' ? (
+        <Question title={t('bookings.reviewingTitle')} body={t('bookings.reviewingBody')}>
+          {c.objection ? <p className="text-sm whitespace-pre-line text-fg-muted">“{c.objection}”</p> : null}
+        </Question>
+      ) : null}
+      {actions.includes('close_undelivered') ? (
+        <Question title={t('bookings.overdueTitle', { name })} body={t('bookings.overdueBody')}>
+          <div className="grid grid-cols-3 gap-2 [&>button]:justify-center">
+            {[3, 7, 14].map((days) => (
+              <Button key={days} size="sm" variant="secondary" disabled={extend.isPending} onClick={() => extend.mutate({ days }, { ...failed, onSuccess: () => toast.show(t('bookings.extended')) })}>{t('bookings.extend', { count: days })}</Button>
+            ))}
+          </div>
+          <Button variant="quiet" disabled={close.isPending} onClick={() => close.mutate(undefined, failed)}>{t('bookings.closeUndelivered')}</Button>
+        </Question>
+      ) : null}
+      {!brand && c.delivery_overdue ? <Banner>{t('bookings.overdueMine', { name })}</Banner> : null}
+      {c.terms_waiting ? <Banner tone="accent">{t('bookings.termsWaiting', { name })}</Banner> : null}
+      {c.terms_change && actions.includes('accept_terms') ? (
+        <Question title={t('bookings.termsTitle', { name })} body={t('bookings.termsBody')}>
+          {c.terms_change.changed.includes('brief') ? <Changed label={t('bookings.brief')}>{c.terms_change.brief}</Changed> : null}
+          {c.terms_change.changed.includes('rewards') ? <RewardsList rewards={c.terms_change.rewards} brand={c.brand.name ?? ''} /> : null}
+          {c.terms_change.changed.includes('guests_allowed') ? <Changed label={t('invitation.guests')}>{String(c.terms_change.guests_allowed)}</Changed> : null}
+          {c.terms_change.changed.includes('content_reuse') ? <Changed label={t('bookings.reuse')}>{reuseLabel(c.terms_change.content_reuse, false)}</Changed> : null}
+          <div className={pair}>
+            <Button disabled={terms.isPending} onClick={() => terms.mutate({ accept: true }, failed)}>{t('bookings.termsAccept')}</Button>
+            <Button variant="secondary" disabled={terms.isPending} onClick={() => terms.mutate({ accept: false }, failed)}>{t('bookings.termsKeep')}</Button>
+          </div>
+        </Question>
+      ) : null}
+    </>
+  );
+}
+
+function Question({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <Card className="flex flex-col gap-4 ring-accent">
+      <div>
+        <h2 className="font-display text-lg ch-head">{title}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{body}</p>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+function Changed({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="ch-caps text-2xs text-fg-muted">{label}</p>
+      <p className="mt-1 text-sm whitespace-pre-line">{children}</p>
+    </div>
   );
 }
 

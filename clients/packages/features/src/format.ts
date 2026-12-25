@@ -36,6 +36,8 @@ export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean 
 import { t, type MessageKey } from '@collabhub/i18n';
 
 export const statusLabel = (status: string): string => t(`bookings.status.${status}` as MessageKey);
+/** What the brand may do with the content, as each side reads it. */
+export const reuseLabel = (reuse: string, brand: boolean): string => t(`reuse.${reuse}${brand ? 'Brand' : ''}` as MessageKey);
 export const eventLabel = (type: string): string => {
   const key = `bookings.event.${type}` as MessageKey;
   const label = t(key);

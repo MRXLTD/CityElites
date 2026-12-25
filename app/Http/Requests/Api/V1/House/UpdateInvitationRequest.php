@@ -14,12 +14,12 @@ class UpdateInvitationRequest extends FormRequest
         return array_merge(RewardInput::rules(required: false), [
             'title' => ['sometimes', 'string', 'min:5', 'max:60'],
             'brief' => ['sometimes', 'string', "min:$min", "max:$max"],
-            'description' => ['sometimes', 'string', "min:$min", "max:$max"],
+            'description' => ['sometimes', 'nullable', 'string', "max:$max"],
             'min_followers' => ['sometimes', 'integer', 'min:'.(int) config('app.min_followers_threshold')],
             'allow_ineligible_to_apply' => ['sometimes', 'boolean'],
             'guests_allowed' => ['sometimes', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
             /** Days after the visit to deliver the content: 3, 7, 14 (standard) or 30. */
-            'deliver_days' => ['sometimes', 'integer', 'in:'.implode(',', \App\Domain\Collaboration\Terms::DELIVER_DAYS)],
+            'deliver_days' => ['sometimes', 'integer', \Illuminate\Validation\Rule::in(\App\Domain\Collaboration\Terms::DELIVER_DAYS)],
             /** What you may do with the content: none, own (your own channels) or ads (also paid ads). */
             'content_reuse' => ['sometimes', 'in:'.implode(',', \App\Domain\Collaboration\Terms::REUSE)],
             /** Creators who have been there may ask again for another date. */

@@ -117,6 +117,8 @@ export function ProfileScreen({
           {[
             // Brands have none while brand statuses are off (user decision 2026-12-23).
             ...(s.label ? [{ label: t('standing.title'), value: s.label, seal: isTop(s.badge) }] : []),
+            // A brand's stars, from three ratings on (user decision 2026-12-25).
+            ...(p.type === 'brand' ? [{ label: t('rating.brand'), value: p.rating?.label ?? t('rating.brandNew'), seal: false }] : []),
             { label: t('standing.collaborations'), value: s.completed.toLocaleString('en-GB'), seal: false },
             { label: t('standing.replies'), value: replyShort(p.reply_minutes), seal: false },
           ].map((x) => (

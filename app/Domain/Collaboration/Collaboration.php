@@ -28,6 +28,14 @@ class Collaboration extends Model
 
     protected $table = 'collaborations';
 
+    /** Whoever makes a booking, it takes a copy of the terms with it. */
+    protected static function booted(): void
+    {
+        static::creating(function (self $c) {
+            $c->terms ??= $c->offer ? Terms::of($c->offer) : null;
+        });
+    }
+
     protected $guarded = [];
 
     protected $hidden = ['pass_token', 'pass_pin'];

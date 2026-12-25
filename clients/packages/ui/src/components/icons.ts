@@ -22,6 +22,7 @@ export const iconPaths = {
   calendar: 'M7 5.5h10a3 3 0 0 1 3 3V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8.5a3 3 0 0 1 3-3zM4 10h16M8.5 3.5v4M15.5 3.5v4',
   time: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2',
   star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 18.9l1-5.4-4-3.8 5.4-.7z',
+  starFull: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 18.9l1-5.4-4-3.8 5.4-.7z',
   scan: 'M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16',
   send: 'M5 12l14-7-5 14-2.5-5.5z',
   lock: 'M7 11h10a2 2 0 0 1 2 2v5.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5V13a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
@@ -56,4 +57,4 @@ export const iconPaths = {
 export type IconName = keyof typeof iconPaths;
 
 /** Drawn filled instead of outlined, as their owners draw them. */
-export const solidIcons: ReadonlySet<string> = new Set<IconName>(['appStore', 'googlePlay']);
+export const solidIcons: ReadonlySet<string> = new Set<IconName>(['starFull', 'appStore', 'googlePlay']);

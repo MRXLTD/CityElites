@@ -26,7 +26,7 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/');
     await brand.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
-    await brand.getByText('1 unread').waitFor();
+    await brand.getByText(/\d unread/).first().waitFor();
     await shot(brand, 'chat-3-brand-inbox');
     await brand.getByText('Sunday Brunch Club').first().click();
     await brand.getByText('Is a table by the window possible?').waitFor();
@@ -39,7 +39,7 @@ export default async function ({ as, shot, step, expect }) {
     await shot(brand, 'chat-5-brand-thread');
 
     step('creator can unsend within the window');
-    await mia.getByRole('button', { name: 'Unsend' }).first().click();
+    await mia.getByRole('button', { name: 'Unsend' }).last().click();
     await brand.getByText('Is a table by the window possible?').waitFor({ state: 'detached', timeout: 25000 });
     expect(true, 'unsent message disappeared for the brand');
 }

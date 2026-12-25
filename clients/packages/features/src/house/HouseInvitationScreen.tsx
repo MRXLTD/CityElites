@@ -1,20 +1,22 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, Card, PageHeader, Pill, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, BarButton, Button, Card, ListRow, PageHeader, Pill, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { EditSlotSheet } from './EditSlotSheet';
 import { errorMessage } from '../errors';
-import { formatSlot, countLine, shortCount, slotFields } from '../format';
+import { audienceLine, countLine, formatSlot, reuseLabel, shortCount, slotFields } from '../format';
+import { StandingSeal, isTop } from '../standing';
 import { RewardsList, rewardsLine } from '../rewards';
 import { useMe } from '../session';
 import { GalleryEditor } from './GalleryEditor';
-import { useAddSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages, type HouseInvitation } from './queries';
+import { useAddSlot, useCloseSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages, useSuggestions, type HouseInvitation } from './queries';
 
-export function HouseInvitationScreen({ code, onBack, onRequests }: { code: string; onBack: () => void; onRequests: () => void }) {
+export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOpenProfile }: { code: string; onBack: () => void; onRequests: () => void; onRepeat: () => void; onOpenProfile: (username: string) => void }) {
   const query = useHouseInvitation(code);
   const status = useSetStatus(code);
   const add = useAddSlot(code);
   const remove = useRemoveSlot();
+  const close = useCloseSlot();
   const [when, setWhen] = useState('');
   const [at, setAt] = useState('');
   const [capacity, setCapacity] = useState('2');
@@ -24,11 +26,12 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
   const images = useSetImages(code);
   const me = useMe();
   const toast = useToast();
+  const suggested = useSuggestions(code, query.data?.is_live === true);
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
   if (query.isError) return <div className="p-5"><Banner>{errorMessage(query.error)}</Banner></div>;
   const inv = query.data;
-  const failure = status.error ?? add.error ?? remove.error;
+  const failure = status.error ?? add.error ?? remove.error ?? close.error;
   const live = inv.status === 'active';
 
   return (
@@ -79,11 +82,17 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
                     {t('invitations.taken', { held: s.held, capacity: s.capacity })}
                     {s.pending > 0 ? ` · ${t('invitations.waiting', { count: s.pending })}` : ''}
                     {s.instant_book ? ` · ${t('invitations.instant')}` : ''}
+                    {s.closed ? ` · ${t('invitations.dateClosed')}` : ''}
                   </p>
                 </div>
                 <span className="flex shrink-0 items-center gap-1">
                   {new Date(s.starts_at).getTime() > Date.now() ? (
                     <Button size="sm" variant="quiet" aria-label={t('invitations.editDateOf', { date: formatSlot(s.starts_at, s.any_time) })} onClick={() => setSlot(s)}>{t('invitations.edit')}</Button>
+                  ) : null}
+                  {new Date(s.starts_at).getTime() > Date.now() ? (
+                    <Button size="sm" variant="quiet" aria-label={t(s.closed ? 'invitations.openDateOf' : 'invitations.closeDateOf', { date: formatSlot(s.starts_at, s.any_time) })} disabled={close.isPending} onClick={() => close.mutate({ id: s.id, closed: !s.closed })}>
+                      {t(s.closed ? 'invitations.openDate' : 'invitations.closeDate')}
+                    </Button>
                   ) : null}
                   {s.held + s.pending === 0 && inv.slots.length > 1 ? (
                     <Button size="sm" variant="quiet" aria-label={t('invitations.removeDateOf', { date: formatSlot(s.starts_at, s.any_time) })} disabled={remove.isPending} onClick={() => remove.mutate(s.id)}>
@@ -118,10 +127,30 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
           </div>
         </section>
 
+        {suggested.data?.length ? (
+          <section className="flex flex-col gap-3">
+            <div>
+              <h2 className="font-display text-lg ch-head">{t('invitations.suggested')}</h2>
+              <p className="text-sm text-fg-muted">{t('invitations.suggestedHint')}</p>
+            </div>
+            <Card tone="list" padding="none">
+              {suggested.data.map((m) => (
+                <ListRow key={m.code} title={m.name} subtitle={[m.city, m.niches[0]].filter(Boolean).join(' · ')} detail={audienceLine(m.audience)} leading={<Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.badge)} />} trailing={<StandingSeal badge={m.badge} />} onClick={() => onOpenProfile(m.username)} />
+              ))}
+            </Card>
+          </section>
+        ) : null}
+
         {/* What creators read, in their order: reach and guests, what they receive, the brief. */}
         <Card tone="list" padding="none" className="text-sm">
           {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
           <Row label={t('builder.guests')} value={inv.guests_allowed > 0 ? String(inv.guests_allowed) : t('invitations.noGuests')} />
+          {inv.collaboration_type !== 'attendance' ? (
+            <>
+              <Row label={t('bookings.deliverWithin')} value={t('bookings.deliverDays', { count: inv.deliver_days })} />
+              <Row label={t('bookings.reuse')} value={reuseLabel(inv.content_reuse, true)} />
+            </>
+          ) : null}
         </Card>
         <RewardsList rewards={inv.rewards} brand={me.data?.display_name ?? ''} title={t('builder.rewards')} />
         {inv.brief ? (
@@ -130,6 +159,9 @@ export function HouseInvitationScreen({ code, onBack, onRequests }: { code: stri
             <p className="whitespace-pre-line leading-relaxed">{inv.brief}</p>
           </section>
         ) : null}
+        <Button size="lg" variant="secondary" onClick={onRepeat}>
+          {t('builder.repeat')}
+        </Button>
       </div>
       <EditSlotSheet slot={slot} onClose={() => setSlot(null)} />
       <EditInvitationSheet inv={inv} open={editing} onOpenChange={setEditing} />
