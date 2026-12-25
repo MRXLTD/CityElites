@@ -26,6 +26,7 @@ between two builds: those lines stand first and move under the next build's numb
 - Followers count only on the platforms an invitation asks for.
 - Pausing waits until open bookings are over or cancelled.
 - Numbers are digits everywhere: 3 requests, not Three requests.
+- Website: Discover is as wide as every other page on a computer.
 
 ## 0.12.0
 

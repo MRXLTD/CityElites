@@ -124,117 +124,119 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   );
 
   return (
-    <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
-      {/* What the list fades out behind: the clock of an installed app. */}
+    <>
+      {/* What the list fades out behind: the clock of an installed app. Not in the row below, where it would take a gap. */}
       <ClockGlass ref={clock} />
-      {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
-      <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:my-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
-        {map}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-400 flex justify-end p-3 pt-safe md:pt-3">
-          <div className="pointer-events-auto mt-2">
-            <BarButton icon="locate" label={t('discover.locate')} onClick={locate} />
-          </div>
-        </div>
-      </div>
-
-      <div ref={list} className="relative -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-10">
-        <div aria-hidden="true" className="h-6 max-lg:hidden" />
-        <p aria-hidden={!locationLine} className="ch-caps px-5 pb-2 text-2xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
-        {/* Scrolls away with the list (user decision 2026-12-25). */}
-        <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>
-        <div className="flex flex-col gap-4 px-5 pb-6 md:px-8 lg:px-0">
-          {query.data ? <p className="pt-1 text-sm text-fg-muted">{t('discover.results', { count: items.length })}</p> : null}
-          {/* In every sort: a notice that came and went would move the list. */}
-          {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
-          {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
-
-          <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-            <Filter label={t('discover.sortLabel')}>
-              <SegmentedControl
-                block
-                label={t('discover.sortLabel')}
-                value={sort}
-                onValueChange={setSort}
-                options={[
-                  { value: 'near', label: t('discover.sortNear') },
-                  { value: 'newest', label: t('discover.sortNewest') },
-                  { value: 'oldest', label: t('discover.sortOldest') },
-                ]}
-              />
-            </Filter>
-            <Filter label={t('discover.showLabel')}>
-              <SegmentedControl
-                block
-                label={t('discover.showLabel')}
-                value={show}
-                onValueChange={setShow}
-                options={[
-                  { value: 'eligible', label: t('discover.showEligible') },
-                  { value: 'all', label: t('discover.showAll') },
-                ]}
-              />
-            </Filter>
-          </div>
-
-          {niches.length > 0 ? (
-            <div role="group" aria-label={t('discover.nicheLabel')} className="tap -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:-mx-8 md:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
-              {[null, ...niches].map((n) => (
-                <button
-                  key={n ?? 'all'}
-                  type="button"
-                  aria-pressed={niche === n}
-                  onClick={() => setNiche(n)}
-                  className={cx(
-                    'ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
-                    niche === n ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
-                  )}
-                >
-                  {n ?? t('discover.allNiches')}
-                </button>
-              ))}
+      <div className="lg:mx-auto lg:-mb-10 lg:flex lg:max-w-6xl lg:h-dvh lg:gap-8 lg:overflow-hidden lg:px-8">
+        {/* Map: pinned on top for phones/tablets (fades as the list covers it); on desktop the page is one screen tall, the map fills its side and only the list scrolls */}
+        <div ref={mapBox} className="h-map sticky top-0 z-0 md:top-6 md:mx-8 md:mt-6 md:overflow-hidden md:rounded-xl md:ring-1 md:ring-border lg:relative lg:top-0 lg:order-2 lg:mx-0 lg:my-6 lg:h-auto lg:w-2/5 lg:shrink-0 lg:self-stretch">
+          {map}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-400 flex justify-end p-3 pt-safe md:pt-3">
+            <div className="pointer-events-auto mt-2">
+              <BarButton icon="locate" label={t('discover.locate')} onClick={locate} />
             </div>
-          ) : null}
+          </div>
         </div>
 
-        <div ref={cards} className="relative grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
-          {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
-          {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
-          {items.map(({ inv, km }) => {
-            const left = inv.slots.reduce((n, s) => n + s.remaining, 0);
-            const fresh = inv.created_at ? Date.now() - new Date(inv.created_at).getTime() < WEEK : false;
-            const ineligible = inv.eligibility ? !inv.eligibility.eligible : false;
-            return (
-              <PhotoCard
-                key={inv.id}
-                images={inv.images}
-                src={inv.cover_url}
-                muted={ineligible}
-                tag={ineligible ? t('discover.ineligible') : inv.slots.some((s) => s.instant_book && s.remaining > 0) ? t('discover.instantTag') : fresh ? t('discover.newBadge') : undefined}
-                tagTone={ineligible ? 'neutral' : 'accent'}
-                photoLabel={(n) => t('discover.photoN', { n })}
-                title={inv.title}
-                meta={
-                  <>
-                    <span className="text-accent">{rewardsLine(inv.rewards)}</span>
-                    {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
-                  </>
-                }
-                eyebrow={inv.brand.name}
-                footer={
-                  <>
-                    {inv.slots.length ? <span>{left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full')}</span> : null}
-                    {km !== null ? <span className="text-fg">{t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) })}</span> : null}
-                    {inv.brand.badge ? <span className="text-accent">{inv.brand.badge.label}</span> : null}
-                  </>
-                }
-                onClick={() => onOpen(inv.code)}
-              />
-            );
-          })}
+        <div ref={list} className="relative -mt-6 min-h-dvh min-w-0 flex-1 rounded-t-xl bg-bg pt-6 md:mt-6 md:pb-6 lg:order-1 lg:mt-0 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:rounded-none lg:bg-transparent lg:pt-0 lg:pb-10">
+          <div aria-hidden="true" className="h-6 max-lg:hidden" />
+          <p aria-hidden={!locationLine} className="ch-caps px-5 pb-2 text-2xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
+          {/* Scrolls away with the list (user decision 2026-12-25). */}
+          <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>
+          <div className="flex flex-col gap-4 px-5 pb-6 md:px-8 lg:px-0">
+            {query.data ? <p className="pt-1 text-sm text-fg-muted">{t('discover.results', { count: items.length })}</p> : null}
+            {/* In every sort: a notice that came and went would move the list. */}
+            {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
+            {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
+
+            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
+              <Filter label={t('discover.sortLabel')}>
+                <SegmentedControl
+                  block
+                  label={t('discover.sortLabel')}
+                  value={sort}
+                  onValueChange={setSort}
+                  options={[
+                    { value: 'near', label: t('discover.sortNear') },
+                    { value: 'newest', label: t('discover.sortNewest') },
+                    { value: 'oldest', label: t('discover.sortOldest') },
+                  ]}
+                />
+              </Filter>
+              <Filter label={t('discover.showLabel')}>
+                <SegmentedControl
+                  block
+                  label={t('discover.showLabel')}
+                  value={show}
+                  onValueChange={setShow}
+                  options={[
+                    { value: 'eligible', label: t('discover.showEligible') },
+                    { value: 'all', label: t('discover.showAll') },
+                  ]}
+                />
+              </Filter>
+            </div>
+
+            {niches.length > 0 ? (
+              <div role="group" aria-label={t('discover.nicheLabel')} className="tap -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:-mx-8 md:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
+                {[null, ...niches].map((n) => (
+                  <button
+                    key={n ?? 'all'}
+                    type="button"
+                    aria-pressed={niche === n}
+                    onClick={() => setNiche(n)}
+                    className={cx(
+                      'ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
+                      niche === n ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
+                    )}
+                  >
+                    {n ?? t('discover.allNiches')}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div ref={cards} className="relative grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
+            {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
+            {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
+            {items.map(({ inv, km }) => {
+              const left = inv.slots.reduce((n, s) => n + s.remaining, 0);
+              const fresh = inv.created_at ? Date.now() - new Date(inv.created_at).getTime() < WEEK : false;
+              const ineligible = inv.eligibility ? !inv.eligibility.eligible : false;
+              return (
+                <PhotoCard
+                  key={inv.id}
+                  images={inv.images}
+                  src={inv.cover_url}
+                  muted={ineligible}
+                  tag={ineligible ? t('discover.ineligible') : inv.slots.some((s) => s.instant_book && s.remaining > 0) ? t('discover.instantTag') : fresh ? t('discover.newBadge') : undefined}
+                  tagTone={ineligible ? 'neutral' : 'accent'}
+                  photoLabel={(n) => t('discover.photoN', { n })}
+                  title={inv.title}
+                  meta={
+                    <>
+                      <span className="text-accent">{rewardsLine(inv.rewards)}</span>
+                      {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
+                    </>
+                  }
+                  eyebrow={inv.brand.name}
+                  footer={
+                    <>
+                      {inv.slots.length ? <span>{left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full')}</span> : null}
+                      {km !== null ? <span className="text-fg">{t('discover.distance', { km: km < 10 ? km.toFixed(1) : Math.round(km) })}</span> : null}
+                      {inv.brand.badge ? <span className="text-accent">{inv.brand.badge.label}</span> : null}
+                    </>
+                  }
+                  onClick={() => onOpen(inv.code)}
+                />
+              );
+            })}
+          </div>
+          {query.isSuccess && items.length === 0 ? <EmptyState icon="compass" title={t('discover.emptyTitle')} body={t('discover.emptyBody')} /> : null}
         </div>
-        {query.isSuccess && items.length === 0 ? <EmptyState icon="compass" title={t('discover.emptyTitle')} body={t('discover.emptyBody')} /> : null}
       </div>
-    </div>
+    </>
   );
 }
 
