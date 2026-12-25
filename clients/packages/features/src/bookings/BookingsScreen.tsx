@@ -21,8 +21,8 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
   const query = useCollaborations(scope);
   const items = query.data?.data ?? [];
   const counts = useCollaborationCounts().data;
-  // A brand's Past begins with the content waiting for its approval: that is what its badge counts.
-  const waiting = (s: Scope) => (s === 'past' ? (side === 'brand' ? counts?.to_approve : undefined) : counts?.[s]);
+  // A brand's badges count what waits for it: requests, and the content its Past begins with. All four tabs fit a phone.
+  const waiting = (s: Scope) => (s === 'sent' || (s === 'upcoming' && side === 'brand') ? undefined : s === 'past' ? (side === 'brand' ? counts?.to_approve : undefined) : counts?.[s]);
   const tab = (s: Scope) => ({ value: s, label: t(`bookings.scopes.${s}`), ...(waiting(s) === undefined ? {} : { count: waiting(s), countLabel: t(s === 'past' ? 'bookings.toApproveCount' : 'bookings.tabCount', { count: waiting(s)! }) }) });
 
   return (
