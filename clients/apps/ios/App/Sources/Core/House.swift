@@ -435,12 +435,10 @@ enum HouseAPI {
 
 /// Counts and figures in the web's words (format.ts).
 enum HouseText {
-    static func spelled(_ n: Int) -> String {
-        let words = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]
-        return (1 ... 9).contains(n) ? words[n - 1] : n.formatted(.number.locale(Locale(identifier: "en_GB")))
-    }
+    /// Always digits (user decision 2026-12-25): "3", "1,200".
+    static func figure(_ n: Int) -> String { n.formatted(.number.locale(Locale(identifier: "en_GB"))) }
 
-    static func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? "One \(one)" : "\(n == 0 ? "No" : spelled(n)) \(many)" }
+    static func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? "1 \(one)" : "\(n == 0 ? "No" : figure(n)) \(many)" }
 
     static func welcome(_ rate: Double?) -> String {
         guard let rate else { return "No requests answered yet" }

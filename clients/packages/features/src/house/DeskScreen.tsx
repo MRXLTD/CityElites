@@ -4,7 +4,7 @@ import { useAction } from '../bookings/queries';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { errorMessage } from '../errors';
-import { audienceLine, collaborationsLine, formatSlot, platformName, replyLine, spelled, welcomeLine } from '../format';
+import { audienceLine, collaborationsLine, figure, formatSlot, platformName, replyLine, welcomeLine } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { useDesk } from './queries';
 
@@ -156,7 +156,7 @@ export function DeskScreen({
         <section className="flex flex-col gap-4" aria-labelledby="desk-insights">
           <div>
             <h2 id="desk-insights" className="font-display text-2xl ch-head tracking-tight">{t('house.insights')}</h2>
-            <p className="mt-1 text-sm text-fg-muted">{i.requests_this_week === 0 ? t('house.insightsWeekNone') : i.requests_this_week === 1 ? t('house.insightsWeekOne') : t('house.insightsWeek', { count: spelled(i.requests_this_week) })}</p>
+            <p className="mt-1 text-sm text-fg-muted">{i.requests_this_week === 0 ? t('house.insightsWeekNone') : i.requests_this_week === 1 ? t('house.insightsWeekOne') : t('house.insightsWeek', { count: figure(i.requests_this_week) })}</p>
           </div>
           {/* In words, never rates or percentages (a user decision). */}
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
@@ -175,7 +175,7 @@ export function DeskScreen({
                   <ListRow
                     key={top.code}
                     title={top.title}
-                    subtitle={top.requests === 1 ? t('house.topRequestsOne') : t('house.topRequests', { count: spelled(top.requests) })}
+                    subtitle={top.requests === 1 ? t('house.topRequestsOne') : t('house.topRequests', { count: figure(top.requests) })}
                     leading={
                       top.cover_url ? (
                         <img src={top.cover_url} alt="" className="aspect-video h-12 shrink-0 rounded-md object-cover ring-1 ring-border" />

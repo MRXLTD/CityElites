@@ -63,7 +63,7 @@ struct HomeScreen: View {
             if !fresh.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     SectionTitle("New for you this week")
-                    Text(fresh.count == 1 ? "One invitation" : "\(fresh.count) invitations")
+                    Text(fresh.count == 1 ? "1 invitation" : "\(fresh.count) invitations")
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
                     ScrollView(.horizontal, showsIndicators: false) {

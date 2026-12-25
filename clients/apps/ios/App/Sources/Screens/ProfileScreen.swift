@@ -77,11 +77,7 @@ enum StandingText {
     }
 
     static func collaborations(_ n: Int) -> String {
-        let words = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
-        if n <= 0 { return "Collaborations to come" }
-        if n == 1 { return "One collaboration" }
-        let count = n <= 9 ? words[n - 1].capitalized : n.formatted(.number.locale(Locale(identifier: "en_GB")))
-        return "\(count) collaborations"
+        n <= 0 ? "Collaborations to come" : HouseText.count(n, "collaboration", "collaborations")
     }
 
     static func replies(_ minutes: Int?) -> String {

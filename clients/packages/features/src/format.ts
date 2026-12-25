@@ -65,13 +65,13 @@ export const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; ln
 
 /*
  * Standing and figures in words (a user decision: members never see a score,
- * a rate or a percentage). Counts are spelled out up to nine, digits from 10;
+ * a rate or a percentage). Counts are always digits (user decision 2026-12-25);
  * audiences keep K/M.
  */
-export const spelled = (n: number): string => (n >= 1 && n <= 9 ? t(`numbers.${n}` as MessageKey) : n.toLocaleString('en-GB'));
+export const figure = (n: number): string => n.toLocaleString('en-GB');
 
 export const collaborationsLine = (n: number): string =>
-  n <= 0 ? t('standing.noCollabs') : n === 1 ? t('standing.oneCollab') : t('standing.collabs', { count: spelled(n) });
+  n <= 0 ? t('standing.noCollabs') : n === 1 ? t('standing.oneCollab') : t('standing.collabs', { count: figure(n) });
 
 /** How quickly they reply, as a short bound for the profile row: <1 hour … <3 weeks, 3 weeks+. */
 export const replyShort = (minutes: number | null | undefined): string => {
@@ -117,9 +117,9 @@ export const audienceLine = (n: number): string => (n > 0 ? t('standing.audience
 export const welcomeLine = (rate: number | null | undefined): string =>
   rate === null || rate === undefined ? t('standing.noDecisions') : rate >= 75 ? t('standing.welcomesMost') : rate >= 40 ? t('standing.welcomesMany') : t('standing.selective');
 
-/** "One request", "Three requests", "12 requests" (spelled out to nine, as everywhere). */
+/** "1 request", "3 requests", "1,200 requests". */
 export const countLine = (n: number, one: MessageKey, many: MessageKey, none?: MessageKey): string =>
-  n === 0 && none ? t(none) : n === 1 ? t(one) : t(many, { count: spelled(n) });
+  n === 0 && none ? t(none) : n === 1 ? t(one) : t(many, { count: figure(n) });
 
 /** The social platforms the club knows; each has its logo in the icon set under the same name. */
 export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'] as const;

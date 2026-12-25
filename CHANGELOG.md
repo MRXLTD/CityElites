@@ -25,8 +25,11 @@ between two builds: those lines stand first and move under the next build's numb
 - A live invitation suggests up to ten creators who fit it.
 - Followers count only on the platforms an invitation asks for.
 - Pausing waits until open bookings are over or cancelled.
+- Numbers are digits everywhere: 3 requests, not Three requests.
 
 ## 0.12.0
+
+Only on the website: the iPhone app went from 0.11.0 straight to 0.13.0, which has all of this too.
 
 - The crown comes from one vector drawing everywhere, on the iPhone and on the web: the logo, the City Elite bubble, every app icon, the browser's tab and the emails have clean edges at any size.
 - Fixed: a notification on Android showed a power button as its small mark. It's the crown now.
