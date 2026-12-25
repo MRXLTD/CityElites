@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, accents, cardFinishes, cardShimmers, cardStatuses, shimmerStatus, statusAllows, rawtracks, rawtracksLight, themes } from '../src/index';
+import { COLOR_KEYS, GRADIENT_KEYS, RADIUS_KEYS, SHADOW_KEYS, BLUR_KEYS, accents, cardFinishes, finishColours, foilBand, FOIL_STOPS, glitterTones, isDarkFinish, cardShimmers, cardStatuses, shimmerStatus, statusAllows, rawtracks, rawtracksLight, themes } from '../src/index';
 
 type Rgba = [number, number, number, number];
 
@@ -125,5 +125,28 @@ describe.each(cardFinishes.map((f) => [f.name, f] as const))('card finish %s', (
   });
   it('keeps the badge readable', () => {
     expect(ratio(parse(f.edge), parse(f.ink))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe.each(cardFinishes.map((f) => [f.name, f] as const))('the light on %s', (_name, f) => {
+  const rgba = (c: readonly number[]): Rgba => [c[0]! * 255, c[1]! * 255, c[2]! * 255, c[3] ?? 1];
+  it('keeps the ink readable where the holo passes', () => {
+    const band = foilBand(f, 'wash');
+    expect(band).toHaveLength(FOIL_STOPS);
+    for (const stop of band) for (const base of finishColours(f)) expect(ratio(parse(f.ink), over(rgba(stop), rgba(base)))).toBeGreaterThanOrEqual(4.49);
+  });
+  it('begins and ends its band at nothing, so bands follow without a seam', () => {
+    for (const layer of ['wash', 'line'] as const) {
+      const band = foilBand(f, layer);
+      expect(band[0]![3]).toBeLessThan(0.02);
+      expect(band[FOIL_STOPS - 1]![3]).toBeLessThan(0.02);
+      expect(Math.max(...band.map((s) => s[3]))).toBeGreaterThan(layer === 'wash' ? 0.2 : 0.55);
+    }
+  });
+  it('has glitter that stands out from the card, never grey dust on a light one', () => {
+    const { deep, bright } = glitterTones(f);
+    const middle = finishColours(f)[1]!;
+    expect(ratio(rgba(deep), rgba(bright))).toBeGreaterThan(2.5);
+    if (!isDarkFinish(f)) expect(ratio(rgba(deep), rgba(middle))).toBeGreaterThan(1.8);
   });
 });

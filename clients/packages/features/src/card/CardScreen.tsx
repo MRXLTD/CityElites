@@ -60,12 +60,12 @@ export function CardScreen({ onClose }: { onClose: () => void }) {
   // A portal: the page transition's transform would otherwise trap `fixed` inside the page.
   // The whole screen is one button: any tap puts the card away.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage px-safe pb-safe">
+    <div role="dialog" aria-modal="true" aria-label={t('card.title')} className="fixed inset-0 z-50 flex flex-col items-center bg-stage px-safe pt-safe pb-safe">
       <button
         type="button"
         onClick={onClose}
         aria-label={t('card.close')}
-        className="card-stage flex min-h-0 w-full min-w-0 flex-1 items-center self-stretch justify-center p-4 pt-safe outline-none"
+        className="card-stage flex min-h-0 w-full min-w-0 flex-1 items-center self-stretch justify-center p-4 outline-none"
       >
         {card.isPending ? <Skeleton className="aspect-card-upright rounded-member portrait:card-fit landscape:card-fit-wide landscape:aspect-card" /> : null}
         {card.isError ? <Banner>{errorMessage(card.error)}</Banner> : null}

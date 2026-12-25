@@ -84,7 +84,13 @@ final class CreatorJourneyTests: JourneyTestCase {
             scrollTo(slot)
             slot.tap()
             let location = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Rua do Porto' OR label ==[c] 'Lisbon'")).firstMatch
-            if location.exists { scrollTo(location); location.tap() }
+            if location.exists {
+                scrollTo(location)
+                location.tap()
+                // Half behind the bar with the button, a tap lands on the bar.
+                if !request.isEnabled { app.swipeUp(velocity: .slow); location.tap() }
+            }
+            XCTAssertTrue(request.isEnabled, "With a date and a location the request can be sent")
             request.tap()
             XCTAssertTrue(text(containing: "Request sent").waitForExistence(timeout: 20), "The request should be sent")
             shot("06-requested")

@@ -205,7 +205,7 @@ spec is not in the repo: ask the user.
 - **Shell** (`AppShell`): phones = floating glass tab bar, creators with a floating
   My Card. **Scan (U 2026-12-25): never floating**; always in the brands' rail and
   sidebar, on phones on the Desk (below Arriving today) and in the bar of
-  Invitations and Requests, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
+  Invitations (right of the plus, U) and Requests, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
   sidebar with Settings and the account. The bar and rail use
   `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
@@ -382,7 +382,14 @@ spec is not in the repo: ask the user.
   (`CardStyle`); locked ones are greyed out inside a clearer edge, still easy to
   see (U), never with a lock. Card settings has
   the finishes on one strip that scrolls sideways, the statuses above it (U;
-  `CardFinishPicker`; desktop shows all ten). Number:
+  `CardFinishPicker`; desktop shows all ten). **The light on a card (Holo and
+  Glitter redone, U 2026-12-25)**: `CardShimmer` over the finish, *under* the words
+  and the code; no spark near the code (a scanner missed it once). One light
+  (`cardLight.ts`, `CardLight.swift`) counts in turns, so nothing jumps; it stays
+  where it is in the room as the phone turns. Colours come from each finish
+  (`tokens/src/cardFoil.ts`, tests keep the ink readable); the drawings are the same
+  on both sides (`cardFoil.ts`, `CardArt.swift`). Look at all ten: `bin/browse run
+  card-light-v2` (reads every code too) and the pictures `dark-cards-*`. Number:
   `User::newCardNumber()` (first two digits in a pattern, Luhn check digit),
   never the M-code, never reissued.
 - The profile row shows Status, Collaborations, Replies; Audience = each

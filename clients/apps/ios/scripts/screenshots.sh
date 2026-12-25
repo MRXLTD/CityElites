@@ -91,3 +91,12 @@ for status in member insider club city_elite; do
   shot "dark-card-settings-$status" -appearance.mode dark -screenshot.tab me -screenshot.me card-settings -screenshot.status "$status"
   shot "dark-card-$status" -appearance.mode dark -screenshot.card YES -screenshot.status "$status"
 done
+
+# The light on all ten finishes, held at one place, and My Card itself in the two busiest.
+for shimmer in sheen holo glitter; do
+  shot "dark-cards-$shimmer" -appearance.mode dark -screenshot.door cards -screenshot.shimmer "$shimmer" -screenshot.light 0.36
+done
+shot "dark-cards-holo-later" -appearance.mode dark -screenshot.door cards -screenshot.shimmer holo -screenshot.light 0.62
+shot "dark-card-holo" -appearance.mode dark -screenshot.card YES -screenshot.status city_elite -screenshot.finish rose -screenshot.shimmer holo -screenshot.light 0.36
+shot "dark-card-glitter" -appearance.mode dark -screenshot.card YES -screenshot.status city_elite -screenshot.finish gold -screenshot.shimmer glitter -screenshot.light 0.36
+shot "dark-card-glitter-landscape" -appearance.mode dark -screenshot.card YES -screenshot.landscape YES -screenshot.status city_elite -screenshot.finish sapphire -screenshot.shimmer glitter -screenshot.light 0.36

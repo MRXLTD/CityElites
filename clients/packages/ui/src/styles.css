@@ -159,7 +159,6 @@
 @keyframes ch-page-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
 @keyframes ch-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes ch-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ch-shimmer { 0%, 15% { transform: translateX(-45%); } 65%, 100% { transform: translateX(45%); } }
 
 /* backwards, not both: an animation that stays applied after its end makes
    Chrome draw the glass bars inside the page without their blur. */
@@ -174,45 +173,33 @@
   backdrop-filter: var(--ch-overlay-filter);
 }
 .ch-overlay[data-state='open'] { animation: ch-fade-in var(--ch-motion-base) var(--ch-motion-ease); }
-.ch-shimmer::before {
-  content: '';
+/* The light on a member card (CardShimmer.tsx), under its words and code. Every
+   layer is painted once and only moves (the glitter's sparks are drawn): place
+   and movement come from cardLight.ts. */
+.ch-card-shimmer { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
+.ch-card-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ch-card-band {
+  --ch-card-light: 0.62;
   position: absolute;
   inset: -40% -30%;
-  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.7) 50%, transparent 62%);
-  transform: translateX(-45%);
-  animation: ch-shimmer 5.5s ease-in-out infinite;
-  pointer-events: none;
+  background: linear-gradient(105deg, transparent 36%, rgb(255 255 255 / calc(var(--ch-card-light) * 0.4)) 44%, rgb(255 255 255 / var(--ch-card-light)) 50%, rgb(255 255 255 / calc(var(--ch-card-light) * 0.4)) 56%, transparent 64%);
+  will-change: transform;
 }
-
-/* Member card shimmers (data-shimmer on the card): sheen is the default above. */
-.ch-shimmer[data-shimmer='holo']::before {
-  background: linear-gradient(105deg, transparent 22%, hsl(320 100% 78% / 0.5) 36%, hsl(48 100% 72% / 0.5) 44%, hsl(150 100% 72% / 0.5) 52%, hsl(205 100% 76% / 0.5) 60%, hsl(270 100% 80% / 0.45) 68%, transparent 80%);
-  animation-duration: 7s;
-}
-/* Glitter is its own layer of random sparkles (Glitter.tsx), not a pattern. */
-.ch-shimmer[data-shimmer='glitter']::before { display: none; }
-.ch-glint {
+.ch-card-band.is-dark { --ch-card-light: 0.2; }
+.ch-card-band.is-soft { --ch-card-light: 0.42; }
+.ch-card-band.is-dark.is-soft { --ch-card-light: 0.12; }
+/* The holo's light: three bands on one small canvas, stretched and turned. Its
+   engraved lines grow quieter towards the name and the code. */
+.ch-holo-light { position: absolute; left: 50%; top: 50%; width: 216cqmin; height: 465cqmin; margin: -232.5cqmin 0 0 -108cqmin; max-width: none; will-change: transform; }
+.ch-holo-lines {
   position: absolute;
-  border-radius: 9999px;
-  background: white;
-  box-shadow: 0 0 3px 0.5px rgba(255, 255, 255, 0.8);
-  opacity: 0.1;
-  animation: ch-twinkle ease-in-out infinite alternate;
-  transition: opacity 120ms linear;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: url('./assets/card-lines.svg') 0 0 / 158.6cqmin 158.6cqmin no-repeat, linear-gradient(to bottom, #000 30%, rgb(0 0 0 / 0.55) 75%);
+  mask: url('./assets/card-lines.svg') 0 0 / 158.6cqmin 158.6cqmin no-repeat, linear-gradient(to bottom, #000 30%, rgb(0 0 0 / 0.55) 75%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
-.ch-glitter[data-lit='true'] .ch-glint { animation: none; }
-.ch-shimmer[data-shimmer='matte']::before { display: none; }
-
-/* With a motion sensor the light follows the device instead of animating (tiltLight.ts). */
-.ch-shimmer[data-motion='tilt']::before,
-.ch-shimmer[data-motion='tilt']::after { animation: none; transition: transform 90ms linear, opacity 90ms linear, filter 90ms linear; }
-.ch-shimmer[data-motion='tilt']:not([data-shimmer='glitter'])::before {
-  transform: translate(calc(var(--ch-tilt-x, 0) * 55%), calc(var(--ch-tilt-y, 0) * 25%));
-}
-.ch-shimmer[data-motion='tilt'][data-shimmer='holo']::before {
-  filter: hue-rotate(calc(var(--ch-tilt-x, 0) * 70deg + var(--ch-tilt-y, 0) * 50deg));
-}
-@keyframes ch-twinkle { from { opacity: 0.15; } to { opacity: 0.85; } }
 
 /* The code boxes: the focused box gets the accent ring while the real input
    (transparent, on top) has focus. A wrong code shakes the row once. */
@@ -227,7 +214,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ch-shake, .ch-step-in { animation: none; }
   .ch-sheet[data-state='open'], .ch-overlay[data-state='open'], .ch-page-in { animation: none; }
-  .ch-shimmer::before, .ch-shimmer::after, .ch-glint { animation: none; }
 }
 
 /* Leaflet map (Discover, Locations). Tiles are always greyscale (pins keep the accent); dark themes also invert them. */

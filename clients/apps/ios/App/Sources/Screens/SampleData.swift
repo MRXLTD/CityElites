@@ -24,7 +24,7 @@ enum Sample {
             code: "MLEOM", number: "72723364", name: member, handle: handle, imageUrl: nil,
             memberSince: "2026-12-01T09:00:00Z", tier: status, tierLabel: label,
             badge: badgeLabel.map { .init(tier: status, label: $0) }, completed: 12,
-            finish: pick.0, shimmer: pick.1, unlocked: .init(finishes: finishes, shimmers: shimmers),
+            finish: LaunchOptions.sampleFinish ?? pick.0, shimmer: LaunchOptions.sampleShimmer ?? pick.1, unlocked: .init(finishes: finishes, shimmers: shimmers),
             url: "https://example.com/MLEOM"
         )
     }
