@@ -441,6 +441,7 @@ spec is not in the repo: ask the user.
 - **Profile block (U)**: never boxed; photo left, then name, handle, place,
   audience (brands: open invitations) and the niches as one caps line; the
   blurred photo runs from the top of the screen into the page.
+- **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
 - Profiles are public at `/{username}` (guests get a Collaborate strip); hidden
   when suspended or paused. Own photo tap = change it, others' = enlarge.
 - **Places are named by street and city (U 2026-12-25)**: `BrandLocation::label()`
