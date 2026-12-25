@@ -279,7 +279,8 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
         {tabs ? <div className="ch-top-tabs px-5 md:px-8">{tabs}</div> : null}
       </div>
       {hero ? (
-        <header className="relative">
+        // With nothing in the bar the page begins higher: it would be an empty strip.
+        <header className={cx('relative', !onBack && !actions && 'max-md:-mt-7')}>
           {/* At the foot of the name, not the hero's bottom: the small title takes over after a short scroll however tall the hero is. */}
           <div ref={sentinel} aria-hidden="true" className="absolute top-12" />
           {hero}

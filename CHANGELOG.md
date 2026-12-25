@@ -31,6 +31,7 @@ between two builds: those lines stand first and move under the next build's numb
 - The Inbox lists only conversations someone has written in.
 - Website: Enter begins a new line in a chat, the Club shows niches on phones, and Home and the Desk offer to turn on notifications.
 - Website: Download is the second item in the menu.
+- Website: profiles have no Back link.
 
 ## 0.11.0
 
