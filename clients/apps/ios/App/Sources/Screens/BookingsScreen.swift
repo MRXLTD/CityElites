@@ -64,16 +64,11 @@ struct BookingsScreen: View {
                             action: page == .upcoming && !forBrand ? ("Browse invitations", browse) : nil
                         )
                     }
-                    // Rows like the Inbox's, divided by hairlines (user decision 2026-12-18).
-                    VStack(spacing: 0) {
+                    // Cards with the invitation's photo, as in the original app (user decision 2026-12-25).
+                    LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
                         ForEach(items) { booking in
-                            NavigationLink(value: AppRoute.booking(booking.code)) {
-                                BookingRow(booking: booking)
-                            }
-                            .buttonStyle(.plain)
-                            if booking.id != items.last?.id {
-                                Divider().overlay(theme.border).padding(.leading, 70)
-                            }
+                            NavigationLink(value: AppRoute.booking(booking.code)) { BookingCard(booking: booking) }
+                                .buttonStyle(.plain)
                         }
                     }
                 } else if page != scope || failure == nil {
@@ -138,41 +133,25 @@ struct BookingsScreen: View {
     }
 }
 
-/// One booking in a list, laid out like an Inbox row (user decision
-/// 2026-12-18): the other side's photo, its name in bold with the status on the
-/// right, then the invitation and the date.
-struct BookingRow: View {
-    @Environment(\.theme) private var theme
+/// One booking in a list: the invitation's photo with the status and the other
+/// side on it, then its name (a brand sees the creator's), and the date. The
+/// cover only: a card that swipes its own photos would take the list's swipe.
+struct BookingCard: View {
     let booking: Booking
 
     var body: some View {
-        HStack(spacing: 14) {
-            Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 56, elite: booking.otherIsElite)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .center) {
-                    Text(booking.otherName)
-                        .font(.headline)
-                        .foregroundStyle(theme.fg)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    // A confirmed booking says so in green, like Completed (user decision 2026-12-18).
-                    Pill(BookingText.status(booking.status), tone: BookingText.tone(booking.status))
-                }
-                Text(booking.offer.title)
-                    .font(.subheadline)
-                    .foregroundStyle(theme.fg)
-                    .lineLimit(1)
-                Text(booking.when)
-                    .font(.subheadline)
-                    .foregroundStyle(theme.fgMuted)
-                    .lineLimit(1)
-            }
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(theme.fgSubtle)
-        }
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
+        PhotoCard(
+            title: booking.isBrandSide ? booking.otherName : booking.offer.title,
+            subtitle: booking.isBrandSide ? booking.offer.title : booking.brand.name,
+            detail: booking.when,
+            // A confirmed booking says so in green, like Completed (user decision 2026-12-18).
+            tag: BookingText.status(booking.status),
+            tone: BookingText.tone(booking.status),
+            person: Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 34, elite: booking.otherIsElite),
+            seed: booking.id,
+            images: Array(booking.offer.imageURLs.prefix(1)),
+            compact: true
+        )
     }
 }
 
