@@ -11,7 +11,7 @@ class InstagramScraper implements FollowerFetcher
 {
     public function __construct(private PageClient $client) {}
 
-    public function followers(string $handle): int
+    public function read(string $handle): Reading
     {
         $r = $this->client->get('instagram', 'https://www.instagram.com/api/v1/users/web_profile_info/?username='.rawurlencode($handle), [
             'Accept' => '*/*',
@@ -39,6 +39,6 @@ class InstagramScraper implements FollowerFetcher
             throw new FetchFailed(FetchFailed::UNAVAILABLE, 'No follower count in the answer');
         }
 
-        return (int) $count;
+        return new Reading((int) $count, isset($user['biography']) ? (string) $user['biography'] : null);
     }
 }

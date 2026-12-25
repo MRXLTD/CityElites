@@ -34,7 +34,15 @@ class BrandProfile extends Model
         return [
             'profile_completed_at' => 'datetime',
             'status_override_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'declined_at' => 'datetime',
         ];
+    }
+
+    /** Our team has looked at this brand and let it in: it may publish and invite, and others see it (user decision 2026-12-25). */
+    public function isApproved(): bool
+    {
+        return $this->approved_at !== null;
     }
 
     public function user(): BelongsTo

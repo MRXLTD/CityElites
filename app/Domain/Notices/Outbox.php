@@ -19,12 +19,20 @@ final class Outbox
 
     public static function send(User $to, Mailable $mail): void
     {
-        if ($to->isSuspended() || $to->paused_at !== null || ! self::reachable((string) $to->email)) {
+        if (! $to->isSuspended() && $to->paused_at === null) {
+            self::to((string) $to->email, $mail, (string) $to->displayName());
+        }
+    }
+
+    /** To an address, member or not: what they have to know whatever their account is. */
+    public static function to(string $email, Mailable $mail, ?string $name = null): void
+    {
+        if ($email === '' || ! self::reachable($email)) {
             return;
         }
-        $send = function () use ($to, $mail) {
+        $send = function () use ($email, $name, $mail) {
             try {
-                Mail::to((string) $to->email, (string) $to->displayName())->send($mail);
+                Mail::to($email, $name)->send($mail);
             } catch (Throwable $e) {
                 report($e);
             }

@@ -10,7 +10,7 @@ class YouTubeScraper implements FollowerFetcher
 {
     public function __construct(private PageClient $client) {}
 
-    public function followers(string $handle): int
+    public function read(string $handle): Reading
     {
         // SOCS=CAI is the cookie YouTube sets for "Reject all": without it an
         // EU server (this one is in Germany) only gets the consent page.
@@ -33,11 +33,11 @@ class YouTubeScraper implements FollowerFetcher
         if (strtolower(rawurldecode($c[1])) !== $handle) {
             throw new FetchFailed(FetchFailed::NOT_FOUND, 'No such channel');
         }
-        if (! preg_match('#"subscriberCountText":(?:\{"simpleText":)?"([\d.,\s\x{a0}]+[KMB]?)\s+subscribers?"#u', $html, $m)
-            || ($n = Count::parse($m[1])) === null) {
-            throw new FetchFailed(FetchFailed::NOT_FOUND, 'Subscriber count is hidden');
-        }
+        $count = preg_match('#"subscriberCountText":(?:\{"simpleText":)?"([\d.,\s\x{a0}]+[KMB]?)\s+subscribers?"#u', $html, $m) ? Count::parse($m[1]) : null;
+        $bio = preg_match('#"aboutChannelViewModel":\{"description":("(?:[^"\\\\]|\\\\.)*")#', $html, $m)
+            || preg_match('#"channelMetadataRenderer":\{"title":"(?:[^"\\\\]|\\\\.)*","description":("(?:[^"\\\\]|\\\\.)*")#', $html, $m)
+                ? json_decode($m[1]) : null;
 
-        return $n;
+        return new Reading($count, is_string($bio) ? $bio : null);
     }
 }

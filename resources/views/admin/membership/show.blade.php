@@ -30,13 +30,15 @@
                         @else
                             <dt class="col-4">Business</dt><dd class="col-8">{{ $r->business_name }}</dd>
                             <dt class="col-4">Phone</dt><dd class="col-8">{{ $r->details['phone'] ?? '—' }}</dd>
+                            @if ($r->user)<dt class="col-4">Profile</dt><dd class="col-8"><a href="{{ route('admin.users.edit', $r->user) }}">{{ '@'.$r->user->username }}</a>, with its photo and {{ $r->user->brandProfile?->locations->count() }} location{{ $r->user->brandProfile?->locations->count() === 1 ? '' : 's' }}</dd>@endif
                             <dt class="col-4">Website</dt><dd class="col-8">@if (! empty($r->details['website']))<a href="{{ $r->details['website'] }}" target="_blank" rel="noopener noreferrer">{{ $r->details['website'] }}</a>@else — @endif</dd>
                             <dt class="col-4">Registration no.</dt><dd class="col-8">{{ $r->details['registration_number'] ?? '—' }}</dd>
                             <dt class="col-4">Address</dt><dd class="col-8">{{ $r->details['address'] ?? '—' }}</dd>
                         @endif
                         <dt class="col-4">City</dt><dd class="col-8">{{ $r->details['city'] ?? '—' }}</dd>
                         @if (! empty($r->details['why']))<dt class="col-4">Why</dt><dd class="col-8">{{ $r->details['why'] }}</dd>@endif
-                        <dt class="col-4">Sent</dt><dd class="col-8">@include('admin.partials.when', ['at' => $r->created_at]) from {{ $r->ip }}</dd>
+                        <dt class="col-4">Sent</dt><dd class="col-8">@include('admin.partials.when', ['at' => $r->created_at])@if ($r->ip) from {{ $r->ip }}@endif</dd>
+                        @if (! empty($r->details['born_on']))<dt class="col-4">Date of birth</dt><dd class="col-8">{{ \Illuminate\Support\Carbon::parse($r->details['born_on'])->format('j F Y') }} ({{ \Illuminate\Support\Carbon::parse($r->details['born_on'])->age }})</dd>@endif
                     </dl>
                 </div>
             </div>
@@ -79,7 +81,7 @@
                     <div class="card-body d-flex flex-column gap-3">
                         <form method="POST" action="{{ route('admin.membership.approve', $r) }}">
                             @csrf
-                            <button class="btn btn-success w-100" type="submit"><i class="ti ti-check"></i> Approve and send invitation</button>
+                            <button class="btn btn-success w-100" type="submit"><i class="ti ti-check"></i> {{ $r->user ? 'Approve' : 'Approve and send the card' }}</button>
                         </form>
 
                         <form method="POST" action="{{ route('admin.membership.waitlist', $r) }}" class="d-flex flex-column gap-2">

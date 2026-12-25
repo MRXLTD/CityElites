@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Membership\Setup;
 use App\Domain\Notices\NoticeKind;
 use App\Models\User;
 use App\Services\ApnsService;
@@ -22,6 +23,8 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $brand = $this->account_type === 'brand' ? $this->brandProfile : null;
+
         return [
             'id' => $this->id,
             'code' => (string) $this->code,
@@ -36,6 +39,16 @@ class UserResource extends JsonResource
             'approved' => $this->resource->isApproved(),
             /** The app shows only that they are suspended, with Get support and Log out; everything else is refused. */
             'suspended' => $this->resource->isSuspended(),
+            /**
+             * The steps of the first setup still to do, in order (POST /me/setup). The app shows nothing else until it is empty.
+             *
+             * @var list<string>
+             */
+            'setup' => $this->resource->isApproved() ? Setup::open($this->resource) : [],
+            /** A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
+            'brand_waiting' => $brand !== null && ! $brand->isApproved() && $brand->declined_at === null,
+            /** A brand we didn't take: the app shows only this reason, with Get support and Log out. */
+            'declined' => $brand?->declined_at !== null ? (string) $brand->decline_reason : null,
             /** Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
             'welcome_back' => $this->resource->isBackFromPause(),
             // Creators finish their profile when approved; brands still add locations.

@@ -4,6 +4,7 @@ namespace App\Domain\Messaging;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
+use App\Domain\Trust\Blocks;
 use App\Models\AppNotification;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -29,6 +30,10 @@ class ThreadService
     {
         if (! $c->isParty($user)) {
             return 'not_party';
+        }
+        // One of them blocked the other; neither is told which.
+        if (Blocks::between($c->influencer?->user_id, $c->brand?->user_id)) {
+            return 'closed';
         }
 
         return match ($c->status) {
@@ -193,6 +198,7 @@ class ThreadService
             ->leftJoin('collab_reads as r', fn ($j) => $j->on('r.collaboration_id', '=', 'm.collaboration_id')->where('r.user_id', '=', $user->id))
             ->where("c.$profileCol", $profileId)
             ->where('m.sender_user_id', '!=', $user->id)
+            ->whereNotIn('m.sender_user_id', Blocks::around($user->id))
             ->whereNull('m.deleted_at')->whereNull('m.removed_by_admin_at')
             ->whereRaw('m.id > COALESCE(r.last_read_message_id, 0)')
             ->groupBy('m.collaboration_id')

@@ -14,7 +14,7 @@ class FacebookScraper implements FollowerFetcher
 {
     public function __construct(private PageClient $client) {}
 
-    public function followers(string $handle): int
+    public function read(string $handle): Reading
     {
         $r = $this->client->get('facebook', 'https://www.facebook.com/'.rawurlencode($handle), [], false);
         if (PageClient::onLoginWall($r)) {
@@ -30,16 +30,20 @@ class FacebookScraper implements FollowerFetcher
         }
         $html = $r->body();
 
-        if (preg_match('#<meta property="og:description" content="([^"]*)"#', $html, $m)
-            && preg_match('#([\d.,]+[KMB]?)\s+followers#i', html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5), $f)
-            && ($n = Count::parse($f[1])) !== null) {
-            return $n;
+        // "Name. 1,234 followers · 5 talking about this. What the page says about itself"
+        $about = preg_match('#<meta property="og:description" content="([^"]*)"#', $html, $m) ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5) : null;
+        if ($about !== null && preg_match('#([\d.,]+[KMB]?)\s+followers#i', $about, $f) && ($n = Count::parse($f[1])) !== null) {
+            return new Reading($n, $about);
         }
         if (preg_match('#"follower_count":(\d+)#', $html, $m)) {
-            return (int) $m[1];
+            return new Reading((int) $m[1], $about);
         }
         if (! str_contains($html, 'og:title')) {
             throw new FetchFailed(FetchFailed::UNAVAILABLE, 'Unrecognised Facebook page');
+        }
+
+        if ($about !== null) {
+            return new Reading(null, $about);
         }
 
         throw new FetchFailed(FetchFailed::NOT_FOUND, 'No public follower count (missing page or personal profile)');

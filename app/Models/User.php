@@ -135,6 +135,11 @@ class User extends Authenticatable
             // {kind: {email, push}}, only what was ever switched (NoticeKind).
             'notification_settings' => 'array',
             'digest_sent_at' => 'datetime',
+            'setup_done' => 'array',
+            'setup_completed_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'password_set_at' => 'datetime',
+            'guests_see_profile' => 'boolean',
         ];
     }
 
@@ -252,6 +257,12 @@ class User extends Authenticatable
         };
     }
 
+    /** Members log in with an emailed code; a password is theirs to choose (never the random one an account starts with). */
+    public function hasPassword(): bool
+    {
+        return $this->password_set_at !== null;
+    }
+
     /** Back from a pause and not greeted yet: the app welcomes them once, within a day. */
     public function isBackFromPause(): bool
     {
@@ -271,9 +282,9 @@ class User extends Authenticatable
      * Ends every sign-in of this account: app tokens, web sessions and the
      * remember-me cookie. After suspending, deleting or setting a new password.
      */
-    public function signOutEverywhere(?string $exceptSessionId = null): void
+    public function signOutEverywhere(?string $exceptSessionId = null, ?int $exceptTokenId = null): void
     {
-        $this->tokens()->delete();
+        $this->tokens()->when($exceptTokenId, fn ($q) => $q->whereKeyNot($exceptTokenId))->delete();
         $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
         if (config('session.driver') === 'database') {
             \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)

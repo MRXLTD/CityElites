@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Membership\Setup;
 use App\Models\BrandProfile;
 use App\Models\ContentNiche;
 use App\Models\InfluencerProfile;
@@ -143,12 +144,19 @@ class HouseApiTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('slots.0.starts_at');
     }
 
-    public function test_an_unfinished_brand_cannot_publish(): void
+    public function test_a_brand_publishes_and_invites_after_its_setup_and_our_approval(): void
     {
-        $this->brand->forceFill(['profile_completed_at' => null])->save();
+        $id = $this->publish();
+        $code = Offer::query()->find($id)->code;
+        $user = $this->brand->user;
 
-        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload())
-            ->assertForbidden()->assertJsonPath('error.context.why', 'profile_incomplete');
+        foreach ([['setup_open', ['photo'], now()], ['brand_not_approved', Setup::BRAND, null]] as [$why, $done, $approved]) {
+            $user->forceFill(['setup_done' => $done])->save();
+            $this->brand->forceFill(['approved_at' => $approved])->save();
+            $this->brand = $this->brand->fresh();
+            $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload())->assertForbidden()->assertJsonPath('error.context.why', $why);
+            $this->asBrand()->postJson("/api/v1/house/invitations/{$code}/invite", ['username' => $this->creator->user->username])->assertForbidden()->assertJsonPath('error.context.why', $why);
+        }
     }
 
     public function test_specific_locations_must_belong_to_the_brand(): void

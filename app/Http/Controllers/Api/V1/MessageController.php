@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
+use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Http\Resources\Api\V1\ThreadMessageResource;
@@ -37,6 +38,7 @@ class MessageController extends Controller
         $collabs = Collaboration::query()
             ->where($col, $profileId)
             ->whereIn('id', CollabMessage::query()->select('collaboration_id'))
+            ->whereDoesntHave($user->account_type === 'brand' ? 'influencer' : 'brand', fn ($q) => $q->whereIn('user_id', Blocks::around($user->id)))
             ->with(['offer.campaign', 'brand', 'influencer.user'])
             ->orderByDesc('updated_at')->limit(100)->get();
         $ids = $collabs->pluck('id')->all();

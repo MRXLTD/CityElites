@@ -25,6 +25,7 @@ final class NoticeKind
         'applications' => 'Requests to join',
         'contact' => 'Messages from the contact form',
         'support' => 'Support requests',
+        'reports' => 'Reports about members, invitations and conversations',
         'bookings' => 'Bookings that need a decision, and brands that keep cancelling late',
         'errors' => 'New errors on the site or in the app',
     ];
@@ -48,13 +49,15 @@ final class NoticeKind
         'v2_delivery_overdue' => 'reminders',
         'support_reply' => null,
         'support_closed' => null,
+        'brand_approved' => null,
+        'warning' => null,
     ];
 
     /**
      * No email of their own: read on the spot, or sent in another way (unread
      * messages after an hour, new invitations once a week, support by itself).
      */
-    private const NO_EMAIL = ['message', 'new_invitation', 'v2_checked_in', 'v2_today', 'support_reply', 'support_closed'];
+    private const NO_EMAIL = ['message', 'new_invitation', 'v2_checked_in', 'v2_today', 'support_reply', 'support_closed', 'brand_approved', 'warning'];
 
     public static function of(string $type): ?string
     {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\House;
 
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Models\InfluencerProfile;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,6 +50,7 @@ class ClubController extends Controller
             ->leftJoinSub($audience, 'aud', 'aud.influencer_profile_id', '=', 'influencer_profiles.id')
             ->whereNotNull('influencer_profiles.profile_completed_at')
             ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at'))
+            ->whereNotIn('influencer_profiles.user_id', Blocks::around($request->user()->id))
             ->when($f['q'] ?? null, function (Builder $q, string $term) use ($like) {
                 $t = '%'.$like(trim($term)).'%';
                 $q->where(fn (Builder $w) => $w->where('influencer_profiles.known_as', 'ilike', $t)

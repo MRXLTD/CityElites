@@ -25,6 +25,8 @@ class JoinRequest extends FormRequest
             'email' => ['required', 'email', 'max:255'],
             'name' => ['required', 'string', 'min:2', 'max:255'],
             'city' => ['required', 'string', 'max:120'],
+            /** Only our team sees it. Members are 18 or older. */
+            'born_on' => ['required', ...AccountController::birthday()],
             'socials' => ['required', 'array', 'min:1', 'max:5'],
             'socials.*.platform' => ['required', 'distinct', Rule::in(AccountController::PLATFORMS)],
             'socials.*.username' => ['required', 'string', 'max:60'],

@@ -52,6 +52,7 @@ class InfluencerProfile extends Model
         return [
             'profile_completed_at' => 'datetime',
             'status_override_at' => 'datetime',
+            'born_on' => 'date',
         ];
     }
 

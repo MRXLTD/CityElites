@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Domain\Membership\Setup;
 use App\Models\Application;
 use App\Models\BrandLocation;
 use App\Models\BrandProfile;
@@ -32,6 +33,14 @@ trait BuildsMarketplace
             'account_type' => $type,
             'account_status' => 2,
             'username_selected_at' => now(),
+            'password_set_at' => now(),
+            // Through the first setup, whatever the test fills in or leaves out.
+            'setup_done' => match ($type) {
+                'influencer' => Setup::CREATOR,
+                'brand' => Setup::BRAND,
+                default => null,
+            },
+            'setup_completed_at' => now(),
         ], $attributes))->save();
 
         return $user;
@@ -45,6 +54,7 @@ trait BuildsMarketplace
             'user_id' => $user->id,
             'business_name' => 'Brand '.Str::random(4),
             'profile_completed_at' => now(),
+            'approved_at' => now(),
         ]);
 
         BrandLocation::forceCreate([

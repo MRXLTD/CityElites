@@ -11,8 +11,9 @@ use Illuminate\Mail\Mailables\Envelope;
 /**
  * Sent when a membership is approved (the account exists by then). Creators
  * get their card, drawn with its number, and an "Activate your card" button
- * (activationUrl): the number signs them in once. Brands (older brand
- * requests) are told to log in with their email.
+ * (activationUrl): the number signs them in once. Brands have set themselves
+ * up by then and hear that they can publish now; only one from an older brand
+ * request is told to log in with their email.
  */
 class MembershipWelcome extends Mailable
 {
@@ -26,6 +27,7 @@ class MembershipWelcome extends Mailable
     public function content(): Content
     {
         $creator = $this->user->account_type === 'influencer';
+        $here = ! $creator && $this->user->setup_completed_at !== null;
         $number = $creator ? $this->user->cardNumber() : null;
 
         return new Content(
@@ -35,9 +37,14 @@ class MembershipWelcome extends Mailable
                 'wordmark' => LoginCodeMail::wordmark((string) config('app.name')),
                 'first' => $this->firstName(),
                 'creator' => $creator,
+                'here' => $here,
                 'number' => $number ? substr($number, 0, 4).' '.substr($number, 4) : null,
                 'name' => $creator ? (string) ($this->user->influencerProfile?->known_as ?: $this->user->name) : (string) $this->user->name,
-                'url' => $creator ? self::activationUrl((string) $number) : url('/login'),
+                'url' => match (true) {
+                    $creator => self::activationUrl((string) $number),
+                    $here => url('/invitations/new'),
+                    default => url('/login'),
+                },
             ],
         );
     }

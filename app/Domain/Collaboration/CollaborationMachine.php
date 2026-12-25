@@ -2,6 +2,7 @@
 
 namespace App\Domain\Collaboration;
 
+use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
@@ -83,6 +84,10 @@ class CollaborationMachine
         }
         if ($creator->user?->isSuspended()) {
             throw CollaborationException::forbidden('member_suspended');
+        }
+        // Neither learns that it is a block.
+        if (Blocks::between($creator->user_id, $campaign->brandProfile?->user_id)) {
+            throw CollaborationException::notBookable('campaign_inactive');
         }
         if (! $offer->isBookable()) {
             throw CollaborationException::notBookable('offer_ended');
@@ -859,9 +864,10 @@ class CollaborationMachine
 
     // ------------------------------------------------------------------
 
-    public function deliver(Collaboration $collaboration, User $actor, ?string $url = null, ?string $note = null): Collaboration
+    /** `$labelled`: the creator says the content is marked as an ad (older apps don't ask: null). */
+    public function deliver(Collaboration $collaboration, User $actor, ?string $url = null, ?string $note = null, bool $labelled = false): Collaboration
     {
-        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $url, $note) {
+        return $this->locked($collaboration, function (Collaboration $c) use ($actor, $url, $note, $labelled) {
             if ($actor->id !== $c->influencerUserId()) {
                 throw CollaborationException::forbidden('creator_only');
             }
@@ -877,6 +883,7 @@ class CollaborationMachine
                 'delivered_at' => now(),
                 'delivery_url' => $url,
                 'delivery_note' => $note,
+                'ad_labelled_at' => $labelled ? now() : null,
                 'delivery_rounds' => (int) $c->delivery_rounds + 1,
                 'deliver_reminded_at' => null,
                 'deliver_overdue_at' => null,

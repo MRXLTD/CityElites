@@ -70,6 +70,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::delete('/users/{user:code}/influencer-locations/{influencerLocation}', [UserController::class, 'destroyInfluencerLocation'])->name('users.influencer-locations.destroy');
 
     Route::post('/users/{user:code}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
+    Route::post('/users/{user:code}/socials/{platform}/proven', [UserController::class, 'proveSocial'])->name('users.socials.proven');
     Route::post('/users/{user:code}/card', [UserController::class, 'updateCard'])->name('users.card.update');
     Route::post('/users/{user:code}/creator-status', [UserController::class, 'updateCreatorStatus'])->name('users.status.update');
     Route::post('/users/{user:code}/crawl', [UserController::class, 'crawl'])->middleware('throttle:10,1')->name('users.crawl');
@@ -114,6 +115,15 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/support/{ticket:code}/reply', [\App\Http\Controllers\Admin\SupportTicketController::class, 'reply'])->name('support.reply');
     Route::post('/support/{ticket:code}/close', [\App\Http\Controllers\Admin\SupportTicketController::class, 'close'])->name('support.close');
     Route::get('/support-messages/{message}/attachment', [\App\Http\Controllers\Admin\SupportTicketController::class, 'attachment'])->name('support.attachment');
+    Route::get('/reports', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/{report}', [\App\Http\Controllers\Admin\ReportController::class, 'show'])->name('reports.show');
+    Route::post('/reports/{report}/dismiss', [\App\Http\Controllers\Admin\ReportController::class, 'dismiss'])->name('reports.dismiss');
+    Route::post('/reports/{report}/warn', [\App\Http\Controllers\Admin\ReportController::class, 'warn'])->name('reports.warn');
+    Route::post('/reports/{report}/remove', [\App\Http\Controllers\Admin\ReportController::class, 'remove'])->name('reports.remove');
+    Route::post('/reports/{report}/suspend', [\App\Http\Controllers\Admin\ReportController::class, 'suspend'])->name('reports.suspend');
+    Route::get('/texts', [\App\Http\Controllers\Admin\TextController::class, 'index'])->name('texts.index');
+    Route::get('/texts/{page}', [\App\Http\Controllers\Admin\TextController::class, 'edit'])->name('texts.edit');
+    Route::post('/texts/{page}', [\App\Http\Controllers\Admin\TextController::class, 'update'])->name('texts.update');
     Route::get('/messages', [\App\Http\Controllers\Admin\ContactMessageController::class, 'index'])->name('contact.index');
     Route::get('/messages/{contactMessage}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'show'])->name('contact.show');
     Route::post('/messages/{contactMessage}/reply', [\App\Http\Controllers\Admin\ContactMessageController::class, 'reply'])->name('contact.reply');

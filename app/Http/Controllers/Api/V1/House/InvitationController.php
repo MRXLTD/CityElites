@@ -7,6 +7,7 @@ use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
 use App\Domain\Collaboration\SuggestedCreators;
+use App\Domain\Membership\Setup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\House\ListInvitationsRequest;
 use App\Http\Requests\Api\V1\House\SlotRequest;
@@ -74,12 +75,7 @@ class InvitationController extends Controller
     public function store(StoreInvitationRequest $request): JsonResponse
     {
         $brand = $this->brand($request);
-        if ((int) $request->user()->account_status < 1) {
-            throw CollaborationException::forbidden('email_unverified');
-        }
-        if (! $brand->profile_completed_at) {
-            throw CollaborationException::forbidden('profile_incomplete');
-        }
+        Setup::require($request->user());
 
         $data = $request->validated() + ['collaboration_type' => 'review', 'min_followers' => (int) config('app.min_followers_threshold'), 'platforms' => array_keys(InfluencerSocial::PLATFORM_LABELS), 'niche_ids' => [], 'location_mode' => 'all'];
         $data['description'] = trim((string) ($data['description'] ?? ''));
@@ -340,6 +336,7 @@ class InvitationController extends Controller
     public function invite(Request $request, Offer $offer, CollaborationMachine $machine): JsonResponse
     {
         $this->owned($request, $offer);
+        Setup::require($request->user());
         $data = $request->validate([
             'username' => ['required', 'string', 'max:255'],
             'slot_id' => ['nullable', 'integer'],

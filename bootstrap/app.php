@@ -25,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('invitations:announce')->everyTenMinutes()->withoutOverlapping();
         $schedule->command('invitations:weekly-email')->hourly()->withoutOverlapping();
         $schedule->call(fn () => \App\Domain\Ops\ErrorLog::prune())->dailyAt('04:00')->name('errors:prune');
+        // What the privacy policy promises to forget.
+        $schedule->call(fn () => \App\Domain\Membership\Retention::sweep())->dailyAt('04:10')->name('privacy:forget');
         // Follower crawler, every platform it can reach (also after signup and
         // profile saves: FollowerSync::afterResponse).
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();

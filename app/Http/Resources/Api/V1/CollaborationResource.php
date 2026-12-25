@@ -110,7 +110,13 @@ class CollaborationResource extends JsonResource
             'checked_in_at' => $c->checked_in_at?->toIso8601String(),
             'delivered_at' => $c->delivered_at?->toIso8601String(),
             'completed_at' => $c->completed_at?->toIso8601String(),
-            'delivery' => $c->delivered_at ? ['url' => $c->delivery_url, 'note' => $c->delivery_note, 'rounds' => (int) $c->delivery_rounds] : null,
+            'delivery' => $c->delivered_at ? [
+                'url' => $c->delivery_url,
+                'note' => $c->delivery_note,
+                'rounds' => (int) $c->delivery_rounds,
+                /** The creator says it is marked as an advertisement. */
+                'ad_labelled' => $c->ad_labelled_at !== null,
+            ] : null,
             /** Advertisement content is signed off by the brand, who may send it back. */
             'content_approval' => (bool) $c->requiresContentApproval(),
             /** The brand's latest "request changes" (open while the status is checked_in). */

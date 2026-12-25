@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Membership\Setup;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Messaging\ThreadService;
@@ -60,7 +61,7 @@ class DemoV2 extends Command
         $cover = fn (int $i) => $covers->isEmpty() ? null : $covers[$i % $covers->count()];
 
         $brandUser = $this->user('brand', 'demo-harbour-kitchen', 'demo-brand', 'Ana Ruiz', $password);
-        $brand = BrandProfile::forceCreate(['user_id' => $brandUser->id, 'business_name' => 'Demo · Harbour Kitchen', 'contact_name' => 'Ana Ruiz', 'contact_phone' => '+351910000000', 'profile_completed_at' => now()]);
+        $brand = BrandProfile::forceCreate(['user_id' => $brandUser->id, 'business_name' => 'Demo · Harbour Kitchen', 'contact_name' => 'Ana Ruiz', 'contact_phone' => '+351910000000', 'profile_completed_at' => now(), 'approved_at' => now()]);
         $place = BrandLocation::forceCreate(['brand_profile_id' => $brand->id, 'formatted_address' => 'Rua do Porto 12, Lisbon', 'latitude' => 38.7071, 'longitude' => -9.1355]);
 
         $mia = $this->creator('demo-mia', 'demo-creator', 'Mia Fernandes', 'Demo · Mia Travels', [['instagram', 'miatravels', 48000], ['tiktok', 'miatravels', 120000]], $niches->take(4), $password);
@@ -109,7 +110,8 @@ class DemoV2 extends Command
         $user = new User;
         $user->forceFill([
             'name' => $name, 'username' => $username, 'email' => $local.self::DOMAIN, 'password' => bcrypt($password),
-            'account_type' => $type, 'account_status' => 2, 'username_selected_at' => now(),
+            'account_type' => $type, 'account_status' => 2, 'username_selected_at' => now(), 'password_set_at' => now(),
+            'setup_done' => $type === 'brand' ? Setup::BRAND : Setup::CREATOR, 'setup_completed_at' => now(),
         ])->save();
 
         return $user;
@@ -122,7 +124,7 @@ class DemoV2 extends Command
             'known_as' => $knownAs, 'phone' => '+351920000000', 'bio' => 'Food & travel stories.', 'profile_completed_at' => now(),
         ]);
         foreach ($socials as [$platform, $handle, $followers]) {
-            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers]);
+            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers, 'proven_at' => now()]);
         }
         foreach ($nicheIds as $id) {
             DB::table('influencer_content_niches')->insert(['influencer_profile_id' => $profile->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);

@@ -34,7 +34,7 @@ class CheckSocialsBrightData extends Command
             }
             $started = microtime(true);
             try {
-                $count = (new BrightDataFetcher($platform))->followers(strtolower(ltrim($handle, '@')));
+                $count = (new BrightDataFetcher($platform))->read(strtolower(ltrim($handle, '@')))->count();
                 $this->info(sprintf('%s: %s followers (%.1fs)', $pair, number_format($count), microtime(true) - $started));
             } catch (FetchFailed $e) {
                 $this->warn(sprintf('%s: %s — %s (%.1fs)', $pair, $e->kind, $e->getMessage(), microtime(true) - $started));

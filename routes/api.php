@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BlockController;
 use App\Http\Controllers\Api\V1\CardController;
 use App\Http\Controllers\Api\V1\CollaborationController;
 use App\Http\Controllers\Api\V1\ContactController;
@@ -15,9 +16,13 @@ use App\Http\Controllers\Api\V1\JoinController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\SessionController;
+use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\SupportController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +42,9 @@ Route::get('session', SessionController::class)->name('api.v1.session');
 Route::get('profiles/{username}', [ProfileController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.profiles.show');
 Route::get('join/options', [JoinController::class, 'options'])->name('api.v1.join.options');
 Route::post('join', [JoinController::class, 'store'])->middleware('throttle:join')->name('api.v1.join.store');
+Route::get('pages/{page}', PageController::class)->middleware('throttle:60,1')->name('api.v1.pages.show');
+// Anybody may report a public profile.
+Route::post('reports', ReportController::class)->middleware('throttle:10,60')->name('api.v1.reports.store');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('api.v1.contact.store');
 Route::post('join/brand', [JoinController::class, 'brand'])->middleware('throttle:join')->name('api.v1.join.brand');
 Route::post('join/brand/verify', [JoinController::class, 'brandVerify'])->middleware('throttle:20,1')->name('api.v1.join.brand.verify');
@@ -70,6 +78,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 });
 
 Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
+    Route::post('me/setup', SetupController::class)->name('api.v1.me.setup');
     Route::get('me/card', CardController::class)->name('api.v1.me.card');
     Route::post('support', [SupportController::class, 'legacy'])->middleware('throttle:10,60')->name('api.v1.support.legacy');
     Route::get('support/tickets', [SupportController::class, 'index'])->name('api.v1.support.index');
@@ -81,11 +90,20 @@ Route::middleware(['auth:sanctum', 'active', 'approved'])->group(function () {
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');
+    Route::post('account/socials/{platform}/proof', [AccountController::class, 'prove'])->middleware('throttle:20,1')->name('api.v1.account.socials.proof');
     Route::put('account/niches', [AccountController::class, 'niches'])->name('api.v1.account.niches');
     Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');
     Route::put('account/cities', [AccountController::class, 'cities'])->name('api.v1.account.cities');
     Route::post('account/email', [AccountController::class, 'requestEmail'])->middleware('throttle:email-code')->name('api.v1.account.email');
     Route::post('account/email/verify', [AccountController::class, 'verifyEmail'])->middleware('throttle:10,1')->name('api.v1.account.email.verify');
+    Route::put('account/password', [SecurityController::class, 'password'])->middleware('throttle:10,1')->name('api.v1.account.password');
+    Route::get('account/sign-ins', [SecurityController::class, 'index'])->name('api.v1.account.sign-ins.index');
+    Route::delete('account/sign-ins', [SecurityController::class, 'destroyOthers'])->name('api.v1.account.sign-ins.destroy-others');
+    Route::delete('account/sign-ins/{id}', [SecurityController::class, 'destroy'])->name('api.v1.account.sign-ins.destroy');
+    Route::get('account/export', [SecurityController::class, 'export'])->middleware('throttle:5,60')->name('api.v1.account.export');
+    Route::get('blocks', [BlockController::class, 'index'])->name('api.v1.blocks.index');
+    Route::post('blocks', [BlockController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.blocks.store');
+    Route::delete('blocks/{username}', [BlockController::class, 'destroy'])->name('api.v1.blocks.destroy');
     Route::get('notifications', [NotificationController::class, 'index'])->name('api.v1.notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('api.v1.notifications.read');
 

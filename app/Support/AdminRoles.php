@@ -17,15 +17,15 @@ final class AdminRoles
     public const HELP = [
         'owner' => 'Everything, including Settings, brand levels and admin accounts.',
         'manager' => 'Members, invitations and bookings. No Settings, no admin accounts.',
-        'support' => 'Requests to join, messages, Support and bookings. Reads the rest, changes nothing there.',
+        'support' => 'Requests to join, messages, Support, reports and bookings. Reads the rest, changes nothing there.',
     ];
 
     /** Their own sign-in security is everyone's. */
     private const EVERYONE = ['admin.dashboard', 'admin.security.*', 'admin.two-factor.*', 'admin.locations.search'];
 
-    private const OWNER_ONLY = ['admin.settings.*', 'admin.errors.*', 'admin.brand-levels.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
+    private const OWNER_ONLY = ['admin.settings.*', 'admin.texts.*', 'admin.errors.*', 'admin.brand-levels.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
 
-    private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.support.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
+    private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.support.*', 'admin.reports.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
 
     public static function allows(User $admin, string $route, bool $reading = true, mixed $target = null): bool
     {
@@ -45,6 +45,6 @@ final class AdminRoles
             return true;
         }
 
-        return $reading || Str::is(self::SUPPORT_CHANGES, $route) && $route !== 'admin.membership.destroy';
+        return $reading || Str::is(self::SUPPORT_CHANGES, $route) && ! in_array($route, ['admin.membership.destroy', 'admin.reports.suspend'], true);
     }
 }

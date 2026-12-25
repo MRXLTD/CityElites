@@ -3,6 +3,7 @@
 namespace App\Domain\Notices;
 
 use App\Domain\Collaboration\SuggestedCreators;
+use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
@@ -36,9 +37,10 @@ final class InvitationMatch
     public function suiting(InfluencerProfile $creator, Collection $offers): Collection
     {
         $inputs = $this->eligibility->inputsFor($creator);
+        $blocked = Blocks::around($creator->user_id)->pluck('blocked_user_id')->all();
         $known = \App\Domain\Collaboration\Collaboration::query()->where('influencer_profile_id', $creator->id)->whereIn('offer_id', $offers->modelKeys())->pluck('offer_id')->all();
 
-        return $offers->filter(fn (Offer $o) => ! in_array($o->id, $known, true)
+        return $offers->filter(fn (Offer $o) => ! in_array($o->id, $known, true) && ! in_array($o->campaign->brandProfile?->user_id, $blocked, true)
             && $this->eligibility->isEligible($o->campaign, $o, $inputs) && $this->near($creator, $o))->values();
     }
 

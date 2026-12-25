@@ -69,6 +69,8 @@ class Removal
             // First, so the history goes with its booking instead of losing its actor halfway through the cascade.
             self::bookings($user)->delete();
             \App\Domain\SupportDesk\SupportDesk::forget($user);
+            // Their application and what they wrote through the contact form go too.
+            \App\Domain\Membership\Retention::forget($user);
             $user->delete();
         });
     }

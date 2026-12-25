@@ -76,7 +76,7 @@
                                     <span class="badge bg-green-lt">{{ \App\Support\AdminRoles::LABELS[$user->adminRole()] }}</span>
                                 @else
                                     <span class="badge bg-{{ match ((int) $user->account_status) { 2 => 'green', 1 => 'yellow', default => 'secondary' } }}-lt">{{ match ((int) $user->account_status) { 2 => 'Approved', 1 => 'Not approved', default => 'Email not verified' } }}</span>
-                                    @if (! ($user->account_type === 'brand' ? $user->brandProfile : $user->influencerProfile)?->profile_completed_at)<span class="badge bg-orange-lt">Profile not finished</span>@endif
+                                    @if ($user->setup_completed_at === null)<span class="badge bg-orange-lt">Still setting up</span>@elseif ($user->brandProfile && ! $user->brandProfile->isApproved())<span class="badge bg-orange-lt">{{ $user->brandProfile->declined_at ? 'Declined' : 'Waiting for approval' }}</span>@endif
                                 @endif
                             </td>
                             <td class="text-secondary">@include('admin.partials.when', ['at' => $user->created_at, 'day' => true])</td>

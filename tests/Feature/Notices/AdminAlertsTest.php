@@ -45,7 +45,7 @@ class AdminAlertsTest extends TestCase
 
         $niche = ContentNiche::query()->firstOrCreate(['slug' => 'food'], ['name' => 'Food', 'sort_order' => 1]);
         $this->postJson('/api/v1/join', [
-            'name' => 'Elena Berzina', 'email' => 'elena@example.test', 'city' => 'Riga', 'niche_ids' => [$niche->id],
+            'name' => 'Elena Berzina', 'email' => 'elena@example.test', 'city' => 'Riga', 'born_on' => '1995-03-14', 'niche_ids' => [$niche->id],
             'socials' => [['platform' => 'instagram', 'username' => 'elena']],
         ])->assertSuccessful();
         Mail::assertSent(AdminNoticeMail::class, function (AdminNoticeMail $mail) {

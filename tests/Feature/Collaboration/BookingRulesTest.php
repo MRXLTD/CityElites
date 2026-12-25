@@ -37,6 +37,8 @@ class BookingRulesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Midday: a visit in five minutes is still today, whenever this runs.
+        $this->travelTo(now()->setTime(12, 0));
         $this->brand = $this->makeBrand();
         $this->offer = $this->makeOffer($this->brand);
         $this->offer->forceFill(['collaboration_type' => 'review'])->save();

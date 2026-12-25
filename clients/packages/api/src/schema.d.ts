@@ -23,9 +23,12 @@ export interface paths {
         head?: never;
         /**
          * Update account details
-         * @description Creators: `name`, `known_as`. Brands: `business_name`, `contact_name`,
-         *     `contact_phone` (starts with +). The username cannot be changed by
-         *     members (user decision 2026-12-18; an admin can); a `username` sent is ignored.
+         * @description Creators: `name`, `known_as`, `phone` (starts with +; only our team sees
+         *     it), and until the first setup is done `born_on` (18 or older; after
+         *     that only an admin corrects it). Brands: `business_name`, `contact_name`,
+         *     `contact_phone`. Both: `guests_see_profile`. The username cannot be
+         *     changed by members (user decision 2026-12-18; an admin can); a
+         *     `username` sent is ignored.
          */
         patch: operations["v1.account.update"];
         trace?: never;
@@ -41,8 +44,8 @@ export interface paths {
         put?: never;
         /**
          * Cancel my card (Leave)
-         * @description Confirmed with the current password, or for a member without one (email
-         *     code or card sign-in) with a `code` from `POST /auth/login-code`; an
+         * @description Confirmed with the `password`, or with a `code` from `POST
+         *     /auth/login-code` (who never chose a password has only that); an
          *     optional `reason`. The account goes (live bookings are cancelled first,
          *     so the other party is told); who held the card is kept for admin and
          *     the number is never issued again. Signs out.
@@ -129,6 +132,30 @@ export interface paths {
          */
         put: operations["v1.account.socials"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/socials/{platform}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show that an account is mine (creators)
+         * @description Put `proof_code` (from GET /account) in the bio of that account, then
+         *     call this. We read its public page; the answer comes a little later in
+         *     GET /account: `proven`, or in `proof` why not (`missing`: the code isn't
+         *     there, `not_found`, `unavailable`: try later). The code can go again
+         *     once it worked. Twelve tries an hour.
+         */
+        post: operations["v1.account.socials.proof"];
         delete?: never;
         options?: never;
         head?: never;
@@ -432,6 +459,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members I blocked */
+        get: operations["v1.blocks.index"];
+        put?: never;
+        /**
+         * Block a member
+         * @description Undecided requests between you end. With an upcoming booking it answers
+         *     409 `open_bookings` and the booking's `code`: cancel that one first.
+         */
+        post: operations["v1.blocks.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blocks/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unblock a member */
+        delete: operations["v1.blocks.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/card": {
         parameters: {
             query?: never;
@@ -674,7 +740,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit proof of delivery */
+        /**
+         * Submit proof of delivery
+         * @description `ad_labelled`: the creator ticked that the content says it is an
+         *     advertisement; the apps ask for it (user decision 2026-12-25).
+         */
         post: operations["v1.collaborations.deliver"];
         delete?: never;
         options?: never;
@@ -1730,6 +1800,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Terms and privacy policy
+         * @description `terms` or `privacy`, as blocks for the app to set in its own type:
+         *     a heading, a paragraph or a list. Words may hold **bold** and
+         *     [links](https://…).
+         */
+        get: operations["v1.pages.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/welcomed": {
         parameters: {
             query?: never;
@@ -1799,6 +1891,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report something
+         * @description A `profile` (its `username`), an `invitation` (its `code`) or a
+         *     `conversation` of mine (its booking's `code`). Anyone may report a public
+         *     profile; without signing in they give their `name` and `email`. Our team
+         *     looks at every report, and emails whoever sent it what it decided.
+         *     `reason`: fake, scam, abuse, explicit, false, illegal or other (then
+         *     `details` says what).
+         */
+        post: operations["v1.reports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/scan/{member}": {
         parameters: {
             query?: never;
@@ -1846,6 +1963,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a password
+         * @description Confirmed with the `current_password`, or with a `code` from `POST
+         *     /auth/login-code` (who never chose a password has only that). Ends every
+         *     other sign-in.
+         */
+        put: operations["v1.account.password"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/sign-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where I am signed in
+         * @description Browsers and phones, this one first.
+         */
+        get: operations["v1.account.sign-ins.index"];
+        put?: never;
+        post?: never;
+        /** Log out everywhere else */
+        delete: operations["v1.account.sign-ins.destroy-others"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/sign-ins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Log out a device */
+        delete: operations["v1.account.sign-ins.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download my data
+         * @description Everything we keep about the signed-in member as one ZIP: a page to
+         *     read, the same as data, and the files they sent.
+         */
+        get: operations["v1.account.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/session": {
         parameters: {
             query?: never;
@@ -1868,6 +2066,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a setup step
+         * @description The first time a member logs in, the app asks for what `GET /me` lists in
+         *     `setup`, one step at a time and none to skip. Save a step's fields with
+         *     the account's own endpoints, then confirm it here (422 while something is
+         *     missing). Creators: `photo`, `name` (their name and city), `socials` (one
+         *     account shown to be theirs), `birthday`, `phone`. Brands: `photo`,
+         *     `location`, `contact`. Confirming the last one accepts the terms and
+         *     opens the app; a brand then waits until our team has approved it.
+         */
+        post: operations["v1.me.setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/support/suspended": {
         parameters: {
             query?: never;
@@ -1878,10 +2102,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Write to support while suspended
-         * @description All a suspended member can do besides logging out. A second message goes
-         *     into the request that is still open. The answer comes by email, whole:
-         *     there is no Inbox to read it in.
+         * Write to support without the app
+         * @description For whoever sees one page instead of the app: a suspended member, a brand
+         *     we didn't take, and who is stuck in the first setup. A second message
+         *     goes into the request that is still open. The answer comes by email,
+         *     whole: there is no Inbox to read it in.
          */
         post: operations["v1.support.suspended"];
         delete?: never;
@@ -2173,6 +2398,8 @@ export interface components {
                 url: string | null;
                 note: string | null;
                 rounds: number;
+                /** @description The creator says it is marked as an advertisement. */
+                ad_labelled: boolean;
             } | null;
             /** @description Advertisement content is signed off by the brand, who may send it back. */
             content_approval: boolean;
@@ -2323,6 +2550,11 @@ export interface components {
             email: string;
             name: string;
             city: string;
+            /**
+             * Format: date
+             * @description Only our team sees it. Members are 18 or older.
+             */
+            born_on: string;
             socials: {
                 /** @enum {string} */
                 platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
@@ -2532,6 +2764,12 @@ export interface components {
             approved: boolean;
             /** @description The app shows only that they are suspended, with Get support and Log out; everything else is refused. */
             suspended: boolean;
+            /** @description The steps of the first setup still to do, in order (POST /me/setup). The app shows nothing else until it is empty. */
+            setup: string[];
+            /** @description A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
+            brand_waiting: boolean;
+            /** @description A brand we didn't take: the app shows only this reason, with Get support and Log out. */
+            declined: string | null;
             /** @description Logging in ended their pause: the app welcomes them back once (POST /me/welcomed). */
             welcome_back: boolean;
             /** @description Creators finish their profile when approved; brands still add locations. */
@@ -2583,8 +2821,8 @@ export interface components {
                 };
             };
         };
-        /** @description Unauthenticated */
-        AuthenticationException: {
+        /** @description Not found */
+        ModelNotFoundException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2595,8 +2833,8 @@ export interface components {
                 };
             };
         };
-        /** @description Not found */
-        ModelNotFoundException: {
+        /** @description Unauthenticated */
+        AuthenticationException: {
             headers: {
                 [name: string]: unknown;
             };
@@ -2633,6 +2871,14 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2645,6 +2891,10 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -2685,8 +2935,12 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
+                    guests_see_profile?: boolean;
                     name?: string;
                     known_as?: string | null;
+                    phone?: string | null;
+                    /** Format: date */
+                    born_on?: string;
                     business_name?: string;
                     contact_name?: string | null;
                     contact_phone?: string | null;
@@ -2703,6 +2957,14 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2715,6 +2977,10 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -2880,6 +3146,14 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2892,6 +3166,10 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -2945,6 +3223,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description Who finished the setup keeps at least one. */
                     socials: {
                         /** @enum {string} */
                         platform: "instagram" | "tiktok" | "youtube" | "facebook" | "x";
@@ -2963,6 +3242,14 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -2975,6 +3262,10 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3021,6 +3312,114 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.account.socials.proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
+                        known_as: string | null;
+                        bio: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        socials: {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            /** @description crawled: the count comes from the platform and cannot be typed. */
+                            crawled: boolean;
+                            verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 4;
+                        pending_email: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description An error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            /** @constant */
+                            code: "too_many_attempts";
+                            /** @constant */
+                            message: "Too many tries. Try again in an hour.";
+                        };
+                    } | {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.account.niches": {
         parameters: {
             query?: never;
@@ -3045,6 +3444,14 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -3057,6 +3464,10 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3183,6 +3594,14 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -3195,6 +3614,10 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3307,6 +3730,14 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Whether people who aren't signed in see the profile. */
+                        guests_see_profile: boolean;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
+                        proof_code: string | null;
                         known_as: string | null;
                         bio: string | null;
                         business_name: string | null;
@@ -3319,6 +3750,10 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                            /** @description Shown to be theirs, with the code in its bio. */
+                            proven: boolean;
+                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
+                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3809,6 +4244,108 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.blocks.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            since: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.blocks.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            since: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.blocks.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            since: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.me.card": {
         parameters: {
             query?: never;
@@ -4234,6 +4771,11 @@ export interface operations {
                     /** Format: uri */
                     url?: string | null;
                     note?: string | null;
+                    /**
+                     * @description Older iPhone builds don't send it.
+                     * @enum {unknown}
+                     */
+                    ad_labelled?: "yes" | "on" | "1" | 1 | "true" | true;
                 };
             };
         };
@@ -6177,6 +6719,61 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.pages.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        page: string;
+                        title: string;
+                        version: string;
+                        blocks: ({
+                            /** @constant */
+                            kind: "text";
+                            text: string;
+                            items: string[];
+                        } | {
+                            /** @constant */
+                            kind: "list";
+                            /** @constant */
+                            text: "";
+                            items: string[];
+                        } | {
+                            /** @constant */
+                            kind: "heading";
+                            text: string;
+                            items: string[];
+                        })[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.me.welcomed": {
         parameters: {
             query?: never;
@@ -6323,6 +6920,7 @@ export interface operations {
                             platform: string;
                             username: string;
                             followers: number;
+                            proven: boolean;
                         }[];
                         /** @description Followers on all their platforms together, as in the Club and the Desk. */
                         audience: number;
@@ -6359,6 +6957,70 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.reports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    subject: "profile" | "invitation" | "conversation";
+                    username?: string | null;
+                    code?: string | null;
+                    /** @enum {string} */
+                    reason: "fake" | "scam" | "abuse" | "explicit" | "false" | "illegal" | "other";
+                    details?: string | null;
+                    name?: string | null;
+                    /** Format: email */
+                    email?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 201;
+                };
+            };
+            /** @description An error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example
+                         */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -6472,6 +7134,181 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.account.password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    current_password?: string | null;
+                    code?: string | null;
+                    password: string;
+                    password_confirmation: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "changed";
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.sign-ins.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @description Never the session's own id: that is the key to it. */
+                            id: string;
+                            /** @constant */
+                            kind: "web";
+                            name: string | ("Edge" | "Opera" | "Samsung Internet" | "Firefox" | "Chrome" | "Safari" | "A browser");
+                            ip: string | null;
+                            last_active_at: string;
+                            current: boolean;
+                        } | string)[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.account.sign-ins.destroy-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @description Never the session's own id: that is the key to it. */
+                            id: string;
+                            /** @constant */
+                            kind: "web";
+                            name: string | ("Edge" | "Opera" | "Samsung Internet" | "Firefox" | "Chrome" | "Safari" | "A browser");
+                            ip: string | null;
+                            last_active_at: string;
+                            current: boolean;
+                        } | string)[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.account.sign-ins.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: ({
+                            /** @description Never the session's own id: that is the key to it. */
+                            id: string;
+                            /** @constant */
+                            kind: "web";
+                            name: string | ("Edge" | "Opera" | "Samsung Internet" | "Firefox" | "Chrome" | "Safari" | "A browser");
+                            ip: string | null;
+                            last_active_at: string;
+                            current: boolean;
+                        } | string)[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.account.export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @example attachment; filename=.zip */
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.session": {
         parameters: {
             query?: never;
@@ -6491,6 +7328,34 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.me.setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    step: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.support.suspended": {

@@ -8,6 +8,7 @@ use App\Domain\Membership\MembershipRequest;
 use App\Domain\Ops\ErrorReport;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
+use App\Domain\Trust\Report;
 use App\Mail\AdminNoticeMail;
 use App\Mail\SupportTicketMail;
 use App\Models\ContactMessage;
@@ -27,6 +28,7 @@ final class AdminAlerts
         'applications' => 'admin.membership.index',
         'contact' => 'admin.contact.index',
         'support' => 'admin.support.index',
+        'reports' => 'admin.reports.index',
         'bookings' => 'admin.collaborations.index',
         'errors' => 'admin.errors.index',
     ];
@@ -40,10 +42,11 @@ final class AdminAlerts
     public static function application(MembershipRequest $request): void
     {
         self::send('applications', new AdminNoticeMail('applications', $request->displayName().' asks to join', [
-            'A new request to join waits for your answer.',
+            $request->isCreator() ? 'A new request to join waits for your answer.' : 'A new brand has set itself up. It can’t publish or invite before you approve it.',
         ], [
             'Name' => (string) $request->name,
             'City' => (string) ($request->details['city'] ?? ''),
+            'Address' => (string) ($request->details['address'] ?? ''),
             'Accounts' => implode(', ', array_map(fn (array $s) => ucfirst((string) $s['platform']).' @'.$s['username'], $request->details['socials'] ?? [])),
             'Email' => (string) $request->email,
         ], route('admin.membership.show', $request), 'See the request'));
@@ -63,6 +66,17 @@ final class AdminAlerts
     public static function support(SupportTicket $ticket, SupportMessage $message, bool $first): void
     {
         self::send('support', new SupportTicketMail($ticket, $message, $first));
+    }
+
+    public static function report(Report $report): void
+    {
+        self::send('reports', new AdminNoticeMail('reports', Report::SUBJECTS[$report->subject].' reported: '.$report->about, [
+            $report->details ? Str::limit((string) $report->details, 600) : 'They wrote nothing more about it.',
+        ], [
+            'Reason' => Report::REASONS[$report->reason] ?? $report->reason,
+            'About' => (string) $report->reported?->displayName(),
+            'From' => $report->reporterName(),
+        ], route('admin.reports.show', $report), 'Look at it'));
     }
 
     /** A creator says they were there: only the team can settle it. */

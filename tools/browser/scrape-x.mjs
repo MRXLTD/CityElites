@@ -2,7 +2,7 @@
 // App\Domain\Social\XScraper: `node scrape-x.mjs <handle>`, proxy in
 // SCRAPE_PROXY (socks5h://127.0.0.1:1080 for our relay, or
 // http://user:pass@host:port). Prints ONE JSON line:
-// {"status":"ok","followers":123} | not_found | blocked | unknown, plus
+// {"status":"ok","followers":123,"bio":"…"} | not_found | blocked | unknown, plus
 // "bytes" (wire bytes, what a paid proxy bills).
 import { chromium } from 'playwright';
 
@@ -42,9 +42,10 @@ bytesSoFar = () => bytes;
 async function render(page) {
   // The exact number, when the page's own data call is visible to us.
   let exact = null;
+  let bio = null;
   page.on('response', async (r) => {
     if (!/UserByScreenName/.test(r.url())) return;
-    try { const j = await r.json(); const l = j?.data?.user?.result?.legacy; if (l && l.screen_name?.toLowerCase() === handle) exact = l.followers_count; } catch {}
+    try { const j = await r.json(); const l = j?.data?.user?.result?.legacy; if (l && l.screen_name?.toLowerCase() === handle) { exact = l.followers_count; bio = l.description ?? null; } } catch {}
   });
   const res = await page.goto(`https://x.com/${handle}`, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => null);
   if (!res || res.status() === 403 || res.status() === 429) return { status: 'blocked' };
@@ -61,9 +62,11 @@ async function render(page) {
     return m ? { text: m[1] } : false;
   }, null, { timeout: 25000 }).then((h) => h.jsonValue()).catch(() => null);
 
-  if (exact !== null) return { status: 'ok', followers: exact };
+  // The bio as the page shows it, when its data call was not ours to read.
+  if (bio === null) bio = await page.locator('[data-testid="UserDescription"]').first().innerText({ timeout: 1000 }).catch(() => null);
+  if (exact !== null) return { status: 'ok', followers: exact, bio };
   if (found?.missing) return { status: 'not_found' };
-  if (found?.text && parse(found.text) !== null) return { status: 'ok', followers: parse(found.text) };
+  if (found?.text && parse(found.text) !== null) return { status: 'ok', followers: parse(found.text), bio };
   return { status: ((await page.evaluate(() => document.body?.innerText || '')).trim() === '') ? 'blocked' : 'unknown' };
 }
 

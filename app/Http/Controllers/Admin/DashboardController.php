@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\Ops\DatabaseBackup;
+use App\Domain\Trust\Reports;
 use App\Http\Controllers\Controller;
 use App\Models\ContactMessage;
 use App\Models\InfluencerSocial;
@@ -32,6 +33,7 @@ class DashboardController extends Controller
                 ['n' => $backup->isStale() ? 1 : 0, 'one' => 'database backup that did not run last night', 'many' => '', 'url' => '#backup', 'icon' => 'database-exclamation'],
                 ['n' => auth()->user()->hasTwoFactor() ? 0 : 1, 'one' => 'account without two-factor sign-in: yours', 'many' => '', 'url' => route('admin.security.index'), 'icon' => 'shield-lock'],
                 ['n' => MembershipRequest::query()->where('status', 'pending')->count(), 'one' => 'request to join', 'many' => 'requests to join', 'url' => route('admin.membership.index'), 'icon' => 'user-check'],
+                ['n' => Reports::openCount(), 'one' => 'report', 'many' => 'reports', 'url' => route('admin.reports.index'), 'icon' => 'flag'],
                 ['n' => ContactMessage::query()->whereNull('read_at')->count(), 'one' => 'unread message', 'many' => 'unread messages', 'url' => route('admin.contact.index'), 'icon' => 'mail'],
                 ['n' => $members()->where('account_status', 1)->whereNull('suspended_at')->count(), 'one' => 'member not approved', 'many' => 'members not approved', 'url' => route('admin.users.index', ['state' => 'unapproved']), 'icon' => 'users'],
                 ['n' => $n(Status::Disputed), 'one' => 'booking in review', 'many' => 'bookings in review', 'url' => route('admin.collaborations.index', ['status' => 'disputed']), 'icon' => 'alert-circle'],

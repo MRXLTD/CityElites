@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Status;
+use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ListInvitationsRequest;
 use App\Http\Resources\Api\V1\InvitationResource;
@@ -30,7 +31,7 @@ class InvitationController extends Controller
         $this->prepare($request, $creator);
 
         $query = Offer::query()
-            ->openToCreators()
+            ->openToCreators($request->user()->id)
             ->with($this->relations())
             ->when($request->string('q')->isNotEmpty(), function ($q) use ($request) {
                 $term = '%'.$request->string('q').'%';
@@ -74,6 +75,7 @@ class InvitationController extends Controller
         $creator = $this->creator($request);
         $this->prepare($request, $creator);
 
+        abort_if(Blocks::between($request->user()->id, $offer->campaign->brandProfile?->user_id), 404);
         abort_unless($offer->isBookable() && $offer->campaign()->where('status', 'active')->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at'))->exists(), 404);
 
         $offer->load($this->relations());
