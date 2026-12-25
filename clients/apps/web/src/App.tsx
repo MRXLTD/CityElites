@@ -231,7 +231,6 @@ function GuestProfile() {
     >
       <ProfileScreen
         username={username}
-        onBack={() => navigate('/')}
         onOpenItem={() => navigate('/login', { state: { from: `/${username}` } })}
         onResolved={(u) => navigate(`/${u}`, { replace: true })}
         guest
@@ -508,7 +507,6 @@ function ProfileRoute() {
   return (
     <ProfileScreen
       username={username}
-      onBack={() => navigate(-1)}
       onOpenItem={brand ? (own ? (code) => navigate(`/invitations/${code}`) : undefined) : (code) => navigate(`/discover/${code}`)}
       onEdit={() => navigate('/me/account')}
       onSettings={() => navigate('/settings')}
