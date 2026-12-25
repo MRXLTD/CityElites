@@ -65,6 +65,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
   return (
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader
+        eyebrow={t('account.eyebrow')}
         title={t('account.title')}
         onBack={onBack}
         backLabel={onBack ? t('nav.settings') : undefined}

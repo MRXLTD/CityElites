@@ -13,6 +13,7 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
   return (
     <div className="mx-auto max-w-6xl pb-8">
       <PageHeader
+        eyebrow={t(`invitations.captions.${scope}`)}
         title={t(`invitations.titles.${scope}`)}
         actions={
           <>

@@ -361,6 +361,7 @@ export const en = {
     distance: '{km} km',
     newBadge: 'New',
     results: '{count} results',
+    resultsOne: '1 result',
   },
   invitation: {
     reach: 'Minimum reach',
@@ -406,6 +407,9 @@ export const en = {
     conversation: 'Conversation',
     title: 'Bookings',
     titles: { upcoming: 'Upcoming bookings', requests: 'Requests', sent: 'Sent invitations', today: 'Arriving today', delivery: 'Delivery', past: 'Past bookings' },
+    /** The line above the title, per tab (user decision 2026-12-25). */
+    captions: { upcoming: 'What comes next', requests: 'Waiting for an answer', sent: 'Waiting for their answer', today: 'At the door', delivery: 'Content to deliver', past: 'Where you have been' },
+    captionsBrand: { upcoming: 'Who is coming', requests: 'Waiting for your answer', sent: 'Waiting for their answer', today: 'At the door', delivery: 'Content on its way', past: 'Visits and their content' },
     scopes: { upcoming: 'Upcoming', requests: 'Requests', sent: 'Sent', today: 'Today', delivery: 'Delivery', past: 'Past' },
     toApproveCount: '{count} to approve',
     note: 'A note from {name}',
@@ -542,7 +546,7 @@ export const en = {
   club: {
     nav: 'Club',
     title: 'The Club',
-    subtitle: 'Our members, by invitation',
+    eyebrow: 'Our members, by invitation',
     moreNiches: 'More niches: {count}',
     search: 'Name or handle',
     city: 'City',
@@ -599,6 +603,7 @@ export const en = {
     nav: 'My Card',
     title: 'My Card',
     settingsTitle: 'Card settings',
+    settingsEyebrow: 'The look of your card',
     open: 'Open My Card',
     close: 'Put the card away',
     brand: '{app}',
@@ -643,6 +648,8 @@ export const en = {
     suggestedHint: 'Chosen by city, niche and followers. Open a profile to invite them.',
     title: 'Invitations',
     titles: { live: 'Live invitations', ended: 'Ended invitations', all: 'All invitations' },
+    captions: { live: 'Open to creators', ended: 'No longer open', all: 'Everything you have published' },
+    eyebrow: 'Your invitation',
     live: 'Live',
     ended: 'Ended',
     all: 'All',
@@ -696,6 +703,7 @@ export const en = {
     coverTag: 'Cover',
     photoN: 'Photo {n}',
     title: 'New invitation',
+    eyebrow: 'What you offer creators',
     editTitle: 'Edit invitation',
     edit: 'Edit',
     name: 'Name',
@@ -741,6 +749,7 @@ export const en = {
   },
   scan: {
     title: 'Scan a card',
+    eyebrow: 'At the door',
     hint: 'Point the camera at the creator’s Member card.',
     confirmTitle: 'Check in',
     comparePhoto: 'Check that this is the person in front of you.',
@@ -799,7 +808,7 @@ export const en = {
   },
   locations: {
     title: 'Locations',
-    subtitle: 'Where creators visit you.',
+    eyebrow: 'Where creators visit you',
     map: 'Map of your locations',
     count: 'Your locations · {count} of {max}',
     inUse: 'Used by an invitation or an open booking',
@@ -838,6 +847,7 @@ export const en = {
     makeHome: 'Make {city} your home city',
     removeCity: 'Remove {city}',
     title: 'Your profile',
+    eyebrow: 'How others see you',
     photo: 'Profile picture',
     photoHint: 'Shown to brands and creators across the app.',
     changePhoto: 'Change photo',
@@ -926,6 +936,7 @@ export const en = {
   },
   leave: {
     title: 'Leave {app}',
+    eyebrow: 'Your membership',
     pauseTitle: 'Pause membership',
     openTitle: 'Settle these first',
     openBody: 'You can pause once these bookings are over or cancelled. Requests nobody has answered yet are withdrawn.',
@@ -948,6 +959,7 @@ export const en = {
   },
   support: {
     title: 'Member support',
+    eyebrow: 'Ask our team',
     new: 'New request',
     team: 'Member support',
     you: 'You',
@@ -967,7 +979,7 @@ export const en = {
     closedByYou: 'You closed this request on {date}. Start a new request for anything else.',
     closedBySupport: 'Our team closed this request on {date}. Start a new request for anything else.',
   },
-  me: { supportRow: 'Member support', leaveRow: 'Leave {app}', settings: 'App settings', cardRow: 'Card settings', accountRow: 'Your profile', locationsRow: 'Locations' },
+  me: { eyebrow: 'Your account', supportRow: 'Member support', leaveRow: 'Leave {app}', settings: 'App settings', cardRow: 'Card settings', accountRow: 'Your profile', locationsRow: 'Locations' },
   /** Home and the Desk: turning on push for this device. */
   pushCard: {
     title: 'Turn on notifications',
@@ -977,6 +989,7 @@ export const en = {
   },
   settings: {
     title: 'App settings',
+    eyebrow: 'Appearance and notifications',
     appearance: 'Appearance',
     theme: 'Theme',
     auto: 'Auto',
@@ -1013,6 +1026,7 @@ export const en = {
   inbox: {
     openProfile: 'Open {name}’s profile',
     title: 'Inbox',
+    captions: { messages: 'Your conversations', updates: 'News about your bookings' },
     invitationSent: 'Invitation sent',
     messages: 'Messages',
     updates: 'Updates',

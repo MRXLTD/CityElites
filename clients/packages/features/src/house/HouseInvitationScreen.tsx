@@ -36,7 +36,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={inv.title} subtitle={rewardsLine(inv.rewards)} onBack={onBack} backLabel={t('common.back')} actions={
+      <PageHeader eyebrow={t('invitations.eyebrow')} title={inv.title} subtitle={rewardsLine(inv.rewards)} onBack={onBack} backLabel={t('common.back')} actions={
           <>
             <Pill size="bar" tone={live ? 'positive' : 'warning'}>{live ? t('invitations.live') : t('invitations.paused')}</Pill>
             <BarButton icon="pencil" label={t('builder.edit')} onClick={() => setEditing(true)} />

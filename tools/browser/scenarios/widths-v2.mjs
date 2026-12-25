@@ -1,6 +1,7 @@
 // Every signed-in page is as wide as the others and begins at the same height (user decisions):
 // the outermost things on it start and end at the same places, the first line stands 48px from
-// the top (with a Back link: right below it). On phones titles are in the bar: only the sides count.
+// the top (with a Back link: right below it), a caption above the title, so all titles line up too.
+// On phones titles are in the bar: only the sides count.
 export default async function ({ as, go, step, expect }) {
     const mia = await as('influencer');
     const brand = await as('brand');
@@ -35,7 +36,9 @@ export default async function ({ as, go, step, expect }) {
             return r.height > 8 && r.width > 8 && r.left < start + 420 && r.top >= 0 && !el.closest('[aria-hidden="true"], .ch-top-bar') && Number(getComputedStyle(el).opacity) > 0;
         }).map((el) => el.getBoundingClientRect().top);
         const back = [...document.querySelectorAll('.ch-top-bar button[aria-label]')].some((b) => b.getBoundingClientRect().left < start + 200 && b.offsetWidth > 0);
-        return { left: Math.round(left), right: Math.round(right), top: Math.round(Math.min(...first)), back };
+        // A profile's name stands beside its photo.
+        const h1 = [...document.querySelectorAll('.ch-page-in h1')].find((el) => el.offsetWidth > 1 && !el.closest('header .relative'));
+        return { left: Math.round(left), right: Math.round(right), top: Math.round(Math.min(...first)), title: h1 ? Math.round(h1.getBoundingClientRect().top) : null, back };
     });
     const pages = [
         [mia, ['/', '/discover', '/bookings', '/inbox', '/me/account', '/me/card', '/me/support', '/settings', '/settings/app', '/harbour-kitchen']],
@@ -48,7 +51,7 @@ export default async function ({ as, go, step, expect }) {
             await page.waitForTimeout(350);
             const e = await edges(page);
             seen.push({ path, ...e, width: e.right - e.left });
-            step(`${path.padEnd(18)} ${e.left} to ${e.right}: ${e.right - e.left}${width < 768 ? '' : `, first line at ${e.top}${e.back ? ' below Back' : ''}`}`);
+            step(`${path.padEnd(18)} ${e.left} to ${e.right}: ${e.right - e.left}${width < 768 ? '' : `, first line at ${e.top}, title at ${e.title ?? '-'}${e.back ? ' below Back' : ''}`}`);
         }
     }
     // A short list ends earlier and an empty page stands in the middle, but nothing starts elsewhere or runs further.
@@ -63,4 +66,6 @@ export default async function ({ as, go, step, expect }) {
     // Tablets have Discover's map above its title.
     const low = seen.filter((s) => (s.back ? s.top < 64 || s.top > 72 : s.top !== 48) && !(s.path === '/discover' && width < 1024));
     expect(low.length === 0, `pages that do not begin 48px from the top: ${low.map((s) => `${s.path} (${s.top})`).join(', ')}`);
+    const uneven = seen.filter((s) => s.title !== null && s.title - s.top !== 24 && !(s.path === '/discover' && width < 1024));
+    expect(uneven.length === 0, `pages without a caption above the title: ${uneven.map((s) => `${s.path} (${s.top}, ${s.title})`).join(', ')}`);
 }
