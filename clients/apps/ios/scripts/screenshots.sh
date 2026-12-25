@@ -34,7 +34,7 @@ shot() {
   local name="$1"; shift
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
   xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" >/dev/null
-  sleep 4
+  sleep "${WAIT:-4}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" >/dev/null
   echo "  $name"
 }
@@ -68,6 +68,11 @@ for mode in dark light; do
   shot "$mode-support-empty" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-empty
   shot "$mode-support-thread" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-thread
   shot "$mode-leave" -appearance.mode "$mode" -screenshot.tab me -screenshot.me leave
+  # Opened with a slide, as a tap does, then moved up under the header.
+  for page in account card-settings support server; do
+    WAIT=6 shot "$mode-$page-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.me "$page" -screenshot.slidesIn YES -screenshot.scrolled 90
+  done
+  WAIT=6 shot "$mode-settings-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES -screenshot.slidesIn YES -screenshot.scrolled 60
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 
