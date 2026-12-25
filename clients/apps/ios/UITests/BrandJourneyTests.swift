@@ -32,7 +32,7 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("02-desk")
             let request = text(containing: "Leo Eats")
             XCTAssertTrue(request.waitForExistence(timeout: 10), "Leo's request should wait on the Desk")
-            shotScrolled("02b-desk-scrolled")
+            shotScrolled("02b-desk-scrolled", short: true)
         }
 
         // 2. Checking Mia in: the scanned card, then the typed number.
@@ -95,7 +95,8 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 4. Content: send it back, and every list opens.
         step("Delivery and lists") {
-            segment("Delivery").tap()
+            // What follows the visit is in Past, the content waiting for an answer first (user decision 2026-12-25).
+            segment("Past").tap()
             // Mia, checked in a moment ago, is in this list too.
             let row = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Leo Eats' AND label CONTAINS[c] 'Wine'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 20), "Leo's delivered content should be listed")
@@ -110,8 +111,8 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "You asked for changes").waitForExistence(timeout: 20))
             shot("12-changes-sent")
             back()
-            swipeThrough(["Requests": "Requests", "Upcoming": "Upcoming bookings", "Delivery": "Delivery", "Past": "Past bookings"], shot: "13a-swiped")
-            for scope in ["Requests", "Upcoming", "Delivery", "Past"] {
+            swipeThrough(["Upcoming": "Upcoming bookings", "Requests": "Requests", "Sent": "Sent invitations", "Past": "Past bookings"], shot: "13a-swiped")
+            for scope in ["Upcoming", "Requests", "Sent", "Past"] {
                 segment(scope).tap()
                 sleep(2)
                 shot("13-\(scope.lowercased())")

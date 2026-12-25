@@ -60,7 +60,7 @@ struct InboxScreen: View {
         if let rows {
             if rows.isEmpty {
                 EmptyList(systemImage: "bubble.left.and.bubble.right", title: "No conversations yet",
-                          message: "A conversation opens as soon as you send or receive a request.")
+                          message: "Once a booking is confirmed, you can start a conversation from its page.")
                     .listRowBackground(theme.bg)
                     .listRowSeparator(.hidden)
             }

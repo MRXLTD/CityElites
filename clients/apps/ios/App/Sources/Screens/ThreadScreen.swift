@@ -19,6 +19,9 @@ struct ThreadScreen: View {
     @State private var lastId = 0
     @State private var marker: String?
     @State private var failure: String?
+    /// Scrolling up brings older messages by itself (user decision 2026-12-25).
+    @State private var hasOlder = false
+    @State private var loadingOlder = false
 
     @State private var draft = ""
     @State private var sending = false
@@ -41,6 +44,14 @@ struct ThreadScreen: View {
                         ProgressView().padding(.top, 60)
                     } else if items.isEmpty {
                         Text("No messages yet").font(.subheadline).foregroundStyle(theme.fgMuted).padding(.top, 60)
+                    }
+                    if hasOlder, let first = messages.first?.id {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .accessibilityLabel("Loading older messages")
+                            // A new one for every page: it appears again as long as there is more.
+                            .id("older-\(first)")
+                            .task { await loadOlder(before: first, reader) }
                     }
                     ForEach(items) { item in
                         switch item.kind {
@@ -122,8 +133,10 @@ struct ThreadScreen: View {
     /// Messages and booking milestones in time order.
     private var items: [Item] {
         let m = messages.map { Item(id: "m\($0.id)", date: BookingText.parse($0.createdAt) ?? .distantPast, kind: .message($0)) }
+        // What happened before the oldest message shown comes with the messages around it.
+        let from: Date = hasOlder ? (m.first?.date ?? .distantPast) : .distantPast
         let e = events.enumerated().map { Item(id: "e\($0.offset)", date: BookingText.parse($0.element.at) ?? .distantPast, kind: .event($0.element)) }
-        return (m + e).sorted { $0.date < $1.date }
+        return (m + e.filter { $0.date >= from }).sorted { $0.date < $1.date }
     }
 
     private var lastMineSeen: Int? {
@@ -349,7 +362,26 @@ struct ThreadScreen: View {
         }
     }
 
+    /// The page before `first`; what was at the top stays in view.
+    private func loadOlder(before first: Int, _ reader: ScrollViewProxy) async {
+        // Only once the list has settled at its end, or it would load page after page.
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled, !loadingOlder else { return }
+        loadingOlder = true
+        defer { loadingOlder = false }
+        do {
+            let page = try await InboxAPI.older(code, before: first, session: session)
+            let known = Set(messages.map(\.id))
+            messages = page.messages.filter { !known.contains($0.id) } + messages
+            hasOlder = page.hasOlder
+            reader.scrollTo("m\(first)", anchor: .top)
+        } catch {
+            session.handle(error)
+        }
+    }
+
     private func merge(_ state: ThreadState) {
+        if lastId == 0 { hasOlder = state.hasOlder == true }
         thread = state
         events = state.events
         marker = state.marker

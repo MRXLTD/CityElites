@@ -19,9 +19,11 @@ struct Invitation: Decodable, Sendable, Identifiable {
     struct Location: Decodable, Sendable, Identifiable {
         let id: Int
         let address: String
-        let city: String?
+        /// Street and city.
+        let label: String?
         let lat: Double
         let lng: Double
+        var name: String { label ?? address }
         var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
     }
 

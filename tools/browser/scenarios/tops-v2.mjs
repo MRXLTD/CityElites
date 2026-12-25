@@ -51,7 +51,7 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(await mia.evaluate(() => window.scrollY) < 100, 'the other list starts at its top');
 
     step('pages without tabs: the title gets smaller too, clear of the buttons beside it');
-    for (const [page, path] of [[mia, '/'], [brand, '/'], [brand, '/club'], [mia, '/me/account'], [mia, '/settings/app'], [mia, '/me/support'], [mia, '/me/card']]) {
+    for (const [page, path] of [[brand, '/club'], [mia, '/me/account'], [mia, '/settings/app'], [mia, '/me/support'], [mia, '/me/card']]) {
         await go(page, path);
         await page.locator('.ch-top').waitFor();
         await page.waitForTimeout(400);
@@ -70,22 +70,26 @@ export default async function ({ as, go, shot, step, expect }) {
         expect(Math.abs((await look(page)).title.height - rest.title.height) < 0.6, `${path}: it grows back at the top`);
     }
 
-    step('discover: the title lands at the top of the list');
-    await go(mia, '/discover');
-    await mia.setViewportSize({ width: size.width, height: phone ? 460 : 700 });
-    await mia.getByRole('heading', { name: 'Discover', level: 1 }).waitFor();
-    const word = mia.locator('.ch-top-list .ch-top-word');
-    const large = (await word.boundingBox()).height;
-    await mia.evaluate(() => {
-        const list = [...document.querySelectorAll('div')].find((el) => getComputedStyle(el).overflowY === 'auto' && el.querySelector('.ch-top-list'));
-        const cards = document.querySelector('.ch-top-list').parentElement;
-        cards.lastElementChild.style.paddingBottom = '1200px';
-        (list ?? window).scrollTo(0, 900);
-    });
-    await mia.waitForTimeout(300);
-    const small = await word.boundingBox();
-    expect(small.height < large * 0.7 && small.y >= 0 && small.y < 40, `it is small and at the top (${large} to ${small.height} at ${small.y})`);
-    await shot(mia, 'tops-discover');
+    step('home, the desk and discover: the title scrolls away with the page (user decision 2026-12-25)');
+    for (const [page, path] of [[mia, '/'], [brand, '/'], [mia, '/discover']]) {
+        await page.setViewportSize({ width: size.width, height: 700 });
+        await go(page, path);
+        const heading = path === '/discover' ? page.locator('h1') : phone ? page.locator('header p.ch-head') : page.locator('header h1');
+        await heading.first().waitFor();
+        await page.waitForTimeout(300);
+        await shot(page, `first-line-${path === '/discover' ? 'discover' : page === mia ? 'home' : 'desk'}`);
+        const rest = await heading.first().boundingBox();
+        await page.evaluate(() => {
+            const list = [...document.querySelectorAll('div')].find((el) => getComputedStyle(el).overflowY === 'auto' && el.querySelector('h1'));
+            (list?.lastElementChild ?? document.querySelector('#root').firstElementChild).style.paddingBottom = '1600px';
+            (list ?? window).scrollTo(0, 900);
+        });
+        await page.waitForTimeout(300);
+        const gone = await heading.first().boundingBox();
+        expect(Math.abs(gone.height - rest.height) < 0.6, `${path}: it keeps its size (${rest.height} to ${gone.height})`);
+        expect(gone.y + gone.height < 0, `${path}: it is out of sight (${gone.y})`);
+        await shot(page, `first-line-${path === '/discover' ? 'discover' : page === mia ? 'home' : 'desk'}-scrolled`);
+    }
 
     step('less motion: one size or the other, nothing in between');
     await mia.emulateMedia({ reducedMotion: 'reduce' });

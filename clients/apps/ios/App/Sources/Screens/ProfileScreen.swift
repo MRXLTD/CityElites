@@ -43,7 +43,9 @@ struct Profile: Decodable, Sendable {
     let openInvitations: Int?
     let standing: Standing
     let replyMinutes: Int?
-    let items: [Item]
+    var items: [Item]
+    /// How many pages of nine there are.
+    let pages: Int?
     let isMe: Bool
     let canInvite: Bool?
 
@@ -111,6 +113,9 @@ struct ProfileScreen: View {
 
     @State private var profile: Profile?
     @State private var failure: String?
+    /// The open page of past collaborations or open invitations (nine at a time; user decision 2026-12-25).
+    @State private var page = 1
+    @State private var turning = false
     /// The bottom of the profile block on screen (global), as it scrolls.
     @State private var heroBottom: CGFloat = 0
     /// Tapping the photo (user decision 2026-12-19): your own offers to change
@@ -290,6 +295,11 @@ struct ProfileScreen: View {
                         }
                     }
                 }
+                .opacity(turning ? 0.5 : 1)
+                if let pages = p.pages, pages > 1 {
+                    PageNumbers(page: page, pages: pages) { n in Task { await turn(to: n) } }
+                        .disabled(turning)
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -369,10 +379,23 @@ struct ProfileScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func turn(to n: Int) async {
+        guard let api = session.api, session.me != nil else { return }
+        turning = true
+        defer { turning = false }
+        do {
+            let next: Profile = try await api.get("profiles/\(username)?page=\(n)")
+            profile?.items = next.items
+            page = n
+        } catch {
+            session.handle(error)
+        }
+    }
+
     private func load() async {
         do {
             if let api = session.api, session.me != nil {
-                profile = try await api.get("profiles/\(username)")
+                profile = try await api.get("profiles/\(username)?page=\(page)")
             } else {
                 profile = Sample.profile(username)
             }
@@ -432,5 +455,60 @@ struct PhotoViewer: View {
             .accessibilityLabel("Close")
             .padding(8)
         }
+    }
+}
+
+/// Pages of a long list: the numbers around the open one, first and last, and an arrow each way (the web's `Pages`).
+struct PageNumbers: View {
+    @Environment(\.theme) private var theme
+    let page: Int
+    let pages: Int
+    let open: (Int) -> Void
+
+    /// 0 stands for a gap.
+    static func numbers(_ page: Int, of pages: Int) -> [Int] {
+        let near = Set([1, page - 1, page, page + 1, pages]).filter { $0 >= 1 && $0 <= pages }.sorted()
+        var shown: [Int] = []
+        for n in near {
+            if let last = shown.last, n - last > 1 { shown.append(n - last == 2 ? n - 1 : 0) }
+            shown.append(n)
+        }
+        return shown
+    }
+
+    var body: some View {
+        HStack(spacing: 2) {
+            arrow("chevron.left", "Previous page", to: page - 1)
+            ForEach(Array(Self.numbers(page, of: pages).enumerated()), id: \.offset) { _, n in
+                if n == 0 {
+                    Text("…").foregroundStyle(theme.fgMuted).frame(width: 24).accessibilityHidden(true)
+                } else {
+                    Button { open(n) } label: {
+                        Text("\(n)")
+                            .displayFont(15, relativeTo: .subheadline)
+                            .foregroundStyle(n == page ? theme.actionFg : theme.fgMuted)
+                            .frame(width: 44, height: 44)
+                            .background(n == page ? theme.action : Color.clear, in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Page \(n)")
+                    .accessibilityAddTraits(n == page ? .isSelected : [])
+                }
+            }
+            arrow("chevron.right", "Next page", to: page + 1)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func arrow(_ symbol: String, _ label: String, to n: Int) -> some View {
+        let there = n >= 1 && n <= pages
+        return Button { open(n) } label: {
+            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.fg).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!there)
+        .opacity(there ? 1 : 0.35)
+        .accessibilityLabel(label)
     }
 }

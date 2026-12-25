@@ -283,7 +283,7 @@ final class CreatorJourneyTests: JourneyTestCase {
 
             // Member support: the tabs' header with a round button.
             button(beginning: "Member support").tap()
-            expectHeading("Member support")
+            XCTAssertTrue(title("Member support").waitForExistence(timeout: 10), "Member support should open")
             shot("20d-support")
             app.navigationBars.buttons["New request"].tap()
             XCTAssertTrue(button("Add a screenshot").waitForExistence(timeout: 10), "The plus should open a new request")

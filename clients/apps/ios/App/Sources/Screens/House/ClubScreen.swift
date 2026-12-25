@@ -268,7 +268,7 @@ struct InviteSheet: View {
             if chosen.locations.count > 1 {
                 FormGroup("Location") {
                     FlowLayout(spacing: 8) {
-                        ForEach(chosen.locations) { l in ChoicePill(l.label, on: place == l.id) { place = l.id } }
+                        ForEach(chosen.locations) { l in ChoicePill(l.name, on: place == l.id) { place = l.id } }
                     }
                 }
             }

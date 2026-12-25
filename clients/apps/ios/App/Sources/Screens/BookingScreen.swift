@@ -94,6 +94,16 @@ struct BookingScreen: View {
 
             if c.isBrandSide { creatorCard(c) }
 
+            // The note that came with the request or the invitation: both sides see it.
+            if let words = c.introNote, !words.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("A note from \(c.initiatedBy == "brand" ? c.brand.name : c.creatorName)")
+                        .controlLabel(size: 11)
+                        .foregroundStyle(theme.fgMuted)
+                    Text(words).foregroundStyle(theme.fg)
+                }
+            }
+
             facts(c)
 
             if let notice {
@@ -175,9 +185,6 @@ struct BookingScreen: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if let note = c.introNote, !note.isEmpty {
-                Text("“\(note)”").foregroundStyle(theme.fgMuted)
-            }
         }
     }
 
@@ -249,6 +256,10 @@ struct BookingScreen: View {
             if c.can("request_changes") {
                 Button("Request changes") { sendingBack = true }.buttonStyle(.secondary)
             }
+            if c.can("decline") {
+                Button("Decline") { Task { await perform("decline", done: "Declined") } }
+                    .buttonStyle(.secondary)
+            }
             if c.can("start_conversation") {
                 Button {
                     // Straight into the chat (user decision 2026-12-23).
@@ -257,10 +268,6 @@ struct BookingScreen: View {
                     Label("Start conversation", systemImage: "bubble.left.and.bubble.right")
                 }
                 .buttonStyle(.secondary)
-            }
-            if c.can("decline") {
-                Button("Decline") { Task { await perform("decline", done: "Declined") } }
-                    .buttonStyle(.secondary)
             }
             if c.can("deliver") {
                 Button(c.delivery == nil ? "Submit delivery" : "Resubmit delivery") { delivering = true }

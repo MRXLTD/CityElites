@@ -93,6 +93,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     let myRole: String?
     let partySize: Int
     let introNote: String?
+    /// Who began it: influencer (a request) or brand (an invitation).
+    let initiatedBy: String?
     let offer: Offer
     let brand: Brand
     let creator: Creator
@@ -140,6 +142,8 @@ struct BookingCounts: Decodable, Sendable {
     let today: Int
     let upcoming: Int
     let delivery: Int
+    /// Brands: content waiting for their approval.
+    let toApprove: Int?
 }
 
 struct DeliveryBody: Encodable, Sendable {

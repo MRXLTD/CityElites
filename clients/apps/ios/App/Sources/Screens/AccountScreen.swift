@@ -131,7 +131,7 @@ private struct AccountForm: View {
             if isBrand {
                 field("Business name", $businessName, content: .organizationName)
                 field("Contact person", $contactName, content: .name)
-                field("Contact phone", $contactPhone, content: .telephoneNumber, keyboard: .phonePad)
+                PhoneField(label: "Contact phone", phone: $contactPhone).listRowBackground(theme.surface)
             } else {
                 field("Name", $name, content: .name)
                 field("Known as", $knownAs, content: .nickname)
@@ -141,7 +141,7 @@ private struct AccountForm: View {
         } header: {
             header("Details")
         } footer: {
-            Text(isBrand ? "The phone starts with + and the country code." : "Known as is optional, and shown instead of your name.")
+            if !isBrand { Text("Known as is optional, and shown instead of your name.") }
         }
     }
 

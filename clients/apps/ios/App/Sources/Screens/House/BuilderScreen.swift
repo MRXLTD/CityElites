@@ -21,8 +21,7 @@ struct BuilderScreen: View {
     @State private var allowsOthers = false
     @State private var platforms: Set<String> = ["instagram"]
     @State private var niches: [Int] = []
-    /// Empty: every location.
-    @State private var places: Set<Int> = []
+    @State private var places = ChosenPlaces()
     @State private var dates = [SlotDraft.fresh]
     @State private var failure: String?
     @State private var working = false
@@ -91,12 +90,7 @@ struct BuilderScreen: View {
             }
             if o.locations.count > 1 {
                 FormGroup("Locations") {
-                    FlowLayout(spacing: 8) {
-                        ChoicePill("All locations", on: places.isEmpty) { places = [] }
-                        ForEach(o.locations) { l in
-                            ChoicePill(l.label, on: places.contains(l.id)) { places.formSymmetricDifference([l.id]) }
-                        }
-                    }
+                    PlacePicker(locations: o.locations, chosen: $places)
                 }
             }
             FormGroup("Dates") {
@@ -171,7 +165,7 @@ struct BuilderScreen: View {
             rewards: RewardsEditor.bodies(rewards), minFollowers: Int(reach) ?? 0,
             platforms: (options?.platforms ?? []).filter(platforms.contains), nicheIds: niches,
             allowIneligibleToApply: allowsOthers, guestsAllowed: guests,
-            locationMode: places.isEmpty ? "all" : "specific", locationIds: places.isEmpty ? nil : places.sorted(),
+            locationMode: places.all ? "all" : "specific", locationIds: places.all ? nil : places.ids.sorted(),
             slots: dates.map { $0.body(party: guests + 1) }
         )
         do {

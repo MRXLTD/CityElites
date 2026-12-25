@@ -53,7 +53,7 @@ struct DeskScreen: View {
             tile(d.counts.requests, "Requests", .requests)
             tile(d.counts.today, "Arriving today", .upcoming)
             tile(d.counts.upcoming, "Upcoming", .upcoming)
-            tile(d.counts.toApprove, "To approve", .delivery)
+            tile(d.counts.toApprove, "To approve", .past)
         }
 
         VStack(alignment: .leading, spacing: 12) {
