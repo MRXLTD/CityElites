@@ -48,10 +48,3 @@ enum Orientation {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     }
 }
-
-/// Answers iOS's "which orientations now?" from `Orientation.allowed`.
-final class AppDelegate: NSObject, UIApplicationDelegate {
-    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        Orientation.allowed
-    }
-}

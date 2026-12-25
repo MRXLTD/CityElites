@@ -99,6 +99,10 @@ return [
 
     ],
 
+    // Demo and test accounts have addresses that can never receive mail (.test, .example …):
+    // nothing is sent there, except in the tests and the sandbox, whose mail goes nowhere anyway.
+    'reserved_addresses' => (bool) env('MAIL_TO_RESERVED_ADDRESSES', false),
+
     /*
     |--------------------------------------------------------------------------
     | Global "From" Address

@@ -9,3 +9,4 @@
       @include('emails.partials.button', ['url' => $url, 'label' => 'Answer in the admin'])
 @endsection
 @section('sent', 'Request '.$ticket->code)
+@section('off', $off)

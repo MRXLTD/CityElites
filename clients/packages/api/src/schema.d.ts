@@ -945,6 +945,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take push on this iPhone
+         * @description `token` is the one Apple gave the app, `sandbox` true for a build signed
+         *     for development. Sent after every start: the token can change. A phone
+         *     belongs to whoever signed in last, and logging out forgets it.
+         */
+        post: operations["v1.me.devices.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/devices/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop push on this iPhone */
+        delete: operations["v1.me.devices.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emails/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a kind of email off
+         * @description From the link at the foot of an email, without logging in. Mail apps post
+         *     here by themselves when somebody presses their "Unsubscribe".
+         */
+        post: operations["v1.emails.off"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an error
+         * @description What broke in a browser or in the iPhone app, for the team (Admin →
+         *     Errors). Signed in or not. No text a member typed belongs in here.
+         */
+        post: operations["v1.errors"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1666,7 +1747,8 @@ export interface paths {
          * Update preferences
          * @description Appearance (auto/light/dark), accent colour, the message chime and the
          *     member card's finish and shimmer (a creator's status must have unlocked
-         *     them: GET /me/card `unlocked`).
+         *     them: GET /me/card `unlocked`), and which emails and push notifications
+         *     they want (`notifications`, the kinds of GET /me).
          *     Send only the fields that change.
          */
         patch: operations["v1.me.preferences"];
@@ -2424,6 +2506,16 @@ export interface components {
             /** @description A creator's niches in their order (Discover's Eligible pills); empty for others. */
             niches: unknown[];
             push_key: string | null;
+            /** @description Apple's key is in place: the iPhone app can offer push. */
+            iphone_push: boolean;
+            /** @description What they can be told about, in the order of App settings: each kind has an Email and a Push switch. */
+            notifications: {
+                kind: string;
+                label: string;
+                hint: string;
+                email: boolean;
+                push: boolean;
+            }[];
         };
     };
     responses: {
@@ -4535,6 +4627,165 @@ export interface operations {
             };
         };
     };
+    "v1.me.devices.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    token: string;
+                    sandbox?: boolean;
+                    app_version?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.me.devices.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.emails.off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    member: string;
+                    kind: string;
+                    signature: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        kind: string;
+                        label: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    source: "web" | "iphone";
+                    message: string;
+                    stack?: string | null;
+                    page?: string | null;
+                    version?: string | null;
+                    device?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.health": {
         parameters: {
             query?: never;
@@ -5897,6 +6148,12 @@ export interface operations {
                     card_finish?: "standard" | "rose" | "desert" | "glacier" | "emerald" | "bordeaux" | "sapphire" | "black" | "gold" | "platinum";
                     /** @enum {string} */
                     card_shimmer?: "matte" | "sheen" | "holo" | "glitter";
+                    notifications?: {
+                        /** @enum {string} */
+                        kind: "requests" | "bookings" | "reminders" | "messages" | "invitations";
+                        email?: boolean;
+                        push?: boolean;
+                    }[];
                 };
             };
         };

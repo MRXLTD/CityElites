@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { AccentPicker, Card, PageHeader, SegmentedControl, Switch, useTheme, useToast, type AppearanceMode } from '@collabhub/ui';
 import { useMe } from '../session';
+import { NoticeSwitches } from './NoticeSwitches';
 import { usePush } from './push';
 import { useSavePreferences } from './queries';
 
@@ -110,6 +111,10 @@ export function SettingsScreen({ onBack }: { onBack?: () => void }) {
               }
             />
           </Card>
+        </Section>
+
+        <Section title={t('settings.kinds')}>
+          <NoticeSwitches />
         </Section>
       </div>
     </div>

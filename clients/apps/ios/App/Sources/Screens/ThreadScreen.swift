@@ -104,6 +104,8 @@ struct ThreadScreen: View {
             }
         }
         .task { await live() }
+        .onAppear { Push.openThread.withLock { [code] open in open = code } }
+        .onDisappear { Push.openThread.withLock { [code] open in if open == code { open = nil } } }
         .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) {
             guard let item = photoItem else { return }

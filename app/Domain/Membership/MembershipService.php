@@ -2,6 +2,7 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Notices\AdminAlerts;
 use App\Mail\MembershipDecision;
 use App\Mail\MembershipWelcome;
 use App\Models\BrandProfile;
@@ -63,6 +64,7 @@ class MembershipService
 
         // Reviewers see real follower counts, not only handles.
         \Illuminate\Support\defer(fn () => app(\App\Domain\Social\FollowerSync::class)->lookupHandles($details['socials']));
+        AdminAlerts::application($request);
 
         return $request;
     }

@@ -131,7 +131,16 @@ class User extends Authenticatable
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
+            // {kind: {email, push}}, only what was ever switched (NoticeKind).
+            'notification_settings' => 'array',
+            'digest_sent_at' => 'datetime',
         ];
+    }
+
+    /** iPhones that take push notifications. */
+    public function devices(): HasMany
+    {
+        return $this->hasMany(Device::class);
     }
 
     /**
@@ -321,7 +330,7 @@ class User extends Authenticatable
         'locations', 'preferences', 'verification', 'storage', 'user',
         'passkeys', 'login', 'register', 'logout', 'forgot-password',
         'reset-password', 'password', 'account', 'app-settings', 'onboarding', 'admin', 'notifications',
-        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'activate', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'download', 'about', 'about-us', 'contact', 'terms', 'privacy',
+        'push', 'app', 'app-sandbox', 'gfx', 'vendor', 'manifest', 'push-sw', 'api', 'join', 'welcome', 'activate', 'bookings', 'inbox', 'invitations', 'requests', 'scan', 'house', 'me', 'members', 'activity', 'settings', 'gallery', 'classic', 'explore', 'card', 'club', 'docs', 'sanctum', 'up', 'manifest.webmanifest', 'how-it-works', 'download', 'about', 'about-us', 'contact', 'terms', 'privacy', 'emails',
     ];
 
     /**

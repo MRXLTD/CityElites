@@ -8,7 +8,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** To the support address: a member opened a Support request or wrote in one. Answer in the admin. */
+/** To the admins: a member opened a Support request or wrote in one. Answer in the admin. */
 class SupportTicketMail extends Mailable
 {
     public function __construct(public SupportTicket $ticket, public SupportMessage $message, public bool $first) {}
@@ -27,6 +27,7 @@ class SupportTicketMail extends Mailable
             'm' => $this->message,
             'first' => $this->first,
             'url' => url('/admin/support/'.$this->ticket->code),
+            'off' => route('admin.security.index').'#emails',
         ]);
     }
 }

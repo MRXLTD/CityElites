@@ -30,6 +30,19 @@ struct Me: Codable, Sendable, Equatable {
     var profileComplete: Bool? = nil
     /// A City Elite creator: their photo wears the crown.
     var elite: Bool? = nil
+    /// The server has Apple's key: this app can offer push.
+    var iphonePush: Bool? = nil
+    /// What they can be told about, each with an Email and a Push switch (App settings).
+    var notifications: [Notice]? = nil
+
+    struct Notice: Codable, Sendable, Equatable, Identifiable {
+        let kind: String
+        let label: String
+        let hint: String
+        let email: Bool
+        let push: Bool
+        var id: String { kind }
+    }
 
     struct Home: Codable, Sendable, Equatable {
         let city: String
@@ -88,6 +101,14 @@ struct PreferencesPatch: Encodable, Sendable {
     var cardFinish: String?
     var cardShimmer: String?
     var notificationSoundEnabled: Bool?
+    var notifications: [Notice]?
+
+    /// One kind of notice; a channel left out stays as it is.
+    struct Notice: Encodable, Sendable {
+        let kind: String
+        var email: Bool?
+        var push: Bool?
+    }
 }
 
 /// `GET /me/card`: the creator's member card.

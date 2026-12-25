@@ -404,12 +404,18 @@
 
             <div class="card mb-3">
                 <div class="card-header">
-                    <h3 class="card-title">Push Devices</h3>
+                    <h3 class="card-title">Emails and push</h3>
                 </div>
                 @php
                     $pushDevices = $editedUser->pushSubscriptions()->latest()->get();
+                    $phones = $editedUser->devices()->latest()->get();
+                    $switchedOff = collect(\App\Domain\Notices\NoticeKind::settings($editedUser));
+                    $off = array_filter(['Emails' => $switchedOff->where('email', false)->pluck('label')->implode(', '), 'Push' => $editedUser->account_type === 'admin' ? '' : $switchedOff->where('push', false)->pluck('label')->implode(', ')]);
                 @endphp
                 <div class="card-body">
+                    @foreach ($off as $channel => $kinds)
+                        <p class="mb-2">{{ $channel }} they turned off: <strong>{{ $kinds }}</strong></p>
+                    @endforeach
                     @forelse ($pushDevices as $device)
                         <div class="d-flex align-items-center mb-2">
                             <div class="flex-grow-1">
@@ -426,14 +432,30 @@
                             </form>
                         </div>
                     @empty
-                        <p class="text-secondary mb-0">Push notifications aren't turned on for any device.</p>
+                        @if ($phones->isEmpty())<p class="text-secondary mb-0">Push isn't turned on for any device.</p>@endif
                     @endforelse
+                    @foreach ($phones as $phone)
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="flex-grow-1">
+                                <div>iPhone app{{ $phone->app_version ? ' '.$phone->app_version : '' }}</div>
+                                <div class="text-secondary small">
+                                    Added @include('admin.partials.when', ['at' => $phone->created_at, 'day' => true])
+                                    · Last delivered {{ $phone->last_used_at?->diffForHumans() ?? 'never' }}
+                                </div>
+                            </div>
+                            <form method="POST" action="{{ route('admin.users.devices.destroy', [$editedUser, $phone]) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            </form>
+                        </div>
+                    @endforeach
 
-                    @if ($pushDevices->isNotEmpty())
+                    @if ($pushDevices->isNotEmpty() || $phones->isNotEmpty())
                         <form method="POST" action="{{ route('admin.users.push.test', $editedUser) }}" class="mt-3">
                             @csrf
                             <button type="submit" class="btn btn-outline-primary w-100">
-                                <i class="ti ti-bell me-1"></i> Send Test Notification
+                                <i class="ti ti-bell me-1"></i> Send a test
                             </button>
                         </form>
                     @endif

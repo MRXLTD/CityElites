@@ -6,16 +6,21 @@ use App\Domain\Membership\MembershipRequest;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
 use App\Mail\AdminEmailChangedMail;
+use App\Mail\AdminNoticeMail;
 use App\Mail\ConfirmEmailMail;
 use App\Mail\JoinCodeMail;
 use App\Mail\LoginCodeMail;
 use App\Mail\MembershipDecision;
 use App\Mail\MembershipWelcome;
+use App\Mail\NoticeMail;
 use App\Mail\PasswordResetMail;
 use App\Mail\PausedCardWarningMail;
 use App\Mail\SupportReplyMail;
 use App\Mail\SupportTicketMail;
 use App\Mail\SupportTicketReplyMail;
+use App\Mail\UnreadMessagesMail;
+use App\Mail\WeeklyInvitationsMail;
+use App\Models\AppNotification;
 use App\Models\ContactMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailable;
@@ -37,6 +42,7 @@ class EmailDesignTest extends TestCase
         $contact = (new ContactMessage)->forceFill(['name' => 'Ana', 'email' => 'ana@example.test', 'message' => 'Where is my card?', 'reply' => "It's on its way.", 'created_at' => now()]);
         $ticket = (new SupportTicket)->forceFill(['code' => 'TABCD', 'subject' => 'My card'])->setRelation('user', $user);
         $message = (new SupportMessage)->forceFill(['body' => 'Try updating the app.']);
+        $notice = (new AppNotification)->forceFill(['type' => 'v2_requested', 'title' => "Anna's Table invited you", 'body' => 'Lunch & wine', 'url' => '/bookings/CABCD']);
 
         $mails = [
             new LoginCodeMail($user, '482913', url('/login/link/abc')),
@@ -50,6 +56,15 @@ class EmailDesignTest extends TestCase
             new SupportReplyMail($contact),
             new SupportTicketMail($ticket, $message, true),
             new SupportTicketReplyMail($ticket, $message),
+            new NoticeMail($user, $notice, 'requests', ['Invitation' => 'Lunch & wine', 'When' => 'Friday 25 December, 19:00', 'Where' => '1 Test Street, Riga']),
+            new UnreadMessagesMail($user, [
+                ['name' => "Anna's Table", 'code' => 'CABCD', 'title' => 'Lunch & wine', 'count' => 2, 'preview' => "See you at 7? It's on us."],
+                ['name' => 'Harbour Kitchen', 'code' => 'CABCE', 'title' => 'Sunday brunch', 'count' => 1, 'preview' => 'Photo'],
+            ]),
+            new WeeklyInvitationsMail($user, [
+                ['title' => 'Lunch & wine', 'brand' => "Anna's Table", 'place' => 'Riga', 'dates' => '3 dates from Friday 25 December', 'image' => null, 'url' => url('/discover/EABCD')],
+            ], 4),
+            new AdminNoticeMail('applications', 'Elena asks to join', ['A new request to join waits for your answer.'], ['Name' => 'Elena', 'City' => ''], url('/admin/membership/1')),
         ];
 
         return array_combine(array_map(fn ($m) => class_basename($m), $mails), $mails);

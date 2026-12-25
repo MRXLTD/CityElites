@@ -93,6 +93,7 @@
                         @php
                             $pendingRequests = \App\Domain\Membership\MembershipRequest::query()->where('status', 'pending')->count();
                             $unreadMessages = \App\Models\ContactMessage::query()->whereNull('read_at')->count();
+                            $openErrors = \App\Domain\Ops\ErrorReport::query()->whereNull('resolved_at')->count();
                             $awaitingSupport = \App\Domain\SupportDesk\SupportTicket::query()->whereNull('closed_at')->awaitingStaff()->count();
                             $nav = [
                                 ['admin.dashboard', ['admin.dashboard'], 'dashboard', 'Dashboard', 0],
@@ -105,6 +106,7 @@
                                 ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
                                 ['admin.cancelled.index', ['admin.cancelled.*'], 'id-badge-off', 'Cancelled cards', 0],
                                 ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],
+                                ['admin.errors.index', ['admin.errors.*'], 'bug', 'Errors', $openErrors],
                                 ['admin.log.index', ['admin.log.*'], 'history', 'Log', 0],
                                 ['admin.applications.index', ['admin.applications.*'], 'archive', 'Legacy', 0],
                             ];

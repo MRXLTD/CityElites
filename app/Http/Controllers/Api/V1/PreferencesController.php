@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\CardStyle;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Notices\NoticeKind;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
@@ -18,7 +19,8 @@ class PreferencesController extends Controller
      *
      * Appearance (auto/light/dark), accent colour, the message chime and the
      * member card's finish and shimmer (a creator's status must have unlocked
-     * them: GET /me/card `unlocked`).
+     * them: GET /me/card `unlocked`), and which emails and push notifications
+     * they want (`notifications`, the kinds of GET /me).
      * Send only the fields that change.
      */
     public function __invoke(Request $request): UserResource
@@ -29,6 +31,10 @@ class PreferencesController extends Controller
             'notification_sound_enabled' => ['sometimes', 'boolean'],
             'card_finish' => ['sometimes', 'string', Rule::in(User::CARD_FINISHES)],
             'card_shimmer' => ['sometimes', 'string', Rule::in(User::CARD_SHIMMERS)],
+            'notifications' => ['sometimes', 'array', 'max:10'],
+            'notifications.*.kind' => ['required', 'string', Rule::in(array_keys(NoticeKind::LABELS))],
+            'notifications.*.email' => ['sometimes', 'boolean'],
+            'notifications.*.push' => ['sometimes', 'boolean'],
         ]);
 
         $user = $request->user();
@@ -42,6 +48,10 @@ class PreferencesController extends Controller
             }
         }
 
+        if (isset($data['notifications'])) {
+            NoticeKind::save($user, array_column($data['notifications'], null, 'kind'));
+            unset($data['notifications']);
+        }
         $user->update($data);
 
         return new UserResource($request->user()->fresh());

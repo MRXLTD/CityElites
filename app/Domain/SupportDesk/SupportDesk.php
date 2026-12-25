@@ -2,7 +2,7 @@
 
 namespace App\Domain\SupportDesk;
 
-use App\Mail\SupportTicketMail;
+use App\Domain\Notices\AdminAlerts;
 use App\Mail\SupportTicketReplyMail;
 use App\Models\AppNotification;
 use App\Models\User;
@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  * Support as conversations (user decision 2026-12-18). A member opens a
  * ticket with their first message; both sides write in it until either
  * closes it. A closed ticket can be read but never written to or reopened.
- * The team hears of member messages by email (the support address); the
+ * The team hears of member messages by email (AdminAlerts); the
  * member hears of the team's by notification (push) and email.
  */
 class SupportDesk
@@ -136,9 +136,7 @@ class SupportDesk
 
     private function tellStaff(SupportTicket $ticket, SupportMessage $message, bool $first): void
     {
-        if (filled(config('app.support_email'))) {
-            Mail::to((string) config('app.support_email'))->send(new SupportTicketMail($ticket, $message, $first));
-        }
+        AdminAlerts::support($ticket, $message, $first);
     }
 
     private function tellMember(SupportTicket $ticket, SupportMessage $message): void

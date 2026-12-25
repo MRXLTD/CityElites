@@ -37,7 +37,7 @@ final class AppSettings
     /** Heading of a block of `.env` keys, from its first key's prefix. */
     private const TITLES = [
         'APP' => 'App', 'LOG' => 'Logging', 'DB' => 'Database', 'SESSION' => 'Sessions', 'MAIL' => 'Email', 'REDIS' => 'Redis', 'AWS' => 'Amazon storage',
-        'VAPID' => 'Web push', 'SOCIALS' => 'Follower crawler', 'LOCATIONIQ' => 'Address search (LocationIQ)', 'MIN' => 'Invitation rules', 'DESCRIPTION' => 'Text lengths',
+        'VAPID' => 'Web push', 'APNS' => 'iPhone push (Apple)', 'SOCIALS' => 'Follower crawler', 'LOCATIONIQ' => 'Address search (LocationIQ)', 'MIN' => 'Invitation rules', 'DESCRIPTION' => 'Text lengths',
         'CACHE' => 'Cache', 'BCRYPT' => 'Password hashing', 'BROADCAST' => 'Drivers', 'MEMCACHED' => 'Memcached', 'VITE' => 'Build', 'MEMBERSHIP' => 'Membership', 'COLLAB' => 'Bookings',
     ];
 
@@ -56,6 +56,10 @@ final class AppSettings
         return match (true) {
             $key === 'APP_KEY' || str_starts_with($key, 'SESSION_') && $key !== 'SESSION_LIFETIME' => 'Changing this signs every member out, you included.',
             str_starts_with($key, 'VAPID_') && $key !== 'VAPID_SUBJECT' => 'Changing this ends every device\'s push notifications.',
+            $key === 'APNS_KEY' => 'The text of the .p8 file from the Apple Developer account, on one line, with \\n for its line breaks. iPhones get push once all four are filled in.',
+            $key === 'APNS_KEY_ID' => 'The ten characters in the .p8 file\'s name.',
+            $key === 'APNS_TEAM_ID' => 'Apple Developer account, Membership details.',
+            $key === 'APNS_BUNDLE_ID' => 'The app\'s own id, as in its App Store listing.',
             in_array($key, self::UNUSED, true) => 'Nothing in the app reads this.',
             in_array($key, self::LEGACY_ONLY, true) => 'Only the retired screens read this.',
             default => null,

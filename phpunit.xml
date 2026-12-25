@@ -28,6 +28,7 @@
         <env name="DB_DATABASE" value="influencer_testing" force="true"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="MAIL_TO_RESERVED_ADDRESSES" value="true"/>
         <env name="LEGACY_UI" value="true" force="true"/>
         <env name="SPA_BUILD_PATH" value="" force="true"/>
         <env name="VAPID_PUBLIC_KEY" value="" force="true"/>

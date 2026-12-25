@@ -42,7 +42,7 @@ class BookingRemindersTest extends TestCase
 
     private function reminders(int $userId): Collection
     {
-        return AppNotification::query()->where('user_id', $userId)->where('type', 'v2_reminder')->get();
+        return AppNotification::query()->where('user_id', $userId)->whereIn('type', ['v2_reminder', 'v2_today'])->get();
     }
 
     public function test_both_sides_hear_the_day_before_and_the_creator_on_the_day_once(): void

@@ -10,6 +10,7 @@ struct InboxScreen: View {
 
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
+    @Environment(\.tabStart) private var start
     @Binding var showsCard: Bool
     let badge: InboxBadge
 
@@ -18,6 +19,7 @@ struct InboxScreen: View {
     @State private var updates: ActivityList?
     @State private var failure: String?
     @State private var path: [AppRoute] = LaunchOptions.openThread.map { [.thread($0)] } ?? []
+    @State private var hasStarted = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -30,7 +32,11 @@ struct InboxScreen: View {
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard, path: $path)
-            .onAppear { Task { await load() } }
+            .onAppear {
+                if !hasStarted, start.showsUpdates { tab = .updates }
+                hasStarted = true
+                Task { await load() }
+            }
             .onChange(of: tab) {
                 failure = nil
                 Task { await load() }

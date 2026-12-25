@@ -48,6 +48,7 @@ struct DeskScreen: View {
     @ViewBuilder
     private func content(_ d: Desk) -> some View {
         if session.me?.profileComplete == false { SetupCard() }
+        PushCard()
 
         LazyVGrid(columns: columns, spacing: 10) {
             tile(d.counts.requests, "Requests", .requests)

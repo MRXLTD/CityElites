@@ -40,6 +40,8 @@ struct HomeScreen: View {
 
     private var page: some View {
         VStack(alignment: .leading, spacing: 28) {
+            PushCard()
+
             LazyVGrid(columns: columns, spacing: 10) {
                 tile(figure(counts?.upcoming), "Upcoming") { open(.upcoming) }
                 tile(figure(counts?.requests), "Requests") { open(.requests) }
