@@ -6,7 +6,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.goto('/inbox');
     await mia.getByText('Sunday Brunch Club').first().click();
     await mia.getByLabel('Write a message').fill('See you on Sunday!');
-    await mia.getByRole('button', { name: 'Send' }).click();
+    await mia.getByRole('button', { name: 'Send', exact: true }).click();
     await mia.getByText('See you on Sunday!').first().waitFor();
 
     step('the thread bar opens the brand profile');

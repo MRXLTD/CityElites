@@ -89,7 +89,8 @@ spec is not in the repo: ask the user.
 
 ### Checks
 
-- `bin/verify` = `php -l` + PHPUnit on `influencer_testing` (about a minute).
+- `bin/verify` = `php -l` + PHPUnit on `influencer_testing` (about a minute); parts
+  side by side may use `influencer_testing_p1` to `_p9`.
   `--clients` adds lint, types and unit tests; `--e2e` adds the gallery's axe
   checks and per-theme reference pictures (after a wanted change:
   `npx playwright test --update-snapshots=changed` in `clients/apps/web`);
@@ -178,28 +179,31 @@ spec is not in the repo: ask the user.
   goes in sharp just below its header and is blurred more and more towards the
   top, as it sinks into the bar's colour; no edge anywhere. `HeaderGlass` on both
   sides, four sheets of blur over each other: web in `PageHeader`, the chats, the
-  site's menu and Discover's strip behind the clock; iOS in `HeaderPage`,
-  `TabPages` and `topGlass()`, which every page with a bar has. Nothing around
+  site's menu and `ClockGlass` (pages without a bar); iOS in `TabPages` and
+  `topGlass()`, which every other page has. Nothing around
   the sheets may have an opacity, a mask or a filter: the blur is gone then.
   A tab's page has its title and button on one line, to save space, and a
   page's own button is a round icon there (New request, New invitation), never
   a large pill below.
 - **Titles and tabs shrink on scroll (U 2026-12-24):** a page's title gets smaller
   as the page scrolls and grows back at the top. Tabs that open lists (Inbox,
-  Bookings/Requests, Invitations) stay below it and do the same; Discover's title
-  stops at the top of its list (its Sort and Show are settings of that list and
-  scroll away). Web: `PageHeader` with `tabs`, sizes in `.ch-top*`; iOS:
-  `ShrinkingHeader` (in `HeaderPage`, `TabPages`), `LargeBarTitle(depths:)`. What a
-  header loses in height it gives back below: a page never jumps (`tops-v2`).
+  Bookings/Requests, Invitations) stay below it and do the same. **Home, the Desk
+  and Discover: the title is the page's first line and scrolls away (U
+  2026-12-25)**: web `PageHeader scrolls`, iOS `HeaderPage`. Web: `PageHeader` with
+  `tabs`, sizes in `.ch-top*`; iOS: `ShrinkingHeader` (in `TabPages`). Pages opened
+  from another one have the small title in the middle of the bar on the iPhone.
+  What a header loses in height it gives back below: a page never jumps (`tops-v2`).
 - **Titles name the open list (U 2026-12-23):** Upcoming bookings / Requests /
-  Delivery / Past bookings (brands also Arriving today), Messages / Updates,
+  Delivery / Past bookings (brands: Sent invitations, no Delivery), Messages / Updates,
   Live / Ended / All invitations, on the web and on iPhone, changing with the
   tab or swipe.
 
 ## Web app
 
-- **Shell** (`AppShell`): phones = floating glass tab bar + floating action
-  (creators My Card, brands Scan); tablets = 96px rail; desktop (1024+) = 256px
+- **Shell** (`AppShell`): phones = floating glass tab bar, creators with a floating
+  My Card. **Scan (U 2026-12-25): never floating**; always in the brands' rail and
+  sidebar, on phones on the Desk (below Arriving today) and in the bar of
+  Invitations and Requests, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
   sidebar with Settings and the account. The bar and rail use
   `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
@@ -384,7 +388,8 @@ spec is not in the repo: ask the user.
   that frame an invitation's covers; admin `admin-photo-framer.js`, any file
   input with `data-frame`), socials (one row per platform, + and
   − buttons), 1–3 cities (first = home), 1–4 niches, email change by code. No
-  username changes (U). Handles are stored without `@`, phones start with `+`.
+  username changes (U). Handles are stored without `@`, phones start with `+`
+  (`PhoneField`, a country and the rest; one list of codes on each side).
 
 ## Inbox, updates, support
 
@@ -392,6 +397,8 @@ spec is not in the repo: ask the user.
   chime for messages only. Updates are `app_notifications` rows (not
   `message`), created only by `AppNotification::send()`; rows show the
   member's current name and photo (`subject_user_id`), `headline` + `action`.
+- Messages lists only conversations someone has written in (U 2026-12-25); older
+  ones load on scrolling up (`GET …/thread/older?before=`).
 - `ThreadService` decides who may write: nobody while a request is undecided
   until the brand starts the conversation (which **opens the thread at once**,
   U); open once confirmed; closed after cancel/decline and 14 days after
@@ -422,6 +429,9 @@ spec is not in the repo: ask the user.
 - **Home / Desk**: four small tiles that open their lists, next booking, new
   for you; the Desk has arrivals, requests with Accept/Decline, "How it's
   going" and the **top three invitations** (U).
+- **Lists (U 2026-12-25)**: creators Upcoming, Requests, Delivery, Past; brands
+  Upcoming, Requests (received), Sent (their own), Past, which begins with content
+  to approve and to be delivered. The Desk counts only what the brand has to answer.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
   with the invitation's cover, on it the status (`tagTone`) and the other side's
   photo (`person`); two columns, three on desktop. Each needs its full name for
@@ -433,6 +443,9 @@ spec is not in the repo: ask the user.
   blurred photo runs from the top of the screen into the page.
 - Profiles are public at `/{username}` (guests get a Collaborate strip); hidden
   when suspended or paused. Own photo tap = change it, others' = enlarge.
+- **Places are named by street and city (U 2026-12-25)**: `BrandLocation::label()`
+  on the server, `label` in every answer. Picking every one is "All locations"
+  (`togglePlace`, iOS `ChosenPlaces`); one where a creator is booked cannot go.
 - **Locations** (`/house/locations`): LocationIQ search, added by cached
   `place_id`; never the last one or one in use. A photo and a location
   complete a brand (it can publish then).
@@ -548,6 +561,10 @@ colour, which Home's "New for you this week" lays over the member's accent
   strips are `sticky`. A page animation must end (`backwards`, never `both`), or
   Chrome drops the blur of every bar inside. The card is sized to its stage (`card-stage`, `cqh`), not the
   viewport.
+- iPhone: a page that slides in is laid out with animations off, and a blur held
+  then is whole at once (a grey bar with a hard edge, 0.11.0): `BlurSheet.hold()`
+  turns them on, and the sheets are held again after the slide. Look at headers with
+  `-screenshot.slidesIn YES`, not launched straight into the page.
 - iPhone: a sheet of the headers' blur (`BlurSheet`) is a blur held on its way
   (all of `.dark` is 20pt, of `.light` 30pt). Size, then mask, then blur: with
   the mask last it ends in a hard line. Stopping the animator loses the blur.

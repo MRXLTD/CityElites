@@ -11,9 +11,26 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.12.0
+
 - The crown comes from one vector drawing everywhere, on the iPhone and on the web: the logo, the City Elite bubble, every app icon, the browser's tab and the emails have clean edges at any size.
 - Fixed: a notification on Android showed a power button as its small mark. It's the crown now.
 - Bookings and Requests show cards with the invitation's photo, its status and the other side on it, instead of a list: on the web and on the iPhone.
+
+- Every page of the iPhone app fades the same way behind its header: Card settings, App settings, Member support and Server check had an even grey bar with a hard edge.
+- The titles of Home, the Desk and Discover scroll away with the page.
+- A request has its buttons in the order Accept, Decline, Start conversation.
+- A note that comes with an invitation is shown to the creator too.
+- Places are named by street and city wherever they are chosen or listed.
+- "All locations" is ticked once every place is picked, and marks every place. A brand can change the places of a published invitation, except where a creator is booked.
+- Older messages load by themselves when scrolling up.
+- Brands have the tabs Upcoming, Requests, Sent and Past: what they sent to creators is apart from what they received, and content waiting for approval comes first in Past.
+- Scan is in the top bar of Invitations and Requests. On the web it is always in the side menu and on phones on the Desk, instead of a floating button.
+- Phone numbers have a country with its code.
+- Past collaborations and open invitations on a profile come in pages of nine.
+- The Inbox lists only conversations someone has written in.
+- Website: Enter begins a new line in a chat, the Club shows niches on phones, and Home and the Desk offer to turn on notifications.
+- Website: Download is the second item in the menu.
 
 ## 0.11.0
 

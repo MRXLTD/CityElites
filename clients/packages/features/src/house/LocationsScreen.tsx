@@ -68,7 +68,7 @@ export function LocationsScreen({ onBack, onAccount }: { onBack: () => void; onA
                   <ListRow
                     key={l.id}
                     title={l.label}
-                    subtitle={l.in_use ? t('locations.inUse') : l.address}
+                    subtitle={l.in_use ? t('locations.inUse') : l.address === l.label ? undefined : l.address}
                     leading={<Icon name="pin" size="sm" className="text-accent" />}
                     trailing={
                       <Button

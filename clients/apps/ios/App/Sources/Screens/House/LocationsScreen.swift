@@ -65,7 +65,7 @@ struct LocationsScreen: View {
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(place.name).font(.subheadline)
-                Text(place.address).font(.footnote).foregroundStyle(theme.fgMuted)
+                if place.address != place.name { Text(place.address).font(.footnote).foregroundStyle(theme.fgMuted) }
                 if place.inUse {
                     Text("Used by an invitation or an open booking").font(.footnote).foregroundStyle(theme.fgMuted)
                 } else if last {
