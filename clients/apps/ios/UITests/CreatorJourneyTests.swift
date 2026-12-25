@@ -409,6 +409,40 @@ final class CreatorJourneyTests: JourneyTestCase {
         }
     }
 
+    /// A suspended member logs in to one page only, and writes to support from it.
+    /// Whoever ends a pause by logging in is welcomed back, once (user decisions 2026-12-25).
+    func test6SuspendedAndWelcomeBack() throws {
+        if text(containing: "Hello,").waitForExistence(timeout: 10) {
+            openTab("Me")
+            logOut()
+        }
+
+        try step("Suspended: Get support and Log out, nothing else") {
+            try logIn(as: "suspended@sandbox.test", until: title("Card deactivated"))
+            XCTAssertFalse(app.tabBars.firstMatch.exists, "There should be no tabs")
+            shot("29-suspended")
+            button("Get support").tap()
+            fill("How can we help?", "Why was I suspended? I was at every visit.")
+            shot("29b-suspended-support")
+            hideKeyboard()
+            button("Send").tap()
+            XCTAssertTrue(title("Message sent").waitForExistence(timeout: 20), "The message should go to the team")
+            shot("29c-suspended-sent")
+            button("Done").tap()
+            logOut()
+        }
+
+        try step("Welcome back after a pause") {
+            try logIn(as: "paused@sandbox.test", until: title("Welcome back"))
+            shot("30-welcome-back")
+            button("Continue").tap()
+            XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 30), "Continue should open the app")
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 40), "They are welcomed back once")
+        }
+    }
+
     /// iOS may ask once whether a saved login may be used with this app, which
     /// has no website of its own to vouch for it.
     private func allowSavedLogin() {

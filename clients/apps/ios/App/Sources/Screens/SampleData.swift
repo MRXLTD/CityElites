@@ -260,6 +260,8 @@ enum Sample {
         return try! APIClient.decoder.decode(AccountData.self, from: Data(json.utf8))
     }
 
+    static var me: Me { try! APIClient.decoder.decode(Me.self, from: Data(meJSON.utf8)) }
+
     static let meJSON = """
     {"id": 1, "code": "MLEOM", "name": "\(member)", "display_name": "\(member)", "username": "\(handle)", "email": "leo@example.com",
      "account_type": "influencer", "approved": true, "theme_mode": "dark", "accent_color": "lime", "card_finish": "lime",

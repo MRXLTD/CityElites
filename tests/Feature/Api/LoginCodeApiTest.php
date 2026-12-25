@@ -95,11 +95,12 @@ class LoginCodeApiTest extends TestCase
         $this->postJson(route('api.v1.auth.login-code.verify'), ['email' => $this->member->email, 'code' => $second->code])->assertStatus(422);
     }
 
-    public function test_unknown_and_suspended_addresses_get_the_same_answer_and_no_email(): void
+    public function test_an_unknown_address_and_a_suspended_admin_get_the_same_answer_and_no_email(): void
     {
-        $this->postJson(route('api.v1.auth.login-code'), ['email' => 'nobody@example.test'])->assertStatus(202);
-        $this->member->forceFill(['suspended_at' => now()])->save();
-        $this->postJson(route('api.v1.auth.login-code'), ['email' => $this->member->email])->assertStatus(202);
+        $admin = $this->makeUser('admin', ['suspended_at' => now()]);
+        foreach (['nobody@example.test', $admin->email] as $email) {
+            $this->postJson(route('api.v1.auth.login-code'), ['email' => $email])->assertStatus(202);
+        }
         Mail::assertNothingSent();
     }
 

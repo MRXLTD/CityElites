@@ -88,6 +88,13 @@ enum SupportAPI {
         return try await api.upload("support/tickets/\(code)/messages", fields: text.isEmpty ? [:] : ["body": text], file: file)
     }
 
+    /// All a suspended member can send. The answer comes by email.
+    static func sendWhileSuspended(_ text: String, session: Session) async throws {
+        struct Body: Encodable, Sendable { let message: String }
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        _ = try await api.post("support/suspended", Body(message: text), as: Empty.self)
+    }
+
     static func close(_ code: String, session: Session) async throws -> SupportThread {
         guard let api = session.api, session.me != nil else { throw previewOnly }
         return try await api.post("support/tickets/\(code)/close", Empty())

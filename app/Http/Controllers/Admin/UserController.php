@@ -346,8 +346,9 @@ class UserController extends Controller
         $user->suspended_at = $user->isSuspended() ? null : now();
         $user->save();
 
-        if ($user->isSuspended()) {
-            // Takes effect now, not at their next login.
+        // Takes effect now, not at the next login: a member's app shows only that they are
+        // suspended (EnsureNotSuspended), an admin is out.
+        if (! $user->mayLogIn()) {
             $user->signOutEverywhere();
         }
 
@@ -361,7 +362,7 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.edit', $user)->with(
             'admin_success',
-            $user->isSuspended() ? 'Account suspended and signed out everywhere.'.($cancelled ? " {$cancelled} open booking(s) cancelled, both sides told." : ' Open bookings were left as they are.') : 'Account unsuspended.'
+            $user->isSuspended() ? 'Account suspended.'.($cancelled ? " {$cancelled} open booking(s) cancelled, both sides told." : ' Open bookings were left as they are.') : 'Account unsuspended.'
         );
     }
 

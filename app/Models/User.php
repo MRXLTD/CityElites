@@ -125,6 +125,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'suspended_at' => 'datetime',
             'paused_at' => 'datetime',
+            'resumed_at' => 'datetime',
             'pause_warned_at' => 'datetime',
             'card_activated_at' => 'datetime',
             'username_selected_at' => 'datetime',
@@ -229,6 +230,32 @@ class User extends Authenticatable
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /**
+     * A suspended member still gets codes, sets a new password and logs in: they
+     * then only see that they are suspended (user decision 2026-12-25,
+     * EnsureNotSuspended). A suspended admin does not.
+     */
+    public function mayLogIn(): bool
+    {
+        return ! $this->isSuspended() || $this->account_type !== 'admin';
+    }
+
+    /** What a suspended member reads: never "suspended", which is the admin's word (user decision 2026-12-25). */
+    public function suspendedMessage(): string
+    {
+        return match ($this->account_type) {
+            'influencer' => 'Your card has been deactivated.',
+            'brand' => 'Your membership has been deactivated.',
+            default => 'Your account has been deactivated.',
+        };
+    }
+
+    /** Back from a pause and not greeted yet: the app welcomes them once, within a day. */
+    public function isBackFromPause(): bool
+    {
+        return $this->resumed_at !== null && $this->resumed_at->isAfter(now()->subDay());
     }
 
     /** Email addresses are matched whatever their capitals (phones capitalise the first letter). */

@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Identity\ResetCodes;
+use App\Domain\Membership\Leaving;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
+use App\Support\AppVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -43,9 +45,6 @@ class AuthController extends Controller
             RateLimiter::hit($key, 60);
 
             return response()->json(['error' => ['code' => 'invalid_credentials', 'message' => 'The email or password is not correct.']], 422);
-        }
-        if ($user->isSuspended()) {
-            return response()->json(['error' => ['code' => 'account_suspended', 'message' => 'Your account has been suspended.']], 403);
         }
         RateLimiter::clear($key);
 
@@ -172,11 +171,19 @@ class AuthController extends Controller
     /** Wrong card numbers an hour, from everyone, before activation pauses. */
     public const GLOBAL_MISSES = 200;
 
-    /** A bearer token for a native app (`device_name`), else the web session. */
+    /**
+     * A bearer token for a native app (`device_name`), else the web session. A
+     * suspended member comes in too, and their app says so (`user.suspended`).
+     */
     private function signIn(User $user, Request $request): JsonResponse
     {
-        if ($user->isSuspended()) {
-            return response()->json(['error' => ['code' => 'account_suspended', 'message' => 'Your account has been suspended.']], 403);
+        // Older iPhone builds have no page for it: they keep the refusal they know.
+        $canSaySo = ! $request->filled('device_name') || AppVersion::atLeast($request, AppVersion::SAYS_SUSPENDED);
+        if ($user->isSuspended() && ! ($user->mayLogIn() && $canSaySo)) {
+            return response()->json(['error' => ['code' => 'account_suspended', 'message' => $user->suspendedMessage()]], 403);
+        }
+        if (! $user->isSuspended()) {
+            app(Leaving::class)->resume($user);
         }
 
         $token = null;

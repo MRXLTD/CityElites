@@ -57,25 +57,22 @@ class AdminMembersTest extends TestCase
 
     // ---- suspension ---------------------------------------------------
 
-    public function test_suspending_signs_the_member_out_at_once_and_the_api_refuses_them(): void
+    public function test_suspending_takes_effect_at_once_and_signs_only_an_admin_out(): void
     {
-        $user = $this->creator->user;
-        $token = $user->createToken('phone')->plainTextToken;
         config(['session.driver' => 'database']);
-        DB::table('sessions')->insert(['id' => 'abc', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+        $member = $this->creator->user;
+        $colleague = $this->makeUser('admin', ['admin_role' => 'support']);
+        foreach ([$member, $colleague] as $user) {
+            $user->createToken('phone');
+            DB::table('sessions')->insert(['id' => "s{$user->id}", 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+            $this->actingAs($this->admin)->post(route('admin.users.suspend', $user))->assertRedirect()->assertSessionHas('admin_success');
+        }
+        // The member's app stays logged in and shows the page that says so (SuspendedAndBackTest); an admin is out.
+        $this->assertSame([1, 1], [$member->tokens()->count(), DB::table('sessions')->where('user_id', $member->id)->count()]);
+        $this->assertSame([0, 0], [$colleague->tokens()->count(), DB::table('sessions')->where('user_id', $colleague->id)->count()]);
 
-        $this->actingAs($this->admin)->post(route('admin.users.suspend', $user))->assertRedirect();
-        $this->assertSame(0, $user->tokens()->count());
-        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
-
-        // Even a sign-in that survived is refused everywhere.
         config(['session.driver' => 'array']);
-        $this->actingAs($user->fresh(), 'sanctum')->getJson('/api/v1/me')->assertForbidden()->assertJsonPath('error.code', 'account_suspended');
-        $this->getJson('/api/v1/session')->assertOk()->assertJsonPath('user', null);
-        $this->app['auth']->forgetGuards();
-        $this->actingAs($user->fresh(), 'web')->get('/inbox')->assertRedirect('/login');
-        $this->assertGuest('web');
-        $this->assertNotEmpty($token);
+        $this->actingAs($member->fresh(), 'sanctum')->getJson('/api/v1/inbox')->assertForbidden()->assertJsonPath('error.code', 'account_suspended');
     }
 
     public function test_a_suspended_member_can_neither_request_nor_be_requested_nor_invited(): void

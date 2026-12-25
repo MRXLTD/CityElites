@@ -7,16 +7,19 @@ import { Link } from 'react-router';
  * The one frame for every signed-out screen (log in, password forgot/reset,
  * join, request received, welcome): the plain backdrop (black and two glows), the wordmark
  * top left, and a single centred column with no box around it. Short screens
- * sit in the middle of the page; long ones (join) start at the top.
+ * sit in the middle of the page; long ones (join) start at the top. The pages between
+ * the login and the app (suspended, welcome back) have no logo (user decision 2026-12-25).
  */
-export function AuthPage({ children, long = false }: { children: ReactNode; long?: boolean }) {
+export function AuthPage({ children, long = false, logo = true }: { children: ReactNode; long?: boolean; logo?: boolean }) {
   return (
     <main className="bg-auth flex min-h-dvh flex-col pt-safe pb-safe">
-      <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">
-        <Link to="/" className="outline-focus focus-visible:outline-2">
-          <Wordmark {...wordmarkParts()} />
-        </Link>
-      </div>
+      {logo ? (
+        <div className="flex h-16 items-center px-5 md:px-8 lg:h-20 lg:px-10">
+          <Link to="/" className="outline-focus focus-visible:outline-2">
+            <Wordmark {...wordmarkParts()} />
+          </Link>
+        </div>
+      ) : null}
       <div className={cx('flex flex-1 px-5 py-10 md:px-8 lg:px-10', long ? 'items-start' : 'items-center')}>
         <div className="mx-auto w-full max-w-md">{children}</div>
       </div>

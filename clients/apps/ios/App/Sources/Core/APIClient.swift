@@ -106,6 +106,8 @@ struct APIClient: Sendable {
         request.httpMethod = method
         request.timeoutInterval = timeout
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // The server tells builds apart by it (AppVersion): an older one has no page for some answers.
+        request.setValue(AppConfig.version, forHTTPHeaderField: "X-App-Version")
         if let token = tokens.read() {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

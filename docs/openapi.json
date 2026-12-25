@@ -2192,7 +2192,11 @@
                                                 },
                                                 "message": {
                                                     "type": "string",
-                                                    "const": "Your account has been suspended."
+                                                    "enum": [
+                                                        "Your card has been deactivated.",
+                                                        "Your membership has been deactivated.",
+                                                        "Your account has been deactivated."
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -2417,7 +2421,11 @@
                                                 },
                                                 "message": {
                                                     "type": "string",
-                                                    "const": "Your account has been suspended."
+                                                    "enum": [
+                                                        "Your card has been deactivated.",
+                                                        "Your membership has been deactivated.",
+                                                        "Your account has been deactivated."
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -2532,7 +2540,11 @@
                                                 },
                                                 "message": {
                                                     "type": "string",
-                                                    "const": "Your account has been suspended."
+                                                    "enum": [
+                                                        "Your card has been deactivated.",
+                                                        "Your membership has been deactivated.",
+                                                        "Your account has been deactivated."
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -2647,7 +2659,11 @@
                                                 },
                                                 "message": {
                                                     "type": "string",
-                                                    "const": "Your account has been suspended."
+                                                    "enum": [
+                                                        "Your card has been deactivated.",
+                                                        "Your membership has been deactivated.",
+                                                        "Your account has been deactivated."
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -2931,7 +2947,11 @@
                                                 },
                                                 "message": {
                                                     "type": "string",
-                                                    "const": "Your account has been suspended."
+                                                    "enum": [
+                                                        "Your card has been deactivated.",
+                                                        "Your membership has been deactivated.",
+                                                        "Your account has been deactivated."
+                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -8229,6 +8249,31 @@
                 }
             }
         },
+        "/me/welcomed": {
+            "post": {
+                "operationId": "v1.me.welcomed",
+                "description": "The member has seen that logging in ended their pause (`welcome_back`),\nand goes on to the app.",
+                "summary": "Welcomed back",
+                "tags": [
+                    "Preferences"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResource"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/me/preferences": {
             "patch": {
                 "operationId": "v1.me.preferences",
@@ -9081,7 +9126,7 @@
         "/session": {
             "get": {
                 "operationId": "v1.session",
-                "description": "Who is signed in, or `user: null` for a guest. Unlike `/me` this never\nreturns 401, so clients can ask at start-up without logging an error.",
+                "description": "Who is signed in, or `user: null` for a guest. Unlike `/me` this never\nreturns 401, so clients can ask at start-up without logging an error. A\nsuspended member is still one (`user.suspended`): the app only shows that.",
                 "summary": "Current session",
                 "tags": [
                     "Session"
@@ -9114,6 +9159,89 @@
                     }
                 },
                 "security": []
+            }
+        },
+        "/support/suspended": {
+            "post": {
+                "operationId": "v1.support.suspended",
+                "description": "All a suspended member can do besides logging out. A second message goes\ninto the request that is still open. The answer comes by email, whole:\nthere is no Inbox to read it in.",
+                "summary": "Write to support while suspended",
+                "tags": [
+                    "Support"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "message": {
+                                        "type": "string",
+                                        "minLength": 10,
+                                        "maxLength": 4000
+                                    }
+                                },
+                                "required": [
+                                    "message"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "sent"
+                                        },
+                                        "email": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "email"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         },
         "/support": {
@@ -11792,6 +11920,14 @@
                         "type": "boolean",
                         "description": "Reviewed by the team; until then the app only shows that the account is waiting."
                     },
+                    "suspended": {
+                        "type": "boolean",
+                        "description": "The app shows only that they are suspended, with Get support and Log out; everything else is refused."
+                    },
+                    "welcome_back": {
+                        "type": "boolean",
+                        "description": "Logging in ended their pause: the app welcomes them back once (POST /me/welcomed)."
+                    },
                     "profile_complete": {
                         "type": "boolean",
                         "description": "Creators finish their profile when approved; brands still add locations."
@@ -11902,6 +12038,8 @@
                     "account_type",
                     "email_verified",
                     "approved",
+                    "suspended",
+                    "welcome_back",
                     "profile_complete",
                     "theme_mode",
                     "accent_color",

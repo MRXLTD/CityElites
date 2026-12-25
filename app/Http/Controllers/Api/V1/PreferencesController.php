@@ -56,4 +56,17 @@ class PreferencesController extends Controller
 
         return new UserResource($request->user()->fresh());
     }
+
+    /**
+     * Welcomed back
+     *
+     * The member has seen that logging in ended their pause (`welcome_back`),
+     * and goes on to the app.
+     */
+    public function welcomed(Request $request): UserResource
+    {
+        $request->user()->forceFill(['resumed_at' => null])->saveQuietly();
+
+        return new UserResource($request->user());
+    }
 }

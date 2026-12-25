@@ -64,6 +64,25 @@ class SupportController extends Controller
     }
 
     /**
+     * Write to support while suspended
+     *
+     * All a suspended member can do besides logging out. A second message goes
+     * into the request that is still open. The answer comes by email, whole:
+     * there is no Inbox to read it in.
+     */
+    public function suspended(Request $request): JsonResponse
+    {
+        $member = $request->user();
+        abort_unless($member->isSuspended(), 404);
+        $data = $request->validate(['message' => ['required', 'string', 'min:'.SupportDesk::FIRST_MIN, 'max:'.SupportDesk::BODY_MAX]]);
+
+        $open = SupportTicket::query()->where('user_id', $member->id)->whereNull('closed_at')->latest('id')->first();
+        $open ? $this->desk->write($open, $member, false, $data['message']) : $this->desk->open($member, $data['message']);
+
+        return response()->json(['status' => 'sent', 'email' => (string) $member->email], 202);
+    }
+
+    /**
      * A Support conversation
      *
      * Every message, oldest first (`after`: only those after this id, for

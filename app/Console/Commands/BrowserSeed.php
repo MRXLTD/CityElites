@@ -41,7 +41,7 @@ class BrowserSeed extends Command
 {
     protected $signature = 'browser:seed
         {--reference=live : live = copy reference tables from the live DB; fixture = load database/fixtures/reference.json (CI, no live DB)}
-        {--ios : also give Mia a booking to deliver, one to rate and a second date to move to (the iOS UI journey)}';
+        {--ios : also give Mia a booking to deliver, one to rate and a second date to move to, and two creators more: one suspended, one paused (the iOS UI journey)}';
 
     protected $description = 'Reset and seed the influencer_browser sandbox database for bin/browse.';
 
@@ -172,6 +172,9 @@ class BrowserSeed extends Command
 
         if ($this->option('ios')) {
             $this->iosJourney($brand, $harbour, $mia, $brunchOffer, $dinnerDate);
+            // One who may not come in, and one who comes back from a pause.
+            $this->influencer('sam-stays-out', 'suspended@sandbox.test', 'Sam Ortiz', 'Sam Stays Out', [], [])->user->forceFill(['suspended_at' => now()])->save();
+            $this->influencer('nora-rests', 'paused@sandbox.test', 'Nora Lind', 'Nora Rests', [], [])->user->forceFill(['paused_at' => now()->subWeek()])->save();
         }
 
         $this->info('Sandbox seeded: brand@sandbox.test / influencer@sandbox.test / influencer2@sandbox.test / admin@sandbox.test (password: password).');

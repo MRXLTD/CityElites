@@ -46,7 +46,10 @@
                     <div class="card-body">
                         <form method="POST" action="{{ route('admin.support.reply', $ticket) }}" enctype="multipart/form-data">
                             @csrf
-                            <textarea class="form-control @error('body') is-invalid @enderror" name="body" rows="6" placeholder="Your answer. The member sees it in the app, with a notification and an email.">{{ old('body') }}</textarea>
+                            @if ($ticket->user?->isSuspended())
+                                <div class="alert alert-warning" role="note">This member is suspended and can't open the app. Your answer goes to {{ $ticket->user->email }}, whole and with its file; they answer by email, to {{ config('app.support_email') }}.</div>
+                            @endif
+                            <textarea class="form-control @error('body') is-invalid @enderror" name="body" rows="6" placeholder="{{ $ticket->user?->isSuspended() ? 'Your answer. The member gets it by email.' : 'Your answer. The member sees it in the app, with a notification and an email.' }}">{{ old('body') }}</textarea>
                             @error('body')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             <input type="file" name="file" class="form-control mt-2 @error('file') is-invalid @enderror">
                             @error('file')<div class="invalid-feedback">{{ $message }}</div>@enderror

@@ -47,7 +47,7 @@ spec is not in the repo: ask the user.
 - **Backend**: Laravel 13 (PHP 8.5), PostgreSQL 16 only. API first: `/api/v1`
   (`routes/api.php`, `app/Http/Controllers/Api/V1`, resources in
   `app/Http/Resources/Api/V1`), domain code in `app/Domain/{Collaboration,
-  Membership,Identity,Messaging,Social,SupportDesk,Ops}`. Architecture note:
+  Membership,Identity,Messaging,Notices,Social,SupportDesk,Ops}`. Architecture note:
   `docs/architecture/collaboration.md`.
 - **Web app**: `clients/` npm workspace (React 19, TypeScript, Vite, Tailwind
   v4): `packages/tokens` (themes, accents, card finishes → CSS and Swift),
@@ -127,7 +127,9 @@ spec is not in the repo: ask the user.
   `release/<version>-macos-15`; the first app file makes the tag, then cancel the
   other run. A black screenshot is a slow simulator:
   compare it with the other image's.
-  Artifacts: `ipa`, `screenshots`, `journey-Creator`, `journey-Brand`.
+  Artifacts: `ipa`, `screenshots`, `journey-Creator`, `journey-Brand`, `symbols`.
+  Every IPA goes to `storage/app/ios-builds/run-<run id>/App-<number>.ipa` (U), owned
+  by the site user, and from there to the user with a brief changelog.
 
 ## Look and words (web and iPhone)
 
@@ -405,15 +407,22 @@ spec is not in the repo: ask the user.
   Fortify `/register` is off (`MEMBERSHIP_OPEN_REGISTRATION=false`); neither the
   login nor the site header links to joining. Nobody learns from an answer who
   is a member; emails match whatever their capitals (`User::findByEmail()`).
-- **Only approved members use the app** (`account_status` 2, alias `approved`);
-  suspension signs out everywhere at once (`EnsureNotSuspended`, alias
-  `active`).
+- **Only approved members use the app** (`account_status` 2, alias `approved`).
+- **Suspended (U 2026-12-25)**: a member stays logged in, and can log in with a
+  code, a password or a new one, but only to one page: "Card deactivated"
+  (brands "Membership deactivated"; "suspended" is the admin's word alone), Log
+  out, Get support (`POST /support/suspended`: one open ticket, answered whole by
+  email). `EnsureNotSuspended` (alias `active`) refuses the rest with
+  `account_suspended`; admins, and iPhone builds before 0.14.0 (`AppVersion`,
+  header `X-App-Version`), are logged out and refused.
+- What stands between the login and the app (suspended, waiting for approval,
+  welcome back) is chosen in one place: web `RequireAuth`, iOS `Me.door`.
 - **Leaving (U)**: Pause (not while bookings are open, undecided requests end;
-  signed out, hidden, logging in reactivates; after a
-  year paused, warned a week before, cancelled) or Cancel my card (password or
+  signed out, hidden; logging in reactivates and shows Welcome back once, `welcome_back`
+  in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or
   code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
 - **Settings order (U)**: Your profile, Card settings (brands: Locations), App
-  settings, Member Support, Log out as a link.
+  settings, Member support, Log out as a link.
 - Account: name / known as, photo (500²; framed in its circle first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
   that frame an invitation's covers; admin `admin-photo-framer.js`, any file
@@ -443,6 +452,17 @@ spec is not in the repo: ask the user.
 - **Emails share one design (U)**: a Mailable in `app/Mail` on `emails/layout`
   with a text version (`{!! !!}` there), added to `EmailDesignTest`; never
   `Mail::raw`. Sent synchronously with the live SMTP.
+- **Notices (`Domain/Notices`, U 2026-12-25)**: every update is a row, a push (web and
+  iPhone) and an email, by kind (`NoticeKind`: a new `type` needs its line there), and
+  each kind has an Email and a Push switch in App settings; missing = on. Emails leave
+  after the answer (`Outbox`), never to a suspended, paused or reserved address;
+  "Turn these emails off" is a signed link that needs a tap. Unread messages: one
+  email after an hour. New invitations: at most two pushes a day, 9–21 in the
+  creator's own time and within 60 km, and one email a week (`config/notices.php`).
+  Admins get emails too (`AdminAlerts`), each with their own switches.
+- **iPhone push** (`ApnsService`, iOS `Core/Push.swift`) is complete but for Apple's key
+  (`APNS_*` in Admin → Settings): with it `/me` says `iphone_push` and the app offers
+  push on Home and the Desk. A tapped notice opens its `url`.
 - **Web push** (opt-in per device): VAPID keys in `.env`, `/push-sw.js` must
   never get a `fetch` handler; rotating the keys orphans every subscription.
   Tests fake the sender, except one in `WebPushTest` that runs the real one
@@ -576,6 +596,9 @@ colour, which Home's "New for you this week" lays over the member's accent
 - Composer: `COMPOSER_ALLOW_SUPERUSER=1 /opt/plesk/php/8.5/bin/php
   /usr/local/psa/var/modules/composer/composer.phar`, then chown back.
   `composer audit --locked` was clean on 2026-12-25: keep it so.
+- **Errors** (`Ops\ErrorLog`, Admin → Errors): the server's faults, the browser's
+  (`errorReports.ts`, `BrokenPage`) and the iPhone app's (crashes, unreadable answers),
+  by kind, for 90 days, one email for each new kind; codes and tokens are cut out.
 - `SESSION_COOKIE` is fixed in `.env` so renaming the app signs nobody out.
 
 ## Standing gotchas

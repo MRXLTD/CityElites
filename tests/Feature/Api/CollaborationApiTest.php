@@ -67,16 +67,10 @@ class CollaborationApiTest extends TestCase
             ->assertJsonStructure(['token']);
     }
 
-    public function test_login_rejects_bad_credentials_and_suspended_accounts(): void
+    public function test_login_rejects_bad_credentials(): void
     {
-        $user = $this->creator->user;
-
-        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'nope'])
+        $this->postJson('/api/v1/auth/login', ['email' => $this->creator->user->email, 'password' => 'nope'])
             ->assertStatus(422)->assertJsonPath('error.code', 'invalid_credentials');
-
-        $user->forceFill(['suspended_at' => now()])->save();
-        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])
-            ->assertForbidden()->assertJsonPath('error.code', 'account_suspended');
     }
 
     public function test_login_is_rate_limited(): void

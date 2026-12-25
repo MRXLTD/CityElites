@@ -49,34 +49,15 @@ struct LoginScreen: View {
         }
     }
 
-    /// The photo fills the top; the title and the step sit at the bottom,
-    /// where it has faded to black (the keyboard scrolls them into view).
     private var form: some View {
-        GeometryReader { geo in
-            PageScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    // Small enough for the last link to stay above the keyboard.
-                    Spacer(minLength: 48)
-                    Group {
-                        switch step {
-                        case .email: emailStep
-                        case .choose: chooseStep
-                        case .code: codeStep
-                        case .password: passwordStep
-                        }
-                    }
-                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottom)
-                .animation(.smooth(duration: 0.3), value: step)
+        LoginPage(step: step) {
+            switch step {
+            case .email: emailStep
+            case .choose: chooseStep
+            case .code: codeStep
+            case .password: passwordStep
             }
-            .scrollDismissesKeyboard(.interactively)
-            .scrollBounceBehavior(.basedOnSize)
         }
-        .background(LoginBackdrop())
         .toolbar(.hidden, for: .navigationBar)
         .task(id: wait) {
             guard wait > 0 else { return }
@@ -248,12 +229,7 @@ struct LoginScreen: View {
             LogoMark(crown: theme.accent, bar: theme.fg)
                 .frame(height: 30)
                 .padding(.bottom, 4)
-            Text(title)
-                .displayFont(34)
-                .foregroundStyle(theme.fg)
-                .accessibilityAddTraits(.isHeader)
-            Text(lead)
-                .foregroundStyle(theme.fgMuted)
+            LoginHeading(title: title, lead: lead)
         }
     }
 
@@ -321,6 +297,53 @@ struct LoginScreen: View {
         guard !password.isEmpty, !session.isWorking else { return }
         focus = nil
         Task { await session.logIn(email: email, password: password) }
+    }
+}
+
+/// The frame of the login and of the pages that look like it (suspended, welcome
+/// back): the photo fills the top; the title and the step sit at the bottom, where
+/// it has faded to black (the keyboard scrolls them into view).
+struct LoginPage<Step: Equatable, Content: View>: View {
+    let step: Step
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { geo in
+            PageScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    // Small enough for the last link to stay above the keyboard.
+                    Spacer(minLength: 48)
+                    Group { content }
+                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottom)
+                .animation(.smooth(duration: 0.3), value: step)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(LoginBackdrop())
+    }
+}
+
+/// The title and the line below it on every step of those pages (the login has the crown above).
+struct LoginHeading: View {
+    @Environment(\.theme) private var theme
+    let title: String
+    let lead: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .displayFont(34)
+                .foregroundStyle(theme.fg)
+                .accessibilityAddTraits(.isHeader)
+            Text(lead)
+                .foregroundStyle(theme.fgMuted)
+        }
     }
 }
 

@@ -13,7 +13,8 @@ class SessionController extends Controller
      * Current session
      *
      * Who is signed in, or `user: null` for a guest. Unlike `/me` this never
-     * returns 401, so clients can ask at start-up without logging an error.
+     * returns 401, so clients can ask at start-up without logging an error. A
+     * suspended member is still one (`user.suspended`): the app only shows that.
      *
      * @unauthenticated
      *
@@ -22,10 +23,7 @@ class SessionController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user('sanctum');
-        if ($user?->isSuspended()) {
-            $user = null;
-        }
 
-        return response()->json(['user' => $user ? new UserResource($user) : null]);
+        return response()->json(['user' => $user?->mayLogIn() ? new UserResource($user) : null]);
     }
 }

@@ -13,8 +13,7 @@ use Illuminate\Support\Str;
  * Passwordless login. Asking for a code emails a 6-digit code and a one-time
  * sign-in link (both valid MINUTES minutes, either one spends both). A code
  * allows MAX_ATTEMPTS wrong tries. Nothing tells the asker whether the email
- * belongs to a member: unknown and suspended addresses get no email and the
- * same answer.
+ * belongs to a member: an unknown address gets no email and the same answer.
  */
 class LoginCodes
 {
@@ -39,7 +38,7 @@ class LoginCodes
     public function send(string $email, ?string $appScheme = null): void
     {
         $user = User::findByEmail($email);
-        if (! $user || $user->isSuspended() || $this->throttled($user)) {
+        if (! $user || ! $user->mayLogIn() || $this->throttled($user)) {
             return;
         }
 
