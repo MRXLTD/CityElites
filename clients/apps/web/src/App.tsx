@@ -37,7 +37,7 @@ import {
   CollaborateStrip,
   SettingsScreen,
 } from '@collabhub/features';
-import { AppShell, Avatar, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
 
@@ -269,8 +269,9 @@ function Shell() {
   // Me is the member's own profile, creators and brands alike; its settings live under Settings.
   const mine = me.data ? `/${me.data.username}` : '/me';
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine } : n));
-  // The floating Scan button would cover the composer in a thread and the builder's fields. On /scan it stays (no jump) and closes the scanner.
-  const hideAction = location.pathname === '/card' || location.pathname.startsWith('/inbox/') || location.pathname === '/invitations/new' || /^\/me\/support\/T/.test(location.pathname);
+  // A brand's Scan is always in the rail and the sidebar; phones have it on the Desk, Invitations and Requests
+  // (user decision 2026-12-25). A creator's My Card floats, except where it would cover the composer or itself.
+  const hideAction = !isBrand && (location.pathname === '/card' || location.pathname.startsWith('/inbox/') || /^\/me\/support\/T/.test(location.pathname));
   const scanning = location.pathname === '/scan';
   const [current, currentTab] = menuPlace(location.pathname, mine, isBrand);
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
@@ -295,6 +296,7 @@ function Shell() {
       navLabel={t('nav.label')}
       routeKey={routeKey}
       account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
+      floating={!isBrand}
       action={
         hideAction || !me.data
           ? undefined
@@ -597,10 +599,10 @@ export function App() {
           <Route path="bookings/:code/pass" element={<PassRoute />} />
           <Route path="inbox" element={<InboxRoute />} />
           <Route path="inbox/:code" element={<ThreadRoute />} />
-          <Route path="invitations" element={<Role brand={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} />} creator={<Navigate to="/discover" replace />} />} />
+          <Route path="invitations" element={<Role brand={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} onScan={() => navigate('/scan')} />} creator={<Navigate to="/discover" replace />} />} />
           <Route path="invitations/new" element={<Role brand={<BuilderScreen onBack={() => navigate('/invitations')} onPublished={(code) => navigate(`/invitations/${code}`, { replace: true })} />} creator={<Navigate to="/" replace />} />} />
           <Route path="invitations/:code" element={<Role brand={<HouseInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
-          <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} />} creator={<Navigate to="/bookings" replace />} />} />
+          <Route path="requests" element={<Role brand={<BookingsScreen side="brand" onOpen={(code) => navigate(`/requests/${code}`)} actions={<span className="md:hidden"><BarButton icon="scan" label={t('house.scan')} onClick={() => navigate('/scan')} /></span>} />} creator={<Navigate to="/bookings" replace />} />} />
           <Route path="requests/:code" element={<Role brand={<RequestRoute />} creator={<OtherSide to="/bookings" />} />} />
           <Route path="scan" element={<Role brand={<ScanScreen onBack={() => navigate('/')} onOpenProfile={(code) => navigate(`/${code}`)} />} creator={<Navigate to="/" replace />} />} />
           <Route path="club" element={<Role brand={<ClubScreen onOpen={(u) => navigate(`/${u}`)} />} creator={<Navigate to="/" replace />} />} />

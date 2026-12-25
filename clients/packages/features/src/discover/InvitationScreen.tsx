@@ -181,7 +181,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
                       onClick={() => setLocationId(l.id)}
                       className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus focus-visible:outline-2 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
                     >
-                      {l.city ?? l.address}
+                      {l.label}
                     </button>
                   ))}
                 </div>

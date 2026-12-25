@@ -43,19 +43,25 @@ export function usePush(publicKey: string | null | undefined) {
     void refresh();
   }, [refresh]);
 
-  const enable = useCallback(async () => {
-    if (!publicKey) return;
+  /** @returns whether it is on now */
+  const enable = useCallback(async (): Promise<boolean> => {
+    if (!publicKey) return false;
     setState('busy');
     try {
-      if ((await Notification.requestPermission()) !== 'granted') return setState('blocked');
+      if ((await Notification.requestPermission()) !== 'granted') {
+        await refresh();
+        return false;
+      }
       await navigator.serviceWorker.register('/push-sw.js', { scope: '/' });
       const reg = await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
       const json = sub.toJSON();
       await send('POST', { endpoint: json.endpoint, keys: json.keys, content_encoding: (PushManager as unknown as { supportedContentEncodings?: string[] }).supportedContentEncodings?.[0] ?? 'aes128gcm' });
       setState('on');
+      return true;
     } catch {
       await refresh();
+      return false;
     }
   }, [publicKey, refresh]);
 

@@ -37,6 +37,8 @@ export interface AppShellProps {
   navLabel: string;
   /** A persistent primary action, for example Scan. */
   action?: ShellAction;
+  /** false: only in the rail and the sidebar; on phones the pages carry it themselves. */
+  floating?: boolean;
   /** The signed-in account, shown at the foot of the desktop sidebar. */
   account?: { name: string; detail?: string; avatar: ReactNode; href: string; logout?: { label: string; onClick: () => void; pending?: boolean } };
   /** Changes on every route, so each page slides in like a native push. */
@@ -53,7 +55,7 @@ export interface AppShellProps {
  *  - desktop (lg +): a sidebar with labels, secondary items and the account.
  * Pure presentation: routing is injected.
  */
-export function AppShell({ items, secondaryItems = [], current, currentTab = current, onNavigate, brand, brandMark, navLabel, action, account, routeKey, footer, children }: AppShellProps) {
+export function AppShell({ items, secondaryItems = [], current, currentTab = current, onNavigate, brand, brandMark, navLabel, action, floating = true, account, routeKey, footer, children }: AppShellProps) {
   const go = (href: string) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -174,12 +176,12 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
         ) : null}
       </aside>
 
-      <div key={routeKey} className={cx('ch-page-in @container min-w-0 md:pb-10 md:pl-24 lg:pl-64', action ? 'pb-tabbar-action' : 'pb-tabbar')}>
+      <div key={routeKey} className={cx('ch-page-in @container min-w-0 md:pb-10 md:pl-24 lg:pl-64', action && floating ? 'pb-tabbar-action' : 'pb-tabbar')}>
         {children}
       </div>
 
       {/* Phone action */}
-      {action ? (
+      {action && floating ? (
         <button
           type="button"
           onClick={action.onClick}

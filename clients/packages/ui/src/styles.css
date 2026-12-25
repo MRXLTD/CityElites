@@ -99,10 +99,8 @@
 /* In the middle of the bar's row: half of it, less half a line. */
 .ch-top-lands { position: sticky; top: calc(env(safe-area-inset-top) + 2rem - 0.625em); z-index: 21; pointer-events: none; }
 .ch-top-lands .ch-top-word { transform: translateX(calc(var(--ch-shift, 0px) * var(--ch-p))) scale(calc(1 - (1 - var(--ch-scale)) * var(--ch-p))); transform-origin: left center; }
-/* Discover: a title on a list, which lands at the top of the screen once the list has covered the map. */
-.ch-top-list { --ch-p: 0; --ch-scale: 0.6111; top: calc(env(safe-area-inset-top) + 1.625rem - 0.625em); }
-@media (min-width: 48rem) { .ch-top-list { --ch-scale: 0.4583; } }
-.ch-top-list-glass .ch-header-glass { bottom: -4rem; }
+/* A page without a bar: behind the clock alone, and nothing where no clock lies over the page. */
+.ch-clock-glass .ch-header-glass { bottom: max(-0.75rem, -1 * env(safe-area-inset-top)); }
 .ch-top-tabs {
   position: sticky; top: calc(env(safe-area-inset-top) + 4rem - var(--ch-bar-less) * var(--ch-p)); z-index: 21;
   padding-bottom: calc(0.75rem - 0.25rem * var(--ch-q)); margin-bottom: calc(0.75rem * var(--ch-q));
@@ -119,6 +117,7 @@
 /* The phone tab bar's labels (Apple's 10pt). */
 @utility text-3xs { font-size: 0.625rem; line-height: 0.875rem; }
 /* Native-app chrome: safe areas, a tab bar height everyone can reserve, no tap flash. */
+@utility scroll-still { overflow-anchor: none; }
 @utility pt-safe { padding-top: env(safe-area-inset-top); }
 @utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 @utility px-safe { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }

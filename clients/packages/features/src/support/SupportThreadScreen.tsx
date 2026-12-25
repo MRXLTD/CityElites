@@ -121,12 +121,6 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
               maxLength={4000}
               aria-label={t('inbox.compose')}
               placeholder={t('inbox.compose')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
-                }
-              }}
               className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 text-base text-fg outline-none placeholder:text-fg-subtle"
             />
             <button

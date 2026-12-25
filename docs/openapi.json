@@ -3405,7 +3405,7 @@
         "/collaborations": {
             "get": {
                 "operationId": "v1.collaborations.index",
-                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.",
+                "description": "Requests, bookings and history for the signed-in creator or brand.\n`scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming\nand today list the soonest visit first, the others the newest.\n\nA brand's requests are the ones it received; those it sent to creators\nare `sent`. Its `past` begins with the visit: content waiting for its\napproval comes first, then content still to be delivered.",
                 "summary": "List my collaborations",
                 "tags": [
                     "Collaboration"
@@ -3414,7 +3414,7 @@
                     {
                         "name": "scope",
                         "in": "query",
-                        "description": "`requests`, `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all.",
+                        "description": "`requests`, `sent` (a brand's own invitations to creators), `upcoming`, `today` (confirmed for today), `delivery`, `past`, or omit for all.",
                         "schema": {
                             "type": [
                                 "string",
@@ -3422,6 +3422,7 @@
                             ],
                             "enum": [
                                 "requests",
+                                "sent",
                                 "upcoming",
                                 "delivery",
                                 "past",
@@ -3606,7 +3607,7 @@
         "/collaborations/counts": {
             "get": {
                 "operationId": "v1.collaborations.counts",
-                "description": "For the badges on the list tabs (past is history, so it is not counted).",
+                "description": "For the badges on the list tabs. Past is history, so it is not counted;\n`to_approve` is the content waiting for a brand there.",
                 "summary": "Count my collaborations per scope",
                 "tags": [
                     "Collaboration"
@@ -3622,6 +3623,9 @@
                                         "requests": {
                                             "type": "integer"
                                         },
+                                        "sent": {
+                                            "type": "integer"
+                                        },
                                         "today": {
                                             "type": "integer"
                                         },
@@ -3630,13 +3634,18 @@
                                         },
                                         "delivery": {
                                             "type": "integer"
+                                        },
+                                        "to_approve": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
                                         "requests",
+                                        "sent",
                                         "today",
                                         "upcoming",
-                                        "delivery"
+                                        "delivery",
+                                        "to_approve"
                                     ]
                                 }
                             }
@@ -5967,6 +5976,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
                                                     "address": {
                                                         "type": "string"
                                                     },
@@ -5988,6 +6000,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "label",
                                                     "address",
                                                     "city",
                                                     "lat",
@@ -6060,6 +6073,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
                                                     "address": {
                                                         "type": "string"
                                                     },
@@ -6081,6 +6097,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "label",
                                                     "address",
                                                     "city",
                                                     "lat",
@@ -6239,6 +6256,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
                                                     "address": {
                                                         "type": "string"
                                                     },
@@ -6260,6 +6280,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "label",
                                                     "address",
                                                     "city",
                                                     "lat",
@@ -6342,6 +6363,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
                                                     "address": {
                                                         "type": "string"
                                                     },
@@ -6354,6 +6378,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "label",
                                                     "address",
                                                     "city"
                                                 ]
@@ -6449,7 +6474,7 @@
         "/inbox": {
             "get": {
                 "operationId": "v1.inbox.index",
-                "description": "One row per conversation, newest activity first.",
+                "description": "One row per conversation, newest activity first. Only those someone has\nwritten in; a new one begins on the booking's page (user decision 2026-12-25).",
                 "summary": "Inbox",
                 "tags": [
                     "Message"
@@ -6727,6 +6752,9 @@
                                                 "additionalProperties": {}
                                             }
                                         },
+                                        "has_older": {
+                                            "type": "boolean"
+                                        },
                                         "removed_ids": {
                                             "type": "array",
                                             "items": {
@@ -6768,6 +6796,7 @@
                                         "can_send",
                                         "lock_reason",
                                         "messages",
+                                        "has_older",
                                         "removed_ids",
                                         "other_read_up_to",
                                         "marker",
@@ -6776,6 +6805,73 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/collaborations/{collaboration}/thread/older": {
+            "get": {
+                "operationId": "v1.thread.older",
+                "description": "The 50 messages before the message id `before`, oldest first, and\nwhether there are more. For scrolling up in a conversation.",
+                "summary": "Read older messages",
+                "tags": [
+                    "Message"
+                ],
+                "parameters": [
+                    {
+                        "name": "collaboration",
+                        "in": "path",
+                        "required": true,
+                        "description": "The collaboration code",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "before",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "messages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": {}
+                                            }
+                                        },
+                                        "has_older": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "messages",
+                                        "has_older"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -7345,7 +7441,7 @@
         "/profiles/{username}": {
             "get": {
                 "operationId": "v1.profiles.show",
-                "description": "A creator or brand by username, or by public code (a scanned member\ncard holds `/MXXXX`): identity, socials, standing (score, badge,\ncompleted, reply time) and their invitations or past work. Public\n(user decision 2026-12-18): guests see it too, signed in or not.",
+                "description": "A creator or brand by username, or by public code (a scanned member\ncard holds `/MXXXX`): identity, socials, standing (score, badge,\ncompleted, reply time) and their invitations or past work. Public\n(user decision 2026-12-18): guests see it too, signed in or not.\n`items` come in pages of nine; `page` picks one, `pages` says how many.",
                 "summary": "Public profile",
                 "tags": [
                     "Profile"
@@ -7357,6 +7453,18 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 1000
                         }
                     }
                 ],
@@ -7505,6 +7613,9 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "pages": {
+                                                    "type": "integer"
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {
@@ -7570,6 +7681,7 @@
                                                 "standing",
                                                 "reply_time",
                                                 "reply_minutes",
+                                                "pages",
                                                 "items",
                                                 "is_me",
                                                 "can_invite"
@@ -7710,6 +7822,9 @@
                                                     ],
                                                     "description": "Average reply time in minutes (null: nothing to measure yet); the app words it."
                                                 },
+                                                "pages": {
+                                                    "type": "integer"
+                                                },
                                                 "items": {
                                                     "type": "array",
                                                     "items": {
@@ -7774,6 +7889,7 @@
                                                 "standing",
                                                 "reply_time",
                                                 "reply_minutes",
+                                                "pages",
                                                 "items",
                                                 "is_me",
                                                 "can_invite"
@@ -7802,6 +7918,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -8759,6 +8878,9 @@
                                 "id": {
                                     "type": "integer"
                                 },
+                                "label": {
+                                    "type": "string"
+                                },
                                 "address": {
                                     "type": "string"
                                 },
@@ -8771,6 +8893,7 @@
                             },
                             "required": [
                                 "id",
+                                "label",
                                 "address",
                                 "city"
                             ]
@@ -9115,6 +9238,9 @@
                             "id": {
                                 "type": "integer"
                             },
+                            "label": {
+                                "type": "string"
+                            },
                             "address": {
                                 "type": "string"
                             },
@@ -9127,6 +9253,7 @@
                         },
                         "required": [
                             "id",
+                            "label",
                             "address",
                             "lat",
                             "lng"
@@ -9567,6 +9694,10 @@
                                 "id": {
                                     "type": "integer"
                                 },
+                                "label": {
+                                    "type": "string",
+                                    "description": "Street and city, for choosing and listing."
+                                },
                                 "address": {
                                     "type": "string"
                                 },
@@ -9585,6 +9716,7 @@
                             },
                             "required": [
                                 "id",
+                                "label",
                                 "address",
                                 "city",
                                 "lat",
@@ -10445,6 +10577,22 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 5
+                    },
+                    "location_mode": {
+                        "type": "string",
+                        "description": "Every location of the brand, also later ones, or only the ones in `location_ids`.",
+                        "enum": [
+                            "all",
+                            "specific"
+                        ]
+                    },
+                    "location_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1,
+                        "uniqueItems": true
                     },
                     "status": {
                         "type": "string",

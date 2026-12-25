@@ -71,6 +71,7 @@ class CollaborationResource extends JsonResource
             ] : null,
             'location' => $c->location ? [
                 'id' => $c->location->id,
+                'label' => $c->location->label(),
                 'address' => $c->location->formatted_address,
                 'lat' => (float) $c->location->latitude,
                 'lng' => (float) $c->location->longitude,

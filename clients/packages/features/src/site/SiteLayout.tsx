@@ -7,8 +7,8 @@ import { OPENING_PHOTOS } from './blocks';
 /** The public pages, in menu order. */
 export const SITE_PAGES = [
   { key: 'home', path: '/' },
-  { key: 'how', path: '/how-it-works' },
   { key: 'download', path: '/download' },
+  { key: 'how', path: '/how-it-works' },
   { key: 'about', path: '/about' },
   { key: 'contact', path: '/contact' },
 ] as const;

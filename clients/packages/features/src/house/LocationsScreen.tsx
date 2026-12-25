@@ -31,7 +31,7 @@ export function LocationsScreen({ onBack, onAccount }: { onBack: () => void; onA
   const results = useLocationSearch(q);
 
   const locations = useMemo(() => list.data?.data ?? [], [list.data]);
-  const pins = useMemo(() => locations.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, label: l.address })), [locations]);
+  const pins = useMemo(() => locations.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, label: l.label })), [locations]);
   const full = list.data ? locations.length >= list.data.max : false;
   const needsPhoto = me.data?.account_type === 'brand' && !me.data.image_url;
 
@@ -67,15 +67,15 @@ export function LocationsScreen({ onBack, onAccount }: { onBack: () => void; onA
                 return (
                   <ListRow
                     key={l.id}
-                    title={l.address}
-                    subtitle={l.in_use ? t('locations.inUse') : (l.city ?? undefined)}
+                    title={l.label}
+                    subtitle={l.in_use ? t('locations.inUse') : l.address}
                     leading={<Icon name="pin" size="sm" className="text-accent" />}
                     trailing={
                       <Button
                         size="sm"
                         variant="quiet"
                         disabled={blocked || remove.isPending}
-                        aria-label={t('locations.removeOne', { address: l.address })}
+                        aria-label={t('locations.removeOne', { address: l.label })}
                         title={l.in_use ? t('locations.inUse') : locations.length <= 1 ? t('locations.lastOne') : undefined}
                         onClick={() => remove.mutate(l.id, { onSuccess: () => toast.show(t('locations.removed')), onError: (e) => toast.show(errorMessage(e), 'error') })}
                       >

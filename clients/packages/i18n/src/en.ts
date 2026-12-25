@@ -5,7 +5,7 @@
 export const en = {
   app: { loading: 'Loading' },
   nav: { label: 'Main', settings: 'Settings', home: 'Home', discover: 'Discover', bookings: 'Bookings', inbox: 'Inbox', me: 'Me' },
-  common: { anyTime: 'Any time', close: 'Close', continue: 'Continue', back: 'Back' },
+  common: { anyTime: 'Any time', close: 'Close', continue: 'Continue', back: 'Back', pagesOf: 'Pages: {list}', page: 'Page {n}', previousPage: 'Previous page', nextPage: 'Next page' },
   /** Creators' statuses (Reputation::LABELS); the card prints City Elite as Elite (API tier_label). */
   tier: { member: 'Member', insider: 'Insider', club: 'Club', city_elite: 'City Elite' },
   auth: {
@@ -387,11 +387,10 @@ export const en = {
   bookings: {
     conversation: 'Conversation',
     title: 'Bookings',
-    titles: { upcoming: 'Upcoming bookings', requests: 'Requests', today: 'Arriving today', delivery: 'Delivery', past: 'Past bookings' },
-    scopeRequests: 'Requests',
-    scopeUpcoming: 'Upcoming',
-    scopeDelivery: 'Delivery',
-    scopePast: 'Past',
+    titles: { upcoming: 'Upcoming bookings', requests: 'Requests', sent: 'Sent invitations', today: 'Arriving today', delivery: 'Delivery', past: 'Past bookings' },
+    scopes: { upcoming: 'Upcoming', requests: 'Requests', sent: 'Sent', today: 'Today', delivery: 'Delivery', past: 'Past' },
+    toApproveCount: '{count} to approve',
+    note: 'A note from {name}',
     emptyTitle: 'Nothing in {scope}',
     emptyBody: 'Your bookings appear here as they move along.',
     status: {
@@ -565,7 +564,6 @@ export const en = {
     allClear: 'Nothing is waiting for you.',
     seeAll: 'See all',
     requestsTitle: 'Requests',
-    scopeToday: 'Today',
   },
   invitations: {
     title: 'Invitations',
@@ -766,7 +764,8 @@ export const en = {
     businessName: 'Business name',
     contactName: 'Contact person',
     contactPhone: 'Contact phone',
-    phoneHint: 'Starts with + and the country code.',
+    phoneCountry: 'Country code',
+    phoneNumber: 'Number',
     email: 'Email',
     changeEmail: 'Change email',
     newEmail: 'New email address',
@@ -876,6 +875,13 @@ export const en = {
     closedBySupport: 'Our team closed this request on {date}. Start a new request for anything else.',
   },
   me: { supportRow: 'Member support', leaveRow: 'Leave {app}', settings: 'App settings', cardRow: 'Card settings', accountRow: 'Your profile', locationsRow: 'Locations' },
+  /** Home and the Desk: turning on push for this device. */
+  pushCard: {
+    title: 'Turn on notifications',
+    body: 'Know at once when a request is answered, a booking changes or a message arrives.',
+    action: 'Turn on',
+    close: 'Not now',
+  },
   settings: {
     title: 'App settings',
     appearance: 'Appearance',
@@ -918,7 +924,8 @@ export const en = {
     messages: 'Messages',
     updates: 'Updates',
     emptyTitle: 'No conversations yet',
-    emptyBody: 'A conversation opens as soon as you send or receive a request.',
+    emptyBody: 'Once a booking is confirmed, you can start a conversation from its page.',
+    olderAgain: 'Load older messages',
     noMessages: 'No messages yet',
     photo: 'Photo',
     back: 'Back to inbox',
@@ -985,6 +992,7 @@ export const en = {
     invalid_invite: 'This invitation link is not valid any more.',
     email_taken: 'An account with this email address already exists.',
     slot_in_use: 'That date already has bookings, so it cannot be changed or removed.',
+    location_in_use: 'A creator is booked at a location you are removing. Keep it until that visit is over.',
     last_date: 'An invitation keeps at least one date. Add another first, or pause it.',
     slot_started: 'That date has already started.',
     date_required: 'Choose a date.',

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { cx } from '../cx';
 import { HeaderGlass } from './HeaderGlass';
 import { Icon } from './Icon';
@@ -17,6 +17,8 @@ export interface PageHeaderProps {
   tabs?: ReactNode;
   /** Replaces the large title with the page's own top block (it should show the title); the bar still takes over on scroll. */
   hero?: ReactNode;
+  /** The title and its buttons are the page's first line and scroll away with it (Home, the Desk; user decision 2026-12-25). */
+  scrolls?: boolean;
   /** false: no navigation bar at all (a guest's public profile); the page starts below the status bar. */
   bar?: boolean;
 }
@@ -46,7 +48,49 @@ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').match
  * are in styles.css. What they lose in height they give back as a margin, so
  * the page never jumps.
  */
-export function PageHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, tabs, hero, bar = true }: PageHeaderProps) {
+export function PageHeader({ scrolls, ...props }: PageHeaderProps) {
+  return scrolls ? <FirstLine {...props} /> : <StayingHeader {...props} />;
+}
+
+/** A page of the tab bar without a bar: only the clock of an installed app keeps its glass. */
+function FirstLine({ title, subtitle, eyebrow, actions }: PageHeaderProps) {
+  const [covers, setCovers] = useState(false);
+  useEffect(() => {
+    const follow = () => setCovers(window.scrollY > 4);
+    follow();
+    window.addEventListener('scroll', follow, { passive: true });
+    return () => window.removeEventListener('scroll', follow);
+  }, []);
+  return (
+    <>
+      <ClockGlass shown={covers} />
+      <header className="pt-safe">
+        <div aria-hidden="true" className="h-17 max-md:hidden lg:h-22" />
+        {eyebrow ? <p className="ch-caps px-8 pb-2 text-xs text-accent max-md:hidden">{eyebrow}</p> : null}
+        <div className="flex min-h-16 items-center gap-3 px-3 md:min-h-0 md:px-8">
+          <LineTitle>{title}</LineTitle>
+          <h1 className="min-w-0 flex-1 font-display ch-head leading-tight tracking-tight text-fg max-md:sr-only md:text-5xl">{title}</h1>
+          {actions ? <div className="flex min-w-max items-center gap-2">{actions}</div> : null}
+        </div>
+        {subtitle ? <p className="px-5 text-base text-fg-muted max-md:pb-2 md:px-8 md:pt-2">{subtitle}</p> : null}
+        <div aria-hidden="true" className="h-3 md:h-5" />
+      </header>
+    </>
+  );
+}
+
+/** Behind the clock of an installed app, on a page without a bar. Nothing where there is no clock over the page. */
+export function ClockGlass({ shown, ref }: { shown?: boolean; ref?: Ref<HTMLDivElement> }) {
+  return (
+    <div aria-hidden="true" className="bar-bleed pointer-events-none sticky top-0 z-20 h-0">
+      <div ref={ref} className="ch-clock-glass relative pt-safe">
+        <HeaderGlass shown={shown} />
+      </div>
+    </div>
+  );
+}
+
+function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, tabs, hero, bar = true }: PageHeaderProps) {
   const start = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const navigation = useRef<HTMLDivElement>(null);

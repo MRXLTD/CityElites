@@ -229,6 +229,13 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
                       </span>
                     ) : null}
                   </span>
+                  {/* Phones: the main niche and how many more, as on the iPhone (user decision 2026-12-25). */}
+                  {m.niches[0] ? (
+                    <span className="ch-caps max-w-full truncate text-3xs text-fg-muted md:hidden">
+                      {m.niches[0]}
+                      {m.niches.length > 1 ? <span aria-label={t('club.moreNiches', { count: m.niches.length - 1 })}>{` · +${m.niches.length - 1}`}</span> : null}
+                    </span>
+                  ) : null}
                 </span>
               </button>
             </li>

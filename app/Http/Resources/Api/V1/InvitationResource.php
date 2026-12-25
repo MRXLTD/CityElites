@@ -57,6 +57,8 @@ class InvitationResource extends JsonResource
             'guests_allowed' => (int) $offer->guests_allowed,
             'locations' => $offer->eligibleLocations()->map(fn ($l) => [
                 'id' => $l->id,
+                /** Street and city, for choosing and listing. */
+                'label' => $l->label(),
                 'address' => $l->formatted_address,
                 'city' => $l->city,
                 'lat' => (float) $l->latitude,

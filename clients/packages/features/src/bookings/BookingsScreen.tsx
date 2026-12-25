@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, EmptyState, PageHeader, PhotoCard, SegmentedControl, Skeleton } from '@collabhub/ui';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatSlot, statusLabel } from '../format';
 import { isTop } from '../standing';
@@ -8,40 +8,36 @@ import { useCollaborationCounts, useCollaborations, type Scope } from './queries
 
 const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'expired'].includes(s) ? 'negative' : 'accent');
 
-export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOpen: (code: string) => void; onBrowse?: () => void; side?: 'influencer' | 'brand' }) {
+/** The tabs of each side (brands: user decision 2026-12-25). */
+const LISTS: Record<'influencer' | 'brand', Scope[]> = {
+  influencer: ['upcoming', 'requests', 'delivery', 'past'],
+  brand: ['upcoming', 'requests', 'sent', 'past'],
+};
+
+export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions }: { onOpen: (code: string) => void; onBrowse?: () => void; side?: 'influencer' | 'brand'; actions?: ReactNode }) {
   // Home's tiles open a list: /bookings?scope=requests.
   const asked = new URLSearchParams(window.location.search).get('scope');
-  const [scope, setScope] = useState<Scope>(asked && ['upcoming', 'requests', 'delivery', 'past', 'today'].includes(asked) ? (asked as Scope) : side === 'brand' ? 'requests' : 'upcoming');
+  const [scope, setScope] = useState<Scope>(asked && LISTS[side].includes(asked as Scope) ? (asked as Scope) : side === 'brand' ? 'requests' : 'upcoming');
   const query = useCollaborations(scope);
   const items = query.data?.data ?? [];
   const counts = useCollaborationCounts().data;
-  const n = (s: Exclude<Scope, 'past'>) => ({ count: counts?.[s] ?? 0, countLabel: t('bookings.tabCount', { count: counts?.[s] ?? 0 }) });
+  // A brand's Past begins with the content waiting for its approval: that is what its badge counts.
+  const waiting = (s: Scope) => (s === 'past' ? (side === 'brand' ? counts?.to_approve : undefined) : counts?.[s]);
+  const tab = (s: Scope) => ({ value: s, label: t(`bookings.scopes.${s}`), ...(waiting(s) === undefined ? {} : { count: waiting(s), countLabel: t(s === 'past' ? 'bookings.toApproveCount' : 'bookings.tabCount', { count: waiting(s)! }) }) });
 
   return (
     <div className="mx-auto max-w-6xl pb-8">
       {/* The title follows the open list (user decision 2026-12-23). */}
       <PageHeader
         title={t(`bookings.titles.${scope}`)}
+        actions={actions}
         tabs={
           <SegmentedControl
             block
             label={t('bookings.title')}
             value={scope}
             onValueChange={setScope}
-            options={[
-              ...(side === 'brand'
-                ? [
-                    { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
-                    { value: 'today' as Scope, label: t('house.scopeToday'), ...n('today') },
-                    { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
-                  ]
-                : [
-                    { value: 'upcoming' as Scope, label: t('bookings.scopeUpcoming'), ...n('upcoming') },
-                    { value: 'requests' as Scope, label: t('bookings.scopeRequests'), ...n('requests') },
-                  ]),
-              { value: 'delivery', label: t('bookings.scopeDelivery'), ...n('delivery') },
-              { value: 'past', label: t('bookings.scopePast') },
-            ]}
+            options={LISTS[side].map(tab)}
           />
         }
       />
@@ -91,5 +87,4 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOp
   );
 }
 
-const scopeName = (s: Scope) =>
-  ({ today: t('house.scopeToday'), upcoming: t('bookings.scopeUpcoming'), requests: t('bookings.scopeRequests'), delivery: t('bookings.scopeDelivery'), past: t('bookings.scopePast') })[s].toLowerCase();
+const scopeName = (s: Scope) => t(`bookings.scopes.${s}`).toLowerCase();

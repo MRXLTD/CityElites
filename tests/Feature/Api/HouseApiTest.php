@@ -250,6 +250,36 @@ class HouseApiTest extends TestCase
             ->assertJsonCount(1, 'requests')
             ->assertJsonCount(1, 'arrivals')
             ->assertJsonPath('requests.0.creator.followers', 50000);
+
+        // An invitation it sent itself is not for it to answer.
+        $third = $this->makeInfluencer();
+        $machine->invite($this->brand->user, $third, $offer, OfferSlot::query()->where('offer_id', $id)->orderBy('starts_at')->first(), null);
+        $this->asBrand()->getJson('/api/v1/house/desk')->assertJsonPath('counts.requests', 1)->assertJsonCount(1, 'requests');
+    }
+
+    public function test_the_locations_of_a_published_invitation_can_change_but_not_where_a_creator_is_booked(): void
+    {
+        $offer = Offer::query()->find($this->publish());
+        $url = '/api/v1/house/invitations/'.$offer->code;
+        [$a, $b, $c] = collect(['Brivibas iela 12', 'Tallinas iela 5', 'Jurmalas gatve 3'])->map(fn ($street) => $this->brand->locations()->create(['formatted_address' => "$street, Riga", 'city' => 'Riga', 'latitude' => 56.9, 'longitude' => 24.1])->id)->all();
+
+        $this->asBrand()->patchJson($url, ['location_mode' => 'specific', 'location_ids' => [$a, $b]])->assertOk()
+            ->assertJsonPath('location_mode', 'specific')->assertJsonCount(2, 'locations');
+
+        $machine = app(CollaborationMachine::class);
+        $slot = OfferSlot::query()->where('offer_id', $offer->id)->orderBy('starts_at')->first();
+        $booking = $machine->request($this->creator, $offer->fresh(), $slot, null, 1, $a);
+        $booking->forceFill(['status' => Status::Confirmed->value])->save();
+
+        $this->asBrand()->patchJson($url, ['location_mode' => 'specific', 'location_ids' => [$b, $c]])->assertStatus(409)->assertJsonPath('error.code', 'location_in_use');
+        $this->asBrand()->getJson($url)->assertJsonCount(2, 'locations');
+        $this->asBrand()->patchJson($url, ['location_mode' => 'specific', 'location_ids' => [$a, $c]])->assertOk()->assertJsonPath('locations.1.id', $c);
+        $this->asBrand()->patchJson($url, ['location_mode' => 'all'])->assertOk()->assertJsonPath('location_mode', 'all');
+
+        // Another brand's location, or none at all.
+        $other = $this->makeBrand()->locations()->create(['formatted_address' => 'Elsewhere 1', 'city' => 'Tallinn', 'latitude' => 59.4, 'longitude' => 24.7]);
+        $this->asBrand()->patchJson($url, ['location_mode' => 'specific', 'location_ids' => [$other->id]])->assertStatus(422);
+        $this->asBrand()->patchJson($url, ['location_mode' => 'specific', 'location_ids' => []])->assertStatus(422);
     }
 
     private function confirmedToday(): array

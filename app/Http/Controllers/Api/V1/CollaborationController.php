@@ -25,14 +25,21 @@ class CollaborationController extends Controller
      * List my collaborations
      *
      * Requests, bookings and history for the signed-in creator or brand.
-     * `scope`: requests, upcoming, delivery, past or all (default). Upcoming
+     * `scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming
      * and today list the soonest visit first, the others the newest.
+     *
+     * A brand's requests are the ones it received; those it sent to creators
+     * are `sent`. Its `past` begins with the visit: content waiting for its
+     * approval comes first, then content still to be delivered.
      */
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
         $query = $this->mine($request)->with(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
         $scope = $request->string('scope')->toString();
         $this->scoped($query, $scope);
+        if ($scope === 'past' && $this->forBrand($request)) {
+            $query->orderByRaw('case status when ? then 0 when ? then 1 else 2 end', [Status::Delivered->value, Status::CheckedIn->value]);
+        }
         // What is ahead reads by date, the soonest first; everything else newest first.
         if (in_array($scope, ['upcoming', 'today'], true)) {
             $query->orderBy(OfferSlot::query()->select('starts_at')->whereColumn('offer_slots.id', 'collaborations.offer_slot_id'));
@@ -44,16 +51,18 @@ class CollaborationController extends Controller
     /**
      * Count my collaborations per scope
      *
-     * For the badges on the list tabs (past is history, so it is not counted).
+     * For the badges on the list tabs. Past is history, so it is not counted;
+     * `to_approve` is the content waiting for a brand there.
      *
-     * @response array{requests: int, today: int, upcoming: int, delivery: int}
+     * @response array{requests: int, sent: int, today: int, upcoming: int, delivery: int, to_approve: int}
      */
     public function counts(Request $request): JsonResponse
     {
         $counts = [];
-        foreach (['requests', 'today', 'upcoming', 'delivery'] as $scope) {
+        foreach (['requests', 'sent', 'today', 'upcoming', 'delivery'] as $scope) {
             $counts[$scope] = (int) $this->scoped($this->mine($request), $scope)->count();
         }
+        $counts['to_approve'] = $this->forBrand($request) ? (int) $this->mine($request)->where('status', Status::Delivered->value)->count() : 0;
 
         return response()->json($counts);
     }
@@ -73,15 +82,21 @@ class CollaborationController extends Controller
         return $query;
     }
 
+    private function forBrand(Request $request): bool
+    {
+        return $request->user()->account_type === 'brand';
+    }
+
     /** The one definition of each list scope, shared by the list and its counts. */
     private function scoped(Builder $query, string $scope): Builder
     {
         $statuses = match ($scope) {
-            'requests' => [Status::Requested, Status::Waitlisted],
+            'requests', 'sent' => [Status::Requested, Status::Waitlisted],
             'upcoming' => [Status::Confirmed],
             'delivery' => [Status::CheckedIn, Status::Delivered],
             'today' => [Status::Confirmed],
-            'past' => [Status::Completed, Status::Declined, Status::Expired, Status::Cancelled, Status::NoShow],
+            // A brand has no list of its own for deliveries: they follow the visit (user decision 2026-12-25).
+            'past' => [...($this->forBrand(request()) ? [Status::Delivered, Status::CheckedIn] : []), Status::Completed, Status::Declined, Status::Expired, Status::Cancelled, Status::NoShow],
             default => null,
         };
         if ($statuses) {
@@ -89,6 +104,15 @@ class CollaborationController extends Controller
         }
         if ($scope === 'today') {
             $query->visitOn();
+        }
+        // What a brand received and what it sent are two lists; a creator has one (user decision 2026-12-25).
+        if ($scope === 'sent') {
+            $query->where('initiated_by', 'brand');
+            if (! $this->forBrand(request())) {
+                $query->whereRaw('false');
+            }
+        } elseif ($scope === 'requests' && $this->forBrand(request())) {
+            $query->where('initiated_by', 'influencer');
         }
 
         return $query;

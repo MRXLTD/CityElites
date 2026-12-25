@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { unwrap, useApi } from '../api';
 
-export type Scope = 'requests' | 'upcoming' | 'delivery' | 'past' | 'today';
+export type Scope = 'requests' | 'sent' | 'upcoming' | 'delivery' | 'past' | 'today';
 
 export function useCollaborations(scope: Scope | undefined) {
   const api = useApi();

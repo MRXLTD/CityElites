@@ -53,6 +53,35 @@ class MessagingApiTest extends TestCase
         app(CollaborationMachine::class)->accept($this->collab->fresh(), $this->brand->user);
     }
 
+    public function test_older_messages_come_in_pages_when_scrolling_up(): void
+    {
+        $this->confirm();
+        foreach (range(1, 120) as $n) {
+            CollabMessage::query()->create(['collaboration_id' => $this->collab->id, 'sender_user_id' => $this->brand->user_id, 'body' => "Message $n"]);
+        }
+        $url = "/api/v1/collaborations/{$this->collab->code}/thread";
+
+        $first = $this->as($this->creator)->getJson($url)->assertOk()->assertJsonCount(50, 'messages')->assertJsonPath('has_older', true);
+        $this->assertSame('Message 71', $first->json('messages.0.body'));
+        $second = $this->getJson($url.'/older?before='.$first->json('messages.0.id'))->assertOk()->assertJsonCount(50, 'messages')->assertJsonPath('has_older', true);
+        $this->assertSame(['Message 21', 'Message 70'], [$second->json('messages.0.body'), $second->json('messages.49.body')]);
+        $this->getJson($url.'/older?before='.$second->json('messages.0.id'))->assertJsonCount(20, 'messages')->assertJsonPath('has_older', false);
+        $this->getJson($url.'/older')->assertStatus(422);
+
+        // Nobody else's conversation.
+        $this->as($this->makeInfluencer())->getJson($url.'/older?before=999999')->assertStatus(404);
+    }
+
+    public function test_the_inbox_lists_only_conversations_someone_has_written_in(): void
+    {
+        $this->confirm();
+        $this->as($this->creator)->getJson('/api/v1/inbox')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'Hello'])->assertSuccessful();
+        foreach ([$this->creator, $this->brand] as $side) {
+            $this->as($side)->getJson('/api/v1/inbox')->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $this->collab->code);
+        }
+    }
+
     public function test_before_a_decision_nobody_writes_until_the_brand_starts_the_conversation(): void
     {
         $url = "/api/v1/collaborations/{$this->collab->code}/messages";

@@ -30,6 +30,11 @@ class ElitePhotoApiTest extends TestCase
         $theirs = $machine->request($elite, $offer, $slot);
         $other = $machine->request($member, $offer, $slot);
 
+        // The Inbox shows conversations someone has written in.
+        foreach ([$theirs, $other] as $c) {
+            \App\Domain\Messaging\CollabMessage::query()->create(['collaboration_id' => $c->id, 'sender_user_id' => $brand->user_id, 'body' => 'Hello']);
+        }
+
         Sanctum::actingAs($brand->user);
         $inbox = collect($this->getJson('/api/v1/inbox')->assertOk()->json('data'))->pluck('other.elite', 'code');
         $this->assertSame([true, false], [$inbox[$theirs->code], $inbox[$other->code]]);

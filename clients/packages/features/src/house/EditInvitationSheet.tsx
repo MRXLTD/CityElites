@@ -4,6 +4,7 @@ import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
 import type { useHouseInvitation} from './queries';
+import { PlacePicker, type Places } from './PlacePicker';
 import { useHouseOptions, useUpdateInvitation } from './queries';
 
 type Inv = NonNullable<ReturnType<typeof useHouseInvitation>['data']>;
@@ -16,7 +17,9 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
   const [f, setF] = useState<Record<string, string>>({});
   const [allow, setAllow] = useState(false);
   const [rewards, setRewards] = useState<Partial<Record<RewardType, string>>>({});
+  const [places, setPlaces] = useState<Places>({ all: true, ids: [] });
   const limits = options.data?.limits;
+  const own = options.data?.locations ?? [];
 
   useEffect(() => {
     if (!open) return;
@@ -29,6 +32,7 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
     });
     setAllow(inv.allow_ineligible_to_apply);
     setRewards(rewardsToState(inv.rewards));
+    setPlaces({ all: inv.location_mode === 'all', ids: inv.locations.map((l) => l.id) });
   }, [open, inv]);
 
   const set = (k: string) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -45,6 +49,7 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
         ...(f.min_followers ? { min_followers: Number(f.min_followers) } : {}),
         guests_allowed: Number(f.guests_allowed || 0),
         allow_ineligible_to_apply: allow,
+        ...(own.length > 1 ? (places.all ? { location_mode: 'all' } : { location_mode: 'specific', location_ids: places.ids }) : {}),
       },
       { onSuccess: () => { onOpenChange(false); toast.show(t('builder.saved')); }, onError: (e) => toast.show(errorMessage(e), 'error') },
     );
@@ -70,6 +75,12 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
           <TextField label={t('builder.minFollowers')} icon="user" type="number" min={limits?.min_followers} value={f.min_followers ?? ''} onChange={set('min_followers')} error={err('min_followers')} />
           <TextField label={t('builder.guests')} type="number" min={0} max={5} value={f.guests_allowed ?? ''} onChange={set('guests_allowed')} error={err('guests_allowed')} />
         </div>
+        {own.length > 1 ? (
+          <div className="flex flex-col gap-2">
+            <span className="ch-caps px-1 text-2xs text-fg-muted">{t('builder.locations')}</span>
+            <PlacePicker locations={own} value={places} onChange={setPlaces} />
+          </div>
+        ) : null}
         <div className="flex items-center justify-between gap-4 rounded-md bg-surface px-4 py-3 ring-1 ring-border">
           <label htmlFor="allow-inel" className="text-sm">{t('builder.allowIneligible')}</label>
           <Switch id="allow-inel" checked={allow} onCheckedChange={setAllow} label={t('builder.allowIneligible')} />

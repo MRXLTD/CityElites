@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
+import { PhoneField } from './PhoneField';
 import { SocialsSection } from './SocialsSection';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useAccount, useRequestEmail, useUpdateAccount, useUploadPhoto, useVerifyEmail } from './queries';
@@ -86,7 +87,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
             <>
               {field('business_name', t('account.businessName'))}
               {field('contact_name', t('account.contactName'), { icon: 'user' })}
-              {field('contact_phone', t('account.contactPhone'), { icon: 'phone', type: 'tel', hint: t('account.phoneHint'), inputMode: 'tel' })}
+              <PhoneField label={t('account.contactPhone')} value={form.contact_phone ?? ''} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} error={fieldError(update.error, 'contact_phone')} />
             </>
           ) : (
             <>

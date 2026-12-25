@@ -149,8 +149,16 @@ class InvitationController extends Controller
     {
         $this->owned($request, $offer);
         $data = $request->validated();
+        $places = isset($data['location_mode']) ? $this->placesFor($offer, $data) : null;
 
-        DB::transaction(function () use ($data, $offer) {
+        DB::transaction(function () use ($data, $offer, $places) {
+            if ($places !== null) {
+                $offer->forceFill(['location_mode' => $data['location_mode']])->save();
+                $offer->locations()->delete();
+                foreach ($data['location_mode'] === 'specific' ? $places : [] as $id) {
+                    $offer->locations()->create(['brand_location_id' => $id]);
+                }
+            }
             $map = ['title' => 'name', 'brief' => 'brand_brief'];
             $attrs = [];
             if (isset($data['rewards'])) {
@@ -178,6 +186,31 @@ class InvitationController extends Controller
         });
 
         return $this->present($offer);
+    }
+
+    /**
+     * The locations an edited invitation will have. One where a creator is
+     * booked cannot go (user decision 2026-12-25).
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<int>
+     */
+    private function placesFor(Offer $offer, array $data): array
+    {
+        $own = $offer->campaign->brandProfile->locations()->pluck('id')->map(fn ($id) => (int) $id);
+        if ($data['location_mode'] === 'all') {
+            return $own->values()->all();
+        }
+        $chosen = collect($data['location_ids'])->map(fn ($id) => (int) $id);
+        if ($chosen->diff($own)->isNotEmpty()) {
+            throw CollaborationException::notBookable('location');
+        }
+        $booked = $offer->collaborations()->where('status', Status::Confirmed->value)->whereNotNull('brand_location_id')->pluck('brand_location_id')->map(fn ($id) => (int) $id);
+        if ($booked->diff($chosen)->isNotEmpty()) {
+            throw CollaborationException::locationInUse();
+        }
+
+        return $chosen->values()->all();
     }
 
     /**

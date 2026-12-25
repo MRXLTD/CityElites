@@ -7,6 +7,7 @@ import { isTop } from '../standing';
 import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
+import { Pages } from './Pages';
 import { useInvite, useProfile } from './queries';
 
 /** A creator's or brand's public profile, as in the original /{username} page. */
@@ -30,7 +31,9 @@ export function ProfileScreen({
   /** A guest's view: no top bar, room for the Collaborate strip (`CollaborateStrip`, the shell's footer). */
   guest?: boolean;
 }) {
-  const q = useProfile(username);
+  const [page, setPage] = useState(1);
+  const q = useProfile(username, page);
+  const list = useRef<HTMLHeadingElement>(null);
   const [inviting, setInviting] = useState(false);
   // Tapping the photo (user decision 2026-12-19): your own picks a new one, anyone else's opens it large.
   const [enlarged, setEnlarged] = useState(false);
@@ -138,7 +141,7 @@ export function ProfileScreen({
         ) : null}
 
         <section className="flex flex-col gap-4">
-          <h2 className="font-display text-2xl ch-head tracking-tight">{p.type === 'brand' ? t('profile.active') : t('profile.work')}</h2>
+          <h2 ref={list} className="scroll-mt-20 font-display text-2xl ch-head tracking-tight">{p.type === 'brand' ? t('profile.active') : t('profile.work')}</h2>
           {p.items.length === 0 ? <p className="text-sm text-fg-muted">{t('profile.empty')}</p> : null}
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3">
             {p.items.map((it) => (
@@ -152,6 +155,17 @@ export function ProfileScreen({
               />
             ))}
           </div>
+          {p.pages > 1 ? (
+            <Pages
+              label={p.type === 'brand' ? t('profile.active') : t('profile.work')}
+              page={page}
+              pages={p.pages}
+              onPage={(n) => {
+                setPage(n);
+                list.current?.scrollIntoView({ block: 'start' });
+              }}
+            />
+          ) : null}
         </section>
       </div>
       <Sheet open={enlarged} onOpenChange={setEnlarged} title={p.name} closeLabel={t('common.close')}>
@@ -281,7 +295,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
                   onClick={() => setWhere(l.id)}
                   className={cx('ch-caps tap rounded-control px-4 py-2.5 text-2xs outline-focus ring-1 focus-visible:outline-2', where === l.id ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border')}
                 >
-                  {l.city ?? l.address}
+                  {l.label}
                 </button>
               ))}
             </div>

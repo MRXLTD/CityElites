@@ -33,7 +33,9 @@ class DeskController extends Controller
         $mine = fn () => Collaboration::query()->where('brand_profile_id', $brand->id);
         $with = ['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
 
-        $requests = $mine()->where('status', Status::Requested->value)->with($with)->latest('id')->limit(5)->get();
+        // Only what the brand has to answer: not the invitations it sent itself (user decision 2026-12-25).
+        $toAnswer = fn () => $mine()->where('status', Status::Requested->value)->where('initiated_by', 'influencer');
+        $requests = $toAnswer()->with($with)->latest('id')->limit(5)->get();
         $arrivals = $mine()->where('status', Status::Confirmed->value)
             ->visitOn()
             ->with($with)->get()->sortBy(fn ($c) => $c->slot->starts_at)->values();
@@ -41,7 +43,7 @@ class DeskController extends Controller
         return response()->json([
             'business_name' => (string) $brand->business_name,
             'counts' => [
-                'requests' => $mine()->whereIn('status', [Status::Requested->value, Status::Waitlisted->value])->count(),
+                'requests' => $toAnswer()->count(),
                 'today' => $mine()->where('status', Status::Confirmed->value)->visitOn()->count(),
                 'upcoming' => $mine()->where('status', Status::Confirmed->value)->count(),
                 'to_approve' => $mine()->where('status', Status::Delivered->value)->count(),

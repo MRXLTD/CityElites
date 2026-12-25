@@ -72,6 +72,31 @@ class BrandLocation extends Model
         return $this->formatted_address;
     }
 
+    /** Countries that write the house number before the street. */
+    private const NUMBER_FIRST = ['US', 'GB', 'IE', 'FR', 'CA', 'AU', 'NZ', 'LU', 'MT', 'IN', 'ZA', 'SG', 'MY', 'PH', 'TH', 'IL', 'MC'];
+
+    /**
+     * Street and city, as members read it wherever a place is chosen or listed
+     * (user decision 2026-12-25): "Purvciema iela 5, Riga". The city alone would
+     * not tell two places in Riga apart; the whole address is too long for a pill.
+     */
+    public function label(): string
+    {
+        $parts = array_values(array_filter(array_map('trim', explode(',', (string) $this->formatted_address)), fn ($p) => $p !== ''));
+        $street = trim((string) $this->address_line1);
+        if ($street === '') {
+            // Without one the address begins with the street's or the place's name, perhaps after a number.
+            $street = (string) (collect($parts)->first(fn ($p) => ! preg_match('/^\d+\s*\p{L}?$/u', $p)) ?? '');
+        }
+        if (! in_array(strtoupper((string) $this->country_code), self::NUMBER_FIRST, true)
+            && preg_match('#^(\d+\s?\p{L}?(?:[/-]\d+\p{L}?)?)\s+(.+)$#u', $street, $m)) {
+            $street = "{$m[2]} {$m[1]}";
+        }
+        $city = trim((string) $this->city) ?: (string) ($parts[1] ?? '');
+
+        return $street === '' || $street === $city ? ($city ?: (string) $this->formatted_address) : ($city === '' ? $street : "$street, $city");
+    }
+
     /**
      * BrandOnboardingController::destroyLocation() and OfferController's
      * own location validation both need to know this before allowing a

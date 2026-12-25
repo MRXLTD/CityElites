@@ -5,7 +5,7 @@ import { errorMessage } from '../errors';
 import { nextDay, countLine } from '../format';
 import { useHouseInvitations } from './queries';
 
-export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) => void; onNew: () => void }) {
+export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: string) => void; onNew: () => void; onScan: () => void }) {
   const [scope, setScope] = useState<'live' | 'ended' | 'all'>('live');
   const query = useHouseInvitations(scope);
   const items = query.data?.data ?? [];
@@ -16,7 +16,8 @@ export function InvitationsScreen({ onOpen, onNew }: { onOpen: (code: string) =>
         title={t(`invitations.titles.${scope}`)}
         actions={
           <>
-            <span className="md:hidden">
+            <span className="flex gap-2 md:hidden">
+              <BarButton icon="scan" label={t('house.scan')} onClick={onScan} />
               <BarButton accent icon="plus" label={t('invitations.new')} onClick={onNew} />
             </span>
             <Button size="bar" className="max-md:hidden" onClick={onNew}>
