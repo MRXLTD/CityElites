@@ -422,6 +422,10 @@ spec is not in the repo: ask the user.
 - **Home / Desk**: four small tiles that open their lists, next booking, new
   for you; the Desk has arrivals, requests with Accept/Decline, "How it's
   going" and the **top three invitations** (U).
+- **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
+  with the invitation's cover, on it the status (`tagTone`) and the other side's
+  photo (`person`); two columns, three on desktop. Each needs its full name for
+  screen readers (`label`), as a brand sees several of one creator.
 - **The Club (U: a grid, never a list)**: approved creators; on phones the
   people come first and filters sit behind a button, on both apps.
 - **Profile block (U)**: never boxed; photo left, then name, handle, place,

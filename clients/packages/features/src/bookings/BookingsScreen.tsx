@@ -58,6 +58,8 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOp
             {items.map((c) => {
               const brand = c.my_role === 'brand';
               const other = brand ? c.creator : c.brand;
+              const when = c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : undefined;
+              const words = brand ? [c.creator.name, c.offer.title] : [c.offer.title, c.brand.name];
               return (
                 <PhotoCard
                   key={c.id}
@@ -65,9 +67,10 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer' }: { onOp
                   tag={statusLabel(c.status)}
                   tagTone={tone(c.status)}
                   person={<Avatar size="xs" name={other.name ?? ''} src={other.image_url ?? undefined} elite={brand && isTop(c.creator.badge)} />}
-                  title={brand ? (c.creator.name ?? '') : c.offer.title}
-                  meta={c.slot ? <span>{formatSlot(c.slot.starts_at, c.slot.any_time)}</span> : undefined}
-                  eyebrow={brand ? c.offer.title : (c.brand.name ?? undefined)}
+                  title={words[0] ?? ''}
+                  label={[...words, when, statusLabel(c.status)].filter(Boolean).join(', ')}
+                  meta={when ? <span>{when}</span> : undefined}
+                  eyebrow={words[1] ?? undefined}
                   onClick={() => onOpen(c.code)}
                 />
               );

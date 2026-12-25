@@ -64,7 +64,7 @@ export default async function ({ as, shot, step, expect }) {
     await nav(brand, 'Requests').click();
     await brand.getByRole('radio', { name: 'Upcoming' }).click();
     // Upcoming lists the soonest visit first (Mia's brunch is today), so pick the dinner by name.
-    await brand.locator('button').filter({ hasText: 'Mia Travels' }).filter({ hasText: 'Tasting menu for two' }).click();
+    await brand.getByRole('button', { name: /Mia Travels, Tasting menu for two/ }).click();
     await brand.getByRole('button', { name: 'Accept new date' }).click();
     await brand.getByText('Booking moved').waitFor();
     await shot(brand, 'r-5-reschedule-accepted');
