@@ -42,7 +42,7 @@ struct MeScreen: View {
                         link("Card settings", "person.text.rectangle", .cardSettings)
                     }
                     link("App settings", "slider.horizontal.3", .appSettings)
-                    link("Member Support", "bubble.left.and.text.bubble.right", .support)
+                    link("Member support", "bubble.left.and.text.bubble.right", .support)
                 }
 
                 Section("This build") {

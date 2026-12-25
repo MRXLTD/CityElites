@@ -5,7 +5,7 @@ import { formatDay } from '../format';
 import { useSupportTickets } from './queries';
 
 /**
- * Me → Member Support (user decision 2026-12-18): the member's requests, each
+ * Me → Member support (user decision 2026-12-18): the member's requests, each
  * a conversation with the team. A new one starts from the round button in the
  * bar (user decision 2026-12-24).
  */

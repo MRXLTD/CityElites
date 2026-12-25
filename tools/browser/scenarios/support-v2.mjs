@@ -12,7 +12,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('no history: New request in the bar');
     await go(mia, '/settings');
-    await mia.getByRole('button', { name: 'Member Support' }).click();
+    await mia.getByRole('button', { name: 'Member support' }).click();
     await mia.getByRole('heading', { name: 'How can we help?' }).waitFor();
     await newRequest('no history');
     await shot(mia, 's-1-empty');
