@@ -71,6 +71,9 @@ for mode in dark light; do
   shot "$mode-booking-past" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CBRUN
 done
 
+# The splash, which every other picture skips.
+shot "dark-splash" -appearance.mode dark -screenshot.splash YES
+
 # One accent other than lime, to see the swatch carry through.
 shot "dark-home-blue" -appearance.mode dark -appearance.accent blue -screenshot.tab home
 
