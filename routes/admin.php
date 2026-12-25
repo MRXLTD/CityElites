@@ -118,6 +118,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/collaborations/{collaboration:code}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
     Route::post('/collaborations/{collaboration:code}/move', [\App\Http\Controllers\Admin\CollaborationController::class, 'move'])->name('collaborations.move');
     Route::post('/collaborations/{collaboration:code}/attended', [\App\Http\Controllers\Admin\CollaborationController::class, 'attended'])->name('collaborations.attended');
+    Route::post('/collaborations/{collaboration:code}/no-show', [\App\Http\Controllers\Admin\CollaborationController::class, 'noShow'])->name('collaborations.no-show');
     Route::post('/collaborations/{collaboration:code}/confirm', [\App\Http\Controllers\Admin\CollaborationController::class, 'confirm'])->name('collaborations.confirm');
     Route::post('/collaborations/{collaboration:code}/rate', [\App\Http\Controllers\Admin\CollaborationController::class, 'rate'])->name('collaborations.rate');
     Route::post('/collaborations/{collaboration:code}/complete', [\App\Http\Controllers\Admin\CollaborationController::class, 'complete'])->name('collaborations.complete');

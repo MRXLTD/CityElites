@@ -227,22 +227,24 @@ class AdminBookingsTest extends TestCase
     public function test_admin_changes_and_clears_ratings_and_standing_follows(): void
     {
         $c = $this->confirmed();
-        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_rates_creator' => '1', 'creator_rates_brand' => '', 'reason' => 'Too early'])->assertSessionHas('admin_error');
+        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_stars' => '5', 'creator_stars' => '', 'reason' => 'Too early'])->assertSessionHas('admin_error');
 
         $this->machine->adminCheckIn($c, $this->admin, 'Came');
-        $this->machine->rate($c->refresh(), $this->brand->user, false);
-        $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('Save ratings');
+        $this->machine->deliver($c->refresh(), $this->creator->user, 'https://instagram.com/p/one');
+        $this->machine->rate($c->refresh(), $this->brand->user, 2, 'Came late');
+        $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertSee('Save ratings')->assertSee('Came late');
 
-        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_rates_creator' => '1', 'creator_rates_brand' => '1', 'reason' => 'Disputed, settled'])->assertSessionHas('admin_success');
+        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_stars' => '4', 'creator_stars' => '5', 'reason' => 'Disputed, settled'])->assertSessionHas('admin_success');
         $c->refresh();
         $this->assertTrue($c->brand_rates_creator);
+        $this->assertSame(4, (int) $c->brand_stars);
         $this->assertNotNull($c->creator_rated_at);
         $this->assertSame(100, \App\Domain\Collaboration\Reputation::forCreator($this->creator)['score']);
         $this->assertSame(1, $c->events()->where('type', 'rating_changed')->count());
         $this->assertSame(1, $c->events()->where('type', 'ratings_revealed')->count());
 
         // Cleared: that side may rate again.
-        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_rates_creator' => '', 'creator_rates_brand' => '1', 'reason' => 'Rated the wrong person'])->assertSessionHas('admin_success');
+        $this->actingAs($this->admin)->post(route('admin.collaborations.rate', $c), ['brand_stars' => '', 'creator_stars' => '5', 'reason' => 'Rated the wrong person'])->assertSessionHas('admin_success');
         $this->assertContains('rate', $c->refresh()->availableActionsFor($this->brand->user));
         $this->assertSame(0, \App\Domain\Collaboration\Reputation::forCreator($this->creator)['rated']);
     }

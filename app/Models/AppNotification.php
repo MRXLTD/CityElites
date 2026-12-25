@@ -246,7 +246,11 @@ class AppNotification extends Model
             'support_reply', 'support_closed' => 'Support',
             'v2_reschedule_requested', 'v2_rescheduled', 'v2_reschedule_declined' => 'Date',
             'v2_ratings_revealed' => 'Ratings',
-            'v2_reminder' => 'Reminder',
+            'v2_reminder', 'v2_answer_reminder', 'v2_delivery_reminder' => 'Reminder',
+            'v2_arrival_asked', 'v2_unresolved' => 'Your visit',
+            'v2_disputed' => 'In review',
+            'v2_terms_updated', 'v2_terms_proposed', 'v2_terms_accepted', 'v2_terms_kept' => 'Terms',
+            'v2_delivery_overdue', 'v2_delivery_extended', 'v2_not_delivered' => 'Content',
             default => 'Notification',
         };
     }

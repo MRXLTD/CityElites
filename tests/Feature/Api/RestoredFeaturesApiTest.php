@@ -60,7 +60,7 @@ class RestoredFeaturesApiTest extends TestCase
         Sanctum::actingAs($this->creator->user);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => true])->assertStatus(409);
 
-        Collaboration::query()->where('code', $id)->update(['status' => 'checked_in', 'checked_in_at' => now()]);
+        Collaboration::query()->where('code', $id)->update(['status' => 'delivered', 'checked_in_at' => now(), 'delivered_at' => now()]);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => true])->assertOk()
             ->assertJsonPath('rating.mine', true)->assertJsonPath('rating.theirs', null)->assertJsonPath('rating.revealed', false);
         $this->postJson("/api/v1/collaborations/{$id}/rating", ['positive' => false])->assertStatus(422)->assertJsonPath('error.code', 'already_rated');

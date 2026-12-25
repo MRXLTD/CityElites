@@ -64,7 +64,7 @@ class ContentChangesApiTest extends TestCase
 
         Sanctum::actingAs($this->creator->user);
         $this->getJson("/api/v1/collaborations/{$c->code}")
-            ->assertJsonPath('available_actions', ['deliver', 'rate'])
+            ->assertJsonPath('available_actions', ['deliver'])
             ->assertJsonPath('delivery.url', 'https://instagram.com/p/first')
             ->assertJsonPath('events.5.type', 'changes_requested')
             ->assertJsonPath('events.5.note', 'Please tag our account.');
@@ -84,16 +84,17 @@ class ContentChangesApiTest extends TestCase
             ->assertSee('Changes asked')->assertSee('Please tag our account.')->assertSee('round 2');
     }
 
-    public function test_a_review_cannot_be_sent_back(): void
+    public function test_a_review_is_sent_back_only_because_something_agreed_is_missing(): void
     {
         $c = $this->delivered('review');
 
         Sanctum::actingAs($this->brand->user);
         $this->getJson("/api/v1/collaborations/{$c->code}")
             ->assertJsonPath('content_approval', false)
-            ->assertJsonPath('available_actions', ['approve', 'rate']);
-        $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => 'Say nicer things'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'advertisement_only');
+            ->assertJsonPath('available_actions', ['request_changes', 'rate']);
+        $this->postJson("/api/v1/collaborations/{$c->code}/changes", ['note' => 'The second link is missing'])
+            ->assertOk()->assertJsonPath('status', 'checked_in');
+        $this->assertTrue(AppNotification::query()->where('user_id', $this->creator->user_id)->where('title', 'like', '%something is missing')->exists());
     }
 
     public function test_only_the_brand_and_only_while_delivered(): void

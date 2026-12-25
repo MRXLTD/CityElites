@@ -33,7 +33,8 @@ class CollaborationController extends Controller
             ->when($status === 'open', fn ($q) => $q->whereIn('status', Status::activeValues()))
             ->when($status === 'waiting', fn ($q) => $q->whereIn('status', [Status::Requested->value, Status::Waitlisted->value]))
             ->when($status === 'delivery', fn ($q) => $q->whereIn('status', [Status::CheckedIn->value, Status::Delivered->value]))
-            ->when($status === 'unsuccessful', fn ($q) => $q->whereIn('status', [Status::Cancelled->value, Status::Declined->value, Status::Expired->value, Status::NoShow->value]))
+            ->when($status === 'unsuccessful', fn ($q) => $q->whereIn('status', [Status::Cancelled->value, Status::Declined->value, Status::Expired->value, Status::NoShow->value, Status::NotDelivered->value]))
+            ->when($status === 'review', fn ($q) => $q->where('status', Status::Disputed->value))
             ->when($when === 'today', fn ($q) => $q->visitOn())
             ->when($when === 'reschedule', fn ($q) => $q->whereNotNull('proposed_slot_id'))
             ->when(array_key_exists($type, Offer::COLLABORATION_TYPES), fn ($q) => $q->whereHas('offer', fn ($o) => $o->where('collaboration_type', $type)))
@@ -103,15 +104,21 @@ class CollaborationController extends Controller
         return $this->override($request, fn (string $reason) => $machine->adminConfirm($collaboration, $request->user(), $reason), 'The booking is confirmed. Both parties were told.');
     }
 
+    /** The creator's objection does not hold: the no-show stands. */
+    public function noShow(Request $request, Collaboration $collaboration, CollaborationMachine $machine): RedirectResponse
+    {
+        return $this->override($request, fn (string $reason) => $machine->adminNoShow($collaboration, $request->user(), $reason), 'The no-show stands. Both parties were told.');
+    }
+
     public function rate(Request $request, Collaboration $collaboration, CollaborationMachine $machine): RedirectResponse
     {
         $data = $request->validate([
-            'brand_rates_creator' => ['present', 'nullable', 'in:1,0'],
-            'creator_rates_brand' => ['present', 'nullable', 'in:1,0'],
+            'brand_stars' => ['present', 'nullable', 'integer', 'min:1', 'max:5'],
+            'creator_stars' => ['present', 'nullable', 'integer', 'min:1', 'max:5'],
         ]);
-        $value = fn (string $key) => $data[$key] === null ? null : (bool) (int) $data[$key];
+        $value = fn (string $key) => $data[$key] === null ? null : (int) $data[$key];
 
-        return $this->override($request, fn (string $reason) => $machine->adminRate($collaboration, $request->user(), $value('brand_rates_creator'), $value('creator_rates_brand'), $reason), 'Ratings saved. Standing follows at once.');
+        return $this->override($request, fn (string $reason) => $machine->adminRate($collaboration, $request->user(), $value('brand_stars'), $value('creator_stars'), $reason), 'Ratings saved. Standing follows at once.');
     }
 
     public function removeMessage(CollabMessage $message, ThreadService $threads): RedirectResponse

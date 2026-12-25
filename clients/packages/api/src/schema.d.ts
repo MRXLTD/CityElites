@@ -54,6 +54,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/open-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings to settle before pausing */
+        get: operations["v1.account.open-bookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/pause": {
         parameters: {
             query?: never;
@@ -65,7 +82,9 @@ export interface paths {
         put?: never;
         /**
          * Pause membership (Leave)
-         * @description Signs out everywhere and sends nothing while paused; signing in again
+         * @description Not possible while bookings are open (`open_bookings`, listed by
+         *     GET /account/open-bookings); undecided requests end. Signs out everywhere
+         *     and sends nothing while paused; signing in again
          *     reactivates. A card paused for a year is cancelled (a warning email
          *     goes out a week before).
          */
@@ -691,10 +710,114 @@ export interface paths {
         put?: never;
         /**
          * Request changes to a delivery
-         * @description Advertisement only. Sends the delivery back to the creator with a note;
-         *     the booking returns to `checked_in` and the creator resubmits.
+         * @description Sends the delivery back to the creator with a note: an advertisement with
+         *     what to change, a review because something agreed is missing. The booking
+         *     returns to `checked_in` and the creator resubmits.
          */
         post: operations["v1.collaborations.changes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/arrival": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say whether the creator came
+         * @description After a visit nobody was scanned for: first the brand is asked, after
+         *     three days of silence the creator (`arrived` / `not_arrived` in
+         *     `available_actions`).
+         */
+        post: operations["v1.collaborations.arrival"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/objection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Object to a no-show
+         * @description Creators, within seven days: the booking goes in review and our team settles it.
+         */
+        post: operations["v1.collaborations.object"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/delivery/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give more time to deliver
+         * @description Brands, once the deadline has passed.
+         */
+        post: operations["v1.collaborations.extend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/delivery/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close as not delivered
+         * @description Brands, once the deadline has passed.
+         */
+        post: operations["v1.collaborations.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer changed terms
+         * @description The brand changed the invitation after you were booked: `accept` true
+         *     takes the new terms, false keeps what was agreed.
+         */
+        post: operations["v1.collaborations.terms"];
         delete?: never;
         options?: never;
         head?: never;
@@ -712,8 +835,9 @@ export interface paths {
         put?: never;
         /**
          * Rate the other side
-         * @description Blind mutual rating: `positive` yes/no, once each, after check-in.
-         *     Each side sees the other's answer only when both have rated.
+         * @description Blind mutual rating: `stars` 1 to 5 and an optional `comment`, once each,
+         *     from the delivery on (an event: from the check-in) and for 14 days. Each
+         *     side sees the other's when both have rated or the time is over.
          */
         post: operations["v1.collaborations.rate"];
         delete?: never;
@@ -943,8 +1067,55 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit an invitation or pause and resume it */
+        /**
+         * Edit an invitation or pause and resume it
+         * @description Creators already booked keep what they agreed on until they accept a new
+         *     reward, brief, number of guests or use of the content.
+         */
         patch: operations["v1.house.invitations.update"];
+        trace?: never;
+    };
+    "/house/invitations/{offer}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggested creators
+         * @description Up to ten who fit this invitation: niche, platform and followers as it
+         *     asks, near one of its locations first, higher statuses first. Not those
+         *     already asked, booked or been.
+         */
+        get: operations["v1.house.invitations.suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/slots/{slot}/closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Close or reopen a date
+         * @description A closed date takes no new requests; bookings already made for it stay.
+         *     Requests nobody has answered yet are kept too, for the brand to decide.
+         */
+        put: operations["v1.house.slots.close"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/house/invitations/{offer}/cover": {
@@ -1746,6 +1917,9 @@ export interface components {
             niche_ids: number[];
             allow_ineligible_to_apply: boolean;
             guests_allowed: number;
+            deliver_days: number;
+            content_reuse: string;
+            repeat_allowed: boolean;
             location_mode: string;
             /** @description Where it can take place: the brand's locations this invitation uses. */
             locations: {
@@ -1766,6 +1940,8 @@ export interface components {
                 pending: number;
                 party_size_max: number;
                 instant_book: boolean;
+                /** @description Takes no new requests; its bookings stay. */
+                closed: boolean;
             }[];
             counts: {
                 requests: number;
@@ -1802,7 +1978,35 @@ export interface components {
                     type: string;
                     details: string;
                 }[];
+                /** @description Days after the visit to deliver the content. */
+                deliver_days: number;
+                /** @description What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
+                content_reuse: string;
             };
+            /** @description The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
+            terms_change: {
+                changed: unknown[];
+                brief: string;
+                rewards: {
+                    type: string;
+                    details: string;
+                }[];
+                guests_allowed: number;
+                content_reuse: string;
+            } | null;
+            /** @description Brands: a change this creator has not answered yet. */
+            terms_waiting: boolean;
+            /** @description Until when the request can be answered. */
+            answer_by: string | null;
+            /** @description Until when the content is due, and whether that has passed. */
+            deliver_by: string | null;
+            delivery_overdue: boolean;
+            /** @description Cancelling now counts as late: say so before it happens. */
+            cancels_late: boolean;
+            /** @description Brands: this creator has been here on the same invitation before. */
+            been_before: boolean;
+            /** @description What the creator wrote when objecting to a no-show. */
+            objection: string | null;
             brand: {
                 id: number;
                 name: string;
@@ -1856,6 +2060,11 @@ export interface components {
                 mine: boolean | null;
                 theirs: boolean | null;
                 revealed: boolean;
+                my_stars: number | null;
+                my_comment: string | null;
+                their_stars: number | null;
+                their_comment: string | null;
+                closes_at: string | null;
             };
             reschedule: {
                 slot_id: number;
@@ -1930,6 +2139,10 @@ export interface components {
             window_start: string | null;
             window_end: string | null;
             guests_allowed: number;
+            /** @description Days after the visit to deliver the content. */
+            deliver_days: number;
+            /** @description What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
+            content_reuse: string;
             locations: {
                 id: number;
                 /** @description Street and city, for choosing and listing. */
@@ -1968,6 +2181,8 @@ export interface components {
                     };
                 };
             } | null;
+            /** @description You have been there, and the brand lets you come again on another date. */
+            may_repeat: boolean;
             my_collaboration: {
                 id: number;
                 code: string;
@@ -2042,6 +2257,18 @@ export interface components {
             niche_ids: number[];
             allow_ineligible_to_apply?: boolean | null;
             guests_allowed?: number | null;
+            /**
+             * @description Days after the visit to deliver the content: 3, 7, 14 (standard) or 30.
+             * @enum {integer}
+             */
+            deliver_days?: "3" | "7" | "14" | "30";
+            /**
+             * @description What you may do with the content: none, own (your own channels) or ads (also paid ads).
+             * @enum {string}
+             */
+            content_reuse?: "none" | "own" | "ads";
+            /** @description Creators who have been there may ask again for another date. */
+            repeat_allowed?: boolean;
             /** @enum {string} */
             location_mode: "all" | "specific";
             location_ids?: number[] | null;
@@ -2137,6 +2364,18 @@ export interface components {
             min_followers?: number;
             allow_ineligible_to_apply?: boolean;
             guests_allowed?: number;
+            /**
+             * @description Days after the visit to deliver the content: 3, 7, 14 (standard) or 30.
+             * @enum {integer}
+             */
+            deliver_days?: "3" | "7" | "14" | "30";
+            /**
+             * @description What you may do with the content: none, own (your own channels) or ads (also paid ads).
+             * @enum {string}
+             */
+            content_reuse?: "none" | "own" | "ads";
+            /** @description Creators who have been there may ask again for another date. */
+            repeat_allowed?: boolean;
             /**
              * @description Every location of the brand, also later ones, or only the ones in `location_ids`.
              * @enum {string}
@@ -2405,6 +2644,35 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.account.open-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            title: string;
+                            other: string;
+                            status: string;
+                            starts_at: string | null;
+                            any_time: boolean;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.account.pause": {
@@ -3898,7 +4166,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.collaborations.rate": {
+    "v1.collaborations.arrival": {
         parameters: {
             query?: never;
             header?: never;
@@ -3911,7 +4179,164 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    positive: boolean;
+                    came: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.object": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {integer} */
+                    days: "3" | "7" | "14";
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.collaborations.terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accept: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    stars?: number;
+                    comment?: string | null;
+                    /** @description From apps before 0.13.0: yes is five stars, no is two. */
+                    positive?: boolean | null;
                 };
             };
         };
@@ -4340,6 +4765,76 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description `BrandInvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandInvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.invitations.suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer code */
+                offer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string;
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            city: string | null;
+                            niches: string[];
+                            audience: number;
+                            badge: {
+                                tier: string;
+                                label: string;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.house.slots.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The slot ID */
+                slot: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    closed: boolean;
+                };
             };
         };
         responses: {
@@ -5464,6 +5959,12 @@ export interface operations {
                                 label: string;
                             } | null;
                         };
+                        /** @description What creators gave, on average, from three ratings on ("4.9/5"); before that `label` is null: the brand is new. */
+                        rating: {
+                            average: number | null;
+                            count: number;
+                            label: string | null;
+                        };
                         reply_time: string;
                         reply_minutes: number | null;
                         pages: number;
@@ -5510,6 +6011,7 @@ export interface operations {
                             } | null;
                             label: string;
                         };
+                        rating: null;
                         reply_time: string;
                         /** @description Average reply time in minutes (null: nothing to measure yet); the app words it. */
                         reply_minutes: number | null;

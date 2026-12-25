@@ -9,7 +9,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * A member's status: Member, Insider, Club or City Elite (user decision
- * 2026-12-18). Only mutually rated collaborations count (blind rating).
+ * 2026-12-18). A rating counts once both sides have rated or the 14 days for it
+ * are over; four stars and more are positive (user decision 2026-12-25).
  * Every rule of a status must hold, and the status is worked out afresh each
  * time, so it can go down as well as up. Members never see the percentage;
  * the app words the status. An admin may fix a creator's status
@@ -21,6 +22,11 @@ use Illuminate\Support\Carbon;
  */
 final class Reputation
 {
+    public const POSITIVE_STARS = 4;
+
+    /** A brand's average is shown from this many ratings on; before that it is new. */
+    public const BRAND_RATINGS_SHOWN = 3;
+
     /** Lowest to highest. */
     public const STATUSES = ['member', 'insider', 'club', 'city_elite'];
 
@@ -49,8 +55,7 @@ final class Reputation
                 'partner' => (int) $v->application?->campaign?->brand_profile_id,
                 'at' => self::later($v->brand_rated_influencer_at, $v->influencer_rated_brand_at),
             ]);
-        $v2 = Collaboration::query()->where('influencer_profile_id', $p->id)
-            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')
+        $v2 = Collaboration::query()->where('influencer_profile_id', $p->id)->ratedBy('brand')
             ->get(['brand_profile_id', 'brand_rates_creator', 'brand_rated_at', 'creator_rated_at'])
             ->map(fn (Collaboration $c) => [
                 'positive' => (bool) $c->brand_rates_creator,
@@ -61,6 +66,8 @@ final class Reputation
             + $p->completedApplicationsCount();
         $noShows = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::NoShow->value)
             ->whereHas('slot', fn ($q) => $q->where('starts_at', '>=', now()->subMonths(12)))->count();
+        // Three late cancellations within a year weigh as one no-show (user decision 2026-12-25).
+        $noShows += intdiv(self::lateCancels('influencer', $p->id), (int) config('collaboration.late_cancels_per_no_show'));
 
         return self::withOverride(self::standing($legacy->concat($v2)->values()->all(), $completed, $noShows), $p->status_override);
     }
@@ -79,8 +86,7 @@ final class Reputation
         if ($ids->isEmpty()) {
             return [];
         }
-        $rated = Collaboration::query()->whereIn('influencer_profile_id', $ids)
-            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')
+        $rated = Collaboration::query()->whereIn('influencer_profile_id', $ids)->ratedBy('brand')
             ->groupBy('influencer_profile_id')->selectRaw('influencer_profile_id, count(*) as n')->pluck('n', 'influencer_profile_id');
         $legacy = Visit::query()->with('application:id,influencer_profile_id')
             ->whereHas('application', fn ($q) => $q->whereIn('influencer_profile_id', $ids))
@@ -132,8 +138,7 @@ final class Reputation
                 'partner' => (int) $v->application?->influencer_profile_id,
                 'at' => self::later($v->brand_rated_influencer_at, $v->influencer_rated_brand_at),
             ]);
-        $v2 = Collaboration::query()->where('brand_profile_id', $p->id)
-            ->whereNotNull('brand_rated_at')->whereNotNull('creator_rated_at')
+        $v2 = Collaboration::query()->where('brand_profile_id', $p->id)->ratedBy('creator')
             ->get(['influencer_profile_id', 'creator_rates_brand', 'brand_rated_at', 'creator_rated_at'])
             ->map(fn (Collaboration $c) => [
                 'positive' => (bool) $c->creator_rates_brand,
@@ -162,6 +167,29 @@ final class Reputation
         return ['status' => $level->key ?? 'member', 'earned' => $earned->key ?? 'member', 'set_by_admin' => $fixed !== null, 'label' => $level->name ?? self::LABELS['member'], 'badge' => $level === null || $level->is($levels->first()) ? null : [
             'tier' => $level->key, 'label' => $level->name, 'top' => $level->is($levels->last()),
         ]] + $figures;
+    }
+
+    /** Confirmed bookings this side called off within the last 24 hours before the visit, in the last 12 months. */
+    public static function lateCancels(string $party, int $profileId): int
+    {
+        return Collaboration::query()->where($party === 'brand' ? 'brand_profile_id' : 'influencer_profile_id', $profileId)
+            ->where('late_cancel', true)->where('cancelled_by', $party)->where('cancelled_at', '>=', now()->subMonths(12))->count();
+    }
+
+    /**
+     * What creators gave a brand, on average, as members read it: "4.9/5".
+     * Null until there are three ratings: the brand is new (user decision 2026-12-25).
+     *
+     * @return array{average: float|null, count: int, label: string|null}
+     */
+    public static function brandRating(BrandProfile $p): array
+    {
+        $stars = Collaboration::query()->where('brand_profile_id', $p->id)->ratedBy('creator')->whereNotNull('creator_stars')->pluck('creator_stars')
+            ->concat(Visit::query()->whereHas('application.campaign', fn ($q) => $q->where('brand_profile_id', $p->id))
+                ->whereNotNull('brand_rated_influencer_at')->whereNotNull('influencer_rated_brand_at')->get()->map(fn (Visit $v) => $v->influencer_rated_brand ? 5 : 2));
+        $average = $stars->count() >= self::BRAND_RATINGS_SHOWN ? round((float) $stars->avg(), 1) : null;
+
+        return ['average' => $average, 'count' => $stars->count(), 'label' => $average === null ? null : number_format($average, 1).'/5'];
     }
 
     /** The brand itself called off a confirmed booking. */

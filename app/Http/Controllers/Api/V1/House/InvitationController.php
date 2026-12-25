@@ -6,6 +6,7 @@ use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
+use App\Domain\Collaboration\SuggestedCreators;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\House\ListInvitationsRequest;
 use App\Http\Requests\Api\V1\House\SlotRequest;
@@ -118,6 +119,9 @@ class InvitationController extends Controller
                 'min_followers' => $data['min_followers'],
                 'allow_ineligible_to_apply' => $data['allow_ineligible_to_apply'] ?? false,
                 'guests_allowed' => $data['guests_allowed'] ?? 0,
+                'deliver_days' => $data['deliver_days'] ?? 14,
+                'content_reuse' => $data['content_reuse'] ?? 'none',
+                'repeat_allowed' => $data['repeat_allowed'] ?? false,
                 'location_mode' => $data['location_mode'],
                 'slots' => $slots->sum('capacity'),
                 'visit_window_start' => $slots->min(fn ($s) => substr($s['starts_at'], 0, 10)),
@@ -144,8 +148,13 @@ class InvitationController extends Controller
         return $this->present($offer)->response()->setStatusCode(201);
     }
 
-    /** Edit an invitation or pause and resume it */
-    public function update(UpdateInvitationRequest $request, Offer $offer): BrandInvitationResource
+    /**
+     * Edit an invitation or pause and resume it
+     *
+     * Creators already booked keep what they agreed on until they accept a new
+     * reward, brief, number of guests or use of the content.
+     */
+    public function update(UpdateInvitationRequest $request, Offer $offer, CollaborationMachine $machine): BrandInvitationResource
     {
         $this->owned($request, $offer);
         $data = $request->validated();
@@ -166,7 +175,7 @@ class InvitationController extends Controller
                 $attrs['rewards'] = $rewards;
                 $attrs['payment_type'] = $rewards[0]['type'];
             }
-            foreach (['title', 'brief', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed'] as $key) {
+            foreach (['title', 'brief', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed', 'deliver_days', 'content_reuse', 'repeat_allowed'] as $key) {
                 if (array_key_exists($key, $data)) {
                     $attrs[$map[$key] ?? $key] = $data[$key];
                 }
@@ -184,6 +193,7 @@ class InvitationController extends Controller
                 $offer->campaign->forceFill(['description' => $data['description']])->save();
             }
         });
+        $machine->termsChanged($offer->refresh(), $request->user());
 
         return $this->present($offer);
     }
@@ -363,6 +373,38 @@ class InvitationController extends Controller
         $machine->placesAdded($slot, $added);
 
         return $this->present($offer);
+    }
+
+    /**
+     * Close or reopen a date
+     *
+     * A closed date takes no new requests; bookings already made for it stay.
+     * Requests nobody has answered yet are kept too, for the brand to decide.
+     */
+    public function closeSlot(Request $request, OfferSlot $slot): BrandInvitationResource
+    {
+        $offer = $slot->offer;
+        $this->owned($request, $offer);
+        $data = $request->validate(['closed' => ['required', 'boolean']]);
+        $slot->forceFill(['is_blackout' => (bool) $data['closed']])->save();
+
+        return $this->present($offer);
+    }
+
+    /**
+     * Suggested creators
+     *
+     * Up to ten who fit this invitation: niche, platform and followers as it
+     * asks, near one of its locations first, higher statuses first. Not those
+     * already asked, booked or been.
+     *
+     * @return array{data: list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}>}
+     */
+    public function suggestions(Request $request, Offer $offer, SuggestedCreators $suggested): array
+    {
+        $this->owned($request, $offer);
+
+        return ['data' => $suggested->for($offer)];
     }
 
     /** Remove a date that has no bookings */

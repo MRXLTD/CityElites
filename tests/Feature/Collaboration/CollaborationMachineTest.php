@@ -339,33 +339,29 @@ class CollaborationMachineTest extends TestCase
         $this->assertSame('too_many_attempts', $this->reason(fn () => $this->machine->checkIn($c, $this->brandUser(), '0000')));
     }
 
-    public function test_the_sweep_flags_no_shows_expires_stale_requests_and_auto_releases(): void
+    public function test_the_sweep_asks_about_visits_expires_stale_requests_and_auto_releases(): void
     {
-        // Confirmed, slot ended, no check-in -> no-show.
-        $noShowSlot = $this->slot(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(2), 'capacity' => 5]);
-        $noShow = $this->machine->accept($this->request($noShowSlot), $this->brandUser());
+        // Confirmed, the day is over, nobody was scanned: the brand is asked.
+        $slot = $this->slot(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(2), 'capacity' => 5]);
+        $unscanned = $this->machine->accept($this->request($slot), $this->brandUser());
 
-        // Requested, slot already started -> expired.
-        $staleCreator = $this->makeInfluencer();
-        $staleSlot = $this->slot(['starts_at' => now()->addDays(2), 'capacity' => 5]);
-        $stale = $this->machine->request($staleCreator, $this->offer, $staleSlot);
+        // Requested, slot already started: expired.
+        $stale = $this->machine->request($this->makeInfluencer(), $this->offer, $this->slot(['starts_at' => now()->addDays(2), 'capacity' => 5]));
 
-        // Delivered long ago -> auto released.
-        $quietCreator = $this->makeInfluencer();
-        $quietSlot = $this->slot(['starts_at' => now()->addDays(4), 'capacity' => 5]);
-        $quiet = $this->machine->accept($this->machine->request($quietCreator, $this->offer, $quietSlot), $this->brandUser());
+        // Delivered long ago: released.
+        $quiet = $this->machine->accept($this->machine->request($this->makeInfluencer(), $this->offer, $this->slot(['starts_at' => now()->addDays(4), 'capacity' => 5])), $this->brandUser());
         Collaboration::query()->whereKey($quiet->id)->update(['status' => 'delivered', 'delivered_at' => now()->subDays(8)]);
 
         $counts = $this->machine->sweep(now()->addDays(2)->addHours(3));
 
-        $this->assertSame(['no_show' => 1, 'expired' => 1, 'reschedules_lapsed' => 0, 'auto_released' => 1], $counts);
-        $this->assertSame(Status::NoShow, $noShow->fresh()->status);
+        $this->assertSame(['asked_brand' => 1, 'expired' => 1, 'auto_released' => 1], array_filter($counts));
+        $this->assertSame(Status::Confirmed, $unscanned->fresh()->status);
         $this->assertSame(Status::Expired, $stale->fresh()->status);
         $this->assertSame(Status::Completed, $quiet->fresh()->status);
         $this->assertContains('auto_released', $quiet->fresh()->events->pluck('type')->all());
 
         // Idempotent: a second sweep changes nothing.
-        $this->assertSame(['no_show' => 0, 'expired' => 0, 'reschedules_lapsed' => 0, 'auto_released' => 0], $this->machine->sweep(now()->addDays(2)->addHours(3)));
+        $this->assertSame([], array_filter($this->machine->sweep(now()->addDays(2)->addHours(3))));
     }
 
     public function test_the_database_refuses_two_active_requests_even_if_the_check_is_bypassed(): void

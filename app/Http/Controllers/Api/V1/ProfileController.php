@@ -55,6 +55,7 @@ class ProfileController extends Controller
                 'locations' => null,
                 'open_invitations' => null,
                 'standing' => Reputation::forMembers(Reputation::forCreator($p)),
+                'rating' => null,
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
                 'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
@@ -94,6 +95,8 @@ class ProfileController extends Controller
             'locations' => ['count' => (int) $p->locations->count(), 'cities' => $cities],
             'open_invitations' => (int) $open->count(),
             'standing' => Reputation::brandForMembers($p),
+            /** What creators gave, on average, from three ratings on ("4.9/5"); before that `label` is null: the brand is new. */
+            'rating' => Reputation::brandRating($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
             'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
             'pages' => (int) $offers->lastPage(),

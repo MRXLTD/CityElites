@@ -79,7 +79,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e->reason === 'forbidden' => 403,
                 $e->reason === 'too_many_attempts' => 429,
                 $e->reason === 'pass_locked' => 423,
-                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested', 'slot_in_use', 'location_in_use', 'last_date'], true) => 409,
+                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested', 'slot_in_use', 'open_bookings', 'rating_closed', 'objection_closed', 'location_in_use', 'last_date'], true) => 409,
                 default => 422,
             };
 

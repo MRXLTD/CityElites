@@ -75,9 +75,10 @@ class LocalDayTest extends TestCase
         $this->travelTo($late);
         $this->assertTrue($c->fresh()->isVisitDay());
         app(CollaborationMachine::class)->sweep();
-        $this->assertSame(Status::Confirmed, $c->fresh()->status, 'Not a no-show while the day still runs.');
+        $this->assertNull($c->fresh()->arrival_asked_at, 'Nobody is asked while the day still runs.');
         $this->travelTo(Carbon::parse('2026-12-05 15:00', 'UTC'));
         app(CollaborationMachine::class)->sweep();
-        $this->assertSame(Status::NoShow, $c->fresh()->status);
+        $this->assertNotNull($c->fresh()->arrival_asked_at);
+        $this->assertSame(Status::Confirmed, $c->fresh()->status);
     }
 }

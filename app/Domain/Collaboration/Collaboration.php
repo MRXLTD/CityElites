@@ -51,6 +51,20 @@ class Collaboration extends Model
             'changes_requested_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'day_of_notified_at' => 'datetime',
+            'terms' => 'array',
+            'terms_proposed' => 'array',
+            'terms_proposed_at' => 'datetime',
+            'answer_by' => 'datetime',
+            'deliver_by' => 'datetime',
+            'deliver_reminded_at' => 'datetime',
+            'deliver_overdue_at' => 'datetime',
+            'arrival_asked_at' => 'datetime',
+            'arrival_asked_creator_at' => 'datetime',
+            'no_show_at' => 'datetime',
+            'objected_at' => 'datetime',
+            'rating_closes_at' => 'datetime',
+            'ratings_closed_at' => 'datetime',
+            'late_cancel' => 'boolean',
         ];
     }
 
@@ -147,22 +161,76 @@ class Collaboration extends Model
     }
 
     /** Attendance (events): showing up is the whole job, so the brand's scan completes the booking. */
+    /**
+     * What was agreed: the booking's own copy, never the invitation as it is now.
+     *
+     * @return array<string, mixed>
+     */
+    public function agreed(): array
+    {
+        return $this->terms ?? ($this->offer ? Terms::of($this->offer) : []);
+    }
+
     public function isAttendance(): bool
     {
-        return $this->offer?->collaboration_type === 'attendance';
+        return ($this->agreed()['collaboration_type'] ?? null) === 'attendance';
+    }
+
+    /** Cancelling now would count as late: confirmed, and close to the visit. */
+    public function wouldCancelLate(): bool
+    {
+        return $this->status === Status::Confirmed && $this->slot !== null
+            && $this->slot->starts_at->lte(now()->addHours((int) config('collaboration.late_cancel_hours')));
+    }
+
+    /** The visit's date is over and nobody was scanned: the question is whether the creator came. */
+    public function awaitsArrivalAnswer(): bool
+    {
+        return $this->status === Status::Confirmed && $this->arrival_asked_at !== null;
+    }
+
+    /** A creator may object to a no-show the brand reported, for a few days and once. */
+    public function mayObject(): bool
+    {
+        return $this->status === Status::NoShow && $this->objected_at === null && $this->no_show_at !== null
+            && $this->no_show_at->gt(now()->subDays((int) config('collaboration.objection_days')));
+    }
+
+    /** This creator has visited on the same invitation before. */
+    public function hasBeenBefore(): bool
+    {
+        return self::query()->where('offer_id', $this->offer_id)->where('influencer_profile_id', $this->influencer_profile_id)->where('id', '<', $this->id)
+            ->whereIn('status', [Status::Completed->value, Status::NotDelivered->value, Status::CheckedIn->value, Status::Delivered->value])->exists();
+    }
+
+    /** Both have rated, or the time for it is over: the ratings are shown, and they count. */
+    public function ratingsShown(): bool
+    {
+        return ($this->brand_rated_at !== null && $this->creator_rated_at !== null) || $this->ratings_closed_at !== null;
+    }
+
+    /**
+     * Collaborations whose rating by this side counts.
+     *
+     * @param  Builder<Collaboration>  $query
+     */
+    public function scopeRatedBy(Builder $query, string $party): void
+    {
+        $query->whereNotNull("{$party}_rated_at")
+            ->where(fn ($q) => $q->whereNotNull($party === 'brand' ? 'creator_rated_at' : 'brand_rated_at')->orWhereNotNull('ratings_closed_at'));
     }
 
     /** Advertisement content needs the brand's sign-off and may be sent back (a review is the creator's call). */
     public function requiresContentApproval(): bool
     {
-        return $this->offer?->collaboration_type === 'advertisement';
+        return ($this->agreed()['collaboration_type'] ?? null) === 'advertisement';
     }
 
     /**
      * What this user can do next. The API sends this list so clients never
      * re-derive business rules (the one place that decides is here).
      *
-     * @return list<string> accept, decline, cancel, start_conversation, pass, check_in, deliver, approve, request_changes, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
+     * @return list<string> accept, decline, cancel, start_conversation, pass, check_in, arrived, not_arrived, object, deliver, approve, request_changes, extend_delivery, close_undelivered, accept_terms, keep_terms, reschedule, accept_reschedule, decline_reschedule, withdraw_reschedule, rate
      */
     public function availableActionsFor(User $user): array
     {
@@ -181,7 +249,8 @@ class Collaboration extends Model
         }
         // The receiver of an undecided request has Decline; Cancel is the requester's way to withdraw.
         $deciding = $user->id === $this->receiverUserId() && in_array($this->status, [Status::Requested, Status::Waitlisted], true);
-        if (! $deciding && in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
+        $asked = $this->awaitsArrivalAnswer();
+        if (! $asked && ! $deciding && in_array($this->status, [Status::Requested, Status::Waitlisted, Status::Confirmed], true)) {
             $actions[] = 'cancel';
         }
         // The brand opens an undecided request's conversation (user decision 2026-12-18).
@@ -194,16 +263,30 @@ class Collaboration extends Model
         if ($party === 'brand' && $this->status === Status::Confirmed && $today) {
             $actions[] = 'check_in';
         }
+        // Nobody was scanned: the brand says whether the creator came; after some days of silence the creator may too.
+        if ($asked && ($party === 'brand' || $this->arrival_asked_creator_at !== null)) {
+            array_push($actions, 'arrived', 'not_arrived');
+        }
+        if ($party === 'influencer' && $this->mayObject()) {
+            $actions[] = 'object';
+        }
         if ($party === 'influencer' && $this->status === Status::CheckedIn) {
             $actions[] = 'deliver';
         }
         if ($party === 'brand' && $this->status === Status::Delivered) {
-            $actions[] = 'approve';
+            // A review completes by itself: the brand can only say that something agreed is missing.
             if ($this->requiresContentApproval()) {
-                $actions[] = 'request_changes';
+                $actions[] = 'approve';
             }
+            $actions[] = 'request_changes';
         }
-        if ($this->status === Status::Confirmed) {
+        if ($party === 'brand' && $this->status === Status::CheckedIn && $this->deliver_overdue_at !== null) {
+            array_push($actions, 'extend_delivery', 'close_undelivered');
+        }
+        if ($party === 'influencer' && $this->terms_proposed !== null && in_array($this->status, [Status::Confirmed, Status::CheckedIn], true)) {
+            array_push($actions, 'accept_terms', 'keep_terms');
+        }
+        if ($this->status === Status::Confirmed && ! $asked) {
             if ($this->proposed_slot_id === null) {
                 $actions[] = 'reschedule';
             } elseif ((int) $this->reschedule_by_user_id === $user->id) {
@@ -213,7 +296,8 @@ class Collaboration extends Model
             }
         }
         $ratedAt = $party === 'brand' ? $this->brand_rated_at : $this->creator_rated_at;
-        if ($ratedAt === null && in_array($this->status, [Status::CheckedIn, Status::Delivered, Status::Completed], true)) {
+        // Once the content is delivered (an event: after check-in), for 14 days.
+        if ($ratedAt === null && ! $this->ratingsShown() && in_array($this->status, [Status::Delivered, Status::Completed], true)) {
             $actions[] = 'rate';
         }
 
