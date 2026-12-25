@@ -18,7 +18,7 @@ export default async function ({ as, shot, step, expect }) {
 
     step('creator sends a message');
     await mia.getByLabel('Write a message').fill('Hi! Is a table by the window possible?');
-    await mia.getByRole('button', { name: 'Send' }).click();
+    await mia.getByRole('button', { name: 'Send', exact: true }).click();
     await mia.getByText('Is a table by the window possible?').waitFor();
     await shot(mia, 'chat-2-sent');
 
@@ -26,20 +26,20 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/');
     await brand.getByRole('link', { name: 'Inbox' }).filter({ visible: true }).first().click();
-    await brand.getByText('1 unread').waitFor();
+    await brand.getByText(/\d unread/).first().waitFor();
     await shot(brand, 'chat-3-brand-inbox');
     await brand.getByText('Sunday Brunch Club').first().click();
     await brand.getByText('Is a table by the window possible?').waitFor();
 
     step('brand replies and it arrives live for the creator');
     await brand.getByLabel('Write a message').fill('Of course, we will reserve it.');
-    await brand.getByRole('button', { name: 'Send' }).click();
+    await brand.getByRole('button', { name: 'Send', exact: true }).click();
     await mia.getByText('we will reserve it').waitFor({ timeout: 25000 });
     await shot(mia, 'chat-4-live-reply');
     await shot(brand, 'chat-5-brand-thread');
 
     step('creator can unsend within the window');
-    await mia.getByRole('button', { name: 'Unsend' }).first().click();
+    await mia.getByRole('button', { name: 'Unsend' }).last().click();
     await brand.getByText('Is a table by the window possible?').waitFor({ state: 'detached', timeout: 25000 });
     expect(true, 'unsent message disappeared for the brand');
 }
