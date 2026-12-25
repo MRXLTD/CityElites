@@ -24,10 +24,10 @@ struct InvitationsScreen: View {
                 options: Scope.allCases.map { (value: $0, label: $0.rawValue.capitalized) }
             ) {
                 HStack(spacing: 10) {
-                    GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder") { path.append(.scan) }
                     GlassIconButton("New invitation", systemImage: "plus", accent: true) { building = true }
                         .disabled(!canPublish)
                         .opacity(canPublish ? 1 : 0.45)
+                    GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder") { path.append(.scan) }
                 }
             } page: { page in
                 list(page)

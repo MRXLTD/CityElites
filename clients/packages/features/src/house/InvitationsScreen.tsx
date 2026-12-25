@@ -18,8 +18,8 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
         actions={
           <>
             <span className="flex gap-2 md:hidden">
-              <BarButton icon="scan" label={t('house.scan')} onClick={onScan} />
               <BarButton accent icon="plus" label={t('invitations.new')} onClick={onNew} />
+              <BarButton icon="scan" label={t('house.scan')} onClick={onScan} />
             </span>
             <Button size="bar" className="max-md:hidden" onClick={onNew}>
               {t('invitations.new')}
