@@ -12,7 +12,7 @@ type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
  * Up to five photos, the main one first (user decisions 2026-12-26). The one
  * that is chosen stands large on a card with itself behind it, blurred and
  * dark; it can be changed, framed again, made the main one or removed. In the
- * first setup (`first`) it begins with a round place for the first one.
+ * first setup (`first`) it begins with an empty place, as rounded as the photos (U).
  */
 export function PhotosSection({ account, first = false }: { account: Account; first?: boolean }) {
   const photos = account.photos;
@@ -52,7 +52,7 @@ export function PhotosSection({ account, first = false }: { account: Account; fi
       {first ? null : <h2 className="ch-caps px-4 text-2xs text-fg-muted">{t('account.photos')}</h2>}
       {first && !photo ? (
         <div className="flex flex-col items-center gap-5 py-2">
-          <button type="button" onClick={() => pick(null)} disabled={busy} aria-label={t('setup.choosePhoto')} className="tap flex size-40 items-center justify-center rounded-round bg-surface text-accent outline-focus ring-1 ring-inset ring-border-strong focus-visible:outline-2">
+          <button type="button" onClick={() => pick(null)} disabled={busy} aria-label={t('setup.choosePhoto')} className="tap flex size-40 items-center justify-center rounded-lg bg-surface text-accent outline-focus ring-1 ring-inset ring-border-strong focus-visible:outline-2">
             <Icon name="plus" />
           </button>
           <Button variant="secondary" size="md" disabled={busy} onClick={() => pick(null)}>{t(busy ? 'account.uploading' : 'setup.choosePhoto')}</Button>

@@ -241,8 +241,8 @@ private struct PasswordStep: View {
 
 // MARK: - A creator's steps
 
-/// At least one photo, up to five (user decision 2026-12-26): a round place for
-/// the first one, then the card of Your profile.
+/// At least one photo, up to five (user decision 2026-12-26): an empty place
+/// for the first one, as rounded as the photos, then the card of Your profile.
 private struct PhotoStep: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -270,7 +270,7 @@ private struct PhotoStep: View {
 
     private var first: some View {
         VStack(spacing: 18) {
-            PhotoChooser(picked: $picked, failure: $failure) { circle }
+            PhotoChooser(picked: $picked, failure: $failure) { place }
                 .buttonStyle(.plain)
                 .accessibilityHidden(true)
             PhotoChooser(picked: $picked, failure: $failure) {
@@ -282,7 +282,7 @@ private struct PhotoStep: View {
         .framesProfilePhoto($picked) { framed in Task { await upload(framed) } }
     }
 
-    private var circle: some View {
+    private var place: some View {
         ZStack {
             theme.surface
             Image(systemName: "plus").font(.system(size: 26, weight: .medium)).foregroundStyle(theme.accent)
@@ -292,9 +292,9 @@ private struct PhotoStep: View {
             }
         }
         .frame(width: 160, height: 160)
-        .clipShape(Circle())
-        .overlay { Circle().strokeBorder(theme.borderStrong, lineWidth: 1) }
-        .contentShape(Circle())
+        .clipShape(TokenShape(theme.radius.lg))
+        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.borderStrong, lineWidth: 1) }
+        .contentShape(Rectangle())
     }
 
     private func upload(_ photo: FramedPhoto) async {
