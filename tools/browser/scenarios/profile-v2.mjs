@@ -71,14 +71,11 @@ export default async function ({ as, shot, step, expect }) {
     await brand.waitForTimeout(300);
     const small = brand.locator('.ch-top-row p');
     expect((await small.evaluate((e) => getComputedStyle(e).opacity)) === '0', 'no small title while the name is on screen');
-    const night = () => brand.evaluate(() => Number(document.documentElement.style.getPropertyValue('--ch-cover-night')));
-    expect((await night()) === (wide(brand) ? 0 : 1), `the photo's top fades into black (${await night()})`);
     await brand.evaluate(() => { document.body.style.minHeight = '250vh'; scrollTo(0, 500); });
     await brand.waitForTimeout(500);
     expect((await small.evaluate((e) => getComputedStyle(e).opacity)) === '1', 'the small title once it has gone');
     if (!wide(brand)) {
         const state = await brand.locator('.ch-cover').evaluate((e) => ({ top: Math.round(e.getBoundingClientRect().top), blur: getComputedStyle(e.querySelector('.ch-cover-photo')).filter, dim: getComputedStyle(e.querySelector('.ch-cover-dim')).opacity }));
-        expect((await night()) === 0, `and the bar has its own colour again (${await night()})`);
         expect(state.top === 0, `the photo stays at the top of the screen (${state.top})`);
         expect(state.blur === 'blur(12px)', `and is blurred (${state.blur})`);
         expect(state.dim === '1', `until nothing of it is left (${state.dim})`);

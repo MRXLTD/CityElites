@@ -10,16 +10,6 @@ final class CoverScroll {
     var rest: CGFloat = 0
     /// How far below its resting place; negative once the page has moved up.
     var shift: CGFloat { rest > 0 && top != 0 ? top - rest : 0 }
-
-    /// How much of the photo's height the page has moved over it.
-    func moved(_ width: CGFloat) -> CGFloat {
-        let clock: CGFloat = max(0, rest - ProfileCover.bar)
-        return max(0, -shift) / max(1, width + clock)
-    }
-
-    /// The top of the photo fades into black in every theme (user decision 2026-12-26), as long
-    /// as the photo is there: 1 at rest, 0 before the name goes under the bar.
-    func night(_ width: CGFloat) -> Double { Double(max(0, 1 - moved(width) * 2)) }
 }
 
 /// The big photo at the top of a profile (user decision 2026-12-26): from the
@@ -33,8 +23,6 @@ struct ProfileCover: View {
     let slides: Slides
     let width: CGFloat
     let scroll: CoverScroll
-    /// Whether the clock and the buttons stand on black.
-    @Binding var isNight: Bool
 
     /// The bar's height, without the clock: what the photo has behind the buttons.
     static let bar: CGFloat = 44
@@ -49,8 +37,7 @@ struct ProfileCover: View {
         // and is gone before the page has passed it; the blur hardly shows at first, so that
         // the face stays a face for a while (user decisions 2026-12-26; the web's
         // --ch-cover-dim and --ch-cover-blur).
-        let moved: CGFloat = scroll.moved(width)
-        let night: Double = scroll.night(width)
+        let moved: CGFloat = max(0, -scroll.shift) / max(1, width + clock)
         let sinking: CGFloat = moved < 0.5 ? moved * 0.9 : 0.45 + (moved - 0.5) * 1.4
         let dim: Double = Double(min(1, sinking))
         let blur: CGFloat = 12 * pow(min(1, moved), 1.5)
@@ -62,8 +49,6 @@ struct ProfileCover: View {
             .blur(radius: blur, opaque: true)
             .overlay { theme.bg.opacity(dim) }
             .mask { Self.fade }
-            .background { Self.black.opacity(night) }
-            .onChange(of: night > 0.5, initial: true) { isNight = night > 0.5 }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -77,12 +62,6 @@ struct ProfileCover: View {
         }
         .offset(x: -slides.across * width)
     }
-
-    /// What the top of the photo fades into.
-    private static let black = LinearGradient(
-        stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.24), .init(color: .clear, location: 0.5)],
-        startPoint: .top, endPoint: .bottom
-    )
 
     /// Soft behind the clock, whole around the face, nearly gone at the foot.
     private static let fade = LinearGradient(

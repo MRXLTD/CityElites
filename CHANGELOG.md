@@ -16,6 +16,9 @@ between two builds: those lines stand first and move under the next build's numb
 Better
 - iPhone: the conversations and updates in the Inbox stand on a rounded surface, as on the website, no longer straight on the background.
 
+Fixed
+- In light mode the top of a profile's photo fades into white again, so the clock, the signal and the battery can be read.
+
 ## 0.18.0
 
 New

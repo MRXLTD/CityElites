@@ -630,7 +630,7 @@ spec is not in the repo: ask the user.
 - **Profiles (U 2026-12-26)**, creators and brands alike. **Phones and the iPhone: the big
   photo** (`ProfileCover`): from the top of the screen, as wide as the page, fading into the
   page's colour where the name stands. It **stays put while the page moves over it and is
-  blurred more and more**, late and softly (U; at most 12px), and sinks into the page's colour until nothing of it is left (U); **its top fades into black in every theme (U)**, with a white clock and a black bar until the name reaches it (`--ch-cover-night`, iOS `HeaderGlass(night:)`); on it the status (City Elite's with the crown), name
+  blurred more and more**, late and softly (U; at most 12px), and sinks into the page's colour until nothing of it is left (U); **its top fades into the page's own colour: black in dark mode, white in light mode (U; black in both was withdrawn, it hid the black clock)**; on it the status (City Elite's with the crown), name
   (a Known as has the own name below it in brackets, `real_name`), handle and place, niches
   as one caps line, the accounts always on one line, three or more over the full width, one or two together at the left (U)
   (`.ch-accounts`, iOS `ViewThatFits`), then the numbers in a row. **Tablets and

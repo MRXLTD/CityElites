@@ -44,12 +44,9 @@ public struct HeaderGlass: View, Animatable {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceTransparency) private var lessTransparency
     private var depth: Double
-    /// 1: black in every theme, over a photo whose top fades into black; 0: the bar's own colour.
-    private let night: Double
 
-    public init(depth: Double = 1, night: Double = 0) {
+    public init(depth: Double = 1) {
         self.depth = depth
-        self.night = night
     }
 
     public nonisolated var animatableData: Double {
@@ -62,14 +59,10 @@ public struct HeaderGlass: View, Animatable {
         let below: CGFloat = 12
         ZStack {
             if !lessTransparency, !isWalkedThrough {
-                GrowingBlur(style: theme.isDark || night > 0.5 ? .dark : .light, depth: depth)
+                GrowingBlur(style: theme.isDark ? .dark : .light, depth: depth)
             }
-            LinearGradient(stops: stops(lessTransparency ? theme.bg.opacity(0.92) : theme.surfaceBar), startPoint: .bottom, endPoint: .top)
+            LinearGradient(stops: tint, startPoint: .bottom, endPoint: .top)
                 .opacity(depth)
-            if night > 0 {
-                LinearGradient(stops: stops(.black), startPoint: .bottom, endPoint: .top)
-                    .opacity(depth * night)
-            }
         }
         .padding(.bottom, -below)
         .ignoresSafeArea(.container, edges: .top)
@@ -81,7 +74,8 @@ public struct HeaderGlass: View, Animatable {
     /// over a bright photo. Apple's dark blur darkens by itself, more the higher
     /// up, so it needs less of it. Without the blur (Reduce Transparency) it is
     /// the page's own colour.
-    private func stops(_ colour: Color) -> [Gradient.Stop] {
+    private var tint: [Gradient.Stop] {
+        let colour: Color = lessTransparency ? theme.bg.opacity(0.92) : theme.surfaceBar
         let shares: [Double] = theme.isDark && !lessTransparency ? [0, 0.3, 0.6, 0.6, 0.5] : [0, 0.4, 0.85, 1, 1]
         let places: [CGFloat] = [0, 0.16, 0.34, 0.55, 1]
         return zip(shares, places).map { share, place in Gradient.Stop(color: colour.opacity(share), location: place) }
@@ -272,10 +266,9 @@ public final class ScrollDepths {
 struct FollowingGlass: View {
     let depths: ScrollDepths
     var page: AnyHashable = 0
-    var night: @MainActor () -> Double = { 0 }
 
     var body: some View {
-        HeaderGlass(depth: depths.depth(page), night: night())
+        HeaderGlass(depth: depths.depth(page))
             .animation(.easeOut(duration: 0.2), value: page)
     }
 }
@@ -283,20 +276,19 @@ struct FollowingGlass: View {
 public extension View {
     /// Glass from the top of the screen down to where the page starts: behind
     /// the clock, and behind the system's bar on a page that has one. Apply it
-    /// to the page's scroll view. `night`: see `HeaderGlass`, followed as the page scrolls.
-    func topGlass(night: @escaping @MainActor () -> Double = { 0 }) -> some View {
-        modifier(TopGlass(night: night))
+    /// to the page's scroll view.
+    func topGlass() -> some View {
+        modifier(TopGlass())
     }
 }
 
 private struct TopGlass: ViewModifier {
-    let night: @MainActor () -> Double
     @State private var depths = ScrollDepths()
 
     func body(content: Content) -> some View {
         content
             .passesBehindHeader { depths.report($0) }
-            .overlay(alignment: .top) { FollowingGlass(depths: depths, night: night).frame(height: 0) }
+            .overlay(alignment: .top) { FollowingGlass(depths: depths).frame(height: 0) }
     }
 }
 
