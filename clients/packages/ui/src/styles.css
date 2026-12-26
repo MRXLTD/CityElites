@@ -377,3 +377,5 @@
 .ch-mark-cap { height: 0.745em; }
 .ch-mark-crown { fill: var(--ch-color-accent); }
 .ch-mark-bar { fill: var(--ch-color-fg); }
+/* The button in the website's menu bar; narrower only on the smallest phones, beside the logo. */
+.ch-site-button { padding-inline: clamp(1.25rem, 37.5vw - 6.25rem, 2.25rem); }

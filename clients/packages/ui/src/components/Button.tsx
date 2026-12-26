@@ -18,8 +18,8 @@ const button = cva(
         sm: 'justify-center px-3.5 py-2 text-2xs',
         /** Top-bar buttons: the same 48px height as the bar's icon buttons. */
         bar: 'h-12 justify-center px-5 text-xs',
-        /** The website's menu bar: as tall as the round menu button, wide, with small words (user decision 2026-12-26). */
-        site: 'h-12 justify-center px-8 text-2xs',
+        /** The website's menu bar: a long, slim capsule with small words (user decision 2026-12-26). */
+        site: 'ch-site-button h-11 justify-center text-2xs',
         md: 'justify-center px-6 py-3.5 text-xs', lg: 'w-full justify-between px-6 py-4 text-xs' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
