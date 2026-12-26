@@ -61,6 +61,7 @@ final class Session {
             state = .signedOut
             return
         }
+        Connection.shared.knock = { await api.knock() }
         do {
             let me: Me = try await api.get("me")
             signIn(me)
@@ -207,6 +208,7 @@ final class Session {
                 loginError = "Something went wrong. Please try again."
                 return false
             }
+            LastAnswers.clear()
             api.tokens.save(token)
             signIn(response.user)
             return true
@@ -249,6 +251,7 @@ final class Session {
     /// Nobody is signed in here any more.
     private func forget() {
         api?.tokens.clear()
+        LastAnswers.clear()
         ShownBrand.code = nil
         state = .signedOut
         Push.shared.signedOut()
@@ -314,6 +317,11 @@ final class Session {
         ShownBrand.code = me.brands?.first(where: \.current)?.code
         shown = me
         state = .signedIn(me)
+        // My Card opens without internet, also when it was never opened before.
+        if afresh, !me.isBrand, let api {
+            Connection.shared.knock = { await api.knock() }
+            Task { _ = try? await api.get("me/card", as: MemberCardData.self) }
+        }
     }
 
     /// Fetches the account again (after card or preference changes).

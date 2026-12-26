@@ -88,11 +88,12 @@ struct MyCardScreen: View {
             return
         }
         failure = nil
+        if card == nil { card = api.last("me/card") }
         do {
             card = try await api.get("me/card")
         } catch {
             session.handle(error)
-            failure = error.localizedDescription
+            if card == nil { failure = error.localizedDescription }
         }
     }
 }

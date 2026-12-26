@@ -12,6 +12,9 @@ struct MainApp: App {
 
     init() {
         Typography.registerFonts()
+        // Room for the photos of the pages that can be read without internet.
+        URLCache.shared = URLCache(memoryCapacity: 32 * 1024 * 1024, diskCapacity: 300 * 1024 * 1024)
+        LastAnswers.tidy()
         NavigationBarStyle.apply()
         CardLight.fixed = LaunchOptions.cardLight
         let appearance = AppearanceStore()
@@ -24,6 +27,7 @@ struct MainApp: App {
             ZStack {
                 Themed(appearance) {
                     SessionGate()
+                        .saysWhenOffline()
                 }
                 if splash {
                     SplashView(theme: appearance.theme(for: .dark))

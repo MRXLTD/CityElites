@@ -69,6 +69,12 @@ private struct AccountForm: View {
     @State private var errors: [String: String] = [:]
     @State private var photoFailure: String?
     @State private var saved: String?
+    @FocusState private var focus: Field?
+
+    /// What saves itself as soon as it is left (user decision 2026-12-25).
+    private enum Field: String, CaseIterable {
+        case businessName, contactName, contactPhone, name, knownAs, phone, ownName
+    }
 
     private var isBrand: Bool { account.user.isBrand }
 
@@ -94,7 +100,16 @@ private struct AccountForm: View {
         .onAppear { fill(account) }
         .framesProfilePhoto($picked) { jpeg in Task { await run("photo") { try await AccountAPI.photo(jpeg, session) } } }
         .task(id: cityQuery) { await searchCities() }
-        .sensoryFeedback(.success, trigger: saved)
+        .sensoryFeedback(.success, trigger: saved) { _, now in now != nil }
+        .onChange(of: focus) { Task { await saveFields() } }
+        // Another country, chosen without touching the number.
+        .onChange(of: phone + contactPhone) { if focus == nil { Task { await saveFields() } } }
+        .onChange(of: nicheIds) { Task { await saveNiches() } }
+        .onDisappear { Task { await saveFields() } }
+        .task(id: saved) {
+            guard saved != nil, (try? await Task.sleep(for: .seconds(2.5))) != nil else { return }
+            saved = nil
+        }
     }
 
     // MARK: Sections
@@ -123,16 +138,14 @@ private struct AccountForm: View {
     private var detailsSection: some View {
         Section {
             if isBrand {
-                field("Business name", $businessName, content: .organizationName)
-                field("Contact person", $contactName, content: .name)
-                PhoneField(label: "Contact phone", phone: $contactPhone).listRowBackground(theme.surface)
+                field("Business name", $businessName, .businessName, content: .organizationName)
+                field("Contact person", $contactName, .contactName, content: .name)
+                phoneRow("Contact phone", $contactPhone, .contactPhone)
             } else {
-                field("Name", $name, content: .name)
-                field("Known as", $knownAs, content: .nickname)
-                PhoneField(label: "Phone number", phone: $phone).listRowBackground(theme.surface)
+                field("Name", $name, .name, content: .name)
+                field("Known as", $knownAs, .knownAs, content: .nickname)
+                phoneRow("Phone number", $phone, .phone)
             }
-            saveButton("details") { await saveDetails() }
-            message("details")
         } header: {
             header("Details")
         } footer: {
@@ -143,9 +156,7 @@ private struct AccountForm: View {
     /// The person, beside the brand they work for (user decision 2026-12-25).
     private var youSection: some View {
         Section {
-            field("Your name", $ownName, content: .name)
-            saveButton("you", disabled: ownName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { await saveOwnName() }
-            message("you")
+            field("Your name", $ownName, .ownName, content: .name)
         } header: {
             header("You")
         } footer: {
@@ -162,12 +173,12 @@ private struct AccountForm: View {
                     .font(.subheadline)
                     .foregroundStyle(theme.fgMuted)
                     .listRowBackground(theme.surface)
-                TextField("4-digit code", text: $code)
+                TextField("6-digit code", text: $code)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
-                    .onChange(of: code) { if code.count > 4 { code = String(code.prefix(4)) } }
+                    .onChange(of: code) { if code.count > 6 { code = String(code.prefix(6)) } }
                     .listRowBackground(theme.surface)
-                saveButton("email", title: "Confirm", disabled: code.count != 4) { await verifyEmail() }
+                saveButton("email", title: "Confirm", disabled: code.count != 6) { await verifyEmail() }
             } else {
                 TextField("New email address", text: $newEmail)
                     .keyboardType(.emailAddress)
@@ -281,13 +292,15 @@ private struct AccountForm: View {
         Section {
             NichePicker(niches: account.niches.map { .init(id: $0.id, name: $0.name) }, max: account.maxNiches, chosen: $nicheIds)
             .padding(.vertical, 4)
-            // Inside the section's card, like the Save row under it.
             .listRowBackground(theme.surface)
             .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-            saveButton("niches", disabled: nicheIds.isEmpty || nicheIds == account.nicheIds) { await saveNiches() }
             message("niches")
         } header: {
-            header("Niches")
+            HStack {
+                header("Niches")
+                Spacer()
+                savedMark("niches")
+            }
         } footer: {
             Text("Up to \(account.maxNiches) things you create about. Invitations are matched on them.")
         }
@@ -312,15 +325,41 @@ private struct AccountForm: View {
     }
 
     /// A Settings-style row: the label on the left, the value typed on the right.
-    private func field(_ label: String, _ text: Binding<String>, content: UITextContentType, keyboard: UIKeyboardType = .default) -> some View {
-        LabeledContent(label) {
+    /// It saves itself when it is left, and says so for a moment.
+    @ViewBuilder
+    private func field(_ label: String, _ text: Binding<String>, _ key: Field, content: UITextContentType) -> some View {
+        HStack(spacing: 10) {
+            Text(label)
+            savedMark(key.rawValue)
             TextField(label, text: text)
                 .multilineTextAlignment(.trailing)
                 .textContentType(content)
-                .keyboardType(keyboard)
+                .submitLabel(.done)
+                .focused($focus, equals: key)
                 .foregroundStyle(theme.fg)
         }
         .listRowBackground(theme.surface)
+        message(key.rawValue)
+    }
+
+    @ViewBuilder
+    private func phoneRow(_ label: String, _ phone: Binding<String>, _ key: Field) -> some View {
+        PhoneField(label: label, phone: phone)
+            .focused($focus, equals: key)
+            .listRowBackground(theme.surface)
+        if saved == key.rawValue { savedMark(key.rawValue).listRowBackground(theme.surface) }
+        message(key.rawValue)
+    }
+
+    @ViewBuilder
+    private func savedMark(_ key: String) -> some View {
+        if saved == key {
+            Text("Saved")
+                .font(.footnote)
+                .foregroundStyle(theme.accent)
+                .transition(.opacity)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
     }
 
     private func saveButton(_ key: String, title: String = "Save", disabled: Bool = false, action: @escaping () async -> Void) -> some View {
@@ -381,18 +420,58 @@ private struct AccountForm: View {
         }
     }
 
-    private func saveDetails() async {
-        await run("details") {
-            let trim = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines) }
-            let patch = isBrand
-                ? AccountPatch(businessName: trim(businessName), contactName: trim(contactName), contactPhone: trim(contactPhone).replacingOccurrences(of: " ", with: ""))
-                : AccountPatch(name: trim(name), knownAs: trim(knownAs), phone: phone.isEmpty ? nil : phone)
-            return try await AccountAPI.update(patch, session)
+    /// What each field holds in the account.
+    private func kept(_ key: Field) -> String {
+        switch key {
+        case .businessName: return account.businessName ?? ""
+        case .contactName: return account.contactName ?? ""
+        case .contactPhone: return account.contactPhone ?? ""
+        case .name: return account.user.name
+        case .knownAs: return account.knownAs ?? ""
+        case .phone: return account.phone ?? ""
+        case .ownName: return account.ownName ?? ""
         }
     }
 
-    private func saveOwnName() async {
-        await run("you") { try await AccountAPI.update(AccountPatch(ownName: ownName.trimmingCharacters(in: .whitespacesAndNewlines)), session) }
+    private func typed(_ key: Field) -> Binding<String> {
+        switch key {
+        case .businessName: return $businessName
+        case .contactName: return $contactName
+        case .contactPhone: return $contactPhone
+        case .name: return $name
+        case .knownAs: return $knownAs
+        case .phone: return $phone
+        case .ownName: return $ownName
+        }
+    }
+
+    /// Whatever was changed and is no longer being typed in. A needed field left empty gets its text back.
+    private func saveFields() async {
+        for key in Field.allCases where key != focus {
+            let value = typed(key).wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            let isPhone = key == .phone || key == .contactPhone
+            let now = isPhone ? value.replacingOccurrences(of: " ", with: "") : value
+            let before = kept(key)
+            guard now != before else { continue }
+            if now.isEmpty, key != .knownAs {
+                typed(key).wrappedValue = before
+                errors[key.rawValue] = nil
+                continue
+            }
+            await run(key.rawValue) { try await AccountAPI.update(Self.patch(key, now), session) }
+        }
+    }
+
+    private static func patch(_ key: Field, _ value: String) -> AccountPatch {
+        switch key {
+        case .businessName: return AccountPatch(businessName: value)
+        case .contactName: return AccountPatch(contactName: value)
+        case .contactPhone: return AccountPatch(contactPhone: value)
+        case .name: return AccountPatch(name: value)
+        case .knownAs: return AccountPatch(knownAs: value)
+        case .phone: return AccountPatch(phone: value)
+        case .ownName: return AccountPatch(ownName: value)
+        }
     }
 
     private func requestEmail() async {
@@ -439,8 +518,12 @@ private struct AccountForm: View {
         cityResults = (try? await AccountAPI.searchCities(q, session)) ?? []
     }
 
+    /// Every tap saves.
     private func saveNiches() async {
-        await run("niches") { try await AccountAPI.niches(nicheIds, session) }
+        // None is not saved: the last one stands until another is chosen.
+        guard nicheIds != account.nicheIds, !nicheIds.isEmpty else { return }
+        let chosen = nicheIds
+        await run("niches") { try await AccountAPI.niches(chosen, session) }
     }
 
 }
