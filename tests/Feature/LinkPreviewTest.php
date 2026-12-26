@@ -102,7 +102,7 @@ class LinkPreviewTest extends TestCase
             $this->assertSame('Test Club', $this->tags($path)['og:title'], $path);
             $this->get("/share/{$code}.jpg")->assertRedirect('/gfx/images/share.png');
         };
-        foreach ([['guests_see_profile' => false], ['guests_see_profile' => true, 'suspended_at' => now()], ['suspended_at' => null, 'paused_at' => now()]] as $change) {
+        foreach ([['suspended_at' => now()], ['suspended_at' => null, 'paused_at' => now()]] as $change) {
             $mia->user->forceFill($change)->save();
             $hidden('/'.$mia->user->username, $mia->user->code);
         }

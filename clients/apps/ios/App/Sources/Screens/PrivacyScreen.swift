@@ -13,8 +13,6 @@ struct PrivacyScreen: View {
     @State private var blocked: [BlockedMember]?
     @State private var setsPassword = LaunchOptions.openMePage == "password"
     @State private var file: DataFile?
-    /// The switch as it was just set, until the account says the same.
-    @State private var guests: Bool?
     /// What is being done right now, and per section what went wrong or has worked.
     @State private var busy: String?
     @State private var errors: [String: String] = [:]
@@ -26,7 +24,6 @@ struct PrivacyScreen: View {
         List {
             passwordSection
             signInsSection
-            visibilitySection
             blockedSection
             dataSection
             legalSection
@@ -115,25 +112,6 @@ struct PrivacyScreen: View {
     private func used(_ signIn: SignIn) -> String? {
         if signIn.current { return "This device" }
         return signIn.lastActiveAt.map { "Last used \(BookingText.ago($0))" }
-    }
-
-    private var visibilitySection: some View {
-        Section {
-            Toggle(isOn: Binding(get: { guests ?? account?.guestsSeeProfile ?? true }, set: { on in Task { await show(on) } })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Show my profile to everyone")
-                    Text("When this is off, only members who are logged in see it.")
-                        .font(.footnote)
-                        .foregroundStyle(theme.fgMuted)
-                }
-            }
-            .tint(theme.action)
-            .disabled(account == nil)
-            .listRowBackground(theme.surface)
-            message("guests")
-        } header: {
-            header("Who sees you")
-        }
     }
 
     private var blockedSection: some View {
@@ -241,12 +219,6 @@ struct PrivacyScreen: View {
         busy = "devices"
         defer { busy = nil }
         await run("devices", says: "Logged out") { signIns = try await TrustAPI.logOut(id, session) }
-    }
-
-    private func show(_ on: Bool) async {
-        guests = on
-        await run("guests") { account = try await AccountAPI.update(AccountPatch(guestsSeeProfile: on), session) }
-        guests = nil
     }
 
     private func unblock(_ member: BlockedMember) async {

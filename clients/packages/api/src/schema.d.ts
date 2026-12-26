@@ -28,9 +28,8 @@ export interface paths {
          *     that only an admin corrects it). Brands: `business_name`, `contact_name`,
          *     `contact_phone`, and `own_name`, how the team knows the person signed in
          *     (whoever registered the brand is its contact person: theirs is
-         *     `contact_name`). Both: `guests_see_profile`. The username cannot be
-         *     changed by members (user decision 2026-12-18; an admin can); a
-         *     `username` sent is ignored.
+         *     `contact_name`). The username cannot be changed by members (user
+         *     decision 2026-12-18; an admin can); a `username` sent is ignored.
          */
         patch: operations["v1.account.update"];
         trace?: never;
@@ -3417,8 +3416,6 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3476,7 +3473,6 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    guests_see_profile?: boolean;
                     name?: string;
                     known_as?: string | null;
                     phone?: string | null;
@@ -3499,8 +3495,6 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3684,8 +3678,6 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3775,8 +3767,6 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3864,8 +3854,6 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -4009,8 +3997,6 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -4140,8 +4126,6 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */

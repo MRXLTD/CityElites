@@ -39,7 +39,6 @@ struct AccountData: Decodable, Sendable {
     /// A creator's number and birthday ("1996-04-12"): only our team sees them.
     var phone: String? = nil
     var bornOn: String? = nil
-    var guestsSeeProfile: Bool? = nil
     /// The person's own name, for the team; none when the login is the brand's own account.
     var ownName: String? = nil
 
@@ -60,7 +59,6 @@ struct AccountPatch: Encodable, Sendable {
     var contactPhone: String?
     var phone: String?
     var bornOn: String?
-    var guestsSeeProfile: Bool?
     var ownName: String?
 }
 

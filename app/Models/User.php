@@ -138,7 +138,6 @@ class User extends Authenticatable
             'setup_completed_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'password_set_at' => 'datetime',
-            'guests_see_profile' => 'boolean',
         ];
     }
 

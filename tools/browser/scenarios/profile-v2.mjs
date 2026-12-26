@@ -36,6 +36,18 @@ export default async function ({ as, shot, step, expect }) {
     for (const word of ['Collaborations', 'Replies']) expect(await brand.getByText(word, { exact: true }).filter({ visible: true }).count() > 0, `${word} stands there`);
     await fits(brand, 'a creator');
     await shot(brand, 'pr-3-creator');
+    step('Share: before the three dots, on one\'s own before Edit');
+    const order = (p) => p.locator('.ch-top-row button').filter({ visible: true }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label') ?? b.textContent.trim()));
+    const theirs = await order(brand);
+    expect(theirs.at(-2) === 'Share profile' && theirs.at(-1) === 'More', `theirs: ${theirs}`);
+    const own = await order(mia);
+    expect(own.at(-2) === 'Share profile' && own.at(-1) === 'Edit', `own: ${own}`);
+    await brand.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Phones open their own sheet, which a test cannot see: it says what it was given.
+    await brand.evaluate(() => { navigator.share = async (d) => { window.given = d; }; });
+    await brand.getByRole('button', { name: 'Share profile' }).click();
+    const link = await brand.evaluate(async () => window.given?.url ?? await navigator.clipboard.readText());
+    expect(new URL(link).pathname === '/mia-travels', `the link (${link})`);
     const small = brand.locator('.ch-top-row p');
     expect((await small.evaluate((e) => getComputedStyle(e).opacity)) === '0', 'no small title while the name is on screen');
     await brand.evaluate(() => { document.body.style.minHeight = '250vh'; scrollTo(0, 500); });

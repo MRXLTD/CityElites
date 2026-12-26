@@ -33,10 +33,6 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
                                         "phone": {
                                             "type": [
                                                 "string",
@@ -211,7 +207,6 @@
                                     "required": [
                                         "user",
                                         "has_password",
-                                        "guests_see_profile",
                                         "phone",
                                         "born_on",
                                         "known_as",
@@ -239,7 +234,7 @@
             },
             "patch": {
                 "operationId": "v1.account.update",
-                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`, and `own_name`, how the team knows the person signed in\n(whoever registered the brand is its contact person: theirs is\n`contact_name`). Both: `guests_see_profile`. The username cannot be\nchanged by members (user decision 2026-12-18; an admin can); a\n`username` sent is ignored.",
+                "description": "Creators: `name`, `known_as`, `phone` (starts with +; only our team sees\nit), and until the first setup is done `born_on` (18 or older; after\nthat only an admin corrects it). Brands: `business_name`, `contact_name`,\n`contact_phone`, and `own_name`, how the team knows the person signed in\n(whoever registered the brand is its contact person: theirs is\n`contact_name`). The username cannot be changed by members (user\ndecision 2026-12-18; an admin can); a `username` sent is ignored.",
                 "summary": "Update account details",
                 "tags": [
                     "Account"
@@ -250,9 +245,6 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "guests_see_profile": {
-                                        "type": "boolean"
-                                    },
                                     "name": {
                                         "type": "string",
                                         "maxLength": 255
@@ -319,10 +311,6 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
                                         "phone": {
                                             "type": [
                                                 "string",
@@ -497,7 +485,6 @@
                                     "required": [
                                         "user",
                                         "has_password",
-                                        "guests_see_profile",
                                         "phone",
                                         "born_on",
                                         "known_as",
@@ -780,10 +767,6 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
                                         "phone": {
                                             "type": [
                                                 "string",
@@ -958,7 +941,6 @@
                                     "required": [
                                         "user",
                                         "has_password",
-                                        "guests_see_profile",
                                         "phone",
                                         "born_on",
                                         "known_as",
@@ -1074,10 +1056,6 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
                                         "phone": {
                                             "type": [
                                                 "string",
@@ -1252,7 +1230,6 @@
                                     "required": [
                                         "user",
                                         "has_password",
-                                        "guests_see_profile",
                                         "phone",
                                         "born_on",
                                         "known_as",
@@ -1351,10 +1328,6 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
                                         "phone": {
                                             "type": [
                                                 "string",
@@ -1529,7 +1502,6 @@
                                     "required": [
                                         "user",
                                         "has_password",
-                                        "guests_see_profile",
                                         "phone",
                                         "born_on",
                                         "known_as",
@@ -1739,10 +1711,6 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
                                         "phone": {
                                             "type": [
                                                 "string",
@@ -1917,7 +1885,6 @@
                                     "required": [
                                         "user",
                                         "has_password",
-                                        "guests_see_profile",
                                         "phone",
                                         "born_on",
                                         "known_as",
@@ -2084,10 +2051,6 @@
                                             "type": "boolean",
                                             "description": "Cancel my card asks for the password when there is one, else an emailed code."
                                         },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
                                         "phone": {
                                             "type": [
                                                 "string",
@@ -2262,7 +2225,6 @@
                                     "required": [
                                         "user",
                                         "has_password",
-                                        "guests_see_profile",
                                         "phone",
                                         "born_on",
                                         "known_as",

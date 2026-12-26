@@ -11,6 +11,11 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.17.2
+
+- Profiles have a Share button: before Edit on your own, before the three dots on anybody else's.
+- Every profile is public: the switch "Show my profile to everyone" is gone.
+
 ## 0.17.1
 
 - Profiles, on phones and in the iPhone app: the photo stays where it is while the page moves over it, and becomes more and more blurred.

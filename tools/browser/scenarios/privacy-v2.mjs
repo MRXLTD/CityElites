@@ -1,6 +1,6 @@
 // Privacy & security (user decision 2026-12-25), the same page for creators and
 // brands: a password (with the old one, or a code by email), the places one is
-// logged in at, who sees the profile, the member's own data as a file, and the
+// logged in at, the member's own data as a file, and the
 // terms and the privacy policy, which the site's footer links too. Reseed after.
 //   bin/browse run privacy-v2 --width mobile|desktop
 import { readFileSync } from 'node:fs';
@@ -9,8 +9,8 @@ const LOG = new URL('../../../storage/logs/laravel.log', import.meta.url);
 const last = (re) => [...readFileSync(LOG, 'utf8').matchAll(re)].at(-1)?.[1];
 
 export default async function ({ as, go, shot, step, expect, allow }) {
-    // A wrong password, and a profile guests may not see, are refused on purpose.
-    allow(/422 PUT .*\/account\/password|status of 422|404 GET .*\/profiles\/mia-travels|status of 404/);
+    // A wrong password is refused on purpose.
+    allow(/422 PUT .*\/account\/password|status of 422/);
     const settled = (page) => page.waitForTimeout(500);
 
     step('the settings, in their order');
@@ -68,19 +68,12 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByText('Password saved.').waitFor();
     await mia.getByRole('dialog').waitFor({ state: 'detached' });
 
-    step('the profile for members only');
+    step('everybody sees a profile, and nothing switches that off');
     const guest = await as('guest');
     guest.setDefaultTimeout(8_000);
+    expect(await mia.getByRole('switch').count() === 0, 'no switch for who sees the profile');
     await go(guest, '/mia-travels');
     await guest.getByRole('heading', { name: 'Mia Travels' }).waitFor();
-    await mia.getByRole('switch', { name: 'Show my profile to everyone' }).click();
-    await mia.getByText('Saved').first().waitFor();
-    await go(guest, '/mia-travels');
-    await guest.getByText('Nobody here').waitFor();
-    await shot(guest, 'privacy-5-hidden');
-    await go(brand, '/mia-travels');
-    await brand.getByRole('heading', { name: 'Mia Travels' }).first().waitFor();
-    await mia.getByRole('switch', { name: 'Show my profile to everyone' }).click();
 
     step('my data as a file');
     const [file] = await Promise.all([mia.waitForEvent('download'), mia.getByRole('button', { name: 'Download my data' }).click()]);

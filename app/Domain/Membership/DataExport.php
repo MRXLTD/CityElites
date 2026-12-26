@@ -81,7 +81,6 @@ final class DataExport
                 'Joined' => $when($user->created_at),
                 'Works for' => Acting::seats($login)->map(fn (TeamMember $s) => $s->brand->business_name)->all() ?: null,
                 'Terms accepted' => $user->terms_accepted_at ? 'Version '.$user->terms_version.', '.$when($user->terms_accepted_at) : null,
-                'Seen by people who aren’t signed in' => $user->guests_see_profile ? 'Yes' : 'No',
                 'Appearance' => trim(($login->theme_mode ?: 'dark').', '.($login->accent_color ?: 'lime')),
                 'Notification settings' => $login->notification_settings,
             ],
