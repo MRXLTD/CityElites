@@ -101,19 +101,16 @@ class Session {
 
     /**
      * Logs a context in as `role`, reusing a saved session (out/.auth/
-     * <role>.json) whenever it's still valid — Fortify allows only 5
-     * logins/minute per account, so logging in fresh for every context
+     * <role>.json) whenever it's still valid — the server allows only 5
+     * logins a minute per account, so logging in fresh for every context
      * and every run quickly trips the limiter. A login only counts as
-     * successful if /dashboard (or /admin) actually loads afterwards: a
-     * failed Fortify login is ALSO a 302 (back to '/'), so the status code
-     * alone proves nothing.
+     * successful if the session (or /admin) knows the account afterwards.
      */
     async login(ctx, page, role) {
         const email = ACCOUNTS[role];
         if (!email) throw new Error(`Unknown role "${role}" — one of ${Object.keys(ACCOUNTS).join(', ')}, guest`);
         const authFile = join(OUT, `.auth${process.env.SANDBOX ?? 0}`, `${role}.json`);
-        // Signed in = the app's session endpoint knows this account (the legacy
-        // /dashboard turns away approved members, so it can't be the check).
+        // Signed in = the app's session endpoint knows this account.
         const landed = async () => {
             if (role === 'admin') return (await page.request.get('/admin', { maxRedirects: 0 })).status() === 200;
             const res = await page.request.get('/api/v1/session', { headers: { Accept: 'application/json', Referer: page.url() || `${this.args.base}/` } });
@@ -127,11 +124,11 @@ class Session {
             await ctx.clearCookies();
         }
 
-        await page.goto('/classic');
-        const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
-        await page.request.post('/login', { form: { _token: token, email, password: PASSWORD }, maxRedirects: 0 });
+        await page.goto('/login');
+        const token = decodeURIComponent((await ctx.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '');
+        await page.request.post('/api/v1/auth/login', { data: { email, password: PASSWORD }, headers: { Accept: 'application/json', Referer: page.url(), 'X-XSRF-TOKEN': token } });
         if (!(await landed())) {
-            throw new Error(`Login as ${role} failed — sandbox not seeded (\`bin/browse seed\`), or Fortify's 5-logins/minute limit was hit (wait a minute).`);
+            throw new Error(`Login as ${role} failed — sandbox not seeded (\`bin/browse seed\`), or the limit of 5 logins a minute was hit (wait a minute).`);
         }
         mkdirSync(dirname(authFile), { recursive: true });
         writeFileSync(authFile, JSON.stringify(await ctx.storageState()));

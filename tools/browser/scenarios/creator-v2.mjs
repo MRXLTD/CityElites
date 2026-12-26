@@ -53,7 +53,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('the brand checks the creator in over the API');
     const brand = await as('brand');
-    await go(brand, '/dashboard');
+    await go(brand, '/');
     const result = await brand.evaluate(async ({ id, card }) => {
         await fetch('/sanctum/csrf-cookie', { credentials: 'include' });
         const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN=')).split('=')[1]);

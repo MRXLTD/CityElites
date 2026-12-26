@@ -10,8 +10,8 @@ Consolidated on 2026-08-19, 2026-10-01 and 2026-12-23 (from 136 KB): every
 older rationale is in git history (`git log -p CLAUDE.md`). **(U)** marks an
 explicit user decision: ask before deviating from one.
 
-The retired Blade/AppKit app has its own notes, `docs/legacy/BLADE-APP.md`;
-read them only when touching that code.
+The first, Blade app was deleted with 0.16.0 (U): it is in the git history before
+tag `v0.16.0`.
 
 ## What this is
 
@@ -22,8 +22,7 @@ creators request a spot (or the brand invites them), the parties chat, the
 brand scans the creator's Member card on the day, both rate each other.
 Selective, members-club positioning: explicitly NOT a coupon app.
 
-**Vocabulary** (code → what members read): offer → Invitation; campaign →
-Collection (made on publish, optional grouping); application → Request;
+**Vocabulary** (code → what members read): offer → Invitation;
 collaboration → Booking (one state machine); thread → conversation in the
 Inbox; status → Member / Insider / Club / City Elite. "House" in code means a
 brand's own space, never the platform.
@@ -164,9 +163,7 @@ spec is not in the repo: ask the user.
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
   updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon is the
   logo mark too.
-- **Brand statuses are hidden (U 2026-12-23):** `BRAND_STATUSES=false` (Admin →
-  Settings → Club rules). While off no brand shows a status anywhere and Brand
-  levels is a 404; creators keep theirs.
+- **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio (U).
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
   number", never "member no."; "eligible", never "qualify"; "Experience",
   never "comp"; "For you" / "By invitation". Members never see a score, a rate
@@ -247,10 +244,10 @@ spec is not in the repo: ask the user.
   `/club`, `/inbox[/CXXXX]` (`?tab=updates`), `/scan`, `/card`, `/me` (→ your
   own profile), `/me/account|card|support|leave`, `/house/locations`,
   `/house/team`, `/team/:token`, `/settings` (list), `/settings/app|privacy|plan`,
-  `/{username}`, `/login*`, `/join`, `/join/brand` (`?from=BXXXX`), `/activate[/:number]`, `/password/*`, `/welcome/:token`, the
+  `/{username}`, `/login*`, `/join`, `/join/brand` (`?from=BXXXX`), `/activate[/:number]`, `/password/*`, the
   site pages, `/gallery`. The list for the server is in `routes/web.php`; every
   first segment is in `User::RESERVED_USERNAMES`; a later same-URI Laravel
-  route wins, so never reuse a legacy path.
+  route wins, so never reuse a path of the server's own.
 - `index.html` has `%APP_NAME%` placeholders filled per request (rename = no
   rebuild). Assets at `/app/assets`, `Cache-Control: no-cache` on pages.
 
@@ -330,8 +327,9 @@ spec is not in the repo: ask the user.
   - *Coming back* needs `repeat_allowed` and another date; a closed date is
     `is_blackout` (no new requests, bookings stay).
 - Tables `offer_slots`, `collaborations`, `collaboration_events`. An invitation
-  is an `offers` row plus its `campaigns` collection; slots mirror the legacy
-  window columns (`Offer::syncWindowFromSlots()`).
+  is an `offers` row with its own brand, `status`, description and `offer_niches`
+  (collections went with 0.16.0, U); slots mirror its window columns
+  (`Offer::syncWindowFromSlots()`).
 - **Dates**: every booking has a slot; a slot may be any time that day
   (`any_time`, stored 23:59 UTC). Send times as ISO with an offset, never a bare
   local datetime. "Today" is the day where the visit takes place
@@ -353,8 +351,7 @@ spec is not in the repo: ask the user.
   gets Decline, never Cancel. Reschedules propose another open slot.
 - **Check-in (U)**: the creator only shows the card; the brand scans it or
   types the 8 digits (`GET /house/scan/{member}` → confirm the face → `POST
-  /house/scan {collaboration_id, card, typed}`). No PIN in either app; the PIN
-  route only remains for old builds.
+  /house/scan {collaboration_id, card, typed}`). No PIN.
 - **Ratings (U 2026-12-25)**: 1–5 stars and a comment for the two sides and the
   admins only, from the delivery on (an event: the check-in), blind until both have
   rated or 14 days are over; then a one-sided rating counts and is shown. 4 and 5 are
@@ -366,7 +363,7 @@ spec is not in the repo: ask the user.
   (cover first, staged tokens from `POST /house/covers`), 4 niches, minimum
   followers ≥ `MIN_FOLLOWER_THRESHOLD`, description lengths from Admin →
   Settings (never hard-code them).
-- **Deleting** an account, invitation or collection goes through `Removal`,
+- **Deleting** an account or an invitation goes through `Removal`,
   never `->delete()`.
 - Server words mirror the client's: `Status::label()`, `Reputation::words()`,
   `Offer::REWARD_LABELS`, `Offer::COLLABORATION_TYPES`.
@@ -390,6 +387,10 @@ spec is not in the repo: ask the user.
   brand wants is its own words (`deliverables`), part of the terms. No Results page, no PDF.
 - **Calendar**: a signed `.ics` link and Google's and Outlook's; the iPhone opens iOS's
   own form and asks for no access.
+- **Without internet (U)**: `features/src/offline.ts` (IndexedDB) and iOS `LastAnswers` keep
+  what was loaded for 14 days, for this member alone; Log out takes it away. What changes
+  something is never queued. The words: just "You’re offline" (U).
+- **The profile's fields save themselves (U)**: a needed one left empty gets its old value back.
 - **Statistics** (`Domain/Stats`, Admin → Statistics): numbers per day and which members
   used the app on which day, 13 months. No cookies, nobody named.
 - **Link previews** (`Site\LinkPreview`, `/share/{code}.jpg`). What is hidden from guests
@@ -402,9 +403,6 @@ spec is not in the repo: ask the user.
   88%, 5 brands; City Elite 30+, 95%, 10 brands, no no-show in 12 months, one
   in the last 6. An admin can fix a creator's status (`status_override`);
   members never see that it was set.
-- Brand levels are rows in `brand_levels` (max 8, `/admin/brand-levels`);
-  clients show the API's label, never their own list. Hidden for now, see
-  above.
 - **Card** (`GET /me/card`, web `MemberPass`, iOS `MemberCard`): full screen on
   black, prints the status (City Elite prints "Elite"), number as two blocks of
   four, bare QR of `/MXXXX`. Finishes and shimmers unlock by status
@@ -542,13 +540,17 @@ spec is not in the repo: ask the user.
 - `ThreadService` decides who may write: nobody while a request is undecided
   until the brand starts the conversation (which **opens the thread at once**,
   U); open once confirmed; closed after cancel/decline and 14 days after
-  completion. Edit/unsend 15 minutes. Long poll `GET
-  /collaborations/{code}/thread?after=&since=&wait=`. The first notice shows the
+  completion. Edit/unsend 15 minutes. An open conversation asks briefly
+  (`GET …/thread?after=&version=`): every 3 seconds, 6 and 15 when quiet, 20 in a hidden
+  window; a request is never held open (it took a PHP process each). The first notice shows the
   invitation's card (`invitation` in the thread answer). Attachments: photo,
   file ≤10 MB, location (private disk).
 - **Support** = conversations (`SupportDesk`, codes TXXXX), begun from the round
-  button in the bar (U), either side closes, a closed one is never reopened; admin answers at `/admin/support`. The site's
-  Contact form is separate (Admin → Messages).
+  button in the bar (U), either side closes, a closed one is never reopened; support and the site's
+  Contact form are one Inbox in the admin (`SupportDesk\AdminInbox`); a website message
+  waits there until answered or put away.
+- **Announcements** (`Notices\Announcement`, Admin): to creators, brands or both, a hundred
+  people a minute, first to oneself; members can switch News off.
 - **Emails share one design (U)**: a Mailable in `app/Mail` on `emails/layout`
   with a text version (`{!! !!}` there), added to `EmailDesignTest`; never
   `Mail::raw`. Sent synchronously with the live SMTP. Their typeface comes from our own
@@ -564,8 +566,9 @@ spec is not in the repo: ask the user.
 - **iPhone push** (`ApnsService`, iOS `Core/Push.swift`) is complete but for Apple's key
   (`APNS_*` in Admin → Settings): with it `/me` says `iphone_push` and the app offers
   push on Home and the Desk. A tapped notice opens its `url`.
-- **Web push** (opt-in per device): VAPID keys in `.env`, `/push-sw.js` must
-  never get a `fetch` handler; rotating the keys orphans every subscription.
+- **Web push** (opt-in per device): VAPID keys in `.env`; rotating the keys orphans every
+  subscription. `/push-sw.js` is also what opens the web app without internet: its
+  `fetch` handler goes to the network first, and only for the app's own pages and files.
   Tests fake the sender, except one in `WebPushTest` that runs the real one
   against a mock client: keep it (push never worked until 2026-12-23 and no
   test showed it).
@@ -652,9 +655,13 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
   route its place), optional two-factor, own email/password at
   `/admin/security`. One owner always remains.
 - Nav: Dashboard ("Needs you", counts, crawler, last backup), Requests (creators and
-  brands), Members, Invitations, Collections, Bookings (overrides with a reason through
-  the machine), Plans (owners only), Reports, Support, Messages, Statistics, Cancelled cards, Errors, Texts, Settings,
-  Log. "Legacy" only with `LEGACY_UI=true`.
+  brands), Members, Invitations, Bookings (overrides with a reason through the machine),
+  Plans (owners only), Inbox, Reports, Announcements, Statistics, Cancelled cards, Health
+  (`Ops\JobRuns`: a new scheduled command needs its line in `LABELS`), Errors, Texts,
+  Website texts, Settings, Log.
+- **Website texts** (`Site\SiteWords`): the site's own words, text by text; an empty field
+  brings the original back. After changing `landing` or `site` in `en.ts`: `npm run
+  texts:build` in `clients`.
 - Settings: Club rules (`AppSettings::RULES`) first, then the whole `.env`,
   **unmasked and editable (U)**; every save backs the file up to
   `storage/app/env-backups`.
@@ -674,18 +681,17 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
   `brand_locations`.
 - Fresh databases build from `database/schema/pgsql-schema.sql`; re-run
   `schema:dump` (no `--prune`) now and then.
-- **Legacy UI retired**: `RetireLegacyUi` redirects every old page;
-  `LEGACY_UI=true` (sandbox, tests) serves it. Demo data: `demo:v2`,
+- Demo data: `demo:v2`,
   `demo:riga` (18 made-up brands on live) `seed|remove`.
 
 ## Security and operations
 
-- Limiters (`AppServiceProvider`): `email-code`, `login-code`, `visit-code`,
+- Limiters (`AppServiceProvider`): `email-code`, `login-code`,
   `join`, `contact`, `geocode`; add one for anything that sends email, checks a
   short code or calls a paid API. Every model-bound route checks ownership and
   gets a cross-party test.
-- Fortify only does registration (off) and password resets; its two-factor,
-  passkeys and profile updates stay off (there is no screen for them).
+- Fortify only does the login's and logout's routes and the rule for new passwords;
+  everything else of it is off.
 - **Scheduler** runs from the site user's crontab (PHP 8.5). Nothing is queued;
   if something implements `ShouldQueue`, add a worker.
 - **Backups**: `db:backup` daily 23:30 UTC → `storage/app/db-backups/nightly-*`
@@ -707,7 +713,9 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
 
 - **iPhone: a phone's main thread has a 1 MB stack, the simulator's 8.** Many screens as
   one SwiftUI type overflow it at the start (0.14.0 closed right after opening for every
-  brand, and no simulator showed it). Each tab, door and pushed page is `.boxed()`; the
+  brand, and no simulator showed it). Each tab, door and pushed page is `.boxed()`, a long page's
+  sections are `part { }`, and what every view reads is a reference (`Theme`), never a large
+  value; `scripts/stack-depth.py` measures every page on the Macs; the
   journeys run as Release with a phone's 1 MB; the phone's build asks for 8 (`project.yml`).
 - API resources read `request()`, not the injected FormRequest clone (share via
   `request()->attributes`). Scramble infers weak types from closures: cast
@@ -753,7 +761,7 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
 - Validation: `exclude_if`/`exclude_unless` first. Postgres join-updates: raw
   `UPDATE … FROM`. `account_status` and timestamps are not fillable: use
   `forceFill()`.
-- Pint gates only the new API paths in CI; legacy code fails it.
+- Pint gates only the API paths in CI.
 - YouTube needs the cookie `SOCS=CAI` from this German server. Instagram and X
   refuse datacenter IPs.
 - Dark finishes print a light QR: the scanners also read inverted frames.
@@ -765,4 +773,4 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
   the look and feel of each new build.
 - Before launch: the terms and the privacy policy checked by a lawyer and an accountant,
   removing every demo and test account (U), making the repository private again.
-- Not ported from the old app: collections (grouping, pooled capacity), typing indicator.
+- Not built: a typing indicator.

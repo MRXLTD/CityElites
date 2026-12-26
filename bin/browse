@@ -7,7 +7,7 @@
 #   bin/browse seed                      reset sandbox DB + fixtures
 #   bin/browse shot /offers --as influencer --width all
 #   bin/browse sweep [--as brand] [--width mobile,desktop]
-#   bin/browse run visit-complete --video
+#   bin/browse run chat-v2 --video
 #   bin/browse server start|stop|status
 #
 # Sandbox = this same codebase served by `php -S` on 127.0.0.1:8765 with:
