@@ -15,7 +15,7 @@ between two builds: those lines stand first and move under the next build's numb
 
 New
 - Profiles have up to five photos. They change by themselves every five seconds until you swipe; small photos on the big one say which one is open. Tapping a photo opens all of them large, to swipe through.
-- Profiles have two tabs over the full width, Collaborations and About, to tap or to swipe. Collaborations also shows Collaborators, as large cards: the creators a brand has worked with, the brands a creator has worked with.
+- Profiles have two tabs over the full width, About and Collaborations, to tap or to swipe; without anything in About a profile opens on Collaborations. Collaborations also shows Collaborators, as large cards: the creators a brand has worked with, the brands a creator has worked with.
 - About is yours to fill in: one line under your name, three answers to questions you choose out of ten, good-to-know facts (languages, formats, opening hours, links and more) and a text of your own.
 - Your profile: choose the main photo, reframe any photo again after it was uploaded, remove one. Your photo, dim and blurred, stands behind the card.
 - Brands can add their social media accounts to their profile.

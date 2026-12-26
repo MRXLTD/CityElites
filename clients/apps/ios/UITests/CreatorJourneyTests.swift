@@ -326,8 +326,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             sleep(1)
             shot("17b-my-profile-about")
             scrollTo(known)
-            known.swipeRight()
-            XCTAssertTrue(text(containing: "Recent collaborations").waitForExistence(timeout: 10), "A swipe leads back")
+            known.swipeLeft()
+            XCTAssertTrue(text(containing: "Recent collaborations").waitForExistence(timeout: 10), "A swipe leads to Collaborations")
             sleep(1)
             XCTAssertTrue(segment("Collaborations").isSelected, "The slider follows the swipe")
             // One's own photo asks first; seen large they are swiped through.

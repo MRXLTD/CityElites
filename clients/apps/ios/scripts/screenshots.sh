@@ -74,9 +74,9 @@ for mode in dark light; do
   shot "$mode-home-scrolled" -appearance.mode "$mode" -screenshot.tab home -screenshot.scrolled 150
   shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
   shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
-  shot "$mode-profile-about" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room -screenshot.about YES
+  shot "$mode-profile-work" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room -screenshot.work YES
   shot "$mode-my-profile" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile
-  shot "$mode-my-profile-about" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.about YES
+  shot "$mode-my-profile-work" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.work YES
   WAIT=6 shot "$mode-my-profile-photo" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.photo "$PHOTO"
   WAIT=6 shot "$mode-my-profile-photo-scrolled" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.photo "$PHOTO" -screenshot.scrolled 260
   WAIT=6 shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account -screenshot.photo "$PHOTO"

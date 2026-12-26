@@ -53,13 +53,13 @@ export function ProfileScreen({
   const [inviting, setInviting] = useState(false);
   // Tapping the photo opens it large with the others beside it; your own asks first (user decision 2026-12-26).
   const [photos, setPhotos] = useState<'ask' | 'large' | null>(null);
-  const [tab, setTab] = useState<'work' | 'about'>('work');
+  const [chosen, setTab] = useState<'work' | 'about' | null>(null);
   const place = useRef<((at: number) => void) | null>(null);
   const me = useMe();
   const [trust, setTrust] = useState<'more' | 'report' | 'block' | null>(null);
   const resolved = q.data?.username;
   const slides = useSlideshow(resolved, q.data?.photos.length ?? 0, photos !== null);
-  useEffect(() => setTab('work'), [resolved]);
+  useEffect(() => setTab(null), [resolved]);
   useEffect(() => {
     if (resolved && resolved !== username && onResolved) onResolved(resolved);
   }, [resolved, username, onResolved]);
@@ -74,7 +74,8 @@ export function ProfileScreen({
   }
   const p = q.data;
   const workTitle = p.type === 'brand' ? t('profile.active') : t('profile.work');
-  // Visitors only have the second tab when there is something in it.
+  // About comes first; empty (one's own), the page opens on Collaborations, and visitors have no tabs (user decision 2026-12-26).
+  const tab = chosen ?? (p.about !== null ? 'about' : 'work');
   const tabs = p.about !== null || (p.is_me && onWriteAbout);
   const work = (
       <div className="flex flex-col gap-10">
@@ -159,12 +160,12 @@ export function ProfileScreen({
               label={t('profile.tabs')}
               value={tab}
               onValueChange={setTab}
-              options={[{ value: 'work', label: t('profile.collaborations') }, { value: 'about', label: t('profile.about') }]}
+              options={[{ value: 'about', label: t('profile.about') }, { value: 'work', label: t('profile.collaborations') }]}
             />
           </div>
-          <Strip fit index={tab === 'about' ? 1 : 0} onIndex={(i) => setTab(i === 1 ? 'about' : 'work')}>
-            <div className="px-5 pt-1 pb-8 md:px-8">{work}</div>
+          <Strip fit index={tab === 'work' ? 1 : 0} onIndex={(i) => setTab(i === 1 ? 'work' : 'about')}>
             <div className="px-5 pt-1 pb-8 md:px-8"><AboutTab p={p} onWrite={p.is_me ? onWriteAbout : undefined} /></div>
+            <div className="px-5 pt-1 pb-8 md:px-8">{work}</div>
           </Strip>
         </div>
       ) : (

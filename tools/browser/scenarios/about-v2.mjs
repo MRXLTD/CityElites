@@ -25,16 +25,16 @@ export default async function ({ as, go, shot, step, expect }) {
     await settled(mia);
     await full(mia, 'a brand');
     await shot(mia, 'ab-1-brand', { full: true });
-    await mia.getByRole('radio', { name: 'About' }).click();
+    expect((await mia.getByRole('radio').first().getAttribute('aria-checked')) === 'true' && (await mia.getByRole('radio', { name: 'About' }).getAttribute('aria-checked')) === 'true', 'About is the first tab, and open');
     await mia.getByText('What we’re known for').waitFor();
     await settled(mia);
     await shot(mia, 'ab-2-brand-about', { full: true });
 
     step('the tabs follow a swipe over what is below them');
     const strip = mia.locator('.ch-strip-fit').first();
-    await strip.evaluate((el) => el.scrollTo({ left: 0, behavior: 'smooth' }));
+    await strip.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
     await mia.waitForTimeout(800);
-    expect((await mia.getByRole('radio', { name: 'Collaborations' }).getAttribute('aria-checked')) === 'true', 'swiped back to Collaborations');
+    expect((await mia.getByRole('radio', { name: 'Collaborations' }).getAttribute('aria-checked')) === 'true', 'swiped to Collaborations');
 
     step('the photos: large, one after the other');
     await mia.getByRole('button', { name: /photo/i }).first().click();

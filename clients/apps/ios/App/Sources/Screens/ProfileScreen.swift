@@ -188,7 +188,8 @@ struct ProfileScreen: View {
     @State private var slides = Slides()
     /// The clock and the buttons stand on the photo's black top.
     @State private var isNight = false
-    @State private var tab: Tab = LaunchOptions.showsAbout ? .about : .work
+    /// About comes first; while it is empty the page opens on Collaborations (user decision 2026-12-26).
+    @State private var tab: Tab = .about
     /// The collaborators after the first page.
     @State private var others: [Profile.Person] = []
     @State private var peoplePage = 1
@@ -319,9 +320,9 @@ struct ProfileScreen: View {
                 .padding(.horizontal, 20)
             }
 
-            // Visitors have the second tab only when there is something in it.
+            // Visitors have the tabs only when About has something in it.
             if p.about != nil || p.isMe {
-                SwipePages("What to see", selection: $tab, options: [(value: Tab.work, label: "Collaborations"), (value: Tab.about, label: "About")], width: width) { open in
+                SwipePages("What to see", selection: $tab, options: [(value: Tab.about, label: "About"), (value: Tab.work, label: "Collaborations")], width: width) { open in
                     open == .work ? AnyView(work(p)) : AnyView(AboutTab(p: p))
                 }
             } else {
@@ -415,11 +416,14 @@ struct ProfileScreen: View {
 
     private func load() async {
         do {
+            let found: Profile?
             if let api = session.api, session.me != nil {
-                profile = try await api.get("profiles/\(username)?page=\(page)")
+                found = try await api.get("profiles/\(username)?page=\(page)")
             } else {
-                profile = Sample.profile(username)
+                found = Sample.profile(username)
             }
+            if profile == nil { tab = found?.about == nil || LaunchOptions.showsWork ? .work : .about }
+            profile = found
             failure = nil
             isGone = false
         } catch {

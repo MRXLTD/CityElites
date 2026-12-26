@@ -641,7 +641,7 @@ spec is not in the repo: ask the user.
   (U). A tap opens the gallery, rounded squares to swipe; one's own asks View or Change. The whole upload is kept,
   so a photo can be framed again (Reframe); ones from before 0.18.0 can only be zoomed into.
 - **A profile's two tabs (U 2026-12-26)**, full width, to tap or swipe (web `Strip`, iOS
-  `SwipePages`): *Collaborations* (Recent collaborations, a brand's Open invitations; then **Collaborators**,
+  `SwipePages`), **About first; while it is empty the page opens on Collaborations (U)**: *Collaborations* (Recent collaborations, a brand's Open invitations; then **Collaborators**,
   cards like the Club's: a brand's creators, a creator's brands with their stars; hidden while there are none) and
   *About* (`Identity\About` has the catalogue: three answers out of ten questions per type, good to know, free
   text; edited at `/me/about`; visitors see no empty About). The `intro` line (≤100) stands under the handle.
