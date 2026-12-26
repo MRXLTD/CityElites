@@ -23,7 +23,7 @@ export interface CardFinish {
 }
 
 export const cardFinishes: readonly CardFinish[] = [
-  { name: 'standard', label: 'Standard', status: 'member', background: 'linear-gradient(125deg,#eeff5c 0%,#e7f400 45%,#cbd700 100%)', ink: '#000000', edge: '#cbd700' },
+  { name: 'standard', label: 'Electric', status: 'member', background: 'linear-gradient(125deg,#eeff5c 0%,#e7f400 45%,#cbd700 100%)', ink: '#000000', edge: '#cbd700' },
   { name: 'rose', label: 'Rose gold', status: 'insider', background: 'linear-gradient(125deg,#f8dcd2 0%,#e4ab9c 50%,#c48272 100%)', ink: '#1c0d09', edge: '#f8dcd2' },
   { name: 'desert', label: 'Desert', status: 'insider', background: 'linear-gradient(125deg,#efe2cc 0%,#d6bf98 55%,#b39a72 100%)', ink: '#1e170c', edge: '#efe2cc' },
   { name: 'glacier', label: 'Glacier', status: 'insider', background: 'linear-gradient(125deg,#cdeefa 0%,#7cc4e2 48%,#4f9ec6 100%)', ink: '#03131d', edge: '#cdeefa' },

@@ -206,7 +206,7 @@ export const en = {
       standingTitle: 'Status, earned visit by visit.',
       standingBody: 'After each visit both sides rate each other, and neither sees the other’s rating until both have rated. Those ratings build a creator’s status, shown on their profile and printed on their card. No scores, no percentages: four names.',
       standingPerks: 'A higher status sees new invitations before everyone else, comes first on a waitlist and in a brand’s requests, and unlocks more looks for the card. Brands can add something on top for it, or book it at once.',
-      tierMemberBody: 'Every creator starts here, with the Standard card.',
+      tierMemberBody: 'Every creator starts here, with the Electric card.',
       tierInsiderBody: '5 rated collaborations, nearly all of them good.',
       tierClubBody: '15 rated collaborations with 5 different brands, almost all of them good.',
       tierEliteBody: '30 rated collaborations with 10 brands, all but a few of them good, no missed visits in a year, and still active.',
