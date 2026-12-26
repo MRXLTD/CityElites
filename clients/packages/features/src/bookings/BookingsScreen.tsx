@@ -6,7 +6,6 @@ import { formatSlot, statusLabel } from '../format';
 import { isTop } from '../standing';
 import { useCollaborationCounts, useCollaborations, type Scope } from './queries';
 
-const tone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'not_delivered', 'expired'].includes(s) ? 'negative' : 'accent');
 
 /** The tabs of each side (brands: user decision 2026-12-25). */
 const LISTS: Record<'influencer' | 'brand', Scope[]> = {
@@ -62,7 +61,7 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
                   key={c.id}
                   src={c.offer.cover_url}
                   tag={statusLabel(c.status)}
-                  tagTone={tone(c.status)}
+                  tagTone="neutral"
                   person={<Avatar size="xs" name={other.name ?? ''} src={other.image_url ?? undefined} elite={brand && isTop(c.creator.badge)} />}
                   title={words[0] ?? ''}
                   label={[...words, when, statusLabel(c.status)].filter(Boolean).join(', ')}

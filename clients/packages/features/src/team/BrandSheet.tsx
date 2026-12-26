@@ -56,7 +56,7 @@ export function BrandSheet({ open, onOpenChange, onChanged }: { open: boolean; o
                 key={b.code}
                 title={b.name}
                 subtitle={b.current ? t('brands.current') : undefined}
-                tag={b.paused ? <Pill tone="muted">{t('brands.paused')}</Pill> : b.waiting ? <Pill tone="accent">{t('brands.waiting')}</Pill> : undefined}
+                tag={b.paused ? <Pill tone="status">{t('brands.paused')}</Pill> : b.waiting ? <Pill tone="status">{t('brands.waiting')}</Pill> : undefined}
                 leading={<Avatar name={b.name} src={b.image_url ?? undefined} size="sm" />}
                 trailing={b.current ? <Icon name="check" size="sm" className="text-accent" /> : <Icon name="chevron" size="sm" className="text-fg-muted" />}
                 onClick={choose.isPending ? undefined : () => (b.current ? close(false) : then(choose.mutateAsync(b.code)))}

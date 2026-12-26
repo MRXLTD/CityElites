@@ -92,7 +92,7 @@ struct InvitationScreen: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(booked == nil ? "Your request" : sentWords(mine.status)).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                            Pill(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
+                            StatusPill(BookingText.status(mine.status))
                         }
                         Spacer(minLength: 12)
                         NavigationLink(value: AppRoute.booking(mine.code)) {

@@ -37,7 +37,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={c.offer.title} eyebrow={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
+      <PageHeader title={c.offer.title} eyebrow={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="status" size="bar">{statusLabel(c.status)}</Pill>} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}
         <Cover src={c.offer.cover_url} images={c.offer.images} label={c.offer.title} photoLabel={(n) => t('discover.photoN', { n })} />
@@ -282,4 +282,3 @@ function Line({ label, value, href, hrefLabel }: { label: string; value: string;
 const typeLabel = (type: string | null | undefined): string | null =>
   type === 'review' ? t('builder.typeReview') : type === 'advertisement' ? t('builder.typeAd') : type === 'attendance' ? t('builder.typeAttendance') : null;
 
-const statusTone = (s: string) => (['confirmed', 'completed', 'checked_in'].includes(s) ? 'positive' : ['declined', 'cancelled', 'no_show', 'not_delivered', 'expired'].includes(s) ? 'negative' : 'accent');
