@@ -135,7 +135,7 @@ spec is not in the repo: ask the user.
 
 ## Look and words (web and iPhone)
 
-- **Theme** `rawtracks` (black, accent lime `#f1fc00`) and `rawtracks-light`;
+- **Theme** `rawtracks` (black, accent lime `#e7f400`) and `rawtracks-light`;
   other themes only prove the skeleton in the gallery. Headings Plus Jakarta
   Sans at 500 (token `displayWeight`, class `.font-display`); body Inter on the
   web, SF Pro on iPhone (U). Uppercase tracked labels.
