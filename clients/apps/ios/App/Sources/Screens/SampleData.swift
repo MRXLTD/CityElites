@@ -292,7 +292,7 @@ enum Sample {
          "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z"},
                      {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null}],
          "platforms": ["instagram", "tiktok", "youtube", "facebook", "x"],
-         "cities": [{"id": 1, "name": "Rīga", "country": "LV"}, {"id": 3, "name": "Lisbon", "country": "PT"}], "max_cities": 3,
+         "cities": [{"id": 1, "name": "Rīga", "country": "LV"}, {"id": 3, "name": "Lisbon", "country": "PT"}], "username_open": true, "max_cities": 3,
          "niches": [{"id": 1, "name": "Food & Drink"}, {"id": 2, "name": "Travel"}, {"id": 3, "name": "Fashion"}, {"id": 4, "name": "Wellness"}, {"id": 5, "name": "Lifestyle"}, {"id": 6, "name": "Culture"}],
          "niche_ids": [1, 2], "max_niches": 8, "pending_email": null,
          "phone": "+37120001234", "born_on": "1996-04-12", "has_password": true}
