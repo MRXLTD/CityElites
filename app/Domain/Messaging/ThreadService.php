@@ -7,6 +7,7 @@ use App\Domain\Collaboration\Status;
 use App\Domain\Trust\Blocks;
 use App\Models\AppNotification;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -212,27 +213,32 @@ class ThreadService
 
     /**
      * Messages newer than `$after` plus any changed since `$since` (edits and
-     * unsends), and the highest change marker for the next poll.
+     * unsends), and the marker for the next poll: the latest change among these,
+     * never one that came in between and isn't here.
      *
      * @return array{messages: Collection<int, CollabMessage>, marker: string}
      */
     public function changes(Collaboration $c, int $after, ?string $since): array
     {
-        $q = CollabMessage::query()->where('collaboration_id', $c->id);
-        if ($after > 0) {
-            $q->where(function ($w) use ($after, $since) {
-                $w->where('id', '>', $after);
-                if ($since) {
-                    $w->orWhere('updated_at', '>', $since);
-                }
-            });
-        }
         $messages = $after > 0
-            ? $q->orderBy('id')->limit(200)->get()
-            : $q->orderByDesc('id')->limit(self::PAGE)->get()->reverse()->values();
-        $marker = CollabMessage::query()->where('collaboration_id', $c->id)->max('updated_at');
+            ? $this->newer($c, $after, $since)->orderBy('id')->limit(200)->get()
+            : CollabMessage::query()->where('collaboration_id', $c->id)->orderByDesc('id')->limit(self::PAGE)->get()->reverse()->values();
+        $marker = $messages->max(fn (CollabMessage $m) => $m->updated_at?->format('Y-m-d H:i:s.u'));
 
-        return ['messages' => $messages, 'marker' => $marker ? (string) \Illuminate\Support\Carbon::parse($marker)->format('Y-m-d H:i:s.u') : ''];
+        return ['messages' => $messages, 'marker' => max((string) $marker, (string) $since)];
+    }
+
+    /** Whether there is anything this side hasn't got yet: what a held poll looks for. */
+    public function hasNews(Collaboration $c, int $after, ?string $since): bool
+    {
+        return $this->newer($c, $after, $since)->exists();
+    }
+
+    /** @return Builder<CollabMessage> */
+    private function newer(Collaboration $c, int $after, ?string $since): Builder
+    {
+        return CollabMessage::query()->where('collaboration_id', $c->id)
+            ->where(fn (Builder $w) => $w->where('id', '>', $after)->when($since, fn (Builder $w) => $w->orWhere('updated_at', '>', $since)));
     }
 
     /**
@@ -252,14 +258,6 @@ class ThreadService
     {
         return $id !== null && CollabMessage::query()->where('collaboration_id', $c->id)->where('id', '<', $id)
             ->whereNull('deleted_at')->whereNull('removed_by_admin_at')->exists();
-    }
-
-    /** Cheap fingerprint the long-poll loop compares. */
-    public function fingerprint(Collaboration $c): string
-    {
-        $row = DB::table('collab_messages')->where('collaboration_id', $c->id)->selectRaw('max(id) as i, max(updated_at) as u')->first();
-
-        return ($row->i ?? 0).'|'.($row->u ?? '');
     }
 
     private function assertOwnAndFresh(CollabMessage $message, User $user): void

@@ -227,6 +227,26 @@ class MessagingApiTest extends TestCase
         $this->assertLessThan(2, microtime(true) - $t);
     }
 
+    public function test_what_changed_between_two_polls_arrives_at_once_even_within_the_same_second(): void
+    {
+        $this->confirm();
+        $thread = "/api/v1/collaborations/{$this->collab->code}/thread";
+        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'A mistake'])->json('id');
+        $marker = $this->as($this->brand)->getJson("{$thread}?after=0")->assertJsonCount(1, 'messages')->json('marker');
+
+        usleep(2_000);
+        $this->as($this->creator)->deleteJson("/api/v1/messages/{$id}")->assertOk();
+
+        $t = microtime(true);
+        $next = $this->as($this->brand)->getJson("{$thread}?after={$id}&since=".rawurlencode($marker).'&wait=5')->assertOk()->assertJsonPath('removed_ids', [$id]);
+        $this->assertLessThan(2, microtime(true) - $t, 'the held poll sees what came before it');
+        $this->assertGreaterThan($marker, $next->json('marker'));
+
+        // Nothing new after that, and a marker that is none is no error.
+        $this->as($this->brand)->getJson("{$thread}?after={$id}&since=".rawurlencode($next->json('marker')))->assertJsonPath('removed_ids', [])->assertJsonPath('marker', $next->json('marker'));
+        $this->as($this->brand)->getJson("{$thread}?after={$id}&since=yesterday")->assertOk()->assertJsonPath('removed_ids', []);
+    }
+
     public function test_admin_sees_and_removes_messages(): void
     {
         $this->confirm();

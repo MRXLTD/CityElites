@@ -13,6 +13,9 @@ class CollabMessage extends Model
 
     protected $guarded = [];
 
+    /** To the microsecond: `updated_at` is where the other side's next poll goes on from. */
+    protected $dateFormat = 'Y-m-d H:i:s.u';
+
     protected function casts(): array
     {
         return ['edited_at' => 'datetime', 'deleted_at' => 'datetime', 'removed_by_admin_at' => 'datetime'];

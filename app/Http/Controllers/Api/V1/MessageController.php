@@ -126,21 +126,19 @@ class MessageController extends Controller
         $this->authorizeParty($collaboration, $user);
         $after = max(0, (int) $request->integer('after'));
         $since = $request->input('since');
+        // The marker of the last answer, as it was; anything else counts as none.
+        $since = is_string($since) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d{1,6})?$/', $since) ? $since : null;
         $wait = min(20, max(0, (int) $request->integer('wait')));
 
         if ($after > 0 && $wait > 0) {
-            $start = $this->threads->fingerprint($collaboration);
-            // Release the session lock-free connection time: poll the DB cheaply.
+            // Until something is there that this side hasn't got: also what came between two polls.
             $deadline = microtime(true) + $wait;
-            while (microtime(true) < $deadline && ! connection_aborted()) {
-                if ($this->threads->fingerprint($collaboration) !== $start) {
-                    break;
-                }
+            while (microtime(true) < $deadline && ! connection_aborted() && ! $this->threads->hasNews($collaboration, $after, $since)) {
                 usleep(700_000);
             }
         }
 
-        $changes = $this->threads->changes($collaboration, $after, is_string($since) ? $since : null);
+        $changes = $this->threads->changes($collaboration, $after, $since);
         $live = $changes['messages']->reject(fn (CollabMessage $m) => $m->isGone());
         $removed = $changes['messages']->filter(fn (CollabMessage $m) => $m->isGone())->pluck('id')->map(fn ($i) => (int) $i)->values();
         $lastSeen = (int) ($live->last()?->id ?? $after);
