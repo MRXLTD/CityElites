@@ -9,6 +9,7 @@ struct ClubScreen: View {
     @State private var filters = ClubFilters()
     @State private var options: HouseOptions?
     @State private var members: [ClubPage.Member]?
+    @State private var elites: [ClubPage.Member] = []
     @State private var meta: ClubPage.Meta?
     @State private var failure: String?
     /// The brand's plan doesn't include the Club, in the server's words.
@@ -23,22 +24,9 @@ struct ClubScreen: View {
                 if let leftOut {
                     EmptyList(systemImage: "lock", title: "Not in your plan", message: leftOut)
                 } else if let members {
-                    if members.isEmpty {
-                        nobody
-                    } else if let meta {
-                        Text(HouseText.count(meta.total, "member", "members")).font(.subheadline).foregroundStyle(theme.fgMuted)
-                    }
-                    // A grid of people, never a list (user decision 2026-12-23).
-                    LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
-                        ForEach(members) { m in
-                            NavigationLink(value: AppRoute.profile(m.username)) { ClubCard(member: m) }
-                                .buttonStyle(.plain)
-                                .overlay(alignment: .topTrailing) {
-                                    if let saved = m.saved { SaveButton(username: m.username, name: m.name, saved: saved) }
-                                }
-                                .onAppear { if m.id == members.last?.id { Task { await more() } } }
-                        }
-                    }
+                    if members.isEmpty, elites.isEmpty { nobody }
+                    if !elites.isEmpty { part { shelf } }
+                    if !members.isEmpty { part { everybody(members) } }
                     if loadingMore { ProgressView().frame(maxWidth: .infinity) }
                 } else if failure == nil {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
@@ -72,6 +60,53 @@ struct ClubScreen: View {
         .task { if options == nil { options = try? await HouseAPI.options(session) } }
     }
 
+    /// City Elites in a row of their own, larger, before everybody else (user decision 2026-12-26).
+    private var shelf: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            heading("City Elites", elites.count, one: "City Elite", many: "City Elites", crown: true)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(elites) { m in card(m, wide: true).frame(width: 252) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollClipDisabled()
+        }
+        .padding(.bottom, 10)
+    }
+
+    /// A grid of people, never a list (user decision 2026-12-23).
+    private func everybody(_ members: [ClubPage.Member]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            heading("Members", meta?.total ?? members.count, one: "member", many: "members")
+            LazyVGrid(columns: ProfileScreen.grid, spacing: 12) {
+                ForEach(members) { m in
+                    card(m).onAppear { if m.id == members.last?.id { Task { await more() } } }
+                }
+            }
+        }
+    }
+
+    private func card(_ m: ClubPage.Member, wide: Bool = false) -> some View {
+        NavigationLink(value: AppRoute.profile(m.username)) { ClubCard(member: m, wide: wide) }
+            .buttonStyle(.plain)
+            .overlay(alignment: .topTrailing) {
+                if let saved = m.saved { SaveButton(username: m.username, name: m.name, saved: saved, onPhoto: true).padding(4) }
+            }
+    }
+
+    private func heading(_ title: String, _ count: Int, one: String, many: String, crown: Bool = false) -> some View {
+        HStack(spacing: 8) {
+            if crown { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 16) }
+            Text(title).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+            Text(String(count)).font(.subheadline).foregroundStyle(theme.fgMuted)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(HouseText.count(count, one, many))
+        .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder
     private var nobody: some View {
         switch filters.show {
@@ -102,6 +137,7 @@ struct ClubScreen: View {
             let page = try await HouseAPI.club(wanted, page: 1, session)
             guard wanted == filters else { return }
             members = page.data
+            elites = page.elites ?? []
             meta = page.meta
             failure = nil
             leftOut = nil
@@ -126,44 +162,56 @@ struct ClubScreen: View {
     }
 }
 
-/// One creator in the grid: photo, name, status, audience, city and main niche.
+/// One creator: a large photo with the status, name, city and audience on it
+/// (user decision 2026-12-26; the web's `PortraitCard`). `wide`: in the City
+/// Elites' own row.
 private struct ClubCard: View {
     @Environment(\.theme) private var theme
     let member: ClubPage.Member
+    var wide = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            Avatar(name: member.name, imageURL: member.imageUrl.url, size: 88, elite: member.isElite)
-            VStack(spacing: 3) {
-                Text(member.name).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
-                StatusTag(StandingText.statuses[member.standing.status] ?? "Member", isTop: member.isElite)
+        photo
+            .overlay {
+                LinearGradient(colors: [theme.scrim, .clear], startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.4))
+                    .allowsHitTesting(false)
             }
-            VStack(spacing: 3) {
-                Text(StandingText.audience(member.audience)).font(.footnote).foregroundStyle(theme.fg)
-                Text(member.city ?? "@\(member.username)").font(.footnote).foregroundStyle(theme.fgMuted)
-                if let niche = member.niches.first {
-                    Text(member.niches.count > 1 ? "\(niche) · +\(member.niches.count - 1)" : niche)
-                        .controlLabel(size: 9).foregroundStyle(theme.fgSubtle).padding(.top, 2)
+            .overlay(alignment: .bottomLeading) { words.padding(wide ? 16 : 12) }
+            .clipShape(TokenShape(theme.radius.lg))
+            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+            .contentShape(TokenShape(theme.radius.lg))
+            .accessibilityElement(children: .combine)
+    }
+
+    private var photo: some View {
+        Color.clear
+            .aspectRatio(wide ? 0.8 : 0.75, contentMode: .fit)
+            .overlay {
+                if let url = (wide ? member.photoUrl ?? member.imageUrl : member.imageUrl).url {
+                    RemotePhoto(url: url)
+                } else {
+                    Text(initials).displayFont(wide ? 72 : 48, relativeTo: .largeTitle).foregroundStyle(theme.fgSubtle).padding(.bottom, 60)
+                        .accessibilityHidden(true)
                 }
             }
+            .background(theme.surfaceRaised)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            StatusPill(StandingText.statuses[member.standing.status] ?? "Member", elite: member.isElite).padding(.bottom, 5)
+            Text(member.name).displayFont(wide ? 25 : 18, relativeTo: .headline).foregroundStyle(theme.onPhoto)
+            Text(place).font(wide ? .subheadline : .footnote).foregroundStyle(theme.onPhoto.opacity(0.8))
+                .accessibilityLabel([member.city, StandingText.audience(member.audience)].compactMap { $0 }.joined(separator: ", "))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 16)
-        // City Elite: an edge in the accent, and its light all around (user decision 2026-12-26).
-        .background {
-            TokenShape(theme.radius.lg)
-                .fill(theme.surface)
-                .shadow(color: member.isElite ? theme.action.opacity(0.4) : .clear, radius: 12)
-        }
-        .overlay {
-            TokenShape(theme.radius.lg)
-                .strokeBorder(member.isElite ? theme.accent : theme.border, lineWidth: member.isElite ? 1.5 : 1)
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+    }
+
+    private var place: String { [member.city, StandingText.short(member.audience)].compactMap { $0 }.joined(separator: " · ") }
+
+    private var initials: String {
+        member.name.split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
     }
 }
 
@@ -175,23 +223,22 @@ struct SaveButton: View {
     let username: String
     let name: String
     private let saved: Bool
+    /// On somebody's photo: in a circle of glass.
+    private let onPhoto: Bool
     @State private var isOn: Bool
     @State private var working = false
 
-    init(username: String, name: String, saved: Bool) {
+    init(username: String, name: String, saved: Bool, onPhoto: Bool = false) {
         self.username = username
         self.name = name
         self.saved = saved
+        self.onPhoto = onPhoto
         _isOn = State(initialValue: saved)
     }
 
     var body: some View {
         Button { Task { await toggle() } } label: {
-            Image(systemName: isOn ? "heart.fill" : "heart")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(isOn ? theme.accent : theme.fgMuted)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            icon.frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(working)
@@ -199,6 +246,17 @@ struct SaveButton: View {
         .onChange(of: saved) { isOn = saved }
         .sensoryFeedback(.selection, trigger: isOn)
         .accessibilityLabel(isOn ? "Remove \(name) from your saved creators" : "Save \(name)")
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        let heart = Image(systemName: isOn ? "heart.fill" : "heart")
+        if onPhoto {
+            heart.font(.system(size: 15, weight: .medium)).foregroundStyle(isOn ? theme.accent : theme.fg)
+                .frame(width: 36, height: 36).glassSurface(Circle())
+        } else {
+            heart.font(.system(size: 17, weight: .medium)).foregroundStyle(isOn ? theme.accent : theme.fgMuted)
+        }
     }
 
     /// At once on the screen; back again when the server says no.

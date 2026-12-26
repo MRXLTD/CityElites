@@ -8,6 +8,7 @@ use App\Domain\Collaboration\Reputation;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Models\InfluencerProfile;
+use App\Services\ImageCropService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,9 @@ class ClubController extends Controller
 {
     public const PER_PAGE = 24;
 
+    /** City Elites in the row of their own; any more stand first among the others. */
+    public const SHELF = 24;
+
     public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'x', 'facebook'];
 
     /**
@@ -26,19 +30,22 @@ class ClubController extends Controller
      * The creators a brand can meet and invite: approved members with a
      * complete profile, never suspended ones. Search by name or handle;
      * filter by niche, home city (name prefix), platform and audience size,
-     * and by those the brand has saved. Higher statuses come first. Each member carries their
+     * and by those the brand has saved. Higher statuses come first; with `shelf`
+     * City Elites come apart, in `elites`. Each member carries their
      * standing, audience and city; their profile (`/{username}`) has the
      * Invite button.
      *
-     * @response array{data: array<int, array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, saved: bool, standing: array{status: string, badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, meta: array{total: int, page: int, last_page: int, saved: int}}
+     * @response array{data: array<int, array{code: string, username: string, name: string, image_url: string|null, photo_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, saved: bool, standing: array{status: string, badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, elites: array<int, array{code: string, username: string, name: string, image_url: string|null, photo_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, saved: bool, standing: array{status: string, badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, meta: array{total: int, page: int, last_page: int, saved: int}}
      */
     public function __invoke(Request $request): JsonResponse
     {
         $brand = $request->user()->brandProfile;
         Plans::require($brand, Feature::Club);
         // A query says true and false in words; the rule below knows only 1 and 0.
-        if (in_array($request->query('saved'), ['true', 'false'], true)) {
-            $request->merge(['saved' => $request->boolean('saved')]);
+        foreach (['saved', 'shelf'] as $flag) {
+            if (in_array($request->query($flag), ['true', 'false'], true)) {
+                $request->merge([$flag => $request->boolean($flag)]);
+            }
         }
         $f = $request->validate([
             'q' => ['nullable', 'string', 'max:60'],
@@ -48,6 +55,8 @@ class ClubController extends Controller
             'min_audience' => ['nullable', 'integer', 'min:0'],
             /** Only the creators this brand has saved. */
             'saved' => ['nullable', 'boolean'],
+            /** City Elites apart: in `elites` on the first page, and no longer in `data` or its total. */
+            'shelf' => ['nullable', 'boolean'],
             /** `status` (default): the higher statuses first, then the larger audience. */
             'sort' => ['nullable', 'string', Rule::in(['status', 'audience', 'newest'])],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -84,31 +93,42 @@ class ClubController extends Controller
             'audience' => $query->orderByDesc('audience'),
             default => $query->orderByDesc('influencer_profiles.status_rank')->orderByDesc('audience'),
         };
-        $page = $query->orderByDesc('influencer_profiles.id')->paginate(self::PER_PAGE, ['*'], 'page', (int) ($f['page'] ?? 1));
-        $mine = (clone $saved)->whereIn('influencer_profile_id', $page->getCollection()->modelKeys())->pluck('influencer_profile_id')->all();
+        $query->orderByDesc('influencer_profiles.id');
+        $number = (int) ($f['page'] ?? 1);
+        // The same row on every page, so nobody is missed or comes twice.
+        $elites = $request->boolean('shelf')
+            ? (clone $query)->where('influencer_profiles.status_rank', Reputation::rank('city_elite'))->limit(self::SHELF)->get()
+            : (new InfluencerProfile)->newCollection();
+        $page = $query->when($elites->isNotEmpty(), fn (Builder $q) => $q->whereNotIn('influencer_profiles.id', $elites->modelKeys()))
+            ->paginate(self::PER_PAGE, ['*'], 'page', $number);
+        $mine = (clone $saved)->whereIn('influencer_profile_id', [...$page->getCollection()->modelKeys(), ...$elites->modelKeys()])->pluck('influencer_profile_id')->all();
+        $row = function (InfluencerProfile $p) use ($mine) {
+            $standing = Reputation::forCreator($p);
+
+            return [
+                'code' => (string) $p->user->code,
+                'username' => (string) $p->user->username,
+                'name' => (string) ($p->known_as ?: $p->user->name),
+                'image_url' => $p->profileImageUrl(),
+                /** The same picture as large as we have it. */
+                'photo_url' => ($large = ImageCropService::largest($p->profile_image)) ? asset($large) : null,
+                'city' => $p->locations->first()?->location?->name,
+                'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+                'platforms' => $p->socials->pluck('platform')->map(fn ($s) => (string) $s)->unique()->values()->all(),
+                'audience' => (int) $p->getAttribute('audience'),
+                'saved' => in_array($p->id, $mine, false),
+                'standing' => [
+                    'status' => (string) $standing['status'],
+                    'badge' => $standing['badge'] ? ['tier' => (string) $standing['badge']['tier'], 'label' => (string) $standing['badge']['label']] : null,
+                    'rated' => (int) $standing['rated'],
+                    'completed' => (int) $standing['completed'],
+                ],
+            ];
+        };
 
         return response()->json([
-            'data' => $page->getCollection()->map(function (InfluencerProfile $p) use ($mine) {
-                $standing = Reputation::forCreator($p);
-
-                return [
-                    'code' => (string) $p->user->code,
-                    'username' => (string) $p->user->username,
-                    'name' => (string) ($p->known_as ?: $p->user->name),
-                    'image_url' => $p->profileImageUrl(),
-                    'city' => $p->locations->first()?->location?->name,
-                    'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
-                    'platforms' => $p->socials->pluck('platform')->map(fn ($s) => (string) $s)->unique()->values()->all(),
-                    'audience' => (int) $p->getAttribute('audience'),
-                    'saved' => in_array($p->id, $mine, false),
-                    'standing' => [
-                        'status' => (string) $standing['status'],
-                        'badge' => $standing['badge'] ? ['tier' => (string) $standing['badge']['tier'], 'label' => (string) $standing['badge']['label']] : null,
-                        'rated' => (int) $standing['rated'],
-                        'completed' => (int) $standing['completed'],
-                    ],
-                ];
-            })->values()->all(),
+            'data' => $page->getCollection()->map($row)->values()->all(),
+            'elites' => $number === 1 ? $elites->map($row)->values()->all() : [],
             'meta' => [
                 'total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(),
                 /** How many there are to choose with `saved`. */

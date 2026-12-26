@@ -162,8 +162,7 @@ spec is not in the repo: ask the user.
   `Avatar elite`; ring withdrawn 2026-12-24). Every API answer with
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
   updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon is the
-  logo mark too. In the Club their card has an edge and a glow in the accent (U 2026-12-26;
-  web `.ch-elite-card`).
+  logo mark too. In the Club they stand in a row of their own above everybody else.
 - **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio (U).
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
   number", never "member no."; "eligible", never "qualify"; "Experience",
@@ -598,8 +597,11 @@ spec is not in the repo: ask the user.
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark; on a profile the buttons
   stand in the order Invite, heart, three dots, on both sides (iOS: one toolbar, `moreActions(before:)`).
-- **The Club (U: a grid, never a list)**: approved creators; on phones the
-  people come first and filters sit behind a button, on both apps.
+- **The Club (U 2026-12-26)**: every creator a large photo with status, name, city and
+  audience on it (web `PortraitCard`, iOS `ClubCard`), in a grid, never a list. City Elites
+  come first in a wider row of their own that swipes (`GET /house/club?shelf=1` gives them
+  apart, in `elites`; without `shelf`, for older iPhone builds, they are in `data`). On phones
+  the people come first and filters sit behind a button, on both apps.
 - **Profiles (U 2026-12-26)**, creators and brands alike. **Phones and the iPhone: the big
   photo** (`ProfileCover`): from the top of the screen, as wide as the page, fading into the
   page's colour where the name stands; on it the status (City Elite's with the crown), name

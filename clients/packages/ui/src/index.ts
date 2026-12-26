@@ -24,6 +24,7 @@ export { Stars } from './components/Stars';
 export { PageHeader, BarButton, ClockGlass, type PageHeaderProps } from './components/PageHeader';
 export { HeaderGlass } from './components/HeaderGlass';
 export { PhotoCard, type PhotoCardProps } from './components/PhotoCard';
+export { PortraitCard, type PortraitCardProps } from './components/PortraitCard';
 export { Banner, type BannerProps } from './components/Banner';
 export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { QrCode, type QrCodeProps } from "./components/QrCode";

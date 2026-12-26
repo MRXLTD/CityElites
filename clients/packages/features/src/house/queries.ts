@@ -192,6 +192,8 @@ export function useRemoveLocation() {
 
 export type ClubFilters = Omit<NonNullable<paths['/house/club']['get']['parameters']['query']>, 'page'>;
 
+export type ClubMember = paths['/house/club']['get']['responses'][200]['content']['application/json']['data'][number];
+
 /** The Club, page by page ("Show more"). */
 export function useClub(filters: ClubFilters) {
   const api = useApi();

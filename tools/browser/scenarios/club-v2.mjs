@@ -12,7 +12,11 @@ export default async function ({ as, shot, step, expect }) {
     const leo = brand.getByRole('button').filter({ hasText: 'Leo Eats' });
     await mia.waitFor();
     await leo.waitFor();
-    expect(await brand.getByText('An audience of 168K').isVisible() && await brand.getByText('An audience of 9K').isVisible(), 'audiences in words, rounded (168K, 9K)');
+    expect(await mia.getByText('An audience of 168K').count() === 1 && await leo.getByText('An audience of 9K').count() === 1, 'audiences in words, rounded (168K, 9K)');
+    // City Elites stand in a row of their own, above everybody else (user decision 2026-12-26).
+    const [top, rest] = [await brand.getByRole('region', { name: 'City Elites' }).boundingBox(), await brand.getByRole('region', { name: 'Members' }).boundingBox()];
+    expect(top && rest && top.y + top.height <= rest.y, 'City Elites come first, in their own row');
+    expect(await brand.getByRole('region', { name: 'City Elites' }).getByRole('button').filter({ hasText: 'Leo Eats' }).count() === 1 && await brand.getByRole('region', { name: 'Members' }).getByText('Leo Eats').count() === 0, 'nobody stands in both');
     await brand.waitForTimeout(300);
     await shot(brand, 'club-1-members');
 
