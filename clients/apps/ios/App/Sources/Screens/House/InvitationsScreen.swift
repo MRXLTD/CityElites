@@ -25,8 +25,6 @@ struct InvitationsScreen: View {
             ) {
                 HStack(spacing: 10) {
                     GlassIconButton("New invitation", systemImage: "plus", accent: true) { building = true }
-                        .disabled(!canPublish)
-                        .opacity(canPublish ? 1 : 0.45)
                     GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder") { path.append(.scan) }
                 }
             } page: { page in
@@ -53,13 +51,12 @@ struct InvitationsScreen: View {
     private func list(_ page: Scope) -> some View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if session.me?.profileComplete == false { SetupCard() }
                 if page == scope, let failure { FormMessage(failure) }
                 if let items = lists[page] {
                     if items.isEmpty {
                         EmptyList(systemImage: "envelope.open", title: page == .all ? "No invitations yet" : "No \(page.rawValue) invitations",
                                   message: "Publish an invitation so creators can request a spot.",
-                                  action: canPublish ? ("New invitation", { building = true }) : nil)
+                                  action: ("New invitation", { building = true }))
                     }
                     LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
                         ForEach(items) { item in
@@ -82,9 +79,6 @@ struct InvitationsScreen: View {
         .refreshable { await load() }
     }
 
-    /// Publishing needs a photo and a location first (the server says so too).
-    private var canPublish: Bool { session.me?.profileComplete != false }
-
     private func subtitle(_ i: HouseInvitation) -> String {
         [HouseText.count(i.counts.requests, "request", "requests"), i.counts.upcoming == 0 ? "None booked" : "\(HouseText.figure(i.counts.upcoming)) booked"]
             .joined(separator: " · ")
@@ -106,21 +100,6 @@ struct InvitationsScreen: View {
         for other in Scope.allCases where lists[other] == nil {
             guard let loaded = try? await HouseAPI.invitations(other.rawValue, session) else { continue }
             if lists[other] == nil { lists[other] = loaded }
-        }
-    }
-}
-
-/// A new brand still needs a photo and a location.
-struct SetupCard: View {
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Finish setting up").displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
-                Text("Add your locations and a profile picture so creators can visit you.").font(.subheadline).foregroundStyle(theme.fgMuted)
-                NavigationLink(value: AppRoute.locations) { Text("Continue setup") }.buttonStyle(.primary)
-            }
         }
     }
 }

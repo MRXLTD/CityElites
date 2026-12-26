@@ -46,11 +46,12 @@ final class Session {
         return nil
     }
 
-    /// The login and the pages in its look (suspended, welcome back) are always
-    /// dark, the clock and the keyboard with them.
+    /// The login and the pages in its look (suspended, the first setup, welcome
+    /// back) are always dark, the clock and the keyboard with them.
     var isInLoginLook: Bool {
         if state == .signedOut || LaunchOptions.door != nil { return true }
-        return me?.door == .suspended || me?.door == .welcomeBack
+        guard let door = me?.door else { return false }
+        return door != .pending
     }
 
     /// On launch: a saved token signs straight in.

@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 // The brand's side of the API (`/house/*`): the desk, invitations and their
 // dates, photos, locations, the Club, inviting and checking in.
@@ -218,7 +219,6 @@ struct HouseLocations: Decodable, Sendable {
 
     let data: [Place]
     let max: Int
-    let profileComplete: Bool
 }
 
 struct AddressResult: Decodable, Sendable, Identifiable, Equatable {
@@ -226,6 +226,44 @@ struct AddressResult: Decodable, Sendable, Identifiable, Equatable {
     let label: String
     let city: String?
     var id: String { placeId }
+}
+
+/// Addresses for what is typed. It waits for a pause: every search is paid for.
+@MainActor
+@Observable
+final class AddressSearch {
+    var text = ""
+    private(set) var results: [AddressResult]?
+    private(set) var isLooking = false
+    private(set) var failure: String?
+
+    /// Run it as the task of `text`.
+    func look(_ session: Session) async {
+        let words = text.trimmingCharacters(in: .whitespaces)
+        guard words.count >= 3 else {
+            results = nil
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled else { return }
+        isLooking = true
+        defer { isLooking = false }
+        do {
+            let found = try await HouseAPI.searchAddress(words, session)
+            guard !Task.isCancelled else { return }
+            results = found
+            failure = nil
+        } catch {
+            guard !Task.isCancelled, !(error is CancellationError) else { return }
+            session.handle(error)
+            failure = error.localizedDescription
+        }
+    }
+
+    func clear() {
+        text = ""
+        results = nil
+    }
 }
 
 /// `GET /house/club`

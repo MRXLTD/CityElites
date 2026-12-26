@@ -1,8 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// Me: the account, then Your profile, Card settings (creators) or Locations
-/// (brands), App settings and Support, as the web's /settings.
+/// Me: the account, then Your profile, Card settings (creators) or Manage
+/// locations (brands), App settings, Privacy & security and Support, as the web's /settings.
 struct MeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -33,16 +33,17 @@ struct MeScreen: View {
                     .listRowBackground(theme.surface)
                 }
 
-                // Order and words (user decision 2026-12-19).
+                // Order and words (user decision 2026-12-25).
                 Section {
                     link("Your profile", "person.crop.circle", .account)
                     if session.shown?.isBrand == true {
-                        link("Locations", "mappin.and.ellipse", .locations)
+                        link("Manage locations", "mappin.and.ellipse", .locations)
                     } else {
                         link("Card settings", "person.text.rectangle", .cardSettings)
                     }
                     link("App settings", "slider.horizontal.3", .appSettings)
-                    link("Member support", "bubble.left.and.text.bubble.right", .support)
+                    link("Privacy & security", "lock", .privacy)
+                    link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support)
                 }
 
                 Section("This build") {
@@ -95,6 +96,8 @@ struct MeScreen: View {
         switch LaunchOptions.openMePage {
         case "account": return [.account]
         case "card-settings": return [.cardSettings]
+        case "privacy", "password": return [.privacy]
+        case "terms": return [.privacy, .legal(.terms)]
         case "support", "support-empty": return [.support]
         case "support-new": return [.support, .supportNew]
         case "support-thread": return [.support, .supportTicket("TCARD")]

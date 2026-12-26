@@ -9,10 +9,13 @@ public struct FilledField<Content: View>: View {
     private let label: String
     private let content: Content
     private let multiline: Bool
+    private let named: Bool
 
-    public init(_ label: String, multiline: Bool = false, @ViewBuilder content: () -> Content) {
+    /// `named`: false when the parts inside say their own names (a phone number and its country).
+    public init(_ label: String, multiline: Bool = false, named: Bool = true, @ViewBuilder content: () -> Content) {
         self.label = label
         self.multiline = multiline
+        self.named = named
         self.content = content()
     }
 
@@ -22,16 +25,19 @@ public struct FilledField<Content: View>: View {
                 .controlLabel(size: 11)
                 .foregroundStyle(theme.fgMuted)
                 .accessibilityHidden(true)
-            content
-                .font(.body)
-                .foregroundStyle(theme.fg)
-                .tint(theme.accent)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 50)
-                .background(theme.surface, in: TokenShape(radius))
-                .overlay { TokenShape(radius).strokeBorder(theme.border, lineWidth: 1) }
-                .accessibilityLabel(label)
+            if named { box.accessibilityLabel(label) } else { box }
         }
+    }
+
+    private var box: some View {
+        content
+            .font(.body)
+            .foregroundStyle(theme.fg)
+            .tint(theme.accent)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 50)
+            .background(theme.surface, in: TokenShape(radius))
+            .overlay { TokenShape(radius).strokeBorder(theme.border, lineWidth: 1) }
     }
 
     private var radius: Double { multiline ? theme.radius.lg : theme.radius.control }

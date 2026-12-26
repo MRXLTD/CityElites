@@ -1,5 +1,4 @@
 import DesignSystem
-import PhotosUI
 import SwiftUI
 
 /// Account (the web's /me/account): photo, details, email, social
@@ -24,6 +23,7 @@ struct AccountScreen: View {
         .navigationTitle("Your profile")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .followsProof($account)
     }
 
     private func load() async {
@@ -45,6 +45,7 @@ private struct AccountForm: View {
     // Details
     @State private var name = ""
     @State private var knownAs = ""
+    @State private var phone = ""
     @State private var businessName = ""
     @State private var contactName = ""
     @State private var contactPhone = ""
@@ -53,11 +54,9 @@ private struct AccountForm: View {
     @State private var pendingEmail: String?
     @State private var code = ""
     // Photo: chosen, then framed.
-    @State private var photoItem: PhotosPickerItem?
     @State private var picked: PickedPhoto?
     // Socials: one handle per platform; empty = removed.
     @State private var handles: [String: String] = [:]
-    @FocusState private var focusedPlatform: String?
     // Cities and niches
     @State private var cities: [AccountData.City] = []
     @State private var cityQuery = ""
@@ -67,6 +66,7 @@ private struct AccountForm: View {
 
     @State private var busy: String?
     @State private var errors: [String: String] = [:]
+    @State private var photoFailure: String?
     @State private var saved: String?
 
     private var isBrand: Bool { account.user.isBrand }
@@ -78,6 +78,7 @@ private struct AccountForm: View {
             emailSection
             if !isBrand {
                 socialsSection
+                proofSection
                 citiesSection
                 nichesSection
             }
@@ -89,7 +90,6 @@ private struct AccountForm: View {
         .foregroundStyle(theme.fg)
         .tint(theme.accent)
         .onAppear { fill(account) }
-        .onChange(of: photoItem) { Task { await openPhoto() } }
         .framesProfilePhoto($picked) { jpeg in Task { await run("photo") { try await AccountAPI.photo(jpeg, session) } } }
         .task(id: cityQuery) { await searchCities() }
         .sensoryFeedback(.success, trigger: saved)
@@ -101,28 +101,20 @@ private struct AccountForm: View {
         Section {
             HStack(spacing: 16) {
                 Avatar(name: account.user.displayName, imageURL: account.user.imageURL, size: 72, elite: account.user.elite == true)
-                changePhoto
-                    .buttonStyle(.secondary)
-                    .disabled(busy != nil)
+                PhotoChooser(picked: $picked, failure: $photoFailure) {
+                    Label(busy == "photo" ? "Uploading" : "Change photo", systemImage: "plus")
+                }
+                .buttonStyle(.secondary)
+                .disabled(busy != nil)
             }
             .padding(.vertical, 6)
             .listRowBackground(theme.surface)
+            if let photoFailure { problem(photoFailure) }
             message("photo")
         } header: {
             header("Profile picture")
         } footer: {
             Text("Shown to brands and creators across the app.")
-        }
-    }
-
-    @ViewBuilder
-    private var changePhoto: some View {
-        let label = Label(busy == "photo" ? "Uploading" : "Change photo", systemImage: "plus")
-        if let sample = LaunchOptions.samplePhoto {
-            // The CI journey: the system's photo picker cannot be driven reliably.
-            Button { picked = PickedPhoto(image: sample) } label: { label }
-        } else {
-            PhotosPicker(selection: $photoItem, matching: .images) { label }
         }
     }
 
@@ -135,13 +127,14 @@ private struct AccountForm: View {
             } else {
                 field("Name", $name, content: .name)
                 field("Known as", $knownAs, content: .nickname)
+                PhoneField(label: "Phone number", phone: $phone).listRowBackground(theme.surface)
             }
             saveButton("details") { await saveDetails() }
             message("details")
         } header: {
             header("Details")
         } footer: {
-            if !isBrand { Text("Known as is optional, and shown instead of your name.") }
+            if !isBrand { Text("Known as is optional, and shown instead of your name. Your phone number is for urgent questions about a booking. Only our team sees it.") }
         }
     }
 
@@ -175,14 +168,14 @@ private struct AccountForm: View {
         }
     }
 
-    /// One block of fields, no tabs (user decision 2026-12-18): the
-    /// platform's logo, "@", the handle and a round button. Not added yet:
-    /// greyed, an accent "+" (focus the field, or save what was typed). Added:
-    /// a muted "−" that removes it.
+    /// One block of fields, no tabs (user decision 2026-12-18).
     private var socialsSection: some View {
         Section {
             ForEach(account.platforms, id: \.self) { key in
-                socialRow(key)
+                HandleRow(platform: key, handle: handle(key), saved: account.socials.first { $0.platform == key }?.username ?? "", busy: busy != nil) {
+                    Task { await saveSocials() }
+                }
+                .listRowBackground(theme.surface)
             }
             message("socials")
         } header: {
@@ -192,50 +185,25 @@ private struct AccountForm: View {
         }
     }
 
-    private func socialRow(_ key: String) -> some View {
-        let value = handles[key] ?? ""
-        let savedHandle = account.socials.first { $0.platform == key }?.username ?? ""
-        let unchanged = !savedHandle.isEmpty && value == savedHandle
-        let lit = !savedHandle.isEmpty || !value.isEmpty
-        return HStack(spacing: 8) {
-            Image("Platform-\(key)")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 20, height: 20)
-                .foregroundStyle(lit ? theme.fg : theme.fgSubtle)
-            Text("@").foregroundStyle(theme.fgMuted)
-            TextField(Platform.name(key), text: Binding(
-                get: { handles[key] ?? "" },
-                set: { handles[key] = $0.replacingOccurrences(of: "@", with: "").trimmingCharacters(in: .whitespaces) }
-            ))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .focused($focusedPlatform, equals: key)
-            .submitLabel(.done)
-            .onSubmit { if !value.isEmpty, !unchanged { Task { await saveSocials() } } }
-            .accessibilityLabel("\(Platform.name(key)) handle")
-            Button {
-                if unchanged {
-                    handles[key] = ""
-                    Task { await saveSocials() }
-                } else if value.isEmpty {
-                    focusedPlatform = key
-                } else {
-                    Task { await saveSocials() }
+    private func handle(_ key: String) -> Binding<String> {
+        Binding(get: { handles[key] ?? "" }, set: { handles[key] = $0 })
+    }
+
+    /// While an account is still without its tick (user decision 2026-12-25).
+    @ViewBuilder
+    private var proofSection: some View {
+        if let code = account.proofCode, account.socials.contains(where: { !$0.isTheirs }) {
+            Section {
+                ProofHead(code: code, more: true).padding(.vertical, 4).listRowBackground(theme.surface)
+                ForEach(account.socials, id: \.platform) { social in
+                    ProofRow(social: social, busy: busy != nil) {
+                        Task { await run("proof") { try await AccountAPI.prove(social.platform, session) } }
+                    }
+                    .listRowBackground(theme.surface)
                 }
-            } label: {
-                Image(systemName: unchanged ? "minus" : "plus")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(unchanged ? theme.fgMuted : theme.actionFg)
-                    .frame(width: 34, height: 34)
-                    .background(unchanged ? theme.surfaceRaised : theme.action, in: Circle())
+                message("proof")
             }
-            .buttonStyle(.plain)
-            .disabled(busy != nil)
-            .accessibilityLabel(unchanged ? "Remove \(Platform.name(key))" : "Add \(Platform.name(key))")
         }
-        .listRowBackground(theme.surface)
     }
 
     private var citiesSection: some View {
@@ -357,12 +325,14 @@ private struct AccountForm: View {
 
     @ViewBuilder
     private func message(_ key: String) -> some View {
-        if let text = errors[key] {
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(theme.negative)
-                .listRowBackground(theme.surface)
-        }
+        if let text = errors[key] { problem(text) }
+    }
+
+    private func problem(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(theme.negative)
+            .listRowBackground(theme.surface)
     }
 
     // MARK: Actions
@@ -370,11 +340,12 @@ private struct AccountForm: View {
     private func fill(_ a: AccountData) {
         name = a.user.name
         knownAs = a.knownAs ?? ""
+        phone = a.phone ?? ""
         businessName = a.businessName ?? ""
         contactName = a.contactName ?? ""
         contactPhone = a.contactPhone ?? ""
         pendingEmail = a.pendingEmail
-        handles = Dictionary(uniqueKeysWithValues: a.socials.map { ($0.platform, $0.username) })
+        handles = Dictionary(a.socials.map { ($0.platform, $0.username) }, uniquingKeysWith: { first, _ in first })
         cities = a.cities
         nicheIds = a.nicheIds
     }
@@ -399,17 +370,9 @@ private struct AccountForm: View {
             let trim = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines) }
             let patch = isBrand
                 ? AccountPatch(businessName: trim(businessName), contactName: trim(contactName), contactPhone: trim(contactPhone).replacingOccurrences(of: " ", with: ""))
-                : AccountPatch(name: trim(name), knownAs: trim(knownAs))
+                : AccountPatch(name: trim(name), knownAs: trim(knownAs), phone: phone.isEmpty ? nil : phone)
             return try await AccountAPI.update(patch, session)
         }
-    }
-
-    private func openPhoto() async {
-        guard let item = photoItem else { return }
-        photoItem = nil
-        errors["photo"] = nil
-        picked = await PickedPhoto(item)
-        if picked == nil { errors["photo"] = PickedPhoto.unusable }
     }
 
     private func requestEmail() async {
@@ -430,13 +393,7 @@ private struct AccountForm: View {
     }
 
     private func saveSocials() async {
-        await run("socials") {
-            let items = account.platforms.compactMap { key -> SocialsBody.Item? in
-                guard let handle = handles[key], !handle.isEmpty else { return nil }
-                return SocialsBody.Item(platform: key, username: handle)
-            }
-            return try await AccountAPI.socials(items, session)
-        }
+        await run("socials") { try await AccountAPI.socials(account.socialItems(handles), session) }
     }
 
     private func makeHome(_ index: Int) {

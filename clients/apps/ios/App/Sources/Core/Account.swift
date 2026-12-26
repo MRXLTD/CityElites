@@ -6,6 +6,12 @@ struct AccountData: Decodable, Sendable {
         let platform: String
         let username: String
         let crawled: Bool
+        /// Its bio held the member's code: the account is theirs.
+        var proven: Bool? = nil
+        /// How the last look at the bio went: checking, missing, not_found or unavailable.
+        var proof: String? = nil
+
+        var isTheirs: Bool { proven == true }
     }
 
     struct City: Decodable, Sendable, Hashable, Identifiable {
@@ -37,6 +43,23 @@ struct AccountData: Decodable, Sendable {
     let pendingEmail: String?
     /// Cancel my card asks for the password when there is one, else an emailed code.
     var hasPassword: Bool? = nil
+    /// A creator's number and birthday ("1996-04-12"): only our team sees them.
+    var phone: String? = nil
+    var bornOn: String? = nil
+    /// What goes into a bio to show that the account is theirs.
+    var proofCode: String? = nil
+    var guestsSeeProfile: Bool? = nil
+
+    /// We are looking at one of the bios right now.
+    var isChecking: Bool { socials.contains { $0.proof == "checking" } }
+
+    /// What the rows of handles hold, as the API takes it; an empty one is left out, and so removed.
+    func socialItems(_ handles: [String: String]) -> [SocialsBody.Item] {
+        platforms.compactMap { key in
+            guard let handle = handles[key], !handle.isEmpty else { return nil }
+            return SocialsBody.Item(platform: key, username: handle)
+        }
+    }
 }
 
 struct AccountPatch: Encodable, Sendable {
@@ -45,6 +68,9 @@ struct AccountPatch: Encodable, Sendable {
     var businessName: String?
     var contactName: String?
     var contactPhone: String?
+    var phone: String?
+    var bornOn: String?
+    var guestsSeeProfile: Bool?
 }
 
 /// `GET /account/open-bookings`: to finish or cancel before pausing.
@@ -94,6 +120,18 @@ enum AccountAPI {
 
     static func socials(_ items: [SocialsBody.Item], _ session: Session) async throws -> AccountData {
         try await apply(session) { try await $0.put("account/socials", SocialsBody(socials: items)) }
+    }
+
+    /// Looks for the member's code in that account's bio. The answer says "checking"; `load` says how it went.
+    static func prove(_ platform: String, _ session: Session) async throws -> AccountData {
+        try await apply(session) { try await $0.post("account/socials/\(platform)/proof", Empty()) }
+    }
+
+    /// A step of the first setup is right. After the last one the app opens.
+    static func confirm(_ step: String, _ session: Session) async throws {
+        struct Body: Encodable, Sendable { let step: String }
+        let me: Me = try await server(session).post("me/setup", Body(step: step))
+        session.update(me)
     }
 
     static func niches(_ ids: [Int], _ session: Session) async throws -> AccountData {
@@ -154,7 +192,7 @@ enum AccountAPI {
         return result
     }
 
-    private static func server(_ session: Session) throws -> APIClient {
+    static func server(_ session: Session) throws -> APIClient {
         guard let api = session.api, session.me != nil else {
             throw APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can change.")
         }

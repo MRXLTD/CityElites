@@ -155,7 +155,8 @@ jobs:
       DB_DATABASE: influencer_browser
       DB_PASSWORD: ''
       MAIL_MAILER: log
-      SOCIALS_ENABLED: 'false'
+      SOCIALS_ENABLED: 'true'
+      SOCIALS_FAKE: 'true'
       LOCATIONIQ_FAKE: 'true'
       LEGACY_UI: 'true'
       SESSION_DRIVER: file

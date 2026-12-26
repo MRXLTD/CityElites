@@ -7,6 +7,8 @@ struct PhoneField: View {
     @Environment(\.theme) private var theme
     let label: String
     @Binding var phone: String
+    /// In a box with the label above it (the first setup), not a row of a list.
+    var boxed = false
     @State private var iso: String?
     /// As typed (a leading 0, a lone digit) for as long as it still means `phone`.
     @State private var typed: String?
@@ -15,26 +17,22 @@ struct PhoneField: View {
     private var country: Country { Country.split(phone, iso: iso).country ?? Country.named(iso) ?? Country.home }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(label).foregroundStyle(theme.fg)
-            Spacer(minLength: 8)
-            Button { choosing = true } label: {
-                HStack(spacing: 4) {
-                    Text("+\(country.dial)")
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+        Group {
+            if boxed {
+                FilledField(label, named: false) {
+                    HStack(spacing: 12) {
+                        code
+                        number
+                    }
                 }
-                .foregroundStyle(theme.accent)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+            } else {
+                HStack(spacing: 10) {
+                    Text(label).foregroundStyle(theme.fg)
+                    Spacer(minLength: 8)
+                    code
+                    number.frame(maxWidth: 150)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Country code: \(country.name), +\(country.dial)")
-            TextField("Number", text: rest)
-                .keyboardType(.phonePad)
-                .textContentType(.telephoneNumber)
-                .foregroundStyle(theme.fg)
-                .frame(maxWidth: 150)
-                .accessibilityLabel(label)
         }
         .sheet(isPresented: $choosing) {
             CountryList(chosen: country) { next in
@@ -44,6 +42,28 @@ struct PhoneField: View {
                 choosing = false
             }
         }
+    }
+
+    private var code: some View {
+        Button { choosing = true } label: {
+            HStack(spacing: 4) {
+                Text("+\(country.dial)")
+                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+            }
+            .foregroundStyle(theme.accent)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Country code: \(country.name), +\(country.dial)")
+    }
+
+    private var number: some View {
+        TextField("Number", text: rest)
+            .keyboardType(.phonePad)
+            .textContentType(.telephoneNumber)
+            .foregroundStyle(theme.fg)
+            .accessibilityLabel(label)
     }
 
     private var rest: Binding<String> {

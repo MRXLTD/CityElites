@@ -314,7 +314,7 @@ struct LoginPage<Step: Equatable, Content: View>: View {
                     // Small enough for the last link to stay above the keyboard.
                     Spacer(minLength: 48)
                     Group { content }
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                        .transition(.loginStep)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
@@ -326,6 +326,13 @@ struct LoginPage<Step: Equatable, Content: View>: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(LoginBackdrop())
+    }
+}
+
+extension AnyTransition {
+    /// From one step to the next: in from the right, out on the spot.
+    @MainActor static var loginStep: AnyTransition {
+        .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity)
     }
 }
 

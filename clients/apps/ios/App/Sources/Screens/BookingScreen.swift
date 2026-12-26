@@ -70,7 +70,7 @@ struct BookingScreen: View {
         .sheet(isPresented: $delivering) {
             if let booking {
                 DeliverySheet(booking: booking) { url, note in
-                    await perform("delivery", body: DeliveryBody(url: url, note: note), done: "Delivery sent")
+                    await perform("delivery", body: DeliveryBody(url: url, note: note, adLabelled: true), done: "Delivery sent")
                 }
             }
         }
@@ -150,6 +150,7 @@ struct BookingScreen: View {
                     }
                 }
             }
+            if c.isAd { adCard }
             if let delivery = c.delivery {
                 deliveryCard(c, delivery)
             }
@@ -387,6 +388,22 @@ struct BookingScreen: View {
         }
     }
 
+    /// What the law asks of the creator, until the content is delivered (user decision 2026-12-25).
+    private var adCard: some View {
+        Card {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Image(systemName: "megaphone").foregroundStyle(theme.accent).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("This is advertising").displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
+                    Text("You get something for this content, so by law it’s an ad. Write “Ad” or “Advertisement” at the very beginning, in the language of the post, and switch on the platform’s own label for paid partnerships.")
+                        .font(.subheadline)
+                        .foregroundStyle(theme.fgMuted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     private func deliveryCard(_ c: Booking, _ d: Booking.Delivery) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text((c.changes?.open == true ? "Previous delivery" : "Delivery") + (d.rounds > 1 ? " · round \(d.rounds)" : ""))
@@ -402,6 +419,14 @@ struct BookingScreen: View {
                     }
                     if let note = d.note, !note.isEmpty {
                         Text(note).font(.subheadline).foregroundStyle(theme.fg)
+                    }
+                    if c.isBrandSide, d.adLabelled == true {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark").foregroundStyle(theme.accent).accessibilityHidden(true)
+                            Text("Marked as an ad, says \(c.creatorName).")
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(theme.fgMuted)
                     }
                     if c.isBrandSide, c.status == "delivered" {
                         Text(c.contentApproval == true
@@ -496,7 +521,8 @@ struct ChangesSheet: View {
     }
 }
 
-/// Submit (or resubmit) the delivery: a link to the post and/or a note.
+/// Submit (or resubmit) the delivery: a link to the post and/or a note, and
+/// that it is marked as an ad.
 struct DeliverySheet: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -505,6 +531,7 @@ struct DeliverySheet: View {
 
     @State private var url: String
     @State private var note: String
+    @State private var isMarked: Bool
     @State private var sending = false
 
     init(booking: Booking, send: @escaping @MainActor (String?, String?) async -> Void) {
@@ -512,6 +539,7 @@ struct DeliverySheet: View {
         self.send = send
         _url = State(initialValue: booking.delivery?.url ?? "")
         _note = State(initialValue: booking.delivery?.note ?? "")
+        _isMarked = State(initialValue: booking.delivery?.adLabelled ?? false)
     }
 
     var body: some View {
@@ -530,6 +558,15 @@ struct DeliverySheet: View {
                             .lineLimit(3...8)
                             .padding(.vertical, 12)
                     }
+                    Card {
+                        Toggle(isOn: $isMarked) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("It’s marked as an ad").foregroundStyle(theme.fg)
+                                Text("Clearly, at the very beginning.").font(.footnote).foregroundStyle(theme.fgMuted)
+                            }
+                        }
+                        .tint(theme.action)
+                    }
                     Button {
                         Task {
                             sending = true
@@ -540,7 +577,7 @@ struct DeliverySheet: View {
                         if sending { ProgressView().tint(theme.actionFg) } else { Text("Send") }
                     }
                     .buttonStyle(.primary)
-                    .disabled(sending || (url.isEmpty && note.isEmpty))
+                    .disabled(sending || !isMarked || (url.isEmpty && note.isEmpty))
                 }
                 .padding(20)
             }

@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 /// composer. New messages arrive over the server's long poll.
 struct ThreadScreen: View {
     @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
     @Environment(Session.self) private var session
     @Environment(\.openURL) private var openURL
     let code: String
@@ -103,6 +104,7 @@ struct ThreadScreen: View {
                 .accessibilityLabel("Open booking")
             }
         }
+        .moreActions(on: other, report: "Report this conversation", about: .conversation(code: code)) { dismiss() }
         .task { await live() }
         .onAppear { Push.openThread.withLock { [code] open in open = code } }
         .onDisappear { Push.openThread.withLock { [code] open in if open == code { open = nil } } }
@@ -121,6 +123,12 @@ struct ThreadScreen: View {
             Button("Cancel", role: .cancel) { editing = nil }
         }
         .quickLookPreview($preview)
+    }
+
+    /// The other side, whom the "…" is about; nobody once they have left.
+    private var other: Member? {
+        guard let other = thread?.other, let username = other.username else { return nil }
+        return Member(username: username, name: other.name)
     }
 
     // MARK: - Timeline

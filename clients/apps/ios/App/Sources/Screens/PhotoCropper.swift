@@ -45,6 +45,34 @@ extension View {
     }
 }
 
+/// Opens the phone's photos and hands over the one that was chosen, to be framed.
+struct PhotoChooser<Label: View>: View {
+    @Binding var picked: PickedPhoto?
+    @Binding var failure: String?
+    @ViewBuilder let label: Label
+    @State private var item: PhotosPickerItem?
+
+    var body: some View {
+        Group {
+            if let sample = LaunchOptions.samplePhoto {
+                // The CI journey: the system's photo picker cannot be driven reliably.
+                Button { picked = PickedPhoto(image: sample) } label: { label }
+            } else {
+                PhotosPicker(selection: $item, matching: .images) { label }
+            }
+        }
+        .onChange(of: item) {
+            guard let chosen = item else { return }
+            item = nil
+            failure = nil
+            Task {
+                picked = await PickedPhoto(chosen)
+                if picked == nil { failure = PickedPhoto.unusable }
+            }
+        }
+    }
+}
+
 /// Frames a photo: drag to place it, pinch to zoom. An invitation's photos are
 /// 16:9, a profile picture is a circle; the rest of the photo stays in view,
 /// dimmed, and always covers the frame.
