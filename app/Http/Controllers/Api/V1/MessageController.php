@@ -128,7 +128,7 @@ class MessageController extends Controller
      * An open conversation asks every few seconds with the `version` of the
      * last answer: as long as nothing changed the answer is only
      * `{"unchanged": true}`. `wait` (seconds, max 20) held the request open
-     * instead; only iPhone builds before 0.17.0 still send it, and no `version`.
+     * instead; only iPhone builds before 0.16.0 still send it, and no `version`.
      *
      * @return array{unchanged: true}|array{version: string, collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool, username: string}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, has_older: bool, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
      */
