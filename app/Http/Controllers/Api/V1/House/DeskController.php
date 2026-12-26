@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api\V1\House;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
+use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Models\BrandProfile;
 use App\Models\InfluencerSocial;
 use App\Models\Offer;
+use App\Services\ImageCropService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +26,7 @@ class DeskController extends Controller
      * arrivals to check in, deliveries to approve; plus how the brand is
      * doing (the original dashboard's figures).
      *
-     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, requests: CollaborationResource[], arrivals: CollaborationResource[]}
+     * @response array{business_name: string, counts: array{requests: int, today: int, upcoming: int, to_approve: int, live_invitations: int}, insights: array{total_reach: int, approval_rate: int|null, response_minutes: int|null, requests_this_week: int, completed: int, top_invitations: list<array{code: string, title: string, cover_url: string|null, requests: int}>}, rating: string|null, next: CollaborationResource|null, next_photo_url: string|null, requests: CollaborationResource[], arrivals: CollaborationResource[]}
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -40,6 +43,12 @@ class DeskController extends Controller
             ->visitOn()
             ->with($with)->get()->sortBy(fn ($c) => $c->slot->starts_at)->values();
 
+        // Who comes next: the first of today, else the next visit ahead.
+        $next = $arrivals->first() ?? $mine()->where('status', Status::Confirmed->value)
+            ->whereHas('slot', fn ($q) => $q->where('starts_at', '>', now()))
+            ->orderBy(OfferSlot::query()->select('starts_at')->whereColumn('offer_slots.id', 'collaborations.offer_slot_id'))
+            ->with($with)->first();
+
         return response()->json([
             'business_name' => (string) $brand->business_name,
             'counts' => [
@@ -50,6 +59,11 @@ class DeskController extends Controller
                 'live_invitations' => Offer::query()->bookable()->where('brand_profile_id', $brand->id)->where('status', 'active')->count(),
             ],
             'insights' => $this->insights($brand),
+            /** The brand's stars, once there are enough of them. */
+            'rating' => Reputation::brandRating($brand)['label'],
+            'next' => $next ? (new CollaborationResource($next))->resolve() : null,
+            /** Their picture as large as we have it. */
+            'next_photo_url' => $next && ($photo = ImageCropService::largest($next->influencer->profile_image)) ? asset($photo) : null,
             'requests' => CollaborationResource::collection($requests)->resolve(),
             'arrivals' => CollaborationResource::collection($arrivals)->resolve(),
         ]);

@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Banner, BarButton, ClockGlass, EmptyState, MapView, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
-import { countLine, distanceKm } from '../format';
+import { distanceKm } from '../format';
 import { useMe } from '../session';
 import { useJoinOptions } from '../join/queries';
 import { InvitationCard } from './InvitationCard';
@@ -141,8 +141,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
           <p aria-hidden={!locationLine} className="ch-caps truncate px-5 pb-2 text-xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
           {/* Scrolls away with the list (user decision 2026-12-25). */}
           <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>
-          <div className="flex flex-col gap-4 px-5 pb-6 md:px-8 lg:px-0">
-            {query.data ? <p className="pt-1 text-sm text-fg-muted">{countLine(items.length, 'discover.resultsOne', 'discover.results')}</p> : null}
+          <div className="flex flex-col gap-4 px-5 pb-6 pt-4 md:px-8 lg:px-0">
             {/* In every sort: a notice that came and went would move the list. */}
             {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
             {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}

@@ -416,7 +416,8 @@ function Shell() {
       navLabel={t('nav.label')}
       routeKey={routeKey}
       account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, change: several ? { label: t('brands.change'), badge: elsewhere, onClick: () => setBrands(true) } : undefined, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
-      floating={!isBrand}
+      // Home has the card as a tile of its own (user decision 2026-12-26).
+      floating={!isBrand && location.pathname !== '/'}
       action={
         hideAction || !me.data
           ? undefined
@@ -631,9 +632,10 @@ function HomeRoute() {
     <HomeScreen
       onOpenBooking={(code) => navigate(`/bookings/${code}`)}
       onBrowse={() => navigate('/discover')}
-      onPass={showCard}
+      onCard={showCard}
       onOpenInvitation={(code) => navigate(`/discover/${code}`)}
       onBookings={(scope) => navigate(`/bookings?scope=${scope}`)}
+      onProfile={() => navigate('/me')}
     />
   );
 }

@@ -19,6 +19,9 @@ between two builds: those lines stand first and move under the next build's numb
 - A new profile photo is kept larger, up to 1200 pixels, so it stays sharp there.
 - Saving a creator is a heart instead of a bookmark. On a creator's profile the buttons stand in the order Invite, save, more.
 - The Club: every creator is a large photo with name, status, city and audience on it, and City Elites stand in a row of their own on top. The coloured edge and glow are gone.
+- Home and the Desk are a mosaic of tiles: the next booking or the next guest large, My Card in its own finish or Scan, the numbers that open their lists and two new invitations. Requests stand on the Desk by their faces; each opens its request, where it is answered. A brand sees its rating there.
+- Discover no longer counts its results.
+- The website: Log in is as tall as the buttons beside it.
 
 ## 0.16.1
 

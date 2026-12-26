@@ -25,7 +25,31 @@ class DeskInsightsApiTest extends TestCase
             ->assertJsonPath('insights.total_reach', 0)
             ->assertJsonPath('insights.approval_rate', null)
             ->assertJsonPath('insights.response_minutes', null)
-            ->assertJsonPath('insights.top_invitations', []);
+            ->assertJsonPath('insights.top_invitations', [])
+            ->assertJsonPath('next', null)->assertJsonPath('next_photo_url', null)->assertJsonPath('rating', null);
+    }
+
+    public function test_the_desk_says_who_comes_next(): void
+    {
+        $brand = $this->makeBrand();
+        $offer = $this->makeOffer($brand);
+        $machine = app(CollaborationMachine::class);
+        $book = function (int $days) use ($offer, $machine) {
+            $creator = $this->makeInfluencer(20000);
+            $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays($days), 'capacity' => 10, 'party_size_max' => 2]);
+            $c = $machine->request($creator, $offer, $slot);
+            $machine->accept($c, $offer->brandProfile->user);
+
+            return $c;
+        };
+        $book(9);
+        $sooner = $book(3);
+        Sanctum::actingAs($brand->user);
+        $this->getJson('/api/v1/house/desk')->assertOk()->assertJsonPath('next.id', $sooner->id)->assertJsonPath('arrivals', []);
+
+        // On the day it is the first arrival.
+        $this->travel(3)->days();
+        $this->getJson('/api/v1/house/desk')->assertOk()->assertJsonPath('next.id', $sooner->id)->assertJsonPath('arrivals.0.id', $sooner->id);
     }
 
     public function test_the_figures_come_from_the_brands_own_bookings(): void

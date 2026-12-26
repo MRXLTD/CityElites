@@ -1,65 +1,18 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, EmptyState, Icon, ListRow, PageHeader, RowLines, Skeleton, Stat, Statement } from '@collabhub/ui';
-import { useAction } from '../bookings/queries';
+import { ActionTile, Avatar, Banner, Card, EmptyState, Icon, ListRow, NumberTile, PageHeader, PhotoTile, Skeleton, Statement, Tiles, WideTile } from '@collabhub/ui';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 import { errorMessage } from '../errors';
-import { Problem } from '../Problem';
-import { audienceLine, collaborationsLine, figure, formatSlot, platformName, replyLine, welcomeLine } from '../format';
-import { StandingSeal, isTop } from '../standing';
+import { folds } from '../folds';
+import { audienceLine, collaborationsLine, figure, formatSlot, replyLine, welcomeLine } from '../format';
+import { isTop } from '../standing';
 import { useDesk } from './queries';
 
-type Collaboration = NonNullable<ReturnType<typeof useDesk>['data']>['requests'][number];
-
-function creatorLine(c: Collaboration): string {
-  const parts = [audienceLine(c.creator.followers)];
-  if (c.creator.platforms.length) parts.push(c.creator.platforms.map((x) => platformName(String(x))).join(', '));
-  return parts.join(' · ');
-}
-
-function RequestRow({ c, onOpen }: { c: Collaboration; onOpen: (code: string) => void }) {
-  const accept = useAction(c.code, 'accept');
-  const decline = useAction(c.code, 'decline');
-  const cancel = useAction(c.code, 'cancel');
-  const failure = accept.error ?? decline.error ?? cancel.error;
-  const actions = c.available_actions as string[];
-  const busy = accept.isPending || decline.isPending || cancel.isPending;
-  return (
-    <div className="flex flex-col gap-3 px-4 py-4">
-      <button type="button" onClick={() => onOpen(c.code)} className="flex items-center gap-3 text-left outline-focus focus-visible:outline-2">
-        <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="truncate font-display text-base">{c.creator.name}</span>
-            <StandingSeal badge={c.creator.badge} />
-          </span>
-          <RowLines subtitle={c.offer.title} detail={c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : undefined} />
-          <span className="mt-1 block text-xs text-fg-muted">{creatorLine(c)}</span>
-        </span>
-      </button>
-      {failure ? <Problem error={failure} /> : null}
-      <div className="flex gap-2 [&>button]:grow [&>button]:justify-center">
-        {actions.includes('accept') ? (
-          <Button size="sm" onClick={() => accept.mutate()} disabled={busy}>
-            {t('bookings.accept')}
-          </Button>
-        ) : null}
-        {actions.includes('decline') ? (
-          <Button size="sm" variant="secondary" onClick={() => decline.mutate()} disabled={busy}>
-            {t('bookings.decline')}
-          </Button>
-        ) : null}
-        {/* A request the brand sent itself waits for the creator: all it can do is withdraw it. */}
-        {actions.includes('cancel') ? (
-          <Button size="sm" variant="secondary" onClick={() => cancel.mutate()} disabled={busy}>
-            {t('bookings.withdraw')}
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
+/**
+ * The brand's Desk, a mosaic of tiles like the creator's Home (user decision
+ * 2026-12-26): who comes next, Scan, the requests by their faces (each opens
+ * its request, where it is answered) and the figures that open their lists.
+ */
 export function DeskScreen({
   onOpenRequest,
   onSeeRequests,
@@ -78,16 +31,11 @@ export function DeskScreen({
   if (desk.isError) return <div className="p-5"><Banner>{errorMessage(desk.error)}</Banner></div>;
   const d = desk.data;
   const i = d.insights;
-  const stats: [string, number, 'requests' | 'upcoming' | 'past'][] = [
-    [t('house.statRequests'), d.counts.requests, 'requests'],
-    [t('house.statToday'), d.counts.today, 'upcoming'],
-    [t('house.statUpcoming'), d.counts.upcoming, 'upcoming'],
-    [t('house.statApprove'), d.counts.to_approve, 'past'],
-  ];
+  const next = d.next;
+  const top = i.top_invitations[0];
 
   return (
     <div className="mx-auto max-w-6xl pb-8">
-      {/* Laid out like the creator's Home: four small tiles that open their lists first. */}
       <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} />
       <div className="flex flex-col gap-10 px-5 md:px-8">
         {me.data?.brand_waiting ? (
@@ -97,56 +45,52 @@ export function DeskScreen({
           </Banner>
         ) : null}
         <PushCard />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {stats.map(([label, n, scope]) => (
-            <Stat key={label} size="sm" value={n} label={label} highlight={scope === 'requests'} onClick={() => onSeeRequests(scope)} />
-          ))}
-        </div>
-
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-2xl ch-head tracking-tight">{t('house.arrivalsToday')}</h2>
-          {d.arrivals.length === 0 ? (
-            <p className="text-sm text-fg-muted">{t('house.noArrivals')}</p>
+        <Tiles>
+          {next ? (
+            <PhotoTile
+              size="hero"
+              src={d.next_photo_url}
+              person={next.creator.name ?? ''}
+              tag={d.arrivals.some((c) => c.id === next.id) ? t('house.arrivalsToday') : t('house.nextArrival')}
+              title={next.creator.name ?? ''}
+              detail={[next.offer.title, next.slot ? formatSlot(next.slot.starts_at, next.slot.any_time) : null].filter(Boolean).join(' · ')}
+              onClick={() => onOpenRequest(next.code)}
+            />
+          ) : top && onOpenInvitation ? (
+            <PhotoTile size="hero" src={top.cover_url} tag={t('house.topInvitation')} title={top.title} detail={t('house.noArrivals')} onClick={() => onOpenInvitation(top.code)} />
           ) : (
-            <Card tone="list" padding="none">
-              {d.arrivals.map((c) => (
-                <ListRow
-                  key={c.id}
-                  title={c.creator.name ?? ''}
-                  subtitle={c.offer.title}
-                  detail={c.slot ? formatSlot(c.slot.starts_at, c.slot.any_time) : undefined}
-                  leading={<Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />}
-                  onClick={() => onOpenRequest(c.code)}
-                />
-              ))}
+            <Card padding="none" className="ch-tile-hero">
+              <EmptyState icon="calendar" title={t('house.noArrivals')} body="" />
             </Card>
           )}
-          {/* Phones have no floating button for it; the rail and the sidebar always do (user decision 2026-12-25). */}
-          <Button size="lg" onClick={onScan} className="md:hidden">
-            <Icon name="scan" size="sm" />
-            {t('house.scan')}
-          </Button>
-        </section>
-
-        <section className="flex flex-col gap-3" aria-labelledby="desk-requests">
-          <div className="flex items-center justify-between">
-            <h2 id="desk-requests" className="font-display text-2xl ch-head tracking-tight">{t('house.requestsWaiting')}</h2>
-            <button type="button" onClick={() => onSeeRequests('requests')} className="ch-caps text-xs text-accent outline-focus focus-visible:outline-2">
-              {t('house.seeAll')}
-            </button>
-          </div>
-          {d.requests.length === 0 ? (
-            <Card padding="none">
-              <EmptyState icon="check" title={t('house.allClear')} body="" />
-            </Card>
-          ) : (
-            <Card tone="list" padding="none">
-              {d.requests.map((c) => (
-                <RequestRow key={c.id} c={c} onOpen={onOpenRequest} />
-              ))}
-            </Card>
-          )}
-        </section>
+          <ActionTile icon="scan" label={t('house.scan')} art={folds} onClick={onScan} />
+          <NumberTile value={d.counts.today} label={t('house.statToday')} onClick={() => onSeeRequests('upcoming')} />
+          <NumberTile value={d.counts.upcoming} label={t('house.statUpcoming')} onClick={() => onSeeRequests('upcoming')} />
+          <WideTile aria-labelledby="desk-requests">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="desk-requests" className="font-display text-xl">
+                {d.counts.requests === 0 ? t('house.allClear') : d.counts.requests === 1 ? t('house.waitingOne') : t('house.waitingMany', { count: figure(d.counts.requests) })}
+              </h2>
+              <button type="button" onClick={() => onSeeRequests('requests')} className="ch-caps shrink-0 text-2xs text-accent outline-focus focus-visible:outline-2">
+                {t('house.seeAll')}
+              </button>
+            </div>
+            {d.requests.length ? (
+              <ul className="flex gap-4 overflow-hidden">
+                {d.requests.slice(0, 4).map((c) => (
+                  <li key={c.id} className="min-w-0">
+                    <button type="button" aria-label={`${c.creator.name ?? ''}, ${c.offer.title}`} onClick={() => onOpenRequest(c.code)} className="tap flex w-16 flex-col items-center gap-1.5 rounded-md pt-1 outline-focus active:scale-95 focus-visible:outline-2">
+                      <Avatar name={c.creator.name ?? ''} src={c.creator.image_url ?? undefined} elite={isTop(c.creator.badge)} />
+                      <span className="max-w-full truncate text-sm">{(c.creator.name ?? '').split(' ')[0]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </WideTile>
+          <NumberTile value={d.counts.to_approve} label={t('house.statApprove')} onClick={() => onSeeRequests('past')} />
+          <NumberTile value={d.rating ?? t('house.ratingNew')} label={t('house.statRating')} />
+        </Tiles>
 
         <div className="grid gap-10 md:grid-cols-2 md:gap-8">
         <section className="flex flex-col gap-4" aria-labelledby="desk-insights">

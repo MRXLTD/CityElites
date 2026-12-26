@@ -135,35 +135,6 @@ public extension ButtonStyle where Self == SecondaryButtonStyle {
     static var secondaryCompact: SecondaryButtonStyle { SecondaryButtonStyle(compact: true) }
 }
 
-/// A figure with its label (Home and Desk tiles). `compact`: Home's smaller tiles (user decision 2026-12-18).
-public struct StatTile: View {
-    @Environment(\.theme) private var theme
-    private let value: String
-    private let label: String
-    private let compact: Bool
-
-    public init(value: String, label: String, compact: Bool = false) {
-        self.value = value
-        self.label = label
-        self.compact = compact
-    }
-
-    public var body: some View {
-        Card(padding: compact ? 10 : 16) {
-            VStack(alignment: .leading, spacing: compact ? 2 : 6) {
-                Text(value)
-                    .displayFont(compact ? 20 : 34)
-                    .foregroundStyle(theme.fg)
-                Text(label)
-                    .controlLabel(size: compact ? 9 : 11)
-                    .foregroundStyle(theme.fgMuted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-    }
-}
-
 /// A section heading in the display face.
 public struct SectionTitle: View {
     @Environment(\.theme) private var theme

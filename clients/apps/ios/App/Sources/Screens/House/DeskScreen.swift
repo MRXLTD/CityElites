@@ -1,9 +1,10 @@
 import DesignSystem
 import SwiftUI
 
-/// The brand's first tab (the web's Desk), laid out like the creator's Home:
-/// four figures that open their lists, today's arrivals, the requests to
-/// answer, the Club and how it is going, in words.
+/// The brand's first tab (the web's Desk), a mosaic of tiles like the
+/// creator's Home (user decision 2026-12-26): who comes next, Scan, the
+/// requests by their faces (each opens its request, where it is answered) and
+/// the figures that open their lists; below, how it is going, in words.
 struct DeskScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -14,17 +15,11 @@ struct DeskScreen: View {
     @State private var members: [ClubPage.Member] = []
     @State private var failure: String?
     @State private var path: [AppRoute] = []
-    /// The request being answered, and what went wrong with it.
-    @State private var answering: String?
-    @State private var refusal: (code: String, text: String)?
-
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
         NavigationStack(path: $path) {
-            // The brand's name and the scanner's button on one line (user decision 2026-12-24).
             HeaderPage(session.shown?.displayName ?? "Desk") {
-                GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder", accent: true) { path.append(.scan) }
+                EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 28) {
                     if let failure { FormMessage(failure) }
@@ -50,65 +45,124 @@ struct DeskScreen: View {
         if session.me?.brandWaiting == true { WaitingCard() }
         PushCard()
 
-        LazyVGrid(columns: columns, spacing: 10) {
-            part { tile(d.counts.requests, "Requests", .requests) }
-            part { tile(d.counts.today, "Arriving today", .upcoming) }
-            part { tile(d.counts.upcoming, "Upcoming", .upcoming) }
-            part { tile(d.counts.toApprove, "To approve", .past) }
-        }
-
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Arriving today")
-            if d.arrivals.isEmpty {
-                Text("Nobody is booked for today.").font(.subheadline).foregroundStyle(theme.fgMuted)
-            } else {
-                Card {
-                    VStack(spacing: 14) {
-                        ForEach(d.arrivals) { c in
-                            NavigationLink(value: AppRoute.booking(c.code)) { PersonRow(booking: c) }.buttonStyle(.plain)
-                        }
-                        NavigationLink(value: AppRoute.scan) { Label("Scan a card", systemImage: "qrcode.viewfinder") }
-                            .buttonStyle(.primary)
-                    }
+        VStack(spacing: TileHeight.gap) {
+            part { hero(d) }
+            part { scanRow(d) }
+            part { requests(d) }
+            part {
+                HStack(spacing: TileHeight.gap) {
+                    number(d.counts.toApprove, "To approve", .past)
+                    NumberTile(d.rating ?? "New", "Rating")
                 }
             }
         }
 
-        VStack(alignment: .leading, spacing: 12) {
-            heading("Requests waiting") { open(.requests) }
-            if d.requests.isEmpty {
-                Text("Nothing is waiting for you.").font(.subheadline).foregroundStyle(theme.fgMuted)
-            }
-            ForEach(d.requests) { request($0) }
-        }
+        if !members.isEmpty { part { club } }
+        part { going(d) }
+        if !d.insights.topInvitations.isEmpty { part { topInvitations(d) } }
+    }
 
-        if !members.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+    @ViewBuilder
+    private func hero(_ d: Desk) -> some View {
+        if let next = d.next {
+            NavigationLink(value: AppRoute.booking(next.code)) {
+                PhotoTile(image: d.nextPhotoUrl.url ?? next.creator.imageUrl.url, person: next.creatorName, tag: d.nextIsToday ? "Arriving today" : "Next arrival",
+                          title: next.creatorName, detail: "\(next.offer.title) · \(next.when)", hero: true)
+            }
+            .buttonStyle(.plain)
+        } else if let top = d.insights.topInvitations.first {
+            NavigationLink(value: AppRoute.houseInvitation(top.code)) {
+                PhotoTile(image: top.coverUrl.url, tag: "Top invitation", title: top.title, detail: "Nobody is booked for today.", hero: true)
+            }
+            .buttonStyle(.plain)
+        } else {
+            Card {
+                Text("Nobody is booked for today.").font(.subheadline).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func scanRow(_ d: Desk) -> some View {
+        HStack(alignment: .top, spacing: TileHeight.gap) {
+            NavigationLink(value: AppRoute.scan) { ActionTile("Scan", systemImage: "qrcode.viewfinder") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Scan a card")
+            VStack(spacing: TileHeight.gap) {
+                number(d.counts.today, "Arriving today", .upcoming)
+                number(d.counts.upcoming, "Upcoming", .upcoming)
+            }
+        }
+    }
+
+    private func number(_ value: Int, _ label: String, _ scope: BookingsScreen.Scope) -> some View {
+        Button { open(scope) } label: { NumberTile("\(value)", label) }.buttonStyle(.plain)
+    }
+
+    /// Who is waiting for an answer, by their faces.
+    private func requests(_ d: Desk) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    SectionTitle("The Club")
-                    Spacer()
-                    NavigationLink(value: AppRoute.club) { Text("See all") }.font(.subheadline).foregroundStyle(theme.accent)
+                    Text(waiting(d.counts.requests)).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+                    Spacer(minLength: 8)
+                    Button("See all") { open(.requests) }.font(.subheadline).foregroundStyle(theme.accent)
                 }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 16) {
-                        ForEach(members) { m in
-                            NavigationLink(value: AppRoute.profile(m.username)) {
-                                VStack(spacing: 6) {
-                                    Avatar(name: m.name, imageURL: m.imageUrl.url, size: 76, elite: m.isElite)
-                                    Text(m.name).font(.footnote.weight(.medium)).foregroundStyle(theme.fg).lineLimit(1)
-                                    Text(StandingText.short(m.audience)).font(.caption).foregroundStyle(theme.fgMuted)
-                                }
-                                .frame(width: 88)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityElement(children: .combine)
-                        }
+                if !d.requests.isEmpty {
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(d.requests.prefix(4)) { face($0) }
                     }
                 }
-                .scrollClipDisabled()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
 
+    private func waiting(_ count: Int) -> String {
+        count == 0 ? "Nothing is waiting for you." : HouseText.count(count, "request waiting", "requests waiting")
+    }
+
+    private func face(_ c: Booking) -> some View {
+        NavigationLink(value: AppRoute.booking(c.code)) {
+            VStack(spacing: 6) {
+                Avatar(name: c.creatorName, imageURL: c.creator.imageUrl.url, size: 56, elite: c.creator.isElite)
+                Text(c.creatorName.split(separator: " ").first.map(String.init) ?? c.creatorName)
+                    .font(.footnote).foregroundStyle(theme.fg).lineLimit(1)
+            }
+            .frame(width: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(c.creatorName), \(c.offer.title)")
+    }
+
+    private var club: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle("The Club")
+                Spacer()
+                NavigationLink(value: AppRoute.club) { Text("See all") }.font(.subheadline).foregroundStyle(theme.accent)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 16) {
+                    ForEach(members) { m in
+                        NavigationLink(value: AppRoute.profile(m.username)) {
+                            VStack(spacing: 6) {
+                                Avatar(name: m.name, imageURL: m.imageUrl.url, size: 76, elite: m.isElite)
+                                Text(m.name).font(.footnote.weight(.medium)).foregroundStyle(theme.fg).lineLimit(1)
+                                Text(StandingText.short(m.audience)).font(.caption).foregroundStyle(theme.fgMuted)
+                            }
+                            .frame(width: 88)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private func going(_ d: Desk) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("How it’s going")
             Text(HouseText.count(d.insights.requestsThisWeek, "new request", "new requests") + " this week")
@@ -125,19 +179,19 @@ struct DeskScreen: View {
             .background(theme.surface, in: TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
         }
+    }
 
-        if !d.insights.topInvitations.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionTitle("Top invitations")
-                VStack(spacing: 0) {
-                    ForEach(d.insights.topInvitations) { top in
-                        if top.id != d.insights.topInvitations.first?.id { Divider().overlay(theme.border).padding(.leading, 116) }
-                        NavigationLink(value: AppRoute.houseInvitation(top.code)) { topRow(top) }.buttonStyle(.plain)
-                    }
+    private func topInvitations(_ d: Desk) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("Top invitations")
+            VStack(spacing: 0) {
+                ForEach(d.insights.topInvitations) { top in
+                    if top.id != d.insights.topInvitations.first?.id { Divider().overlay(theme.border).padding(.leading, 116) }
+                    NavigationLink(value: AppRoute.houseInvitation(top.code)) { topRow(top) }.buttonStyle(.plain)
                 }
-                .background(theme.surface, in: TokenShape(theme.radius.lg))
-                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
             }
+            .background(theme.surface, in: TokenShape(theme.radius.lg))
+            .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
         }
     }
 
@@ -158,59 +212,6 @@ struct DeskScreen: View {
         .padding(14)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-
-    private func heading(_ title: String, seeAll: @escaping () -> Void) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            SectionTitle(title)
-            Spacer()
-            Button("See all", action: seeAll).font(.subheadline).foregroundStyle(theme.accent)
-        }
-    }
-
-    private func tile(_ value: Int, _ label: String, _ scope: BookingsScreen.Scope) -> some View {
-        Button { open(scope) } label: { StatTile(value: "\(value)", label: label, compact: true) }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(label): \(value)")
-    }
-
-    /// Accept or decline without leaving the Desk; the row opens the whole request.
-    private func request(_ c: Booking) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 14) {
-                NavigationLink(value: AppRoute.booking(c.code)) { PersonRow(booking: c, showsAudience: true) }.buttonStyle(.plain)
-                if let note = c.introNote, !note.isEmpty {
-                    Text("“\(note)”").font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(3)
-                }
-                HStack(spacing: 10) {
-                    if c.can("accept") {
-                        Button("Accept") { Task { await answer("accept", c) } }.buttonStyle(.primary)
-                    }
-                    if c.can("decline") {
-                        Button("Decline") { Task { await answer("decline", c) } }.buttonStyle(.secondary)
-                    }
-                    // One the brand sent itself: it waits for the creator.
-                    if c.can("cancel") {
-                        Button("Withdraw") { Task { await answer("cancel", c) } }.buttonStyle(.secondary)
-                    }
-                }
-                .disabled(answering != nil)
-                if let refusal, refusal.code == c.code { FormMessage(refusal.text) }
-            }
-        }
-    }
-
-    private func answer(_ action: String, _ c: Booking) async {
-        answering = c.code
-        refusal = nil
-        defer { answering = nil }
-        do {
-            _ = try await BookingsAPI.act(action, on: c.code, session: session)
-            await load()
-        } catch {
-            session.handle(error)
-            refusal = (c.code, error.localizedDescription)
-        }
     }
 
     private func load() async {
@@ -242,35 +243,6 @@ private struct WaitingCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-}
-
-/// A creator in a brand's list: photo, name, then the invitation and the date
-/// (or, before deciding, their audience and platforms).
-struct PersonRow: View {
-    @Environment(\.theme) private var theme
-    let booking: Booking
-    var showsAudience = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Avatar(name: booking.creatorName, imageURL: booking.creator.imageUrl.url, size: 56, elite: booking.creator.isElite)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(booking.creatorName).font(.headline).foregroundStyle(theme.fg).lineLimit(1)
-                    StatusTag(badge: booking.creator.badge)
-                }
-                if showsAudience {
-                    Text(StandingText.audience(booking.creator.followers)).font(.subheadline).foregroundStyle(theme.accent)
-                }
-                Text(booking.offer.title).font(.subheadline).foregroundStyle(theme.fg).lineLimit(1)
-                Text(booking.when).font(.subheadline).foregroundStyle(theme.fgMuted).lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 }
 
