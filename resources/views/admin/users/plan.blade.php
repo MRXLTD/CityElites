@@ -10,7 +10,7 @@
     <div class="card-header"><h3 class="card-title">Plan</h3><div class="card-actions"><span class="badge bg-{{ $planNow->plan->isFree() ? 'secondary' : 'green' }}-lt">{{ $planNow->plan->name }}</span></div></div>
     <div class="card-body">
         <p class="mb-0">
-            @if ($planNow->source === 'free') Pays nothing. @elseif ($planNow->source === 'subscription') Pays {{ \App\Domain\Billing\Plan::money((int) $planPaid->price_cents) }} a month. @else {{ \App\Domain\Billing\PlanGrant::REASONS[$planNow->source] }}, free. @endif
+            @if ($planNow->source === 'free') Pays nothing. @elseif ($planNow->source === 'subscription') {{ $planPaid->status === 'trialing' ? 'Will pay' : 'Pays' }} {{ \App\Domain\Billing\Plan::money((int) $planPaid->price_cents) }} a month. @else {{ \App\Domain\Billing\PlanGrant::REASONS[$planNow->source] }}, free. @endif
             @if ($planNow->until) Until @include('admin.partials.when', ['at' => $planNow->until, 'day' => true]). @endif
         </p>
         @if ($planPaid?->isRunning())

@@ -31,8 +31,8 @@ brand's own space, never the platform.
 **Product decisions (U):** pre-launch, test accounts only. English only
 (translation-ready). Creators **never pay**. **No cash**: the platform is
 never the middleman for money (if cash returns: escrow by a licensed
-provider, Mangopay or Stripe Connect). Brands may later pay by subscription,
-per scanned booking or hybrid (plans are admin data). Company: MRX LTD, UK (U)
+provider, Mangopay or Stripe Connect). Brands pay by subscription only, never per
+visit (U 2026-12-25, see "Plans"). Company: MRX LTD, UK (U)
 (PSD2, DAC7, ad disclosure need a lawyer/accountant). Store listing within a
 year. Android: fully native, built closer to launch (U 2026-12-25). Dropped: chat nudge, venue integrations. Deferred:
 translation, access waves, Wallet pass, AI builder, mentions (`@` reserved).
@@ -46,8 +46,8 @@ spec is not in the repo: ask the user.
 
 - **Backend**: Laravel 13 (PHP 8.5), PostgreSQL 16 only. API first: `/api/v1`
   (`routes/api.php`, `app/Http/Controllers/Api/V1`, resources in
-  `app/Http/Resources/Api/V1`), domain code in `app/Domain/{Collaboration,
-  Membership,Identity,Messaging,Notices,Site,Social,SupportDesk,Trust,Ops}`. Architecture note:
+  `app/Http/Resources/Api/V1`), domain code in `app/Domain/{Billing,
+  Collaboration,Membership,Identity,Messaging,Notices,Site,Social,SupportDesk,Team,Trust,Ops}`. Architecture note:
   `docs/architecture/collaboration.md`.
 - **Web app**: `clients/` npm workspace (React 19, TypeScript, Vite, Tailwind
   v4): `packages/tokens` (themes, accents, card finishes → CSS and Swift),
@@ -108,7 +108,7 @@ spec is not in the repo: ask the user.
   `tools/browser/scenarios`; reseed after one that changes data). `SANDBOX=1` to `3`
   in front is another sandbox beside the first (port, database, pictures), so scenarios
   can run side by side; those that read a code from the mail log share one. Accounts and
-  fixtures: `BrowserSeed.php` (`brand@`, `influencer@` Mia, `influencer2@` Leo
+  fixtures: `BrowserSeed.php` (`brand@`, `team@` Ines (works for it and owns Rooftop 22), `influencer@` Mia, `influencer2@` Leo
   (City Elite), `new@` and `newbrand@` before their first setup, `admin@sandbox.test`,
   password `password`). Pictures land in
   `tools/browser/out`. Look at mobile AND desktop before handing back.
@@ -244,8 +244,8 @@ spec is not in the repo: ask the user.
   `/bookings[/CXXXX]`, `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`,
   `/club`, `/inbox[/CXXXX]` (`?tab=updates`), `/scan`, `/card`, `/me` (→ your
   own profile), `/me/account|card|support|leave`, `/house/locations`,
-  `/settings` (list), `/settings/app|privacy`, `/{username}`, `/login*`, `/join`,
-  `/join/brand`, `/activate[/:number]`, `/password/*`, `/welcome/:token`, the
+  `/house/team`, `/team/:token`, `/settings` (list), `/settings/app|privacy|plan`,
+  `/{username}`, `/login*`, `/join`, `/join/brand` (`?from=BXXXX`), `/activate[/:number]`, `/password/*`, `/welcome/:token`, the
   site pages, `/gallery`. The list for the server is in `routes/web.php`; every
   first segment is in `User::RESERVED_USERNAMES`; a later same-URI Laravel
   route wins, so never reuse a legacy path.
@@ -463,8 +463,9 @@ spec is not in the repo: ask the user.
   signed out, hidden; logging in reactivates and shows Welcome back once, `welcome_back`
   in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or
   code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
-- **Settings order (U)**: Your profile, Card settings (brands: Manage locations), App
-  settings, Privacy & security, Member support (brands: Support), Log out as a link.
+- **Settings order (U)**: Your profile, Card settings (brands: Manage team, Manage
+  locations, Your plan), App settings, Privacy & security, Member support (brands:
+  Support), Log out as a link.
 - Account: name / known as, photo (500²; framed in its circle first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
   that frame an invitation's covers; admin `admin-photo-framer.js`, any file
@@ -472,6 +473,39 @@ spec is not in the repo: ask the user.
   − buttons), 1–3 cities (first = home), 1–4 niches, email change by code. No
   username changes (U). Handles are stored without `@`, phones start with `+`
   (`PhoneField`, a country and the rest; one list of codes on each side).
+
+## Team, several brands, plans (`app/Domain/{Team,Billing}`, U 2026-12-25)
+
+- **Team** (never "Staff"): everybody has a login of their own and the same access;
+  their locations decide which visits they hear about, not what they see. Built so that
+  levels can come later. A person without a brand of their own is a `users` row of type
+  `team` (code P…, no username). Invited by email (`TeamInvite`, 14 days), joined on the web.
+- **One login, several brands**: a brand is a `users` row of type `brand`; a second one
+  opened by the same person has no email. Behind the middleware `acting`,
+  `$request->user()` is the **brand's** account and `Acting::login($request)` the
+  person; `/me`, `/me/brand(s)` and logging out are the person's. The header `X-Brand`
+  says which brand; a page of another one answers 409 `other_brand` and the apps change
+  over by themselves. Whatever is about a person (password, email, devices, notices,
+  name in chats) asks `Acting`, never `user()`.
+- `AppNotification::send()` to a brand reaches its team (each a row and a push of their
+  own); `toPerson()` one of them. Only whoever opened a brand pauses or cancels it.
+- **Plans** are rows (`plans`, `/admin/plans`): Free, Plus €69, Pro €99 a month without
+  VAT; every feature on or off, some with a limit (`Billing\Feature`). At the start
+  nothing is limited. What counts is the dearest of running free time (`plan_grants`)
+  and a subscription that is paid (`Plans::of()`), else the free plan.
+- **A plan only stops something new** (`Plans::require()`, 403 `plan_limit` with words
+  ready to show): live invitations, bookings, locations and people stay. A creator's yes
+  to an invitation is never refused; Instant Book beyond the plan becomes a request.
+- New brands get 3 months of Pro from their approval, without a card; then Free. Bringing
+  in a business (`/join/brand?from=BXXXX`) gives both a free month after its first payment
+  (`Referrals`; never between brands of the same people). All of it is set in the admin.
+- **Stripe** (`Billing\Stripe`, plain HTTP, version in the class; no package): paying,
+  the card and dearer changes happen on Stripe's pages, on the website only. The iPhone
+  app names no price and offers nothing to buy (App Store rules). Admin → Plans →
+  Connect takes the secret key and sets up products, prices and the webhook by itself.
+  `plans:sweep` (daily) reads again what a webhook missed, warns a week before free time
+  ends and says when it has ended. `STRIPE_FAKE=true` (sandbox) answers without Stripe.
+  VAT is off until the accountant says how (`STRIPE_TAX`).
 
 ## Inbox, updates, support
 
@@ -594,7 +628,7 @@ colour, which Home's "New for you this week" lays over the member's accent
   `/admin/security`. One owner always remains.
 - Nav: Dashboard ("Needs you", counts, crawler, last backup), Requests (creators and
   brands), Members, Invitations, Collections, Bookings (overrides with a reason through
-  the machine), Reports, Support, Messages, Cancelled cards, Errors, Texts, Settings,
+  the machine), Plans (owners only), Reports, Support, Messages, Cancelled cards, Errors, Texts, Settings,
   Log. "Legacy" only with `LEGACY_UI=true`.
 - Settings: Club rules (`AppSettings::RULES`) first, then the whole `.env`,
   **unmasked and editable (U)**; every save backs the file up to

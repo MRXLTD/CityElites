@@ -11,6 +11,17 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.15.0
+
+- Team: a brand invites the people it works with by email. Each has a login of their own and the same access; their locations decide which visits they hear about. Conversations and bookings say who of the team wrote, confirmed or checked in.
+- One login for several brands: change between them under Your brands (on a computer at the foot of the side menu), or open another one there. A link or a notification about another brand changes over by itself.
+- Plans for brands: Free, Plus for €69 and Pro for €99 a month, without VAT. For now every plan includes everything. Names, prices, features and limits are set in the admin.
+- Every brand starts with 3 months of Pro, free and without a card. After that it is on Free, unless it chooses a plan. Nothing a brand has goes away then: its bookings, live invitations, locations and people stay.
+- Your plan is a new page in a brand's settings: what it is on and until when, paying by card with Stripe, changing, ending and keeping a plan, and the invoices, which come by email too. The iPhone app shows the plan; choosing and paying are on the website.
+- Bring in a business: every brand has a link for it. Once the new brand has paid for the first time, both get a free month.
+- Website: the plans are on the Download page.
+- Admin: a page for the plans, their limits, the free months and the connection to Stripe; a brand's page shows its team and its plan, and can give free months.
+
 ## 0.14.0
 
 - Everything a member is told about can come by email and as a push notification: requests and answers, changes and cancellations, reminders, messages, new invitations. App settings has an Email and a Push switch for each, and every email can turn its own kind off.
