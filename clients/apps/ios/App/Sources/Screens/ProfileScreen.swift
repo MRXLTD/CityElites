@@ -8,8 +8,6 @@ struct Profile: Decodable, Sendable {
         let platform: String
         let username: String
         let followers: Int
-        /// They have shown that the account is theirs.
-        var proven: Bool? = nil
     }
 
     struct Standing: Decodable, Sendable {

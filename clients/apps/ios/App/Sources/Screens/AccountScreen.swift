@@ -23,7 +23,6 @@ struct AccountScreen: View {
         .navigationTitle("Your profile")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .followsProof($account)
     }
 
     private func load() async {
@@ -86,7 +85,6 @@ private struct AccountForm: View {
             emailSection
             if !isBrand {
                 socialsSection
-                proofSection
                 citiesSection
                 nichesSection
             }
@@ -213,23 +211,6 @@ private struct AccountForm: View {
 
     private func handle(_ key: String) -> Binding<String> {
         Binding(get: { handles[key] ?? "" }, set: { handles[key] = $0 })
-    }
-
-    /// While an account is still without its tick (user decision 2026-12-25).
-    @ViewBuilder
-    private var proofSection: some View {
-        if let code = account.proofCode, account.socials.contains(where: { !$0.isTheirs }) {
-            Section {
-                ProofHead(code: code, more: true).padding(.vertical, 4).listRowBackground(theme.surface)
-                ForEach(account.socials, id: \.platform) { social in
-                    ProofRow(social: social, busy: busy != nil) {
-                        Task { await run("proof") { try await AccountAPI.prove(social.platform, session) } }
-                    }
-                    .listRowBackground(theme.surface)
-                }
-                message("proof")
-            }
-        }
     }
 
     private var citiesSection: some View {

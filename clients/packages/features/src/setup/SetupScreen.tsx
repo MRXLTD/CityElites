@@ -3,7 +3,6 @@ import { Banner, Button, Card, Icon, ListRow, Skeleton, TextField } from '@colla
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
-import { ProofCard } from '../account/ProofCard';
 import { useAccount, useConfirmStep, useUpdateAccount, useUpdateCities, useUploadPhoto } from '../account/queries';
 import { SocialsSection } from '../account/SocialsSection';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
@@ -177,9 +176,8 @@ function NameStep({ account, last }: { account: Account; last: boolean }) {
 function SocialsStep({ account, last }: { account: Account; last: boolean }) {
   const next = useNext('socials');
   return (
-    <Next next={next} ready={account.socials.some((s) => s.proven)} last={last}>
+    <Next next={next} ready={account.socials.length > 0} last={last}>
       <SocialsSection quiet platforms={account.platforms} saved={account.socials} />
-      <ProofCard code={account.proof_code ?? ''} socials={account.socials} />
     </Next>
   );
 }

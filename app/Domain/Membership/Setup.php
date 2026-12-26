@@ -28,7 +28,7 @@ final class Setup
     private const MISSING = [
         'photo' => 'Add a photo first.',
         'name' => 'Add your name and the city you live in.',
-        'socials' => 'Show that one of your accounts is yours first.',
+        'socials' => 'Add at least one of your accounts.',
         'birthday' => 'Add your date of birth.',
         'phone' => 'Add your phone number.',
         'location' => 'Add your first location.',
@@ -95,7 +95,7 @@ final class Setup
         return match ($step) {
             'photo' => filled(($creator ?? $brand)?->profile_image),
             'name' => filled($user->name) && (bool) $creator?->locations()->exists(),
-            'socials' => (bool) $creator?->socials()->whereNotNull('proven_at')->exists(),
+            'socials' => (bool) $creator?->socials()->exists(),
             'birthday' => $creator?->born_on !== null,
             'phone' => filled($creator?->phone),
             'location' => (bool) $brand?->locations()->exists(),

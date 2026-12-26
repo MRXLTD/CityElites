@@ -31,10 +31,6 @@ class InfluencerSocial extends Model
                 [$count, $at] = app(\App\Domain\Social\FollowerSync::class)->knownCount((string) $social->platform, (string) $social->username);
                 $social->forceFill(['following_count' => $count, 'verified_at' => $at]);
             }
-            // Another handle is another account: it has to be shown to be theirs again.
-            if ($social->exists && $social->isDirty(['platform', 'username']) && ! $social->isDirty('proven_at')) {
-                $social->forceFill(['proven_at' => null, 'proof_status' => null, 'proof_checked_at' => null]);
-            }
         });
     }
 
@@ -43,8 +39,6 @@ class InfluencerSocial extends Model
         return [
             'following_count' => 'integer',
             'verified_at' => 'datetime',
-            'proven_at' => 'datetime',
-            'proof_checked_at' => 'datetime',
         ];
     }
 

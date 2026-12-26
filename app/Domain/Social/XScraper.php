@@ -30,7 +30,7 @@ class XScraper implements FollowerFetcher
         }
 
         return match ($out['status'] ?? '') {
-            'ok' => is_numeric($out['followers'] ?? null) ? new Reading((int) $out['followers'], isset($out['bio']) ? (string) $out['bio'] : null) : throw new FetchFailed(FetchFailed::UNAVAILABLE, 'X renderer gave no number'),
+            'ok' => is_numeric($out['followers'] ?? null) ? new Reading((int) $out['followers']) : throw new FetchFailed(FetchFailed::UNAVAILABLE, 'X renderer gave no number'),
             'not_found' => throw new FetchFailed(FetchFailed::NOT_FOUND, 'No such account'),
             'blocked' => throw new FetchFailed(FetchFailed::BLOCKED, 'X showed a blank or login page'),
             default => throw new FetchFailed(FetchFailed::UNAVAILABLE, 'X page not recognised'),

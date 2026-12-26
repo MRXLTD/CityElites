@@ -39,6 +39,6 @@ class InstagramScraper implements FollowerFetcher
             throw new FetchFailed(FetchFailed::UNAVAILABLE, 'No follower count in the answer');
         }
 
-        return new Reading((int) $count, isset($user['biography']) ? (string) $user['biography'] : null);
+        return new Reading((int) $count);
     }
 }

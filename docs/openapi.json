@@ -51,13 +51,6 @@
                                             ],
                                             "description": "Until the first setup is done; after that only our team sees it."
                                         },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -105,17 +98,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -123,9 +105,7 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -234,7 +214,6 @@
                                         "guests_see_profile",
                                         "phone",
                                         "born_on",
-                                        "proof_code",
                                         "known_as",
                                         "business_name",
                                         "contact_name",
@@ -358,13 +337,6 @@
                                             ],
                                             "description": "Until the first setup is done; after that only our team sees it."
                                         },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -412,17 +384,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -430,9 +391,7 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -541,7 +500,6 @@
                                         "guests_see_profile",
                                         "phone",
                                         "born_on",
-                                        "proof_code",
                                         "known_as",
                                         "business_name",
                                         "contact_name",
@@ -840,13 +798,6 @@
                                             ],
                                             "description": "Until the first setup is done; after that only our team sees it."
                                         },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -894,17 +845,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -912,9 +852,7 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -1023,7 +961,6 @@
                                         "guests_see_profile",
                                         "phone",
                                         "born_on",
-                                        "proof_code",
                                         "known_as",
                                         "business_name",
                                         "contact_name",
@@ -1155,13 +1092,6 @@
                                             ],
                                             "description": "Until the first setup is done; after that only our team sees it."
                                         },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1209,17 +1139,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -1227,9 +1146,7 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -1338,7 +1255,6 @@
                                         "guests_see_profile",
                                         "phone",
                                         "born_on",
-                                        "proof_code",
                                         "known_as",
                                         "business_name",
                                         "contact_name",
@@ -1381,335 +1297,6 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/account/socials/{platform}/proof": {
-            "post": {
-                "operationId": "v1.account.socials.proof",
-                "description": "Put `proof_code` (from GET /account) in the bio of that account, then\ncall this. We read its public page; the answer comes a little later in\nGET /account: `proven`, or in `proof` why not (`missing`: the code isn't\nthere, `not_found`, `unavailable`: try later). The code can go again\nonce it worked. Twelve tries an hour.",
-                "summary": "Show that an account is mine (creators)",
-                "tags": [
-                    "Account"
-                ],
-                "parameters": [
-                    {
-                        "name": "platform",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "user": {
-                                            "$ref": "#/components/schemas/UserResource"
-                                        },
-                                        "has_password": {
-                                            "type": "boolean",
-                                            "description": "Cancel my card asks for the password when there is one, else an emailed code."
-                                        },
-                                        "guests_see_profile": {
-                                            "type": "boolean",
-                                            "description": "Whether people who aren't signed in see the profile."
-                                        },
-                                        "phone": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "Creators: only the member and our team see it."
-                                        },
-                                        "born_on": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "Until the first setup is done; after that only our team sees it."
-                                        },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
-                                        "known_as": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "business_name": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "contact_name": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "contact_phone": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "socials": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "platform": {
-                                                        "type": "string"
-                                                    },
-                                                    "username": {
-                                                        "type": "string"
-                                                    },
-                                                    "following_count": {
-                                                        "type": "integer"
-                                                    },
-                                                    "crawled": {
-                                                        "type": "boolean",
-                                                        "description": "crawled: the count comes from the platform and cannot be typed."
-                                                    },
-                                                    "verified_at": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
-                                                    }
-                                                },
-                                                "required": [
-                                                    "platform",
-                                                    "username",
-                                                    "following_count",
-                                                    "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
-                                                ]
-                                            }
-                                        },
-                                        "platforms": {
-                                            "type": "array",
-                                            "prefixItems": [
-                                                {
-                                                    "type": "string",
-                                                    "const": "instagram"
-                                                },
-                                                {
-                                                    "type": "string",
-                                                    "const": "tiktok"
-                                                },
-                                                {
-                                                    "type": "string",
-                                                    "const": "youtube"
-                                                },
-                                                {
-                                                    "type": "string",
-                                                    "const": "facebook"
-                                                },
-                                                {
-                                                    "type": "string",
-                                                    "const": "x"
-                                                }
-                                            ],
-                                            "minItems": 5,
-                                            "maxItems": 5
-                                        },
-                                        "cities": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "name": {
-                                                        "type": "string"
-                                                    },
-                                                    "country": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "name",
-                                                    "country"
-                                                ]
-                                            }
-                                        },
-                                        "max_cities": {
-                                            "type": "integer",
-                                            "const": 3
-                                        },
-                                        "niches": {
-                                            "type": "array",
-                                            "description": "Every niche to choose from, and the ones this creator has.",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "name": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "name"
-                                                ]
-                                            }
-                                        },
-                                        "niche_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
-                                        },
-                                        "max_niches": {
-                                            "type": "integer",
-                                            "const": 4
-                                        },
-                                        "pending_email": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "own_name": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`)."
-                                        }
-                                    },
-                                    "required": [
-                                        "user",
-                                        "has_password",
-                                        "guests_see_profile",
-                                        "phone",
-                                        "born_on",
-                                        "proof_code",
-                                        "known_as",
-                                        "business_name",
-                                        "contact_name",
-                                        "contact_phone",
-                                        "socials",
-                                        "platforms",
-                                        "cities",
-                                        "max_cities",
-                                        "niches",
-                                        "niche_ids",
-                                        "max_niches",
-                                        "pending_email",
-                                        "own_name"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "error": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "code": {
-                                                            "type": "string",
-                                                            "const": "too_many_attempts"
-                                                        },
-                                                        "message": {
-                                                            "type": "string",
-                                                            "const": "Too many tries. Try again in an hour."
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "code",
-                                                        "message"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "error"
-                                            ]
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "message": {
-                                                    "type": "string",
-                                                    "description": "Error overview."
-                                                }
-                                            },
-                                            "required": [
-                                                "message"
-                                            ]
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "An error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview.",
-                                            "examples": [
-                                                ""
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1782,13 +1369,6 @@
                                             ],
                                             "description": "Until the first setup is done; after that only our team sees it."
                                         },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -1836,17 +1416,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -1854,9 +1423,7 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -1965,7 +1532,6 @@
                                         "guests_see_profile",
                                         "phone",
                                         "born_on",
-                                        "proof_code",
                                         "known_as",
                                         "business_name",
                                         "contact_name",
@@ -2191,13 +1757,6 @@
                                             ],
                                             "description": "Until the first setup is done; after that only our team sees it."
                                         },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -2245,17 +1804,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -2263,9 +1811,7 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -2374,7 +1920,6 @@
                                         "guests_see_profile",
                                         "phone",
                                         "born_on",
-                                        "proof_code",
                                         "known_as",
                                         "business_name",
                                         "contact_name",
@@ -2557,13 +2102,6 @@
                                             ],
                                             "description": "Until the first setup is done; after that only our team sees it."
                                         },
-                                        "proof_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ],
-                                            "description": "What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof)."
-                                        },
                                         "known_as": {
                                             "type": [
                                                 "string",
@@ -2611,17 +2149,6 @@
                                                             "string",
                                                             "null"
                                                         ]
-                                                    },
-                                                    "proven": {
-                                                        "type": "boolean",
-                                                        "description": "Shown to be theirs, with the code in its bio."
-                                                    },
-                                                    "proof": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ],
-                                                        "description": "The last check: checking, missing, not_found, unavailable, or null."
                                                     }
                                                 },
                                                 "required": [
@@ -2629,9 +2156,7 @@
                                                     "username",
                                                     "following_count",
                                                     "crawled",
-                                                    "verified_at",
-                                                    "proven",
-                                                    "proof"
+                                                    "verified_at"
                                                 ]
                                             }
                                         },
@@ -2740,7 +2265,6 @@
                                         "guests_see_profile",
                                         "phone",
                                         "born_on",
-                                        "proof_code",
                                         "known_as",
                                         "business_name",
                                         "contact_name",
@@ -11595,16 +11119,12 @@
                                                             },
                                                             "followers": {
                                                                 "type": "integer"
-                                                            },
-                                                            "proven": {
-                                                                "type": "boolean"
                                                             }
                                                         },
                                                         "required": [
                                                             "platform",
                                                             "username",
-                                                            "followers",
-                                                            "proven"
+                                                            "followers"
                                                         ]
                                                     }
                                                 },

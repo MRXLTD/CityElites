@@ -63,7 +63,7 @@ class ProfileController extends Controller
                 'photo_url' => ($large = ImageCropService::largest($p->profile_image)) ? asset($large) : null,
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
                 'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
-                'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count, 'proven' => $s->proven_at !== null])->values()->all(),
+                'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count])->values()->all(),
                 /** Followers on all their platforms together, as in the Club and the Desk. */
                 'audience' => $p->audience(),
                 'locations' => null,

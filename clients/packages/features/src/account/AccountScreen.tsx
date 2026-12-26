@@ -4,7 +4,6 @@ import { useRef, useState, type ReactNode } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
-import { ProofCard } from './ProofCard';
 import { SavedField } from './SavedField';
 import { SocialsSection } from './SocialsSection';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
@@ -106,7 +105,6 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         {!brand ? (
           <Section title={t('account.socials')} hint={t('account.socialsHint')}>
             <SocialsSection platforms={a.platforms} saved={a.socials} />
-            {a.socials.some((s) => !s.proven) && a.proof_code ? <ProofCard more code={a.proof_code} socials={a.socials} /> : null}
           </Section>
         ) : null}
 

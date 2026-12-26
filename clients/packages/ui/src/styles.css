@@ -356,6 +356,13 @@
 .ch-cover-guest { --ch-cover-bar: 1.5rem; }
 /* Installed: it comes in softly below the clock. */
 @media (display-mode: standalone) { .ch-cover { --ch-cover-top: 0; } }
+/* A profile's accounts: always one line, the letters as large as that leaves room for and never
+   larger than the page's own. Each account is its icon with its space and a point (1.95em) and
+   its letters (0.6em at most), 1em apart; what is left over goes between them. */
+.ch-accounts { container-type: inline-size; }
+.ch-accounts > ul { --ch-accounts-em: calc(var(--ch-accounts-count) * 2.95 + var(--ch-accounts-letters) * 0.6 - 1); display: flex; gap: clamp(1em, calc(1em + (100cqw - var(--ch-accounts-em) * 1em) / var(--ch-accounts-count)), 1.75em); white-space: nowrap; font-size: min(1rem, calc(100cqw / var(--ch-accounts-em))); }
+.ch-accounts > ul > li > * { gap: 0.45em; }
+.ch-accounts svg { width: 1.2em; height: 1.2em; }
 /* A hero's photo fades out into the page itself, at its foot and, from tablets
    up, behind the words: a mask and not paint, or the page's glow would start
    with an edge under it. */

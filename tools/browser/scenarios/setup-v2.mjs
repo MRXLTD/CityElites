@@ -1,6 +1,5 @@
 // The first login (user decision 2026-12-25): what a membership needs, one step
-// at a time and none to skip, then the app. A creator shows that an account is
-// theirs with a code in its bio. A brand then looks around while our team looks
+// at a time and none to skip, then the app. A brand then looks around while our team looks
 // at it: publishing waits for the approval. Reseed after.
 //   bin/browse run setup-v2 --width mobile|desktop
 import { fileURLToPath } from 'node:url';
@@ -55,21 +54,16 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     step('an account of their own');
     await at(nora, 'Your accounts');
     expect((await nora.getByLabel('Instagram handle').inputValue()) === 'noralind', 'the handle they applied with');
-    expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'one has to be shown first');
-    await nora.getByText('Your code').waitFor();
+    expect(await nora.getByText('Your code').count() === 0, 'nothing to show: the handle is enough');
+    await nora.getByRole('button', { name: 'Remove Instagram' }).click();
+    await nora.getByRole('button', { name: 'Add Instagram' }).waitFor();
+    await nora.waitForTimeout(800);
+    expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'one account is needed');
+    await nora.getByLabel('Instagram handle').fill('noralind');
+    await nora.getByRole('button', { name: 'Add Instagram' }).click();
+    await nora.getByRole('button', { name: 'Remove Instagram' }).waitFor();
     await settled(nora);
     await shot(nora, 'setup-4-accounts', { full: true });
-    // Somebody who hasn't changed the bio yet.
-    await nora.getByLabel('TikTok handle').fill('shynora');
-    await nora.getByRole('button', { name: 'Add TikTok' }).click();
-    await nora.getByRole('button', { name: 'Check TikTok' }).click();
-    await nora.getByText(/isn’t in the bio yet/).waitFor();
-    await settled(nora);
-    await shot(nora, 'setup-5-missing', { full: true });
-    await nora.getByRole('button', { name: 'Check Instagram' }).click();
-    await nora.getByText('Yours', { exact: true }).waitFor();
-    await settled(nora);
-    await shot(nora, 'setup-6-proven', { full: true });
     await next(nora);
 
     step('birthday');
@@ -95,12 +89,12 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await settled(nora);
     await shot(nora, 'setup-9-home');
 
-    step('Your profile keeps the number; the profile shows the tick');
+    step('Your profile keeps the number; the profile shows the account');
     await go(nora, '/me/account');
     await phone(nora, 'Phone number').waitFor();
     await shot(nora, 'setup-10-account', { full: true });
     await go(nora, '/noralind');
-    await nora.getByRole('region', { name: 'Audience' }).getByRole('link', { name: /Confirmed as their own/ }).waitFor();
+    await nora.getByRole('list', { name: 'Audience' }).getByRole('link', { name: /noralind/ }).waitFor();
     await shot(nora, 'setup-11-profile');
 
     step('a brand: picture, first location, contact');

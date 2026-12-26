@@ -16,7 +16,7 @@ Our representative in the European Union will be named here before {app} opens t
 
 **Your phone number and date of birth.** Only our team sees them: the number to reach you when something about a booking is urgent, the date of birth because members have to be 18 or older.
 
-**Your social accounts.** We read the public page of each account you add, usually once a day: the number of followers, and its bio while you’re showing us that the account is yours. We never ask for your password there and never post anything. Brands choose creators by their audience, so the numbers have to be right.
+**Your social accounts.** We read the public page of each account you add, usually once a day: only the number of followers. We never ask for your password there and never post anything. Brands choose creators by their audience, so the numbers have to be right.
 
 **Bookings.** Requests, dates, places, guests, check-ins, what was delivered (links, pictures and a note), cancellations and ratings. Without these there’s no booking. From them we also work out a creator’s status.
 

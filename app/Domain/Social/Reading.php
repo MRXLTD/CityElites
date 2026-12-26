@@ -2,10 +2,10 @@
 
 namespace App\Domain\Social;
 
-/** What a public profile page says: how many follow it (null where the platform hides that) and its bio. */
+/** What a public profile page says: how many follow it (null where the platform hides that). */
 final class Reading
 {
-    public function __construct(public readonly ?int $followers, public readonly ?string $bio = null) {}
+    public function __construct(public readonly ?int $followers) {}
 
     /** @throws FetchFailed where the count is hidden: it counts as 0 */
     public function count(): int

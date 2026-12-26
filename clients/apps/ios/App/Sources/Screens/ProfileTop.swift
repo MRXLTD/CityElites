@@ -126,44 +126,46 @@ struct ProfileTop: View {
         return n == 0 ? "No open invitations right now" : HouseText.count(n, "open invitation", "open invitations")
     }
 
-    /// The platforms on one line: the logo and its rounded count.
+    /// The platforms on one line, however many there are: the logo and its rounded
+    /// count, as large as fits (the web's `.ch-accounts`; user decision 2026-12-26).
     private var accounts: some View {
-        FlowLayout(spacing: 20) {
-            ForEach(p.socials, id: \.self) { social in account(social) }
+        ViewThatFits(in: .horizontal) {
+            accounts(size: 17)
+            accounts(size: 15)
+            accounts(size: 13.5)
+            accounts(size: 12)
+            accounts(size: 10.5)
         }
     }
 
-    private func account(_ social: Profile.Social) -> some View {
-        let proven = social.proven == true
+    private func accounts(size: CGFloat) -> some View {
+        HStack(spacing: size * 1.1) {
+            ForEach(p.socials, id: \.self) { social in account(social, size: size) }
+        }
+    }
+
+    private func account(_ social: Profile.Social, size: CGFloat) -> some View {
         let words = "\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers"
         return Button {
             if let url = ProfileScreen.platformURL(social) { openURL(url) }
         } label: {
-            HStack(spacing: 9) {
+            HStack(spacing: size * 0.45) {
                 Image("Platform-\(social.platform)")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 18, height: 18)
+                    .frame(width: size * 1.1, height: size * 1.1)
                     .foregroundStyle(theme.fgMuted)
-                    .overlay(alignment: .bottomTrailing) { if proven { tick } }
-                Text(StandingText.short(social.followers)).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
+                Text(StandingText.short(social.followers))
+                    .displayFont(size, relativeTo: .headline)
+                    .foregroundStyle(theme.fg)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .frame(height: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(words + (proven ? ". Confirmed as their own" : ""))
-    }
-
-    /// On the logo of an account they have shown to be theirs (user decision 2026-12-25).
-    private var tick: some View {
-        Image(systemName: "checkmark")
-            .font(.system(size: 7, weight: .black))
-            .foregroundStyle(theme.actionFg)
-            .frame(width: 13, height: 13)
-            .background(theme.accent, in: Circle())
-            .overlay { Circle().stroke(theme.bg, lineWidth: 1.5) }
-            .offset(x: 6, y: 4)
+        .accessibilityLabel(words)
     }
 
     /// Never a score (a brand's stars excepted, user decision 2026-12-25): the count and a reply bound.

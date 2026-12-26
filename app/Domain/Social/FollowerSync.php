@@ -262,24 +262,6 @@ class FollowerSync
             ->update($values);
     }
 
-    /** A fresh look at a handle's public page, within the platform's daily limit (AccountProof). Its count is taken along. */
-    public function read(string $platform, string $handle): Reading
-    {
-        $fetcher = $this->isCrawled($platform) ? $this->sources->for($platform) : null;
-        if (! $fetcher || ! $this->withinDailyLimit($platform) || (PageClient::usesProxy($platform) && ! PageClient::proxyReachable())) {
-            throw new FetchFailed(FetchFailed::UNAVAILABLE, 'Not crawled right now');
-        }
-        $this->countFetch($platform);
-        $reading = $fetcher->read($handle);
-        if ($reading->followers !== null) {
-            $lookup = SocialLookup::firstOrNew(['platform' => $platform, 'handle' => $handle]);
-            $lookup->forceFill(['followers' => $reading->followers, 'status' => 'ok', 'error' => null, 'failures' => 0, 'checked_at' => now(), 'retry_after' => null])->save();
-            $this->apply($lookup);
-        }
-
-        return $reading;
-    }
-
     private function withinDailyLimit(string $platform): bool
     {
         return (int) Cache::get($this->counterKey($platform), 0) < $this->sources->dailyLimit($platform);
