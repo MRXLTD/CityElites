@@ -373,6 +373,28 @@ spec is not in the repo: ask the user.
 - The booking page looks like the invitation (U): photos, brand, When, Where,
   Guests, Type, actions, brief, What you receive; no timeline for creators.
 
+## Trips, Tonight, perks, deliveries (U 2026-12-25)
+
+- **Perks by status**: `Collaboration\EarlyAccess` (hours in Admin → Settings): City
+  Elite see an invitation at once, the Club after 12 h, Insider after 18, everybody after
+  24; not with less than 48 h to its first date. Hidden from lists until then, a direct
+  link says when. `min_status` on an invitation holds always (never "on request"); a brand
+  may still invite anybody. `instant_status` on a date, the extra for a status, the order
+  of the waitlist, of requests and of the Club by `users.status_rank`
+  (`statuses:refresh`, daily).
+- **Tonight**: a slot of today that is booked at once, outside early access and the
+  plan's Instant Book; `TonightAlert` to eligible creators within 30 km, two a day, until 22:00.
+- **Trips** (`Domain/Travel`): 90 days long, a year ahead, ten at a time, gone when over.
+  Managed on one's own profile and in Discover's filters.
+- **Deliveries**: `delivery_items`, ten links and ten pictures (private disk); what the
+  brand wants is its own words (`deliverables`), part of the terms. No Results page, no PDF.
+- **Calendar**: a signed `.ics` link and Google's and Outlook's; the iPhone opens iOS's
+  own form and asks for no access.
+- **Statistics** (`Domain/Stats`, Admin → Statistics): numbers per day and which members
+  used the app on which day, 13 months. No cookies, nobody named.
+- **Link previews** (`Site\LinkPreview`, `/share/{code}.jpg`). What is hidden from guests
+  has none.
+
 ## Status, card and reputation
 
 - `Reputation::RULES` (every rule must hold, worked out each time, so it can
@@ -553,9 +575,9 @@ spec is not in the repo: ask the user.
 - **Discover**: cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
-  order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), sort
-  Near you / Latest / Earliest, show For you (default) / All, niche pills; no
-  search. Ineligible invitations are greyscale "On request". Two columns.
+  order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it),
+  then one Filters button (U 2026-12-25) with the order (Near you / Latest / Earliest),
+  For you (default) / All, trips and niches; no search. Ineligible invitations are greyscale "On request". Two columns.
 - **Home / Desk**: four small tiles that open their lists, next booking, new
   for you; the Desk has arrivals, requests with Accept/Decline, "How it's
   going" and the **top three invitations** (U).
@@ -631,7 +653,7 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
   `/admin/security`. One owner always remains.
 - Nav: Dashboard ("Needs you", counts, crawler, last backup), Requests (creators and
   brands), Members, Invitations, Collections, Bookings (overrides with a reason through
-  the machine), Plans (owners only), Reports, Support, Messages, Cancelled cards, Errors, Texts, Settings,
+  the machine), Plans (owners only), Reports, Support, Messages, Statistics, Cancelled cards, Errors, Texts, Settings,
   Log. "Legacy" only with `LEGACY_UI=true`.
 - Settings: Club rules (`AppSettings::RULES`) first, then the whole `.env`,
   **unmasked and editable (U)**; every save backs the file up to
@@ -683,6 +705,10 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
 
 ## Standing gotchas
 
+- **iPhone: a phone's main thread has a 1 MB stack, the simulator's 8.** Many screens as
+  one SwiftUI type overflow it at the start (0.14.0 closed right after opening for every
+  brand, and no simulator showed it). Each tab, door and pushed page is `.boxed()`; the
+  journeys run as Release with a phone's 1 MB; the phone's build asks for 8 (`project.yml`).
 - API resources read `request()`, not the injected FormRequest clone (share via
   `request()->attributes`). Scramble infers weak types from closures: cast
   values and describe shapes in the docblock.
@@ -739,6 +765,4 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
   the look and feel of each new build.
 - Before launch: the terms and the privacy policy checked by a lawyer and an accountant,
   removing every demo and test account (U), making the repository private again.
-- Not ported from the old app: collections (grouping, pooled capacity), list
-  filters on Bookings/Requests, "You might also like" after a decline, camera
-  capture in chat, typing indicator.
+- Not ported from the old app: collections (grouping, pooled capacity), typing indicator.
