@@ -8,41 +8,48 @@ struct SessionGate: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Group {
-            switch session.state {
-            case .preview:
-                switch LaunchOptions.door {
-                case "suspended": SuspendedScreen(me: Sample.me)
-                case "declined": DeclinedScreen(me: Sample.declined)
-                case "setup": SetupScreen(me: Sample.newcomer)
-                case "welcomeBack": WelcomeBackScreen(me: Sample.me)
-                case "cards": CardSheet(shimmer: LaunchOptions.sampleShimmer ?? "holo")
-                default: RootView()
-                }
-            case .starting:
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(theme.bg)
-            case .signedOut:
-                LoginScreen()
-            case let .offline(message):
-                OfflineScreen(message: message)
-            case let .signedIn(me):
-                switch me.door {
-                case .suspended: SuspendedScreen(me: me)
-                case .pending: PendingScreen()
-                case .declined: DeclinedScreen(me: me)
-                case .setup: SetupScreen(me: me)
-                case .welcomeBack: WelcomeBackScreen(me: me)
-                case nil:
-                    if me.isBrand { BrandRootView() } else { RootView() }
-                }
-            }
+        page
+            // A login starts on its first tab: without a name of its own per login,
+            // SwiftUI may bring back the pages that faded out at the last Log out.
+            .id(session.logins)
+            .animation(.default, value: session.state)
+    }
+
+    /// Each boxed: all of them as one type overflowed a phone's stack at the start (0.14.0).
+    private var page: AnyView {
+        switch session.state {
+        case .preview: return preview
+        case .starting:
+            return ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(theme.bg)
+                .boxed()
+        case .signedOut: return LoginScreen().boxed()
+        case let .offline(message): return OfflineScreen(message: message).boxed()
+        case let .signedIn(me): return Self.first(for: me)
         }
-        // A login starts on its first tab: without a name of its own per login,
-        // SwiftUI may bring back the pages that faded out at the last Log out.
-        .id(session.logins)
-        .animation(.default, value: session.state)
+    }
+
+    private static func first(for me: Me) -> AnyView {
+        switch me.door {
+        case .suspended: return SuspendedScreen(me: me).boxed()
+        case .pending: return PendingScreen().boxed()
+        case .declined: return DeclinedScreen(me: me).boxed()
+        case .setup: return SetupScreen(me: me).boxed()
+        case .welcomeBack: return WelcomeBackScreen(me: me).boxed()
+        case nil: return me.isBrand ? BrandRootView().boxed() : RootView().boxed()
+        }
+    }
+
+    private var preview: AnyView {
+        switch LaunchOptions.door {
+        case "suspended": return SuspendedScreen(me: Sample.me).boxed()
+        case "declined": return DeclinedScreen(me: Sample.declined).boxed()
+        case "setup": return SetupScreen(me: Sample.newcomer).boxed()
+        case "welcomeBack": return WelcomeBackScreen(me: Sample.me).boxed()
+        case "cards": return CardSheet(shimmer: LaunchOptions.sampleShimmer ?? "holo").boxed()
+        default: return RootView().boxed()
+        }
     }
 }
 

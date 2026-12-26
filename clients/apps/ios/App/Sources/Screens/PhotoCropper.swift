@@ -46,14 +46,23 @@ extension View {
 }
 
 /// Opens the phone's photos and hands over the one that was chosen, to be framed.
-struct PhotoChooser<Label: View>: View {
+struct PhotoChooser: View {
     @Binding var picked: PickedPhoto?
     @Binding var failure: String?
-    @ViewBuilder let label: Label
+    /// Boxed: a view of any type cannot go into the picker's own closure (older Xcode).
+    private let label: AnyView
     @State private var item: PhotosPickerItem?
 
+    init(picked: Binding<PickedPhoto?>, failure: Binding<String?>, @ViewBuilder label: () -> some View) {
+        _picked = picked
+        _failure = failure
+        self.label = AnyView(label())
+    }
+
     var body: some View {
-        Group {
+        // Out of `self` first: the picker keeps its label's closure off the main actor.
+        let label = label
+        return Group {
             if let sample = LaunchOptions.samplePhoto {
                 // The CI journey: the system's photo picker cannot be driven reliably.
                 Button { picked = PickedPhoto(image: sample) } label: { label }
