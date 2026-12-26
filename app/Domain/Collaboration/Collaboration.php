@@ -4,6 +4,7 @@ namespace App\Domain\Collaboration;
 
 use App\Models\BrandLocation;
 use App\Models\BrandProfile;
+use App\Models\Concerns\HasPublicCode;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Collaboration extends Model
 {
-    use \App\Models\Concerns\HasPublicCode;
+    use HasPublicCode;
 
     /** One C-code per collaboration: its booking, request and chat pages. */
     public function publicCodePrefix(): string
@@ -236,6 +237,33 @@ class Collaboration extends Model
     {
         $query->whereNotNull("{$party}_rated_at")
             ->where(fn ($q) => $q->whereNotNull($party === 'brand' ? 'creator_rated_at' : 'brand_rated_at')->orWhereNotNull('ratings_closed_at'));
+    }
+
+    /**
+     * What waits for this side to answer or do: the number on Bookings (user decision
+     * 2026-12-26). The same rules as `availableActionsFor()`, without what is only
+     * possible and not asked of anybody (cancelling, moving, rating, objecting).
+     *
+     * @param  Builder<Collaboration>  $query
+     */
+    public function scopeWaitingFor(Builder $query, User $user): void
+    {
+        $brand = $user->account_type === 'brand';
+        $query->where(fn (Builder $q) => $q
+            // A request or an invitation of the other side.
+            ->where(fn ($r) => $r->where('status', Status::Requested->value)->where('initiated_by', $brand ? 'influencer' : 'brand'))
+            // Nobody was scanned: did the creator come?
+            ->orWhere(fn ($r) => $r->where('status', Status::Confirmed->value)->whereNotNull('arrival_asked_at')->whereNotNull($brand ? 'arrival_asked_at' : 'arrival_asked_creator_at'))
+            // The other side proposes another time.
+            ->orWhere(fn ($r) => $r->where('status', Status::Confirmed->value)->whereNull('arrival_asked_at')->whereNotNull('proposed_slot_id')->where('reschedule_by_user_id', '!=', $user->id))
+            ->when($brand, fn ($b) => $b
+                // Content to look at, or overdue.
+                ->orWhere('status', Status::Delivered->value)
+                ->orWhere(fn ($r) => $r->where('status', Status::CheckedIn->value)->whereNotNull('deliver_overdue_at')))
+            ->when(! $brand, fn ($c) => $c
+                // Content to deliver, changed terms to answer.
+                ->orWhere('status', Status::CheckedIn->value)
+                ->orWhere(fn ($r) => $r->where('status', Status::Confirmed->value)->whereNotNull('terms_proposed'))));
     }
 
     /** Advertisement content needs the brand's sign-off and may be sent back (a review is the creator's call). */

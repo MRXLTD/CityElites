@@ -42,6 +42,7 @@ struct RootView: View {
                 .tag(AppTab.home)
             page(.bookings, BookingsScreen(showsCard: $showsCard, scope: $bookingsScope, browse: { selection.wrappedValue = .discover }))
                 .tabItem { Label("Bookings", systemImage: "calendar") }
+                .badge(badge.bookings)
                 .tag(AppTab.bookings)
             page(.discover, DiscoverScreen(showsCard: $showsCard))
                 .tabItem { Label("Discover", systemImage: "safari") }

@@ -41,6 +41,7 @@ struct BrandRootView: View {
                 .tag(HouseTab.invitations)
             page(.requests, BookingsScreen(showsCard: .constant(false), scope: $scope, forBrand: true))
                 .tabItem { Label("Bookings", systemImage: "calendar") }
+                .badge(badge.bookings)
                 .tag(HouseTab.requests)
             page(.inbox, InboxScreen(showsCard: .constant(false), badge: badge))
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }

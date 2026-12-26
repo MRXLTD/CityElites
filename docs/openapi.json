@@ -11822,7 +11822,7 @@
         "/inbox/summary": {
             "get": {
                 "operationId": "v1.inbox.summary",
-                "description": "Cheap; the shell polls it for the Inbox badge: unread messages plus\nunread updates, and each on its own for the two tabs. `elsewhere`: what\nwaits in the other brands of the same login.",
+                "description": "Cheap; the shell polls it for the Inbox badge: unread messages plus\nunread updates, and each on its own for the two tabs. `elsewhere`: what\nwaits in the other brands of the same login. `bookings`: how many bookings\nwait for this member (requests and invitations to answer, content to\ndeliver or approve, questions), for the badge on Bookings.",
                 "summary": "Unread count",
                 "tags": [
                     "Message"
@@ -11846,13 +11846,17 @@
                                         },
                                         "elsewhere": {
                                             "type": "integer"
+                                        },
+                                        "bookings": {
+                                            "type": "integer"
                                         }
                                     },
                                     "required": [
                                         "unread",
                                         "messages",
                                         "updates",
-                                        "elsewhere"
+                                        "elsewhere",
+                                        "bookings"
                                     ]
                                 }
                             }

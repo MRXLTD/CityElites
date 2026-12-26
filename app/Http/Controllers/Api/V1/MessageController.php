@@ -113,9 +113,11 @@ class MessageController extends Controller
      *
      * Cheap; the shell polls it for the Inbox badge: unread messages plus
      * unread updates, and each on its own for the two tabs. `elsewhere`: what
-     * waits in the other brands of the same login.
+     * waits in the other brands of the same login. `bookings`: how many bookings
+     * wait for this member (requests and invitations to answer, content to
+     * deliver or approve, questions), for the badge on Bookings.
      *
-     * @return array{unread: int, messages: int, updates: int, elsewhere: int}
+     * @return array{unread: int, messages: int, updates: int, elsewhere: int, bookings: int}
      */
     public function summary(Request $request): JsonResponse
     {
@@ -127,7 +129,14 @@ class MessageController extends Controller
         $elsewhere = $others->isEmpty() ? 0 : (int) $others->sum(fn (TeamMember $s) => $this->threads->unreadTotal($s->brand->user))
             + AppNotification::query()->where('user_id', $login->id)->whereIn('brand_profile_id', $others->pluck('brand_profile_id'))->updates()->whereNull('read_at')->count();
 
-        return response()->json(['unread' => $messages + $updates, 'messages' => $messages, 'updates' => $updates, 'elsewhere' => $elsewhere]);
+        $user = $request->user();
+        $bookings = match ($user->account_type) {
+            'brand' => Collaboration::query()->where('brand_profile_id', $user->brandProfile->id ?? 0)->waitingFor($user)->count(),
+            'influencer' => Collaboration::query()->where('influencer_profile_id', $user->influencerProfile->id ?? 0)->waitingFor($user)->count(),
+            default => 0,
+        };
+
+        return response()->json(['unread' => $messages + $updates, 'messages' => $messages, 'updates' => $updates, 'elsewhere' => $elsewhere, 'bookings' => $bookings]);
     }
 
     /**

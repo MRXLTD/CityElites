@@ -237,6 +237,37 @@ class BookingRulesTest extends TestCase
         $this->getJson('/api/v1/profiles/'.$creator->user->username)->assertJsonPath('rating', null);
     }
 
+    public function test_the_number_on_bookings_is_what_waits_for_that_side(): void
+    {
+        $waiting = fn (User $u) => $this->actingAs($u)->getJson('/api/v1/inbox/summary')->assertOk()->json('bookings');
+        $creator = $this->creator->user;
+        $brand = $this->brand->user;
+        $this->assertSame([0, 0], [$waiting($creator), $waiting($brand)]);
+
+        $c = $this->machine->request($this->creator, $this->offer->fresh(), $slot = $this->slot());
+        $this->assertSame([0, 1], [$waiting($creator), $waiting($brand)], 'a request waits for the brand');
+        $this->machine->accept($c, $brand);
+        $this->assertSame([0, 0], [$waiting($creator), $waiting($brand)], 'an answered one for nobody');
+
+        // The number and the buttons follow the same rules, in every state.
+        $asks = ['accept', 'arrived', 'accept_reschedule', 'deliver', 'request_changes', 'extend_delivery', 'accept_terms'];
+        $clean = ['initiated_by' => 'influencer', 'arrival_asked_at' => null, 'arrival_asked_creator_at' => null, 'proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'deliver_overdue_at' => null, 'terms_proposed' => null];
+        $seen = 0;
+        foreach (Status::cases() as $status) {
+            foreach ([[], ['initiated_by' => 'brand'], ['arrival_asked_at' => now()], ['arrival_asked_at' => now(), 'arrival_asked_creator_at' => now()],
+                ['proposed_slot_id' => $slot->id, 'reschedule_by_user_id' => $brand->id], ['proposed_slot_id' => $slot->id, 'reschedule_by_user_id' => $creator->id],
+                ['deliver_overdue_at' => now()], ['terms_proposed' => ['guests_allowed' => 2]]] as $set) {
+                $c->fresh()->forceFill([...$clean, ...$set, 'status' => $status])->saveQuietly();
+                foreach ([$creator, $brand] as $user) {
+                    $expected = array_intersect($asks, $c->fresh()->availableActionsFor($user)) === [] ? 0 : 1;
+                    $this->assertSame($expected, Collaboration::query()->waitingFor($user)->count(), $status->value.' '.json_encode(array_keys($set)).' '.$user->account_type);
+                    $seen += $expected;
+                }
+            }
+        }
+        $this->assertGreaterThan(20, $seen);
+    }
+
     public function test_a_request_is_reminded_twice_and_expires_after_72_hours(): void
     {
         $c = $this->machine->request($this->creator, $this->offer, $this->slot(['starts_at' => now()->addDays(20)]));

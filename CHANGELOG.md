@@ -32,6 +32,9 @@ Better
 - iPhone: the crown stands next to The Club on the Desk.
 - The stars for rating a collaboration stand in the middle.
 - A brand's rating that is a whole number has no decimal: 5/5, not 5.0/5.
+- Home: Upcoming and Completed stand above the invitations.
+- Website on phones: Me opens the same page as in the app, with your profile first; your own profile has no Settings cog any more.
+- Bookings shows in red how many wait for you: requests or invitations to answer, content to deliver or approve, questions. The Inbox shows its number the same way on the website.
 - The big photo on a profile fades out completely as you scroll, instead of staying blurred behind the page.
 - Its top fades into black in light mode too, with a white clock over it.
 - iPhone: Home and the Desk show a grey tile while the first one loads, instead of an empty space.

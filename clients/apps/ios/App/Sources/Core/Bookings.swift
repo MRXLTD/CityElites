@@ -405,7 +405,10 @@ enum BookingsAPI {
 
     static func post(_ action: String, on code: String, body: some Encodable & Sendable, session: Session) async throws -> Booking {
         guard let api = session.api, session.me != nil else { throw previewOnly }
-        return try await api.post("collaborations/\(code)/\(action)", body)
+        let answered: Booking = try await api.post("collaborations/\(code)/\(action)", body)
+        // The number on Bookings follows at once.
+        Task { await InboxBadge.shown?.refresh(session) }
+        return answered
     }
 
     /// One picture of the delivery being made; the answer has all of them.

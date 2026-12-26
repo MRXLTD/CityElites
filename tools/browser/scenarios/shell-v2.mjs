@@ -33,12 +33,12 @@ export default async function ({ as, go, shot, step, expect }) {
     step('settings: light mode and a pink accent, saved to the account');
     await page.goto('/');
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
-    // Me is your own profile; its gear opens Settings (the sidebar links it on desktop).
+    // On phones Me is the list of settings with the profile on top; beside the menu it is the profile and Settings has its own link.
     const settingsLink = page.getByRole('link', { name: 'Settings', exact: true }).filter({ visible: true });
     if (await settingsLink.count()) await settingsLink.first().click();
     else {
         await nav('Me').click();
-        await page.getByRole('button', { name: 'Settings', exact: true }).click();
+        await page.waitForURL(/\/settings$/);
     }
     await page.getByRole('button', { name: 'App settings' }).click();
     await page.getByRole('heading', { name: 'App settings' }).waitFor();
@@ -58,8 +58,24 @@ export default async function ({ as, go, shot, step, expect }) {
     step('me, settings and updates');
     await page.goto('/');
     await page.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
+    // The two last numbers stand above the invitations (user decision 2026-12-26).
+    const above = await page.evaluate(() => {
+        const tiles = [...document.querySelectorAll('.ch-tiles > *')];
+        const at = (word) => tiles.findIndex((x) => x.textContent.endsWith(word));
+        return { numbers: Math.max(at('Upcoming'), at('Completed')), photo: tiles.findIndex((x) => x.classList.contains('ch-tile-photo')) };
+    });
+    expect(above.numbers > 0 && (above.photo < 0 || above.numbers < above.photo), `Upcoming and Completed come before the invitations (${JSON.stringify(above)})`);
     await nav('Me').click();
+    if (page.viewportSize().width < 768) {
+        expect(await nav('Me').getAttribute('aria-current') === 'page', 'Me is marked');
+        await page.waitForTimeout(500);
+        await shot(page, 'shell-6-me-list');
+        await page.getByRole('button', { name: /View my profile/ }).click();
+    }
+    await page.waitForURL(/\/mia-travels$/);
     await page.getByRole('heading', { name: 'Mia', exact: false }).first().waitFor();
+    expect((await page.getByRole('button', { name: 'Settings', exact: true }).count()) === 0, 'no cog on one’s own profile');
+    expect(await nav('Me').getAttribute('aria-current') === 'page', 'the profile belongs to Me');
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Log out' }).waitFor();
     await shot(page, 'shell-6-me');

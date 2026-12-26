@@ -41,6 +41,7 @@ export function useAction(code: string, action: 'accept' | 'decline' | 'cancel' 
     onSuccess: (c) => {
       qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
+      void qc.invalidateQueries({ queryKey: ['inbox', 'summary'] });
       void qc.invalidateQueries({ queryKey: ['invitations'] });
       // The brand Desk lists the same requests.
       void qc.invalidateQueries({ queryKey: ['house'] });
@@ -58,6 +59,7 @@ export function useDeliver(code: string) {
     onSuccess: (c) => {
       qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
+      void qc.invalidateQueries({ queryKey: ['inbox', 'summary'] });
       void qc.invalidateQueries({ queryKey: ['thread', code] });
     },
   });
@@ -102,6 +104,7 @@ export function useCollabPost<B extends object = Record<string, never>>(code: st
     onSuccess: (c) => {
       qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
+      void qc.invalidateQueries({ queryKey: ['inbox', 'summary'] });
       void qc.invalidateQueries({ queryKey: ['house'] });
       void qc.invalidateQueries({ queryKey: ['thread', code] });
     },

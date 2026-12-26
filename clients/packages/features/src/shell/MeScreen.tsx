@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Card, Icon, ListRow, PageHeader, type IconName } from '@collabhub/ui';
+import { Avatar, Card, ClockGlass, Icon, ListRow, PageHeader, type IconName } from '@collabhub/ui';
 import { useState } from 'react';
 import { useUnread } from '../inbox/queries';
 import { useLogout, useMe } from '../session';
@@ -10,10 +10,13 @@ import { BrandSheet } from '../team/BrandSheet';
  * (user decisions 2026-12-19, 2026-12-23 and 2026-12-25). Only what follows
  * Your profile differs: a creator's card, a brand's team and locations, and its
  * plan after App settings (U 2026-12-26). Where one login may hold several brands,
- * the one shown stands above it and changes to another. The profile itself is Me.
+ * the one shown stands above it and changes to another. On phones this is Me, as in
+ * the iPhone app: no title, the way to one's own profile first (U 2026-12-26);
+ * beside the menu Me is the profile itself.
  */
 export function MeScreen({
   onLoggedOut,
+  onProfile,
   onSettings,
   onAccount,
   onTeam,
@@ -25,6 +28,8 @@ export function MeScreen({
   onBrand,
 }: {
   onLoggedOut: () => void;
+  /** One's own profile, as others see it. */
+  onProfile: () => void;
   onSettings: () => void;
   onAccount: () => void;
   onTeam: () => void;
@@ -57,8 +62,28 @@ export function MeScreen({
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader eyebrow={t('me.eyebrow')} title={t('nav.settings')} />
+      <div className="contents max-md:hidden">
+        <PageHeader eyebrow={t('me.eyebrow')} title={t('nav.settings')} />
+      </div>
+      <div className="contents md:hidden">
+        <ClockGlass />
+        <h1 className="sr-only">{t('nav.me')}</h1>
+        <div className="mb-5 pt-safe" />
+      </div>
       <div className="flex flex-col gap-6 px-5 md:px-8">
+        {me.data ? (
+          <Card tone="list" padding="none" className="md:hidden">
+            <button type="button" onClick={onProfile} className="tap flex w-full items-center gap-4 p-4 text-left outline-focus focus-visible:outline-2">
+              <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="md" elite={me.data.elite} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate font-display text-xl text-fg">{me.data.display_name}</span>
+                <span className="truncate text-sm text-fg-muted">@{me.data.username}</span>
+                <span className="text-sm text-accent">{t('account.viewProfile')}</span>
+              </span>
+              <Icon name="chevron" size="sm" className="text-fg-muted" />
+            </button>
+          </Card>
+        ) : null}
         {several && me.data ? (
           <Card tone="list" padding="none">
             <ListRow

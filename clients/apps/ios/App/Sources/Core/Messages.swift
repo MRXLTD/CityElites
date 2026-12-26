@@ -122,6 +122,8 @@ struct UnreadSummary: Decodable, Sendable {
     var updates: Int?
     /// The same for their other brands together.
     var elsewhere: Int? = nil
+    /// Bookings that wait for this member.
+    var bookings: Int? = nil
 }
 
 /// The web's words for the inbox (en.ts `inbox.*`).
@@ -168,8 +170,13 @@ final class InboxBadge {
     private(set) var updates = 0
     /// Of their other brands: Me says so.
     private(set) var elsewhere = 0
+    /// What waits on Bookings: requests, invitations, content (user decision 2026-12-26).
+    private(set) var bookings = 0
+    /// The one the tab bar shows: an answered booking counts down at once.
+    static weak var shown: InboxBadge?
 
     func watch(_ session: Session) async {
+        Self.shown = self
         let login = session.logins
         while !Task.isCancelled, session.logins == login {
             await refresh(session)
@@ -184,6 +191,7 @@ final class InboxBadge {
         messages = count
         updates = now.updates ?? 0
         elsewhere = now.elsewhere ?? 0
+        bookings = now.bookings ?? 0
         total = now.unread
     }
 }
@@ -206,7 +214,7 @@ enum InboxAPI {
     static func unread(session: Session) async throws -> UnreadSummary {
         guard let api = session.api, session.me != nil else {
             let messages = Sample.inbox.reduce(0) { $0 + $1.unread }
-            return UnreadSummary(unread: messages + Sample.activity.unread, messages: messages, updates: Sample.activity.unread)
+            return UnreadSummary(unread: messages + Sample.activity.unread, messages: messages, updates: Sample.activity.unread, bookings: 2)
         }
         return try await api.get("inbox/summary")
     }

@@ -83,7 +83,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('signing in again brings her look back without a reload');
     // She comes back to where she logged out: Settings.
-    await logIn(page.getByRole('heading', { name: /Hello, Mia|Settings/ }).first());
+    await logIn(page.getByRole('heading', { name: /Hello, Mia|Settings|^Me$/ }).first());
     const back = await look();
     expect(back.theme === hers.theme && back.action === hers.action, `signed in again: ${back.theme} ${back.action}`);
 

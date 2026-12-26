@@ -365,12 +365,12 @@ function Shut({ page: Page }: { page: ComponentType<{ onLoggedOut: () => void }>
   return <Page onLoggedOut={() => navigate('/login', { replace: true })} />;
 }
 
-/** The menu item a page belongs to, in the sidebar and rail and in the phone tab bar (no Settings there: it lives in Me). */
+/** The menu item a page belongs to, in the sidebar and rail (Me is the profile, Settings has its own) and in the phone tab bar, where Me is the list with both (user decision 2026-12-26). */
 function menuPlace(path: string, mine: string, isBrand: boolean): [side: string, tab: string] {
-  if (path === mine || path === '/me') return [mine, mine];
+  if (path === mine || path === '/me') return [mine, '/settings'];
   const first = `/${path.split('/')[1] ?? ''}`;
   // Your profile, card settings, locations, support and leaving are all opened from Settings.
-  if (['/me', '/settings', '/house'].includes(first)) return ['/settings', mine];
+  if (['/me', '/settings', '/house'].includes(first)) return ['/settings', '/settings'];
   if (first === '/scan' || first === '/card') return ['', ''];
   if (first === '/bookings' || first === '/requests') return isBrand ? ['/requests', '/requests'] : ['/bookings', '/bookings'];
   if ((isBrand ? brandNav : nav).some((n) => n.href === first)) return [first, first];
@@ -389,9 +389,9 @@ function Shell() {
   const [brands, setBrands] = useState(false);
   // Something new in another of their brands: Me leads there on phones (Settings), the foot of the sidebar on desktops.
   const elsewhere = (unread.data?.elsewhere ?? 0) > 0;
-  // Me is the member's own profile, creators and brands alike; its settings live under Settings.
+  // Beside the menu Me is the member's own profile, creators and brands alike; its settings live under Settings.
   const mine = me.data ? `/${me.data.username}` : '/me';
-  const live = (n: NavItem): NavItem => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n);
+  const live = (n: NavItem): NavItem => (n.href === '/inbox' ? { ...n, badge: unread.data?.unread ?? 0 } : ['/bookings', '/requests'].includes(n.href) ? { ...n, badge: unread.data?.bookings ?? 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n);
   // A brand's Scan is always in the rail and the sidebar; phones have it on the Desk, Invitations and Requests
   // (user decision 2026-12-25). A creator's My Card floats, except where it would cover the composer or itself.
   const hideAction = !isBrand && (location.pathname === '/card' || location.pathname.startsWith('/inbox/'));
@@ -410,7 +410,7 @@ function Shell() {
   return (
     <AppShell
       items={(isBrand ? brandNav : nav).map(live)}
-      tabs={(isBrand ? brandNav : phoneNav).map(live)}
+      tabs={(isBrand ? brandNav : phoneNav).map(live).map((n) => (n.href === mine ? { ...n, href: '/settings' } : n))}
       secondaryItems={secondary}
       current={current}
       currentTab={currentTab}
@@ -659,7 +659,6 @@ function ProfileRoute() {
       onOpenItem={brand ? (own ? (code) => navigate(`/invitations/${code}`) : undefined) : (code) => navigate(`/discover/${code}`)}
       onEdit={() => navigate('/me/account')}
       onWriteAbout={() => navigate('/me/about')}
-      onSettings={() => navigate('/settings')}
       onResolved={(u) => navigate(`/${u}`, { replace: true })}
       onBlocked={() => navigate(brand ? '/club' : '/discover', { replace: true })}
       onOpenBooking={(code) => navigate(brand ? `/requests/${code}` : `/bookings/${code}`)}
@@ -667,19 +666,20 @@ function ProfileRoute() {
   );
 }
 
-/** /me (and a brand's old /house): your own profile. Its gear opens /settings. */
+/** /me (and a brand's old /house): your own profile. */
 function MeRoute() {
   const me = useMe();
   return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings: Your profile, Card settings (creators) or Manage team and Manage locations (brands), App settings, Your plan (brands), Privacy & security, support. */
+/** /settings, Me on phones: the profile, then Your profile, Card settings (creators) or Manage team and Manage locations (brands), App settings, Your plan (brands), Privacy & security, support. */
 function SettingsListRoute() {
   const navigate = useNavigate();
   return (
     <MeScreen
       onLoggedOut={() => navigate('/login', { replace: true })}
       onSettings={() => navigate('/settings/app')}
+      onProfile={() => navigate('/me')}
       onAccount={() => navigate('/me/account')}
       onTeam={() => navigate('/house/team')}
       onLocations={() => navigate('/house/locations')}

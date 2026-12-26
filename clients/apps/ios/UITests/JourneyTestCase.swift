@@ -125,6 +125,8 @@ class JourneyTestCase: XCTestCase {
     func tap(_ element: XCUIElement, until result: XCUIElement, _ message: String) {
         for attempt in 0..<3 {
             if attempt > 0 { shot("98-tapped-again-" + message.lowercased().filter { $0.isLetter || $0 == " " }.replacingOccurrences(of: " ", with: "-")) }
+            // iOS's own box comes late on a slow Mac and lies over the page.
+            if attempt > 0 { dismissSavePassword(wait: 1) }
             if element.waitForExistence(timeout: 10) { element.tap() }
             if result.waitForExistence(timeout: 8) { return }
         }
@@ -340,9 +342,8 @@ class JourneyTestCase: XCTestCase {
 
     /// The first photo, framed in its circle.
     func chooseFirstPhoto() {
-        button("Choose a photo").tap()
         let use = button("Use this photo")
-        XCTAssertTrue(use.waitForExistence(timeout: 15), "A new photo should be framed first")
+        tap(button("Choose a photo"), until: use, "A new photo should be framed first")
         sleep(1)
         tap(use, until: button("Reframe"), "The photo should upload")
     }

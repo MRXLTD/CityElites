@@ -66,6 +66,7 @@ struct HomeScreen: View {
             VStack(spacing: TileHeight.gap) {
                 part { hero }
                 part { cardRow }
+                part { numberRow }
                 part { photoRow }
             }
             if others.count > 2 { part { more } }
@@ -120,22 +121,19 @@ struct HomeScreen: View {
         }
     }
 
-    /// Up to two invitations, and the last two numbers in what is left.
+    /// Below the other numbers, above the invitations (user decision 2026-12-26).
+    private var numberRow: some View {
+        HStack(spacing: TileHeight.gap) { upcoming; done }
+    }
+
+    /// Up to two invitations; one alone takes the whole width.
     @ViewBuilder
     private var photoRow: some View {
         let shown = Array(others.prefix(2))
-        if shown.count == 1, let one = shown.first {
+        if !shown.isEmpty {
             HStack(alignment: .top, spacing: TileHeight.gap) {
-                photo(one)
-                VStack(spacing: TileHeight.gap) { upcoming; done }
+                ForEach(shown) { photo($0) }
             }
-        } else {
-            if shown.count == 2 {
-                HStack(alignment: .top, spacing: TileHeight.gap) {
-                    ForEach(shown) { photo($0) }
-                }
-            }
-            HStack(spacing: TileHeight.gap) { upcoming; done }
         }
     }
 

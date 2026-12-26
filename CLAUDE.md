@@ -217,7 +217,9 @@ spec is not in the repo: ask the user.
   2026-12-25)**; with a Back link, right below it. A small accent caption stands above every title
   (`eyebrow`, U), following the open tab, so titles line up. On phones the sides are 20px
   everywhere, `px-5` (`bin/browse run widths-v2` at every width measures it). Your
-  own profile has a Settings cog on phones only (U).
+  own profile has no Settings cog (U 2026-12-26): on phones Me opens `/settings`, as on the iPhone (one's profile first,
+  no title), beside the menu Me is the profile. **Bookings and Inbox wear a red bubble with a number (U 2026-12-26)**:
+  `bookings` in `GET /inbox/summary`, `Collaboration::scopeWaitingFor()`, which a test holds to `availableActionsFor()`.
 - `PageHeader`: on phones a page without Back has its large title in the bar
   itself (one line that shrinks to fit). Elsewhere the large title moves up with
   the page and lands in the bar, small, clear of Back and the `BarButton`s; one too
@@ -600,7 +602,7 @@ spec is not in the repo: ask the user.
 - **Home / Desk are a mosaic of tiles (U 2026-12-26)**: two columns, four from tablets
   up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large (without
   one the best new invitation), My Card in its finish, Eligible now on the accent,
-  numbers that open their lists, two new invitations; the rest in a row below. On phones their own
+  numbers that open their lists, all of them above (U) two new invitations; the rest in a row below. On phones their own
   photo beside the greeting opens their profile, and no floating card here. Desk
   (`next`, `next_photo_url`, `rating` in `GET /house/desk`): the next arrival large, Scan,
   the requests by their faces (answered on their own page, not here), numbers, rating;

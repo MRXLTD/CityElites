@@ -24,7 +24,7 @@ export interface PhotoTileProps {
   detail?: ReactNode;
   /** `hero`: the large one that comes first. */
   size?: 'hero' | 'photo';
-  /** Two columns from tablets up, where the row would have a hole otherwise. */
+  /** Two columns, where the row would have a hole otherwise (a number only from tablets up). */
   wide?: boolean;
   /** A button of its own on the tile. */
   action?: ReactNode;
@@ -35,7 +35,7 @@ export interface PhotoTileProps {
 export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wide, action, onClick }: PhotoTileProps) {
   const hero = size === 'hero';
   return (
-    <div className={cx('relative', hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'md:col-span-2')}>
+    <div className={cx('relative', hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'ch-tile-wide')}>
       <button type="button" onClick={onClick} className={cx(press, 'relative flex size-full items-end overflow-hidden rounded-lg bg-surface-raised text-left ring-1 ring-border')}>
         {src ? (
           <img src={src} alt="" className="absolute inset-0 size-full object-cover" />

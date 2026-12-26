@@ -8,8 +8,8 @@ export interface NavItem {
   /** A shorter label for the phone tab bar, where six tabs share the width. */
   shortLabel?: string;
   icon: IconProps['name'];
-  /** A small dot for something new. */
-  badge?: boolean;
+  /** A number: how many wait there, in a red bubble. `true`: a small dot for something new. */
+  badge?: boolean | number;
 }
 
 export interface ShellAction {
@@ -64,6 +64,13 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
     onNavigate(href);
   };
   const dot = <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 size-2.5 rounded-round bg-accent ring-2 ring-bg" />;
+  /** How many wait there, in red (user decision 2026-12-26); a dot where it is no number. */
+  const mark = (badge: NavItem['badge']) =>
+    typeof badge !== 'number' ? (badge ? dot : null) : badge > 0 ? (
+      <span aria-hidden="true" data-badge className="absolute left-1/2 top-0 ml-1 flex h-4 min-w-4 -translate-y-1/4 items-center justify-center rounded-round bg-badge px-1 font-sans text-3xs font-semibold tracking-normal tabular-nums text-on-photo">
+        {badge > 99 ? '99+' : badge}
+      </span>
+    ) : null;
 
   const side = (it: NavItem) => {
     const active = it.href === current;
@@ -73,6 +80,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
         href={it.href}
         onClick={go(it.href)}
         aria-current={active ? 'page' : undefined}
+        aria-description={typeof it.badge === 'number' && it.badge > 0 ? String(it.badge) : undefined}
         className={cx(
           'relative flex items-center gap-3 rounded-pill px-4 py-2.5 font-display text-base outline-focus transition-colors transition-base focus-visible:outline-2',
           active ? 'bg-action-gradient text-action-fg' : 'text-fg-muted hover:bg-surface-raised hover:text-fg',
@@ -80,7 +88,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
       >
         <span className="relative">
           <Icon name={it.icon} />
-          {it.badge ? dot : null}
+          {mark(it.badge)}
         </span>
         {it.label}
         {active ? <Icon name="arrowUpRight" size="sm" className="ml-auto" /> : null}
@@ -114,6 +122,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                 href={it.href}
                 onClick={go(it.href)}
                 aria-current={active ? 'page' : undefined}
+                aria-description={typeof it.badge === 'number' && it.badge > 0 ? String(it.badge) : undefined}
                 aria-label={it.shortLabel ? it.label : undefined}
                 // The whole item carries the active highlight, icon and label together.
                 className={cx(
@@ -123,7 +132,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
               >
                 <span className="relative flex h-8 w-14 items-center justify-center">
                   <Icon name={it.icon} />
-                  {it.badge ? dot : null}
+                  {mark(it.badge)}
                 </span>
                 <span>{it.shortLabel ?? it.label}</span>
               </a>
@@ -220,6 +229,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
                 href={it.href}
                 onClick={go(it.href)}
                 aria-current={active ? 'page' : undefined}
+                aria-description={typeof it.badge === 'number' && it.badge > 0 ? String(it.badge) : undefined}
                 aria-label={it.shortLabel ? it.label : undefined}
                 className={cx(
                   // Small, untracked labels: a long one ("Requests") stays inside the round highlight.
@@ -232,7 +242,7 @@ export function AppShell({ items, tabs = items, secondaryItems = [], current, cu
               >
                 <span className="relative flex size-7 items-center justify-center">
                   <Icon name={it.icon} />
-                  {it.badge ? dot : null}
+                  {mark(it.badge)}
                 </span>
                 <span className="max-w-full truncate px-0.5">{it.shortLabel ?? it.label}</span>
               </a>

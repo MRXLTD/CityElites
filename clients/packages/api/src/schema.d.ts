@@ -1873,7 +1873,9 @@ export interface paths {
          * Unread count
          * @description Cheap; the shell polls it for the Inbox badge: unread messages plus
          *     unread updates, and each on its own for the two tabs. `elsewhere`: what
-         *     waits in the other brands of the same login.
+         *     waits in the other brands of the same login. `bookings`: how many bookings
+         *     wait for this member (requests and invitations to answer, content to
+         *     deliver or approve, questions), for the badge on Bookings.
          */
         get: operations["v1.inbox.summary"];
         put?: never;
@@ -8246,6 +8248,7 @@ export interface operations {
                         messages: number;
                         updates: number;
                         elsewhere: number;
+                        bookings: number;
                     };
                 };
             };

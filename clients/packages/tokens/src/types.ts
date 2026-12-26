@@ -21,6 +21,7 @@ export const COLOR_KEYS = [
   'positive',
   'negative',
   'warning',
+  'badge', // how many wait, on a menu item; its digits are `onPhoto`
   'focus', // keyboard focus ring
   'overlay', // behind sheets
   'scrim', // gradient base under text on photos

@@ -8,11 +8,12 @@ export default async function ({ as, shot, step, expect }) {
     step('me → settings → locations');
     await page.goto('/');
     await nav('Me').click();
-    await page.getByRole('heading', { name: 'Harbour Kitchen', level: 1 }).waitFor();
-    // The profile has the cog on phones only; elsewhere Settings is in the menu.
-    if (page.viewportSize().width < 768) await page.getByRole('button', { name: 'Settings', exact: true }).filter({ visible: true }).first().click();
-    else await nav('Settings').click();
-    await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+    // On phones Me is that list; beside the menu it is the profile, and Settings has its own link.
+    if (page.viewportSize().width >= 768) {
+        await page.getByRole('heading', { name: 'Harbour Kitchen', level: 1 }).waitFor();
+        await nav('Settings').click();
+        await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+    }
     await shot(page, 'loc-0-settings');
     await page.getByRole('button', { name: 'Manage locations' }).click();
     await page.getByRole('heading', { name: 'Locations', level: 1 }).waitFor();

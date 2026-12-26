@@ -28,6 +28,7 @@ export const studio: Theme = {
     positive: '#6fd3a8',
     negative: '#ff8a8a',
     warning: '#f0b45a',
+    badge: '#d9202e',
     focus: '#9dbaff',
     overlay: 'rgba(3,8,16,0.7)',
     scrim: 'rgba(3,8,16,0.7)',

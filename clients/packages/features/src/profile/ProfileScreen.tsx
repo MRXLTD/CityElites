@@ -26,14 +26,12 @@ export function ProfileScreen({
   onOpenItem,
   onEdit,
   onWriteAbout,
-  onSettings,
   onResolved,
   onBlocked,
   onOpenBooking,
   guest,
 }: {
   /** Your own profile is the Me tab: Settings opens the list (user decision 2026-12-19). */
-  onSettings?: () => void;
   username: string;
   onOpenItem?: (code: string, type: 'influencer' | 'brand') => void;
   onEdit?: () => void;
@@ -127,8 +125,6 @@ export function ProfileScreen({
         actions={
           p.is_me && onEdit ? (
             <>
-              {/* Phones only: beside the menu Settings is in it (user decision 2026-12-25). */}
-              {onSettings ? <span className="md:hidden"><BarButton icon="gear" label={t('nav.settings')} onClick={onSettings} /></span> : null}
               {/* Nobody else sees a brand's page before it is approved. */}
               {me.data?.brand_waiting ? null : <ShareProfile username={p.username} name={p.name} />}
               <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
