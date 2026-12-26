@@ -692,6 +692,10 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
   gets a cross-party test.
 - Fortify only does the login's and logout's routes and the rule for new passwords;
   everything else of it is off.
+- **PHP's own limits** are Plesk's (`plesk bin site --update-php-settings cityelites.com
+  -settings <file>`), never the generated pool file: 24 processes, uploads 16 MB (request
+  20), memory 256 MB. They were 2 MB until 2026-12-26 and larger files failed, which no test
+  shows.
 - **Scheduler** runs from the site user's crontab (PHP 8.5). Nothing is queued;
   if something implements `ShouldQueue`, add a worker.
 - **Backups**: `db:backup` daily 23:30 UTC → `storage/app/db-backups/nightly-*`
