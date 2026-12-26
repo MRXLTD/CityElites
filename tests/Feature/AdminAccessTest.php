@@ -85,6 +85,19 @@ class AdminAccessTest extends TestCase
         $this->assertSame('manager', $support->refresh()->adminRole());
     }
 
+    /** The menu once lost its links and nothing noticed (2026-12-26): every entry has one, and each opens. */
+    public function test_the_menu_leads_to_every_page(): void
+    {
+        $owner = $this->admin('owner');
+        $menu = (string) str($this->actingAs($owner)->get('/admin')->assertOk()->getContent())->between('<ul class="navbar-nav', '</ul>');
+        preg_match_all('/<a class="nav-link" href="([^"]+)">/', $menu, $links);
+        $this->assertCount(substr_count($menu, 'nav-link-title'), $links[1]);
+        $this->assertGreaterThan(12, count($links[1]));
+        foreach ($links[1] as $link) {
+            $this->actingAs($owner)->get($link)->assertOk();
+        }
+    }
+
     public function test_one_owner_always_remains(): void
     {
         $owner = $this->admin();

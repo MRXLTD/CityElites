@@ -55,7 +55,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await brand.getByLabel('Country code').selectOption('UA');
     await brand.getByLabel('Number', { exact: true }).fill('050 123 45 67');
     await shot(brand, 'restored-phone');
-    await brand.getByRole('button', { name: 'Save' }).first().click();
+    await brand.getByLabel('Number', { exact: true }).blur();
     await brand.waitForTimeout(800);
     const saved = (await get(brand, '/account')).contact_phone;
     expect(saved === '+380501234567', `saved with the plus and the code (${saved})`);

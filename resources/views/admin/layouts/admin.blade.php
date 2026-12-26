@@ -18,12 +18,7 @@
     <link rel="icon" href="{{ asset('favicon.svg') }}?v=crown4" type="image/svg+xml">
     <title>@yield('title', 'Admin') · {{ config('app.name') }} Admin</title>
 
-    {{-- Entirely self-hosted, fetched once from Tabler's own CDN build
-         and committed (public/vendor/tabler/) — same "no CDN at runtime"
-         convention this PWA already uses for Ionicons. Deliberately NOT
-         extending layouts/app.blade.php or loading any of its AppKit
-         CSS/JS/Turbo — this environment shares nothing with the brand/
-         influencer app except the login form itself. --}}
+    {{-- Tabler from our own server (public/vendor/tabler): nothing is loaded from elsewhere. --}}
     <link rel="stylesheet" href="{{ asset('vendor/tabler/css/tabler.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/tabler/icons/tabler-icons.min.css') }}">
 </head>
@@ -91,13 +86,14 @@
                                 ['admin.errors.index', ['admin.errors.*'], 'bug', 'Errors', $openErrors],
                                 ['admin.log.index', ['admin.log.*'], 'history', 'Log', 0],
                             ];
-                            // Only what this admin's role opens; the retired app's records only where it is served.
+                            // Only what this admin's role opens.
                             $nav = array_filter($nav, fn ($row) => \App\Support\AdminRoles::allows(auth()->user(), $row[0]) && empty($bare));
                         @endphp
                         {{-- Wraps to a second line rather than making the page scroll sideways. --}}
                         <ul class="navbar-nav flex-wrap">
                             @foreach ($nav as [$route, $patterns, $icon, $title, $badge])
                                 <li class="nav-item {{ request()->routeIs(...$patterns) ? 'active' : '' }}">
+                                    <a class="nav-link" href="{{ route($route) }}">
                                         <span class="nav-link-icon"><i class="ti ti-{{ $icon }}"></i></span>
                                         <span class="nav-link-title">{{ $title }}</span>
                                         @if ($badge > 0)<span class="badge bg-red text-red-fg ms-2">{{ $badge }}</span>@endif

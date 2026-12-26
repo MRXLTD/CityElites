@@ -126,9 +126,9 @@ class Session {
 
         await page.goto('/login');
         const token = decodeURIComponent((await ctx.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '');
-        await page.request.post('/api/v1/auth/login', { data: { email, password: PASSWORD }, headers: { Accept: 'application/json', Referer: page.url(), 'X-XSRF-TOKEN': token } });
+        const answer = await page.request.post('/api/v1/auth/login', { data: { email, password: PASSWORD }, headers: { Accept: 'application/json', Referer: page.url(), 'X-XSRF-TOKEN': token } });
         if (!(await landed())) {
-            throw new Error(`Login as ${role} failed — sandbox not seeded (\`bin/browse seed\`), or the limit of 5 logins a minute was hit (wait a minute).`);
+            throw new Error(`Login as ${role} failed (${answer.status()} ${(await answer.text()).slice(0, 200)}) — sandbox not seeded (\`bin/browse seed\`), or the limit of 5 logins a minute was hit (wait a minute).`);
         }
         mkdirSync(dirname(authFile), { recursive: true });
         writeFileSync(authFile, JSON.stringify(await ctx.storageState()));
