@@ -606,7 +606,8 @@ spec is not in the repo: ask the user.
   audience on it (web `PortraitCard`, iOS `ClubCard`), in a grid, never a list. City Elites
   come first in a wider row of their own that swipes (`GET /house/club?shelf=1` gives them
   apart, in `elites`; without `shelf`, for older iPhone builds, they are in `data`). On phones
-  the people come first and filters sit behind a button, on both apps.
+  the people come first and filters sit behind a button, on both apps. Wider screens show search, city,
+  Show, Audience and Order; platforms and niches sit behind More filters (U).
 - **Profiles (U 2026-12-26)**, creators and brands alike. **Phones and the iPhone: the big
   photo** (`ProfileCover`): from the top of the screen, as wide as the page, fading into the
   page's colour where the name stands. It **stays put while the page moves over it and is

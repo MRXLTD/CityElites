@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           {o.count && o.count > 0 ? (
             <span
               aria-label={o.countLabel}
-              className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round bg-action-gradient px-1.5 text-2xs leading-none tracking-normal text-action-fg group-data-[state=on]:bg-none group-data-[state=on]:bg-action-fg group-data-[state=on]:text-action"
+              className="-my-1 ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-round bg-action-gradient px-1.5 text-2xs leading-none tracking-normal text-action-fg group-data-[state=on]:bg-none group-data-[state=on]:bg-action-fg group-data-[state=on]:text-action"
             >
               {o.count > 99 ? '99+' : o.count}
             </span>

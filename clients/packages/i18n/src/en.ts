@@ -618,6 +618,7 @@ export const en = {
     emptyBody: 'Try a wider audience, another city or fewer filters.',
     more: 'Show more',
     filters: 'Filters',
+    moreFilters: 'More filters',
     clear: 'Clear',
     done: 'Done',
   },

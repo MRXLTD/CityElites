@@ -23,7 +23,7 @@ function useDebounced<T>(value: T, ms = 350) {
 
 function Pills<T extends string | number>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T | null; label: string }[]; onChange: (v: T | null) => void }) {
   return (
-    <div role="group" aria-label={label} className="tap flex flex-wrap gap-2 md:max-lg:-mx-8 md:max-lg:flex-nowrap md:max-lg:overflow-x-auto md:max-lg:px-8 md:max-lg:pb-1">
+    <div role="group" aria-label={label} className="tap flex flex-wrap gap-2">
       {options.map((o) => (
         <button
           key={String(o.value ?? 'all')}
@@ -88,7 +88,8 @@ function Heading({ id, title, count, crown }: { id: string; title: string; count
  * invite them. Everyone, or those it has saved; search, niche, city, platform and audience; the higher
  * statuses first, or by audience or newest (user decisions 2026-12-25).
  * Phones show the people first: everything but the search sits behind the
- * Filters button, as in the iPhone app (2026-12-23). Figures are in words
+ * Filters button, as in the iPhone app (2026-12-23). Wider screens show all but
+ * platforms and niches, which More filters opens (2026-12-26). Figures are in words
  * (standing, "129K"). City Elites stand in a row of their own above everybody
  * else, all of them as large photos (2026-12-26).
  */
@@ -103,6 +104,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const [sort, setSort] = useState<Sort>('status');
   const [show, setShow] = useState<Show>('everyone');
   const [filtering, setFiltering] = useState(false);
+  const [more, setMore] = useState(false);
   const dq = useDebounced(q.trim());
   const dcity = useDebounced(city.trim());
 
@@ -129,6 +131,8 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
 
   const narrowed = audience !== 'any' || city.trim() !== '' || platform !== null || niche !== null || dq !== '';
   const filtered = show !== 'everyone' || sort !== 'status' || audience !== 'any' || city.trim() !== '' || platform !== null || niche !== null;
+  /** Chosen behind More filters: the button counts them, so that nothing narrows the list unseen. */
+  const hidden = Number(platform !== null) + Number(niche !== null);
   const clear = () => {
     setShow('everyone');
     setAudience('any');
@@ -222,13 +226,22 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
           <div className="max-md:hidden">{cityField}</div>
         </div>
         <div className="flex flex-col gap-5 max-md:hidden">
-          {/* Show has the longest words: it keeps its width, the others share the rest. */}
-          <div className="grid gap-4 xl:flex">
+          {/* Show has the longest words: it keeps its width, the others share the rest (a row of their own below xl). */}
+          <div className="flex flex-wrap items-end justify-between gap-4 xl:flex-nowrap">
             <div className="shrink-0">{showing}</div>
-            <div className="grid min-w-0 flex-1 grid-cols-2 gap-4">{audienceAndOrder}</div>
+            <div className="grid min-w-0 basis-full grid-cols-2 gap-4 max-xl:order-last xl:flex-1">{audienceAndOrder}</div>
+            {platformPills || nichePills ? (
+              <Button variant="secondary" size="sm" className="h-10 shrink-0" aria-expanded={more} aria-controls="club-more" onClick={() => setMore(!more)}>
+                {t('club.moreFilters')}
+                {hidden ? <span className="-my-1 flex size-5 items-center justify-center rounded-round bg-action-gradient leading-none tracking-normal text-action-fg">{hidden}</span> : null}
+                <Icon name="chevron" size="sm" className={cx('text-accent transition-transform transition-base', more ? '-rotate-90' : 'rotate-90')} />
+              </Button>
+            ) : null}
           </div>
-          {platformPills}
-          {nichePills}
+          <div id="club-more" hidden={!more} className={cx('flex-col gap-4', more ? 'flex' : 'hidden')}>
+            {platformPills ? <Labelled label={t('club.platform')}>{platformPills}</Labelled> : null}
+            {nichePills ? <Labelled label={t('club.niche')}>{nichePills}</Labelled> : null}
+          </div>
         </div>
         <Sheet
           open={filtering}
