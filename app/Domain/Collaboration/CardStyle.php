@@ -9,7 +9,7 @@ use App\Models\User;
  * 2026-12-18). Each status keeps everything below it; City Elite alone has
  * Black, Gold and Platinum. A member's pick is kept when their status drops,
  * and shown again once they are back: until then the card falls back to
- * Standard and Matte. Names match clients/packages/tokens/src/cardFinishes.ts.
+ * Electric (`standard` in the data) and Matte. Names match clients/packages/tokens/src/cardFinishes.ts.
  */
 final class CardStyle
 {
@@ -30,7 +30,7 @@ final class CardStyle
     ];
 
     public const LABELS = [
-        'standard' => 'Standard', 'rose' => 'Rose gold', 'desert' => 'Desert', 'glacier' => 'Glacier',
+        'standard' => 'Electric', 'rose' => 'Rose gold', 'desert' => 'Desert', 'glacier' => 'Glacier',
         'emerald' => 'Emerald', 'bordeaux' => 'Bordeaux', 'sapphire' => 'Sapphire',
         'black' => 'Black', 'gold' => 'Gold', 'platinum' => 'Platinum',
         'matte' => 'Matte', 'sheen' => 'Sheen', 'holo' => 'Holo', 'glitter' => 'Glitter',

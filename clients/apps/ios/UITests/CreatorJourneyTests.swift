@@ -344,8 +344,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             back()
 
             button(beginning: "Card settings").tap()
-            let standard = button("Standard")
-            XCTAssertTrue(standard.waitForExistence(timeout: 20), "A member has the Standard finish")
+            let standard = button("Electric")
+            XCTAssertTrue(standard.waitForExistence(timeout: 20), "A member has the Electric finish")
             standard.tap()
             // Finishes come with the status: a Member sees the next ones, dimmed.
             let locked = button(beginning: "Rose gold")
