@@ -657,7 +657,7 @@ stores' official badges. Photos greyscale only (Unsplash,
 it works slider), accent tiles over photos, photo galleries/marquees, all-caps
 manifestos, hover photos, any photo zoom or parallax. Section labels are
 `<Pill tone="accent">`; FAQs use `Accordion`. The sample card is always
-Standard lime + Sheen, MEMBER, 0000 1111. The status scale lists the four
+Electric (`standard` in the data, U 2026-12-26) + Sheen, MEMBER, 0000 1111. The status scale lists the four
 statuses and what earns each. The marquee video and `Banner-img-1.jpg` are
 template art, licensed and staying (U 2026-12-25);
 `clients/scripts/banner-folds.php` makes that artwork's folds without their
