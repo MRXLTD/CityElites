@@ -131,6 +131,14 @@ export default async function ({ as, shot, step, expect }) {
     await mia.waitForTimeout(400);
     await shot(mia, 'card-3-gold');
 
+    step('and so does the card on Home, without loading the app again');
+    await card.click();
+    await card.waitFor({ state: 'detached' });
+    await mia.evaluate(() => { history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
+    await mia.getByRole('heading', { name: /Hello, Mia/ }).waitFor();
+    const tile = await mia.getByRole('button', { name: 'My Card' }).filter({ visible: true }).evaluateAll((els) => els.map((el) => el.outerHTML).join(''));
+    expect(/fbefc6/.test(tile), 'Home shows the gold card');
+
     step('a brand scanning the card lands on Mia’s profile');
     const brand = await as('brand');
     await brand.goto('/');

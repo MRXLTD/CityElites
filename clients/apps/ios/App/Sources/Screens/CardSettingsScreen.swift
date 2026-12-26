@@ -148,8 +148,10 @@ struct CardSettingsScreen: View {
     private func save(revert: @escaping () -> Void) async {
         guard let api = session.api, let card, finish != card.finish || shimmer != card.shimmer else { return }
         do {
-            _ = try await api.patch("me/preferences", PreferencesPatch(cardFinish: finish, cardShimmer: shimmer), as: Empty.self)
-            self.card = card.with(finish: finish, shimmer: shimmer)
+            let me: Me = try await api.patch("me/preferences", PreferencesPatch(cardFinish: finish, cardShimmer: shimmer))
+            self.card = card.with(finish: me.cardFinish, shimmer: me.cardShimmer)
+            // Home's card follows at once.
+            session.update(me)
             failure = nil
         } catch {
             session.handle(error)

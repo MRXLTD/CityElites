@@ -26,6 +26,7 @@ New
 Better
 - Profile photos are rounded squares wherever they are chosen and framed, and at the top of a profile on tablets and desktops.
 - Discover is the middle tab for creators on phones: Home, Bookings, Discover, Inbox, Me.
+- iPhone: the card on Home changes as soon as you choose another design, without opening the app again.
 - Tags are coloured again, on glass: orange waits for an answer, the accent is on, green is done, red is off.
 - "By request" where you can still ask although you don't match everything, with an orange message; "Not eligible" and red only where you can't.
 - Invited by a brand: the invitation says so, and what it asks for no longer stands in the way.

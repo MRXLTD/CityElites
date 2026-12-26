@@ -103,12 +103,16 @@ struct HomeScreen: View {
         }
     }
 
+    /// The account's own, so a new choice in Card settings shows here at once.
+    private var finish: String { session.shown?.cardFinish ?? card?.finish ?? "" }
+
     private var cardRow: some View {
         HStack(alignment: .top, spacing: TileHeight.gap) {
             Button { showsCard = true } label: {
-                CardTile("My Card", status: card?.tierLabel ?? "", number: card?.numberInBlocks ?? "", finish: session.shown?.cardFinish ?? card?.finish ?? "", elite: card?.isElite == true)
+                CardTile("My Card", status: card?.tierLabel ?? "", number: card?.numberInBlocks ?? "", finish: finish, elite: card?.isElite == true)
             }
             .buttonStyle(.plain)
+            .accessibilityValue(Tokens.cardFinishes.first { $0.name == finish }?.label ?? "")
             VStack(spacing: TileHeight.gap) {
                 number(invitations?.count, "Eligible now", accent: true) { open(nil) }
                 number(counts?.requests, "Requests") { open(.requests) }

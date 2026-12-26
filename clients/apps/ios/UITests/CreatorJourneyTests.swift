@@ -631,6 +631,33 @@ final class CreatorJourneyTests: JourneyTestCase {
         }
     }
 
+    /// The card on Home wears the finish chosen in Card settings at once, without
+    /// opening the app again. A City Elite has them all.
+    func test8CardOnHome() throws {
+        let home = text(containing: "Hello,")
+        startLoggedOut(home)
+
+        try step("A new finish shows on Home") {
+            try logIn(as: "influencer2@sandbox.test", until: home)
+            let card = button("My Card")
+            XCTAssertTrue(card.waitForExistence(timeout: 20), "Home should show the card")
+            XCTAssertEqual(card.value as? String, "Electric", "The card starts in Electric")
+            openTab("Me")
+            button(beginning: "Card settings").tap()
+            let gold = button("Gold")
+            XCTAssertTrue(gold.waitForExistence(timeout: 20), "Card settings should open")
+            button("City Elite").tap()
+            sleep(1)
+            tap(gold, until: app.buttons.matching(NSPredicate(format: "label == 'Gold' AND selected == true")).firstMatch, "Gold should be chosen")
+            sleep(2)
+            back()
+            openTab("Home")
+            let changed = expectation(for: NSPredicate(format: "value == 'Gold'"), evaluatedWith: card)
+            XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 15), .completed, "Home should show the new finish at once")
+            shot("33-home-card-gold")
+        }
+    }
+
     /// iOS's sheet has a cross on some versions and is pulled down on others.
     private func closeShareSheet() {
         let close = app.buttons["Close"]
