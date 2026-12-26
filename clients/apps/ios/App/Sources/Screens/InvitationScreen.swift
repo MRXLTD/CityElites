@@ -35,7 +35,7 @@ struct InvitationScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if let invitation, invitation.canAsk, booked == nil {
-                requestBar(invitation)
+                part { requestBar(invitation) }
             }
         }
         .task { await load() }
@@ -66,7 +66,7 @@ struct InvitationScreen: View {
             // Order (user decision 2026-12-19): eligibility, description,
             // reach and guests, what you receive. What the brand asks for, the
             // type and the address are there before the request (2026-12-25).
-            eligibility(inv)
+            part { eligibility(inv) }
 
             if let description = inv.description, !description.isEmpty {
                 Text(description)
@@ -80,8 +80,8 @@ struct InvitationScreen: View {
                 }
             }
 
-            facts(inv)
-            rewards(inv)
+            part { facts(inv) }
+            part { rewards(inv) }
             if let extra = inv.extra { ExtraCard(extra: extra) }
 
             if inv.mayRepeat == true, booked == nil {
@@ -102,7 +102,7 @@ struct InvitationScreen: View {
                     }
                 }
             } else if booked == nil, inv.canAsk, mayAsk(inv) {
-                form(inv)
+                part { form(inv) }
             }
             if leadsNowhere(inv) { Similar(code: inv.code) }
 
@@ -168,7 +168,7 @@ struct InvitationScreen: View {
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens Maps")
                 } else {
-                    row(fact)
+                    part { row(fact) }
                 }
             }
         }

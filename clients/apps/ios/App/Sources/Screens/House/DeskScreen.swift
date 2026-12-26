@@ -51,10 +51,10 @@ struct DeskScreen: View {
         PushCard()
 
         LazyVGrid(columns: columns, spacing: 10) {
-            tile(d.counts.requests, "Requests", .requests)
-            tile(d.counts.today, "Arriving today", .upcoming)
-            tile(d.counts.upcoming, "Upcoming", .upcoming)
-            tile(d.counts.toApprove, "To approve", .past)
+            part { tile(d.counts.requests, "Requests", .requests) }
+            part { tile(d.counts.today, "Arriving today", .upcoming) }
+            part { tile(d.counts.upcoming, "Upcoming", .upcoming) }
+            part { tile(d.counts.toApprove, "To approve", .past) }
         }
 
         VStack(alignment: .leading, spacing: 12) {
