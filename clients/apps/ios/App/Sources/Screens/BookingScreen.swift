@@ -110,7 +110,7 @@ struct BookingScreen: View {
                 }
             }
 
-            if c.isBrandSide { creatorCard(c) }
+            if c.isBrandSide { part { creatorCard(c) } }
 
             // The note that came with the request or the invitation: both sides see it.
             if let words = c.introNote, !words.isEmpty {
@@ -122,7 +122,7 @@ struct BookingScreen: View {
                 }
             }
 
-            facts(c)
+            part { facts(c) }
 
             if c.beenBefore == true, c.can("accept") {
                 Text("\(c.creatorName) has already been to you on this invitation, and asks for another date.")
@@ -138,7 +138,7 @@ struct BookingScreen: View {
                 FormMessage(failure)
             }
             if let reschedule = c.reschedule {
-                rescheduleCard(c, reschedule)
+                part { rescheduleCard(c, reschedule) }
             }
             if let changes = c.changes, changes.open {
                 Card {
@@ -150,12 +150,12 @@ struct BookingScreen: View {
                     }
                 }
             }
-            if c.isAd { adCard }
+            if c.isAd { part { adCard } }
             if let delivery = c.delivery {
-                deliveryCard(c, delivery)
+                part { deliveryCard(c, delivery) }
             }
 
-            actions(c)
+            part { actions(c) }
 
             if c.can("rate") || c.rating.myStars != nil || c.rating.theirStars != nil {
                 RatingCard(booking: c, working: working) { stars, comment in
@@ -216,27 +216,27 @@ struct BookingScreen: View {
 
     private func facts(_ c: Booking) -> some View {
         VStack(spacing: 0) {
-            fact("When", c.when)
+            part { fact("When", c.when) }
             if let location = c.location {
                 Divider().overlay(theme.border)
                 if let lat = location.lat, let lng = location.lng,
                    let url = URL(string: "https://maps.apple.com/?ll=\(lat),\(lng)&q=\(location.address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") {
                     Button { openURL(url) } label: {
-                        fact("Where", location.address, link: true)
+                        part { fact("Where", location.address, link: true) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens Maps")
                 } else {
-                    fact("Where", location.address)
+                    part { fact("Where", location.address) }
                 }
             }
             Divider().overlay(theme.border)
-            fact("Guests", c.partySize > 1 ? "Party of \(c.partySize)" : c.isBrandSide ? "No extra guests" : "Just you")
+            part { fact("Guests", c.partySize > 1 ? "Party of \(c.partySize)" : c.isBrandSide ? "No extra guests" : "Just you") }
             if let type = InvitationText.type(c.offer.collaborationType) {
                 Divider().overlay(theme.border)
-                fact("Type", type)
+                part { fact("Type", type) }
             }
-            contentFacts(c)
+            part { contentFacts(c) }
         }
         .background(theme.surface, in: TokenShape(theme.radius.lg))
         .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
@@ -247,22 +247,22 @@ struct BookingScreen: View {
     private func contentFacts(_ c: Booking) -> some View {
         if let by = c.checkedInBy {
             Divider().overlay(theme.border)
-            fact("Scanned by", by)
+            part { fact("Scanned by", by) }
         }
         if !c.isAttendance {
             Divider().overlay(theme.border)
-            fact("Use of the content", BookingText.reuse(c.offer.contentReuse, brand: c.isBrandSide))
+            part { fact("Use of the content", BookingText.reuse(c.offer.contentReuse, brand: c.isBrandSide)) }
         }
         if c.isBrandSide, let by = c.answerBy {
             Divider().overlay(theme.border)
-            fact("Answer by", BookingText.moment(by))
+            part { fact("Answer by", BookingText.moment(by)) }
         }
         if let by = c.deliverBy {
             Divider().overlay(theme.border)
-            fact("Content due", BookingText.day(by))
+            part { fact("Content due", BookingText.day(by)) }
         } else if c.status == "confirmed", !c.isAttendance, let days = c.offer.deliverDays {
             Divider().overlay(theme.border)
-            fact("Content due", "\(days) days after the visit")
+            part { fact("Content due", "\(days) days after the visit") }
         }
     }
 

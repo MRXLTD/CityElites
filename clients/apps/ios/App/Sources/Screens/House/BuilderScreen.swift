@@ -55,7 +55,7 @@ struct BuilderScreen: View {
         NavigationStack {
             PageScrollView {
                 if let options {
-                    form(options)
+                    part { form(options) }
                 } else if let failure {
                     FormMessage(failure).padding(20)
                 } else {
@@ -119,8 +119,8 @@ struct BuilderScreen: View {
             if o.locations.count > 1 {
                 FormGroup("Locations") { PlacePicker(locations: o.locations, chosen: $places) }
             }
-            datesGroup(o)
-            moreOptions(o)
+            part { datesGroup(o) }
+            part { moreOptions(o) }
             if let missing { Text(missing).font(.footnote).foregroundStyle(theme.fgMuted) }
             if let failure { FormMessage(failure) }
             Button {
@@ -176,7 +176,7 @@ struct BuilderScreen: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityValue(more ? "Open" : "Closed")
-            if more { optionFields(o) }
+            if more { part { optionFields(o) } }
         }
         .padding(16)
         .background(theme.surface, in: TokenShape(theme.radius.lg))
