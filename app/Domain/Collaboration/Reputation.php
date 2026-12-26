@@ -172,7 +172,13 @@ final class Reputation
         $stars = Collaboration::query()->where('brand_profile_id', $p->id)->ratedBy('creator')->whereNotNull('creator_stars')->pluck('creator_stars');
         $average = $stars->count() >= self::BRAND_RATINGS_SHOWN ? round((float) $stars->avg(), 1) : null;
 
-        return ['average' => $average, 'count' => $stars->count(), 'label' => $average === null ? null : number_format($average, 1).'/5'];
+        return ['average' => $average, 'count' => $stars->count(), 'label' => $average === null ? null : self::outOfFive($average)];
+    }
+
+    /** "4.7/5", and "5/5" for a whole number: never "5.0" (user decision 2026-12-26). */
+    public static function outOfFive(float $average): string
+    {
+        return round($average, 1).'/5';
     }
 
     /**

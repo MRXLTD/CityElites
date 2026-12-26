@@ -233,6 +233,7 @@ class BookingRulesTest extends TestCase
             $this->machine->rate($c, $this->brand->user, 5);
         }
         $profile()->assertJsonPath('rating.label', '4.7/5')->assertJsonPath('rating.count', 3);
+        $this->assertSame(['5/5', '4/5', '3.7/5', '5/5'], array_map(Reputation::outOfFive(...), [5.0, 4.0, 3.66, 4.96]));
         $this->getJson('/api/v1/profiles/'.$creator->user->username)->assertJsonPath('rating', null);
     }
 

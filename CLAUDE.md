@@ -358,7 +358,7 @@ spec is not in the repo: ask the user.
 - **Ratings (U 2026-12-25)**: 1–5 stars and a comment for the two sides and the
   admins only, from the delivery on (an event: the check-in), blind until both have
   rated or 14 days are over; then a one-sided rating counts and is shown. 4 and 5 are
-  positive. Brands show "4.9/5" from three ratings on (`Reputation::brandRating`),
+  positive. Brands show "4.9/5" ("5/5", never "5.0", U) from three ratings on (`Reputation::brandRating`),
   before that "New"; creators only ever show their status. **Rewards**: 1–4 of experience,
   product, gift_card, custom with the brand's words (`Offer::REWARD_TYPES`,
   `House\RewardInput`).
