@@ -8,9 +8,9 @@ import { BrandSheet } from '../team/BrandSheet';
 /**
  * Settings, laid out like iOS Settings: one list for creators and brands
  * (user decisions 2026-12-19, 2026-12-23 and 2026-12-25). Only what follows
- * Your profile differs: a creator's card, a brand's team, locations and plan. Above
- * it a brand sees which one it is, and changes to another of its brands. The
- * profile itself is Me.
+ * Your profile differs: a creator's card, a brand's team and locations, and its
+ * plan after App settings (U 2026-12-26). Where one login may hold several brands,
+ * the one shown stands above it and changes to another. The profile itself is Me.
  */
 export function MeScreen({
   onLoggedOut,
@@ -41,6 +41,7 @@ export function MeScreen({
   const [brands, setBrands] = useState(false);
   const elsewhere = (useUnread().data?.elsewhere ?? 0) > 0;
   const brand = me.data?.account_type === 'brand';
+  const several = brand && me.data?.several_brands === true;
   const row = (icon: IconName, title: string, onClick: () => void) => (
     <ListRow
       title={title}
@@ -58,7 +59,7 @@ export function MeScreen({
     <div className="mx-auto max-w-6xl pb-10">
       <PageHeader eyebrow={t('me.eyebrow')} title={t('nav.settings')} />
       <div className="flex flex-col gap-6 px-5 md:px-8">
-        {brand && me.data ? (
+        {several && me.data ? (
           <Card tone="list" padding="none">
             <ListRow
               title={me.data.display_name}
@@ -78,9 +79,9 @@ export function MeScreen({
           {row('user', t('me.accountRow'), onAccount)}
           {brand ? row('users', t('me.teamRow'), onTeam) : null}
           {brand ? row('pin', t('me.locationsRow'), onLocations) : null}
-          {brand ? row('gem', t('plan.title'), onPlan) : null}
           {me.data?.account_type === 'influencer' ? row('card', t('me.cardRow'), onCardSettings) : null}
           {row('gear', t('me.settings'), onSettings)}
+          {brand ? row('gem', t('plan.title'), onPlan) : null}
           {row('shield', t('me.privacyRow'), onPrivacy)}
           {row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport)}
         </Card>
@@ -94,7 +95,7 @@ export function MeScreen({
           {t('auth.logout')}
         </button>
       </div>
-      {brand ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={onBrand} /> : null}
+      {several ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={onBrand} /> : null}
     </div>
   );
 }

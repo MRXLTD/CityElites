@@ -1,9 +1,10 @@
 import DesignSystem
 import SwiftUI
 
-/// Me: the account (and the brands of one login), then Your profile, Card settings
-/// (creators) or Manage team, Manage locations and Your plan (brands), App settings,
-/// Privacy & security and Support, as the web's /settings.
+/// Me: the account (and the brands of one login, where it may hold several), then
+/// Your profile, Card settings (creators) or Manage team and Manage locations
+/// (brands), App settings, Your plan (brands), Privacy & security and Support, as
+/// the web's /settings.
 struct MeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -35,20 +36,20 @@ struct MeScreen: View {
                         .padding(.vertical, 6)
                     }
                     .listRowBackground(theme.surface)
-                    if let brands = session.shown?.brands, !brands.isEmpty { brandsRow(brands.count) }
+                    if session.shown?.severalBrands == true, let brands = session.shown?.brands { brandsRow(brands.count) }
                 }
 
-                // Order and words (user decision 2026-12-25).
+                // Order (user decision 2026-12-26).
                 Section {
                     link("Your profile", "person.crop.circle", .account)
                     if session.shown?.isBrand == true {
                         link("Manage team", "person.2", .team)
                         link("Manage locations", "mappin.and.ellipse", .locations)
-                        link("Your plan", "creditcard", .plan)
                     } else {
                         link("Card settings", "person.text.rectangle", .cardSettings)
                     }
                     link("App settings", "slider.horizontal.3", .appSettings)
+                    if session.shown?.isBrand == true { link("Your plan", "creditcard", .plan) }
                     link("Privacy & security", "lock", .privacy)
                     link(SupportText.team(session.shown), "bubble.left.and.text.bubble.right", .support)
                 }

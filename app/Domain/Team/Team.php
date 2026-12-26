@@ -21,7 +21,8 @@ use Illuminate\Support\Str;
  * The people who work for a brand (user decision 2026-12-25). They all have the
  * same access as whoever opened it (`main`), who alone can pause or end the
  * membership and can't be taken out. Their locations decide which visits they
- * hear about, not what they see. One login can work for several brands.
+ * hear about, not what they see. One login can work for several brands where
+ * `membership.several_brands` is on.
  */
 final class Team
 {
@@ -84,8 +85,8 @@ final class Team
             'sent_at' => now(),
             'expires_at' => now()->addDays(self::INVITE_DAYS),
         ]);
-        // A creator's or an admin's address can't join: only they are told, not the brand.
-        Outbox::to($email, new TeamInviteMail($invite, $known === null || $known->isBrandSide() ? $token : null));
+        // A creator's or an admin's address can't join, nor one that has a brand: only they are told, not the brand.
+        Outbox::to($email, new TeamInviteMail($invite, self::canJoin($known, $brand) ? $token : null));
 
         return $invite;
     }
@@ -100,11 +101,17 @@ final class Team
     {
         $invite = TeamInvite::query()->with('brand.user', 'inviter')->where('token_hash', hash('sha256', $token))->first();
         $known = $invite ? User::findByEmail($invite->email) : null;
-        if (! $invite || $invite->expires_at->isPast() || ($known && ! $known->isBrandSide())) {
+        if (! $invite || $invite->expires_at->isPast() || ! self::canJoin($known, $invite->brand)) {
             throw TeamException::invalidInvite();
         }
 
         return $invite;
+    }
+
+    private static function canJoin(?User $known, BrandProfile $brand): bool
+    {
+        return $known === null || $known->isBrandSide() && (config('membership.several_brands')
+            || ! TeamMember::query()->where('user_id', $known->id)->where('brand_profile_id', '!=', $brand->id)->exists());
     }
 
     /** Joins the team with the invited address: the login it has, or a new one with this name. */
@@ -162,6 +169,9 @@ final class Team
     /** Another brand for somebody who logs in already: an account without a login of its own. */
     public function open(User $login, string $businessName): BrandProfile
     {
+        if (! config('membership.several_brands')) {
+            throw TeamException::oneBrand();
+        }
         if (Acting::seats($login)->where('main', true)->count() >= self::MAX_BRANDS) {
             throw TeamException::tooManyBrands(self::MAX_BRANDS);
         }

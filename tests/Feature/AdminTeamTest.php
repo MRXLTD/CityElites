@@ -74,6 +74,7 @@ class AdminTeamTest extends TestCase
 
     public function test_a_brand_without_a_login_of_its_own_can_be_edited_and_deleted_before_whoever_opened_it(): void
     {
+        config(['membership.several_brands' => true]);
         $second = app(Team::class)->open($this->ana, 'Rooftop 22');
         $this->actingAs($this->admin)->get(route('admin.users.edit', $second->user))->assertOk()->assertSee('No login of its own')->assertSee('Ana Reis')->assertDontSee('New Password');
         $this->get(route('admin.users.index', ['q' => 'rooftop']))->assertSee('With '.$this->ana->email);

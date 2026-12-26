@@ -43,6 +43,11 @@ class TeamException extends RuntimeException
         return new self('too_many_brands', "One login can hold up to {$max} brands.");
     }
 
+    public static function oneBrand(): self
+    {
+        return new self('one_brand', 'One login is for one brand at the moment.', 403);
+    }
+
     public static function otherBrand(string $code, string $name): self
     {
         return new self('other_brand', "This belongs to {$name}.", 409, ['brand' => $code, 'name' => $name]);

@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Asks somebody into a brand's team. Without a token the address can't join (a
- * creator's card belongs to it): that is said here, and never to the brand.
+ * creator's card or another brand belongs to it): that is said here, and never to the brand.
  */
 class TeamInviteMail extends Mailable
 {
@@ -39,7 +39,7 @@ class TeamInviteMail extends Mailable
                 'You will see their invitations, requests and bookings, and can scan a creator’s card when they arrive.',
             ] : [
                 ($by ? "{$by} wants you" : 'They want you')." on the team of {$brand} on {$app}.",
-                'This address already has an account of another kind, and one login is for either a creator or a brand. Ask them to invite another address of yours.',
+                'This address already has an account of its own, and one login is for one account. Ask them to invite another address of yours.',
             ],
             'facts' => [],
             'action' => $this->token !== null ? ['label' => 'Join the team', 'url' => url('/team/'.$this->token)] : ['label' => 'Open '.$app, 'url' => url('/')],

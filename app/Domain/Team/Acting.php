@@ -48,10 +48,7 @@ final class Acting
         $seats = self::seats($login);
         $code ??= strtoupper((string) request()->header('X-Brand'));
         $seat = $seats->first(fn (TeamMember $s) => $code !== '' && $s->brand->user->code === $code)
-            ?? $seats->firstWhere('brand_profile_id', $login->current_brand_id)
-            // A paused brand only comes back when somebody means it.
-            ?? $seats->first(fn (TeamMember $s) => $s->brand->user->paused_at === null)
-            ?? $seats->first();
+            ?? self::usual($login, $seats);
 
         return self::as($login, $seat);
     }
@@ -66,15 +63,34 @@ final class Acting
         return self::remember(new self($login, $account, $seat));
     }
 
-    /** @return Collection<int, TeamMember> every brand this login works for, its own first */
+    /**
+     * While one login is for one brand (`membership.several_brands`), whoever has
+     * several works for the one used last, and the others wait untouched.
+     *
+     * @return Collection<int, TeamMember> every brand this login works for, its own first
+     */
     public static function seats(User $login): Collection
     {
         if (! $login->isBrandSide()) {
             return collect();
         }
 
-        return TeamMember::query()->where('user_id', $login->id)->with('brand.user')->orderByDesc('main')->orderBy('id')->get()
+        $seats = TeamMember::query()->where('user_id', $login->id)->with('brand.user')->orderByDesc('main')->orderBy('id')->get()
             ->filter(fn (TeamMember $s) => $s->brand?->user !== null)->values();
+
+        return config('membership.several_brands') || $seats->count() < 2 ? $seats : collect([self::usual($login, $seats)]);
+    }
+
+    /**
+     * The brand a login begins with: the one used last. A paused one only comes back when somebody means it.
+     *
+     * @param  Collection<int, TeamMember>  $seats
+     */
+    private static function usual(User $login, Collection $seats): ?TeamMember
+    {
+        return $seats->firstWhere('brand_profile_id', $login->current_brand_id)
+            ?? $seats->first(fn (TeamMember $s) => $s->brand->user->paused_at === null)
+            ?? $seats->first();
     }
 
     /** Whoever works for several brands has to hear which one something is about. */

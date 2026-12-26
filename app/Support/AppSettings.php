@@ -24,6 +24,7 @@ final class AppSettings
         'COLLAB_AUTO_RELEASE_DAYS' => ['label' => 'Silence approves after (days)', 'help' => 'A delivery the brand never answers completes by itself.', 'type' => 'int', 'default' => '7'],
         'SOCIALS_ENABLED' => ['label' => 'Follower crawler', 'help' => 'Counts followers on public pages, daily and after a handle changes.', 'type' => 'bool', 'default' => 'true'],
         'SOCIALS_PROXY_PLATFORMS' => ['label' => 'Platforms crawled through the proxy', 'help' => 'Comma-separated: instagram,x. Empty turns those two off.', 'type' => 'text', 'default' => 'instagram,x'],
+        'SEVERAL_BRANDS' => ['label' => 'Several brands with one login', 'help' => 'Brands can open another brand and change between them (Your brands), and somebody can be in the teams of several. Off: one login, one brand.', 'type' => 'bool', 'default' => 'false'],
         'APP_STORE_URL' => ['label' => 'App Store link', 'help' => 'Where the Download page\'s App Store button leads. Empty: it says the app is coming.', 'type' => 'url', 'default' => ''],
         'GOOGLE_PLAY_URL' => ['label' => 'Google Play link', 'help' => 'The same for the Google Play button.', 'type' => 'url', 'default' => ''],
     ];

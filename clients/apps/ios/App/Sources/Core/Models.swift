@@ -43,6 +43,8 @@ struct Me: Codable, Sendable, Equatable {
     var declined: String? = nil
     /// The brands this login works for, the one shown marked (user decision 2026-12-25).
     var brands: [Brand]? = nil
+    /// One login may hold several brands: Me offers Your brands. Off for now (user decision 2026-12-26).
+    var severalBrands: Bool? = nil
     /// They opened the brand shown, so only they pause or end its membership.
     var main: Bool? = nil
 

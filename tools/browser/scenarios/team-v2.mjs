@@ -1,20 +1,14 @@
-// A brand's team and several brands with one login (user decisions 2026-12-25).
-// Ines works for Harbour Kitchen and has a brand of her own, Rooftop 22: she
-// changes between them, and a link changes over by itself. The brand invites
-// somebody, João joins with the emailed link and writes a message under his own
-// name; Ines leaves. Reseed after.
+// A brand's team (user decision 2026-12-25). Ines works for Harbour Kitchen, with
+// one login for one brand (user decision 2026-12-26). The brand invites somebody,
+// João joins with the emailed link and writes a message under his own name; Ines
+// leaves, and her login goes with it. Reseed after.
 //   bin/browse run team-v2 --width mobile|desktop
 export default async function ({ as, go, shot, step, expect, allow }) {
-    // The link of an invitation that was used; a page of another of their brands.
-    allow(/404 GET .*\/team\/invitation|status of 404|409 (GET|POST) .*\/api\/v1\/|status of 409/);
+    // The link of an invitation that was used; a login that is gone.
+    allow(/404 GET .*\/team\/invitation|status of 404|401 GET .*\/api\/v1\/|status of 401/);
     const settled = (page) => page.waitForTimeout(500);
     const main = (page) => page.getByRole('main');
     const desk = (page, name) => main(page).getByRole('heading', { name, level: 1 }).waitFor();
-    const brands = async (page) => {
-        await go(page, '/settings');
-        await main(page).getByRole('button', { name: /Change brand/ }).click();
-        await page.getByRole('heading', { name: 'Your brands' }).waitFor();
-    };
     const inSheet = (page) => page.getByRole('dialog');
 
     step('somebody of the team logs in and works for the brand');
@@ -23,21 +17,15 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await go(ines, '/');
     await desk(ines, 'Harbour Kitchen');
     await go(ines, '/settings');
-    await main(ines).getByText('team@sandbox.test').waitFor();
+    await main(ines).getByRole('button', { name: 'Support', exact: true }).waitFor();
+    const order = ['Your profile', 'Manage team', 'Manage locations', 'App settings', 'Your plan', 'Privacy & security', 'Support'];
+    const rows = (await main(ines).getByRole('button').allInnerTexts()).map((w) => w.trim()).filter((w) => order.includes(w));
+    expect(rows.join() === order.join(), `the settings in their order, not ${rows.join(', ')}`);
+    expect((await ines.getByRole('button', { name: /Change brand/ }).count()) === 0, 'one login, one brand');
     await settled(ines);
     await shot(ines, 'team-1-settings');
 
-    step('she changes to her own brand');
-    await brands(ines);
-    await settled(ines);
-    await shot(ines, 'team-2-brands');
-    await inSheet(ines).getByRole('button', { name: /Rooftop 22/ }).click();
-    await desk(ines, 'Rooftop 22');
-    expect(new URL(ines.url()).pathname === '/', 'on its first page');
-    await ines.reload();
-    await desk(ines, 'Rooftop 22');
-
-    step('a link to a booking of the other brand changes over by itself');
+    step('a link to a booking opens for her as for the brand');
     const brand = await as('brand');
     brand.setDefaultTimeout(8_000);
     await go(brand, '/requests?scope=upcoming');
@@ -45,11 +33,10 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await brand.waitForURL(/\/requests\/C[A-Z]{4}$/);
     const booking = new URL(brand.url()).pathname;
     await go(ines, booking);
-    await ines.getByText('You’re now in Harbour Kitchen').waitFor();
     await main(ines).getByRole('heading', { name: 'Sunday Brunch Club' }).first().waitFor();
     expect(new URL(ines.url()).pathname === booking, 'the page the link leads to');
     await settled(ines);
-    await shot(ines, 'team-3-changed-over');
+    await shot(ines, 'team-3-booking');
 
     step('the brand sees its team and invites somebody');
     await go(brand, '/settings');
@@ -122,36 +109,15 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await main(joao).getByRole('button', { name: 'Leave the team' }).click();
     await main(joao).getByText(/your login is deleted too/).waitFor();
 
-    step('she leaves, and goes on with her own brand');
+    step('she leaves, and her login goes with it');
     await go(ines, '/house/team');
     await main(ines).getByRole('button', { name: /Ines Duarte/ }).click();
     await inSheet(ines).getByRole('button', { name: 'Leave the team' }).click();
     await main(ines).getByRole('heading', { name: 'Leave the team' }).waitFor();
-    expect((await main(ines).getByText(/your login is deleted too/).count()) === 0, 'she has another brand');
+    await main(ines).getByText(/your login is deleted too/).waitFor();
     await settled(ines);
     await shot(ines, 'team-10-leave');
     await main(ines).getByRole('button', { name: 'Leave the team' }).click();
     await ines.getByText('You left the team of Harbour Kitchen').waitFor();
-    await desk(ines, 'Rooftop 22');
-
-    step('one more brand sets itself up, and the other stays a tap away');
-    await brands(ines);
-    await inSheet(ines).getByRole('button', { name: 'Add another brand' }).click();
-    await inSheet(ines).getByLabel('Business name').fill('Casa do Mar');
-    await settled(ines);
-    await shot(ines, 'team-11-add');
-    await inSheet(ines).getByRole('button', { name: 'Continue' }).click();
-    await ines.getByRole('heading', { name: 'Your picture' }).waitFor();
-    await settled(ines);
-    await shot(ines, 'team-12-setup');
-    await ines.getByRole('button', { name: 'Change brand' }).click();
-    await inSheet(ines).getByRole('button', { name: /Rooftop 22/ }).click();
-    await desk(ines, 'Rooftop 22');
-    // From a desktop on, the foot of the side menu does it too.
-    if (ines.viewportSize().width >= 1024) {
-        await ines.getByRole('button', { name: 'Change brand' }).first().click();
-        await inSheet(ines).getByText('Being reviewed').waitFor();
-        await settled(ines);
-        await shot(ines, 'team-13-sidebar');
-    }
+    await ines.waitForURL((u) => !u.pathname.startsWith('/me'));
 }

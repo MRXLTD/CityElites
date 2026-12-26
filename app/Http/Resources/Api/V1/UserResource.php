@@ -82,6 +82,8 @@ class UserResource extends JsonResource
                 'waiting' => ! $s->brand->isApproved(),
                 'paused' => $s->brand->user->paused_at !== null,
             ])->values()->all(),
+            /** One login may hold several brands: the apps offer Your brands (POST /me/brands opens another). */
+            'several_brands' => $me->isBrandSide() && config('membership.several_brands'),
             'theme_mode' => (string) ($login->theme_mode ?: 'dark'),
             'accent_color' => (string) ($login->accent_color ?: 'lime'),
             'notification_sound_enabled' => (bool) $login->notification_sound_enabled,

@@ -31,6 +31,7 @@ const ACCOUNTS = {
     influencer2: 'influencer2@sandbox.test',
     admin: 'admin@sandbox.test',
     team: 'team@sandbox.test',
+    rooftop: 'rooftop@sandbox.test',
 };
 const PASSWORD = 'password'; // sandbox-only fixture value (app/Console/Commands/BrowserSeed.php)
 

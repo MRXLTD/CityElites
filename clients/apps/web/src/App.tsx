@@ -382,6 +382,7 @@ function Shell() {
   const logout = useLogout();
   const isBrand = me.data?.account_type === 'brand';
   const unread = useUnread();
+  const several = isBrand && me.data?.several_brands === true;
   const [brands, setBrands] = useState(false);
   // Something new in another of their brands: Me leads there on phones (Settings), the foot of the sidebar on desktops.
   const elsewhere = (unread.data?.elsewhere ?? 0) > 0;
@@ -414,7 +415,7 @@ function Shell() {
       brandMark={<Wordmark compact {...wordmarkParts()} />}
       navLabel={t('nav.label')}
       routeKey={routeKey}
-      account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, change: isBrand ? { label: t('brands.change'), badge: elsewhere, onClick: () => setBrands(true) } : undefined, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
+      account={me.data ? { name: me.data.display_name, detail: me.data.email, avatar: <Avatar name={me.data.display_name} src={me.data.image_url ?? undefined} size="sm" elite={me.data.elite} />, href: mine, change: several ? { label: t('brands.change'), badge: elsewhere, onClick: () => setBrands(true) } : undefined, logout: { label: t('auth.logout'), pending: logout.isPending, onClick: () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) }) } } : undefined}
       floating={!isBrand}
       action={
         hideAction || !me.data
@@ -437,7 +438,7 @@ function Shell() {
       }
     >
       <AccountEffects />
-      {isBrand ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={() => navigate('/', { replace: true })} /> : null}
+      {several ? <BrandSheet open={brands} onOpenChange={setBrands} onChanged={() => navigate('/', { replace: true })} /> : null}
       <Suspense fallback={<Splash />}>
         <Outlet />
       </Suspense>
@@ -663,7 +664,7 @@ function MeRoute() {
   return me.data ? <Navigate to={`/${me.data.username}`} replace /> : <Splash />;
 }
 
-/** /settings: Your profile, Card settings (creators) or Manage team, Manage locations and Your plan (brands), App settings, Privacy & security, support. */
+/** /settings: Your profile, Card settings (creators) or Manage team and Manage locations (brands), App settings, Your plan (brands), Privacy & security, support. */
 function SettingsListRoute() {
   const navigate = useNavigate();
   return (
