@@ -61,6 +61,8 @@ public struct CardShimmer: View {
                 band(place, size, strength: finish.light.dark ? 0.12 : 0.42)
                 // Small tilts already light other facets.
                 Sparks(at: CGPoint(x: at.x * 3, y: at.y * 3), sparks: sparks(size), looks: CardArt.looks(dark: finish.light.dark))
+                    // The band is larger than the card, and the stack would make the canvas as large: every spark up and to the left.
+                    .frame(width: size.width, height: size.height)
             default:
                 band(place, size, strength: finish.light.dark ? 0.2 : 0.62)
             }
