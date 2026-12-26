@@ -453,6 +453,7 @@ spec is not in the repo: ask the user.
   from the profile's id), read by the follower scrapers after the answer; the app asks
   again while `proof` is `checking`. One is needed for the setup; a new handle starts
   unproven; an admin can mark one. The made-up `.test` accounts count as set up.
+  Parked (U 2026-12-26): signing in with each platform instead; `/connect/…` is kept free for it.
 - **New brands wait for an admin (U)**: `/me` says `brand_waiting`; they look around, the
   builder's Publish is off, nobody else sees their profile. Approve or decline (with a
   reason, by email) in `/admin/membership`.
