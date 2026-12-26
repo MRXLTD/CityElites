@@ -18,6 +18,7 @@ between two builds: those lines stand first and move under the next build's numb
 - A status is worth more: new invitations open for City Elite first, then the Club, then Insider, then everybody (the hours are set in the admin). Who has a higher status is first on the waitlist, and shown first in the Club and among a brand's requests.
 - Brands choose who an invitation is for, from which status a request is confirmed at once, and an extra for higher statuses, such as a second guest.
 - A brand describes in its own words what it would like to get. Creators hand in up to ten links and ten pictures with a note, and the brand sees what was agreed right beside them.
+- The Club: a City Elite's card has an edge and a glow in your accent colour.
 - Save creators: a bookmark on each one and "Saved" in the Club. Only the brand sees its list.
 - Add to calendar: a confirmed booking goes into Apple's, Google's or Outlook's calendar with the time, the address and a reminder.
 - After a decline, when a request has run out or an invitation is full: up to three others the creator is eligible for.

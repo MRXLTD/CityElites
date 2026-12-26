@@ -250,7 +250,10 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
               <button
                 type="button"
                 onClick={() => onOpen(m.username)}
-                className="tap flex size-full flex-col gap-3 rounded-lg bg-surface p-4 text-left max-md:items-center max-md:text-center md:gap-4 ring-1 ring-border outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2"
+                className={cx(
+                  'tap flex size-full flex-col gap-3 rounded-lg bg-surface p-4 text-left max-md:items-center max-md:text-center md:gap-4 outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2',
+                  isTop(m.standing.badge) ? 'ch-elite-card' : 'ring-1 ring-border',
+                )}
               >
                 <span className="flex items-center gap-3 max-md:w-full max-md:flex-col md:gap-4">
                   <Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.standing.badge)} className="max-md:size-20" />

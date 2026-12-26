@@ -225,6 +225,8 @@
 [data-scheme='dark'] .ch-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.85) contrast(0.9); }
 .ch-map .leaflet-control-attribution { background: var(--ch-color-surface-glass); color: var(--ch-color-fg-muted); font-size: 0.625rem; }
 .ch-map .leaflet-control-attribution a { color: var(--ch-color-fg-muted); }
+/* A City Elite's card in the Club: an edge in the accent, and its light all around (user decision 2026-12-26). */
+.ch-elite-card { box-shadow: 0 0 0 0.09375rem var(--ch-color-accent), 0 0 1.5rem 0 color-mix(in srgb, var(--ch-color-action) 40%, transparent); }
 /* A map that runs up behind the clock of an installed app keeps its buttons below it. */
 @media (width < 48rem) { .ch-map-bleed .leaflet-top { top: env(safe-area-inset-top); } }
 .ch-map .leaflet-control-zoom { border: 0; box-shadow: var(--ch-shadow-md); }

@@ -162,7 +162,8 @@ spec is not in the repo: ask the user.
   `Avatar elite`; ring withdrawn 2026-12-24). Every API answer with
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
   updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon is the
-  logo mark too.
+  logo mark too. In the Club their card has an edge and a glow in the accent (U 2026-12-26;
+  web `.ch-elite-card`).
 - **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio (U).
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
   number", never "member no."; "eligible", never "qualify"; "Experience",

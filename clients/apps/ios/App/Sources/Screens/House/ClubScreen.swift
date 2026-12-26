@@ -158,8 +158,16 @@ private struct ClubCard: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 10)
         .padding(.vertical, 16)
-        .background(theme.surface, in: TokenShape(theme.radius.lg))
-        .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+        // City Elite: an edge in the accent, and its light all around (user decision 2026-12-26).
+        .background {
+            TokenShape(theme.radius.lg)
+                .fill(theme.surface)
+                .shadow(color: member.isElite ? theme.action.opacity(0.4) : .clear, radius: 12)
+        }
+        .overlay {
+            TokenShape(theme.radius.lg)
+                .strokeBorder(member.isElite ? theme.accent : theme.border, lineWidth: member.isElite ? 1.5 : 1)
+        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
