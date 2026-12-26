@@ -84,6 +84,7 @@ class DatabaseBackupTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee($warning);
 
         $this->copy('nightly-'.now()->format('Ymd-His').'.dump', 0);
-        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertDontSee($warning)->assertSee('Database backup');
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertDontSee($warning);
+        $this->actingAs($admin)->get(route('admin.health.index'))->assertOk()->assertSee('Last night’s is there');
     }
 }
