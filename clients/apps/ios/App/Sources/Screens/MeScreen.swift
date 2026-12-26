@@ -2,8 +2,8 @@ import DesignSystem
 import SwiftUI
 
 /// Me: the account (and the brands of one login), then Your profile, Card settings
-/// (creators) or Manage team and Manage locations (brands), App settings, Privacy &
-/// security and Support, as the web's /settings.
+/// (creators) or Manage team, Manage locations and Your plan (brands), App settings,
+/// Privacy & security and Support, as the web's /settings.
 struct MeScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -44,6 +44,7 @@ struct MeScreen: View {
                     if session.shown?.isBrand == true {
                         link("Manage team", "person.2", .team)
                         link("Manage locations", "mappin.and.ellipse", .locations)
+                        link("Your plan", "creditcard", .plan)
                     } else {
                         link("Card settings", "person.text.rectangle", .cardSettings)
                     }

@@ -339,6 +339,7 @@ struct SlotSheet: View {
     @State private var draft: SlotDraft
     @State private var failure: String?
     @State private var working = false
+    @State private var hasInstantBook = true
 
     init(code: String, slot: HouseInvitation.Slot?, party: Int, saved: @escaping () -> Void) {
         self.code = code
@@ -356,7 +357,7 @@ struct SlotSheet: View {
                         Text("Someone is booked or waiting, so the day and time stay. Propose another date from the booking instead.")
                             .font(.subheadline).foregroundStyle(theme.fgMuted)
                     }
-                    Card { SlotFields(draft: $draft, dateFixed: slot?.isTaken == true, minPlaces: slot?.held ?? 1) }
+                    Card { SlotFields(draft: $draft, dateFixed: slot?.isTaken == true, minPlaces: slot?.held ?? 1, hasInstantBook: hasInstantBook) }
                     if let failure { FormMessage(failure) }
                     Button(slot == nil ? "Add this date" : "Save") { Task { await save() } }.buttonStyle(.primary)
                     if let slot {
@@ -376,6 +377,7 @@ struct SlotSheet: View {
             .navigationTitle(slot == nil ? "Add a date" : "Edit date")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .task { if let options = try? await HouseAPI.options(session) { hasInstantBook = options.hasInstantBook } }
         }
         .presentationDetents([.medium, .large])
     }

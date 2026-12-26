@@ -12,6 +12,7 @@ enum AppRoute: Hashable {
     case houseInvitation(String)
     case locations
     case team
+    case plan
     case club
     case scan
     case cardSettings
@@ -97,6 +98,7 @@ private struct AppRoutes: ViewModifier {
         case .houseInvitation(let code): HouseInvitationScreen(code: code)
         case .locations: LocationsScreen()
         case .team: TeamScreen()
+        case .plan: PlanScreen()
         case .club: ClubScreen()
         case .scan: ScanScreen()
         case .cardSettings: CardSettingsScreen(showsCard: showsCard)

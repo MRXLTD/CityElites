@@ -91,16 +91,20 @@ struct BuilderScreen: View {
         }
     }
 
-    /// Our team hasn't approved the brand yet.
-    private var isWaiting: Bool { session.me?.brandWaiting == true }
+    /// Why nothing can be published now: our team hasn't approved the brand yet, or
+    /// its plan has no room for another live invitation. Said before anything is filled in.
+    private func notYet(_ o: HouseOptions) -> String? {
+        if session.me?.brandWaiting == true { return "As soon as your brand is approved, you can publish invitations here. We’ll email you." }
+        return o.plan?.full
+    }
 
     private var touched: Bool { source != nil || !photos.isEmpty || !title.isEmpty || !brief.isEmpty }
 
     private func form(_ o: HouseOptions) -> some View {
         VStack(alignment: .leading, spacing: 32) {
-            if isWaiting {
+            if let stop = notYet(o) {
                 Card {
-                    Text("As soon as your brand is approved, you can publish invitations here. We’ll email you.")
+                    Text(stop)
                         .font(.subheadline)
                         .foregroundStyle(theme.fg)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,7 +119,7 @@ struct BuilderScreen: View {
             if o.locations.count > 1 {
                 FormGroup("Locations") { PlacePicker(locations: o.locations, chosen: $places) }
             }
-            datesGroup
+            datesGroup(o)
             moreOptions(o)
             if let missing { Text(missing).font(.footnote).foregroundStyle(theme.fgMuted) }
             if let failure { FormMessage(failure) }
@@ -125,18 +129,18 @@ struct BuilderScreen: View {
                 if working { ProgressView().tint(theme.actionFg) } else { Text("Publish invitation") }
             }
             .buttonStyle(.primary)
-            .disabled(working || missing != nil || isWaiting)
+            .disabled(working || missing != nil || notYet(o) != nil)
         }
         .padding(20)
         .padding(.bottom, 24)
     }
 
-    private var datesGroup: some View {
+    private func datesGroup(_ o: HouseOptions) -> some View {
         FormGroup("Dates") {
             ForEach(dates) { draft in
                 Card {
                     VStack(spacing: 0) {
-                        SlotFields(draft: date(draft))
+                        SlotFields(draft: date(draft), hasInstantBook: o.hasInstantBook)
                         if dates.count > 1 {
                             Button("Remove") { dates.removeAll { $0.id == draft.id } }
                                 .font(.subheadline)

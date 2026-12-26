@@ -11,6 +11,8 @@ struct ClubScreen: View {
     @State private var members: [ClubPage.Member]?
     @State private var meta: ClubPage.Meta?
     @State private var failure: String?
+    /// The brand's plan doesn't include the Club, in the server's words.
+    @State private var leftOut: String?
     @State private var filtering = false
     @State private var loadingMore = false
 
@@ -18,7 +20,9 @@ struct ClubScreen: View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let failure { FormMessage(failure) }
-                if let members {
+                if let leftOut {
+                    EmptyList(systemImage: "lock", title: "Not in your plan", message: leftOut)
+                } else if let members {
                     if members.isEmpty {
                         EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
                     } else if let meta {
@@ -79,10 +83,13 @@ struct ClubScreen: View {
             members = page.data
             meta = page.meta
             failure = nil
+            leftOut = nil
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             session.handle(error)
-            failure = error.localizedDescription
+            let isLeftOut = (error as? APIError)?.code == "plan_limit"
+            leftOut = isLeftOut ? error.localizedDescription : nil
+            failure = isLeftOut ? nil : error.localizedDescription
         }
     }
 
