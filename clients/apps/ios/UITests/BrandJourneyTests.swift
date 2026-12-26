@@ -390,8 +390,8 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "Main account").exists)
             shot("43-team")
             button("Invite").tap()
-            fill("Email", "rita@sandbox.test")
-            hideKeyboard()
+            // The return key closes the keyboard; pulling it down would take the sheet with it.
+            fill("Email", "rita@sandbox.test\n")
             button(beginning: "Avenida da Praia").tap()
             shot("43b-team-invite")
             let send = button("Send invitation")
