@@ -26,15 +26,15 @@ export default async function ({ as, shot, step, expect }) {
         await leo.getByRole('img', { name: /Member code/ }).waitFor();
         await leo.waitForTimeout(350);
     };
-    /** Reads the code from a picture of the card, as a brand's phone would. */
+    /** Reads the code from a picture of the card, as a brand's phone would: twice as large, since these pictures have one pixel where a real screen has two or three. */
     const read = async (picture) => leo.evaluate(async (data) => {
         const img = new Image();
         img.src = `data:image/png;base64,${data}`;
         await img.decode();
         const canvas = document.createElement('canvas');
-        [canvas.width, canvas.height] = [img.width, img.height];
+        [canvas.width, canvas.height] = [img.width * 2, img.height * 2];
         const g = canvas.getContext('2d');
-        g.drawImage(img, 0, 0);
+        g.drawImage(img, 0, 0, canvas.width, canvas.height);
         const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
         return window.jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'attemptBoth' })?.data ?? null;
     }, picture.toString('base64'));

@@ -81,6 +81,14 @@ class HouseApiTest extends TestCase
         return $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload($override))->assertCreated()->json('id');
     }
 
+    public function test_a_new_invitation_keeps_what_was_chosen_under_more_options(): void
+    {
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['deliver_days' => 7, 'content_reuse' => 'ads', 'repeat_allowed' => true]))
+            ->assertCreated()->assertJsonPath('deliver_days', 7)->assertJsonPath('content_reuse', 'ads')->assertJsonPath('repeat_allowed', true);
+        $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload())
+            ->assertCreated()->assertJsonPath('deliver_days', 14)->assertJsonPath('content_reuse', 'none')->assertJsonPath('repeat_allowed', false);
+    }
+
     public function test_an_invitation_has_at_most_four_niches(): void
     {
         $ids = collect(range(1, 5))->map(fn ($i) => ContentNiche::query()->create(['name' => "Extra $i", 'slug' => "extra-$i", 'sort_order' => 50 + $i])->id);

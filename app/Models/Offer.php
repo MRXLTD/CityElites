@@ -49,6 +49,9 @@ class Offer extends Model
         'gallery',
         'slots',
         'guests_allowed',
+        'deliver_days',
+        'content_reuse',
+        'repeat_allowed',
         'visit_window_start',
         'visit_window_end',
     ];
