@@ -12,6 +12,13 @@ const made = [
     ['Resort weekend', 5, 'brand-resort', 11],
 ];
 
+/** Order, For you / All and the niches are behind one button (user decision 2026-12-25). */
+const filters = async (page) => {
+    if (!(await page.getByRole('radio', { name: 'Near you', exact: true }).isVisible())) await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByRole('radio', { name: 'Near you', exact: true }).waitFor();
+    await page.waitForTimeout(400);
+};
+
 export default async function ({ as, shot, step, expect }) {
     const open = async () => {
         const page = await as('influencer');
@@ -34,6 +41,7 @@ export default async function ({ as, shot, step, expect }) {
             await route.fulfill({ response: answer, json: body });
         });
         await page.goto('/discover');
+        await filters(page);
         await page.getByRole('radio', { name: 'All', exact: true }).click();
         await page.locator(CARDS).nth(made.length - 1).waitFor();
         await page.waitForTimeout(700);
@@ -103,8 +111,9 @@ export default async function ({ as, shot, step, expect }) {
         await mia.goto('/discover');
         await mia.getByText(said).first().waitFor({ timeout: 10000 });
         await mia.waitForTimeout(500);
-        const near = mia.getByRole('radio', { name: 'Near you', exact: true });
-        const top = async () => Math.round((await near.boundingBox()).y);
+        await filters(mia);
+        const first = mia.locator(CARDS).first();
+        const top = async () => Math.round((await first.boundingBox()).y);
         const start = await top();
         for (const order of ['Latest', 'Earliest', 'Near you']) {
             await mia.getByRole('radio', { name: order, exact: true }).click();

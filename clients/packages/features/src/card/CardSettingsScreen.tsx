@@ -1,6 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { cardFinishes, cardShimmers, cardStatuses, shimmerStatus, statusAllows, type CardShimmer, type CardStatus } from '@collabhub/tokens';
-import { Button, Card, CardFinishPicker, PageHeader, SegmentedControl, Skeleton, useToast, type CardFinishGroup } from '@collabhub/ui';
+import { Button, Card, CardFinishPicker, Icon, PageHeader, SegmentedControl, Skeleton, useToast, type CardFinishGroup } from '@collabhub/ui';
 import { useSavePreferences } from '../settings/queries';
 import { useMe } from '../session';
 import { MemberCardView } from './MemberCardView';
@@ -82,10 +82,38 @@ export function CardSettingsScreen({ onBack, onOpenCard }: { onBack: () => void;
           </section>
         )}
 
+        {card.data ? <StatusPerks early={card.data.early_access} /> : null}
+
         <Button size="lg" onClick={onOpenCard}>
           {t('card.open')}
         </Button>
       </div>
     </div>
+  );
+}
+
+/** What a higher status brings; the hours are the club's own rules, set in the admin. */
+function StatusPerks({ early }: { early: { status: string; label: string; hours: number }[] }) {
+  const perks = [
+    ...early.filter((e) => e.hours > 0).map((e) => t('perks.earlyOne', { status: e.label, hours: e.hours })),
+    t('perks.waitlist'),
+    t('perks.first'),
+    t('perks.card'),
+  ];
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="ch-caps px-4 text-2xs text-fg-muted">{t('perks.title')}</h2>
+      <Card tone="list" padding="none">
+        <ul className="flex flex-col gap-3 p-4">
+          {perks.map((perk) => (
+            <li key={perk} className="flex items-start gap-3 text-sm">
+              <Icon name="check" size="sm" className="mt-0.5 shrink-0 text-accent" />
+              {perk}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <p className="px-4 text-sm text-fg-muted">{t('perks.more')}</p>
+    </section>
   );
 }

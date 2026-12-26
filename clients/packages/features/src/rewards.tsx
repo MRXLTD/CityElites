@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Icon, TextArea, type IconName } from '@collabhub/ui';
+import { Icon, TextArea, cx, type IconName } from '@collabhub/ui';
 
 /** What a creator receives. Cash is not offered (compliance); the order is fixed. */
 const REWARD_TYPES = ['experience', 'product', 'gift_card', 'custom'] as const;
@@ -97,5 +97,27 @@ export function RewardsList({ rewards, brand, title }: { rewards: readonly Rewar
         ))}
       </ul>
     </section>
+  );
+}
+
+/** What the brand adds from a status up: more guests, something of its own, or both. */
+export type Extra = { status: string; label: string; guests: number; details: string | null; yours?: boolean };
+
+export const extraGuests = (n: number): string => (n === 1 ? t('invitation.extraGuestsOne') : t('invitation.extraGuests', { count: n }));
+
+/** On top of the rewards, for a status and above. Everyone reads it: it shows what a status is worth (user decision 2026-12-25). */
+export function ExtraCard({ extra }: { extra: Extra }) {
+  return (
+    <div className={cx('flex gap-4 rounded-lg bg-surface p-4 ring-1', extra.yours === false ? 'ring-border' : 'ring-accent')}>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-round bg-surface-raised text-accent">
+        <Icon name="plus" size="sm" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="font-display text-lg">{t('invitation.extraTitle', { status: extra.label })}</span>
+        {extra.guests > 0 ? <p className="text-sm text-fg-muted">{extraGuests(extra.guests)}</p> : null}
+        {extra.details ? <p className="text-sm leading-relaxed whitespace-pre-line text-fg-muted">{extra.details}</p> : null}
+        {extra.yours ? <p className="text-sm text-accent">{t('invitation.extraYours')}</p> : null}
+      </div>
+    </div>
   );
 }

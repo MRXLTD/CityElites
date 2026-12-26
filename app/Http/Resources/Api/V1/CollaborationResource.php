@@ -125,6 +125,7 @@ class CollaborationResource extends JsonResource
             /** What the creator handed in; links and pictures on the booking's own page. */
             'delivery' => $c->delivered_at ? [
                 'url' => $c->delivery_url,
+                /** @var list<string> */
                 'links' => $this->links($c),
                 'pictures' => $this->pictures($c, true),
                 'note' => $c->delivery_note,

@@ -16,7 +16,7 @@ class TripController extends Controller
      *
      * Those ahead and the one they are on, the next first.
      *
-     * @return array{data: list<array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
+     * @return array{data: list<array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
      */
     public function index(Request $request): array
     {
@@ -29,7 +29,7 @@ class TripController extends Controller
      * `city_id` comes from the city search (`GET /account/cities/search`); days
      * as YYYY-MM-DD.
      *
-     * @return array{data: list<array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
+     * @return array{data: list<array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
      */
     public function store(Request $request): array
     {
@@ -51,7 +51,7 @@ class TripController extends Controller
     /**
      * Change a trip
      *
-     * @return array{data: list<array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
+     * @return array{data: list<array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
      */
     public function update(Request $request, int $trip): array
     {
@@ -71,7 +71,7 @@ class TripController extends Controller
     /**
      * Remove a trip
      *
-     * @return array{data: list<array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
+     * @return array{data: list<array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int}
      */
     public function destroy(Request $request, int $trip): array
     {
@@ -105,7 +105,7 @@ class TripController extends Controller
         ];
     }
 
-    /** @return array{data: list<array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int} */
+    /** @return array{data: list<array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}>, max: int} */
     private function listing(InfluencerProfile $creator): array
     {
         return ['data' => $creator->trips()->with('location')->get()->map(fn (Trip $t) => $t->row())->values()->all(), 'max' => Trip::MAX];

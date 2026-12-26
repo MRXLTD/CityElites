@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collaborationsLine, countLine, figure, nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
+import { collaborationsLine, countLine, figure, formatDays, nextDay, isCardNumber, replyShort, shortCount } from '../src/format';
 
 describe('shortCount (follower counts, one decimal rounded half up)', () => {
   it.each([
@@ -70,4 +70,12 @@ describe('counts are always digits', () => {
     expect(countLine(1, 'invitations.requestsCountOne', 'invitations.requestsCount')).toBe('1 request');
     expect(countLine(3, 'invitations.requestsCountOne', 'invitations.requestsCount')).toBe('3 requests');
   });
+});
+
+describe('formatDays (a trip)', () => {
+  it.each([
+    ['2027-05-12', '2027-05-15', '12–15 May'],
+    ['2026-12-28', '2027-01-02', '28 Dec – 2 Jan'],
+    ['2027-05-12', '2027-05-12', '12 May'],
+  ])('%s to %s is %s', (from, to, words) => expect(formatDays(from, to)).toBe(words));
 });

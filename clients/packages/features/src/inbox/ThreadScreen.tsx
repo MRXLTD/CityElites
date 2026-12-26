@@ -3,6 +3,7 @@ import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, Pill, Sheet, Skel
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot } from '../format';
+import { shrink } from '../photo/shrink';
 import { BlockSheet } from '../trust/BlockSheet';
 import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { useThread, type ThreadMessage, type ThreadMeta } from './queries';
@@ -130,6 +131,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
   const scroller = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLDivElement>(null);
   const photoPicker = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const lastId = messages[messages.length - 1]?.id;
   const firstId = messages[0]?.id;
@@ -180,7 +182,16 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
     setFile(null);
     setEditing(null);
     if (photoPicker.current) photoPicker.current.value = '';
+    if (camera.current) camera.current.value = '';
     if (filePicker.current) filePicker.current.value = '';
+  };
+
+  /** Made smaller on the phone: its camera takes pictures larger than a chat needs. */
+  const attach = async (picked?: File) => {
+    if (!picked) return;
+    const small = await shrink(picked);
+    setPhoto(small);
+    setFile(null);
   };
 
   const submit = (e: FormEvent) => {
@@ -309,7 +320,8 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
           <p className="px-6 pt-2 pb-6 text-center text-sm text-fg-muted">{t(`inbox.lock.${meta.lock_reason ?? 'closed'}` as MessageKey)}</p>
         ) : meta ? (
           <form onSubmit={submit} className="glass flex items-end gap-2 rounded-xl p-1.5 shadow-md ring-1 ring-border">
-            <input ref={photoPicker} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('inbox.attachPhoto')} onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); setFile(null); }} />
+            <input ref={photoPicker} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={t('inbox.attachPhoto')} onChange={(e) => void attach(e.target.files?.[0])} />
+            <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label={t('inbox.attachCamera')} onChange={(e) => void attach(e.target.files?.[0])} />
             <input ref={filePicker} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" className="sr-only" aria-label={t('inbox.attachFile')} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhoto(null); }} />
             {!editing ? (
               <button
@@ -357,15 +369,16 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlo
       ) : null}
 
       <Sheet open={menu} onOpenChange={setMenu} title={t('inbox.attach')} closeLabel={t('common.close')}>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 pointer-coarse:grid-cols-2">
           {(
             [
-              ['star', t('inbox.attachPhoto'), () => { setMenu(false); photoPicker.current?.click(); }],
+              ['camera', t('inbox.attachCamera'), () => { setMenu(false); camera.current?.click(); }],
+              ['image', t('inbox.attachPhoto'), () => { setMenu(false); photoPicker.current?.click(); }],
               ['link', t('inbox.attachFile'), () => { setMenu(false); filePicker.current?.click(); }],
               ['pin', t('inbox.attachLocation'), shareLocation],
             ] as const
           ).map(([icon, label, go]) => (
-            <button key={label} type="button" onClick={go} className="tap flex flex-col items-center gap-2 rounded-lg bg-surface py-5 ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2">
+            <button key={label} type="button" onClick={go} className={cx(icon === 'camera' ? 'hidden pointer-coarse:flex' : 'flex', 'tap flex-col items-center gap-2 rounded-lg bg-surface py-5 ring-1 ring-border outline-focus active:scale-95 focus-visible:outline-2')}>
               <span className="flex size-12 items-center justify-center rounded-round bg-action-gradient text-action-fg">
                 <Icon name={icon} />
               </span>

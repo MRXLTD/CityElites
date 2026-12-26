@@ -52,11 +52,12 @@ class Trip extends Model
         return $day->toDateString() >= $this->starts_on->toDateString() && $day->toDateString() <= $this->ends_on->toDateString();
     }
 
-    /** @return array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string} */
+    /** @return array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string} */
     public function row(): array
     {
         return [
             'id' => (int) $this->id,
+            'city_id' => (int) $this->location_id,
             'city' => (string) $this->location?->name,
             'country' => $this->location?->country === null ? null : (string) $this->location->country,
             'lat' => $this->location?->latitude === null ? null : (float) $this->location->latitude,

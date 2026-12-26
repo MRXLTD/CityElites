@@ -149,7 +149,7 @@ class TripsApiTest extends TestCase
         $trips = collect($all)->mapWithKeys(fn ($p) => [$p['username'] => $p['trip']['city'] ?? null])->all();
         $this->assertSame('London', $trips[$mia->user->username]);
         $this->assertNull($trips[$leo->user->username], 'he goes somewhere else');
-        $this->assertSame([$mia->user->username], $this->getJson('/api/v1/house/club?coming=1')->assertOk()->json('data.*.username'));
+        $this->assertSame([$mia->user->username], $this->getJson('/api/v1/house/club?coming=true')->assertOk()->json('data.*.username'));
 
         // Suggested before somebody who is as well known but never there.
         $suggested = $this->getJson("/api/v1/house/invitations/{$offer->code}/suggestions")->assertOk()->json('data');

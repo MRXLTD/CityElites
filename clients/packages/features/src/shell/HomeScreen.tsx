@@ -1,10 +1,10 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard, Pill, Skeleton, Stat, cx } from '@collabhub/ui';
+import { Avatar, Button, Card, EmptyState, Icon, ListRow, PageHeader, Pill, Skeleton, Stat, cx } from '@collabhub/ui';
 import { useCollaborations } from '../bookings/queries';
-import { rewardsLine } from '../rewards';
+import { InvitationCard } from '../discover/InvitationCard';
 import { useInvitations } from '../discover/queries';
 import { folds } from '../folds';
-import { nextDay, formatSlot } from '../format';
+import { formatSlot } from '../format';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
 
@@ -100,25 +100,7 @@ export function HomeScreen({
             </div>
             <div className="tap -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
               {recommended.map((inv) => (
-                <PhotoCard
-                  key={inv.id}
-                  className="w-64 shrink-0 snap-start md:w-auto"
-                  images={inv.images}
-                  src={inv.cover_url}
-                  muted={inv.eligibility ? !inv.eligibility.eligible : false}
-                  tag={inv.eligibility && !inv.eligibility.eligible ? t('discover.ineligible') : inv.slots.some((s) => s.instant_book && s.remaining > 0) ? t('discover.instantTag') : undefined}
-                  tagTone={inv.eligibility && !inv.eligibility.eligible ? 'neutral' : 'accent'}
-                  photoLabel={(n) => t('discover.photoN', { n })}
-                  title={inv.title}
-                  meta={
-                    <>
-                      <span className="text-accent">{rewardsLine(inv.rewards)}</span>
-                      {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
-                    </>
-                  }
-                  eyebrow={inv.brand.name}
-                  onClick={() => (onOpenInvitation ? onOpenInvitation(inv.code) : onBrowse())}
-                />
+                <InvitationCard key={inv.id} inv={inv} className="w-64 shrink-0 snap-start md:w-auto" onOpen={() => (onOpenInvitation ? onOpenInvitation(inv.code) : onBrowse())} />
               ))}
             </div>
           </section>

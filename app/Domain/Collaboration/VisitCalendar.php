@@ -35,7 +35,7 @@ final class VisitCalendar
             'place' => $place,
             'note' => $note,
             'url' => $url,
-            // The end of the day, so the link stays the same while somebody looks at the booking.
+            /** Good until the end of tomorrow: the link stays the same while somebody looks at the booking. */
             'file' => URL::temporarySignedRoute('api.v1.collaborations.calendar', now()->addDay()->endOfDay(), ['collaboration' => $c->code, 'party' => $party], false),
             'google' => 'https://calendar.google.com/calendar/render?'.http_build_query(array_filter(['action' => 'TEMPLATE', 'text' => $title, 'dates' => $google, 'location' => $place, 'details' => $note]), '', '&', PHP_QUERY_RFC3986),
             'outlook' => 'https://outlook.live.com/calendar/0/deeplink/compose?'.http_build_query(array_filter(['path' => '/calendar/action/compose', 'rru' => 'addevent', 'subject' => $title, 'startdt' => $from->format($outlook), 'enddt' => $to->format($outlook), 'allday' => $allDay ? 'true' : null, 'location' => $place, 'body' => $note]), '', '&', PHP_QUERY_RFC3986),

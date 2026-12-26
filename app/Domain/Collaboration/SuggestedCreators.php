@@ -17,7 +17,7 @@ final class SuggestedCreators
 
     public function __construct(private readonly CampaignEligibilityService $eligibility) {}
 
-    /** @return list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, trip: array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}> */
+    /** @return list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, trip: array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}> */
     public function for(Offer $offer): array
     {
         $creators = $this->fitting($offer, 200);

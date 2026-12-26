@@ -6,6 +6,7 @@ import { errorMessage } from '../errors';
 import { reuseLabel } from '../format';
 import type { useHouseInvitation} from './queries';
 import { PlacePicker, type Places } from './PlacePicker';
+import { ExtraEditor, StatusChips, extraBody, extraDraft, noExtra, type ExtraDraft } from './Perks';
 import { useHouseOptions, useUpdateInvitation } from './queries';
 
 type Inv = NonNullable<ReturnType<typeof useHouseInvitation>['data']>;
@@ -22,6 +23,8 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
   const [deliverDays, setDeliverDays] = useState(14);
   const [reuse, setReuse] = useState('none');
   const [repeats, setRepeats] = useState(false);
+  const [minStatus, setMinStatus] = useState<string | null>(null);
+  const [extra, setExtra] = useState<ExtraDraft>(noExtra);
   const limits = options.data?.limits;
   const own = options.data?.locations ?? [];
 
@@ -39,6 +42,8 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
     setDeliverDays(inv.deliver_days);
     setReuse(inv.content_reuse);
     setRepeats(inv.repeat_allowed);
+    setMinStatus(inv.min_status);
+    setExtra(extraDraft(inv.extra));
     setPlaces({ all: inv.location_mode === 'all', ids: inv.locations.map((l) => l.id) });
   }, [open, inv]);
 
@@ -59,6 +64,8 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
         deliver_days: deliverDays,
         content_reuse: reuse,
         repeat_allowed: repeats,
+        min_status: minStatus,
+        extra: extraBody(extra),
         ...(own.length > 1 ? (places.all ? { location_mode: 'all' } : { location_mode: 'specific', location_ids: places.ids }) : {}),
       },
       { onSuccess: () => { onOpenChange(false); toast.show(t('builder.saved')); }, onError: (e) => toast.show(errorMessage(e), 'error') },
@@ -85,6 +92,15 @@ export function EditInvitationSheet({ inv, open, onOpenChange }: { inv: Inv; ope
         <div className="grid grid-cols-2 gap-3">
           <TextField label={t('builder.minFollowers')} icon="user" type="number" min={limits?.min_followers} value={f.min_followers ?? ''} onChange={set('min_followers')} error={err('min_followers')} />
           <TextField label={t('builder.guests')} type="number" min={0} max={5} value={f.guests_allowed ?? ''} onChange={set('guests_allowed')} error={err('guests_allowed')} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="ch-caps px-1 text-2xs text-fg-muted">{t('builder.openTo')}</span>
+          <StatusChips value={minStatus} everyone={t('builder.openToAll')} onChange={setMinStatus} />
+          <p className="px-1 text-xs text-fg-muted">{t('builder.openToHint')}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="ch-caps px-1 text-2xs text-fg-muted">{t('builder.extra')}</span>
+          <ExtraEditor value={extra} onChange={setExtra} />
         </div>
         {own.length > 1 ? (
           <div className="flex flex-col gap-2">

@@ -32,12 +32,18 @@ class ClubController extends Controller
      * standing, audience and city; their profile (`/{username}`) has the
      * Invite button.
      *
-     * @response array{data: array<int, array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, saved: bool, trip: array{id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}|null, standing: array{status: string, badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, meta: array{total: int, page: int, last_page: int, saved: int, coming: int}}
+     * @response array{data: array<int, array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, platforms: list<string>, audience: int, saved: bool, trip: array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}|null, standing: array{status: string, badge: array{tier: string, label: string}|null, rated: int, completed: int}}>, meta: array{total: int, page: int, last_page: int, saved: int, coming: int}}
      */
     public function __invoke(Request $request): JsonResponse
     {
         $brand = $request->user()->brandProfile;
         Plans::require($brand, Feature::Club);
+        // A query says true and false in words; the rule below knows only 1 and 0.
+        foreach (['saved', 'coming'] as $switch) {
+            if (in_array($request->query($switch), ['true', 'false'], true)) {
+                $request->merge([$switch => $request->boolean($switch)]);
+            }
+        }
         $f = $request->validate([
             'q' => ['nullable', 'string', 'max:60'],
             'niche' => ['nullable', 'integer'],

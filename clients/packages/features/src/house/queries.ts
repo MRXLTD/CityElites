@@ -4,6 +4,10 @@ import { unwrap, useApi } from '../api';
 
 export type BuilderBody = components['schemas']['StoreInvitationRequest'];
 export type HouseInvitation = components['schemas']['BrandInvitationResource'];
+/** Who is booked at once on a date: a status and above, or everyone (null). */
+export type InstantStatus = NonNullable<BuilderBody['slots']>[number]['instant_status'];
+export type MinStatus = BuilderBody['min_status'];
+export type ExtraBody = BuilderBody['extra'];
 
 export function useDesk() {
   const api = useApi();
@@ -64,7 +68,7 @@ export function useAddSlot(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: { starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean }) =>
+    mutationFn: async (body: { starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean; instant_status?: InstantStatus }) =>
       unwrap(await api.POST('/house/invitations/{offer}/slots', { params: { path: { offer: code } }, body })),
     onSuccess: refresh,
   });
@@ -83,7 +87,7 @@ export function useUpdateSlot() {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async ({ id, ...body }: { id: number; starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean }) =>
+    mutationFn: async ({ id, ...body }: { id: number; starts_at: string; any_time?: boolean; capacity: number; party_size_max?: number; instant_book?: boolean; instant_status?: InstantStatus }) =>
       unwrap(await api.PUT('/house/slots/{slot}', { params: { path: { slot: id } }, body })),
     onSuccess: refresh,
   });
@@ -116,7 +120,7 @@ export function useUpdateInvitation(code: string) {
   const api = useApi();
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (body: Record<string, string | number | boolean | null | number[] | { type: string; details: string }[]>) =>
+    mutationFn: async (body: Record<string, string | number | boolean | null | number[] | ExtraBody | { type: string; details: string }[]>) =>
       unwrap(await api.PATCH('/house/invitations/{offer}', { params: { path: { offer: code } }, body: body as never })),
     onSuccess: refresh,
   });
@@ -196,6 +200,31 @@ export function useClub(filters: ClubFilters) {
     initialPageParam: 1,
     queryFn: async ({ pageParam }) => unwrap(await api.GET('/house/club', { params: { query: { ...filters, page: pageParam } } })),
     getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
+  });
+}
+
+/** The brand's own list of creators; only its team sees it. */
+export function useSaveCreator() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ username, saved }: { username: string; saved: boolean }) =>
+      unwrap(await (saved ? api.PUT : api.DELETE)('/house/saved/{username}', { params: { path: { username } } })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['house', 'club'] });
+      void qc.invalidateQueries({ queryKey: ['profile'] });
+    },
+  });
+}
+
+/** Places for later today, booked at once; creators nearby are told. */
+export function useOfferTonight(code: string) {
+  const api = useApi();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (body: { starts_at: string; capacity: number; location_id?: number }) =>
+      unwrap(await api.POST('/house/invitations/{offer}/tonight', { params: { path: { offer: code } }, body })),
+    onSuccess: refresh,
   });
 }
 

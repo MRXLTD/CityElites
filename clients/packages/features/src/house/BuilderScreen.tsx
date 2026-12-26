@@ -3,40 +3,24 @@ import { RewardsEditor, rewardsFromState, rewardsToState, type RewardType } from
 import { Banner, Button, Icon, PageHeader, Skeleton, Switch, TextArea, TextField, cx } from '@collabhub/ui';
 import { useState } from 'react';
 import { GalleryEditor, type GalleryItem } from './GalleryEditor';
-import { InstantBook } from './InstantBook';
+import { InstantBook, InstantFor } from './InstantBook';
+import { Chips } from './Chips';
+import { ExtraEditor, StatusChips, extraBody, extraDraft, type ExtraDraft } from './Perks';
 import { errorMessage } from '../errors';
 import { Problem, SeePlans } from '../Problem';
-import { useHouseInvitation, useHouseOptions, usePublish, type BuilderBody, type HouseInvitation } from './queries';
+import { useHouseInvitation, useHouseOptions, usePublish, type BuilderBody, type HouseInvitation, type InstantStatus, type MinStatus } from './queries';
 import { NichePicker } from '../account/NichePicker';
 import { platformName, reuseLabel, slotFields } from '../format';
 import { useMe } from '../session';
 import { PlacePicker, type Places } from './PlacePicker';
 
-type Slot = { day: string; at: string; capacity: number; instant_book: boolean };
+type Slot = { day: string; at: string; capacity: number; instant_book: boolean; instant_status: string | null };
+const newSlot = (): Slot => ({ day: '', at: '', capacity: 2, instant_book: false, instant_status: null });
 /** Terms::REUSE. */
 const REUSE = ['none', 'own', 'ads'] as const;
 type Reuse = (typeof REUSE)[number];
 /** Offer::GUESTS_MAX. */
 const GUESTS = [0, 1, 2, 3, 4, 5];
-
-/** Pills to pick from. */
-function Chips<T extends string | number>({ items, selected, onToggle }: { items: { value: T; label: string }[]; selected: T[]; onToggle: (v: T) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((it) => (
-        <button
-          key={String(it.value)}
-          type="button"
-          aria-pressed={selected.includes(it.value)}
-          onClick={() => onToggle(it.value)}
-          className="ch-caps rounded-control bg-transparent px-4 py-2.5 text-xs text-fg ring-1 ring-border-strong outline-focus transition-colors transition-base focus-visible:outline-2 disabled:opacity-40 aria-pressed:bg-action-gradient aria-pressed:text-action-fg aria-pressed:ring-0"
-        >
-          {it.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -84,7 +68,9 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
   const [more, setMore] = useState(false);
   const [places, setPlaces] = useState<Places>({ all: source?.location_mode !== 'specific', ids: source?.locations.map((l) => l.id) ?? [] });
   const [allowIneligible, setAllowIneligible] = useState(source?.allow_ineligible_to_apply ?? false);
-  const [slots, setSlots] = useState<Slot[]>([{ day: '', at: '', capacity: 2, instant_book: false }]);
+  const [minStatus, setMinStatus] = useState<string | null>(source?.min_status ?? null);
+  const [extra, setExtra] = useState<ExtraDraft>(extraDraft(source?.extra));
+  const [slots, setSlots] = useState<Slot[]>([newSlot()]);
 
   const min = o.limits.description_min;
 
@@ -109,9 +95,11 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
       deliver_days: deliverDays as never,
       content_reuse: reuse,
       repeat_allowed: repeats,
+      min_status: minStatus as MinStatus,
+      extra: extraBody(extra),
       location_mode: places.all ? 'all' : 'specific',
       location_ids: places.all ? undefined : places.ids,
-      slots: slots.filter((s) => s.day).map((s) => ({ ...slotFields(s.day, s.at), capacity: s.capacity, party_size_max: guests + 1, instant_book: s.instant_book })),
+      slots: slots.filter((s) => s.day).map((s) => ({ ...slotFields(s.day, s.at), capacity: s.capacity, party_size_max: guests + 1, instant_book: s.instant_book, instant_status: s.instant_book ? (s.instant_status as InstantStatus) : null })),
     };
     publish.mutate(body, { onSuccess: (inv) => onPublished(inv.code) });
   };
@@ -164,7 +152,7 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                 <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={s.at} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, at: e.target.value } : x)))} />
                 <TextField label={t('builder.places')} icon="user" type="number" min={1} value={String(s.capacity)} onChange={(e) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, capacity: Number(e.target.value) || 1 } : x)))} />
               </div>
-              <div className="flex items-center justify-between gap-3 text-sm font-display">
+              <div className="flex min-h-9 items-center justify-between gap-3 text-sm font-display">
                 <InstantBook id={`instant-${i}`} checked={s.instant_book} onChange={(v) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, instant_book: v } : x)))} />
                 {slots.length > 1 ? (
                   <Button size="sm" variant="quiet" onClick={() => setSlots((l) => l.filter((_, j) => j !== i))}>
@@ -172,9 +160,10 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                   </Button>
                 ) : null}
               </div>
+              <InstantFor on={s.instant_book} value={s.instant_status} onChange={(v) => setSlots((l) => l.map((x, j) => (j === i ? { ...x, instant_status: v } : x)))} />
             </div>
           ))}
-          <Button variant="secondary" onClick={() => setSlots((l) => [...l, { day: '', at: '', capacity: 2, instant_book: false }])}>
+          <Button variant="secondary" onClick={() => setSlots((l) => [...l, newSlot()])}>
             {t('builder.addDate')}
           </Button>
         </Group>
@@ -190,31 +179,40 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
           {more ? (
             <>
               <TextArea label={t('builder.description')} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={o.limits.description_max} />
-        <Group title={t('builder.type')}>
-          <Chips
-            items={[
-              { value: 'review', label: t('builder.typeReview') },
-              { value: 'advertisement', label: t('builder.typeAd') },
-              { value: 'attendance', label: t('builder.typeAttendance') },
-            ]}
-            selected={[type]}
-            onToggle={setType}
-          />
-        </Group>
+              <Group title={t('builder.type')}>
+                <Chips
+                  items={[
+                    { value: 'review', label: t('builder.typeReview') },
+                    { value: 'advertisement', label: t('builder.typeAd') },
+                    { value: 'attendance', label: t('builder.typeAttendance') },
+                  ]}
+                  selected={[type]}
+                  onToggle={setType}
+                />
+              </Group>
 
-        <Group title={t('builder.minFollowers')}>
-          <TextField label={t('builder.minFollowers')} hideLabel icon="user" type="number" min={o.limits.min_followers} hint={t('builder.minFollowersHint', { count: o.limits.min_followers.toLocaleString('en-GB') })} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
-          <Chips items={o.platforms.map((p) => ({ value: String(p), label: platformName(String(p)) }))} selected={platforms} onToggle={(v) => setPlatforms((l) => toggle(l, v))} />
-        </Group>
+              <Group title={t('builder.minFollowers')}>
+                <TextField label={t('builder.minFollowers')} hideLabel icon="user" type="number" min={o.limits.min_followers} hint={t('builder.minFollowersHint', { count: o.limits.min_followers.toLocaleString('en-GB') })} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} />
+                <Chips items={o.platforms.map((p) => ({ value: String(p), label: platformName(String(p)) }))} selected={platforms} onToggle={(v) => setPlatforms((l) => toggle(l, v))} />
+              </Group>
 
-        <Group title={t('builder.niches')}>
-          <NichePicker niches={o.niches} chosen={niches} max={o.limits.max_niches} onChange={setNiches} />
-          <p className="text-sm text-fg-muted">{t('builder.nichesHint', { max: o.limits.max_niches })}</p>
-        </Group>
+              <Group title={t('builder.niches')}>
+                <NichePicker niches={o.niches} chosen={niches} max={o.limits.max_niches} onChange={setNiches} />
+                <p className="text-sm text-fg-muted">{t('builder.nichesHint', { max: o.limits.max_niches })}</p>
+              </Group>
 
-        <Group title={t('builder.guests')}>
-          <Chips items={GUESTS.map((n) => ({ value: n, label: String(n) }))} selected={[guests]} onToggle={setGuests} />
-        </Group>
+              <Group title={t('builder.openTo')}>
+                <StatusChips value={minStatus} everyone={t('builder.openToAll')} onChange={setMinStatus} />
+                <p className="text-sm text-fg-muted">{t('builder.openToHint')}</p>
+              </Group>
+
+              <Group title={t('builder.guests')}>
+                <Chips items={GUESTS.map((n) => ({ value: n, label: String(n) }))} selected={[guests]} onToggle={setGuests} />
+              </Group>
+
+              <Group title={t('builder.extra')}>
+                <ExtraEditor value={extra} onChange={setExtra} />
+              </Group>
 
               {type !== 'attendance' ? (
                 <>
@@ -230,11 +228,10 @@ function Builder({ options: o, source, onBack, onPublished }: { options: Options
                 <Switch id="repeat-allowed" checked={repeats} onCheckedChange={setRepeats} label={t('builder.repeatAllowed')} />
                 <label htmlFor="repeat-allowed">{t('builder.repeatAllowed')}</label>
               </div>
-        <div className="flex items-center gap-3 text-sm font-display">
-          <Switch id="allow-ineligible" checked={allowIneligible} onCheckedChange={setAllowIneligible} label={t('builder.allowIneligible')} />
-          <label htmlFor="allow-ineligible">{t('builder.allowIneligible')}</label>
-        </div>
-
+              <div className="flex items-center gap-3 text-sm font-display">
+                <Switch id="allow-ineligible" checked={allowIneligible} onCheckedChange={setAllowIneligible} label={t('builder.allowIneligible')} />
+                <label htmlFor="allow-ineligible">{t('builder.allowIneligible')}</label>
+              </div>
             </>
           ) : null}
         </section>

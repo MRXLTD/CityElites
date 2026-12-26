@@ -187,6 +187,8 @@ class BrowserSeed extends Command
             \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $ad->id, 'type' => $type, 'to_status' => $type]);
         }
 
+        $this->newerThings($brand, $mia, $leo, $dinnerRange, $ad);
+
         if ($this->option('ios')) {
             $this->iosJourney($brand, $harbour, $mia, $brunchOffer, $dinnerDate);
             // One who may not come in, and one who comes back from a pause.
@@ -197,6 +199,46 @@ class BrowserSeed extends Command
         $this->info('Sandbox seeded: brand@sandbox.test / influencer@sandbox.test / influencer2@sandbox.test / admin@sandbox.test (password: password).');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * What came with 0.16.0: invitations open to everyone by now, something on top
+     * for higher statuses, a delivery of links and pictures, a trip on each side
+     * of the coast, a saved creator, and a few weeks of statistics.
+     */
+    private function newerThings(BrandProfile $brand, InfluencerProfile $mia, InfluencerProfile $leo, Offer $dinner, \App\Domain\Collaboration\Collaboration $ad): void
+    {
+        Offer::query()->update(['created_at' => now()->subDays(3)]);
+        $dinner->forceFill(['created_at' => now()->subDays(2), 'extra_status' => 'club', 'extra_guests' => 1, 'extra_details' => 'A glass of champagne on arrival.'])->save();
+
+        foreach (['https://instagram.com/p/winepairing', 'https://www.tiktok.com/@leoeats/video/7301'] as $url) {
+            \App\Domain\Collaboration\DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'link', 'url' => $url, 'sent_at' => $ad->delivered_at]);
+        }
+        foreach (['face-4', 'reward-experience'] as $name) {
+            $photo = public_path("gfx/images/site/{$name}.webp");
+            if (File::exists($photo)) {
+                $path = \App\Domain\Collaboration\DeliveryItem::folder($ad->id)."/{$name}.webp";
+                \Illuminate\Support\Facades\Storage::disk('local')->put($path, File::get($photo));
+                \App\Domain\Collaboration\DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'picture', 'path' => $path, 'sent_at' => $ad->delivered_at]);
+            }
+        }
+
+        // Leo comes to the brand's own city, Mia goes away from it.
+        foreach ([[$leo, 'Lisbon', 12, 15], [$mia, 'Porto', 20, 24]] as [$who, $city, $from, $to]) {
+            if ($id = DB::table('locations')->where('name', $city)->value('id')) {
+                \App\Domain\Travel\Trip::query()->create(['influencer_profile_id' => $who->id, 'location_id' => $id, 'starts_on' => now()->addDays($from)->toDateString(), 'ends_on' => now()->addDays($to)->toDateString()]);
+            }
+        }
+        DB::table('saved_creators')->insert(['brand_profile_id' => $brand->id, 'influencer_profile_id' => $leo->id, 'created_at' => now()]);
+
+        for ($i = 1; $i <= 40; $i++) {
+            $day = now()->subDays($i)->toDateString();
+            DB::table('site_days')->insert(['day' => $day, 'kind' => 'site', 'count' => 20 + ($i * 7) % 31]);
+            foreach (array_filter([$brand->user_id, $i % 2 ? $mia->user_id : null, $i % 3 ? null : $leo->user_id]) as $id) {
+                DB::table('member_days')->insert(['user_id' => $id, 'day' => $day]);
+            }
+        }
+        \Illuminate\Support\Facades\Artisan::call('statuses:refresh');
     }
 
     /**

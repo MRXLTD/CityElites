@@ -3,8 +3,8 @@ import { Banner, Button, Sheet, TextField, useToast } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { Problem } from '../Problem';
 import { slotFields, slotInputs } from '../format';
-import { InstantBook } from './InstantBook';
-import { useUpdateSlot, type HouseInvitation } from './queries';
+import { InstantBook, InstantFor } from './InstantBook';
+import { useUpdateSlot, type HouseInvitation, type InstantStatus } from './queries';
 
 type Slot = HouseInvitation['slots'][number];
 
@@ -16,6 +16,7 @@ export function EditSlotSheet({ slot, onClose }: { slot: Slot | null; onClose: (
   const [at, setAt] = useState('');
   const [capacity, setCapacity] = useState('1');
   const [instant, setInstant] = useState(false);
+  const [instantFor, setInstantFor] = useState<string | null>(null);
   const { reset } = update;
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export function EditSlotSheet({ slot, onClose }: { slot: Slot | null; onClose: (
     setAt(f.at);
     setCapacity(String(slot.capacity));
     setInstant(slot.instant_book);
+    setInstantFor(slot.instant_status);
     reset();
   }, [slot, reset]);
 
@@ -39,6 +41,7 @@ export function EditSlotSheet({ slot, onClose }: { slot: Slot | null; onClose: (
         capacity: Number(capacity) || 1,
         party_size_max: slot.party_size_max,
         instant_book: instant,
+        instant_status: instant ? (instantFor as InstantStatus) : null,
       },
       { onSuccess: () => { toast.show(t('builder.saved')); onClose(); } },
     );
@@ -57,9 +60,15 @@ export function EditSlotSheet({ slot, onClose }: { slot: Slot | null; onClose: (
         <TextField label={t('builder.date')} icon="calendar" type="date" value={day} disabled={taken} onChange={(e) => setDay(e.target.value)} />
         <TextField label={t('builder.time')} hint={t('builder.timeHint')} icon="time" type="time" value={at} disabled={taken} onChange={(e) => setAt(e.target.value)} />
         <TextField label={t('builder.places')} icon="user" type="number" min={Math.max(1, slot?.held ?? 1)} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
-        <div className="text-sm font-display">
-          <InstantBook id="instant-edit" checked={instant} onChange={setInstant} />
-        </div>
+        {/* A place for tonight is always booked at once. */}
+        {slot?.tonight ? null : (
+          <>
+            <div className="text-sm font-display">
+              <InstantBook id="instant-edit" checked={instant} onChange={setInstant} />
+            </div>
+            <InstantFor on={instant} value={instantFor} onChange={setInstantFor} />
+          </>
+        )}
       </div>
     </Sheet>
   );
