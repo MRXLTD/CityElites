@@ -14,44 +14,13 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Admin → Support: members' Support requests as conversations. Answer in the
+ * Admin → Inbox: a member's Support request as a conversation. Answer in the
  * thread (the member is notified and emailed) or close the request; a closed
  * request stays readable and takes no more messages from either side.
  */
 class SupportTicketController extends Controller
 {
     public function __construct(private readonly SupportDesk $desk) {}
-
-    public function index(Request $request): View
-    {
-        $filter = in_array($request->query('filter'), ['open', 'waiting', 'closed', 'all'], true) ? $request->query('filter') : 'open';
-        $search = trim((string) $request->query('q', ''));
-
-        $base = SupportTicket::query();
-        $counts = [
-            'waiting' => (clone $base)->whereNull('closed_at')->awaitingStaff()->count(),
-            'open' => (clone $base)->whereNull('closed_at')->count(),
-            'closed' => (clone $base)->whereNotNull('closed_at')->count(),
-            'all' => (clone $base)->count(),
-        ];
-
-        $tickets = SupportTicket::query()
-            ->with('user')
-            ->when($filter === 'open', fn ($q) => $q->whereNull('closed_at'))
-            ->when($filter === 'waiting', fn ($q) => $q->whereNull('closed_at')->awaitingStaff())
-            ->when($filter === 'closed', fn ($q) => $q->whereNotNull('closed_at'))
-            ->when($search !== '', function ($q) use ($search) {
-                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
-                $q->where(fn ($w) => $w->where('code', strtoupper($search))
-                    ->orWhere('subject', 'ilike', $like)
-                    ->orWhereHas('user', fn ($u) => $u->where('name', 'ilike', $like)->orWhere('email', 'ilike', $like)->orWhere('code', strtoupper($search))));
-            })
-            ->orderByDesc('last_message_at')
-            ->paginate(30)
-            ->withQueryString();
-
-        return view('admin.support.index', compact('tickets', 'filter', 'search', 'counts'));
-    }
 
     public function show(SupportTicket $ticket): View
     {

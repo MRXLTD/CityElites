@@ -1,14 +1,14 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
-import { PhoneField } from './PhoneField';
 import { ProofCard } from './ProofCard';
+import { SavedField } from './SavedField';
 import { SocialsSection } from './SocialsSection';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
-import { useAccount, useRequestEmail, useUpdateAccount, useUploadPhoto, useVerifyEmail } from './queries';
+import { useAccount, useRequestEmail, useUploadPhoto, useVerifyEmail } from './queries';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -20,50 +20,28 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-/** Account Settings, as in the original app: photo, details, email, cities, socials, and a quiet way to leave. */
+/**
+ * Your profile: photo, details, email, cities, socials, and a quiet way to
+ * leave. Everything saves by itself (user decision 2026-12-25); only a new
+ * email address asks for a code.
+ */
 export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () => void; onLeave?: () => void; onViewProfile?: (username: string) => void }) {
   const q = useAccount();
   const toast = useToast();
-  const update = useUpdateAccount();
   const photo = useUploadPhoto();
   const requestEmail = useRequestEmail();
   const verifyEmail = useVerifyEmail();
   const picker = useRef<PhotoPickerHandle>(null);
-  const [form, setForm] = useState<Record<string, string>>({});
   const [emailOpen, setEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState<string | null>(null);
 
   const a = q.data;
-  useEffect(() => {
-    if (!a) return;
-    setForm({
-      name: a.user.name,
-      known_as: a.known_as ?? '',
-      phone: a.phone ?? '',
-      business_name: a.business_name ?? '',
-      contact_name: a.contact_name ?? '',
-      contact_phone: a.contact_phone ?? '',
-      own_name: a.own_name ?? '',
-    });
-  }, [a]);
-
   if (q.isPending) return <div className="p-5"><Skeleton className="h-96 rounded-xl" /></div>;
   if (q.isError || !a) return <div className="p-5"><Banner>{errorMessage(q.error)}</Banner></div>;
 
   const brand = a.user.account_type === 'brand';
-  const field = (key: string, label: string, extra: Partial<Parameters<typeof TextField>[0]> = {}) => (
-    <TextField label={label} value={form[key] ?? ''} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} error={fieldError(update.error, key)} {...extra} />
-  );
-  const done = { onSuccess: () => toast.show(t('account.saved')), onError: (e: unknown) => toast.show(errorMessage(e), 'error') };
-  const saveDetails = () =>
-    update.mutate(
-      brand
-        ? { business_name: form.business_name ?? '', contact_name: form.contact_name || null, contact_phone: form.contact_phone || null }
-        : { name: form.name ?? '', known_as: form.known_as || null, phone: form.phone || null },
-      done,
-    );
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
@@ -78,7 +56,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         <Section title={t('account.photo')} hint={t('account.photoHint')}>
           <div className="flex items-center gap-4">
             <Avatar name={a.user.display_name} src={a.user.image_url ?? undefined} size="lg" elite={a.user.elite} />
-            <PhotoPicker ref={picker} kind="profile" onPicked={(file) => photo.mutateAsync(file).then(done.onSuccess)} />
+            <PhotoPicker ref={picker} kind="profile" onPicked={(file) => photo.mutateAsync(file).then(() => toast.show(t('account.saved')))} />
             <Button variant="secondary" disabled={photo.isPending} onClick={() => picker.current?.open()}>
               <Icon name="plus" size="sm" />
               {photo.isPending ? t('account.uploading') : t('account.changePhoto')}
@@ -89,18 +67,17 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         <Section title={t('account.details')}>
           {brand ? (
             <>
-              {field('business_name', t('account.businessName'))}
-              {field('contact_name', t('account.contactName'), { icon: 'user' })}
-              <PhoneField label={t('account.contactPhone')} value={form.contact_phone ?? ''} onChange={(v) => setForm((f) => ({ ...f, contact_phone: v }))} error={fieldError(update.error, 'contact_phone')} />
+              <SavedField name="business_name" label={t('account.businessName')} value={a.business_name ?? ''} required />
+              <SavedField name="contact_name" label={t('account.contactName')} value={a.contact_name ?? ''} icon="user" required />
+              <SavedField name="contact_phone" label={t('account.contactPhone')} value={a.contact_phone ?? ''} phone required />
             </>
           ) : (
             <>
-              {field('name', t('account.name'), { icon: 'user', autoComplete: 'name' })}
-              {field('known_as', t('account.knownAs'), { hint: t('account.knownAsHint') })}
-              <PhoneField label={t('account.phone')} value={form.phone ?? ''} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} error={fieldError(update.error, 'phone')} hint={t('account.phoneHint')} />
+              <SavedField name="name" label={t('account.name')} value={a.user.name} icon="user" autoComplete="name" required />
+              <SavedField name="known_as" label={t('account.knownAs')} value={a.known_as ?? ''} hint={t('account.knownAsHint')} />
+              <SavedField name="phone" label={t('account.phone')} value={a.phone ?? ''} hint={t('account.phoneHint')} phone required />
             </>
           )}
-          <Button onClick={saveDetails} disabled={update.isPending}>{t('account.save')}</Button>
         </Section>
 
         <Section title={t(a.own_name === null ? 'account.email' : 'account.you')}>
@@ -110,10 +87,7 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
           </div>
           {/* Somebody of the brand's team has a name of their own. */}
           {a.own_name === null ? null : (
-            <>
-              {field('own_name', t('account.ownName'), { icon: 'user', autoComplete: 'name', hint: t('account.ownNameHint') })}
-              <Button onClick={() => update.mutate({ own_name: form.own_name ?? '' }, done)} disabled={update.isPending}>{t('account.save')}</Button>
-            </>
+            <SavedField name="own_name" label={t('account.ownName')} value={a.own_name} icon="user" autoComplete="name" hint={t('account.ownNameHint')} required />
           )}
         </Section>
 
@@ -149,8 +123,8 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
           {sent ? (
             <>
               <Banner tone="accent">{t('account.codeSent', { email: sent })}</Banner>
-              <TextField label={t('account.code')} inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} error={fieldError(verifyEmail.error, 'code')} />
-              <Button size="lg" disabled={code.length !== 4 || verifyEmail.isPending} onClick={() => verifyEmail.mutate(code, { onSuccess: () => { setEmailOpen(false); toast.show(t('account.saved')); } })}>
+              <TextField label={t('account.code')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} error={fieldError(verifyEmail.error, 'code')} />
+              <Button size="lg" disabled={code.length !== 6 || verifyEmail.isPending} onClick={() => verifyEmail.mutate(code, { onSuccess: () => { setEmailOpen(false); toast.show(t('account.saved')); } })}>
                 {t('account.confirm')}
               </Button>
             </>

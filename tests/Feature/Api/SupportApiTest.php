@@ -51,7 +51,7 @@ class SupportApiTest extends TestCase
         $this->get("/api/v1/support/messages/{$photo->id}/attachment")->assertOk();
 
         // The team answers in the admin: the member is notified and emailed.
-        $this->actingAs($admin)->get(route('admin.support.index'))->assertOk()->assertSee($code)->assertSee('Waiting for us');
+        $this->actingAs($admin)->get(route('admin.inbox.index'))->assertOk()->assertSee($code)->assertSee('Waiting for us');
         $this->actingAs($admin)->get(route('admin.support.show', $ticket))->assertOk()->assertSee('It spins and then nothing.');
         $this->actingAs($admin)->post(route('admin.support.reply', $ticket), ['body' => 'Try updating the app, then open it again.'])->assertSessionHas('admin_success');
         Mail::assertSent(SupportTicketReplyMail::class, fn ($m) => $m->hasTo($creator->user->email) && str_contains($m->render(), 'Try updating the app') && str_contains($m->render(), '/me/support/'.$code));

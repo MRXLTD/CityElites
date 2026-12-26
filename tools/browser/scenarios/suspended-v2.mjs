@@ -73,7 +73,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByRole('heading', SUSPENDED).waitFor();
 
     step('the admin answers by email');
-    await go(admin, '/admin/support');
+    await go(admin, '/admin/inbox');
     await admin.locator('tbody').getByRole('link', { name: 'Open' }).first().click();
     await admin.getByText('This member is suspended').waitFor();
     await shot(admin, 'susp-4-ticket', { full: true });

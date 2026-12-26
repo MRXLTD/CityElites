@@ -267,7 +267,7 @@ class AccountController extends Controller
     /**
      * Request an email change
      *
-     * Sends a 4-digit code to the new address; confirm it with the verify call.
+     * Sends a 6-digit code to the new address; confirm it with the verify call.
      */
     public function requestEmail(Request $request, EmailChangeService $emails): JsonResponse
     {
@@ -286,7 +286,7 @@ class AccountController extends Controller
      */
     public function verifyEmail(Request $request, EmailChangeService $emails): JsonResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'size:4']]);
+        $data = $request->validate(['code' => ['required', 'string', 'digits:6']]);
         $emails->confirmChange(Acting::login($request), $data['code']);
 
         return response()->json($this->payload($request->user()->fresh()));

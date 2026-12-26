@@ -2,6 +2,7 @@
 
 namespace App\Domain\SupportDesk;
 
+use App\Models\BrandProfile;
 use App\Models\Concerns\HasPublicCode;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,7 +62,7 @@ class SupportTicket extends Model
     /** The brand they were working for when they asked. */
     public function brand(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\BrandProfile::class, 'brand_profile_id');
+        return $this->belongsTo(BrandProfile::class, 'brand_profile_id');
     }
 
     public function closer(): BelongsTo
@@ -94,9 +95,6 @@ class SupportTicket extends Model
     /** Tickets with a member message the team has not read. */
     public function scopeAwaitingStaff(Builder $q): Builder
     {
-        return $q->whereExists(fn ($s) => $s->from('support_messages')
-            ->whereColumn('support_messages.ticket_id', 'support_tickets.id')
-            ->where('support_messages.staff', false)
-            ->whereColumn('support_messages.id', '>', 'support_tickets.staff_read_up_to'));
+        return $q->whereRaw('(SELECT NOT m.staff FROM support_messages m WHERE m.ticket_id = support_tickets.id ORDER BY m.id DESC LIMIT 1)');
     }
 }

@@ -44,10 +44,30 @@ export function wordmarkParts(): { lead: string; accent: string } {
   return { lead: full, accent: '' };
 }
 
+let written: Record<string, string> | undefined;
+
+/** The website's texts an admin wrote anew (Admin → Texts): the server puts them into the page. */
+function rewritten(): Record<string, string> {
+  if (written === undefined) {
+    const node = typeof document === 'undefined' ? null : document.getElementById('site-texts');
+    try {
+      written = node?.textContent ? (JSON.parse(node.textContent) as Record<string, string>) : {};
+    } catch {
+      written = {};
+    }
+  }
+  return written;
+}
+
+/** For tests. */
+export function setSiteTexts(texts: Record<string, string>): void {
+  written = texts;
+}
+
 export function createT(catalogue: Catalogue = en) {
   return (key: MessageKey, vars?: Vars): string => {
-    let node: unknown = catalogue;
-    for (const part of key.split('.')) node = (node as Record<string, unknown> | undefined)?.[part];
+    let node: unknown = rewritten()[key] ?? catalogue;
+    if (typeof node !== 'string') for (const part of key.split('.')) node = (node as Record<string, unknown> | undefined)?.[part];
     const raw = typeof node === 'string' ? node : key;
     const all: Vars = { app: appName(), ...vars };
     return raw.replace(/\{(\w+)\}/g, (_, n: string) => String(all[n] ?? `{${n}}`));

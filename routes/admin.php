@@ -1,15 +1,29 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\ApplicationController;
+use App\Http\Controllers\Admin\BrandLevelController;
+use App\Http\Controllers\Admin\BrandPlanController;
 use App\Http\Controllers\Admin\CampaignController;
+use App\Http\Controllers\Admin\CancelledCardController;
+use App\Http\Controllers\Admin\CollaborationController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ErrorController;
-use App\Http\Controllers\Admin\OfferController;
-use App\Http\Controllers\Admin\SettingsController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\PushSubscriptionController;
+use App\Http\Controllers\Admin\HealthController;
+use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\MembershipRequestController;
+use App\Http\Controllers\Admin\OfferController;
+use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\PushSubscriptionController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SecurityController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StatisticsController;
+use App\Http\Controllers\Admin\SupportTicketController;
+use App\Http\Controllers\Admin\TextController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\LogAdminAction;
 use Illuminate\Support\Facades\Route;
@@ -25,7 +39,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminAction::class])->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/statistics', [\App\Http\Controllers\Admin\StatisticsController::class, 'index'])->name('statistics.index');
+    Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics.index');
 
     Route::get('/log', [LogController::class, 'index'])->name('log.index');
 
@@ -94,75 +108,84 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::patch('/offer-slots/{slot}', [OfferController::class, 'updateSlot'])->name('offer-slots.update');
     Route::delete('/offer-slots/{slot}', [OfferController::class, 'destroySlot'])->name('offer-slots.destroy');
 
-    Route::get('/membership', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'index'])->name('membership.index');
-    Route::get('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'show'])->name('membership.show');
-    Route::get('/membership/{membershipRequest}/proof', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'proof'])->name('membership.proof');
-    Route::post('/membership/{membershipRequest}/approve', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'approve'])->name('membership.approve');
-    Route::post('/membership/{membershipRequest}/waitlist', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'waitlist'])->name('membership.waitlist');
-    Route::post('/membership/{membershipRequest}/decline', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'decline'])->name('membership.decline');
-    Route::post('/membership/{membershipRequest}/resend', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'resend'])->name('membership.resend');
+    Route::get('/membership', [MembershipRequestController::class, 'index'])->name('membership.index');
+    Route::get('/membership/{membershipRequest}', [MembershipRequestController::class, 'show'])->name('membership.show');
+    Route::get('/membership/{membershipRequest}/proof', [MembershipRequestController::class, 'proof'])->name('membership.proof');
+    Route::post('/membership/{membershipRequest}/approve', [MembershipRequestController::class, 'approve'])->name('membership.approve');
+    Route::post('/membership/{membershipRequest}/waitlist', [MembershipRequestController::class, 'waitlist'])->name('membership.waitlist');
+    Route::post('/membership/{membershipRequest}/decline', [MembershipRequestController::class, 'decline'])->name('membership.decline');
+    Route::post('/membership/{membershipRequest}/resend', [MembershipRequestController::class, 'resend'])->name('membership.resend');
 
-    Route::post('/membership/{membershipRequest}/crawl', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'crawl'])->middleware('throttle:10,1')->name('membership.crawl');
-    Route::post('/membership/{membershipRequest}/reopen', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'reopen'])->name('membership.reopen');
-    Route::post('/membership/{membershipRequest}/note', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'note'])->name('membership.note');
-    Route::delete('/membership/{membershipRequest}', [\App\Http\Controllers\Admin\MembershipRequestController::class, 'destroy'])->name('membership.destroy');
+    Route::post('/membership/{membershipRequest}/crawl', [MembershipRequestController::class, 'crawl'])->middleware('throttle:10,1')->name('membership.crawl');
+    Route::post('/membership/{membershipRequest}/reopen', [MembershipRequestController::class, 'reopen'])->name('membership.reopen');
+    Route::post('/membership/{membershipRequest}/note', [MembershipRequestController::class, 'note'])->name('membership.note');
+    Route::delete('/membership/{membershipRequest}', [MembershipRequestController::class, 'destroy'])->name('membership.destroy');
 
-    Route::get('/brand-levels', [\App\Http\Controllers\Admin\BrandLevelController::class, 'index'])->name('brand-levels.index');
-    Route::post('/brand-levels', [\App\Http\Controllers\Admin\BrandLevelController::class, 'update'])->name('brand-levels.update');
-    Route::post('/brand-levels/new', [\App\Http\Controllers\Admin\BrandLevelController::class, 'store'])->name('brand-levels.store');
-    Route::delete('/brand-levels/{brandLevel}', [\App\Http\Controllers\Admin\BrandLevelController::class, 'destroy'])->name('brand-levels.destroy');
+    Route::get('/brand-levels', [BrandLevelController::class, 'index'])->name('brand-levels.index');
+    Route::post('/brand-levels', [BrandLevelController::class, 'update'])->name('brand-levels.update');
+    Route::post('/brand-levels/new', [BrandLevelController::class, 'store'])->name('brand-levels.store');
+    Route::delete('/brand-levels/{brandLevel}', [BrandLevelController::class, 'destroy'])->name('brand-levels.destroy');
 
-    Route::get('/plans', [\App\Http\Controllers\Admin\PlanController::class, 'index'])->name('plans.index');
-    Route::post('/plans', [\App\Http\Controllers\Admin\PlanController::class, 'update'])->name('plans.update');
-    Route::post('/plans/new', [\App\Http\Controllers\Admin\PlanController::class, 'store'])->name('plans.store');
-    Route::post('/plans/free-months', [\App\Http\Controllers\Admin\PlanController::class, 'options'])->name('plans.options');
-    Route::post('/plans/stripe', [\App\Http\Controllers\Admin\PlanController::class, 'connect'])->middleware('throttle:10,1')->name('plans.connect');
-    Route::delete('/plans/{plan}', [\App\Http\Controllers\Admin\PlanController::class, 'destroy'])->name('plans.destroy');
-    Route::post('/users/{user:code}/plan', [\App\Http\Controllers\Admin\BrandPlanController::class, 'give'])->name('users.plan.give');
-    Route::delete('/users/{user:code}/plan/{grant}', [\App\Http\Controllers\Admin\BrandPlanController::class, 'end'])->withoutScopedBindings()->name('users.plan.end');
-    Route::delete('/users/{user:code}/subscription', [\App\Http\Controllers\Admin\BrandPlanController::class, 'endSubscription'])->name('users.subscription.end');
+    Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
+    Route::post('/plans', [PlanController::class, 'update'])->name('plans.update');
+    Route::post('/plans/new', [PlanController::class, 'store'])->name('plans.store');
+    Route::post('/plans/free-months', [PlanController::class, 'options'])->name('plans.options');
+    Route::post('/plans/stripe', [PlanController::class, 'connect'])->middleware('throttle:10,1')->name('plans.connect');
+    Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])->name('plans.destroy');
+    Route::post('/users/{user:code}/plan', [BrandPlanController::class, 'give'])->name('users.plan.give');
+    Route::delete('/users/{user:code}/plan/{grant}', [BrandPlanController::class, 'end'])->withoutScopedBindings()->name('users.plan.end');
+    Route::delete('/users/{user:code}/subscription', [BrandPlanController::class, 'endSubscription'])->name('users.subscription.end');
 
-    Route::get('/cancelled-cards', [\App\Http\Controllers\Admin\CancelledCardController::class, 'index'])->name('cancelled.index');
-    Route::get('/support', [\App\Http\Controllers\Admin\SupportTicketController::class, 'index'])->name('support.index');
-    Route::get('/support/{ticket:code}', [\App\Http\Controllers\Admin\SupportTicketController::class, 'show'])->name('support.show');
-    Route::post('/support/{ticket:code}/reply', [\App\Http\Controllers\Admin\SupportTicketController::class, 'reply'])->name('support.reply');
-    Route::post('/support/{ticket:code}/close', [\App\Http\Controllers\Admin\SupportTicketController::class, 'close'])->name('support.close');
-    Route::get('/support-messages/{message}/attachment', [\App\Http\Controllers\Admin\SupportTicketController::class, 'attachment'])->name('support.attachment');
-    Route::get('/reports', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/{report}', [\App\Http\Controllers\Admin\ReportController::class, 'show'])->name('reports.show');
-    Route::post('/reports/{report}/dismiss', [\App\Http\Controllers\Admin\ReportController::class, 'dismiss'])->name('reports.dismiss');
-    Route::post('/reports/{report}/warn', [\App\Http\Controllers\Admin\ReportController::class, 'warn'])->name('reports.warn');
-    Route::post('/reports/{report}/remove', [\App\Http\Controllers\Admin\ReportController::class, 'remove'])->name('reports.remove');
-    Route::post('/reports/{report}/suspend', [\App\Http\Controllers\Admin\ReportController::class, 'suspend'])->name('reports.suspend');
-    Route::get('/texts', [\App\Http\Controllers\Admin\TextController::class, 'index'])->name('texts.index');
-    Route::get('/texts/{page}', [\App\Http\Controllers\Admin\TextController::class, 'edit'])->name('texts.edit');
-    Route::post('/texts/{page}', [\App\Http\Controllers\Admin\TextController::class, 'update'])->name('texts.update');
-    Route::get('/messages', [\App\Http\Controllers\Admin\ContactMessageController::class, 'index'])->name('contact.index');
-    Route::get('/messages/{contactMessage}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'show'])->name('contact.show');
-    Route::post('/messages/{contactMessage}/reply', [\App\Http\Controllers\Admin\ContactMessageController::class, 'reply'])->name('contact.reply');
-    Route::post('/messages/{contactMessage}/unread', [\App\Http\Controllers\Admin\ContactMessageController::class, 'unread'])->name('contact.unread');
-    Route::delete('/messages/{contactMessage}', [\App\Http\Controllers\Admin\ContactMessageController::class, 'destroy'])->name('contact.destroy');
+    Route::get('/cancelled-cards', [CancelledCardController::class, 'index'])->name('cancelled.index');
+    Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::post('/announcements/{announcement}/stop', [AnnouncementController::class, 'stop'])->name('announcements.stop');
+    Route::get('/health', [HealthController::class, 'index'])->name('health.index');
+    Route::post('/health/email', [HealthController::class, 'email'])->name('health.email');
+    Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+    // One inbox since 0.17.0; bookmarks and older emails still lead there.
+    Route::redirect('/support', '/admin/inbox?from=member');
+    Route::redirect('/messages', '/admin/inbox?from=website');
+    Route::get('/support/{ticket:code}', [SupportTicketController::class, 'show'])->name('support.show');
+    Route::post('/support/{ticket:code}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
+    Route::post('/support/{ticket:code}/close', [SupportTicketController::class, 'close'])->name('support.close');
+    Route::get('/support-messages/{message}/attachment', [SupportTicketController::class, 'attachment'])->name('support.attachment');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/{report}', [ReportController::class, 'show'])->name('reports.show');
+    Route::post('/reports/{report}/dismiss', [ReportController::class, 'dismiss'])->name('reports.dismiss');
+    Route::post('/reports/{report}/warn', [ReportController::class, 'warn'])->name('reports.warn');
+    Route::post('/reports/{report}/remove', [ReportController::class, 'remove'])->name('reports.remove');
+    Route::post('/reports/{report}/suspend', [ReportController::class, 'suspend'])->name('reports.suspend');
+    Route::get('/texts', [TextController::class, 'index'])->name('texts.index');
+    Route::get('/texts/website/{page}', [TextController::class, 'page'])->name('texts.page');
+    Route::post('/texts/website/{page}', [TextController::class, 'updatePage'])->name('texts.page.update');
+    Route::get('/texts/{page}', [TextController::class, 'edit'])->name('texts.edit');
+    Route::post('/texts/{page}', [TextController::class, 'update'])->name('texts.update');
+    Route::get('/messages/{contactMessage}', [ContactMessageController::class, 'show'])->name('contact.show');
+    Route::post('/messages/{contactMessage}/reply', [ContactMessageController::class, 'reply'])->name('contact.reply');
+    Route::post('/messages/{contactMessage}/done', [ContactMessageController::class, 'done'])->name('contact.done');
+    Route::delete('/messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->name('contact.destroy');
 
-    Route::get('/collaborations', [\App\Http\Controllers\Admin\CollaborationController::class, 'index'])->name('collaborations.index');
-    Route::get('/collaborations/{collaboration:code}', [\App\Http\Controllers\Admin\CollaborationController::class, 'show'])->name('collaborations.show');
-    Route::get('/collaborations/{collaboration:code}/pictures/{picture}', [\App\Http\Controllers\Admin\CollaborationController::class, 'picture'])->whereNumber('picture')->name('collaborations.picture');
-    Route::delete('/collab-messages/{message}', [\App\Http\Controllers\Admin\CollaborationController::class, 'removeMessage'])->name('collab-messages.remove');
-    Route::post('/collaborations/{collaboration:code}/cancel', [\App\Http\Controllers\Admin\CollaborationController::class, 'cancel'])->name('collaborations.cancel');
-    Route::post('/collaborations/{collaboration:code}/move', [\App\Http\Controllers\Admin\CollaborationController::class, 'move'])->name('collaborations.move');
-    Route::post('/collaborations/{collaboration:code}/attended', [\App\Http\Controllers\Admin\CollaborationController::class, 'attended'])->name('collaborations.attended');
-    Route::post('/collaborations/{collaboration:code}/no-show', [\App\Http\Controllers\Admin\CollaborationController::class, 'noShow'])->name('collaborations.no-show');
-    Route::post('/collaborations/{collaboration:code}/confirm', [\App\Http\Controllers\Admin\CollaborationController::class, 'confirm'])->name('collaborations.confirm');
-    Route::post('/collaborations/{collaboration:code}/rate', [\App\Http\Controllers\Admin\CollaborationController::class, 'rate'])->name('collaborations.rate');
-    Route::post('/collaborations/{collaboration:code}/complete', [\App\Http\Controllers\Admin\CollaborationController::class, 'complete'])->name('collaborations.complete');
-    Route::get('/collab-messages/{message}/attachment', [\App\Http\Controllers\Admin\CollaborationController::class, 'attachment'])->name('collab-messages.attachment');
+    Route::get('/collaborations', [CollaborationController::class, 'index'])->name('collaborations.index');
+    Route::get('/collaborations/{collaboration:code}', [CollaborationController::class, 'show'])->name('collaborations.show');
+    Route::get('/collaborations/{collaboration:code}/pictures/{picture}', [CollaborationController::class, 'picture'])->whereNumber('picture')->name('collaborations.picture');
+    Route::delete('/collab-messages/{message}', [CollaborationController::class, 'removeMessage'])->name('collab-messages.remove');
+    Route::post('/collaborations/{collaboration:code}/cancel', [CollaborationController::class, 'cancel'])->name('collaborations.cancel');
+    Route::post('/collaborations/{collaboration:code}/move', [CollaborationController::class, 'move'])->name('collaborations.move');
+    Route::post('/collaborations/{collaboration:code}/attended', [CollaborationController::class, 'attended'])->name('collaborations.attended');
+    Route::post('/collaborations/{collaboration:code}/no-show', [CollaborationController::class, 'noShow'])->name('collaborations.no-show');
+    Route::post('/collaborations/{collaboration:code}/confirm', [CollaborationController::class, 'confirm'])->name('collaborations.confirm');
+    Route::post('/collaborations/{collaboration:code}/rate', [CollaborationController::class, 'rate'])->name('collaborations.rate');
+    Route::post('/collaborations/{collaboration:code}/complete', [CollaborationController::class, 'complete'])->name('collaborations.complete');
+    Route::get('/collab-messages/{message}/attachment', [CollaborationController::class, 'attachment'])->name('collab-messages.attachment');
 
     // The retired app's records (kept in the code for the sandbox and the tests).
     Route::middleware('legacy.ui')->group(function () {
-    Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
-    Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
-    Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
-    Route::post('/applications/{application}/visit', [ApplicationController::class, 'updateVisit'])->name('applications.visit');
-    Route::delete('/applications/{application}', [ApplicationController::class, 'destroy'])->name('applications.destroy');
+        Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
+        Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
+        Route::post('/applications/{application}/visit', [ApplicationController::class, 'updateVisit'])->name('applications.visit');
+        Route::delete('/applications/{application}', [ApplicationController::class, 'destroy'])->name('applications.destroy');
     });
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

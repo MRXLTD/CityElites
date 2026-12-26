@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 /**
  * What each admin role may do, by route name. Owner: everything. Manager:
  * everything about members and bookings, not Settings or other admins.
- * Support: requests to join, messages and bookings, and reading the rest.
+ * Support: requests to join, the inbox and bookings, and reading the rest.
  */
 final class AdminRoles
 {
@@ -17,13 +17,13 @@ final class AdminRoles
     public const HELP = [
         'owner' => 'Everything, including plans and payments, Settings, brand levels and admin accounts.',
         'manager' => 'Members, invitations and bookings, and free months for a brand. No prices, no Settings, no admin accounts.',
-        'support' => 'Requests to join, messages, Support, reports and bookings. Reads the rest, changes nothing there.',
+        'support' => 'Requests to join, the inbox, reports and bookings. Reads the rest, changes nothing there.',
     ];
 
     /** Their own sign-in security is everyone's. */
     private const EVERYONE = ['admin.dashboard', 'admin.security.*', 'admin.two-factor.*', 'admin.locations.search'];
 
-    private const OWNER_ONLY = ['admin.settings.*', 'admin.texts.*', 'admin.errors.*', 'admin.brand-levels.*', 'admin.plans.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
+    private const OWNER_ONLY = ['admin.settings.*', 'admin.texts.*', 'admin.errors.*', 'admin.health.*', 'admin.brand-levels.*', 'admin.plans.*', 'admin.users.store', 'admin.users.role', 'admin.users.two-factor.reset'];
 
     private const SUPPORT_CHANGES = ['admin.membership.*', 'admin.contact.*', 'admin.support.*', 'admin.reports.*', 'admin.collaborations.*', 'admin.collab-messages.*'];
 

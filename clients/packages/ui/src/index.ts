@@ -38,3 +38,4 @@ export { CoverCropper, cropToBlob, type CropRect, type CoverCropperProps } from 
 export { Carousel, type CarouselProps } from './components/Carousel';
 export { Marquee, type MarqueeProps } from './components/Marquee';
 export { Accordion, type AccordionItem, type AccordionProps } from './components/Accordion';
+export { OfflineNote } from './components/OfflineNote';

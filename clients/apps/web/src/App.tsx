@@ -8,6 +8,10 @@ import {
   HomeScreen,
   InboxScreen,
   ThreadScreen,
+  useCard,
+  useKeepForOffline,
+  useMissing,
+  useOnline,
   useUnread,
   InvitationScreen,
   ActivateScreen,
@@ -33,6 +37,8 @@ import {
   SetupScreen,
   WelcomeBackScreen,
   WelcomeScreen,
+  AwayScreen,
+  useAway,
   useMe,
   useLogout,
   AccountScreen,
@@ -53,7 +59,7 @@ import {
   useChooseBrand,
   useRefused,
 } from '@collabhub/features';
-import { AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
+import { OfflineNote, AppShell, Avatar, BarButton, Skeleton, Wordmark, requestTiltPermission, useTheme, useToast, type AppearanceMode, type NavItem } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router';
@@ -152,6 +158,46 @@ function FollowsBrand() {
   return null;
 }
 
+/** Without internet: says so, and keeps what is loaded for then. */
+function WorksOffline() {
+  const me = useMe();
+  const { refetch } = me;
+  const toast = useToast();
+  const online = useOnline();
+  const missing = useMissing();
+  const told = useRef(false);
+  useKeepForOffline(me.data, useCallback(() => void refetch(), [refetch]));
+  const isCreator = me.data?.account_type === 'influencer' && me.data.approved && !me.data.suspended;
+  const signedIn = !!me.data;
+
+  useEffect(() => {
+    if (online && told.current) {
+      told.current = false;
+      toast.show(t('offline.back'));
+    }
+    if (online || !signedIn) return;
+    // One lost request is no lost connection.
+    const later = window.setTimeout(() => {
+      told.current = true;
+      toast.show(t('offline.now'), 'info');
+    }, 2500);
+    return () => window.clearTimeout(later);
+  }, [online, signedIn, toast]);
+
+  return (
+    <>
+      {isCreator ? <CardAtHand /> : null}
+      {missing ? <OfflineNote>{t('offline.missing')}</OfflineNote> : null}
+    </>
+  );
+}
+
+/** My Card always opens, also when it was never opened before. */
+function CardAtHand() {
+  useCard();
+  return null;
+}
+
 /** Chimes on new messages. */
 function AccountEffects() {
   const me = useMe();
@@ -231,7 +277,9 @@ function returnPath(search: string): string | null {
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
+  const { away, busy, again } = useAway();
   const location = useLocation();
+  if (away) return <AwayScreen busy={busy} onAgain={again} />;
   if (me.isPending) return <Splash />;
   // Guests at the front door get the landing page; anywhere else, log in first.
   if (!me.data) {
@@ -697,6 +745,7 @@ export function App() {
     <LinksProvider go={navigate}>
       <AppearanceFollowsAccount />
       <FollowsBrand />
+      <WorksOffline />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/login/link/:token" element={<LoginLink />} />

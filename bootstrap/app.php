@@ -1,10 +1,30 @@
 <?php
 
+use App\Domain\Billing\PlanException;
+use App\Domain\Collaboration\CollaborationException;
+use App\Domain\Membership\MembershipException;
+use App\Domain\Membership\Retention;
+use App\Domain\Messaging\MessagingException;
+use App\Domain\Notices\Announcement;
+use App\Domain\Ops\ErrorLog;
+use App\Domain\SupportDesk\SupportDeskException;
+use App\Domain\Team\TeamException;
+use App\Http\Middleware\ActForBrand;
+use App\Http\Middleware\EnsureAccountType;
+use App\Http\Middleware\EnsureAdminConfinement;
+use App\Http\Middleware\EnsureApprovedMember;
+use App\Http\Middleware\EnsureEmailVerified;
+use App\Http\Middleware\EnsureLegacyUi;
+use App\Http\Middleware\EnsureNotSuspended;
+use App\Http\Middleware\EnsureProfileCompleted;
+use App\Http\Middleware\RetireLegacyUi;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,9 +44,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('messages:email-unread')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('invitations:announce')->everyTenMinutes()->withoutOverlapping();
         $schedule->command('invitations:weekly-email')->hourly()->withoutOverlapping();
-        $schedule->call(fn () => \App\Domain\Ops\ErrorLog::prune())->dailyAt('04:00')->name('errors:prune');
+        // The admin's announcements, a part every minute.
+        $schedule->call(fn () => Announcement::sendNext())->everyMinute()->name('announcements:send')->withoutOverlapping();
+        $schedule->call(fn () => ErrorLog::prune())->dailyAt('04:00')->name('errors:prune');
         // What the privacy policy promises to forget.
-        $schedule->call(fn () => \App\Domain\Membership\Retention::sweep())->dailyAt('04:10')->name('privacy:forget');
+        $schedule->call(fn () => Retention::sweep())->dailyAt('04:10')->name('privacy:forget');
         // Free time that ends, and subscriptions read again in case an event got lost.
         $schedule->command('plans:sweep')->dailyAt('09:30')->withoutOverlapping();
         // A status can change with time alone: the lists sorted by it.
@@ -45,7 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/login');
 
         // Legacy Blade screens redirect into the React app (LEGACY_UI=true keeps them).
-        $middleware->append(\App\Http\Middleware\RetireLegacyUi::class);
+        $middleware->append(RetireLegacyUi::class);
 
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();
@@ -53,13 +75,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['api/v1/errors']);
 
         $middleware->alias([
-            'email.verified' => \App\Http\Middleware\EnsureEmailVerified::class,
-            'profile.completed' => \App\Http\Middleware\EnsureProfileCompleted::class,
-            'account.type' => \App\Http\Middleware\EnsureAccountType::class,
-            'legacy.ui' => \App\Http\Middleware\EnsureLegacyUi::class,
-            'approved' => \App\Http\Middleware\EnsureApprovedMember::class,
-            'active' => \App\Http\Middleware\EnsureNotSuspended::class,
-            'acting' => \App\Http\Middleware\ActForBrand::class,
+            'email.verified' => EnsureEmailVerified::class,
+            'profile.completed' => EnsureProfileCompleted::class,
+            'account.type' => EnsureAccountType::class,
+            'legacy.ui' => EnsureLegacyUi::class,
+            'approved' => EnsureApprovedMember::class,
+            'active' => EnsureNotSuspended::class,
+            'acting' => ActForBrand::class,
         ]);
 
         // Runs on every request, not just /admin routes — it's the
@@ -67,8 +89,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // so it can't be scoped to an admin-only route group the way
         // email.verified/profile.completed are scoped to theirs.
         $middleware->web(append: [
-            \App\Http\Middleware\EnsureNotSuspended::class,
-            \App\Http\Middleware\EnsureAdminConfinement::class,
+            EnsureNotSuspended::class,
+            EnsureAdminConfinement::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -77,22 +99,22 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         // Every fault is also collected in the admin, by kind, with one email for a new one.
-        $exceptions->report(function (\Throwable $e): void {
-            \App\Domain\Ops\ErrorLog::server($e);
+        $exceptions->report(function (Throwable $e): void {
+            ErrorLog::server($e);
         });
 
         // A refused action is an answer, not a fault: it goes to the client, not the log.
         $exceptions->dontReport([
-            \App\Domain\Collaboration\CollaborationException::class,
-            \App\Domain\Messaging\MessagingException::class,
-            \App\Domain\Membership\MembershipException::class,
-            \App\Domain\SupportDesk\SupportDeskException::class,
-            \App\Domain\Team\TeamException::class,
-            \App\Domain\Billing\PlanException::class,
+            CollaborationException::class,
+            MessagingException::class,
+            MembershipException::class,
+            SupportDeskException::class,
+            TeamException::class,
+            PlanException::class,
         ]);
 
         // Rule violations from the Collaboration domain become stable, translatable API errors.
-        $exceptions->render(function (\App\Domain\Collaboration\CollaborationException $e, Request $request) {
+        $exceptions->render(function (CollaborationException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -108,7 +130,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) $e->context]], $status);
         });
 
-        $exceptions->render(function (\App\Domain\Messaging\MessagingException $e, Request $request) {
+        $exceptions->render(function (MessagingException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -116,7 +138,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) []]], $e->status);
         });
 
-        $exceptions->render(function (\App\Domain\Team\TeamException $e, Request $request) {
+        $exceptions->render(function (TeamException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -124,7 +146,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) $e->context]], $e->status);
         });
 
-        $exceptions->render(function (\App\Domain\Billing\PlanException $e, Request $request) {
+        $exceptions->render(function (PlanException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -134,7 +156,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // What is missing in the API, or not for this member, says so in words,
         // never the model's class name ("No query results for model [App\\Models\\User]").
-        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -145,7 +167,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Plain form posts that hit a `throttle:` limiter (e.g. the OTP
         // sheet's Resend button) go back with the app's normal error toast
         // instead of a bare 429 page. fetch() callers still get JSON.
-        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
             if ($request->expectsJson() || $request->is('admin/*')) {
                 return null;
             }

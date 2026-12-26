@@ -92,9 +92,8 @@
                     <div class="container-xl">
                         @php
                             $pendingRequests = \App\Domain\Membership\MembershipRequest::query()->where('status', 'pending')->count();
-                            $unreadMessages = \App\Models\ContactMessage::query()->whereNull('read_at')->count();
                             $openErrors = \App\Domain\Ops\ErrorReport::query()->whereNull('resolved_at')->count();
-                            $awaitingSupport = \App\Domain\SupportDesk\SupportTicket::query()->whereNull('closed_at')->awaitingStaff()->count();
+                            $inbox = \App\Domain\SupportDesk\AdminInbox::waiting();
                             $nav = [
                                 ['admin.dashboard', ['admin.dashboard'], 'dashboard', 'Dashboard', 0],
                                 ['admin.statistics.index', ['admin.statistics.*'], 'chart-bar', 'Statistics', 0],
@@ -104,12 +103,13 @@
                                 ['admin.campaigns.index', ['admin.campaigns.index', 'admin.campaigns.edit'], 'stack-2', 'Collections', 0],
                                 ['admin.collaborations.index', ['admin.collaborations.*'], 'ticket', 'Bookings', 0],
                                 ['admin.plans.index', ['admin.plans.*'], 'credit-card', 'Plans', 0],
-                                ['admin.support.index', ['admin.support.*'], 'lifebuoy', 'Support', $awaitingSupport],
-                                ['admin.contact.index', ['admin.contact.*'], 'mail', 'Messages', $unreadMessages],
+                                ['admin.inbox.index', ['admin.inbox.*', 'admin.support.*', 'admin.contact.*'], 'inbox', 'Inbox', $inbox],
                                 ['admin.reports.index', ['admin.reports.*'], 'flag', 'Reports', \App\Domain\Trust\Reports::openCount()],
+                                ['admin.announcements.index', ['admin.announcements.*'], 'speakerphone', 'Announcements', 0],
                                 ['admin.cancelled.index', ['admin.cancelled.*'], 'id-badge-off', 'Cancelled cards', 0],
                                 ['admin.settings.index', ['admin.settings.*'], 'settings', 'Settings', 0],
                                 ['admin.texts.index', ['admin.texts.*'], 'file-text', 'Texts', 0],
+                                ['admin.health.index', ['admin.health.*'], 'heartbeat', 'Health', 0],
                                 ['admin.errors.index', ['admin.errors.*'], 'bug', 'Errors', $openErrors],
                                 ['admin.log.index', ['admin.log.*'], 'history', 'Log', 0],
                                 ['admin.applications.index', ['admin.applications.*'], 'archive', 'Legacy', 0],

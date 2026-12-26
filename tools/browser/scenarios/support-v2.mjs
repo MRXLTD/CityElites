@@ -28,7 +28,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('the team answers in the admin');
     const admin = await as('admin');
-    await go(admin, '/admin/support');
+    await go(admin, '/admin/inbox');
     await admin.getByRole('row', { name: /My card does not open/ }).getByRole('link', { name: /Open/ }).click();
     await admin.getByPlaceholder(/Your answer/).fill('Please update the app and open it again.');
     await admin.getByRole('button', { name: /Send/ }).click();

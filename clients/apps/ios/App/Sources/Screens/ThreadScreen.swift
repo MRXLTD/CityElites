@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// A booking's conversation (the web's /inbox/CXXXX): messages with photos,
 /// files and places, booking milestones between them, "Seen", and the
-/// composer. New messages arrive over the server's long poll.
+/// composer. An open conversation asks for news every few seconds.
 struct ThreadScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -19,6 +19,10 @@ struct ThreadScreen: View {
     @State private var events: [ThreadState.Event] = []
     @State private var lastId = 0
     @State private var marker: String?
+    /// What the last answer was called; the same again means nothing new.
+    @State private var version: String?
+    /// How many answers in a row brought nothing.
+    @State private var quiet = 0
     @State private var failure: String?
     /// Scrolling up brings older messages by itself (user decision 2026-12-25).
     @State private var hasOlder = false
@@ -372,21 +376,29 @@ struct ThreadScreen: View {
 
     /// Load, then hold the server's long poll open for as long as the screen is shown.
     private func live() async {
-        await refresh(wait: 0)
+        var ok = await refresh()
         guard session.api != nil, session.me != nil else { return }
+        var failed = 0
         while !Task.isCancelled {
-            let ok = await refresh(wait: lastId > 0 ? 20 : 0)
+            failed = ok ? 0 : failed + 1
+            // Three seconds while two people are writing, then slower; errors wait longer and longer.
+            let pause = ok ? (quiet < 40 ? 3 : quiet < 120 ? 6 : 15) : min(60, 4 << min(failed - 1, 4))
+            try? await Task.sleep(for: .seconds(pause))
             if Task.isCancelled { return }
-            // An empty thread cannot wait on the server; errors back off.
-            if !ok || lastId == 0 { try? await Task.sleep(for: .seconds(ok ? 4 : 6)) }
+            ok = await refresh()
         }
     }
 
     @discardableResult
-    private func refresh(wait: Int) async -> Bool {
+    private func refresh() async -> Bool {
         do {
-            let state = try await InboxAPI.thread(code, after: lastId, since: marker, wait: wait, session: session)
-            merge(state)
+            if let state = try await InboxAPI.thread(code, after: lastId, since: marker, version: version, session: session) {
+                version = state.version
+                quiet = 0
+                merge(state)
+            } else {
+                quiet += 1
+            }
             failure = nil
             return true
         } catch is CancellationError {
@@ -442,7 +454,7 @@ struct ThreadScreen: View {
         defer { sending = false }
         do {
             if let m = try await work() { add(m) }
-            await refresh(wait: 0)
+            await refresh()
         } catch {
             session.handle(error)
             sendError = error.localizedDescription

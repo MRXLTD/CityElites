@@ -1,6 +1,6 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/plus-jakarta-sans';
-import { ApiFailure, ApiProvider, BrokenPage, watchErrors } from '@collabhub/features';
+import { ApiFailure, ApiProvider, BrokenPage, setBuild, watchErrors } from '@collabhub/features';
 import { appName, setAppName } from '@collabhub/i18n';
 import { ThemeProvider, ToastProvider } from '@collabhub/ui';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ if (!appName()) setAppName(import.meta.env.VITE_APP_NAME ?? '');
 if (document.title.includes('%')) document.title = appName();
 
 watchErrors(import.meta.env.VITE_APP_VERSION);
+setBuild(import.meta.env.VITE_APP_VERSION, import.meta.env.BASE_URL);
 
 // Safari's own pinch, where it doesn't go by the styles. A Mac's trackpad may still zoom.
 if (navigator.maxTouchPoints > 1) document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
@@ -30,7 +31,11 @@ const askAgain = (error: unknown) => {
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: askAgain }),
   mutationCache: new MutationCache({ onError: askAgain }),
-  defaultOptions: { queries: { staleTime: 30_000, retry: (count, error) => count < 2 && !(error as { status?: number }).status } },
+  defaultOptions: {
+    // Without internet a tap says so at once; it is never kept for later.
+    mutations: { networkMode: 'always' },
+    queries: { staleTime: 30_000, gcTime: 24 * 3_600_000, retry: (count, error) => count < 2 && !(error as { status?: number }).status },
+  },
 });
 
 createRoot(root).render(

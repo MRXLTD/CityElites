@@ -1170,7 +1170,7 @@ export const en = {
     changeEmail: 'Change email',
     newEmail: 'New email address',
     sendCode: 'Send code',
-    code: '4-digit code',
+    code: '6-digit code',
     codeSent: 'We sent a code to {email}.',
     confirm: 'Confirm',
     socials: 'Social accounts',
@@ -1492,6 +1492,17 @@ export const en = {
     invalid: 'This link does not work. Log in and turn the emails off in App settings.',
   },
   /** A page that broke (BrokenPage). */
+  offline: {
+    now: 'You’re offline. You see what was loaded last.',
+    back: 'You’re online again.',
+    missing: 'You’re offline, and this page hasn’t been opened here before.',
+  },
+  away: {
+    title: 'We’ll be right back',
+    body: 'Something isn’t working on our side. This page tries again by itself.',
+    again: 'Try again',
+    trying: 'Trying again',
+  },
   broken: {
     title: 'Something broke',
     body: 'It’s our fault, not yours, and we have been told. Loading the page again usually helps.',
@@ -1506,6 +1517,7 @@ export const en = {
     objection_closed: 'The time to object is over.',
     membership_pending: 'Your membership has not been approved yet.',
     unknown: 'Something went wrong. Please try again.',
+    offline: 'You’re offline. Try again when you’re connected.',
     not_found: 'This is no longer available.',
     unauthenticated: 'Please log in.',
     invalid_credentials: 'The email or password is not correct.',

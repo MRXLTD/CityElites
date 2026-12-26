@@ -81,17 +81,19 @@ class ContactApiTest extends TestCase
         $m = ContactMessage::query()->sole();
         $admin = $this->admin();
 
-        $this->actingAs($admin)->get(route('admin.contact.index'))->assertOk()->assertSee('Ana Silva');
+        $this->actingAs($admin)->get(route('admin.inbox.index'))->assertOk()->assertSee('Ana Silva')->assertSee('Website');
         $this->actingAs($admin)->get(route('admin.contact.show', $m))->assertOk()->assertSee('rooftop bar');
         $this->assertNotNull($m->fresh()->read_at);
 
-        $this->actingAs($admin)->get(route('admin.contact.index'))->assertOk()->assertDontSee('Ana Silva');
-        $this->actingAs($admin)->get(route('admin.contact.index', ['filter' => 'all']))->assertOk()->assertSee('Ana Silva');
+        // Opened is not answered: it waits until somebody answers it or puts it away.
+        $this->actingAs($admin)->get(route('admin.inbox.index'))->assertOk()->assertSee('Ana Silva');
+        $this->actingAs($admin)->post(route('admin.contact.done', $m), ['done' => 1])->assertRedirect();
+        $this->actingAs($admin)->get(route('admin.inbox.index'))->assertOk()->assertDontSee('Ana Silva');
+        $this->actingAs($admin)->get(route('admin.inbox.index', ['filter' => 'all']))->assertOk()->assertSee('Ana Silva');
+        $this->actingAs($admin)->post(route('admin.contact.done', $m), ['done' => 0])->assertRedirect();
+        $this->assertNull($m->fresh()->closed_at);
 
-        $this->actingAs($admin)->post(route('admin.contact.unread', $m))->assertRedirect(route('admin.contact.index'));
-        $this->assertNull($m->fresh()->read_at);
-
-        $this->actingAs($admin)->delete(route('admin.contact.destroy', $m))->assertRedirect(route('admin.contact.index'));
+        $this->actingAs($admin)->delete(route('admin.contact.destroy', $m))->assertRedirect(route('admin.inbox.index'));
         $this->assertSame(0, ContactMessage::query()->count());
     }
 
@@ -99,7 +101,7 @@ class ContactApiTest extends TestCase
     {
         $this->postJson('/api/v1/contact', $this->payload());
         $creator = $this->makeInfluencer();
-        $this->actingAs($creator->user)->get(route('admin.contact.index'))->assertNotFound();
+        $this->actingAs($creator->user)->get(route('admin.inbox.index'))->assertNotFound();
     }
 
     public function test_the_public_pages_are_served_and_reserved(): void

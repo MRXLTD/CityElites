@@ -2,7 +2,18 @@
 
 namespace App\Providers;
 
+use App\Domain\Billing\FakeStripe;
+use App\Domain\Billing\Stripe;
+use App\Domain\Collaboration\BasicTierResolver;
+use App\Domain\Collaboration\CollaborationTransitioned;
+use App\Domain\Collaboration\Listeners\NotifyParties;
+use App\Domain\Collaboration\TierResolver;
+use App\Domain\Ops\EmailCount;
+use App\Domain\Ops\JobRuns;
 use App\Models\PushSubscription;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Server;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -17,9 +28,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(\App\Domain\Collaboration\TierResolver::class, \App\Domain\Collaboration\BasicTierResolver::class);
+        $this->app->bind(TierResolver::class, BasicTierResolver::class);
         // The sandbox pays with an account that isn't there.
-        $this->app->singleton(\App\Domain\Billing\Stripe::class, fn () => config('services.stripe.fake') ? new \App\Domain\Billing\FakeStripe : new \App\Domain\Billing\Stripe);
+        $this->app->singleton(Stripe::class, fn () => config('services.stripe.fake') ? new FakeStripe : new Stripe);
     }
 
     /**
@@ -29,16 +40,20 @@ class AppServiceProvider extends ServiceProvider
     {
         // docs/openapi.json names neither the product nor its domain, so the
         // export is identical on every machine (GitHub CI has no .env).
-        \Dedoc\Scramble\Scramble::configure()->withDocumentTransformers(function (\Dedoc\Scramble\Support\Generator\OpenApi $openApi): void {
+        Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi): void {
             $openApi->info->title = 'API';
-            $openApi->servers = [new \Dedoc\Scramble\Support\Generator\Server('/api/v1')];
+            $openApi->servers = [new Server('/api/v1')];
         });
+
+        // What the admin's Health page looks at.
+        JobRuns::watch();
+        EmailCount::watch();
 
         // Logging out stops push to THIS device for that account (the
         // endpoint is remembered in the session by
         // PushSubscriptionController::store()). Logout fires before the
         // session is invalidated.
-        Event::listen(\App\Domain\Collaboration\CollaborationTransitioned::class, \App\Domain\Collaboration\Listeners\NotifyParties::class);
+        Event::listen(CollaborationTransitioned::class, NotifyParties::class);
 
         Event::listen(Logout::class, function (Logout $event) {
             $endpoint = request()->hasSession() ? request()->session()->get('push_endpoint') : null;
