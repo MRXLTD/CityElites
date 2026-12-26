@@ -49,7 +49,7 @@ class ProfileController extends Controller
         if ($user->account_type === 'influencer') {
             $p = $user->influencerProfile()->with(['socials', 'locations.location', 'niches.contentNiche'])->firstOrFail();
             $work = Collaboration::query()->where('influencer_profile_id', $p->id)->where('status', Status::Completed->value)
-                ->with('offer.campaign', 'brand')->latest('completed_at')->latest('id')->paginate(self::PER_PAGE, page: $page);
+                ->with('offer', 'brand')->latest('completed_at')->latest('id')->paginate(self::PER_PAGE, page: $page);
 
             return response()->json([
                 'type' => 'influencer',
@@ -57,7 +57,6 @@ class ProfileController extends Controller
                 'code' => (string) $user->code,
                 'name' => (string) ($p->known_as ?: $user->name),
                 'image_url' => $p->profileImageUrl(),
-                'bio' => $p->bio === null ? null : (string) $p->bio,
                 'place' => $p->locations->map(fn ($l) => (string) $l->location?->name)->filter()->implode(' · ') ?: null,
                 'niches' => $p->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
                 'socials' => $p->socials->map(fn ($s) => ['platform' => (string) $s->platform, 'username' => (string) $s->username, 'followers' => (int) $s->following_count, 'proven' => $s->proven_at !== null])->values()->all(),
@@ -82,7 +81,7 @@ class ProfileController extends Controller
                     'code' => (string) $c->offer->code,
                     'title' => (string) $c->offer->displayName(),
                     'subtitle' => (string) $c->brand->business_name,
-                    'cover_url' => $c->offer->featureImageUrl() ?? $c->offer->campaign->featureImageUrl(),
+                    'cover_url' => $c->offer->featureImageUrl(),
                     'date' => (string) $c->completed_at?->toIso8601String(),
                     'any_time' => false,
                 ])->values()->all(),
@@ -92,13 +91,13 @@ class ProfileController extends Controller
         }
 
         $p = $user->brandProfile()->with('locations')->firstOrFail();
-        $open = Offer::query()->openToCreators()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $p->id));
+        $open = Offer::query()->openToCreators()->where('brand_profile_id', $p->id);
         // What has yet to open to the viewer isn't there for them; the brand itself sees everything.
         if ($viewer?->id !== $user->id) {
             $open = EarlyAccess::scope($open, $viewer?->influencerProfile ? Reputation::forCreator($viewer->influencerProfile)['status'] : 'member');
         }
-        $offers = (clone $open)->with(['campaign.niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $page);
-        $about = (clone $open)->with('campaign.niches.contentNiche')->latest('id')->limit(50)->get();
+        $offers = (clone $open)->with(['niches.contentNiche', 'bookingSlots' => fn ($q) => $q->where('is_blackout', false)->where('starts_at', '>', now())->orderBy('starts_at')])->latest('id')->paginate(self::PER_PAGE, page: $page);
+        $about = (clone $open)->with('niches.contentNiche')->latest('id')->limit(50)->get();
         $cities = $p->locations->map(fn ($l) => (string) $l->city)->filter()->unique()->values()->all();
 
         return response()->json([
@@ -107,10 +106,9 @@ class ProfileController extends Controller
             'code' => (string) $user->code,
             'name' => (string) $p->business_name,
             'image_url' => $p->profileImageUrl(),
-            'bio' => null,
             'place' => $cities ? implode(' · ', $cities) : $p->locations->first()?->formatted_address,
             /** What their open invitations are about. */
-            'niches' => $about->flatMap(fn (Offer $o) => $o->campaign->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
+            'niches' => $about->flatMap(fn (Offer $o) => $o->niches->map(fn ($n) => (string) $n->contentNiche?->name))->filter()->unique()->values()->all(),
             'socials' => [],
             'audience' => null,
             'locations' => ['count' => (int) $p->locations->count(), 'cities' => $cities],
@@ -128,7 +126,7 @@ class ProfileController extends Controller
                 'code' => (string) $o->code,
                 'title' => (string) $o->displayName(),
                 'subtitle' => (string) $p->business_name,
-                'cover_url' => $o->featureImageUrl() ?? $o->campaign->featureImageUrl(),
+                'cover_url' => $o->featureImageUrl(),
                 /** The next date ahead, never one that has passed. */
                 'date' => (string) $o->bookingSlots->first()?->starts_at->toIso8601String(),
                 'any_time' => (bool) $o->bookingSlots->first()?->any_time,

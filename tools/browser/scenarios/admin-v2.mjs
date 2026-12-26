@@ -19,14 +19,12 @@ export default async function ({ as, shot, step, expect }) {
     await visit('/admin/users', 'members');
     await visit('/admin/membership', 'requests');
     await visit('/admin/invitations', 'invitations');
-    await visit('/admin/campaigns', 'collections');
     await visit('/admin/collaborations', 'bookings');
     await visit('/admin/inbox?from=website&filter=all', 'inbox-website');
     await visit('/admin/settings', 'settings');
     await visit('/admin/inbox', 'inbox');
     await visit('/admin/cancelled-cards', 'cancelled-cards');
     await visit('/admin/log', 'log');
-    await visit('/admin/applications', 'legacy');
 
     step('invitation: places');
     await page.goto('/admin/invitations?state=live');
@@ -72,10 +70,11 @@ export default async function ({ as, shot, step, expect }) {
     await page.getByRole('button', { name: 'Save membership' }).click();
     await page.getByText('Account status: Approved member').waitFor();
 
-    step('collection: pause and make live');
-    await page.goto('/admin/campaigns?status=active');
+    step('invitation: pause and make live');
+    await page.goto('/admin/invitations?state=live');
     await page.getByRole('link', { name: 'Edit' }).first().click();
-    await fits('collection');
+    await fits('invitation');
+    await shot(page, 'admin-invitation', { full: true });
     await page.getByRole('button', { name: 'Pause' }).click();
     await page.getByText('Paused. Creators no longer see it').waitFor();
     await page.getByRole('button', { name: 'Make live' }).click();

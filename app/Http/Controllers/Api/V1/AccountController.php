@@ -403,7 +403,6 @@ class AccountController extends Controller
             /** What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
             'proof_code' => $creator ? (string) AccountProof::code((int) $creator->id) : null,
             'known_as' => $creator?->known_as,
-            'bio' => $creator?->bio,
             'business_name' => $brand?->business_name,
             'contact_name' => $brand?->contact_name,
             'contact_phone' => $brand?->contact_phone,

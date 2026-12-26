@@ -4,7 +4,7 @@
 @section('page_title', $offer->displayName())
 
 @php
-    $brandUser = $campaign->brandProfile?->user;
+    $brandUser = $offer->brandProfile?->user;
     $offered = collect($offer->rewardList())->pluck('details', 'type');
 @endphp
 
@@ -19,15 +19,15 @@
     <div class="row">
         <div class="col-lg-8">
             <div class="card mb-4">
-                <form method="POST" action="{{ route('admin.campaigns.offers.update', [$campaign, $offer]) }}" enctype="multipart/form-data">
+                <form method="POST" action="{{ route('admin.invitations.update', $offer) }}" enctype="multipart/form-data">
                     @csrf
                     @method('PATCH')
 
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label" for="name">Name</label>
-                            <input id="name" type="text" name="name" class="form-control" value="{{ old('name', $offer->name) }}" minlength="5" maxlength="60">
-                            <small class="form-hint">5 to 60 characters. When blank it shows its collection's name ({{ $campaign->name }}).</small>
+                            <input id="name" type="text" name="name" class="form-control" value="{{ old('name', $offer->name) }}" minlength="5" maxlength="60" required>
+                            <small class="form-hint">5 to 60 characters.</small>
                         </div>
 
                         <div class="row">
@@ -48,9 +48,15 @@
                         </div>
 
                         <div class="mb-3">
+                            <label class="form-label" for="description">Description</label>
+                            <textarea id="description" name="description" class="form-control" rows="3" maxlength="{{ config('app.description_max_length') }}">{{ old('description', $offer->description) }}</textarea>
+                            <small class="form-hint">What creators read first. It may stay empty.</small>
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label" for="brand_brief">Brief</label>
                             <textarea id="brand_brief" name="brand_brief" class="form-control" rows="3" minlength="{{ config('app.description_min_length') }}" maxlength="{{ config('app.description_max_length') }}" required>{{ old('brand_brief', $offer->brand_brief) }}</textarea>
-                            <small class="form-hint">What the brand needs from the creator. The description creators read first belongs to the <a href="{{ route('admin.campaigns.edit', $campaign) }}">collection</a>.</small>
+                            <small class="form-hint">What the brand needs from the creator.</small>
                         </div>
 
                         <div class="mb-3">
@@ -90,6 +96,20 @@
                                 <label class="form-label text-secondary small mt-2" for="reward-{{ $type }}">{{ $label }}</label>
                                 <textarea id="reward-{{ $type }}" name="reward_details[{{ $type }}]" class="form-control" rows="2" maxlength="{{ \App\Models\Offer::REWARD_DETAILS_MAX }}">{{ old('reward_details.'.$type, $offered[$type] ?? '') }}</textarea>
                             @endforeach
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Niches</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach ($niches as $niche)
+                                    <label class="form-check form-check-inline">
+                                        <input type="checkbox" name="niches[]" value="{{ $niche->id }}" class="form-check-input"
+                                               {{ in_array($niche->id, old('niches', $selectedNicheIds)) ? 'checked' : '' }}>
+                                        <span class="form-check-label">{{ $niche->name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            <small class="form-hint">Up to {{ \App\Models\Offer::MAX_NICHES }}. None: every creator.</small>
                         </div>
 
                         <div class="mb-3">
@@ -174,8 +194,7 @@
                 <div class="card-body">
                     <dl class="row mb-0">
                         <dt class="col-5">Code</dt><dd class="col-7"><code>{{ $offer->code }}</code></dd>
-                        <dt class="col-5">Brand</dt><dd class="col-7">@if ($brandUser)<a href="{{ route('admin.users.edit', $brandUser) }}">{{ $campaign->brandProfile->business_name }}</a>@else{{ $campaign->brandProfile?->business_name }}@endif @if ($brandUser?->isSuspended())<span class="badge bg-red-lt">Suspended</span>@endif</dd>
-                        <dt class="col-5">Collection</dt><dd class="col-7"><a href="{{ route('admin.campaigns.edit', $campaign) }}">{{ $campaign->name }}</a></dd>
+                        <dt class="col-5">Brand</dt><dd class="col-7">@if ($brandUser)<a href="{{ route('admin.users.edit', $brandUser) }}">{{ $offer->brandProfile->business_name }}</a>@else{{ $offer->brandProfile?->business_name }}@endif @if ($brandUser?->isSuspended())<span class="badge bg-red-lt">Suspended</span>@endif</dd>
                         <dt class="col-5">Bookings</dt><dd class="col-7"><a href="{{ route('admin.collaborations.index', ['q' => $offer->code]) }}">{{ $total }} in all, {{ $live }} open</a></dd>
                         <dt class="col-5">Published</dt><dd class="col-7">@include('admin.partials.when', ['at' => $offer->created_at, 'day' => true])</dd>
                     </dl>
@@ -185,16 +204,16 @@
             <div class="card mb-4">
                 <div class="card-header"><h3 class="card-title">Actions</h3></div>
                 <div class="card-body d-flex flex-column gap-3">
-                    <form method="POST" action="{{ route('admin.campaigns.toggle-status', $campaign) }}">
+                    <form method="POST" action="{{ route('admin.invitations.toggle-status', $offer) }}">
                         @csrf
-                        @if ($campaign->status === 'active')
+                        @if ($offer->isActive())
                             <button type="submit" class="btn btn-outline-warning w-100"><i class="ti ti-player-pause me-1"></i> Pause</button>
                         @else
                             <button type="submit" class="btn btn-outline-success w-100"><i class="ti ti-player-play me-1"></i> Make live</button>
                         @endif
                     </form>
-                    <form method="POST" action="{{ route('admin.campaigns.offers.destroy', [$campaign, $offer]) }}"
-                          onsubmit="return confirm(@js('Delete this invitation with its '.$total.' booking(s)'.($legacy ? ' and '.$legacy.' legacy application(s)' : '').'? '.($live ? $live.' open booking(s) are cancelled first and both parties are told. ' : '').'History and chats go too. This cannot be undone.'));">
+                    <form method="POST" action="{{ route('admin.invitations.destroy', $offer) }}"
+                          onsubmit="return confirm(@js('Delete this invitation with its '.$total.' booking(s)'.'? '.($live ? $live.' open booking(s) are cancelled first and both parties are told. ' : '').'History and chats go too. This cannot be undone.'));">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger w-100"><i class="ti ti-trash me-1"></i> Delete invitation</button>
@@ -243,7 +262,7 @@
             </div>
         @endif
         <div class="card-body border-top">
-            <form method="POST" action="{{ route('admin.campaigns.offers.slots.store', [$campaign, $offer]) }}" class="row g-2 align-items-end" data-local-time-form>
+            <form method="POST" action="{{ route('admin.invitations.slots.store', $offer) }}" class="row g-2 align-items-end" data-local-time-form>
                 @csrf
                 <input type="hidden" name="tz" value="UTC">
                 <div class="col-md-3"><label class="form-label" for="slot-day">Date</label><input id="slot-day" type="date" name="day" class="form-control" required></div>

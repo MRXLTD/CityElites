@@ -27,7 +27,7 @@ class CollaborationController extends Controller
         $search = trim($request->string('q')->toString());
 
         $collaborations = Collaboration::query()
-            ->with(['offer.campaign', 'brand', 'influencer.user', 'slot'])
+            ->with(['offer', 'brand', 'influencer.user', 'slot'])
             ->when($status !== 'all' && Status::tryFrom($status), fn ($q) => $q->where('status', $status))
             // Groups the dashboard links to.
             ->when($status === 'open', fn ($q) => $q->whereIn('status', Status::activeValues()))
@@ -64,7 +64,7 @@ class CollaborationController extends Controller
 
     public function show(Collaboration $collaboration): View
     {
-        $collaboration->load(['offer.campaign', 'brand.user', 'influencer.user', 'slot', 'proposedSlot', 'location', 'events.actor', 'deliveryItems']);
+        $collaboration->load(['offer', 'brand.user', 'influencer.user', 'slot', 'proposedSlot', 'location', 'events.actor', 'deliveryItems']);
 
         $messages = CollabMessage::query()->where('collaboration_id', $collaboration->id)->with('sender', 'author')->orderBy('id')->get();
 

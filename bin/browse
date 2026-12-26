@@ -18,7 +18,6 @@
 #   APP_ENV=local APP_DEBUG=true    (error pages show the exception)
 #   SPA_BUILD_PATH=storage/browser-app  (its own React build, from `build`;
 #                                    the live public/app is never used)
-#   LEGACY_UI=true                  (the retired Blade UI, kept for reference)
 # It runs as the site user so compiled views/logs stay correctly owned.
 # Uploads still land in the shared storage/app/public — avoid upload
 # flows in scenarios, or clean up after them.
@@ -61,7 +60,6 @@ SANDBOX_ENV=(
     SESSION_DOMAIN=
     PHP_CLI_SERVER_WORKERS="${SANDBOX_WORKERS:-4}"
     SPA_BUILD_PATH="$ROOT/storage/browser-app"
-    LEGACY_UI=true
 )
 
 if [ "$(id -u)" -eq 0 ]; then AS_SITE_USER=(runuser -u "$SITE_USER" --); else AS_SITE_USER=(); fi

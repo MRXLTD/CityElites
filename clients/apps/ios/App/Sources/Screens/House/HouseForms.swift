@@ -173,12 +173,12 @@ struct FormGroup<Content: View>: View {
     @Environment(\.theme) private var theme
     let title: String
     let hint: String?
-    let content: Content
+    private let content: AnyView
 
     init(_ title: String, hint: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.hint = hint
-        self.content = content()
+        self.content = content().boxed()
     }
 
     var body: some View {

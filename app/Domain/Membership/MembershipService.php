@@ -21,8 +21,7 @@ use Illuminate\Support\Str;
  * creator asks with the least we need to check them (name, email, city,
  * handles, niches), a human reviews, and approval creates the account at
  * once and emails a welcome with their card number, which activates the
- * account once (AuthController::activate; user decision 2026-12-18). Older
- * approvals that sent a set-password link still work (accept()).
+ * account once (AuthController::activate; user decision 2026-12-18).
  */
 class MembershipService
 {
@@ -157,8 +156,6 @@ class MembershipService
             'reviewed_by' => $admin->id,
             'reviewed_at' => now(),
             'decision_reason' => null,
-            'invite_token_hash' => null,
-            'invite_expires_at' => null,
             'invited_at' => null,
         ])->save();
         $request->user?->brandProfile?->forceFill(['declined_at' => null, 'decline_reason' => null])->save();
@@ -175,46 +172,6 @@ class MembershipService
             Storage::disk('local')->delete($request->proof_path);
         }
         $request->delete();
-    }
-
-    /** The request behind a valid, unused, unexpired invitation token. */
-    public function invitation(string $token): MembershipRequest
-    {
-        $request = MembershipRequest::query()->where('invite_token_hash', hash('sha256', $token))->first();
-
-        if (! $request || $request->status !== 'approved' || $request->accepted_at || ! $request->invite_expires_at || $request->invite_expires_at->isPast()) {
-            throw MembershipException::invalidInvite();
-        }
-
-        return $request;
-    }
-
-    /** Creates the account from an approved request. The link works once. */
-    public function accept(string $token, string $password): User
-    {
-        $user = DB::transaction(function () use ($token, $password) {
-            $request = MembershipRequest::query()->where('invite_token_hash', hash('sha256', $token))->lockForUpdate()->first();
-            if (! $request) {
-                throw MembershipException::invalidInvite();
-            }
-            $this->invitation($token);
-
-            if (User::query()->whereRaw('lower(email) = ?', [Str::lower($request->email)])->exists()) {
-                throw MembershipException::emailTaken();
-            }
-
-            $user = $request->isCreator() ? $this->createCreator($request, $password) : $this->createBrand($request, $password);
-            $user->forceFill(['card_activated_at' => now()])->save();
-
-            $request->forceFill(['accepted_at' => now(), 'user_id' => $user->id, 'invite_token_hash' => null])->save();
-
-            return $user;
-        });
-
-        // Signup complete: crawl the creator's handles once, right away.
-        \App\Domain\Social\FollowerSync::afterResponse($user->influencerProfile?->id);
-
-        return $user;
     }
 
     // ------------------------------------------------------------------
@@ -250,7 +207,6 @@ class MembershipService
             $request->forceFill([
                 'accepted_at' => now(),
                 'user_id' => $user->id,
-                'invite_token_hash' => null,
                 'invited_at' => now(),
             ])->save();
 

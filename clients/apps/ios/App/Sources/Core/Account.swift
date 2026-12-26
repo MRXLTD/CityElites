@@ -29,7 +29,6 @@ struct AccountData: Decodable, Sendable {
 
     let user: Me
     let knownAs: String?
-    let bio: String?
     let businessName: String?
     let contactName: String?
     let contactPhone: String?

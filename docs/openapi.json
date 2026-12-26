@@ -64,12 +64,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -242,7 +236,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -378,12 +371,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -556,7 +543,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -867,12 +853,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -1045,7 +1025,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -1189,12 +1168,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -1367,7 +1340,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -1480,12 +1452,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -1658,7 +1624,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -1830,12 +1795,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -2008,7 +1967,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -2246,12 +2204,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -2424,7 +2376,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -2619,12 +2570,6 @@
                                                 "null"
                                             ]
                                         },
-                                        "bio": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
                                         "business_name": {
                                             "type": [
                                                 "string",
@@ -2797,7 +2742,6 @@
                                         "born_on",
                                         "proof_code",
                                         "known_as",
-                                        "bio",
                                         "business_name",
                                         "contact_name",
                                         "contact_phone",
@@ -5331,128 +5275,6 @@
                 }
             }
         },
-        "/collaborations/{collaboration}/pass": {
-            "post": {
-                "operationId": "v1.collaborations.pass",
-                "description": "Creator only, on the day. The Member card is the pass; this PIN is the\nfallback when the card cannot be scanned. It lasts a few minutes and\nworks for this booking only.",
-                "summary": "Create a check-in PIN",
-                "tags": [
-                    "Collaboration"
-                ],
-                "parameters": [
-                    {
-                        "name": "collaboration",
-                        "in": "path",
-                        "required": true,
-                        "description": "The collaboration code",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "pin": {
-                                            "type": "string"
-                                        },
-                                        "expires_at": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    "required": [
-                                        "pin",
-                                        "expires_at"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/collaborations/{collaboration}/check-in": {
-            "post": {
-                "operationId": "v1.collaborations.check-in",
-                "description": "Brand only, by PIN: send the creator's PIN for this booking (`code`). To check in by Member card, use the Scan endpoints.",
-                "summary": "Check in a visitor",
-                "tags": [
-                    "Collaboration"
-                ],
-                "parameters": [
-                    {
-                        "name": "collaboration",
-                        "in": "path",
-                        "required": true,
-                        "description": "The collaboration code",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "code": {
-                                        "type": "string",
-                                        "maxLength": 64
-                                    }
-                                },
-                                "required": [
-                                    "code"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "`CollaborationResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "allOf": [
-                                        {
-                                            "$ref": "#/components/schemas/CollaborationResource"
-                                        },
-                                        {
-                                            "type": "object",
-                                            "required": [
-                                                "events"
-                                            ]
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/collaborations/{collaboration}/delivery": {
             "post": {
                 "operationId": "v1.collaborations.deliver",
@@ -7416,7 +7238,7 @@
             },
             "post": {
                 "operationId": "v1.house.invitations.store",
-                "description": "Creates the invitation (and its collection, unless you pass an existing\none) together with its bookable slots, in one step. It is live at once.",
+                "description": "Creates the invitation together with its bookable slots, in one step. It\nis live at once.",
                 "summary": "Publish an invitation",
                 "tags": [
                     "Invitation"
@@ -8495,142 +8317,6 @@
                                     "email",
                                     "code"
                                 ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "user": {
-                                            "$ref": "#/components/schemas/UserResource"
-                                        },
-                                        "token": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "user",
-                                        "token"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            }
-        },
-        "/join/invitation/{token}": {
-            "get": {
-                "operationId": "v1.join.invitation",
-                "description": "Checks an approval link before showing the set-password screen.",
-                "summary": "Read an invitation",
-                "tags": [
-                    "Join"
-                ],
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "type": {
-                                            "type": "string"
-                                        },
-                                        "name": {
-                                            "type": "string"
-                                        },
-                                        "email": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    "required": [
-                                        "type",
-                                        "name",
-                                        "email"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/join/accept": {
-            "post": {
-                "operationId": "v1.join.accept",
-                "description": "Chooses a password, creates the account and signs the member in.",
-                "summary": "Accept an invitation",
-                "tags": [
-                    "Join"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/AcceptRequest"
                             }
                         }
                     }
@@ -11622,9 +11308,6 @@
                                                         "null"
                                                     ]
                                                 },
-                                                "bio": {
-                                                    "type": "null"
-                                                },
                                                 "place": {
                                                     "type": [
                                                         "string",
@@ -11674,16 +11357,10 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "status": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
+                                                            "type": "null"
                                                         },
                                                         "label": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
+                                                            "type": "null"
                                                         },
                                                         "score": {
                                                             "type": [
@@ -11701,22 +11378,7 @@
                                                             "type": "integer"
                                                         },
                                                         "badge": {
-                                                            "type": [
-                                                                "object",
-                                                                "null"
-                                                            ],
-                                                            "properties": {
-                                                                "tier": {
-                                                                    "type": "string"
-                                                                },
-                                                                "label": {
-                                                                    "type": "string"
-                                                                }
-                                                            },
-                                                            "required": [
-                                                                "tier",
-                                                                "label"
-                                                            ]
+                                                            "type": "null"
                                                         }
                                                     },
                                                     "required": [
@@ -11829,7 +11491,6 @@
                                                 "code",
                                                 "name",
                                                 "image_url",
-                                                "bio",
                                                 "place",
                                                 "niches",
                                                 "socials",
@@ -11865,12 +11526,6 @@
                                                     "type": "string"
                                                 },
                                                 "image_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "bio": {
                                                     "type": [
                                                         "string",
                                                         "null"
@@ -12106,7 +11761,6 @@
                                                 "code",
                                                 "name",
                                                 "image_url",
-                                                "bio",
                                                 "place",
                                                 "niches",
                                                 "socials",
@@ -12531,7 +12185,7 @@
         "/house/scan": {
             "post": {
                 "operationId": "v1.house.scan",
-                "description": "Send the booking (`collaboration_id`, one of today's) with either the\nscanned card's member code (`card`, after comparing the photo) or the\ncreator's 4-digit PIN for that booking (`code`). Throttled; repeated\nwrong PINs lock the PIN.",
+                "description": "Send the booking (`collaboration_id`, one of today's) with the scanned\ncard's member code (`card`), after comparing the photo. Throttled.",
                 "summary": "Check in a visitor",
                 "tags": [
                     "Scan"
@@ -12547,19 +12201,8 @@
                                         "type": "integer"
                                     },
                                     "card": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
+                                        "type": "string",
                                         "description": "The member code from the scanned card (MXXXX).",
-                                        "maxLength": 16
-                                    },
-                                    "code": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "description": "The creator's PIN for this booking (older clients only).",
                                         "maxLength": 16
                                     },
                                     "typed": {
@@ -12571,7 +12214,8 @@
                                     }
                                 },
                                 "required": [
-                                    "collaboration_id"
+                                    "collaboration_id",
+                                    "card"
                                 ]
                             }
                         }
@@ -15278,38 +14922,6 @@
     },
     "components": {
         "schemas": {
-            "AcceptRequest": {
-                "type": "object",
-                "properties": {
-                    "token": {
-                        "type": "string",
-                        "description": "The token from the invitation link.",
-                        "maxLength": 100
-                    },
-                    "password": {
-                        "type": "string",
-                        "minLength": 8
-                    },
-                    "device_name": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Send from native apps to receive a bearer token instead of a session.",
-                        "maxLength": 100
-                    },
-                    "password_confirmation": {
-                        "type": "string",
-                        "minLength": 8
-                    }
-                },
-                "required": [
-                    "token",
-                    "password",
-                    "password_confirmation"
-                ],
-                "title": "AcceptRequest"
-            },
             "BrandInvitationResource": {
                 "type": "object",
                 "properties": {
@@ -16568,28 +16180,6 @@
                             "username": {
                                 "type": "string"
                             },
-                            "badge": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
-                                "properties": {
-                                    "tier": {
-                                        "type": "string"
-                                    },
-                                    "label": {
-                                        "type": "string"
-                                    },
-                                    "top": {
-                                        "type": "boolean"
-                                    }
-                                },
-                                "required": [
-                                    "tier",
-                                    "label",
-                                    "top"
-                                ]
-                            },
                             "image_url": {
                                 "type": [
                                     "string",
@@ -16601,7 +16191,6 @@
                             "id",
                             "name",
                             "username",
-                            "badge",
                             "image_url"
                         ]
                     },
@@ -17346,13 +16935,6 @@
                         "items": {
                             "type": "integer"
                         }
-                    },
-                    "collection_id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "description": "Add to an existing collection instead of creating a new one."
                     },
                     "slots": {
                         "type": "array",

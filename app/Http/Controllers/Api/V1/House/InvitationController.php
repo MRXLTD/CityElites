@@ -18,7 +18,6 @@ use App\Http\Requests\Api\V1\House\StoreInvitationRequest;
 use App\Http\Requests\Api\V1\House\UpdateInvitationRequest;
 use App\Http\Resources\Api\V1\House\BrandInvitationResource;
 use App\Models\BrandProfile;
-use App\Models\Campaign;
 use App\Models\InfluencerSocial;
 use App\Models\Offer;
 use App\Models\User;
@@ -50,9 +49,9 @@ class InvitationController extends Controller
         $scope = $request->string('scope', 'live')->toString();
 
         $offers = Offer::query()
-            ->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id))
-            ->when($scope === 'live', fn ($q) => $q->bookable()->whereHas('campaign', fn ($c) => $c->where('status', 'active')))
-            ->when($scope === 'ended', fn ($q) => $q->where(fn ($w) => $w->whereDate('visit_window_end', '<', now()->toDateString())->orWhereHas('campaign', fn ($c) => $c->where('status', '!=', 'active'))))
+            ->where('brand_profile_id', $brand->id)
+            ->when($scope === 'live', fn ($q) => $q->bookable()->where('status', 'active'))
+            ->when($scope === 'ended', fn ($q) => $q->where(fn ($w) => $w->whereDate('visit_window_end', '<', now()->toDateString())->orWhere('status', '!=', 'active')))
             ->with($this->relations())
             ->orderByDesc('id')
             ->limit(100)
@@ -74,8 +73,8 @@ class InvitationController extends Controller
     /**
      * Publish an invitation
      *
-     * Creates the invitation (and its collection, unless you pass an existing
-     * one) together with its bookable slots, in one step. It is live at once.
+     * Creates the invitation together with its bookable slots, in one step. It
+     * is live at once.
      */
     public function store(StoreInvitationRequest $request): JsonResponse
     {
@@ -100,30 +99,17 @@ class InvitationController extends Controller
         $gallery = array_slice($paths, 1);
 
         $offer = DB::transaction(function () use ($data, $brand, $locationIds, $cover, $gallery) {
-            $campaign = $data['collection_id'] ?? null
-                ? Campaign::query()->where('brand_profile_id', $brand->id)->findOrFail($data['collection_id'])
-                : tap(Campaign::query()->create([
-                    'brand_profile_id' => $brand->id,
-                    'name' => Str::limit($data['title'], 30, ''),
-                    'description' => $data['description'],
-                    'capacity_mode' => 'offer',
-                    'status' => 'active',
-                    'feature_image' => $cover['path'],
-                ]), function (Campaign $campaign) use ($data) {
-                    foreach ($data['niche_ids'] as $nicheId) {
-                        $campaign->niches()->create(['content_niche_id' => $nicheId]);
-                    }
-                });
-
             $slots = collect($data['slots']);
-            $offer = $campaign->offers()->create([
+            $offer = Offer::query()->create([
+                'brand_profile_id' => $brand->id,
+                'status' => 'active',
+                'description' => $data['description'],
                 'name' => $data['title'],
                 'feature_image' => $cover['path'],
                 'gallery' => $gallery ?: null,
                 'collaboration_type' => $data['collaboration_type'],
                 'brand_brief' => $data['brief'],
-                'rewards' => $rewards = Offer::rewardsFrom($data['rewards']),
-                'payment_type' => $rewards[0]['type'],
+                'rewards' => Offer::rewardsFrom($data['rewards']),
                 'min_followers' => $data['min_followers'],
                 'allow_ineligible_to_apply' => $data['allow_ineligible_to_apply'] ?? false,
                 'guests_allowed' => $data['guests_allowed'] ?? 0,
@@ -138,6 +124,9 @@ class InvitationController extends Controller
                 'visit_window_end' => $slots->max(fn ($s) => substr($s['starts_at'], 0, 10)),
             ]);
 
+            foreach ($data['niche_ids'] as $nicheId) {
+                $offer->niches()->create(['content_niche_id' => $nicheId]);
+            }
             foreach ($data['platforms'] as $platform) {
                 $offer->platforms()->create(['platform' => $platform]);
             }
@@ -169,7 +158,7 @@ class InvitationController extends Controller
         $this->owned($request, $offer);
         $data = $request->validated();
         $places = isset($data['location_mode']) ? $this->placesFor($offer, $data) : null;
-        if (($data['status'] ?? null) === 'active' && $offer->campaign->status !== 'active' && $offer->isBookable()) {
+        if (($data['status'] ?? null) === 'active' && $offer->status !== 'active' && $offer->isBookable()) {
             Plans::require($this->brand($request), Feature::LiveInvitations);
         }
 
@@ -184,9 +173,7 @@ class InvitationController extends Controller
             $map = ['title' => 'name', 'brief' => 'brand_brief'];
             $attrs = [];
             if (isset($data['rewards'])) {
-                $rewards = Offer::rewardsFrom($data['rewards']);
-                $attrs['rewards'] = $rewards;
-                $attrs['payment_type'] = $rewards[0]['type'];
+                $attrs['rewards'] = Offer::rewardsFrom($data['rewards']);
             }
             foreach (['title', 'brief', 'min_followers', 'allow_ineligible_to_apply', 'guests_allowed', 'deliver_days', 'content_reuse', 'repeat_allowed', 'min_status'] as $key) {
                 if (array_key_exists($key, $data)) {
@@ -203,10 +190,10 @@ class InvitationController extends Controller
                 $offer->syncPartySize();
             }
             if (isset($data['status'])) {
-                $offer->campaign->forceFill(['status' => $data['status']])->save();
+                $offer->forceFill(['status' => $data['status']])->save();
             }
             if (array_key_exists('description', $data)) {
-                $offer->campaign->forceFill(['description' => trim((string) $data['description'])])->save();
+                $offer->forceFill(['description' => trim((string) $data['description'])])->save();
             }
         });
         $machine->termsChanged($offer->refresh(), $request->user());
@@ -223,7 +210,7 @@ class InvitationController extends Controller
      */
     private function placesFor(Offer $offer, array $data): array
     {
-        $own = $offer->campaign->brandProfile->locations()->pluck('id')->map(fn ($id) => (int) $id);
+        $own = $offer->brandProfile->locations()->pluck('id')->map(fn ($id) => (int) $id);
         if ($data['location_mode'] === 'all') {
             return $own->values()->all();
         }
@@ -311,7 +298,7 @@ class InvitationController extends Controller
     /** Repeat invitation: a copy of a photo from one of the brand's own invitations, so each keeps its own file. */
     private function copyOfOwn(string $key, BrandProfile $brand): ?string
     {
-        $path = Offer::query()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id))->latest('id')->get()
+        $path = Offer::query()->where('brand_profile_id', $brand->id)->latest('id')->get()
             ->flatMap(fn (Offer $o) => $o->imagePaths())->first(fn (string $p) => Offer::imageKey($p) === $key);
         $file = $path === null ? null : Str::after($path, 'storage/');
         if ($file === null || ! Storage::disk('public')->exists($file)) {
@@ -379,7 +366,7 @@ class InvitationController extends Controller
     {
         $this->owned($request, $offer);
         // A new date brings an ended invitation back: one more that is live.
-        if (! $offer->isBookable() && $offer->campaign->status === 'active') {
+        if (! $offer->isBookable() && $offer->status === 'active') {
             Plans::require($this->brand($request), Feature::LiveInvitations);
         }
         if ($request->boolean('instant_book')) {
@@ -413,8 +400,8 @@ class InvitationController extends Controller
         ]);
         Setup::require($request->user());
         Plans::require($this->brand($request), Feature::Tonight);
-        if ($offer->campaign->status !== 'active') {
-            throw CollaborationException::notBookable('campaign_inactive');
+        if ($offer->status !== 'active') {
+            throw CollaborationException::notBookable('invitation_inactive');
         }
         if (! $offer->isBookable()) {
             Plans::require($this->brand($request), Feature::LiveInvitations);
@@ -540,14 +527,13 @@ class InvitationController extends Controller
 
     private function owned(Request $request, Offer $offer): void
     {
-        $offer->loadMissing('campaign');
-        abort_unless($offer->campaign->brand_profile_id === $this->brand($request)->id, 404);
+        abort_unless($offer->brand_profile_id === $this->brand($request)->id, 404);
     }
 
     private function relations(): array
     {
         return [
-            'campaign.niches',
+            'niches',
             'platforms',
             'bookingSlots' => fn ($q) => $q->withCount([
                 'collaborations as held_count' => fn ($c) => $c->whereIn('status', Status::holdingValues()),

@@ -785,48 +785,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/collaborations/{collaboration}/pass": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a check-in PIN
-         * @description Creator only, on the day. The Member card is the pass; this PIN is the
-         *     fallback when the card cannot be scanned. It lasts a few minutes and
-         *     works for this booking only.
-         */
-        post: operations["v1.collaborations.pass"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/collaborations/{collaboration}/check-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check in a visitor
-         * @description Brand only, by PIN: send the creator's PIN for this booking (`code`). To check in by Member card, use the Scan endpoints.
-         */
-        post: operations["v1.collaborations.check-in"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/collaborations/{collaboration}/delivery": {
         parameters: {
             query?: never;
@@ -1334,8 +1292,8 @@ export interface paths {
         put?: never;
         /**
          * Publish an invitation
-         * @description Creates the invitation (and its collection, unless you pass an existing
-         *     one) together with its bookable slots, in one step. It is live at once.
+         * @description Creates the invitation together with its bookable slots, in one step. It
+         *     is live at once.
          */
         post: operations["v1.house.invitations.store"];
         delete?: never;
@@ -1633,46 +1591,6 @@ export interface paths {
          *     bearer token). Five wrong tries spend the code.
          */
         post: operations["v1.join.brand.verify"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/join/invitation/{token}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read an invitation
-         * @description Checks an approval link before showing the set-password screen.
-         */
-        get: operations["v1.join.invitation"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/join/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Accept an invitation
-         * @description Chooses a password, creates the account and signs the member in.
-         */
-        post: operations["v1.join.accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2338,10 +2256,8 @@ export interface paths {
         put?: never;
         /**
          * Check in a visitor
-         * @description Send the booking (`collaboration_id`, one of today's) with either the
-         *     scanned card's member code (`card`, after comparing the photo) or the
-         *     creator's 4-digit PIN for that booking (`code`). Throttled; repeated
-         *     wrong PINs lock the PIN.
+         * @description Send the booking (`collaboration_id`, one of today's) with the scanned
+         *     card's member code (`card`), after comparing the photo. Throttled.
          */
         post: operations["v1.house.scan"];
         delete?: never;
@@ -2810,15 +2726,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AcceptRequest */
-        AcceptRequest: {
-            /** @description The token from the invitation link. */
-            token: string;
-            password: string;
-            /** @description Send from native apps to receive a bearer token instead of a session. */
-            device_name?: string | null;
-            password_confirmation: string;
-        };
         /** BrandInvitationResource */
         BrandInvitationResource: {
             id: number;
@@ -3113,11 +3020,6 @@ export interface components {
                 id: number;
                 name: string;
                 username: string;
-                badge: {
-                    tier: string;
-                    label: string;
-                    top: boolean;
-                } | null;
                 image_url: string | null;
             };
             /** @description What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
@@ -3313,8 +3215,6 @@ export interface components {
             /** @enum {string} */
             location_mode?: "all" | "specific";
             location_ids?: number[] | null;
-            /** @description Add to an existing collection instead of creating a new one. */
-            collection_id?: number | null;
             slots: {
                 /**
                  * Format: date-time
@@ -3591,7 +3491,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -3680,7 +3579,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -3872,7 +3770,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -3970,7 +3867,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -4062,7 +3958,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -4176,7 +4071,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -4328,7 +4222,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -4466,7 +4359,6 @@ export interface operations {
                         /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
                         proof_code: string | null;
                         known_as: string | null;
-                        bio: string | null;
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
@@ -5585,65 +5477,6 @@ export interface operations {
             content: {
                 "application/json": {
                     reason?: string | null;
-                };
-            };
-        };
-        responses: {
-            /** @description `CollaborationResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "v1.collaborations.pass": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The collaboration code */
-                collaboration: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        pin: string;
-                        expires_at: string;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: components["responses"]["ModelNotFoundException"];
-        };
-    };
-    "v1.collaborations.check-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The collaboration code */
-                collaboration: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    code: string;
                 };
             };
         };
@@ -7144,82 +6977,6 @@ export interface operations {
             };
         };
     };
-    "v1.join.invitation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        type: string;
-                        name: string;
-                        email: string;
-                    };
-                };
-            };
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.join.accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcceptRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        user: components["schemas"]["UserResource"];
-                        token: string | null;
-                    };
-                };
-            };
-            422: components["responses"]["ValidationException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "v1.house.locations.index": {
         parameters: {
             query?: never;
@@ -8412,7 +8169,6 @@ export interface operations {
                         code: string;
                         name: string;
                         image_url: string | null;
-                        bio: null;
                         place: string | null;
                         /** @description What their open invitations are about. */
                         niches: string[];
@@ -8424,16 +8180,13 @@ export interface operations {
                         };
                         open_invitations: number;
                         standing: {
-                            status: string | null;
-                            label: string | null;
+                            status: null;
+                            label: null;
                             score: number | null;
                             rated: number;
                             partners: number;
                             completed: number;
-                            badge: {
-                                tier: string;
-                                label: string;
-                            } | null;
+                            badge: null;
                         };
                         /** @description What creators gave, on average, from three ratings on ("4.9/5"); before that `label` is null: the brand is new. */
                         rating: {
@@ -8465,7 +8218,6 @@ export interface operations {
                         code: string;
                         name: string;
                         image_url: string | null;
-                        bio: string | null;
                         place: string | null;
                         niches: string[];
                         socials: {
@@ -8727,9 +8479,7 @@ export interface operations {
                 "application/json": {
                     collaboration_id: number;
                     /** @description The member code from the scanned card (MXXXX). */
-                    card?: string | null;
-                    /** @description The creator's PIN for this booking (older clients only). */
-                    code?: string | null;
+                    card: string;
                     /** @description true when staff typed the card number instead of scanning. */
                     typed?: boolean | null;
                 };

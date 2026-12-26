@@ -56,8 +56,8 @@
                         <hr>
                         @if ($r->offer)
                             @if ($r->offer->featureImageUrl())<img src="{{ $r->offer->featureImageUrl() }}" alt="" class="rounded mb-3" style="max-width: 100%; max-height: 240px;">@endif
-                            <h4><a href="{{ route('admin.campaigns.offers.edit', [$r->offer->campaign_id, $r->offer]) }}">{{ $r->offer->displayName() }}</a></h4>
-                            @if ($r->offer->campaign?->description)<p style="white-space: pre-line;">{{ $r->offer->campaign->description }}</p>@endif
+                            <h4><a href="{{ route('admin.invitations.edit', $r->offer) }}">{{ $r->offer->displayName() }}</a></h4>
+                            @if ($r->offer->description)<p style="white-space: pre-line;">{{ $r->offer->description }}</p>@endif
                             <p class="mb-0" style="white-space: pre-line;">{{ $r->offer->brand_brief }}</p>
                         @else
                             <p class="text-secondary mb-0">The invitation is gone.</p>

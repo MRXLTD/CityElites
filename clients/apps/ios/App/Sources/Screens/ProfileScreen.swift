@@ -42,7 +42,6 @@ struct Profile: Decodable, Sendable {
     let username: String
     let name: String
     let imageUrl: String?
-    let bio: String?
     let place: String?
     let niches: [String]
     let socials: [Social]
@@ -313,13 +312,6 @@ struct ProfileScreen: View {
                     }
                     .background(theme.surface, in: TokenShape(theme.radius.lg))
                     .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
-                }
-            }
-
-            if let bio = p.bio, !bio.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionTitle("About")
-                    Text(bio).foregroundStyle(theme.fgMuted)
                 }
             }
 

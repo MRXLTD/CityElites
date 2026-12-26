@@ -76,12 +76,12 @@ class AdminSettingsSessionTest extends TestCase
     {
         $env = $this->env("APP_NAME=Club\nDESCRIPTION_MIN_LENGTH=20\nDESCRIPTION_MAX_LENGTH=300\n");
         $admin = $this->admin();
-        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('Open registration')->assertSee('(default)');
+        $this->actingAs($admin)->get(route('admin.settings.index'))->assertOk()->assertSee('City Elite see new invitations')->assertSee('(default)');
 
         // A default stays unwritten; a change is written.
-        $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['MEMBERSHIP_OPEN_REGISTRATION' => 'false', 'MEMBERSHIP_INVITE_DAYS' => '14']])->assertSessionHasNoErrors();
-        $this->assertStringContainsString('MEMBERSHIP_OPEN_REGISTRATION=false', file_get_contents($env));
-        $this->assertStringNotContainsString('MEMBERSHIP_INVITE_DAYS', file_get_contents($env));
+        $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['SOCIALS_ENABLED' => 'false', 'EARLY_ACCESS_INSIDER' => '6']])->assertSessionHasNoErrors();
+        $this->assertStringContainsString('SOCIALS_ENABLED=false', file_get_contents($env));
+        $this->assertStringNotContainsString('EARLY_ACCESS_INSIDER', file_get_contents($env));
 
         $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['DESCRIPTION_MIN_LENGTH' => '400']])->assertSessionHasErrors('env.DESCRIPTION_MIN_LENGTH');
         $this->actingAs($admin)->post(route('admin.settings.update'), ['env' => ['MIN_FOLLOWER_THRESHOLD' => 'lots']])->assertSessionHasErrors('env.MIN_FOLLOWER_THRESHOLD');

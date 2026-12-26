@@ -158,7 +158,6 @@ jobs:
       SOCIALS_ENABLED: 'true'
       SOCIALS_FAKE: 'true'
       LOCATIONIQ_FAKE: 'true'
-      LEGACY_UI: 'true'
       SESSION_DRIVER: file
       CACHE_STORE: file
       # The app offers push once the server has Apple's key; this one opens nothing (test5Push).

@@ -7,7 +7,6 @@ struct Invitation: Decodable, Sendable, Identifiable {
     struct Brand: Decodable, Sendable {
         let name: String
         let username: String
-        let badge: MemberCardData.Badge?
         let imageUrl: String?
     }
 

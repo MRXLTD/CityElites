@@ -19,12 +19,11 @@ use Illuminate\Support\Facades\RateLimiter;
 /**
  * Check-in at the door. The creator shows their Member card: the brand scans
  * it (or types its card number when the camera cannot read it), compares the
- * photo, and confirms one of today's bookings (user decision 2026-12-18: no
- * PIN in the apps any more; the `code` route stays for older clients).
+ * photo, and confirms one of today's bookings (user decision 2026-12-18).
  */
 class ScanController extends Controller
 {
-    private const WITH = ['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
+    private const WITH = ['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
 
     public function __construct(private readonly CollaborationMachine $machine) {}
 
@@ -78,19 +77,15 @@ class ScanController extends Controller
     /**
      * Check in a visitor
      *
-     * Send the booking (`collaboration_id`, one of today's) with either the
-     * scanned card's member code (`card`, after comparing the photo) or the
-     * creator's 4-digit PIN for that booking (`code`). Throttled; repeated
-     * wrong PINs lock the PIN.
+     * Send the booking (`collaboration_id`, one of today's) with the scanned
+     * card's member code (`card`), after comparing the photo. Throttled.
      */
     public function __invoke(Request $request): CollaborationResource
     {
         $data = $request->validate([
             'collaboration_id' => ['required', 'integer'],
             /** The member code from the scanned card (MXXXX). */
-            'card' => ['nullable', 'required_without:code', 'string', 'max:16'],
-            /** The creator's PIN for this booking (older clients only). */
-            'code' => ['nullable', 'required_without:card', 'string', 'max:16'],
+            'card' => ['required', 'string', 'max:16'],
             /** true when staff typed the card number instead of scanning. */
             'typed' => ['nullable', 'boolean'],
         ]);
@@ -98,16 +93,19 @@ class ScanController extends Controller
         $brand = $user->brandProfile;
         abort_unless($brand, 403);
 
+        $this->throttle($request);
         $collaboration = Collaboration::query()->where('brand_profile_id', $brand->id)->where('status', Status::Confirmed->value)->find($data['collaboration_id']);
         if (! $collaboration) {
-            $this->throttle($request);
             RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
             throw CollaborationException::pass('invalid');
         }
 
-        $checkedIn = ! empty($data['card'])
-            ? $this->machine->checkInByCard($collaboration, $user, $data['card'], ! empty($data['typed']) ? 'card_number' : 'card')
-            : $this->machine->checkIn($collaboration, $user, $data['code']);
+        try {
+            $checkedIn = $this->machine->checkInByCard($collaboration, $user, $data['card'], ! empty($data['typed']) ? 'card_number' : 'card');
+        } catch (CollaborationException $e) {
+            RateLimiter::hit('collab-checkin:'.Acting::login($request)->id, 60);
+            throw $e;
+        }
         $checkedIn->load([...self::WITH, 'events']);
 
         return new CollaborationResource($checkedIn);

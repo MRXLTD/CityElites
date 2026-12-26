@@ -11,7 +11,6 @@ address come from the environment (`APP_NAME`, `APP_URL`), never from code.
 | `clients/apps/ios/` | SwiftUI app ([README](clients/apps/ios/README.md)) |
 | `docs/architecture/` | How a collaboration works |
 | `docs/openapi.json` | The API, exported from the code |
-| `docs/legacy/` | Notes on the retired Blade app, kept as a reference |
 | `tools/browser/` | Real-browser checks ([README](tools/browser/scenarios/README.md)) |
 
 ```

@@ -8,23 +8,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureEmailVerified
 {
-    /**
-     * Handle an incoming request.
-     *
-     * account_status is this app's own source of truth for "has completed
-     * OTP verification" (never Fortify's email_verified_at — see
-     * EmailVerificationService). A logged-in, unverified user (status 0)
-     * is bounced back to '/', which renders the blocking, non-dismissable
-     * OTP sheet (home/guest.blade.php) — this is what actually keeps
-     * every other page unreachable, since the client-side sheet alone
-     * can't stop a direct URL visit.
-     */
+    /** An account that never confirmed its email address (status 0) has no pages beyond the first. */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
         if ($user && $user->account_status < 1) {
-            return redirect()->route('home');
+            return redirect('/');
         }
 
         return $next($request);

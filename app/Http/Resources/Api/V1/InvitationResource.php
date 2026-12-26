@@ -3,11 +3,10 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Billing\Plans;
-use App\Domain\Collaboration\BrandLevel;
 use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Reputation;
 use App\Models\Offer;
-use App\Services\CampaignEligibilityService;
+use App\Services\EligibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,11 +26,10 @@ class InvitationResource extends JsonResource
     {
         /** @var Offer $offer */
         $offer = $this->resource;
-        $campaign = $offer->campaign;
-        $brand = $campaign->brandProfile;
+        $brand = $offer->brandProfile;
         $inputs = $request->attributes->get('eligibility_inputs');
         $mine = $request->attributes->get('collaborations_by_offer', collect())->get($offer->id);
-        $elig = $inputs ? $this->eligibility($campaign, $offer, $inputs) : null;
+        $elig = $inputs ? $this->eligibility($offer, $inputs) : null;
         $instant = Plans::hasInstantBook($brand);
         // What it is for them: their status may bring more guests, be booked at once, or see it later than others.
         $status = Reputation::STATUSES[(int) ($inputs['rank'] ?? 0)];
@@ -43,17 +41,16 @@ class InvitationResource extends JsonResource
             'id' => $offer->id,
             'code' => (string) $offer->code,
             'title' => $offer->displayName(),
-            'description' => $campaign->description,
+            'description' => $offer->description,
             'brief' => $offer->brand_brief,
             'collaboration_type' => $offer->collaboration_type,
-            'cover_url' => $offer->featureImageUrl() ?? $campaign->featureImageUrl(),
+            'cover_url' => $offer->featureImageUrl(),
             /** The cover first, then up to four more photos. */
             'images' => collect($offer->imageUrls())->map(fn ($u) => (string) $u)->values()->all(),
             'brand' => [
                 'id' => $brand->id,
                 'name' => $brand->business_name,
                 'username' => (string) $brand->user?->username,
-                'badge' => BrandLevel::shown() ? Reputation::forBrand($brand)['badge'] : null,
                 'image_url' => $brand->profileImageUrl(),
             ],
             /** What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
@@ -91,7 +88,7 @@ class InvitationResource extends JsonResource
                 'lat' => (float) $l->latitude,
                 'lng' => (float) $l->longitude,
             ])->values(),
-            'niches' => $campaign->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
+            'niches' => $offer->niches->map(fn ($n) => (string) $n->contentNiche?->name)->filter()->values()->all(),
             'created_at' => (string) $offer->created_at?->toIso8601String(),
             'slots' => $offer->bookingSlots->map(fn ($s) => [
                 'id' => (int) $s->id,
@@ -134,14 +131,14 @@ class InvitationResource extends JsonResource
      * @param  array<string, mixed>  $inputs
      * @return array{eligible: bool, may_request: bool, reasons: array<string, mixed>}
      */
-    private function eligibility($campaign, Offer $offer, array $inputs): array
+    private function eligibility(Offer $offer, array $inputs): array
     {
-        $service = app(CampaignEligibilityService::class);
+        $service = app(EligibilityService::class);
 
         return [
-            'eligible' => $service->isEligible($campaign, $offer, $inputs),
-            'may_request' => $service->mayRequest($campaign, $offer, $inputs),
-            'reasons' => $service->explain($campaign, $offer, $inputs),
+            'eligible' => $service->isEligible($offer, $inputs),
+            'may_request' => $service->mayRequest($offer, $inputs),
+            'reasons' => $service->explain($offer, $inputs),
         ];
     }
 }

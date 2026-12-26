@@ -46,7 +46,7 @@ class CollaborationResource extends JsonResource
                 'collaboration_type' => ($agreed['collaboration_type'] ?? null) === null ? null : (string) $agreed['collaboration_type'],
                 /** The reward types, in order. */
                 'reward_types' => $rewards->pluck('type')->map(fn ($t) => (string) $t)->all(),
-                'cover_url' => $offer->featureImageUrl() ?? $offer->campaign->featureImageUrl(),
+                'cover_url' => $offer->featureImageUrl(),
                 /** The cover first, then up to four more photos. */
                 'images' => collect($offer->imageUrls())->map(fn ($u) => (string) $u)->values()->all(),
                 'description' => ($agreed['description'] ?? null) === null ? null : (string) $agreed['description'],

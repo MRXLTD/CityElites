@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * Public codes in URLs (B/M/A users, E invitations, C collaborations), the
- * redirects from old numeric and legacy links, and the retired legacy UI.
+ * redirects from old numeric links.
  */
 class PublicCodesAndLinksTest extends TestCase
 {
@@ -47,7 +47,7 @@ class PublicCodesAndLinksTest extends TestCase
         $this->spa = sys_get_temp_dir().'/spa-test-'.getmypid();
         @mkdir($this->spa);
         file_put_contents($this->spa.'/index.html', '<!doctype html><div id="root">spa</div>');
-        config(['app.spa_build' => $this->spa, 'app.legacy_ui' => false]);
+        config(['app.spa_build' => $this->spa]);
     }
 
     public function test_codes_have_the_type_prefix_and_never_use_i_or_o(): void
@@ -116,57 +116,20 @@ class PublicCodesAndLinksTest extends TestCase
 
     public function test_deep_links_with_parameters_serve_the_app(): void
     {
-        foreach (['/password/reset/abc123?email=a%40b.c', '/welcome/sometoken', "/bookings/{$this->collab->code}", "/discover/{$this->offer->code}/x", '/discover', '/me/account'] as $path) {
+        foreach (['/password/reset/abc123?email=a%40b.c', "/bookings/{$this->collab->code}", "/discover/{$this->offer->code}/x", '/discover', '/me/account'] as $path) {
             $this->get($path)->assertOk()->assertSee('id="root"', false);
         }
     }
 
-    public function test_legacy_screens_redirect_into_the_new_app(): void
+    public function test_the_first_apps_addresses_are_gone(): void
     {
-        $user = $this->creator->user;
-        foreach ([
-            '/classic' => '/', '/dashboard' => '/', '/classic/discover' => '/discover', '/campaigns/1/details' => '/discover', '/offers' => '/bookings',
-            '/offers/12' => '/bookings', '/applications' => '/requests', '/chats' => '/inbox', '/chats/123' => '/inbox',
-            '/notifications' => '/inbox?tab=updates', '/account' => '/me/account', '/app-settings' => '/settings/app',
-            '/campaigns' => '/invitations', '/register' => '/join', '/forgot-password' => '/password/forgot',
-        ] as $from => $to) {
-            $this->actingAs($user)->get($from)->assertStatus(301)->assertRedirect($to);
+        $this->get('/register')->assertRedirect('/join');
+        $this->get('/forgot-password')->assertRedirect('/password/forgot');
+        foreach (['/dashboard', '/campaigns', '/applications'] as $path) {
+            $this->get($path)->assertNotFound();
         }
-
-        $this->get("/campaigns/{$this->offer->campaign_id}/offers/{$this->offer->id}/edit")->assertRedirect("/invitations/{$this->offer->code}");
-        $this->get('/classic/'.$this->brand->user->username)->assertRedirect('/'.$this->brand->user->username);
-        $this->get('/reset-password/tok123?email=a%40b.c')->assertRedirect('/password/reset/tok123?email=a%40b.c');
-
-        // Legacy endpoints are gone; brand location setup moved into the app.
-        $this->actingAs($user)->postJson('/applications', [])->assertNotFound();
-        $this->actingAs($user)->getJson('/notifications/poll')->assertNotFound();
-        $this->actingAs($this->brand->user)->get('/onboarding/location')->assertRedirect('/house/locations');
-        $this->actingAs($this->brand->user)->postJson('/onboarding/location', [])->assertNotFound();
+        $this->actingAs($this->creator->user)->postJson('/applications', [])->assertStatus(405);
         $this->actingAs($this->brand->user)->get('/house/locations')->assertOk()->assertSee('id="root"', false);
-    }
-
-    public function test_the_legacy_ui_still_renders_where_it_is_kept_for_reference(): void
-    {
-        config(['app.legacy_ui' => true]);
-        $this->actingAs($this->creator->user)->get('/dashboard')->assertOk();
-        $this->actingAs($this->creator->user)->get('/classic/'.$this->brand->user->username)->assertOk()->assertSee($this->brand->business_name);
-        // Even here, root profiles are the new app.
-        $this->actingAs($this->creator->user)->get('/'.$this->brand->user->username)->assertSee('id="root"', false);
-    }
-
-    public function test_stored_notification_links_are_rewritten_to_codes(): void
-    {
-        $migration = require database_path('migrations/2026_11_20_100000_add_public_codes.php');
-        $rewrite = (new \ReflectionMethod($migration, 'rewrite'));
-        $collab = [$this->collab->id => $this->collab->code];
-        $offer = [$this->offer->id => $this->offer->code];
-
-        $this->assertSame("/bookings/{$this->collab->code}", $rewrite->invoke($migration, "/bookings/{$this->collab->id}", $collab, $offer));
-        $this->assertSame("/inbox/{$this->collab->code}", $rewrite->invoke($migration, "https://x.test/inbox/{$this->collab->id}", $collab, $offer));
-        $this->assertSame("/explore/{$this->offer->code}", $rewrite->invoke($migration, "/explore/{$this->offer->id}", $collab, $offer));
-        $this->assertSame('/inbox', $rewrite->invoke($migration, 'https://x.test/chats/44', $collab, $offer));
-        $this->assertSame("/inbox/{$this->collab->code}", $rewrite->invoke($migration, "/app/inbox/{$this->collab->id}", $collab, $offer));
-        $this->assertSame('/requests', $rewrite->invoke($migration, '/requests/999999', $collab, $offer));
     }
 
     public function test_new_notifications_link_by_code(): void

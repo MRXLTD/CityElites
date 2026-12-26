@@ -279,16 +279,6 @@ class MembershipTest extends TestCase
         Mail::assertSent(MembershipWelcome::class, fn ($m) => ! str_contains($m->render(), 'Card number') && str_contains($m->render(), '/login'));
     }
 
-    public function test_an_older_approval_link_still_works(): void
-    {
-        $r = $this->request();
-        $token = 'old-style-token-0123456789';
-        $r->forceFill(['status' => 'approved', 'invite_token_hash' => hash('sha256', $token), 'invite_expires_at' => now()->addDay()])->save();
-
-        $this->postJson('/api/v1/join/accept', ['token' => $token, 'password' => 'a-strong-pass', 'password_confirmation' => 'a-strong-pass'])->assertCreated();
-        $this->assertNotNull(User::query()->where('email', 'elena@studio.test')->sole()->card_activated_at);
-    }
-
     // ---- brands register themselves --------------------------------------
 
     public function test_a_brand_registers_with_an_emailed_code_and_starts_at_once(): void
@@ -351,15 +341,6 @@ class MembershipTest extends TestCase
     }
 
     // ---- other -----------------------------------------------------------
-
-    public function test_legacy_open_registration_can_be_closed_at_cutover(): void
-    {
-        config(['membership.open_registration' => false]);
-
-        $this->post('/register', ['name' => 'X Y', 'email' => 'x@y.test', 'account_type' => 'influencer', 'password' => 'password123', 'password_confirmation' => 'password123'], ['Accept' => 'application/json'])
-            ->assertStatus(422)->assertJsonValidationErrors('email');
-        $this->assertSame(0, User::query()->where('email', 'x@y.test')->count());
-    }
 
     public function test_options_offer_every_platform_the_app_knows_once_each(): void
     {

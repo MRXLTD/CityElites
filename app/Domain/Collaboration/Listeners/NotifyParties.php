@@ -20,7 +20,7 @@ final class NotifyParties
 
     public function handle(CollaborationTransitioned $e): void
     {
-        $c = $e->collaboration->loadMissing('offer.campaign', 'influencer.user', 'brand.user');
+        $c = $e->collaboration->loadMissing('offer', 'influencer.user', 'brand.user');
         $type = $e->event->type;
         $actorId = $e->event->actor_user_id;
         // Their status may be another one now: the lists sorted by it go by what the profile says.

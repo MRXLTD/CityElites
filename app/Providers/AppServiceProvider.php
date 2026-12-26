@@ -50,8 +50,7 @@ class AppServiceProvider extends ServiceProvider
         EmailCount::watch();
 
         // Logging out stops push to THIS device for that account (the
-        // endpoint is remembered in the session by
-        // PushSubscriptionController::store()). Logout fires before the
+        // endpoint is remembered in the session). Logout fires before the
         // session is invalidated.
         Event::listen(CollaborationTransitioned::class, NotifyParties::class);
 
@@ -70,17 +69,12 @@ class AppServiceProvider extends ServiceProvider
         // back to IP. A 429 comes back as JSON {message} for fetch()
         // callers, which every caller already surfaces via AppToast.
 
-        // Anything that sends an email code (signup OTP resend, email-
-        // change request) — each code allows 5 guesses, so an unthrottled
+        // Anything that sends an email code (an email change) — each code allows 5 guesses, so an unthrottled
         // resend was both unlimited guessing and an email-spam vector.
         RateLimiter::for('email-code', fn (Request $request) => [
             Limit::perMinute(2)->by('email-code-m:'.($request->user()?->id ?? $request->ip())),
             Limit::perHour(10)->by('email-code-h:'.($request->user()?->id ?? $request->ip())),
         ]);
-
-        // Visit completion by 4-digit PIN — 10,000 combinations inside a
-        // 10-minute code lifetime is brute-forceable without a cap.
-        RateLimiter::for('visit-code', fn (Request $request) => Limit::perMinute(10)->by('visit-code:'.($request->user()?->id ?? $request->ip())));
 
         // LocationIQ is a metered third-party API (the influencer city
         // search is local GeoNames and deliberately unthrottled).

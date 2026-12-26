@@ -59,9 +59,9 @@ class AdminBookingsTest extends TestCase
     private function form(array $extra = []): array
     {
         return array_merge([
+            'name' => 'Sunday Brunch',
             'collaboration_type' => 'review',
             'brand_brief' => str_repeat('Brief text here. ', 4),
-            'payment_type' => 'experience',
             'reward_details' => ['experience' => str_repeat('Dinner for two. ', 4)],
             'min_followers' => max(5000, (int) config('app.min_followers_threshold')),
             'location_mode' => 'all',
@@ -78,7 +78,7 @@ class AdminBookingsTest extends TestCase
         $window = [$this->offer->visit_window_start->toDateString(), $this->offer->visit_window_end->toDateString()];
 
         // Even a form carrying old timing fields leaves the window and capacity alone.
-        $this->actingAs($this->admin)->patch(route('admin.campaigns.offers.update', [$this->offer->campaign_id, $this->offer]), $this->form([
+        $this->actingAs($this->admin)->patch(route('admin.invitations.update', $this->offer), $this->form([
             'timing_mode' => 'specific', 'dates' => [now()->subDay()->toDateString()], 'slots' => 1,
         ]))->assertSessionHasNoErrors()->assertRedirect();
 
@@ -91,7 +91,7 @@ class AdminBookingsTest extends TestCase
     public function test_admin_adds_a_date_in_their_zone_and_an_any_time_date_and_removes_a_free_one(): void
     {
         $this->slot();
-        $url = route('admin.campaigns.offers.slots.store', [$this->offer->campaign_id, $this->offer]);
+        $url = route('admin.invitations.slots.store', $this->offer);
         $day = now()->addDays(5)->toDateString();
 
         $this->actingAs($this->admin)->post($url, ['day' => $day, 'time' => '19:30', 'tz' => 'Europe/Riga', 'capacity' => 3])->assertSessionHasNoErrors();
@@ -165,9 +165,8 @@ class AdminBookingsTest extends TestCase
             ->assertOk()->assertSee($c->code)->assertSee('Any time')->assertSee('Move booking')->assertSee('Mark attended');
         $this->actingAs($this->admin)->get(route('admin.collaborations.index', ['q' => $c->code]))->assertOk()->assertSee($c->code);
         $this->actingAs($this->admin)->get(route('admin.collaborations.index', ['type' => 'attendance']))->assertOk()->assertDontSee($c->code);
-        $this->actingAs($this->admin)->get(route('admin.campaigns.offers.edit', [$this->offer->campaign_id, $this->offer]))
+        $this->actingAs($this->admin)->get(route('admin.invitations.edit', $this->offer))
             ->assertOk()->assertSee('Add date')->assertDontSee('Timing Mode');
-        $this->actingAs($this->admin)->get(route('admin.campaigns.edit', $this->offer->campaign_id))->assertOk()->assertSee('1 booking(s)', false);
         $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertOk()->assertSee('Member Card &amp; Status', false)->assertSee($this->creator->user->code);
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()->assertSee('Bookings')->assertSee('Requests waiting');
     }
@@ -281,7 +280,7 @@ class AdminBookingsTest extends TestCase
     public function test_the_collaboration_type_is_fixed_while_bookings_are_open(): void
     {
         $c = $this->confirmed();
-        $url = route('admin.campaigns.offers.update', [$this->offer->campaign_id, $this->offer]);
+        $url = route('admin.invitations.update', $this->offer);
         $this->actingAs($this->admin)->patch($url, $this->form(['collaboration_type' => 'attendance']))->assertSessionHasErrors('collaboration_type');
         $this->machine->adminCancel($c, $this->admin, 'Done with it');
         $this->actingAs($this->admin)->patch($url, $this->form(['collaboration_type' => 'attendance']))->assertSessionHasNoErrors();
@@ -290,7 +289,7 @@ class AdminBookingsTest extends TestCase
     public function test_the_admin_form_follows_the_brand_apps_limits_and_dates_follow_the_guests(): void
     {
         $slot = $this->slot(['party_size_max' => 2]);
-        $url = route('admin.campaigns.offers.update', [$this->offer->campaign_id, $this->offer]);
+        $url = route('admin.invitations.update', $this->offer);
         $this->actingAs($this->admin)->patch($url, $this->form(['guests_allowed' => 6]))->assertSessionHasErrors('guests_allowed');
         $this->actingAs($this->admin)->patch($url, $this->form(['name' => 'Abc']))->assertSessionHasErrors('name');
         $this->actingAs($this->admin)->patch($url, $this->form(['guests_allowed' => 4]))->assertSessionHasNoErrors();
@@ -300,7 +299,7 @@ class AdminBookingsTest extends TestCase
     public function test_admin_sets_what_a_status_brings_and_whoever_is_booked_is_asked(): void
     {
         $booked = $this->confirmed($slot = $this->slot(['instant_book' => true]));
-        $url = route('admin.campaigns.offers.update', [$this->offer->campaign, $this->offer]);
+        $url = route('admin.invitations.update', $this->offer);
         $terms = ['brand_brief' => $this->offer->brand_brief ?? str_repeat('Brief text here. ', 4)];
         $this->actingAs($this->admin)->patch($url, $this->form($terms + ['min_status' => 'insider', 'extra' => ['status' => 'club', 'guests' => 1, 'details' => 'A bottle of wine']]))->assertSessionHasNoErrors()->assertSessionHas('admin_success');
         $offer = $this->offer->fresh();
@@ -314,7 +313,7 @@ class AdminBookingsTest extends TestCase
         $this->assertSame('club', $slot->fresh()->instant_min_tier);
         $this->patch(route('admin.offer-slots.update', $slot), ['capacity' => 2, 'instant_status' => 'club'])->assertSessionHas('admin_success');
         $this->assertNull($slot->fresh()->instant_min_tier);
-        $this->get(route('admin.campaigns.offers.edit', [$this->offer->campaign, $this->offer]))->assertOk()->assertSee('City Elite only')->assertSee('Something on top for a status');
+        $this->get(route('admin.invitations.edit', $this->offer))->assertOk()->assertSee('City Elite only')->assertSee('Something on top for a status');
     }
 
     public function test_admin_sees_what_was_handed_in_and_a_members_trips(): void
@@ -335,9 +334,9 @@ class AdminBookingsTest extends TestCase
 
     public function test_an_old_invitation_without_dates_comes_back_with_its_first_one(): void
     {
-        $edit = route('admin.campaigns.offers.edit', [$this->offer->campaign_id, $this->offer]);
+        $edit = route('admin.invitations.edit', $this->offer);
         $this->actingAs($this->admin)->get($edit)->assertOk()->assertSee('creators do not see this invitation')->assertDontSee('Timing Mode');
-        $this->actingAs($this->admin)->post(route('admin.campaigns.offers.slots.store', [$this->offer->campaign_id, $this->offer]), ['day' => now()->addDays(4)->toDateString(), 'capacity' => 2])->assertSessionHas('admin_success');
+        $this->actingAs($this->admin)->post(route('admin.invitations.slots.store', $this->offer), ['day' => now()->addDays(4)->toDateString(), 'capacity' => 2])->assertSessionHas('admin_success');
         $ids = collect($this->actingAs($this->creator->user, 'sanctum')->getJson('/api/v1/invitations')->assertOk()->json('data'))->pluck('id');
         $this->assertContains($this->offer->id, $ids);
     }
@@ -355,16 +354,5 @@ class AdminBookingsTest extends TestCase
         $this->actingAs($this->admin)->delete(route('admin.collab-messages.remove', $m))->assertSessionHas('admin_success');
         $this->assertNull($m->refresh()->body);
         $this->actingAs($this->admin)->get(route('admin.collaborations.show', $c))->assertOk()->assertDontSee('Something rude');
-    }
-
-    public function test_legacy_decisions_are_only_possible_where_the_legacy_app_is_served(): void
-    {
-        $application = $this->makeApplication($this->offer, $this->creator);
-        $this->actingAs($this->admin)->post(route('admin.applications.status', $application), ['status' => 'accepted'])->assertRedirect();
-        config(['app.legacy_ui' => false]);
-        $other = $this->makeApplication($this->makeOffer($this->brand), $this->creator);
-        $this->actingAs($this->admin)->post(route('admin.applications.status', $other), ['status' => 'accepted'])->assertNotFound();
-        $this->actingAs($this->admin)->get(route('admin.applications.index'))->assertNotFound();
-        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertDontSee('Legacy');
     }
 }

@@ -186,10 +186,10 @@ class CollaborationMachineTest extends TestCase
     private function makeEligible(): void
     {
         $niche = \App\Models\ContentNiche::query()->create(['name' => 'Food', 'slug' => 'food', 'sort_order' => 1]);
-        $this->offer->campaign->niches()->create(['content_niche_id' => $niche->id]);
+        $this->offer->niches()->create(['content_niche_id' => $niche->id]);
         $this->offer->platforms()->create(['platform' => 'instagram']);
         $this->creator->niches()->create(['content_niche_id' => $niche->id]);
-        $this->offer->unsetRelation('campaign');
+        $this->offer->unsetRelation('brandProfile');
         $this->offer->unsetRelation('platforms');
     }
 
@@ -249,22 +249,10 @@ class CollaborationMachineTest extends TestCase
         return $this->machine->accept($this->request($slot), $this->brandUser());
     }
 
-    public function test_the_pass_only_works_on_the_day_and_only_for_the_creator(): void
+    public function test_the_card_only_works_on_the_day(): void
     {
         $later = $this->machine->accept($this->request(), $this->brandUser());
-        $this->assertSame('pass_not_today', $this->reason(fn () => $this->machine->issuePass($later, $this->creator->user)));
-
-        $today = $this->confirmedToday2();
-        $this->assertSame('forbidden', $this->reason(fn () => $this->machine->issuePass($today, $this->brandUser())));
-    }
-
-    /** A second confirmed booking today, for a different creator (keeps one active request per creator). */
-    private function confirmedToday2(): Collaboration
-    {
-        $creator = $this->makeInfluencer();
-        $slot = $this->slot(['starts_at' => $this->laterToday(), 'capacity' => 5]);
-
-        return $this->machine->accept($this->machine->request($creator, $this->offer, $slot), $this->brandUser());
+        $this->assertSame('pass_not_today', $this->reason(fn () => $this->machine->checkInByCard($later, $this->brandUser(), $this->creator->user->code)));
     }
 
     public function test_check_in_with_the_member_card_then_delivery_and_approval(): void
@@ -292,51 +280,6 @@ class CollaborationMachineTest extends TestCase
             ['requested', 'confirmed', 'checked_in', 'delivered', 'completed'],
             $c->events->pluck('type')->all(),
         );
-    }
-
-    public function test_check_in_with_the_pin_works_too(): void
-    {
-        $c = $this->confirmedToday();
-        $pass = $this->machine->issuePass($c, $this->creator->user);
-
-        $this->assertSame(Status::CheckedIn, $this->machine->checkIn($c, $this->brandUser(), $pass['pin'])->status);
-    }
-
-    public function test_an_expired_pass_is_rejected(): void
-    {
-        $c = $this->confirmedToday();
-        $this->machine->issuePass($c, $this->creator->user);
-        Collaboration::query()->whereKey($c->id)->update(['pass_expires_at' => now()->subMinute()]);
-
-        $this->assertSame('pass_expired', $this->reason(fn () => $this->machine->checkIn($c, $this->brandUser(), '0000')));
-    }
-
-    public function test_five_wrong_codes_burn_the_pass(): void
-    {
-        $c = $this->confirmedToday();
-        $pass = $this->machine->issuePass($c, $this->creator->user);
-        $wrong = $pass['pin'] === '1111' ? '2222' : '1111';
-
-        for ($i = 0; $i < 4; $i++) {
-            $this->assertSame('pass_invalid', $this->reason(fn () => $this->machine->checkIn($c, $this->brandUser(), $wrong)));
-        }
-        $this->assertSame('pass_locked', $this->reason(fn () => $this->machine->checkIn($c, $this->brandUser(), $wrong)));
-
-        // The right code no longer works: a new pass is needed.
-        $this->assertSame('pass_expired', $this->reason(fn () => $this->machine->checkIn($c, $this->brandUser(), $pass['pin'])));
-    }
-
-    public function test_check_in_attempts_are_rate_limited(): void
-    {
-        $c = $this->confirmedToday();
-        $this->machine->issuePass($c, $this->creator->user);
-        config(['collaboration.checkin_attempts_per_minute' => 3, 'collaboration.pass_max_misses' => 99]);
-
-        for ($i = 0; $i < 3; $i++) {
-            $this->reason(fn () => $this->machine->checkIn($c, $this->brandUser(), '0000'));
-        }
-
-        $this->assertSame('too_many_attempts', $this->reason(fn () => $this->machine->checkIn($c, $this->brandUser(), '0000')));
     }
 
     public function test_the_sweep_asks_about_visits_expires_stale_requests_and_auto_releases(): void

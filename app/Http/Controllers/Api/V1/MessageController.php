@@ -41,7 +41,7 @@ class MessageController extends Controller
             ->where($col, $profileId)
             ->whereIn('id', CollabMessage::query()->select('collaboration_id'))
             ->whereDoesntHave($user->account_type === 'brand' ? 'influencer' : 'brand', fn ($q) => $q->whereIn('user_id', Blocks::around($user->id)))
-            ->with(['offer.campaign', 'brand', 'influencer.user'])
+            ->with(['offer', 'brand', 'influencer.user'])
             ->orderByDesc('updated_at')->limit(100)->get();
         $ids = $collabs->pluck('id')->all();
         $unread = $this->threads->unreadByCollaboration($user, $ids);
@@ -167,7 +167,7 @@ class MessageController extends Controller
             $this->threads->markRead($collaboration, $user);
         }
 
-        $collaboration->loadMissing('offer.campaign', 'brand', 'influencer.user', 'events', 'slot');
+        $collaboration->loadMissing('offer', 'brand', 'influencer.user', 'events', 'slot');
         $brandSide = $user->account_type === 'brand';
         $otherUserId = $brandSide ? $collaboration->influencerUserId() : $collaboration->brandUserId();
         $reason = $this->threads->lockReason($collaboration, $user);
@@ -206,7 +206,7 @@ class MessageController extends Controller
             'marker' => $changes['marker'],
             /** Booking milestones, shown as cards between the messages. */
             'events' => $collaboration->events
-                ->reject(fn ($e) => in_array($e->type, ['pass_issued', 'pass_burned', 'rated'], true))
+                ->reject(fn ($e) => $e->type === 'rated')
                 ->map(fn ($e) => [
                     'type' => (string) $e->type,
                     'at' => $e->created_at->toIso8601String(),
@@ -251,7 +251,7 @@ class MessageController extends Controller
     {
         $this->authorizeParty($collaboration, $request->user());
 
-        $c = $this->threads->start($collaboration, $request->user())->fresh(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location', 'events']);
+        $c = $this->threads->start($collaboration, $request->user())->fresh(['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location', 'events']);
 
         return new CollaborationResource($c);
     }

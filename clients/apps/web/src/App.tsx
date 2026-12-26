@@ -36,7 +36,6 @@ import {
   DeclinedScreen,
   SetupScreen,
   WelcomeBackScreen,
-  WelcomeScreen,
   AwayScreen,
   useAway,
   useMe,
@@ -573,12 +572,6 @@ function ResetRoute() {
   return <ResetPasswordScreen token={token} email={email} onDone={() => navigate('/', { replace: true })} onForgot={() => navigate('/password/forgot')} />;
 }
 
-function WelcomeRoute() {
-  const token = useParams().token ?? '';
-  const navigate = useNavigate();
-  return <WelcomeScreen token={token} onDone={() => navigate('/', { replace: true })} />;
-}
-
 /**
  * Discover, and /discover/:code as a drawer over it (the original apply
  * sheet). One route for both: with two, opening or closing the drawer
@@ -761,7 +754,6 @@ export function App() {
         <Route path="/join" element={<JoinRoute />} />
         <Route path="/join/brand" element={<JoinRoute />} />
         <Route path="/join/received" element={<ReceivedScreen onBack={() => navigate('/login')} />} />
-        <Route path="/welcome/:token" element={<WelcomeRoute />} />
         <Route path="/team/:token" element={<TeamInviteRoute />} />
         <Route path="/password/forgot" element={<ForgotPasswordScreen onBack={() => navigate('/login')} onDone={() => navigate('/', { replace: true })} />} />
         <Route path="/password/reset/:token" element={<ResetRoute />} />

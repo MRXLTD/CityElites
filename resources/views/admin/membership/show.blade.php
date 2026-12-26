@@ -112,7 +112,6 @@
                         <p class="mb-1">{{ ucfirst($r->status) }} by {{ $r->reviewer?->name ?? 'an admin' }} @if ($r->reviewed_at)on @include('admin.partials.when', ['at' => $r->reviewed_at])@endif.</p>
                         @if ($r->decision_reason)<p class="text-secondary">{{ $r->decision_reason }}</p>@endif
                         @if ($r->status === 'approved' && ! $r->accepted_at)
-                            <p class="text-secondary">Invitation {{ $r->invite_expires_at?->isPast() ? 'expired' : 'expires' }} @include('admin.partials.when', ['at' => $r->invite_expires_at, 'day' => true]).</p>
                             <form method="POST" action="{{ route('admin.membership.resend', $r) }}">@csrf<button class="btn btn-outline-secondary" type="submit">Create the account and send the welcome</button></form>
                         @elseif ($r->accepted_at)
                             <p class="text-success mb-0">Account created @include('admin.partials.when', ['at' => $r->accepted_at]).</p>

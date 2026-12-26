@@ -63,7 +63,7 @@ class EmailWeeklyInvitations extends Command
 
         return [
             'title' => (string) $offer->displayName(),
-            'brand' => (string) $offer->campaign->brandProfile->business_name,
+            'brand' => (string) $offer->brandProfile->business_name,
             'place' => $places->pluck('city')->filter()->unique()->take(3)->implode(', '),
             'dates' => $slots->count() > 1 ? "{$slots->count()} dates from {$day}" : $day,
             'image' => $image ? url($image) : null,

@@ -37,7 +37,7 @@ class ReportController extends Controller
 
     public function show(Report $report): View
     {
-        $report->load('reported.influencerProfile', 'reported.brandProfile', 'reporter', 'offer.campaign', 'collaboration', 'decider');
+        $report->load('reported.influencerProfile', 'reported.brandProfile', 'reporter', 'offer', 'collaboration', 'decider');
 
         return view('admin.reports.show', [
             'r' => $report,

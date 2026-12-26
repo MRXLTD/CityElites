@@ -6,7 +6,7 @@ use App\Domain\Travel\Near;
 use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
-use App\Services\CampaignEligibilityService;
+use App\Services\EligibilityService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -15,7 +15,7 @@ final class SuggestedCreators
 {
     public const LIMIT = 10;
 
-    public function __construct(private readonly CampaignEligibilityService $eligibility) {}
+    public function __construct(private readonly EligibilityService $eligibility) {}
 
     /** @return list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, trip: array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}> */
     public function for(Offer $offer): array
@@ -56,18 +56,18 @@ final class SuggestedCreators
      */
     public function fitting(Offer $offer, ?int $limit = null): Collection
     {
-        $offer->loadMissing('campaign.niches', 'campaign.brandProfile.locations', 'platforms', 'locations.brandLocation');
+        $offer->loadMissing('niches', 'brandProfile.locations', 'platforms', 'locations.brandLocation');
 
         return InfluencerProfile::query()->whereNotNull('profile_completed_at')
             ->whereHas('user', fn (Builder $u) => $u->where('account_type', 'influencer')->where('account_status', '>=', 2)->whereNull('suspended_at')->whereNull('paused_at'))
-            ->whereNotIn('user_id', Blocks::around($offer->campaign->brandProfile?->user_id))
+            ->whereNotIn('user_id', Blocks::around($offer->brandProfile?->user_id))
             ->when($offer->min_status !== null, fn (Builder $q) => $q->where('status_rank', '>=', Reputation::rank((string) $offer->min_status)))
-            ->when($offer->campaign->niches->isNotEmpty(), fn (Builder $q) => $q->whereHas('niches', fn (Builder $n) => $n->whereIn('content_niche_id', $offer->campaign->niches->pluck('content_niche_id'))))
+            ->when($offer->niches->isNotEmpty(), fn (Builder $q) => $q->whereHas('niches', fn (Builder $n) => $n->whereIn('content_niche_id', $offer->niches->pluck('content_niche_id'))))
             ->whereHas('socials', fn (Builder $s) => $s->whereIn('platform', $offer->platforms->pluck('platform'))
                 ->when($offer->min_followers !== null, fn (Builder $q) => $q->where('following_count', '>=', $offer->min_followers)))
             ->whereNotIn('id', Collaboration::query()->where('offer_id', $offer->id)->select('influencer_profile_id'))
             ->with(['user', 'socials', 'niches.contentNiche', 'locations' => fn ($l) => $l->with('location')->orderBy('sort_order'), 'trips.location'])
             ->when($limit !== null, fn (Builder $q) => $q->limit($limit))->get()
-            ->filter(fn (InfluencerProfile $p) => $this->eligibility->isEligible($offer->campaign, $offer, $this->eligibility->inputsFor($p)))->values();
+            ->filter(fn (InfluencerProfile $p) => $this->eligibility->isEligible($offer, $this->eligibility->inputsFor($p)))->values();
     }
 }

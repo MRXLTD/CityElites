@@ -38,8 +38,6 @@ class Collaboration extends Model
 
     protected $guarded = [];
 
-    protected $hidden = ['pass_token', 'pass_pin'];
-
     protected function casts(): array
     {
         return [
@@ -51,7 +49,6 @@ class Collaboration extends Model
             'completed_at' => 'datetime',
             'conversation_opened_at' => 'datetime',
             'cancelled_at' => 'datetime',
-            'pass_expires_at' => 'datetime',
             'brand_rates_creator' => 'boolean',
             'creator_rates_brand' => 'boolean',
             'brand_rated_at' => 'datetime',

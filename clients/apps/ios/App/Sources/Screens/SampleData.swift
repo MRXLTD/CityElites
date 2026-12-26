@@ -130,7 +130,7 @@ enum Sample {
             {"id": \(id), "code": "\(code)", "title": "\(title)",
              "description": "An evening at \(brand), hosted by the team, for members who love to share good places.",
              "brief": null, "collaboration_type": "review", "cover_url": null, "images": [],
-             "brand": {"id": \(id), "name": "\(brand)", "username": "\(username)", "badge": null, "image_url": null},
+             "brand": {"id": \(id), "name": "\(brand)", "username": "\(username)", "image_url": null},
              "rewards": \(rewards), "min_followers": \(minFollowers), "platforms": ["instagram"],
              "window_start": null, "window_end": null, "guests_allowed": \(guests),
              "locations": [{"id": \(id), "address": "Kaļķu iela \(id), \(city)", "city": "\(city)", "lat": \(lat), "lng": \(lng)}],
@@ -239,7 +239,7 @@ enum Sample {
         if username == handle {
             let json = """
             {"type": "influencer", "username": "\(handle)", "code": "MLEOM", "name": "\(member)", "image_url": null,
-             "bio": "Food and travel around the Baltics, one tasting menu at a time.", "place": "Rīga",
+             "place": "Rīga",
              "niches": ["Food & Drink", "Travel"],
              "socials": [{"platform": "instagram", "username": "leomarin", "followers": 48200, "proven": true}, {"platform": "tiktok", "username": "leo.marin", "followers": 12100}],
              "audience": 60300, "locations": null, "open_invitations": null,
@@ -255,7 +255,7 @@ enum Sample {
             .map { #"{"id": \#($0.id), "code": "\#($0.code)", "title": "\#($0.title)", "subtitle": "\#(brand.name)", "cover_url": null, "date": ""}"# }
             .joined(separator: ",")
         let json = """
-        {"type": "brand", "username": "\(username)", "code": "BXXXX", "name": "\(brand.name)", "image_url": null, "bio": null,
+        {"type": "brand", "username": "\(username)", "code": "BXXXX", "name": "\(brand.name)", "image_url": null, 
          "place": "Rīga", "niches": ["Food & Drink"], "socials": [], "audience": null,
          "locations": {"count": 1, "cities": ["Rīga"]}, "open_invitations": 1,
          "standing": {"completed": 7, "label": null, "badge": null},
@@ -269,7 +269,7 @@ enum Sample {
     static var account: AccountData {
         let json = """
         {"user": \(meJSON),
-         "known_as": "Leo", "bio": null, "business_name": null, "contact_name": "Rui Matos", "contact_phone": "+351912345678",
+         "known_as": "Leo", "business_name": null, "contact_name": "Rui Matos", "contact_phone": "+351912345678",
          "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z", "proven": true, "proof": null},
                      {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null, "proven": false, "proof": "missing"}],
          "platforms": ["instagram", "tiktok", "youtube", "facebook", "x"],

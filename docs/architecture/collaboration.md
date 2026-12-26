@@ -41,9 +41,6 @@ their buttons from it.
 | Scheduler | `sweep` (hourly): no-shows, expired requests, lapsed date changes, "silence approves" after `COLLAB_AUTO_RELEASE_DAYS` |
 | Deleting an account or invitation | `closeForRemoval`, called by `Removal` |
 
-`issuePass` and `checkIn` (a PIN) only serve app builds from before the card
-became the pass.
-
 ## Tables
 
 - `collaborations`: the parties, invitation, date (`offer_slot_id`), location,
@@ -57,8 +54,8 @@ became the pass.
   payload). The chat's notices and the admin history are drawn from it.
 - `collab_messages`, `collab_reads`: the conversation (`app/Domain/Messaging`).
 
-`offers` is an invitation and `campaigns` its collection; both keep their old
-names, and their old window columns mirror the slots.
+`offers` is an invitation (its brand, status, description and niches are its own);
+it keeps its old name, and its window columns mirror the slots.
 
 ## Rules worth knowing
 

@@ -10,8 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Keeps the admin environment and the brand/influencer app completely
  * separate, in both directions — the ONLY thing they share is the login
  * form itself (see LoginResponse, which routes an admin straight to
- * /admin on success). Registered globally in bootstrap/app.php (not as a
- * per-route-group alias like profile.completed/email.verified) since it
+ * /admin on success). Registered globally in bootstrap/app.php since it
  * needs to run on every request regardless of which app a URL belongs to.
  */
 class EnsureAdminConfinement

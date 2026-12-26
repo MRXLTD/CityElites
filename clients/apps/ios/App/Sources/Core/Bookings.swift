@@ -289,8 +289,6 @@ enum BookingText {
         case "promoted": return "A place opened up"
         case "declined": return "Declined"
         case "cancelled": return "Cancelled"
-        case "pass_issued": return "Pass created"
-        case "pass_burned": return "PIN locked after wrong tries"
         case "checked_in": return "Checked in"
         case "no_show": return "Marked as no-show"
         case "expired": return "Expired"

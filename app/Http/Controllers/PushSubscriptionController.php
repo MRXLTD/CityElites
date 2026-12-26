@@ -7,8 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Per-device web push opt-in (App Settings toggle / dashboard prompt,
- * public/gfx/scripts/app-push.js). The endpoint identifies the browser,
+ * Per-device web push opt-in (App settings). The endpoint identifies the browser,
  * so store() upserts by it — a different account logging in on the same
  * device takes the subscription over, and the previous account stops
  * receiving pushes there. Logging out removes the device server-side.

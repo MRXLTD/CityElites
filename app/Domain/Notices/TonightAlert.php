@@ -39,7 +39,7 @@ final class TonightAlert
     public function send(OfferSlot $slot, Collection $creators): void
     {
         $offer = $slot->offer;
-        $brand = $offer->campaign->brandProfile;
+        $brand = $offer->brandProfile;
         $at = $slot->starts_at->copy()->setTimezone($slot->location?->timezone ?: 'UTC');
         $title = $brand->user->displayName().' has a free place '.($at->hour < 17 ? 'today' : 'tonight');
         $body = implode(' · ', array_filter([(string) $offer->displayName(), $at->format('H:i'), (string) $slot->location?->city]));

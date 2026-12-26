@@ -25,7 +25,7 @@ class AppearanceTest extends TestCase
         $this->spa = sys_get_temp_dir().'/spa-appearance-test-'.getmypid();
         @mkdir($this->spa);
         file_put_contents($this->spa.'/index.html', '<html><head><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /><title>%APP_NAME%</title></head><body></body></html>');
-        config(['app.spa_build' => $this->spa, 'app.legacy_ui' => false]);
+        config(['app.spa_build' => $this->spa]);
     }
 
     protected function tearDown(): void

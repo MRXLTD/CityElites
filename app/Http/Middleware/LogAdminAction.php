@@ -7,7 +7,6 @@ use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\Messaging\CollabMessage;
 use App\Models\AdminAction;
-use App\Models\Campaign;
 use App\Models\ContactMessage;
 use App\Models\Offer;
 use App\Models\User;
@@ -62,7 +61,7 @@ class LogAdminAction
     {
         $params = collect($request->route()?->parameters() ?? [])->filter(fn ($p) => is_object($p));
 
-        foreach ([Collaboration::class, Offer::class, User::class, OfferSlot::class, CollabMessage::class, MembershipRequest::class, ContactMessage::class, Campaign::class] as $class) {
+        foreach ([Collaboration::class, Offer::class, User::class, OfferSlot::class, CollabMessage::class, MembershipRequest::class, ContactMessage::class] as $class) {
             $m = $params->first(fn ($p) => $p instanceof $class);
             if (! $m) {
                 continue;

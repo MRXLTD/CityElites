@@ -30,7 +30,7 @@ class StoreInvitationRequest extends FormRequest
             'platforms' => ['sometimes', 'array', 'min:1'],
             'platforms.*' => ['string', 'in:instagram,tiktok,youtube,facebook,x'],
             /** Left out or empty: creators of every niche. */
-            'niche_ids' => ['sometimes', 'array', 'max:'.\App\Models\Campaign::MAX_NICHES],
+            'niche_ids' => ['sometimes', 'array', 'max:'.\App\Models\Offer::MAX_NICHES],
             'niche_ids.*' => ['integer', 'exists:content_niches,id'],
             'allow_ineligible_to_apply' => ['nullable', 'boolean'],
             'guests_allowed' => ['nullable', 'integer', 'min:0', 'max:'.\App\Models\Offer::GUESTS_MAX],
@@ -50,8 +50,6 @@ class StoreInvitationRequest extends FormRequest
             'location_mode' => ['sometimes', 'in:all,specific'],
             'location_ids' => ['nullable', 'array', 'required_if:location_mode,specific'],
             'location_ids.*' => ['integer'],
-            /** Add to an existing collection instead of creating a new one. */
-            'collection_id' => ['nullable', 'integer'],
             'slots' => ['required', 'array', 'min:1', 'max:60'],
         ], RewardInput::rules(), SlotInput::rules('slots.*.'));
     }

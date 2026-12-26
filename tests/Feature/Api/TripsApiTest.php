@@ -64,7 +64,7 @@ class TripsApiTest extends TestCase
     {
         $offer = $this->makeOffer($brand, ['visit_window_start' => substr($day, 0, 10), 'visit_window_end' => substr($day, 0, 10)] + $attributes);
         $offer->platforms()->create(['platform' => 'instagram']);
-        $offer->campaign->niches()->create(['content_niche_id' => $this->niche()->id]);
+        $offer->niches()->create(['content_niche_id' => $this->niche()->id]);
         OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => $day, 'capacity' => 3, 'party_size_max' => 2]);
 
         return $offer->fresh();

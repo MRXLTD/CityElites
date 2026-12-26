@@ -68,8 +68,8 @@ class ActForBrand
             $brand = match (true) {
                 $thing instanceof Collaboration => $thing->brand_profile_id,
                 $thing instanceof CollabMessage => $thing->collaboration?->brand_profile_id,
-                $thing instanceof Offer => $thing->campaign?->brand_profile_id,
-                $thing instanceof OfferSlot => $thing->offer?->campaign?->brand_profile_id,
+                $thing instanceof Offer => $thing->brand_profile_id,
+                $thing instanceof OfferSlot => $thing->offer?->brand_profile_id,
                 $thing instanceof BrandLocation => $thing->brand_profile_id,
                 default => null,
             };

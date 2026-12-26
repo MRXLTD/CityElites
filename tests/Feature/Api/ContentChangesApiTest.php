@@ -38,8 +38,7 @@ class ContentChangesApiTest extends TestCase
         $machine = app(CollaborationMachine::class);
         $c = $machine->request($this->creator, $offer, $slot);
         $machine->accept($c, $this->brand->user);
-        $pass = $machine->issuePass($c, $this->creator->user);
-        $machine->checkIn($c, $this->brand->user, $pass['pin']);
+        $machine->checkInByCard($c, $this->brand->user, $this->creator->user->code);
 
         return $machine->deliver($c, $this->creator->user, ['https://instagram.com/p/first'], 'Posted the reel');
     }
@@ -66,8 +65,8 @@ class ContentChangesApiTest extends TestCase
         $this->getJson("/api/v1/collaborations/{$c->code}")
             ->assertJsonPath('available_actions', ['deliver'])
             ->assertJsonPath('delivery.url', 'https://instagram.com/p/first')
-            ->assertJsonPath('events.5.type', 'changes_requested')
-            ->assertJsonPath('events.5.note', 'Please tag our account.');
+            ->assertJsonPath('events.4.type', 'changes_requested')
+            ->assertJsonPath('events.4.note', 'Please tag our account.');
         $this->postJson("/api/v1/collaborations/{$c->code}/delivery", ['url' => 'https://instagram.com/p/second'])->assertOk()
             ->assertJsonPath('status', 'delivered')
             ->assertJsonPath('delivery.rounds', 2)
@@ -121,8 +120,7 @@ class ContentChangesApiTest extends TestCase
         $machine = app(CollaborationMachine::class);
         $c = $machine->request($this->creator, $offer, $slot);
         $machine->accept($c, $this->brand->user);
-        $pass = $machine->issuePass($c, $this->creator->user);
-        $c = $machine->checkIn($c, $this->brand->user, $pass['pin']);
+        $c = $machine->checkInByCard($c, $this->brand->user, $this->creator->user->code);
 
         $this->assertSame('completed', $c->status->value);
         $this->assertNotNull($c->completed_at);
