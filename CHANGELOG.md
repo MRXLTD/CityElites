@@ -25,6 +25,17 @@ between two builds: those lines stand first and move under the next build's numb
 - Glitter is new: a close mosaic of tiny facets in the card's own colour, with sparks that light up one after another. It looks like glitter on light cards too.
 - The light on a card follows the phone as it would on a real card, without a jump, and never lies over the name or the code.
 - Invitations: the plus comes first, Scan is on its right.
+- The first login asks for what a membership needs, one step at a time: creators for a photo, their name and city, their accounts, their date of birth and a phone number; brands for a picture, the first location and a contact person. What the application said is filled in, and members from before see only what is missing.
+- A creator shows that an account is their own: a short code goes into its bio and is found within seconds. One account is needed to finish the setup, and every proven one has a small tick on the profile.
+- Members are 18 or older. The application and the setup ask for the date of birth, which only our team sees.
+- A new brand can look around at once, and publishes and invites once our team has approved it. The admins get an email, and the brand hears by email either way.
+- Report a profile, an invitation or a conversation. The team decides in the admin: dismiss, warn, remove the content or deactivate the account; both sides hear by email.
+- Block, between a brand and a creator: they no longer see each other, and no requests, invitations or messages go either way. An upcoming booking has to be cancelled first.
+- Privacy & security is a new page in Settings: change the password, see where you are logged in and log out there, choose whether people who aren't logged in see your profile, unblock somebody, and download everything we keep about you in one file.
+- Terms of service and a privacy policy, on the website and in the app. Admins can change both.
+- Content for a reward is advertising: the booking says how to mark it, and a delivery goes out once it's marked.
+- The settings of a brand say Manage locations and Support; creators keep Member support.
+- Emails load their typeface from our own server instead of Google's.
 
 ## 0.13.0
 
