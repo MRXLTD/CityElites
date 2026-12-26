@@ -2,6 +2,7 @@
 
 namespace App\Domain\Collaboration;
 
+use App\Domain\Billing\Billing;
 use App\Domain\Membership\Retention;
 use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\Team\Team;
@@ -52,6 +53,10 @@ class Removal
             app(Team::class)->removeLogin($user);
 
             return;
+        }
+        // First of all, and without it nothing else: a brand that is gone must not go on paying.
+        if ($user->account_type === 'brand' && $user->brandProfile) {
+            app(Billing::class)->end($user->brandProfile);
         }
         if ($how !== null) {
             $creator = $user->influencerProfile;

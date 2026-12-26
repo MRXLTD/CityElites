@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\House;
 
+use App\Domain\Billing\Feature;
+use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
@@ -31,6 +33,7 @@ class ClubController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
+        Plans::require($request->user()->brandProfile, Feature::Club);
         $f = $request->validate([
             'q' => ['nullable', 'string', 'max:60'],
             'niche' => ['nullable', 'integer'],

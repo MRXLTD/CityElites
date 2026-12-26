@@ -1,4 +1,4 @@
-<!-- 2026-12-26 -->
+<!-- 2026-12-27 -->
 
 These terms are the agreement between you and MRX LTD, the company behind {app}. They apply when you join {app} or use the website or the app. We’ve tried to write them so that you can read them in one go.
 
@@ -29,7 +29,19 @@ If you join for a business, you confirm that you may act for it.
 
 ## 4. What it costs
 
-Creators never pay for {app}. Brands can use {app} free of charge at the moment. If we introduce paid plans for brands, you’ll see the price before you choose one, and nothing is charged without your order.
+Creators never pay for {app}.
+
+Brands are on a plan, and one of the plans is free. What each one includes and costs is on our website and in your settings. Prices are for a month and without VAT, which is added where the law asks for it.
+
+- New brands get a better plan free for the time we say when they join. We don’t ask for a card, and nothing is charged when that time is over: the brand is on the free plan then, unless it has chosen another.
+- A paid plan runs from month to month and renews by itself. You can end it at any time in the settings. It then stays until the month you’ve paid for is over; we don’t refund part of a month.
+- A dearer plan starts at once, and you pay the difference for the rest of the month. A cheaper one starts when the month you’ve paid for is over.
+- If a payment fails, we try again and tell you. After 14 days without it the brand is on the free plan.
+- A smaller plan limits what you can start next. Bookings that are confirmed always stay.
+- If you bring in another business, both of you get the free time we name on the page of your plan, once that business has paid for a plan for the first time.
+- Stripe collects the payments for us. You type in your card there, and we never see its number.
+
+If a price or a plan you pay for changes, you hear it from us at least 30 days before, and you can leave before it applies.
 
 ## 5. Invitations
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Billing\Invoice;
 use App\Domain\Membership\MembershipRequest;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
@@ -17,6 +18,7 @@ use App\Mail\MembershipWelcome;
 use App\Mail\NoticeMail;
 use App\Mail\PasswordResetMail;
 use App\Mail\PausedCardWarningMail;
+use App\Mail\PlanMail;
 use App\Mail\ReportMail;
 use App\Mail\SupportReplyMail;
 use App\Mail\SupportTicketMail;
@@ -70,6 +72,7 @@ class EmailDesignTest extends TestCase
                 ['title' => 'Lunch & wine', 'brand' => "Anna's Table", 'place' => 'Riga', 'dates' => '3 dates from Friday 25 December', 'image' => null, 'url' => url('/discover/EABCD')],
             ], 4),
             ReportMail::reason((new Report)->forceFill(['subject' => 'invitation', 'about' => 'Lunch & wine', 'reason' => 'false', 'status' => 'removed', 'decision_note' => "The dinner it promises isn't on your menu."])->setRelation('reported', $user)),
+            PlanMail::invoice($this->makeBrand()->forceFill(['business_name' => "Anna's Table"]), (new Invoice)->forceFill(['number' => 'CE-0001', 'total_cents' => 9900, 'issued_at' => now(), 'page_url' => 'https://invoice.stripe.test/i/1'])),
             new AdminNoticeMail('applications', 'Elena asks to join', ['A new request to join waits for your answer.'], ['Name' => 'Elena', 'City' => ''], url('/admin/membership/1')),
         ];
 

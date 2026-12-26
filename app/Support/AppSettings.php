@@ -37,7 +37,7 @@ final class AppSettings
     /** Heading of a block of `.env` keys, from its first key's prefix. */
     private const TITLES = [
         'APP' => 'App', 'LOG' => 'Logging', 'DB' => 'Database', 'SESSION' => 'Sessions', 'MAIL' => 'Email', 'REDIS' => 'Redis', 'AWS' => 'Amazon storage',
-        'VAPID' => 'Web push', 'APNS' => 'iPhone push (Apple)', 'SOCIALS' => 'Follower crawler', 'LOCATIONIQ' => 'Address search (LocationIQ)', 'MIN' => 'Invitation rules', 'DESCRIPTION' => 'Text lengths',
+        'STRIPE' => 'Payments (Stripe)', 'VAPID' => 'Web push', 'APNS' => 'iPhone push (Apple)', 'SOCIALS' => 'Follower crawler', 'LOCATIONIQ' => 'Address search (LocationIQ)', 'MIN' => 'Invitation rules', 'DESCRIPTION' => 'Text lengths',
         'CACHE' => 'Cache', 'BCRYPT' => 'Password hashing', 'BROADCAST' => 'Drivers', 'MEMCACHED' => 'Memcached', 'VITE' => 'Build', 'MEMBERSHIP' => 'Membership', 'COLLAB' => 'Bookings',
     ];
 
@@ -60,6 +60,8 @@ final class AppSettings
             $key === 'APNS_KEY_ID' => 'The ten characters in the .p8 file\'s name.',
             $key === 'APNS_TEAM_ID' => 'Apple Developer account, Membership details.',
             $key === 'APNS_BUNDLE_ID' => 'The app\'s own id, as in its App Store listing.',
+            in_array($key, ['STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET'], true) => 'Connect Stripe under Plans: that fills in both and sets everything up there.',
+            $key === 'STRIPE_TAX' => 'true: Stripe adds VAT by itself. Set up Stripe Tax in the account first, or nobody can pay.',
             in_array($key, self::UNUSED, true) => 'Nothing in the app reads this.',
             in_array($key, self::LEGACY_ONLY, true) => 'Only the retired screens read this.',
             default => null,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Billing\PlanException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\BrandLevel;
@@ -438,6 +439,8 @@ class UserController extends Controller
             $removal->user($user, 'The account was closed', 'admin');
         } catch (TeamException) {
             return back()->with('admin_error', 'They opened '.$user->seats()->where('main', true)->with('brand')->get()->map(fn (TeamMember $s) => $s->brand->business_name)->implode(', ').'. Delete that brand first.');
+        } catch (PlanException $e) {
+            return back()->with('admin_error', 'Nothing was deleted: their subscription at Stripe could not be ended. '.$e->getMessage());
         }
 
         return redirect()->route('admin.users.index')->with('admin_success', 'Account deleted.');

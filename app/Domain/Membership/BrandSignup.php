@@ -2,6 +2,7 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Billing\Referrals;
 use App\Domain\Identity\LoginCodes;
 use App\Mail\JoinCodeMail;
 use App\Models\User;
@@ -24,7 +25,7 @@ class BrandSignup
 
     public function __construct(private LoginCodes $logins, private MembershipService $membership) {}
 
-    /** @param  array{email: string, name: string, business_name: string}  $data */
+    /** @param  array{email: string, name: string, business_name: string, from?: string|null}  $data `from` is the code of the brand whose link they came with */
     public function start(array $data): void
     {
         $email = Str::lower(trim($data['email']));
@@ -42,6 +43,7 @@ class BrandSignup
         Cache::put($this->key($email), [
             'name' => trim($data['name']),
             'business_name' => trim($data['business_name']),
+            'from' => $data['from'] ?? null,
             'code' => $this->hash($code),
             'attempts' => 0,
         ], now()->addMinutes(self::MINUTES));
@@ -70,7 +72,7 @@ class BrandSignup
 
         Cache::forget($this->key($email));
         try {
-            return $this->membership->registerBrand($email, $pending['name'], $pending['business_name']);
+            return $this->membership->registerBrand($email, $pending['name'], $pending['business_name'], Referrals::brandOf($pending['from'] ?? null));
         } catch (MembershipException) {
             return null;
         }

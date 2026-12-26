@@ -18,8 +18,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(\App\Domain\Collaboration\TierResolver::class, \App\Domain\Collaboration\BasicTierResolver::class);
-
-        //
+        // The sandbox pays with an account that isn't there.
+        $this->app->singleton(\App\Domain\Billing\Stripe::class, fn () => config('services.stripe.fake') ? new \App\Domain\Billing\FakeStripe : new \App\Domain\Billing\Stripe);
     }
 
     /**

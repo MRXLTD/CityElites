@@ -2,6 +2,8 @@
 
 namespace App\Domain\Team;
 
+use App\Domain\Billing\Feature;
+use App\Domain\Billing\Plans;
 use App\Domain\Membership\Leaving;
 use App\Domain\Notices\Outbox;
 use App\Domain\Site\SiteTexts;
@@ -66,6 +68,10 @@ final class Team
         $open = TeamInvite::query()->where('brand_profile_id', $brand->id)->where('email', '!=', $email)->where('expires_at', '>', now())->count();
         if (self::of($brand)->count() + $open >= self::MAX) {
             throw TeamException::full(self::MAX);
+        }
+        // The same address again only gets a new link.
+        if (! TeamInvite::query()->where(['brand_profile_id' => $brand->id, 'email' => $email])->where('expires_at', '>', now())->exists()) {
+            Plans::require($brand, Feature::Team);
         }
 
         $token = Str::random(48);

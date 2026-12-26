@@ -51,6 +51,11 @@ final class NoticeKind
         'support_closed' => null,
         'brand_approved' => null,
         'warning' => null,
+        // Their plan and what it costs: emails of their own (PlanMail), nothing to switch off.
+        'plan_ending' => null,
+        'plan_ended' => null,
+        'plan_payment' => null,
+        'plan_gift' => null,
     ];
 
     /**

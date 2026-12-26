@@ -1635,6 +1635,9 @@ export interface paths {
         /**
          * Builder options
          * @description Niches, the brand's own locations and the limits the builder must obey.
+         *     `plan` says before anything is filled in whether the brand's plan has room
+         *     for another live invitation (`full` is the reason when it hasn't), and
+         *     whether dates can have Instant Book.
          */
         get: operations["v1.house.options"];
         put?: never;
@@ -1888,6 +1891,176 @@ export interface paths {
         get: operations["v1.pages.show"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans for brands
+         * @description What each costs a month, without VAT, and what it includes: the same
+         *     features in the same order in every plan. `welcome` is what a new brand
+         *     starts with for free. Creators never pay. With `from`, the code in the link
+         *     of a brand that brings in another one, `referral` says whose it is and how
+         *     many free months both get.
+         */
+        get: operations["v1.plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Our plan
+         * @description What the brand is on, why (`source`: free, welcome, referral, gift, paid
+         *     or subscription) and until when; what it uses of it; its subscription;
+         *     the plans to choose from; its invoices; and its link for bringing in
+         *     other businesses. `open` is false as long as nobody can pay yet.
+         */
+        get: operations["v1.house.plan.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/plan/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay for a plan
+         * @description The address of the payment provider's page. Free time the brand has comes
+         *     first: nothing is charged before it is over. The page sends them back to
+         *     `/settings/plan?paid=…`; send that along to `POST /house/plan/refresh`.
+         */
+        post: operations["v1.house.plan.checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/plan/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Back from the payment provider
+         * @description Reads the subscription there again. `session` is what the address came
+         *     back with after paying; leave it out after any other page there.
+         */
+        post: operations["v1.house.plan.refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/plan/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change to another plan
+         * @description A dearer one answers with the address of the page that shows what the rest
+         *     of the month costs and takes the payment. A cheaper one is agreed at once
+         *     and starts when the paid month is over; `url` is null then.
+         */
+        post: operations["v1.house.plan.change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/plan/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the subscription
+         * @description The plan stays until the time that is paid (or free) is over.
+         */
+        post: operations["v1.house.plan.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/plan/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the subscription after all */
+        post: operations["v1.house.plan.resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/plan/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Card and billing details
+         * @description The address of the payment provider's page for them; with `card` the one
+         *     that only asks for another card.
+         */
+        post: operations["v1.house.plan.details"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6324,6 +6497,8 @@ export interface operations {
                     name: string;
                     /** Format: email */
                     email: string;
+                    /** @description The code of the brand whose link they came with (`/join/brand?from=…`); an unknown one is ignored. */
+                    from?: string | null;
                 };
             };
         };
@@ -6653,6 +6828,11 @@ export interface operations {
                             description_min: number;
                             description_max: number;
                             max_niches: number;
+                        };
+                        plan: {
+                            name: string;
+                            full: string | null;
+                            instant_book: boolean;
                         };
                     };
                 };
@@ -7132,6 +7312,421 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.plans": {
+        parameters: {
+            query?: {
+                from?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        currency: string;
+                        plans: {
+                            slug: string;
+                            name: string;
+                            tagline: string | null;
+                            price_cents: number;
+                            features: {
+                                key: string;
+                                text: string;
+                                included: boolean;
+                            }[];
+                        }[];
+                        same: boolean;
+                        welcome: {
+                            months: number;
+                            plan: string;
+                        } | null;
+                        referral: {
+                            name: string;
+                            image_url: string | null;
+                            months: number;
+                        } | null;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.plan.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        current: {
+                            slug: string;
+                            name: string;
+                            source: string;
+                            until: string | null;
+                            features: {
+                                key: string;
+                                text: string;
+                                included: boolean;
+                            }[];
+                            usage: {
+                                key: string;
+                                label: string;
+                                used: number;
+                                limit: number;
+                            }[];
+                        };
+                        subscription: {
+                            plan: string;
+                            slug: string;
+                            price_cents: number;
+                            status: string;
+                            renews_at: string | null;
+                            ends_at: string | null;
+                            card: string | null;
+                        } | null;
+                        plans: {
+                            slug: string;
+                            name: string;
+                            tagline: string | null;
+                            price_cents: number;
+                            features: {
+                                key: string;
+                                text: string;
+                                included: boolean;
+                            }[];
+                            buyable: boolean;
+                            first_charge_at: string | null;
+                        }[];
+                        same: boolean;
+                        open: boolean;
+                        invoices: {
+                            number: string | null;
+                            issued_at: string;
+                            total_cents: number;
+                            url: string | null;
+                        }[];
+                        referral: {
+                            url: string;
+                            months: number;
+                            brought: number;
+                            rewarded: number;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.house.plan.checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.plan.refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    session?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        current: {
+                            slug: string;
+                            name: string;
+                            source: string;
+                            until: string | null;
+                            features: {
+                                key: string;
+                                text: string;
+                                included: boolean;
+                            }[];
+                            usage: {
+                                key: string;
+                                label: string;
+                                used: number;
+                                limit: number;
+                            }[];
+                        };
+                        subscription: {
+                            plan: string;
+                            slug: string;
+                            price_cents: number;
+                            status: string;
+                            renews_at: string | null;
+                            ends_at: string | null;
+                            card: string | null;
+                        } | null;
+                        plans: {
+                            slug: string;
+                            name: string;
+                            tagline: string | null;
+                            price_cents: number;
+                            features: {
+                                key: string;
+                                text: string;
+                                included: boolean;
+                            }[];
+                            buyable: boolean;
+                            first_charge_at: string | null;
+                        }[];
+                        same: boolean;
+                        open: boolean;
+                        invoices: {
+                            number: string | null;
+                            issued_at: string;
+                            total_cents: number;
+                            url: string | null;
+                        }[];
+                        referral: {
+                            url: string;
+                            months: number;
+                            brought: number;
+                            rewarded: number;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.plan.change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    plan: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.plan.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ends_at: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.plan.resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        renews_at: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.plan.details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    card?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

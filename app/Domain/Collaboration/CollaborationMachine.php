@@ -2,6 +2,8 @@
 
 namespace App\Domain\Collaboration;
 
+use App\Domain\Billing\Feature;
+use App\Domain\Billing\Plans;
 use App\Domain\Team\Acting;
 use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
@@ -138,9 +140,12 @@ class CollaborationMachine
                     throw CollaborationException::slotFull();
                 }
 
+                // Beyond what the brand's plan includes a creator asks, as for any other date.
                 $instant = $initiatedBy === 'influencer'
                     && $eligible
                     && $lockedSlot?->instant_book
+                    && Plans::hasInstantBook($campaign->brandProfile)
+                    && Plans::allows($campaign->brandProfile, Feature::Bookings)
                     && ! $full
                     && $this->tierAllows($lockedSlot->instant_min_tier, $creator);
 
@@ -194,6 +199,10 @@ class CollaborationMachine
                 if ($slot->isFull($c->id)) {
                     throw CollaborationException::slotFull();
                 }
+            }
+            // A creator who says yes to a brand's invitation is never refused for its plan.
+            if ($c->initiated_by !== 'brand') {
+                Plans::require($c->brand, Feature::Bookings);
             }
 
             return $this->move($c, Status::Confirmed, 'confirmed', $actor, ['confirmed_at' => now()]);

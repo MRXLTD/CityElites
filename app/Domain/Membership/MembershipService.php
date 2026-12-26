@@ -271,14 +271,14 @@ class MembershipService
      * A brand that registered on the site (BrandSignup proved the email): it
      * sets itself up in the app, then our team looks at it (askForBrand).
      */
-    public function registerBrand(string $email, string $name, string $businessName): User
+    public function registerBrand(string $email, string $name, string $businessName, ?BrandProfile $referredBy = null): User
     {
-        return DB::transaction(function () use ($email, $name, $businessName) {
+        return DB::transaction(function () use ($email, $name, $businessName, $referredBy) {
             if (User::query()->whereRaw('lower(email) = ?', [Str::lower($email)])->exists()) {
                 throw MembershipException::emailTaken();
             }
             $user = $this->newUser(Str::lower($email), 'brand', User::generateUsernameFrom($businessName), $name);
-            BrandProfile::forceCreate(['user_id' => $user->id, 'business_name' => $businessName, 'contact_name' => $name]);
+            BrandProfile::forceCreate(['user_id' => $user->id, 'business_name' => $businessName, 'contact_name' => $name, 'referred_by_id' => $referredBy?->id]);
 
             return $user;
         });

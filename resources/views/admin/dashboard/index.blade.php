@@ -33,6 +33,16 @@
         @endforeach
     </div>
 
+    @if ($income && array_sum($income) > 0)
+        <a href="{{ route('admin.plans.index') }}" class="card card-link text-reset mb-3">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="ti ti-credit-card text-secondary"></i>
+                <span class="flex-fill">{{ $income['paying'] }} {{ $income['paying'] === 1 ? 'brand pays' : 'brands pay' }} for a plan @if ($income['later'])<span class="text-secondary">· {{ $income['later'] }} more once their free time is over</span>@endif @if ($income['failing'])<span class="text-red">· {{ $income['failing'] }} with a payment that failed</span>@endif</span>
+                <strong>{{ \App\Domain\Billing\Plan::money($income['cents']) }} a month</strong>
+            </div>
+        </a>
+    @endif
+
     <div class="row row-deck row-cards mb-3">
         <div class="col-lg-4">
             <div class="card">

@@ -2,6 +2,10 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Billing\Invoice;
+use App\Domain\Billing\Plan;
+use App\Domain\Billing\PlanGrant;
+use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Messaging\CollabMessage;
@@ -11,6 +15,7 @@ use App\Domain\Team\Team;
 use App\Domain\Team\TeamMember;
 use App\Domain\Trust\Block;
 use App\Domain\Trust\Report;
+use App\Models\BrandProfile;
 use App\Models\Offer;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +98,8 @@ final class DataExport
                 'Locations' => $brand?->locations()->orderBy('id')->pluck('formatted_address')->all() ?? [],
             ]),
             'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,
+            'Plan' => $brand ? $this->plan($brand, $when) : null,
+            'Invoices' => $brand ? Invoice::query()->where('brand_profile_id', $brand->id)->orderBy('issued_at')->get()->map(fn (Invoice $i) => ['Number' => $i->number, 'Date' => $i->issued_at->toDateString(), 'Amount' => Plan::money($i->total_cents), 'Status' => $i->status, 'Page' => $i->page_url])->all() : null,
             'Social accounts' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at), 'Shown to be yours' => $when($s->proven_at),
             ])->all(),
@@ -131,6 +138,23 @@ final class DataExport
             'Blocked members' => Block::query()->where('user_id', $user->id)->with('blocked')->orderBy('id')->get()->map(fn (Block $b) => ['Member' => $b->blocked?->displayName(), 'Since' => $when($b->created_at)])->all(),
             'Where you’re signed in' => array_map(fn (array $s) => ['Device' => $s['name'], 'Last used' => $s['last_active_at'], 'IP address' => $s['ip']], SignIns::of($login)),
         ]);
+    }
+
+    /** @param \Closure(mixed): ?string $when @return array<string, mixed> */
+    private function plan(BrandProfile $brand, \Closure $when): array
+    {
+        $now = Plans::of($brand);
+        $paid = Plans::subscription($brand);
+
+        return [
+            'On' => $now->plan->name,
+            'Until' => $when($now->until),
+            'Subscription' => $paid?->plan ? $paid->plan->name.', '.Plan::money((int) $paid->price_cents).' a month, '.$paid->status : null,
+            'Card' => $paid?->card_last4 ? $paid->card_brand.' ending in '.$paid->card_last4 : null,
+            'Free time' => PlanGrant::query()->with('plan')->where('brand_profile_id', $brand->id)->where('reason', '!=', 'paid')->orderBy('id')->get()->map(fn (PlanGrant $g) => $g->plan->name.', '.$g->starts_at->toDateString().' to '.$g->ends_at->toDateString().': '.PlanGrant::REASONS[$g->reason])->all(),
+            'Brought in by' => $brand->referredBy?->business_name,
+            'Brought in' => BrandProfile::query()->where('referred_by_id', $brand->id)->orderBy('id')->pluck('business_name')->all() ?: null,
+        ];
     }
 
     private function rating(Collaboration $c, string $by): ?string

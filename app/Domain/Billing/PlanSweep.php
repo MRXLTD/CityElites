@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Domain\Billing;
+
+use App\Domain\Notices\Outbox;
+use App\Domain\Team\Team;
+use App\Mail\PlanMail;
+use App\Models\AppNotification;
+use App\Models\BrandProfile;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/** What the plans need once a day. */
+class PlanSweep
+{
+    public const WARN_DAYS_BEFORE = 14;
+
+    public function __construct(private readonly Billing $billing) {}
+
+    /** @return array{warned: int, ended: int, read: int} */
+    public function run(): array
+    {
+        // First what Stripe knows, in case one of its events never arrived.
+        $read = $this->readAll();
+        $done = ['warned' => $this->warn(), 'ended' => $this->ended(), 'read' => $read];
+        DB::table('stripe_events')->where('created_at', '<', now()->subDays(60))->delete();
+
+        return $done;
+    }
+
+    private function readAll(): int
+    {
+        if (! $this->billing->isOpen()) {
+            return 0;
+        }
+        $read = 0;
+        foreach (Subscription::query()->with('brand')->whereIn('status', ['active', 'trialing', 'past_due', 'unpaid', 'paused'])->get() as $has) {
+            try {
+                $this->billing->sync($has->brand);
+                $read++;
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $read;
+    }
+
+    /** Two weeks before a free time of a month or more is over, unless they pay from then on. */
+    private function warn(): int
+    {
+        $n = 0;
+        foreach (PlanGrant::query()->with('brand.user', 'plan')->where('reason', '!=', 'paid')->whereNull('warned_at')->whereBetween('ends_at', [now(), now()->addDays(self::WARN_DAYS_BEFORE)])->get() as $grant) {
+            $grant->forceFill(['warned_at' => now()])->save();
+            $now = Plans::of($grant->brand);
+            // More free time follows, they pay already, or it was only for a few days.
+            if (! $now->isFreeTime() || $now->until?->ne($grant->ends_at) || Plans::subscription($grant->brand)?->counts() || $grant->starts_at->diffInDays($grant->ends_at) < 27) {
+                continue;
+            }
+            $this->tell($grant->brand, 'plan_ending', "Your free time on {$grant->plan->name} ends on ".$grant->ends_at->format('j F'), 'After that you’re on '.Plans::free()->name.', unless you choose a plan.', PlanMail::ending($grant->brand, $grant->plan, $grant->ends_at, Plans::free()));
+            $n++;
+        }
+
+        return $n;
+    }
+
+    /** It is over, and nothing took its place. */
+    private function ended(): int
+    {
+        $n = 0;
+        foreach (PlanGrant::query()->with('brand.user')->where('reason', '!=', 'paid')->whereNull('told_at')->where('ends_at', '<=', now())->get() as $grant) {
+            $grant->forceFill(['told_at' => now()])->save();
+            $now = Plans::of($grant->brand);
+            if ($now->source !== 'free' || $grant->ends_at->lt(now()->subDays(7))) {
+                continue;
+            }
+            $this->tell($grant->brand, 'plan_ended', "You’re on {$now->plan->name} now", 'Your free time is over. Confirmed bookings and live invitations stay as they are.', PlanMail::ended($grant->brand, $now->plan));
+            $n++;
+        }
+
+        return $n;
+    }
+
+    private function tell(BrandProfile $brand, string $type, string $title, string $body, PlanMail $mail): void
+    {
+        AppNotification::send($brand->user, $type, $title, $body, '/settings/plan');
+        if ($main = Team::main($brand)) {
+            Outbox::send($main, $mail);
+        }
+    }
+}

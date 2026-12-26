@@ -4,6 +4,11 @@ namespace App\Console\Commands;
 
 use App\Domain\Membership\Setup;
 use App\Domain\Site\SiteTexts;
+use App\Domain\Billing\Billing;
+use App\Domain\Billing\Invoice;
+use App\Domain\Billing\Plan;
+use App\Domain\Billing\PlanGrant;
+use App\Domain\Billing\StripeSetup;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamInvite;
 use App\Domain\Team\TeamMember;
@@ -87,6 +92,7 @@ class BrowserSeed extends Command
         $this->team($brand, $beach);
 
         $this->newcomers($niches->take(2));
+        $this->plans($brand);
         $mia = $this->influencer('mia-travels', 'influencer@sandbox.test', 'Mia Fernandes', 'Mia Travels',
             [['instagram', 'miatravels', 48000], ['tiktok', 'miatravels', 120000]], $niches->take(4));
         $leo = $this->influencer('leo-eats', 'influencer2@sandbox.test', 'Leo Martins', 'Leo Eats',
@@ -289,6 +295,28 @@ class BrowserSeed extends Command
         $ines->forceFill(['current_brand_id' => $brand->id])->save();
 
         TeamInvite::query()->create(['brand_profile_id' => $brand->id, 'email' => 'joao@sandbox.test', 'all_locations' => true, 'token_hash' => hash('sha256', 'sandbox-invite'), 'invited_by' => $brand->user_id, 'sent_at' => now()->subDay(), 'expires_at' => now()->addDays(13)]);
+    }
+
+    /**
+     * Harbour Kitchen is in its free months and has brought in Casa Verde.
+     * Rooftop 22 pays, where the sandbox's made-up Stripe is (not in the iOS
+     * journey, which has nothing to do with money).
+     */
+    private function plans(BrandProfile $harbour): void
+    {
+        PlanGrant::query()->where('brand_profile_id', $harbour->id)->update(['starts_at' => now()->subMonthNoOverflow(), 'ends_at' => now()->addMonthsNoOverflow(2)]);
+        BrandProfile::query()->where('business_name', 'Casa Verde')->update(['referred_by_id' => $harbour->id]);
+        if (! config('services.stripe.fake')) {
+            return;
+        }
+        app(StripeSetup::class)->connect();
+        $rooftop = BrandProfile::query()->where('business_name', 'Rooftop 22')->sole();
+        PlanGrant::query()->where('brand_profile_id', $rooftop->id)->delete();
+        app(Billing::class)->checkout($rooftop, Plan::query()->where('slug', 'plus')->sole());
+        app(Billing::class)->sync($rooftop);
+        foreach ([1 => 'CE-0007', 0 => 'CE-0012'] as $monthsAgo => $number) {
+            Invoice::query()->create(['brand_profile_id' => $rooftop->id, 'stripe_invoice_id' => 'in_'.$number, 'number' => $number, 'status' => 'paid', 'total_cents' => 6900, 'currency' => 'eur', 'page_url' => 'https://invoice.stripe.com/i/'.$number, 'issued_at' => now()->subMonthsNoOverflow($monthsAgo), 'emailed_at' => now()]);
+        }
     }
 
     /** Two who log in for the first time: the app asks them to set up their account first. */
