@@ -13,9 +13,12 @@ export default async function ({ as, shot, step, expect }) {
     await mia.goto('/settings');
     await mia.getByRole('button', { name: 'Your profile' }).click();
     await mia.getByRole('heading', { name: 'Your profile', exact: true }).waitFor();
-    await mia.getByLabel('Known as').fill('Mia Travels');
-    await mia.getByRole('button', { name: 'Save' }).first().click();
-    await mia.getByText('Saved').first().waitFor();
+    for (const name of ['Mia on tour', 'Mia Travels']) {
+        await mia.getByLabel('Known as').fill(name);
+        await mia.getByLabel('Known as').blur();
+        await mia.locator('[data-field=known_as]').getByText('Saved').waitFor();
+        await mia.locator('[data-field=known_as]').getByText('Saved').waitFor({ state: 'detached' });
+    }
     await shot(mia, 'r-1-account');
     await mia.getByRole('button', { name: 'View my profile' }).click();
     await mia.getByRole('heading', { name: 'Mia Travels', exact: true }).waitFor();

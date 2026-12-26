@@ -4,7 +4,7 @@
 export default async function ({ as, go, shot, step, expect }) {
     step('find Mia’s member code and today’s booking');
     const mia = await as('influencer');
-    await go(mia, '/dashboard');
+    await go(mia, '/');
     const card = await mia.evaluate(async () => (await fetch('/api/v1/me/card', { credentials: 'include', headers: { Accept: 'application/json' } })).json());
     const member = card.url.match(/(M[A-Z]{4})$/)[1];
 

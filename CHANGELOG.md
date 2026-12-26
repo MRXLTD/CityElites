@@ -24,7 +24,13 @@ between two builds: those lines stand first and move under the next build's numb
 - Take a photo in a conversation, on phones and on the iPhone.
 - Discover: one Filters button above the invitations. The order, For you or All, and the niches open from it.
 - Shared links show a picture and a text: a profile its photo, name and city; an invitation its cover, title and brand.
+- Without internet: what was loaded in the last two weeks can still be read, and My Card always opens, on the website and in the iPhone app.
+- Your profile saves by itself: each field with a short "Saved". Codes for a new email address have six digits.
+- "We'll be right back" with Try again, instead of an empty page, while the server does not answer.
+- Conversations load quicker and keep up when many are open at once.
+- Every invitation stands alone. Collections, brand statuses, bios, the check-in PIN and what was left of the first app are gone.
 - Admin: Statistics, counted on our own server without cookies: visits to the website, applications, bookings, visits and members who come back.
+- Admin: one Inbox for support and the website's messages. Announcements to members. A Health page for the server's own jobs, backups and emails. The website's texts can be edited page by page.
 
 ## 0.15.1
 
