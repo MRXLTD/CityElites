@@ -87,29 +87,28 @@ private struct AppRoutes: ViewModifier {
             }
     }
 
-    @ViewBuilder
-    private func page(_ route: AppRoute) -> some View {
+    private func page(_ route: AppRoute) -> AnyView {
         switch route {
-        case .booking(let code): BookingScreen(code: code, showsCard: showsCard)
-        case .invitation(let code): InvitationScreen(code: code)
-        case .thread(let code): ThreadScreen(code: code)
-        case .profile(let username): ProfileScreen(username: username)
-        case .account: AccountScreen()
-        case .houseInvitation(let code): HouseInvitationScreen(code: code)
-        case .locations: LocationsScreen()
-        case .team: TeamScreen()
-        case .plan: PlanScreen()
-        case .club: ClubScreen()
-        case .scan: ScanScreen()
-        case .cardSettings: CardSettingsScreen(showsCard: showsCard)
-        case .appSettings: AppSettingsScreen()
-        case .privacy: PrivacyScreen()
-        case .legal(let page): LegalScreen(page: page)
-        case .server: ServerCheckScreen()
-        case .leave: LeaveScreen()
-        case .support: SupportScreen()
-        case .supportNew: SupportNewScreen()
-        case .supportTicket(let code): SupportThreadScreen(code: code)
+        case .booking(let code): return BookingScreen(code: code, showsCard: showsCard).boxed()
+        case .invitation(let code): return InvitationScreen(code: code).boxed()
+        case .thread(let code): return ThreadScreen(code: code).boxed()
+        case .profile(let username): return ProfileScreen(username: username).boxed()
+        case .account: return AccountScreen().boxed()
+        case .houseInvitation(let code): return HouseInvitationScreen(code: code).boxed()
+        case .locations: return LocationsScreen().boxed()
+        case .team: return TeamScreen().boxed()
+        case .plan: return PlanScreen().boxed()
+        case .club: return ClubScreen().boxed()
+        case .scan: return ScanScreen().boxed()
+        case .cardSettings: return CardSettingsScreen(showsCard: showsCard).boxed()
+        case .appSettings: return AppSettingsScreen().boxed()
+        case .privacy: return PrivacyScreen().boxed()
+        case .legal(let page): return LegalScreen(page: page).boxed()
+        case .server: return ServerCheckScreen().boxed()
+        case .leave: return LeaveScreen().boxed()
+        case .support: return SupportScreen().boxed()
+        case .supportNew: return SupportNewScreen().boxed()
+        case .supportTicket(let code): return SupportThreadScreen(code: code).boxed()
         }
     }
 }
