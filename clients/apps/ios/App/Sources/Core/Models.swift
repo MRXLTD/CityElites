@@ -187,6 +187,14 @@ struct MemberCardData: Decodable, Sendable, Equatable {
     let unlocked: Unlocked
     /// What the QR code holds: the member's public link.
     let url: String
+    /// Which statuses see new invitations before everyone else, and by how many hours.
+    var earlyAccess: [Early]? = nil
+
+    struct Early: Decodable, Sendable, Equatable {
+        let status: String
+        let label: String
+        let hours: Int
+    }
 
     struct Unlocked: Decodable, Sendable, Equatable {
         let finishes: [String]

@@ -21,6 +21,8 @@ struct BookingScreen: View {
     @State private var confirmsCancel = false
     @State private var choosesDate = false
     @State private var delivering = false
+    /// The iPhone's own form for a new event.
+    @State private var addsToCalendar = false
     /// "I was there": the creator objects to a no-show.
     @State private var objecting = false
     /// A brand sending advertisement content back.
@@ -53,6 +55,11 @@ struct BookingScreen: View {
         }
         .task { await load() }
         .refreshable { await load() }
+        .sheet(isPresented: $addsToCalendar) {
+            if let visit = booking?.calendar {
+                CalendarEditor(visit: visit) { addsToCalendar = false }.ignoresSafeArea()
+            }
+        }
         .sheet(isPresented: $sendingBack) {
             if let booking {
                 ChangesSheet(creator: booking.creatorName, missing: booking.contentApproval != true) { note in
@@ -69,8 +76,8 @@ struct BookingScreen: View {
         }
         .sheet(isPresented: $delivering) {
             if let booking {
-                DeliverySheet(booking: booking) { url, note in
-                    await perform("delivery", body: DeliveryBody(url: url, note: note, adLabelled: true), done: "Delivery sent")
+                DeliverySheet(booking: booking) { body in
+                    await perform("delivery", body: body, done: "Delivery sent") ? nil : failure
                 }
             }
         }
@@ -152,7 +159,7 @@ struct BookingScreen: View {
             }
             if c.isAd { adCard }
             if let delivery = c.delivery {
-                deliveryCard(c, delivery)
+                DeliveryCard(booking: c, delivery: delivery)
             }
 
             actions(c)
@@ -167,7 +174,8 @@ struct BookingScreen: View {
                 Text(description)
                     .foregroundStyle(theme.fgMuted)
             }
-            if let brief = c.offer.brief, !brief.isEmpty {
+            // A brand has it beside what was delivered.
+            if let brief = c.offer.brief, !brief.isEmpty, !(c.isBrandSide && c.delivery != nil) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("The brief").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                     Text(brief).foregroundStyle(theme.fg)
@@ -176,6 +184,9 @@ struct BookingScreen: View {
             if let rewards = c.offer.rewards, !rewards.isEmpty {
                 RewardsSection(rewards: rewards, brand: c.brand.name, title: c.isBrandSide ? "What the creator receives" : "What you receive")
             }
+            if let extra = c.offer.extra { ExtraCard(extra: extra) }
+            // Nothing came of it: what else there is (user decision 2026-12-25).
+            if !c.isBrandSide, ["declined", "expired"].contains(c.status) { Similar(code: c.offer.code) }
         }
         .padding(20)
         .padding(.bottom, 24)
@@ -325,6 +336,10 @@ struct BookingScreen: View {
                 Button(c.delivery == nil ? "Submit delivery" : "Resubmit delivery") { delivering = true }
                     .buttonStyle(.primary)
             }
+            if c.calendar != nil {
+                Button { addsToCalendar = true } label: { Label("Add to calendar", systemImage: "calendar.badge.plus") }
+                    .buttonStyle(.secondary)
+            }
             if c.can("reschedule") {
                 Button {
                     choosesDate = true
@@ -408,42 +423,6 @@ struct BookingScreen: View {
         }
     }
 
-    private func deliveryCard(_ c: Booking, _ d: Booking.Delivery) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text((c.changes?.open == true ? "Previous delivery" : "Delivery") + (d.rounds > 1 ? " · round \(d.rounds)" : ""))
-                .controlLabel(size: 11)
-                .foregroundStyle(theme.fgMuted)
-            Card {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let link = d.url, let url = URL(string: link) {
-                        Link(destination: url) {
-                            Label(link, systemImage: "link").lineLimit(2)
-                        }
-                        .foregroundStyle(theme.accent)
-                    }
-                    if let note = d.note, !note.isEmpty {
-                        Text(note).font(.subheadline).foregroundStyle(theme.fg)
-                    }
-                    if c.isBrandSide, d.adLabelled == true {
-                        HStack(spacing: 8) {
-                            Image(systemName: "checkmark").foregroundStyle(theme.accent).accessibilityHidden(true)
-                            Text("Marked as an ad, says \(c.creatorName).")
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
-                    }
-                    if c.isBrandSide, c.status == "delivered" {
-                        Text(c.contentApproval == true
-                            ? "An advertisement needs your sign-off. Approve it, or send it back with what to change."
-                            : "A review is the creator’s own opinion. It completes by itself after 3 days, unless something you agreed on is missing.")
-                            .font(.footnote)
-                            .foregroundStyle(theme.fgMuted)
-                    }
-                }
-            }
-        }
-    }
-
     // MARK: - Loading and actions
 
     private func load() async {
@@ -520,80 +499,6 @@ struct ChangesSheet: View {
             .navigationTitle(missing ? "Something is missing" : "Request changes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-        }
-        .presentationDetents([.medium, .large])
-    }
-}
-
-/// Submit (or resubmit) the delivery: a link to the post and/or a note, and
-/// that it is marked as an ad.
-struct DeliverySheet: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.dismiss) private var dismiss
-    let booking: Booking
-    let send: @MainActor (String?, String?) async -> Void
-
-    @State private var url: String
-    @State private var note: String
-    @State private var isMarked: Bool
-    @State private var sending = false
-
-    init(booking: Booking, send: @escaping @MainActor (String?, String?) async -> Void) {
-        self.booking = booking
-        self.send = send
-        _url = State(initialValue: booking.delivery?.url ?? "")
-        _note = State(initialValue: booking.delivery?.note ?? "")
-        _isMarked = State(initialValue: booking.delivery?.adLabelled ?? false)
-    }
-
-    var body: some View {
-        NavigationStack {
-            PageScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    FilledField("Link to your post") {
-                        TextField("", text: $url)
-                            .keyboardType(.URL)
-                            .textContentType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                    }
-                    FilledField("Note", multiline: true) {
-                        TextField("", text: $note, axis: .vertical)
-                            .lineLimit(3...8)
-                            .padding(.vertical, 12)
-                    }
-                    Card {
-                        Toggle(isOn: $isMarked) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("It’s marked as an ad").foregroundStyle(theme.fg)
-                                Text("Clearly, at the very beginning.").font(.footnote).foregroundStyle(theme.fgMuted)
-                            }
-                        }
-                        .tint(theme.action)
-                    }
-                    Button {
-                        Task {
-                            sending = true
-                            await send(url.isEmpty ? nil : url, note.isEmpty ? nil : note)
-                            sending = false
-                        }
-                    } label: {
-                        if sending { ProgressView().tint(theme.actionFg) } else { Text("Send") }
-                    }
-                    .buttonStyle(.primary)
-                    .disabled(sending || !isMarked || (url.isEmpty && note.isEmpty))
-                }
-                .padding(20)
-            }
-            .topGlass()
-            .background(theme.bg)
-            .navigationTitle(booking.delivery == nil ? "Submit delivery" : "Resubmit delivery")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
         }
         .presentationDetents([.medium, .large])
     }

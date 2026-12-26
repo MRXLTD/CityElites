@@ -121,6 +121,10 @@ struct HouseInvitationScreen: View {
     /// Repeat invitation: the builder with everything but the dates filled in (user decision 2026-12-25).
     @State private var repeating = false
     @State private var suggested: [SuggestedCreator] = []
+    @State private var options: HouseOptions?
+    /// Offering places for tonight, and what came of it.
+    @State private var offersTonight = false
+    @State private var told: String?
 
     var body: some View {
         PageScrollView {
@@ -150,6 +154,14 @@ struct HouseInvitationScreen: View {
         }
         .sheet(isPresented: $addsDate) {
             SlotSheet(code: code, slot: nil, party: (invitation?.guestsAllowed ?? 0) + 1) { Task { await load() } }
+        }
+        .sheet(isPresented: $offersTonight) {
+            if let invitation {
+                TonightSheet(invitation: invitation) { answer in
+                    self.invitation = answer.invitation
+                    told = answer.words
+                }
+            }
         }
         .fullScreenCover(isPresented: $repeating) {
             BuilderScreen(repeating: invitation) { published in
@@ -190,6 +202,10 @@ struct HouseInvitationScreen: View {
                     Divider().overlay(theme.border)
                     FactRow("Minimum reach", StandingText.short(reach) + "+")
                 }
+                if let status = i.minStatusLabel {
+                    Divider().overlay(theme.border)
+                    FactRow("Open to", status)
+                }
                 Divider().overlay(theme.border)
                 FactRow("Guests allowed", HouseText.guests(i.guestsAllowed))
                 contentFacts(i)
@@ -197,6 +213,7 @@ struct HouseInvitationScreen: View {
             .background(theme.surface, in: TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
 
+            if i.isLive, options?.hasTonight == true { tonight }
             dates(i)
             if !suggested.isEmpty { suggestions }
 
@@ -206,6 +223,7 @@ struct HouseInvitationScreen: View {
             if !i.rewards.isEmpty {
                 RewardsSection(rewards: i.rewards, brand: session.me?.displayName ?? "you", title: "What the creator receives")
             }
+            if let extra = i.extra { ExtraCard(extra: extra) }
             if let brief = i.brief, !brief.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("What you need from the creator").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
@@ -231,6 +249,36 @@ struct HouseInvitationScreen: View {
         }
     }
 
+    /// Places for later today (user decision 2026-12-25).
+    private var tonight: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { offersTonight = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "moon")
+                        .foregroundStyle(theme.accent)
+                        .frame(width: 40, height: 40)
+                        .background(theme.surfaceRaised, in: Circle())
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Offer places tonight").displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
+                        Text("A free table today? Creators nearby hear about it at once.")
+                            .font(.subheadline)
+                            .multilineTextAlignment(.leading)
+                            .foregroundStyle(theme.fgMuted)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle)
+                }
+                .padding(16)
+                .background(theme.surface, in: TokenShape(theme.radius.lg))
+                .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            if let told { Text(told).font(.subheadline).foregroundStyle(theme.accent) }
+        }
+    }
+
     /// Creators who fit, the best known first; a tap opens the profile, with Invite.
     private var suggestions: some View {
         FormGroup("Creators who fit", hint: "Chosen by city, niche and followers. Open a profile to invite them.") {
@@ -251,7 +299,9 @@ struct HouseInvitationScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(creator.name).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg).lineLimit(1)
                 if !creator.line.isEmpty { Text(creator.line).font(.footnote).foregroundStyle(theme.fgMuted).lineLimit(1) }
-                Text(StandingText.audience(creator.audience)).font(.footnote).foregroundStyle(theme.fgMuted)
+                Text(creator.trip?.line ?? StandingText.audience(creator.audience))
+                    .font(.footnote)
+                    .foregroundStyle(creator.trip == nil ? theme.fgMuted : theme.accent)
             }
             Spacer(minLength: 8)
             StatusTag(badge: creator.badge)
@@ -269,7 +319,7 @@ struct HouseInvitationScreen: View {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(s.label).displayFont(17, relativeTo: .body).foregroundStyle(theme.fg)
-                                Text(line(s)).font(.footnote).foregroundStyle(theme.fgMuted)
+                                Text(line(s, i)).font(.footnote).foregroundStyle(theme.fgMuted)
                             }
                             Spacer(minLength: 8)
                             if s.isAhead { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.fgSubtle) }
@@ -288,10 +338,14 @@ struct HouseInvitationScreen: View {
         }
     }
 
-    private func line(_ s: HouseInvitation.Slot) -> String {
+    private func line(_ s: HouseInvitation.Slot, _ i: HouseInvitation) -> String {
         var parts = ["\(s.held) of \(s.capacity) taken"]
         if s.pending > 0 { parts.append("\(s.pending) waiting") }
-        if s.instantBook { parts.append("Instant Book") }
+        if s.instantBook, s.tonight != true {
+            let status = options?.statuses?.first { $0.status == s.instantStatus }?.label
+            parts.append(status.map { "Instant Book for \($0)" } ?? "Instant Book")
+        }
+        if let id = s.locationId, i.locations.count > 1, let place = i.locations.first(where: { $0.id == id }) { parts.append(place.name) }
         if s.isClosed { parts.append("Closed") }
         return parts.joined(separator: " · ")
     }
@@ -306,6 +360,7 @@ struct HouseInvitationScreen: View {
 
     private func load() async {
         await run { try await HouseAPI.invitation(code, session) }
+        if options == nil { options = try? await HouseAPI.options(session) }
         // Only a live one looks for creators; without an answer the page simply goes without.
         guard invitation?.isLive == true else { suggested = []; return }
         if let found = try? await HouseAPI.suggestions(code, session) { suggested = found }
@@ -340,6 +395,7 @@ struct SlotSheet: View {
     @State private var failure: String?
     @State private var working = false
     @State private var hasInstantBook = true
+    @State private var statuses: [HouseOptions.Status] = []
 
     init(code: String, slot: HouseInvitation.Slot?, party: Int, saved: @escaping () -> Void) {
         self.code = code
@@ -357,7 +413,7 @@ struct SlotSheet: View {
                         Text("Someone is booked or waiting, so the day and time stay. Propose another date from the booking instead.")
                             .font(.subheadline).foregroundStyle(theme.fgMuted)
                     }
-                    Card { SlotFields(draft: $draft, dateFixed: slot?.isTaken == true, minPlaces: slot?.held ?? 1, hasInstantBook: hasInstantBook) }
+                    Card { SlotFields(draft: $draft, dateFixed: slot?.isTaken == true, minPlaces: slot?.held ?? 1, hasInstantBook: hasInstantBook, isTonight: slot?.tonight == true, statuses: statuses) }
                     if let failure { FormMessage(failure) }
                     Button(slot == nil ? "Add this date" : "Save") { Task { await save() } }.buttonStyle(.primary)
                     if let slot {
@@ -377,7 +433,11 @@ struct SlotSheet: View {
             .navigationTitle(slot == nil ? "Add a date" : "Edit date")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-            .task { if let options = try? await HouseAPI.options(session) { hasInstantBook = options.hasInstantBook } }
+            .task {
+                guard let options = try? await HouseAPI.options(session) else { return }
+                hasInstantBook = options.hasInstantBook
+                statuses = options.statuses ?? []
+            }
         }
         .presentationDetents([.medium, .large])
     }
@@ -389,7 +449,7 @@ struct SlotSheet: View {
                 // An untouched moment goes back exactly as it was.
                 let body = slot.isTaken
                     ? SlotBody(startsAt: slot.anyTime ? String(slot.startsAt.prefix(10)) : slot.startsAt, anyTime: slot.anyTime,
-                               capacity: edited.capacity, partySizeMax: edited.partySizeMax, instantBook: edited.instantBook)
+                               capacity: edited.capacity, partySizeMax: edited.partySizeMax, instantBook: edited.instantBook, instantStatus: edited.instantStatus)
                     : edited
                 try await HouseAPI.updateSlot(slot.id, body, session)
             } else {
@@ -438,6 +498,8 @@ struct EditInvitationSheet: View {
     @State private var allowsOthers: Bool
     @State private var places: ChosenPlaces
     @State private var content: ContentRules
+    @State private var minStatus: String?
+    @State private var extra: ExtraDraft
     @State private var options: HouseOptions?
     @State private var failure: String?
     @State private var working = false
@@ -453,6 +515,8 @@ struct EditInvitationSheet: View {
         _guests = State(initialValue: i.guestsAllowed)
         _allowsOthers = State(initialValue: i.allowIneligibleToApply)
         _content = State(initialValue: ContentRules(i))
+        _minStatus = State(initialValue: i.minStatus)
+        _extra = State(initialValue: ExtraDraft(i.extra))
         _places = State(initialValue: ChosenPlaces(all: i.locationMode != "specific", ids: Set(i.locations.map(\.id))))
     }
 
@@ -474,6 +538,7 @@ struct EditInvitationSheet: View {
                     if own.count > 1 {
                         FormGroup("Locations") { PlacePicker(locations: own, chosen: $places) }
                     }
+                    if let statuses = options?.statuses { PerksFields(statuses: statuses, minStatus: $minStatus, extra: $extra) }
                     ContentFields(rules: $content, delivers: invitation.collaborationType != "attendance")
                     if let failure { FormMessage(failure) }
                     Button("Save changes") { Task { await save() } }.buttonStyle(.primary).disabled(working)
@@ -499,6 +564,11 @@ struct EditInvitationSheet: View {
             var patch = InvitationPatch(title: title, description: description, brief: brief, rewards: RewardsEditor.bodies(rewards),
                                         minFollowers: Int(reach), guestsAllowed: guests, allowIneligibleToApply: allowsOthers,
                                         deliverDays: content.deliverDays, contentReuse: content.reuse, repeatAllowed: content.repeats)
+            // Known only once the page has them: until then they stay as they are.
+            if options?.statuses != nil {
+                patch.minStatus = Clearable(minStatus)
+                patch.extra = Clearable(extra.body)
+            }
             if own.count > 1 {
                 patch.locationMode = places.all ? "all" : "specific"
                 patch.locationIds = places.all ? nil : places.ids.sorted()

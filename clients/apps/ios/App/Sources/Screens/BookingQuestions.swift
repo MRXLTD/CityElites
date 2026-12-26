@@ -72,6 +72,7 @@ struct BookingQuestions: View {
             if change.changed.contains("rewards") { RewardsSection(rewards: change.rewards, brand: booking.brand.name) }
             if change.changed.contains("guests_allowed") { changed("Guests", "\(change.guestsAllowed)") }
             if change.changed.contains("content_reuse") { changed("Use of the content", BookingText.reuse(change.contentReuse, brand: false)) }
+            if change.changed.contains("extra"), let extra = change.extra { ExtraCard(extra: extra) }
             Button("Accept new terms") { send("terms", AnswerBody(accept: true), "New terms accepted") }.buttonStyle(.primary)
             Button("Keep what we agreed") { send("terms", AnswerBody(accept: false), "The agreed terms stay") }.buttonStyle(.secondary)
         }

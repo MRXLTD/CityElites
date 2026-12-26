@@ -27,6 +27,8 @@ struct BuilderScreen: View {
     @State private var niches: [Int]
     @State private var places: ChosenPlaces
     @State private var content: ContentRules
+    @State private var minStatus: String?
+    @State private var extra: ExtraDraft
     @State private var dates = [SlotDraft.fresh]
     @State private var failure: String?
     @State private var working = false
@@ -49,6 +51,8 @@ struct BuilderScreen: View {
         _niches = State(initialValue: source?.nicheIds ?? [])
         _places = State(initialValue: source?.locationMode == "specific" ? ChosenPlaces(all: false, ids: Set((source?.locations ?? []).map(\.id))) : ChosenPlaces())
         _content = State(initialValue: ContentRules(source))
+        _minStatus = State(initialValue: source?.minStatus)
+        _extra = State(initialValue: ExtraDraft(source?.extra))
     }
 
     var body: some View {
@@ -140,7 +144,7 @@ struct BuilderScreen: View {
             ForEach(dates) { draft in
                 Card {
                     VStack(spacing: 0) {
-                        SlotFields(draft: date(draft), hasInstantBook: o.hasInstantBook)
+                        SlotFields(draft: date(draft), hasInstantBook: o.hasInstantBook, statuses: o.statuses ?? [])
                         if dates.count > 1 {
                             Button("Remove") { dates.removeAll { $0.id == draft.id } }
                                 .font(.subheadline)
@@ -160,7 +164,7 @@ struct BuilderScreen: View {
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("More options").displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
-                        Text("Type, followers, guests, deadline and use of the content. We’ve filled in the usual choices.")
+                        Text("Type, followers, status, guests, deadline and use of the content. We’ve filled in the usual choices.")
                             .font(.footnote)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(theme.fgMuted)
@@ -206,6 +210,7 @@ struct BuilderScreen: View {
         FormGroup("Niches", hint: "Up to \(o.limits.maxNiches). None: creators of every niche.") {
             NichePicker(niches: o.niches.map { .init(id: $0.id, name: $0.name) }, max: o.limits.maxNiches, chosen: $niches)
         }
+        if let statuses = o.statuses { PerksFields(statuses: statuses, minStatus: $minStatus, extra: $extra) }
         ContentFields(rules: $content, delivers: type != "attendance")
     }
 
@@ -251,7 +256,7 @@ struct BuilderScreen: View {
             allowIneligibleToApply: allowsOthers, guestsAllowed: guests,
             deliverDays: content.deliverDays, contentReuse: content.reuse, repeatAllowed: content.repeats,
             locationMode: places.all ? "all" : "specific", locationIds: places.all ? nil : places.ids.sorted(),
-            slots: dates.map { $0.body(party: guests + 1) }
+            slots: dates.map { $0.body(party: guests + 1) }, minStatus: minStatus, extra: extra.body
         )
         do {
             published(try await HouseAPI.publish(body, session))

@@ -30,6 +30,7 @@ struct ThreadScreen: View {
     @State private var picksPhoto = false
     @State private var photoItem: PhotosPickerItem?
     @State private var picksFile = false
+    @State private var takesPhoto = false
     @State private var editing: ThreadMessage?
     @State private var editText = ""
     @State private var preview: URL?
@@ -113,6 +114,13 @@ struct ThreadScreen: View {
             guard let item = photoItem else { return }
             photoItem = nil
             Task { await sendPhoto(item) }
+        }
+        .fullScreenCover(isPresented: $takesPhoto) {
+            CameraPicker { photo in
+                takesPhoto = false
+                if let photo { Task { await sendPhoto(photo) } }
+            }
+            .ignoresSafeArea()
         }
         .fileImporter(isPresented: $picksFile, allowedContentTypes: Self.fileTypes) { result in
             if case .success(let url) = result { Task { await sendFile(url) } }
@@ -304,6 +312,9 @@ struct ThreadScreen: View {
                     // right. Return adds a line; only Send sends.
                     HStack(alignment: .bottom, spacing: 4) {
                         Menu {
+                            if CameraPicker.isThere {
+                                Button { takesPhoto = true } label: { Label("Take a photo", systemImage: "camera") }
+                            }
                             Button { picksPhoto = true } label: { Label("Photo", systemImage: "photo") }
                             Button { picksFile = true } label: { Label("File", systemImage: "doc") }
                             Button { Task { await sendPlace() } } label: { Label("Location", systemImage: "location") }
@@ -450,12 +461,21 @@ struct ThreadScreen: View {
 
     private func sendPhoto(_ item: PhotosPickerItem) async {
         await run {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else {
-                throw APIError(status: 0, code: "photo", message: "That photo could not be read.")
+            guard let data = try await item.loadTransferable(type: Data.self), let photo = UIImage(data: data) else {
+                throw APIError(status: 0, code: "photo", message: PickedPhoto.unusable)
             }
-            return try await InboxAPI.send(file: .init(field: "photo", name: "photo.jpg", mime: "image/jpeg", data: jpeg), to: code, session: session)
+            return try await upload(photo)
         }
+    }
+
+    /// One just taken with the camera (user decision 2026-12-25).
+    private func sendPhoto(_ photo: UIImage) async {
+        await run { try await upload(photo) }
+    }
+
+    private func upload(_ photo: UIImage) async throws -> ThreadMessage {
+        guard let jpeg = photo.sized() else { throw APIError(status: 0, code: "photo", message: PickedPhoto.unusable) }
+        return try await InboxAPI.send(file: .init(field: "photo", name: "photo.jpg", mime: "image/jpeg", data: jpeg), to: code, session: session)
     }
 
     private func sendFile(_ url: URL) async {

@@ -52,24 +52,24 @@ final class CreatorJourneyTests: JourneyTestCase {
             allowLocationIfAsked()
             XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
-            // Another order: the cards glide to their new places (the brunch is
-            // four days older than the dinner), and nothing above them moves.
-            app.swipeUp(velocity: .slow)
-            sleep(1)
-            let place = segment("Near").frame.minY
-            film("discover-sort") {
-                for (order, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near", false)] {
-                    thumbTap(segment(order))
-                    sleep(2)
-                    XCTAssertTrue(segment(order).isSelected, "One tap should sort by \(order)")
-                    XCTAssertEqual(segment("Near").frame.minY, place, accuracy: 1, "Sorting by \(order) should leave the page where it is")
-                    let dinner = card("Tasting menu for two")?.frame.minX ?? 0
-                    let brunch = card("Sunday Brunch Club")?.frame.minX ?? 0
-                    XCTAssertEqual(dinner < brunch, dinnerFirst, "\(order) should put the \(dinnerFirst ? "dinner" : "brunch") first")
-                }
+            // Another order, from the one Filters button: the dinner is four days
+            // younger than the brunch.
+            for (order, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near", false)] {
+                button("Filters").tap()
+                XCTAssertTrue(title("Filters").waitForExistence(timeout: 10), "One button should open the filters")
+                if order == "Latest" { sleep(2); shot("04c-discover-filters") }
+                thumbTap(segment(order))
+                sleep(1)
+                XCTAssertTrue(segment(order).isSelected, "One tap should sort by \(order)")
+                button("Done").tap()
+                XCTAssertTrue(title("Filters").waitForNonExistence(timeout: 10))
+                sleep(1)
+                let dinner = card("Tasting menu for two")?.frame ?? .zero
+                let brunch = card("Sunday Brunch Club")?.frame ?? .zero
+                let first = abs(dinner.minY - brunch.minY) < 20 ? dinner.minX < brunch.minX : dinner.minY < brunch.minY
+                XCTAssertEqual(first, dinnerFirst, "\(order) should put the \(dinnerFirst ? "dinner" : "brunch") first")
             }
             shot("04a-discover-sorted")
-            app.swipeDown(velocity: .slow)
             // The cards sit below the filters, their titles beside the floating
             // tab bar (a tap there lands on the bar), and a swipe that starts
             // on the map pans the map instead of the list. So: tap the card's
@@ -77,7 +77,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(text(containing: "Tasting menu for two").waitForExistence(timeout: 20), "Discover should list the tasting menu")
             shot("04b-discover-card")
             card("Tasting menu for two")?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
-            let request = button("Request a spot")
+            // Some dates are booked at once: the button then says so.
+            let request = app.buttons.matching(NSPredicate(format: "label ==[c] 'Request a spot' OR label ==[c] 'Book a spot'")).firstMatch
             XCTAssertTrue(request.waitForExistence(timeout: 20), "The invitation should offer a request")
             shot("05-invitation")
             let slot = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'left'")).firstMatch
@@ -92,7 +93,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             XCTAssertTrue(request.isEnabled, "With a date and a location the request can be sent")
             request.tap()
-            XCTAssertTrue(text(containing: "Request sent").waitForExistence(timeout: 20), "The request should be sent")
+            let sent = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Request sent' OR label CONTAINS[c] 'You’re booked'")).firstMatch
+            XCTAssertTrue(sent.waitForExistence(timeout: 20), "The request should be sent")
             shot("06-requested")
             tap(button("View booking"), until: button("Conversation"), "View booking should open the request")
             shot("06b-view-booking")
@@ -117,6 +119,17 @@ final class CreatorJourneyTests: JourneyTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
             XCTAssertFalse(button("Show PIN").exists, "No PIN any more: the card only")
+
+            // The iPhone's own form for a new event, filled in (user decision 2026-12-25).
+            let calendar = button("Add to calendar")
+            scrollTo(calendar)
+            calendar.tap()
+            XCTAssertTrue(app.navigationBars.buttons["Cancel"].waitForExistence(timeout: 15), "The calendar's form should open")
+            sleep(1)
+            shot("09b-calendar")
+            app.navigationBars.buttons["Cancel"].firstMatch.tap()
+            let discard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Discard'")).firstMatch
+            if discard.waitForExistence(timeout: 2) { discard.tap() }
 
             let change = button("Change date")
             scrollTo(change)
@@ -144,14 +157,32 @@ final class CreatorJourneyTests: JourneyTestCase {
             let link = app.textFields.firstMatch
             XCTAssertTrue(link.waitForExistence(timeout: 10))
             link.tap()
-            link.typeText("https://instagram.com/p/ci-journey")
+            link.typeText("https://instagram.com/p/ci-journey\n")
             XCTAssertFalse(button("Send").isEnabled, "Nothing goes out that isn't marked as an ad")
-            hideKeyboard()
+            // A second link and a screenshot of a Story (user decision 2026-12-25).
+            button("Add a link").tap()
+            let second = app.textFields["Link 2"].firstMatch
+            XCTAssertTrue(second.waitForExistence(timeout: 5), "A second link should get its own field")
+            second.tap()
+            second.typeText("https://tiktok.com/@mia/video/2\n")
+            let pictures = button("Add pictures")
+            scrollTo(pictures)
+            pictures.tap()
+            XCTAssertTrue(button("Remove picture 1").waitForExistence(timeout: 20), "The picture should upload")
             let marked = app.switches.firstMatch
+            scrollTo(marked)
             marked.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
             shot("12-delivery-sheet")
             button("Send").tap()
             XCTAssertTrue(text(containing: "ci-journey").waitForExistence(timeout: 20), "The delivery should show on the booking")
+            let picture = button("Picture 1")
+            scrollTo(picture)
+            shot("12b-delivered")
+            picture.tap()
+            XCTAssertTrue(button("Close").waitForExistence(timeout: 10), "A tap should open the picture whole")
+            sleep(1)
+            shot("12c-picture")
+            button("Close").tap()
             let stars = button("5 of 5 stars")
             scrollTo(stars)
             stars.tap()

@@ -53,7 +53,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         APIBaseURL: $(API_BASE_URL)
         NSLocationWhenInUseUsageDescription: Shows invitations near you, and lets you share where you are in a conversation.
-        NSCameraUsageDescription: Reads a creator’s Member card when you check them in.
+        NSCameraUsageDescription: Reads a creator’s Member card when you check them in, and takes the photos you send in a conversation.
         # Plain http only to local addresses: the UI journey's test server on
         # the CI Mac (127.0.0.1). Every real server is https.
         NSAppTransportSecurity:

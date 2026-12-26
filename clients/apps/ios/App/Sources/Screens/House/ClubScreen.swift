@@ -24,7 +24,7 @@ struct ClubScreen: View {
                     EmptyList(systemImage: "lock", title: "Not in your plan", message: leftOut)
                 } else if let members {
                     if members.isEmpty {
-                        EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
+                        nobody
                     } else if let meta {
                         Text(HouseText.count(meta.total, "member", "members")).font(.subheadline).foregroundStyle(theme.fgMuted)
                     }
@@ -33,6 +33,9 @@ struct ClubScreen: View {
                         ForEach(members) { m in
                             NavigationLink(value: AppRoute.profile(m.username)) { ClubCard(member: m) }
                                 .buttonStyle(.plain)
+                                .overlay(alignment: .topTrailing) {
+                                    if let saved = m.saved { SaveButton(username: m.username, name: m.name, saved: saved) }
+                                }
                                 .onAppear { if m.id == members.last?.id { Task { await more() } } }
                         }
                     }
@@ -67,6 +70,26 @@ struct ClubScreen: View {
             await load()
         }
         .task { if options == nil { options = try? await HouseAPI.options(session) } }
+    }
+
+    @ViewBuilder
+    private var nobody: some View {
+        switch filters.show {
+        case .saved where !narrowed:
+            EmptyList(systemImage: "bookmark", title: "Nobody saved yet", message: "Tap the bookmark on a creator to keep them here. Only your team sees this list.")
+        case .coming where !narrowed:
+            EmptyList(systemImage: "airplane", title: "Nobody is on the way", message: "Creators whose trip leads to a city of yours appear here.")
+        default:
+            EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
+        }
+    }
+
+    /// Something besides Show leaves people out.
+    private var narrowed: Bool {
+        var plain = ClubFilters()
+        plain.show = filters.show
+        plain.sort = filters.sort
+        return filters != plain
     }
 
     private var filtered: Bool {
@@ -119,7 +142,11 @@ private struct ClubCard: View {
             }
             VStack(spacing: 3) {
                 Text(StandingText.audience(member.audience)).font(.footnote).foregroundStyle(theme.fg)
-                Text(member.city ?? "@\(member.username)").font(.footnote).foregroundStyle(theme.fgMuted)
+                if let trip = member.trip {
+                    Text(trip.line).font(.footnote).foregroundStyle(theme.accent)
+                } else {
+                    Text(member.city ?? "@\(member.username)").font(.footnote).foregroundStyle(theme.fgMuted)
+                }
                 if let niche = member.niches.first {
                     Text(member.niches.count > 1 ? "\(niche) · +\(member.niches.count - 1)" : niche)
                         .controlLabel(size: 9).foregroundStyle(theme.fgSubtle).padding(.top, 2)
@@ -138,6 +165,55 @@ private struct ClubCard: View {
     }
 }
 
+/// The bookmark on a creator: the brand's own list, seen by its team alone
+/// (user decision 2026-12-25; the web's `SaveButton`).
+struct SaveButton: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    let username: String
+    let name: String
+    private let saved: Bool
+    @State private var isOn: Bool
+    @State private var working = false
+
+    init(username: String, name: String, saved: Bool) {
+        self.username = username
+        self.name = name
+        self.saved = saved
+        _isOn = State(initialValue: saved)
+    }
+
+    var body: some View {
+        Button { Task { await toggle() } } label: {
+            Image(systemName: isOn ? "bookmark.fill" : "bookmark")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(isOn ? theme.accent : theme.fgMuted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(working)
+        // Changed elsewhere, on the profile for example.
+        .onChange(of: saved) { isOn = saved }
+        .sensoryFeedback(.selection, trigger: isOn)
+        .accessibilityLabel(isOn ? "Remove \(name) from your saved creators" : "Save \(name)")
+    }
+
+    /// At once on the screen; back again when the server says no.
+    private func toggle() async {
+        let want = !isOn
+        isOn = want
+        working = true
+        defer { working = false }
+        do {
+            isOn = try await HouseAPI.save(username, want, session)
+        } catch {
+            session.handle(error)
+            isOn = !want
+        }
+    }
+}
+
 private struct ClubFilterSheet: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -148,11 +224,14 @@ private struct ClubFilterSheet: View {
         NavigationStack {
             PageScrollView {
                 VStack(alignment: .leading, spacing: 26) {
+                    FormGroup("Show") {
+                        TabSlider("Show", selection: $filters.show, options: ClubFilters.Show.allCases.map { (value: $0, label: $0.label) })
+                    }
                     FormGroup("Audience") {
                         TabSlider("Audience", selection: $filters.minAudience, options: [(0, "Any"), (10_000, "10K+"), (50_000, "50K+"), (100_000, "100K+")].map { (value: $0.0, label: $0.1) })
                     }
                     FormGroup("Order") {
-                        TabSlider("Order", selection: $filters.sort, options: [(value: .audience, label: "Audience"), (value: .newest, label: "Newest")])
+                        TabSlider("Order", selection: $filters.sort, options: ClubFilters.Sort.allCases.map { (value: $0, label: $0.label) })
                     }
                     FilledField("City") { TextField("", text: $filters.city).autocorrectionDisabled().accessibilityLabel("City") }
                     if let options {

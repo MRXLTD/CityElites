@@ -61,6 +61,14 @@ struct HouseOptions: Decodable, Sendable {
         /// Why no more invitations can go live, in the server's words.
         let full: String?
         let instantBook: Bool
+        var tonight: Bool? = nil
+    }
+
+    /// A status a brand can choose for its perks: "Club and up".
+    struct Status: Decodable, Sendable, Hashable, Identifiable {
+        let status: String
+        let label: String
+        var id: String { status }
     }
 
     let niches: [Niche]
@@ -68,8 +76,10 @@ struct HouseOptions: Decodable, Sendable {
     let locations: [Location]
     let limits: Limits
     let plan: Room?
+    var statuses: [Status]? = nil
 
     var hasInstantBook: Bool { plan?.instantBook ?? true }
+    var hasTonight: Bool { plan?.tonight ?? true }
 }
 
 /// `BrandInvitationResource`: a brand's own invitation.
@@ -92,9 +102,20 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
         let instantBook: Bool
         /// Takes no new requests; its bookings stay.
         let closed: Bool?
+        /// Booked at once from this status up only.
+        var instantStatus: String? = nil
+        /// Offered for the same day, at one place.
+        var tonight: Bool? = nil
+        var locationId: Int? = nil
 
         var isClosed: Bool { closed == true }
-        var label: String { BookingText.slot(startsAt, anyTime: anyTime) }
+        /// "Tonight · 19:30" as long as it is that day.
+        var isTonight: Bool { tonight == true && Calendar.current.isDateInToday(BookingText.parse(startsAt) ?? .distantPast) }
+        var label: String {
+            let day = BookingText.slot(startsAt, anyTime: anyTime)
+            guard isTonight, let time = day.components(separatedBy: " · ").last else { return day }
+            return "Tonight · \(time)"
+        }
         var isTaken: Bool { held + pending > 0 }
         var isAhead: Bool { (BookingText.parse(startsAt) ?? .distantPast) > Date() }
     }
@@ -122,6 +143,10 @@ struct HouseInvitation: Decodable, Sendable, Identifiable {
     let locations: [HouseOptions.Location]
     let slots: [Slot]
     let counts: Counts
+    /// Only from this status up, and what it adds for higher ones.
+    var minStatus: String? = nil
+    var minStatusLabel: String? = nil
+    var extra: Invitation.Extra? = nil
 
     var isLive: Bool { status == "active" }
     var imageURLs: [URL] { images.compactMap { URL(string: $0.url) } }
@@ -135,6 +160,8 @@ struct SlotBody: Encodable, Sendable, Equatable {
     let capacity: Int
     let partySizeMax: Int
     let instantBook: Bool
+    /// Booked at once from this status up; nil: everyone.
+    var instantStatus: String? = nil
 
     static func moment(_ date: Date, anyTime: Bool) -> String {
         guard anyTime else { return date.formatted(.iso8601) }
@@ -144,6 +171,23 @@ struct SlotBody: Encodable, Sendable, Equatable {
 }
 
 struct RewardBody: Encodable, Sendable { let type: String; let details: String }
+
+struct ExtraBody: Encodable, Sendable { let status: String; let guests: Int; let details: String? }
+
+/// A value that can also be taken away: `.none` is sent as null, a missing one not at all.
+enum Clearable<Value: Encodable & Sendable>: Encodable, Sendable {
+    case none, some(Value)
+
+    init(_ value: Value?) { self = value.map(Self.some) ?? .none }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .none: try container.encodeNil()
+        case let .some(value): try container.encode(value)
+        }
+    }
+}
 
 /// `POST /house/invitations`
 struct PublishBody: Encodable, Sendable {
@@ -164,6 +208,8 @@ struct PublishBody: Encodable, Sendable {
     let locationMode: String
     let locationIds: [Int]?
     let slots: [SlotBody]
+    let minStatus: String?
+    let extra: ExtraBody?
 }
 
 /// `PATCH /house/invitations/{code}`: only what changed.
@@ -181,6 +227,8 @@ struct InvitationPatch: Encodable, Sendable {
     var locationMode: String?
     var locationIds: [Int]?
     var status: String?
+    var minStatus: Clearable<String>?
+    var extra: Clearable<ExtraBody>?
 }
 
 /// Where an invitation takes place. Picking every place one by one is "All
@@ -211,6 +259,8 @@ struct SuggestedCreator: Decodable, Sendable, Identifiable {
     let niches: [String]
     let audience: Int
     let badge: MemberCardData.Badge?
+    /// On their way to a city of this invitation.
+    var trip: TripNote? = nil
     var id: String { code }
     var line: String { [city, niches.first].compactMap { $0 }.joined(separator: " · ") }
 }
@@ -292,6 +342,9 @@ struct ClubPage: Decodable, Sendable {
         let niches: [String]
         let audience: Int
         let standing: Standing
+        var saved: Bool? = nil
+        /// On their way to a city of the brand's.
+        var trip: TripNote? = nil
         var id: String { code }
         var isElite: Bool { standing.badge?.isTop == true }
     }
@@ -303,14 +356,23 @@ struct ClubPage: Decodable, Sendable {
 }
 
 struct ClubFilters: Equatable, Sendable {
-    enum Sort: String, CaseIterable, Sendable { case audience, newest }
+    enum Sort: String, CaseIterable, Sendable {
+        case status, audience, newest
+        var label: String { rawValue.capitalized }
+    }
+
+    enum Show: String, CaseIterable, Sendable {
+        case everyone, saved, coming
+        var label: String { self == .everyone ? "Everyone" : self == .saved ? "Saved" : "On their way" }
+    }
 
     var q = ""
     var city = ""
     var niche: Int?
     var platform: String?
     var minAudience = 0
-    var sort = Sort.audience
+    var sort = Sort.status
+    var show = Show.everyone
 }
 
 /// `GET /house/scan/{member}`: whose card it is, and their bookings here today.
@@ -369,6 +431,8 @@ enum HouseAPI {
     private struct KeysBody: Encodable, Sendable { let images: [String] }
     private struct Staged: Decodable, Sendable { let cover: String; let url: String }
     private struct Suggestions: Decodable, Sendable { let data: [SuggestedCreator] }
+    private struct Saved: Decodable, Sendable { let saved: Bool }
+    private struct TonightBody: Encodable, Sendable { let startsAt: String; let capacity: Int; let locationId: Int? }
     private struct ClosedBody: Encodable, Sendable { let closed: Bool }
     private struct InviteBody: Encodable, Sendable { let username: String; let slotId: Int; let note: String?; let locationId: Int? }
     private struct Invited: Decodable, Sendable { let code: String }
@@ -433,6 +497,11 @@ enum HouseAPI {
         _ = try await server(s).put("house/slots/\(slot)/closed", ClosedBody(closed: closed), as: Empty.self)
     }
 
+    /// Places for later today, booked at once; the answer says how many creators were told.
+    static func offerTonight(_ code: String, at: Date, places: Int, location: Int?, _ s: Session) async throws -> Tonight {
+        try await server(s).post("house/invitations/\(code)/tonight", TonightBody(startsAt: SlotBody.moment(at, anyTime: false), capacity: places, locationId: location))
+    }
+
     static func suggestions(_ code: String, _ s: Session) async throws -> [SuggestedCreator] {
         try await server(s).get("house/invitations/\(code)/suggestions", as: Suggestions.self).data
     }
@@ -468,8 +537,16 @@ enum HouseAPI {
         if !city.isEmpty { path += "&city=\(query(city))" }
         if let niche = f.niche { path += "&niche=\(niche)" }
         if let platform = f.platform { path += "&platform=\(platform)" }
+        if f.show != .everyone { path += "&\(f.show.rawValue)=1" }
         if f.minAudience > 0 { path += "&min_audience=\(f.minAudience)" }
         return try await server(s).get(path)
+    }
+
+    /// The brand's own list of creators; true when they are on it now.
+    static func save(_ username: String, _ on: Bool, _ s: Session) async throws -> Bool {
+        let path = "house/saved/\(username)"
+        let api = try server(s)
+        return on ? try await api.put(path, Empty(), as: Saved.self).saved : try await api.delete(path, as: Saved.self).saved
     }
 
     static func lookUp(_ member: String, _ s: Session) async throws -> ScannedCard {
@@ -478,6 +555,20 @@ enum HouseAPI {
 
     static func checkIn(_ booking: Booking, card: String, typed: Bool, _ s: Session) async throws -> Booking {
         try await server(s).post("house/scan", ScanBody(collaborationId: booking.id, card: card, typed: typed))
+    }
+}
+
+/// The answer to an offer for tonight.
+struct Tonight: Decodable, Sendable {
+    let invitation: HouseInvitation
+    let told: Int
+
+    var words: String {
+        switch told {
+        case 0: return "Offered for tonight"
+        case 1: return "Offered for tonight. 1 creator nearby knows."
+        default: return "Offered for tonight. \(HouseText.figure(told)) creators nearby know."
+        }
     }
 }
 
