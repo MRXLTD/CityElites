@@ -4,6 +4,7 @@ import SwiftUI
 /// The Inbox (the web's /inbox), in two tabs (user decision 2026-12-23):
 /// Messages, one conversation per booking with unread counts, and Updates,
 /// what happened to requests and bookings. Opening Updates marks them read.
+/// Both lists stand on a rounded surface, as on the web (user decision 2026-12-26).
 /// The tab bar's badge counts both.
 struct InboxScreen: View {
     enum Tab: Hashable { case messages, updates }
@@ -47,14 +48,19 @@ struct InboxScreen: View {
     private func list(_ page: Tab) -> some View {
         List {
             if page == tab, let failure {
-                FormMessage(failure).listRowBackground(theme.bg).listRowSeparator(.hidden)
+                FormMessage(failure).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
-            switch page {
-            case .messages: messages
-            case .updates: news
+            Section {
+                switch page {
+                case .messages: messages
+                case .updates: news
+                }
             }
         }
-        .listStyle(.plain)
+        .listStyle(.insetGrouped)
+        // As wide as the title and the slider above it.
+        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .contentMargins(.top, 12, for: .scrollContent)
         .contentMargins(.bottom, 16, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(theme.bg)
@@ -67,17 +73,14 @@ struct InboxScreen: View {
             if rows.isEmpty {
                 EmptyList(systemImage: "bubble.left.and.bubble.right", title: "No conversations yet",
                           message: "Once a booking is confirmed, you can start a conversation from its page.")
-                    .listRowBackground(theme.bg)
+                    .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
             ForEach(rows) { row in
                 NavigationLink(value: row.isSupport ? AppRoute.supportTicket(row.code) : AppRoute.thread(row.code)) {
                     InboxRowView(row: row)
                 }
-                .listRowBackground(theme.bg)
-                .listRowSeparatorTint(theme.border)
-                // No line above the first row (user decision 2026-12-19).
-                .listRowSeparator(row.id == rows.first?.id ? .hidden : .automatic, edges: .top)
+                .modifier(InboxLine())
             }
         } else if failure == nil {
             waiting
@@ -89,7 +92,7 @@ struct InboxScreen: View {
         if let updates {
             if updates.data.isEmpty {
                 EmptyList(systemImage: "bell", title: "No updates yet", message: "Requests, bookings and reminders show up here.")
-                    .listRowBackground(theme.bg)
+                    .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
             ForEach(updates.data) { item in
@@ -100,9 +103,7 @@ struct InboxScreen: View {
                         ActivityRow(item: item)
                     }
                 }
-                .listRowBackground(theme.bg)
-                .listRowSeparatorTint(theme.border)
-                .listRowSeparator(item.id == updates.data.first?.id ? .hidden : .automatic, edges: .top)
+                .modifier(InboxLine())
             }
         } else if failure == nil {
             waiting
@@ -110,7 +111,7 @@ struct InboxScreen: View {
     }
 
     private var waiting: some View {
-        ProgressView().frame(maxWidth: .infinity).listRowBackground(theme.bg).listRowSeparator(.hidden)
+        ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
     }
 
     private func load() async {
@@ -143,6 +144,19 @@ struct InboxScreen: View {
             let list = try? await InboxAPI.list(session: session)
             if rows == nil { rows = list }
         }
+    }
+}
+
+/// A row of either list: on the surface, its line beginning where the words do. Left
+/// alone, a line begins at a row's first text, which can be the initials in a photo's place.
+private struct InboxLine: ViewModifier {
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 70 }
+            .listRowBackground(theme.surface)
+            .listRowSeparatorTint(theme.border)
     }
 }
 

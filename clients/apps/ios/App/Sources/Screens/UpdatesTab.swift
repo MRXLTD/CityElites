@@ -82,7 +82,7 @@ struct ActivityRow: View {
                     .font(.title3)
                     .foregroundStyle(theme.accent)
                     .frame(width: 56, height: 56)
-                    .background(theme.surface, in: Circle())
+                    .background(theme.surfaceRaised, in: Circle())
             }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {

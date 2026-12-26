@@ -549,6 +549,8 @@ spec is not in the repo: ask the user.
   chime for messages only. Updates are `app_notifications` rows (not
   `message`), created only by `AppNotification::send()`; rows show the
   member's current name and photo (`subject_user_id`), `headline` + `action`.
+- **No list stands straight on the background (U 2026-12-26)**: rows are on a rounded surface, on the
+  iPhone an inset grouped `List` with `theme.surface` behind its rows.
 - Messages lists only conversations someone has written in (U 2026-12-25); older
   ones load on scrolling up (`GET …/thread/older?before=`).
 - `ThreadService` decides who may write: nobody while a request is undecided

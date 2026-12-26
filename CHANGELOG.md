@@ -11,6 +11,11 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.18.1
+
+Better
+- iPhone: the conversations and updates in the Inbox stand on a rounded surface, as on the website, no longer straight on the background.
+
 ## 0.18.0
 
 New
