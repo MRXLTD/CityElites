@@ -6,6 +6,13 @@ struct APIError: Error, LocalizedError, Sendable, Equatable {
     let status: Int
     let code: String
     let message: String
+    /// What some refusals say besides: the booking in the way, or why not yet.
+    var context: Context? = nil
+
+    struct Context: Decodable, Sendable, Equatable {
+        let code: String?
+        let why: String?
+    }
 
     var errorDescription: String? { message }
 
@@ -95,10 +102,16 @@ struct APIClient: Sendable {
     /// Raw bytes from a path on the site (`/api/v1/messages/5/attachment`):
     /// private chat photos and files, which need the bearer token.
     func data(sitePath: String) async throws -> Data {
+        try await file(sitePath: sitePath).data
+    }
+
+    /// The same with the name the server gives it (the member's own data as a ZIP).
+    func file(sitePath: String, timeout: TimeInterval = 60) async throws -> (data: Data, name: String?) {
         let trimmed = sitePath.hasPrefix("/") ? String(sitePath.dropFirst()) : sitePath
         let target = URL(string: trimmed, relativeTo: baseURL.absoluteString.hasSuffix("/") ? baseURL : baseURL.appending(path: ""))?.absoluteURL
             ?? baseURL.appending(path: trimmed)
-        return try await perform(authorized(target, method: "GET", timeout: 60)).data
+        let answer = try await perform(authorized(target, method: "GET", timeout: timeout))
+        return (answer.data, answer.name)
     }
 
     private func authorized(_ target: URL, method: String, timeout: TimeInterval) -> URLRequest {
@@ -114,7 +127,13 @@ struct APIClient: Sendable {
         return request
     }
 
-    private func perform(_ request: URLRequest) async throws -> (data: Data, status: Int) {
+    private struct Answer {
+        let data: Data
+        let status: Int
+        let name: String?
+    }
+
+    private func perform(_ request: URLRequest) async throws -> Answer {
         let data: Data
         let response: URLResponse
         do {
@@ -130,10 +149,10 @@ struct APIClient: Sendable {
         guard (200..<300).contains(status) else {
             throw Self.error(status: status, data: data)
         }
-        return (data, status)
+        return Answer(data: data, status: status, name: response.suggestedFilename)
     }
 
-    private func decode<T: Decodable>(_ result: (data: Data, status: Int), as type: T.Type, from path: String) throws -> T {
+    private func decode<T: Decodable>(_ result: Answer, as type: T.Type, from path: String) throws -> T {
         do {
             return try Self.decoder.decode(T.self, from: result.data.isEmpty ? Data("{}".utf8) : result.data)
         } catch {
@@ -171,14 +190,28 @@ struct APIClient: Sendable {
     /// answer `{message, errors}`.
     private static func error(status: Int, data: Data) -> APIError {
         struct Envelope: Decodable {
-            struct Inner: Decodable { let code: String?; let message: String? }
+            struct Inner: Decodable {
+                let code: String?
+                let message: String?
+                let context: APIError.Context?
+
+                enum CodingKeys: String, CodingKey { case code, message, context }
+
+                /// Each part for itself: a context of another shape must not cost the message.
+                init(from decoder: Decoder) throws {
+                    let values = try decoder.container(keyedBy: CodingKeys.self)
+                    code = try? values.decode(String.self, forKey: .code)
+                    message = try? values.decode(String.self, forKey: .message)
+                    context = try? values.decode(APIError.Context.self, forKey: .context)
+                }
+            }
             let error: Inner?
             let message: String?
         }
         let envelope = try? decoder.decode(Envelope.self, from: data)
         let code = envelope?.error?.code ?? (status == 401 ? "unauthenticated" : status == 422 ? "invalid" : "http_\(status)")
         let message = envelope?.error?.message ?? envelope?.message ?? fallbackMessage(status)
-        return APIError(status: status, code: code, message: message)
+        return APIError(status: status, code: code, message: message, context: envelope?.error?.context)
     }
 
     private static func fallbackMessage(_ status: Int) -> String {

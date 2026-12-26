@@ -173,13 +173,14 @@ enum LaunchOptions {
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }
     /// `-screenshot.loginStep code|password` opens that step of the login (screenshots).
     static var loginStep: LoginScreen.Step { LoginScreen.Step(rawValue: UserDefaults.standard.string(forKey: "screenshot.loginStep") ?? "") ?? .email }
-    /// `-screenshot.door suspended|welcomeBack`: what stands between the login and the app
-    /// (`cards`: all ten finishes at once);
-    /// `-screenshot.doorStep write|sent` opens that step of the first.
+    /// `-screenshot.door suspended|declined|setup|welcomeBack`: what stands between the login
+    /// and the app (`cards`: all ten finishes at once);
+    /// `-screenshot.doorStep`: write or sent of the first two, any step of the setup (`logo`: a brand's photo).
     static var door: String? { UserDefaults.standard.string(forKey: "screenshot.door") }
-    static var suspendedStep: SuspendedScreen.Step { SuspendedScreen.Step(rawValue: UserDefaults.standard.string(forKey: "screenshot.doorStep") ?? "") ?? .page }
+    static var doorStep: String { UserDefaults.standard.string(forKey: "screenshot.doorStep") ?? "" }
+    static var helpStep: HelpStep { HelpStep(rawValue: doorStep) ?? .page }
     static var opensSettings: Bool { UserDefaults.standard.bool(forKey: "screenshot.settings") }
-    /// Opens a page of Me: account, activity, card-settings or profile.
+    /// Opens a page of Me: account, card-settings, privacy, password, terms, support, leave, server or profile.
     static var openMePage: String? { UserDefaults.standard.string(forKey: "screenshot.me") }
     /// The preview card's status: member, insider (default), club or city_elite.
     static var sampleStatus: String { UserDefaults.standard.string(forKey: "screenshot.status") ?? "insider" }

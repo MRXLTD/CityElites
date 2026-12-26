@@ -1,34 +1,28 @@
 import DesignSystem
 import SwiftUI
 
-/// All a suspended member sees, in the login's look without its crown (user
-/// decisions 2026-12-25): "Card deactivated" (a brand's membership), Log out and
-/// Get support, in that order. No Inbox: what they write is answered by email. Once
-/// the team lets them back in, the app opens by itself.
-struct SuspendedScreen: View {
-    enum Step: String { case page, write, sent }
+/// Where a page without an Inbox stands: itself, a message to the team, or that it is sent.
+enum HelpStep: String { case page, write, sent }
 
+/// All that is left of the app for somebody we shut out, in the login's look
+/// without its crown (user decisions 2026-12-25): what happened in two words, Log
+/// out and Get support, in that order. No Inbox: what they write is answered by
+/// email. Once the team lets them back in, the app opens by itself.
+private struct ShutPage: View {
     let me: Me
+    let title: String
+    let lead: String
 
     @Environment(Session.self) private var session
     @Environment(\.theme) private var appTheme
     @Environment(\.scenePhase) private var scenePhase
-    @State private var step: Step = LaunchOptions.suspendedStep
-    @State private var message = ""
-    @State private var sending = false
-    @State private var failure: String?
-    @FocusState private var writing: Bool
+    @State private var step: HelpStep = LaunchOptions.helpStep
 
     private var theme: Theme { appTheme.dark }
-    private var text: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         LoginPage(step: step) {
-            switch step {
-            case .page: page
-            case .write: write
-            case .sent: sent
-            }
+            if step == .page { page } else { WriteToUs(email: me.email, step: $step) }
         }
         .environment(\.theme, theme)
         .environment(\.colorScheme, .dark)
@@ -44,10 +38,7 @@ struct SuspendedScreen: View {
 
     private var page: some View {
         VStack(alignment: .leading, spacing: 28) {
-            LoginHeading(
-                title: me.isBrand ? "Membership deactivated" : "Card deactivated",
-                lead: "You can’t use \(AppConfig.displayName) for now. If you have a question, write to us."
-            )
+            LoginHeading(title: title, lead: lead)
             VStack(spacing: 12) {
                 Button("Log out") { Task { await session.logOut() } }
                     .buttonStyle(.primary)
@@ -57,10 +48,61 @@ struct SuspendedScreen: View {
             }
         }
     }
+}
+
+/// "Card deactivated", or a brand's membership.
+struct SuspendedScreen: View {
+    let me: Me
+
+    var body: some View {
+        ShutPage(me: me, title: me.isBrand ? "Membership deactivated" : "Card deactivated",
+                 lead: "You can’t use \(AppConfig.displayName) for now. If you have a question, write to us.")
+    }
+}
+
+/// A brand that registered and that we didn't take: the reason, in our words.
+struct DeclinedScreen: View {
+    let me: Me
+
+    var body: some View {
+        ShutPage(me: me, title: "Not approved",
+                 lead: ["We can’t offer your brand a membership at the moment.", me.declined ?? ""].filter { !$0.isEmpty }.joined(separator: " "))
+    }
+}
+
+/// A message to the team from a page of its own (shut out, or not set up yet). The answer comes by email.
+struct WriteToUs: View {
+    let email: String
+    /// The page's own, which moves with it.
+    @Binding var step: HelpStep
+
+    @Environment(Session.self) private var session
+    @Environment(\.theme) private var theme
+    @State private var isSent: Bool
+    @State private var message = ""
+    @State private var sending = false
+    @State private var failure: String?
+    @FocusState private var writing: Bool
+
+    private var text: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    init(email: String, step: Binding<HelpStep>) {
+        self.email = email
+        _step = step
+        _isSent = State(initialValue: step.wrappedValue == .sent)
+    }
+
+    var body: some View {
+        if isSent {
+            sent.transition(.loginStep)
+        } else {
+            write.transition(.loginStep)
+        }
+    }
 
     private var write: some View {
         VStack(alignment: .leading, spacing: 28) {
-            LoginHeading(title: "Get support", lead: "Write us a message. We answer by email, at \(me.email).")
+            LoginHeading(title: "Get support", lead: "Write us a message. We answer by email, at \(email).")
             VStack(spacing: 20) {
                 FilledField("How can we help?", multiline: true) {
                     TextField("", text: $message, axis: .vertical)
@@ -88,7 +130,7 @@ struct SuspendedScreen: View {
 
     private var sent: some View {
         VStack(alignment: .leading, spacing: 28) {
-            LoginHeading(title: "Message sent", lead: "We answer by email, at \(me.email).")
+            LoginHeading(title: "Message sent", lead: "We answer by email, at \(email).")
             Button("Done") { step = .page }
                 .buttonStyle(.secondary)
         }
@@ -102,8 +144,8 @@ struct SuspendedScreen: View {
         Task {
             defer { sending = false }
             do {
-                try await SupportAPI.sendWhileSuspended(text, session: session)
-                message = ""
+                try await SupportAPI.sendWithoutInbox(text, session: session)
+                isSent = true
                 step = .sent
             } catch {
                 session.handle(error)

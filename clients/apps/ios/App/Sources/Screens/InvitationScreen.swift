@@ -104,6 +104,8 @@ struct InvitationScreen: View {
             } else if booked == nil, inv.canAsk, inv.eligibility?.mayRequest ?? true {
                 form(inv)
             }
+
+            ReportLink(title: "Report this invitation", name: inv.brand.name, subject: .invitation(code: inv.code))
         }
         .padding(20)
         .padding(.bottom, 24)

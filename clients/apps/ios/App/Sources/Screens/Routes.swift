@@ -15,6 +15,8 @@ enum AppRoute: Hashable {
     case scan
     case cardSettings
     case appSettings
+    case privacy
+    case legal(LegalPage)
     case server
     case leave
     case support
@@ -97,6 +99,8 @@ private struct AppRoutes: ViewModifier {
         case .scan: ScanScreen()
         case .cardSettings: CardSettingsScreen(showsCard: showsCard)
         case .appSettings: AppSettingsScreen()
+        case .privacy: PrivacyScreen()
+        case .legal(let page): LegalScreen(page: page)
         case .server: ServerCheckScreen()
         case .leave: LeaveScreen()
         case .support: SupportScreen()

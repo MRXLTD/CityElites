@@ -45,7 +45,8 @@ struct SupportThread: Decodable, Sendable {
 
 /// The web's words (en.ts `support.*`).
 enum SupportText {
-    static var team: String { "Member support" }
+    /// Creators write to Member support, brands to Support (user decision 2026-12-25).
+    static func team(_ me: Me?) -> String { me?.isBrand == true ? "Support" : "Member support" }
 
     static func closed(by: String?, at: String?) -> String {
         let day = at.flatMap { BookingText.parse($0) }.map { $0.formatted(Date.FormatStyle().locale(Locale(identifier: "en_GB")).weekday(.abbreviated).day().month(.abbreviated)) } ?? ""
@@ -88,8 +89,8 @@ enum SupportAPI {
         return try await api.upload("support/tickets/\(code)/messages", fields: text.isEmpty ? [:] : ["body": text], file: file)
     }
 
-    /// All a suspended member can send. The answer comes by email.
-    static func sendWhileSuspended(_ text: String, session: Session) async throws {
+    /// From a page without an Inbox (shut out, or not set up yet). The answer comes by email.
+    static func sendWithoutInbox(_ text: String, session: Session) async throws {
         struct Body: Encodable, Sendable { let message: String }
         guard let api = session.api, session.me != nil else { throw previewOnly }
         _ = try await api.post("support/suspended", Body(message: text), as: Empty.self)

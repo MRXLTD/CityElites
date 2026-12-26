@@ -3,7 +3,7 @@ import XCTest
 /// The whole creator side, tapped through like a member would, against the
 /// test server CI starts on this Mac (`browser:seed --reference=fixture --ios`):
 /// Mia (influencer@sandbox.test) with a booking today, one to deliver,
-/// one to rate and open dates to request. In five parts, run in this order.
+/// one to rate and open dates to request. In seven parts, run in this order.
 /// Every step leaves a screenshot in the test results; a missing screen fails the run.
 @MainActor
 final class CreatorJourneyTests: JourneyTestCase {
@@ -137,11 +137,18 @@ final class CreatorJourneyTests: JourneyTestCase {
             booking.tap()
             let submit = button("Submit delivery")
             XCTAssertTrue(submit.waitForExistence(timeout: 20))
+            XCTAssertTrue(title("This is advertising").exists, "What the law asks stands on the booking")
+            shot("11b-advertising")
+            scrollTo(submit)
             submit.tap()
             let link = app.textFields.firstMatch
             XCTAssertTrue(link.waitForExistence(timeout: 10))
             link.tap()
             link.typeText("https://instagram.com/p/ci-journey")
+            XCTAssertFalse(button("Send").isEnabled, "Nothing goes out that isn't marked as an ad")
+            hideKeyboard()
+            let marked = app.switches.firstMatch
+            marked.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
             shot("12-delivery-sheet")
             button("Send").tap()
             XCTAssertTrue(text(containing: "ci-journey").waitForExistence(timeout: 20), "The delivery should show on the booking")
@@ -223,6 +230,39 @@ final class CreatorJourneyTests: JourneyTestCase {
             button("Send").tap()
             XCTAssertTrue(text(containing: "Hello from the iOS journey").waitForExistence(timeout: 20), "The message should appear")
             shot("15-thread")
+        }
+
+        // 6b. Behind the "…": Report, and Block, which an upcoming booking stops.
+        step("Report and block") {
+            hideKeyboard()
+            let more = app.navigationBars.buttons["More"]
+            let report = button("Report this conversation")
+            tap(more, until: report, "The chat should have a menu")
+            shot("15b-more")
+            report.tap()
+            let send = button("Send report")
+            XCTAssertTrue(send.waitForExistence(timeout: 10))
+            XCTAssertFalse(send.isEnabled, "A report needs a reason")
+            button("Scam or spam").tap()
+            fill("Tell us more", "Asked me to pay outside the app.")
+            shot("15c-report")
+            hideKeyboard()
+            scrollTo(send)
+            send.tap()
+            XCTAssertTrue(title("Thank you").waitForExistence(timeout: 20), "The report should be sent")
+            shot("15d-reported")
+            button("Done").tap()
+
+            let block = button(beginning: "Block ")
+            tap(more, until: block, "The menu should open again")
+            block.tap()
+            let yes = app.alerts.buttons["Block"]
+            XCTAssertTrue(yes.waitForExistence(timeout: 10), "Blocking asks first")
+            shot("15e-block")
+            yes.tap()
+            XCTAssertTrue(text(containing: "Cancel it first").waitForExistence(timeout: 15), "An upcoming booking comes first")
+            shot("15f-block-refused")
+            app.alerts.buttons["Cancel"].tap()
             back()
         }
 
@@ -305,6 +345,30 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("21-app-settings")
             back()
 
+            // Privacy & security, for creators and brands (user decision 2026-12-25).
+            button(beginning: "Privacy & security").tap()
+            XCTAssertTrue(text(containing: "This device").waitForExistence(timeout: 20), "The page should list where they are logged in")
+            shot("21b-privacy")
+            button("Change password").tap()
+            XCTAssertTrue(button("Save password").waitForExistence(timeout: 10), "A password is changed in a sheet")
+            shot("21c-password")
+            button("Cancel").tap()
+            let export = button("Download my data")
+            scrollTo(export)
+            export.tap()
+            let sheet = app.otherElements["ActivityListView"]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 60), "The file should be offered to save or share")
+            sleep(2)
+            shot("21d-my-data")
+            closeShareSheet()
+            let policy = button("Privacy policy")
+            scrollTo(policy)
+            policy.tap()
+            XCTAssertTrue(text(containing: "Version of").waitForExistence(timeout: 20), "The policy should open")
+            shot("21e-privacy-policy")
+            back()
+            back()
+
             logOut()
             shot("22-logged-out")
         }
@@ -319,10 +383,7 @@ final class CreatorJourneyTests: JourneyTestCase {
         FileManager.default.createFile(atPath: face, contents: nil)
         defer { try? FileManager.default.removeItem(atPath: face) }
         let home = text(containing: "Hello,")
-        if home.waitForExistence(timeout: 10) {
-            openTab("Me")
-            logOut()
-        }
+        startLoggedOut(home)
 
         step("Save a login: it is filled in at once") {
             openPasswords()
@@ -418,10 +479,7 @@ final class CreatorJourneyTests: JourneyTestCase {
     /// A suspended member logs in to one page only, and writes to support from it.
     /// Whoever ends a pause by logging in is welcomed back, once (user decisions 2026-12-25).
     func test6SuspendedAndWelcomeBack() throws {
-        if text(containing: "Hello,").waitForExistence(timeout: 10) {
-            openTab("Me")
-            logOut()
-        }
+        startLoggedOut(text(containing: "Hello,"))
 
         try step("Suspended: Get support and Log out, nothing else") {
             try logIn(as: "suspended@sandbox.test", until: title("Card deactivated"))
@@ -449,6 +507,48 @@ final class CreatorJourneyTests: JourneyTestCase {
         }
     }
 
+    /// The first login of a new creator: five steps, none to skip, and then the app
+    /// (user decision 2026-12-25). What the application said is filled in.
+    func test7FirstSetup() throws {
+        startLoggedOut(text(containing: "Hello,"))
+
+        try step("Set up a creator's account") {
+            try logIn(as: "new@sandbox.test", until: title("Your photo"))
+            XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
+            XCTAssertFalse(button("Continue").isEnabled, "A step cannot be skipped")
+            shot("31-setup-first")
+            setupStep("Your photo", shot: "31b-setup-photo") { chooseFirstPhoto() }
+            setupStep("Your name", shot: "31c-setup-name") {
+                XCTAssertTrue(text(containing: "Lisbon").exists, "Their city is there already")
+            }
+            setupStep("Your accounts", shot: "31d-setup-accounts") {
+                XCTAssertFalse(button("Continue").isEnabled, "One account has to be shown as theirs")
+                let check = button("Check Instagram")
+                scrollTo(check)
+                check.tap()
+                XCTAssertTrue(title("Yours").waitForExistence(timeout: 60), "The code in the bio should be found")
+            }
+            setupStep("Your birthday", shot: "31e-setup-birthday")
+            setupStep("Your number", shot: "31f-setup-phone", last: true) {
+                fill("Phone number", "2025550123")
+                hideKeyboard()
+            }
+            XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 30), "The last step opens the app")
+            shot("32-setup-done")
+        }
+    }
+
+    /// iOS's sheet has a cross on some versions and is pulled down on others.
+    private func closeShareSheet() {
+        let close = app.buttons["Close"]
+        if close.waitForExistence(timeout: 3), close.isHittable {
+            close.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        }
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForNonExistence(timeout: 10), "The share sheet should close")
+    }
+
     /// iOS may ask once whether a saved login may be used with this app, which
     /// has no website of its own to vouch for it.
     private func allowSavedLogin() {
@@ -457,14 +557,6 @@ final class CreatorJourneyTests: JourneyTestCase {
             let yes = place.buttons.matching(allow).firstMatch
             if yes.waitForExistence(timeout: 4) { return yes.tap() }
         }
-    }
-
-    private func logOut() {
-        let link = button("Log out")
-        _ = link.waitForExistence(timeout: 10)
-        scrollTo(link)
-        link.tap()
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
     }
 
     /// The email's keyboard, its Passwords key, a look, and iOS's list is there.

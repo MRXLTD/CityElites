@@ -67,16 +67,21 @@ public struct Pill: View {
 }
 
 /// The main button: the accent fill with its own text colour, the theme's control shape.
+/// `compact`: as wide as its words, 34pt high (a button in a row).
 public struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var isEnabled
+    private let compact: Bool
 
-    public init() {}
+    public init(compact: Bool = false) {
+        self.compact = compact
+    }
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .controlLabel(size: 13)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .controlLabel(size: compact ? 12 : 13)
+            .padding(.horizontal, compact ? 14 : 0)
+            .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 34 : 50)
             .foregroundStyle(theme.actionFg)
             // Not yet usable: solid, a darker shade of the accent, never
             // see-through (user decision 2026-12-18).
@@ -85,6 +90,9 @@ public struct PrimaryButtonStyle: ButtonStyle {
                     .overlay { if !isEnabled { TokenShape(theme.radius.control).fill(Color.black.opacity(0.55)) } }
             }
             .opacity(configuration.isPressed ? 0.8 : 1)
+            // The tap area stays at least 44pt.
+            .padding(.vertical, compact ? 5 : 0)
+            .contentShape(Rectangle())
     }
 }
 
@@ -118,6 +126,7 @@ public struct SecondaryButtonStyle: ButtonStyle {
 
 public extension ButtonStyle where Self == PrimaryButtonStyle {
     static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
+    static var primaryCompact: PrimaryButtonStyle { PrimaryButtonStyle(compact: true) }
 }
 
 public extension ButtonStyle where Self == SecondaryButtonStyle {

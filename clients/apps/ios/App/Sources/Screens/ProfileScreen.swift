@@ -8,6 +8,8 @@ struct Profile: Decodable, Sendable {
         let platform: String
         let username: String
         let followers: Int
+        /// They have shown that the account is theirs.
+        var proven: Bool? = nil
     }
 
     struct Standing: Decodable, Sendable {
@@ -111,11 +113,14 @@ enum StandingText {
 /// or open invitations, status in words, and their recent work.
 struct ProfileScreen: View {
     @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
     @Environment(Session.self) private var session
     let username: String
 
     @State private var profile: Profile?
     @State private var failure: String?
+    /// Nobody by that name, or somebody who does not see this member any more.
+    @State private var isGone = false
     /// The open page of past collaborations or open invitations (nine at a time; user decision 2026-12-25).
     @State private var page = 1
     @State private var turning = false
@@ -136,6 +141,8 @@ struct ProfileScreen: View {
         PageScrollView {
             if let profile {
                 content(profile)
+            } else if isGone {
+                EmptyList(systemImage: "person", title: "Nobody here", message: "This profile doesn’t exist any more.").padding(20)
             } else if let failure {
                 FormMessage(failure).padding(20)
             } else {
@@ -181,6 +188,7 @@ struct ProfileScreen: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
             }
         }
+        .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username)) { dismiss() }
         .task { await load() }
         .sheet(isPresented: $inviting) {
             if let profile {
@@ -199,6 +207,12 @@ struct ProfileScreen: View {
                 PhotoViewer(url: url, name: profile?.name ?? "") { enlarged = false }
             }
         }
+    }
+
+    /// Somebody else, whom the "…" is about.
+    private var member: Member? {
+        guard let profile, !profile.isMe else { return nil }
+        return Member(username: profile.username, name: profile.name, canBeBlocked: session.shown?.isBrand != profile.isBrand)
     }
 
     private func openPhoto() async {
@@ -261,6 +275,7 @@ struct ProfileScreen: View {
                                         .scaledToFit()
                                         .frame(width: 20, height: 20)
                                         .foregroundStyle(theme.fgMuted)
+                                        .overlay(alignment: .bottomTrailing) { if social.proven == true { tick } }
                                     Text(StandingText.short(social.followers))
                                         .displayFont(22, relativeTo: .title3)
                                         .foregroundStyle(theme.fg)
@@ -269,7 +284,7 @@ struct ProfileScreen: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers")
+                            .accessibilityLabel("\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers" + (social.proven == true ? ". Confirmed as their own" : ""))
                         }
                     }
                 }
@@ -364,6 +379,17 @@ struct ProfileScreen: View {
         return open == 0 ? "No open invitations right now" : HouseText.count(open, "open invitation", "open invitations")
     }
 
+    /// On the logo of an account they have shown to be theirs (user decision 2026-12-25).
+    private var tick: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 7, weight: .black))
+            .foregroundStyle(theme.actionFg)
+            .frame(width: 13, height: 13)
+            .background(theme.accent, in: Circle())
+            .overlay { Circle().stroke(theme.bg, lineWidth: 1.5) }
+            .offset(x: 6, y: 4)
+    }
+
     static let grid = [GridItem(.flexible(), spacing: 12, alignment: .top), GridItem(.flexible(), spacing: 12, alignment: .top)]
 
     private func stat(_ label: String, _ value: String, seal: Bool = false) -> some View {
@@ -404,8 +430,12 @@ struct ProfileScreen: View {
                 profile = Sample.profile(username)
             }
             failure = nil
+            isGone = false
         } catch {
+            guard !(error is CancellationError) else { return }
             session.handle(error)
+            isGone = (error as? APIError)?.status == 404
+            if isGone { profile = nil }
             failure = error.localizedDescription
         }
     }

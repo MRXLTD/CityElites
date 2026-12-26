@@ -4,7 +4,7 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Me → Member support (user decision 2026-12-18): the member's requests, each
+/// Me → Member support (brands: Support; user decision 2026-12-18): the member's requests, each
 /// a conversation with the team. The header is the tabs' own: a large title and
 /// a round button for a new request (user decision 2026-12-24).
 struct SupportScreen: View {
@@ -45,7 +45,7 @@ struct SupportScreen: View {
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("Member support")
+        .navigationTitle(SupportText.team(session.shown))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -63,7 +63,7 @@ struct SupportScreen: View {
             SupportAvatar(size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Member support")
+                    Text(SupportText.team(session.shown))
                         .font(.headline)
                         .foregroundStyle(theme.fg)
                         .lineLimit(1)
@@ -247,7 +247,7 @@ struct SupportThreadScreen: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {
-                    Text(SupportText.team).font(.subheadline.weight(.semibold)).foregroundStyle(theme.fg).lineLimit(1)
+                    Text(SupportText.team(session.shown)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.fg).lineLimit(1)
                     Text(thread?.subject ?? "").font(.caption).foregroundStyle(theme.fgMuted).lineLimit(1)
                 }
             }
@@ -285,7 +285,7 @@ struct SupportThreadScreen: View {
     private func bubble(_ m: SupportMessage, label: Bool) -> some View {
         VStack(alignment: m.mine ? .trailing : .leading, spacing: 4) {
             if label {
-                Text(SupportText.team).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(SupportText.team(session.shown)).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             }
             HStack {
                 if m.mine { Spacer(minLength: 48) }

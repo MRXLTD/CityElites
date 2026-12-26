@@ -91,10 +91,21 @@ struct BuilderScreen: View {
         }
     }
 
+    /// Our team hasn't approved the brand yet.
+    private var isWaiting: Bool { session.me?.brandWaiting == true }
+
     private var touched: Bool { source != nil || !photos.isEmpty || !title.isEmpty || !brief.isEmpty }
 
     private func form(_ o: HouseOptions) -> some View {
         VStack(alignment: .leading, spacing: 32) {
+            if isWaiting {
+                Card {
+                    Text("As soon as your brand is approved, you can publish invitations here. We’ll email you.")
+                        .font(.subheadline)
+                        .foregroundStyle(theme.fg)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
             if source != nil {
                 Text("Everything is copied. Choose new dates and publish.").font(.subheadline).foregroundStyle(theme.fgMuted)
             }
@@ -114,7 +125,7 @@ struct BuilderScreen: View {
                 if working { ProgressView().tint(theme.actionFg) } else { Text("Publish invitation") }
             }
             .buttonStyle(.primary)
-            .disabled(working || missing != nil)
+            .disabled(working || missing != nil || isWaiting)
         }
         .padding(20)
         .padding(.bottom, 24)

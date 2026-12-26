@@ -47,7 +47,7 @@ struct DeskScreen: View {
 
     @ViewBuilder
     private func content(_ d: Desk) -> some View {
-        if session.me?.profileComplete == false { SetupCard() }
+        if session.me?.brandWaiting == true { WaitingCard() }
         PushCard()
 
         LazyVGrid(columns: columns, spacing: 10) {
@@ -223,8 +223,25 @@ struct DeskScreen: View {
             failure = error.localizedDescription
         }
         if let page = try? await HouseAPI.club(ClubFilters(sort: .newest), page: 1, session) { members = Array(page.data.prefix(12)) }
-        // The setup card follows the account (a location or photo just added).
-        if session.me?.profileComplete == false { await session.reloadMe() }
+        // Approved in the meantime?
+        if session.me?.brandWaiting == true { await session.reloadMe() }
+    }
+}
+
+/// A new brand looks around until our team has approved it (user decision 2026-12-25).
+private struct WaitingCard: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("We’re looking at your brand").displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+                Text("Have a look around while you wait. You can publish and invite as soon as it’s approved. We’ll email you.")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.fgMuted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 

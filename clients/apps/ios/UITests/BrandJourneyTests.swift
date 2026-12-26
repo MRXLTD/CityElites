@@ -3,7 +3,7 @@ import XCTest
 /// The whole brand side, tapped through like a brand would, against the test
 /// server CI starts on this Mac: Harbour Kitchen (brand@sandbox.test) with
 /// Leo's request waiting, Mia booked for today and Leo's content to approve.
-/// CI passes Mia's member code and card number (MIA_CODE, MIA_CARD). In four
+/// CI passes Mia's member code and card number (MIA_CODE, MIA_CARD). In five
 /// parts, run in this order.
 @MainActor
 final class BrandJourneyTests: JourneyTestCase {
@@ -286,7 +286,7 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("33-account")
             back()
 
-            button(beginning: "Locations").tap()
+            button(beginning: "Manage locations").tap()
             XCTAssertTrue(text(containing: "Your locations").waitForExistence(timeout: 20))
             let search = app.textFields.firstMatch
             scrollTo(search)
@@ -307,10 +307,51 @@ final class BrandJourneyTests: JourneyTestCase {
             shot("36-app-settings")
             back()
 
-            let logOut = button("Log out")
-            scrollTo(logOut)
-            logOut.tap()
-            XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
+            button(beginning: "Privacy & security").tap()
+            XCTAssertTrue(text(containing: "This device").waitForExistence(timeout: 20), "The page should list where they are logged in")
+            shot("37-privacy")
+            back()
+            button("Support").tap()
+            XCTAssertTrue(title("Support").waitForExistence(timeout: 10), "A brand's support is called Support")
+            back()
+
+            logOut()
+        }
+    }
+
+    /// The first login of a new brand: three steps, then a look around until our
+    /// team has approved it (user decision 2026-12-25).
+    func test5FirstSetup() throws {
+        startLoggedOut(text(containing: "Arriving today"))
+
+        try step("Set up a brand's account") {
+            try logIn(as: "newbrand@sandbox.test", until: title("Your picture"))
+            XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
+            setupStep("Your picture", shot: "38-setup-picture") { chooseFirstPhoto() }
+            setupStep("First location", shot: "38b-setup-location") {
+                fill("Search an address", "Rua Augusta")
+                let result = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Augusta'")).firstMatch
+                XCTAssertTrue(result.waitForExistence(timeout: 20), "The address search should answer")
+                hideKeyboard()
+                scrollTo(result)
+                result.tap()
+            }
+            setupStep("Contact person", shot: "38c-setup-contact", last: true) {
+                XCTAssertEqual(field("Contact person").value as? String, "Rui Matos", "The name is there already")
+                fill("Contact phone", "2025550123")
+                hideKeyboard()
+            }
+        }
+
+        step("A look around while we decide") {
+            XCTAssertTrue(title("We’re looking at your brand").waitForExistence(timeout: 30), "The Desk should say so")
+            shot("39-waiting-desk")
+            openTab("Invitations")
+            tap(button("New invitation"), until: text(containing: "As soon as your brand is approved"), "The builder should say why Publish is off")
+            shot("39b-waiting-builder")
+            button("Cancel").tap()
+            openTab("Me")
+            logOut()
         }
     }
 }

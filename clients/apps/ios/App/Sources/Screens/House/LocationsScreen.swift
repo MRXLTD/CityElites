@@ -8,16 +8,14 @@ struct LocationsScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     @State private var places: HouseLocations?
-    @State private var q = ""
-    @State private var results: [AddressResult]?
-    @State private var searching = false
+    @State private var search = AddressSearch()
     @State private var working = false
     @State private var failure: String?
     @State private var asksRemove: HouseLocations.Place?
 
     var body: some View {
         List {
-            if let failure { FormMessage(failure).listRowBackground(Color.clear) }
+            if let message = failure ?? search.failure { FormMessage(message).listRowBackground(Color.clear) }
             if let places {
                 if !places.data.isEmpty {
                     Section {
@@ -33,14 +31,6 @@ struct LocationsScreen: View {
                 } header: {
                     Text("Your locations · \(places.data.count) of \(places.max)")
                 }
-                if !places.data.isEmpty, session.me?.imageUrl == nil {
-                    Section {
-                        NavigationLink(value: AppRoute.account) { Label("Add a profile picture", systemImage: "person.crop.circle.badge.plus") }
-                            .listRowBackground(theme.surface)
-                    } footer: {
-                        Text("One more step: add a profile picture.")
-                    }
-                }
                 add(places)
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
@@ -54,7 +44,7 @@ struct LocationsScreen: View {
         .navigationTitle("Locations")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
-        .task(id: q) { await search() }
+        .task(id: search.text) { await search.look(session) }
         .confirmationDialog("Remove this location?", isPresented: Binding(get: { asksRemove != nil }, set: { if !$0 { asksRemove = nil } }), titleVisibility: .visible, presenting: asksRemove) { place in
             Button("Remove", role: .destructive) { Task { await run { try await HouseAPI.removeLocation(place.id, session) } } }
         } message: { Text($0.name) }
@@ -93,11 +83,11 @@ struct LocationsScreen: View {
                     .listRowBackground(theme.surface)
             } else {
                 HStack {
-                    TextField("Search an address", text: $q).autocorrectionDisabled().textContentType(.fullStreetAddress)
-                    if searching { ProgressView() }
+                    TextField("Search an address", text: $search.text).autocorrectionDisabled().textContentType(.fullStreetAddress)
+                    if search.isLooking { ProgressView() }
                 }
                 .listRowBackground(theme.surface)
-                if let results {
+                if let results = search.results {
                     if results.isEmpty {
                         Text("No matching address. Try the street and city.").font(.subheadline).foregroundStyle(theme.fgMuted).listRowBackground(theme.surface)
                     }
@@ -105,7 +95,7 @@ struct LocationsScreen: View {
                         Button {
                             Task {
                                 await run { try await HouseAPI.addLocation(r.placeId, session) }
-                                if failure == nil { q = ""; self.results = nil }
+                                if failure == nil { search.clear() }
                             }
                         } label: {
                             Label(r.label, systemImage: "plus").font(.subheadline)
@@ -122,37 +112,14 @@ struct LocationsScreen: View {
         }
     }
 
-    private func search() async {
-        let text = q.trimmingCharacters(in: .whitespaces)
-        guard text.count >= 3 else { results = nil; return }
-        try? await Task.sleep(for: .milliseconds(450))
-        guard !Task.isCancelled else { return }
-        searching = true
-        defer { searching = false }
-        do {
-            let found = try await HouseAPI.searchAddress(text, session)
-            guard !Task.isCancelled else { return }
-            results = found
-            failure = nil
-        } catch {
-            guard !Task.isCancelled, !(error is CancellationError) else { return }
-            session.handle(error)
-            failure = error.localizedDescription
-        }
-    }
-
     private func load() async { await run { try await HouseAPI.locations(session) } }
 
     private func run(_ call: () async throws -> HouseLocations) async {
         working = true
         defer { working = false }
         do {
-            let before = places?.profileComplete
-            let now = try await call()
-            places = now
+            places = try await call()
             failure = nil
-            // The first location (with a photo) opens the account for publishing.
-            if before != now.profileComplete, session.me?.profileComplete != now.profileComplete { await session.reloadMe() }
         } catch {
             guard !(error is CancellationError) else { return }
             session.handle(error)

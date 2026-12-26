@@ -223,7 +223,7 @@ enum Sample {
             {"type": "influencer", "username": "\(handle)", "code": "MLEOM", "name": "\(member)", "image_url": null,
              "bio": "Food and travel around the Baltics, one tasting menu at a time.", "place": "Rīga",
              "niches": ["Food & Drink", "Travel"],
-             "socials": [{"platform": "instagram", "username": "leomarin", "followers": 48200}, {"platform": "tiktok", "username": "leo.marin", "followers": 12100}],
+             "socials": [{"platform": "instagram", "username": "leomarin", "followers": 48200, "proven": true}, {"platform": "tiktok", "username": "leo.marin", "followers": 12100}],
              "audience": 60300, "locations": null, "open_invitations": null,
              "standing": {"completed": 12, "label": "Member", "badge": null},
              "reply_time": "", "reply_minutes": 300, "items": [], "is_me": true, "can_invite": false}
@@ -249,18 +249,40 @@ enum Sample {
     static var account: AccountData {
         let json = """
         {"user": \(meJSON),
-         "known_as": "Leo", "bio": null, "business_name": null, "contact_name": null, "contact_phone": null,
-         "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z"},
-                     {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null}],
+         "known_as": "Leo", "bio": null, "business_name": null, "contact_name": "Rui Matos", "contact_phone": "+351912345678",
+         "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z", "proven": true, "proof": null},
+                     {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null, "proven": false, "proof": "missing"}],
          "platforms": ["instagram", "tiktok", "youtube", "facebook", "x"],
          "cities": [{"id": 1, "name": "Rīga", "country": "LV"}, {"id": 3, "name": "Lisbon", "country": "PT"}], "max_cities": 3,
          "niches": [{"id": 1, "name": "Food & Drink"}, {"id": 2, "name": "Travel"}, {"id": 3, "name": "Fashion"}, {"id": 4, "name": "Wellness"}, {"id": 5, "name": "Lifestyle"}, {"id": 6, "name": "Culture"}],
-         "niche_ids": [1, 2], "max_niches": 8, "pending_email": null}
+         "niche_ids": [1, 2], "max_niches": 8, "pending_email": null,
+         "phone": "+37120001234", "born_on": "1996-04-12", "proof_code": "XYVAJMR", "guests_see_profile": true, "has_password": true}
         """
         return try! APIClient.decoder.decode(AccountData.self, from: Data(json.utf8))
     }
 
     static var me: Me { try! APIClient.decoder.decode(Me.self, from: Data(meJSON.utf8)) }
+
+    private static var brandMe: Me {
+        let json = meJSON.replacingOccurrences(of: "\"account_type\": \"influencer\"", with: "\"account_type\": \"brand\"")
+        return try! APIClient.decoder.decode(Me.self, from: Data(json.utf8))
+    }
+
+    static var declined: Me {
+        var me = brandMe
+        me.declined = "We only take places that are open to guests."
+        return me
+    }
+
+    /// Somebody still setting up, at the step the picture asks for (`-screenshot.doorStep`; `logo`: a brand's photo).
+    static var newcomer: Me {
+        let wanted = LaunchOptions.doorStep
+        let isBrand = ["logo", "location", "contact"].contains(wanted)
+        let step = SetupStep(rawValue: wanted) ?? .photo
+        var me = isBrand ? brandMe : Sample.me
+        me.setup = SetupStep.all(brand: isBrand).drop { $0 != step }.map(\.rawValue)
+        return me
+    }
 
     static let meJSON = """
     {"id": 1, "code": "MLEOM", "name": "\(member)", "display_name": "\(member)", "username": "\(handle)", "email": "leo@example.com",

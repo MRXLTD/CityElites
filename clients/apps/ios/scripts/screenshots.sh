@@ -55,6 +55,10 @@ for mode in dark light; do
   shot "$mode-suspended-support" -appearance.mode "$mode" -screenshot.door suspended -screenshot.doorStep write
   shot "$mode-suspended-sent" -appearance.mode "$mode" -screenshot.door suspended -screenshot.doorStep sent
   shot "$mode-welcome-back" -appearance.mode "$mode" -screenshot.door welcomeBack
+  shot "$mode-declined" -appearance.mode "$mode" -screenshot.door declined
+  for step in photo name socials birthday phone logo location contact; do
+    shot "$mode-setup-$step" -appearance.mode "$mode" -screenshot.door setup -screenshot.doorStep "$step"
+  done
   shot "$mode-activate" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth activate
   shot "$mode-booking" -appearance.mode "$mode" -screenshot.tab bookings -screenshot.booking CSPAM
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
@@ -68,12 +72,15 @@ for mode in dark light; do
   shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account
   shot "$mode-updates" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.updates YES
   shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings
+  for page in privacy password terms; do
+    shot "$mode-$page" -appearance.mode "$mode" -screenshot.tab me -screenshot.me "$page"
+  done
   shot "$mode-support" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support
   shot "$mode-support-empty" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-empty
   shot "$mode-support-thread" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-thread
   shot "$mode-leave" -appearance.mode "$mode" -screenshot.tab me -screenshot.me leave
   # Opened with a slide, as a tap does, then moved up under the header.
-  for page in account card-settings support server; do
+  for page in account card-settings privacy support server; do
     WAIT=6 shot "$mode-$page-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.me "$page" -screenshot.slidesIn YES -screenshot.scrolled 90
   done
   WAIT=6 shot "$mode-settings-slid" -appearance.mode "$mode" -screenshot.tab me -screenshot.settings YES -screenshot.slidesIn YES -screenshot.scrolled 60

@@ -26,8 +26,6 @@ struct Me: Codable, Sendable, Equatable {
     let home: Home?
     /// A creator's niches in their order (Discover's Eligible pills).
     var niches: [String]? = nil
-    /// A brand with a photo and a location (it can publish then).
-    var profileComplete: Bool? = nil
     /// A City Elite creator: their photo wears the crown.
     var elite: Bool? = nil
     /// The server has Apple's key: this app can offer push.
@@ -37,6 +35,12 @@ struct Me: Codable, Sendable, Equatable {
     var suspended: Bool? = nil
     /// Logging in ended their pause, and they have not been welcomed back yet.
     var welcomeBack: Bool? = nil
+    /// The steps of the first setup still to do, the next one first (user decision 2026-12-25).
+    var setup: [String]? = nil
+    /// A new brand looks around, but publishes and invites only once our team has approved it.
+    var brandWaiting: Bool? = nil
+    /// Why we did not take a brand; empty without a reason.
+    var declined: String? = nil
 
     struct Notice: Codable, Sendable, Equatable, Identifiable {
         let kind: String
@@ -58,10 +62,12 @@ struct Me: Codable, Sendable, Equatable {
     var imageURL: URL? { imageUrl.url }
 
     /// What they see in place of the app.
-    enum Door: Sendable { case suspended, pending, welcomeBack }
+    enum Door: Sendable { case suspended, pending, declined, setup, welcomeBack }
     var door: Door? {
         if suspended == true { return .suspended }
         if !approved { return .pending }
+        if declined != nil { return .declined }
+        if setup?.isEmpty == false { return .setup }
         return welcomeBack == true ? .welcomeBack : nil
     }
 }

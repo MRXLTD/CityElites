@@ -13,6 +13,8 @@ struct SessionGate: View {
             case .preview:
                 switch LaunchOptions.door {
                 case "suspended": SuspendedScreen(me: Sample.me)
+                case "declined": DeclinedScreen(me: Sample.declined)
+                case "setup": SetupScreen(me: Sample.newcomer)
                 case "welcomeBack": WelcomeBackScreen(me: Sample.me)
                 case "cards": CardSheet(shimmer: LaunchOptions.sampleShimmer ?? "holo")
                 default: RootView()
@@ -29,6 +31,8 @@ struct SessionGate: View {
                 switch me.door {
                 case .suspended: SuspendedScreen(me: me)
                 case .pending: PendingScreen()
+                case .declined: DeclinedScreen(me: me)
+                case .setup: SetupScreen(me: me)
                 case .welcomeBack: WelcomeBackScreen(me: me)
                 case nil:
                     if me.isBrand { BrandRootView() } else { RootView() }

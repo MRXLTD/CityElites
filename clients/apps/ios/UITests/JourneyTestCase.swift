@@ -296,6 +296,45 @@ class JourneyTestCase: XCTestCase {
         return springboard.descendants(matching: .any).matching(match).firstMatch
     }
 
+    /// Log out at the end of Me, or on a page of its own.
+    func logOut() {
+        let link = button("Log out")
+        _ = link.waitForExistence(timeout: 10)
+        scrollTo(link)
+        link.tap()
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20), "Logging out returns to the login")
+    }
+
+    /// Whoever is still logged in from the part before leaves.
+    func startLoggedOut(_ home: XCUIElement) {
+        guard home.waitForExistence(timeout: 10) else { return }
+        openTab("Me")
+        logOut()
+    }
+
+    /// A step of the first setup: its title, what `body` does on it, its picture, and on.
+    func setupStep(_ heading: String, shot name: String, last: Bool = false, _ body: () -> Void = {}) {
+        XCTAssertTrue(title(heading).waitForExistence(timeout: 30), "The setup should ask for \(heading)")
+        sleep(1)
+        body()
+        let next = button(last ? "Finish" : "Continue")
+        scrollTo(next)
+        for _ in 0 ..< 60 where !next.isEnabled { usleep(500_000) }
+        shot(name)
+        XCTAssertTrue(next.isEnabled, "\(heading): nothing should be missing")
+        next.tap()
+    }
+
+    /// The first photo, framed in its circle.
+    func chooseFirstPhoto() {
+        button("Choose a photo").tap()
+        let use = button("Use this photo")
+        XCTAssertTrue(use.waitForExistence(timeout: 15), "A new photo should be framed first")
+        sleep(1)
+        use.tap()
+        XCTAssertTrue(button("Choose another photo").waitForExistence(timeout: 30), "The photo should upload")
+    }
+
     func allowLocationIfAsked() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'While Using'")).firstMatch

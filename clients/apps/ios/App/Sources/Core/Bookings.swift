@@ -58,6 +58,8 @@ struct Booking: Decodable, Sendable, Identifiable {
         let url: String?
         let note: String?
         let rounds: Int
+        /// The creator said that it is marked as an ad.
+        var adLabelled: Bool? = nil
     }
 
     struct Changes: Decodable, Sendable {
@@ -151,6 +153,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     func can(_ action: String) -> Bool { availableActions.contains(action) }
 
     var isAttendance: Bool { offer.collaborationType == "attendance" }
+    /// The creator still has content to make, which counts as an ad.
+    var isAd: Bool { !isBrandSide && !isAttendance && ["confirmed", "checked_in"].contains(status) }
 
     /// Something apart from the usual buttons waits for an answer, or should be known (`BookingQuestions`).
     var asks: Bool {
@@ -186,6 +190,8 @@ struct BookingCounts: Decodable, Sendable {
 struct DeliveryBody: Encodable, Sendable {
     let url: String?
     let note: String?
+    /// Every delivery needs it: content for a reward is an ad (user decision 2026-12-25).
+    let adLabelled: Bool
 }
 
 struct ChangesBody: Encodable, Sendable {
