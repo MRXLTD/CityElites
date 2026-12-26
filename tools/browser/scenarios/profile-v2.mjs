@@ -22,7 +22,7 @@ export default async function ({ as, shot, step, expect }) {
     await mia.reload();
     await heading(mia, 'Mia Travels').waitFor();
     await mia.waitForTimeout(900);
-    const cover = mia.locator('.ch-cover img');
+    const cover = mia.locator('.ch-cover-photo');
     expect((await cover.isVisible()) === !wide(mia), 'the big photo is there on phones only');
     const size = await cover.evaluate((i) => i.naturalWidth);
     expect(size > 500, `it is the larger file (${size})`);
@@ -41,7 +41,17 @@ export default async function ({ as, shot, step, expect }) {
     await brand.evaluate(() => { document.body.style.minHeight = '250vh'; scrollTo(0, 500); });
     await brand.waitForTimeout(500);
     expect((await small.evaluate((e) => getComputedStyle(e).opacity)) === '1', 'the small title once it has gone');
+    if (!wide(brand)) {
+        const state = await brand.locator('.ch-cover').evaluate((e) => ({ top: Math.round(e.getBoundingClientRect().top), blur: getComputedStyle(e.querySelector('.ch-cover-photo')).filter }));
+        expect(state.top === 0, `the photo stays at the top of the screen (${state.top})`);
+        expect(state.blur === 'blur(24px)', `and is blurred (${state.blur})`);
+    }
     await shot(brand, 'pr-4-scrolled');
+    for (const y of [60, 130]) {
+        await brand.evaluate((to) => scrollTo(0, to), y);
+        await brand.waitForTimeout(300);
+        await shot(brand, `pr-4-at-${y}`);
+    }
     await brand.evaluate(() => scrollTo(0, 0));
     await brand.waitForTimeout(400);
     await brand.getByRole('button', { name: /Mia Travels.s photo/ }).click();
@@ -66,6 +76,10 @@ export default async function ({ as, shot, step, expect }) {
     await guest.waitForTimeout(500);
     await fits(guest, 'a guest');
     await shot(guest, 'pr-7-guest');
+    await guest.evaluate(() => scrollTo(0, 260));
+    await guest.waitForTimeout(400);
+    await shot(guest, 'pr-7-guest-scrolled');
+    await guest.evaluate(() => scrollTo(0, 0));
     await mia.evaluate(async () => {
         const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
         await fetch('/api/v1/me/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': token }, body: JSON.stringify({ theme_mode: 'light' }) });
@@ -74,4 +88,7 @@ export default async function ({ as, shot, step, expect }) {
     await heading(mia, 'Mia Travels').waitFor();
     await mia.waitForTimeout(700);
     await shot(mia, 'pr-8-light');
+    await mia.evaluate(() => { document.body.style.minHeight = '250vh'; scrollTo(0, 260); });
+    await mia.waitForTimeout(400);
+    await shot(mia, 'pr-9-light-scrolled');
 }

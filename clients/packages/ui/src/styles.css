@@ -347,6 +347,10 @@
    theme: words on it read on any photo. */
 .ch-cover { --ch-cover-top: 0.6; height: calc(min(100cqw, 34rem) + env(safe-area-inset-top)); mask-image: linear-gradient(to bottom, rgb(0 0 0 / var(--ch-cover-top)), black 20%, black 44%, rgb(0 0 0 / 0.45) 63%, rgb(0 0 0 / 0.14) 80%, transparent); }
 .ch-cover > img { object-position: 50% 20%; }
+/* How far the page has moved over it, 0 to 1 (ProfileCover). */
+.ch-cover-photo { filter: blur(calc(var(--ch-cover-depth, 0) * 1.5rem)); }
+.ch-cover-under { filter: blur(1.5rem); scale: 1.2; }
+.ch-cover-dim { opacity: calc(var(--ch-cover-depth, 0) * 0.45); }
 /* What the name leaves of it, below the bar; tapping it opens the photo. */
 @media (width < 48rem) { .ch-cover-room { height: calc(min(100cqw, 34rem) * 0.56 - var(--ch-cover-bar, 4rem)); } }
 .ch-cover-guest { --ch-cover-bar: 1.5rem; }

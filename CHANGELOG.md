@@ -11,6 +11,12 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.17.1
+
+- Profiles, on phones and in the iPhone app: the photo stays where it is while the page moves over it, and becomes more and more blurred.
+- Profiles on tablets and desktop: a larger photo, and a smaller crown on a City Elite's.
+- Website: the finishes in Card settings no longer slide over each other below 1024 pixels.
+
 ## 0.17.0
 
 - Profiles: a creator with a Known as name has their own name below it, in brackets.
