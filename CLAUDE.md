@@ -231,6 +231,8 @@ spec is not in the repo: ask the user.
 - Sticky bars are black glass (`glass glass-bar`, token `surfaceBar`). A page
   without a bar (Discover) needs its own strip behind the clock of an installed
   app: check with `bin/browse run installed-v2` (a simulated notch).
+- **No pinch zoom on phones (U 2026-12-26)**: `index.html`'s viewport, `touch-action`
+  on `html` and `gesturestart` in `main.tsx` (iPhones ignore the viewport's word).
 - Navigating to a new page scrolls to the top (not on Back); `useBack()`
   returns to where you came from. Discover and its drawer are ONE route
   (`/discover/:code?`).

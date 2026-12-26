@@ -139,6 +139,8 @@
 }
 @utility ch-head { font-weight: var(--ch-type-display-weight); }
 @layer base {
+  /* Two fingers don't zoom the page (user decision 2026-12-26). iPhones ignore the viewport's own word for it; the map and the photo cropper read fingers themselves. */
+  html { touch-action: pan-x pan-y; }
   /* Every line in the display face takes the theme's display weight (Rawtracks
      500 since 2026-12-18: 300 looked too thin), headings or not; a font-*
      utility on the element still wins. */

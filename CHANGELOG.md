@@ -19,7 +19,8 @@ between two builds: those lines stand first and move under the next build's numb
 - Every brand starts with 3 months of Pro, free and without a card. After that it is on Free, unless it chooses a plan. Nothing a brand has goes away then: its bookings, live invitations, locations and people stay.
 - Your plan is a new page in a brand's settings: what it is on and until when, paying by card with Stripe, changing, ending and keeping a plan, and the invoices, which come by email too. The iPhone app shows the plan; choosing and paying are on the website.
 - Bring in a business: every brand has a link for it. Once the new brand has paid for the first time, both get a free month.
-- Website: the plans are on the Download page.
+- Website: the plans are on the Download page. On phones two fingers no longer zoom the page; the map still comes closer.
+- Fixed: a new invitation keeps the time to deliver, the use of the content and "can come again" chosen under More options. They were lost when it was published.
 - Admin: a page for the plans, their limits, the free months and the connection to Stripe; a brand's page shows its team and its plan, and can give free months.
 
 ## 0.14.0

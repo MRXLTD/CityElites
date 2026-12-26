@@ -24,6 +24,19 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(await sheet.evaluate((el) => getComputedStyle(el).opacity === '1' && el.getBoundingClientRect().top === 0), 'the list fades out behind the clock');
     await shot(creator, 'installed-1-discover');
 
+    step('two fingers zoom the map, never the page');
+    const fingers = await creator.context().newCDPSession(creator);
+    const scale = () => creator.evaluate(() => window.visualViewport.scale);
+    await fingers.send('Input.synthesizePinchGesture', { x: 195, y: 420, scaleFactor: 2, gestureSourceType: 'touch' });
+    expect((await scale()) === 1, `the page keeps its size (${await scale()})`);
+    await scroll(creator, 0);
+    const tiles = () => creator.locator('.leaflet-tile').evaluateAll((all) => Math.max(...all.map((t) => Number(t.src.match(/\/(\d+)\/\d+\/\d+/)?.[1] ?? 0))));
+    const before = await tiles();
+    await fingers.send('Input.synthesizePinchGesture', { x: 190, y: 200, scaleFactor: 3, gestureSourceType: 'touch' });
+    await creator.waitForTimeout(900);
+    expect((await scale()) === 1 && (await tiles()) > before, `the map comes closer (${before} to ${await tiles()}), the page doesn't (${await scale()})`);
+    await scroll(creator, 430);
+
     step('the page animation lets go: one that stays applied costs the bars their blur');
     expect(await creator.locator('.ch-page-in').evaluate((el) => getComputedStyle(el).transform) === 'none', 'no transform is left on the page');
 

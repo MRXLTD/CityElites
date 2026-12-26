@@ -16,6 +16,9 @@ if (document.title.includes('%')) document.title = appName();
 
 watchErrors(import.meta.env.VITE_APP_VERSION);
 
+// Safari's own pinch, where it doesn't go by the styles. A Mac's trackpad may still zoom.
+if (navigator.maxTouchPoints > 1) document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 

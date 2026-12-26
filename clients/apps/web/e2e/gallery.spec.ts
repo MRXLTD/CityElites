@@ -7,7 +7,8 @@ for (const theme of themes) {
     test('has no serious accessibility violations', async ({ page }) => {
       await page.goto(`/gallery?theme=${theme.name}`);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme.name);
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+      // No pinch zoom on phones: a user decision (2026-12-26).
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).disableRules(['meta-viewport']).analyze();
       const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(serious.map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
     });
