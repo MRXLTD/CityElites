@@ -22,7 +22,7 @@ final class BrandJourneyTests: JourneyTestCase {
 
     func test1DeskAndScanner() throws {
         try step("Log in") {
-            try logIn(as: address, until: text(containing: "Requests waiting"))
+            try logIn(as: address, until: text(containing: " waiting"))
         }
 
         // 1. The Desk: figures, arrivals, a request.
@@ -64,7 +64,7 @@ final class BrandJourneyTests: JourneyTestCase {
     }
 
     func test2Requests() throws {
-        try stillIn(as: address, until: text(containing: "Requests waiting"))
+        try stillIn(as: address, until: text(containing: " waiting"))
 
         // 3. Leo's request: conversation, then accept.
         step("Answer a request") {
@@ -215,7 +215,7 @@ final class BrandJourneyTests: JourneyTestCase {
             let club = text(containing: "The Club")
             scrollTo(club)
             shot("22-desk-club")
-            // "See all" beside the heading: the one after Requests waiting's.
+            // "See all" beside the heading: the one after the requests'.
             let links = app.buttons.matching(NSPredicate(format: "label ==[c] 'See all'"))
             let link = links.element(boundBy: links.count - 1)
             scrollTo(link)

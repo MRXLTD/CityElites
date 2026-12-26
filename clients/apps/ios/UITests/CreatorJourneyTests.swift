@@ -35,12 +35,12 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("02-home")
             XCTAssertFalse(button(beginning: "Activity").exists, "Home has no bell")
             let greeting = app.staticTexts.matching(identifier: "page-title").firstMatch
-            XCTAssertEqual(greeting.frame.midY, button("My Card").frame.midY, accuracy: 6, "The greeting and the card's button share a line")
+            XCTAssertEqual(greeting.frame.midY, button("Your profile").frame.midY, accuracy: 6, "The greeting and one's own photo share a line")
             shotScrolled("02b-home-scrolled", short: true)
-            // The button takes a tap, though the page passes behind it.
+            // The card is a tile (user decision 2026-12-26).
             button("My Card").tap()
             let away = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            XCTAssertTrue(text(containing: "Card number").waitForExistence(timeout: 15), "The button beside the greeting should open the card")
+            XCTAssertTrue(text(containing: "Card number").waitForExistence(timeout: 15), "The tile should open the card")
             shot("02c-home-card")
             away.tap()
             sleep(1)
@@ -50,7 +50,7 @@ final class CreatorJourneyTests: JourneyTestCase {
         step("Discover and request") {
             openTab("Discover")
             allowLocationIfAsked()
-            XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
+            XCTAssertTrue(app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Harbour Kitchen'")).firstMatch.waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
             // Another order: the cards glide to their new places (the brunch is
             // four days older than the dinner), and nothing above them moves.

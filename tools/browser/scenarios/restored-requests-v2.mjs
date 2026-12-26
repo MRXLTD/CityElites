@@ -17,7 +17,9 @@ export default async function ({ as, go, shot, step, expect }) {
     step('Scan: no floating button on phones, but on the Desk and in two bars; always in the side menu');
     await go(brand, '/');
     const scans = (page) => page.getByRole('button', { name: 'Scan', exact: true }).filter({ visible: true });
-    expect((await scans(brand).count()) === 1, 'the Desk has one');
+    await brand.getByRole('region', { name: /waiting/ }).waitFor();
+    // A tile on the Desk, beside the menu's own from tablets up.
+    expect((await scans(brand).count()) === (brand.viewportSize().width < 768 ? 1 : 2), 'the Desk has its tile');
     for (const [path, wanted] of [['/requests', 1], ['/invitations', 1], ['/inbox', 0], ['/club', 0], ['/me/account', 0], ['/invitations/new', 0]]) {
         await go(brand, path);
         await brand.waitForTimeout(500);

@@ -22,9 +22,12 @@ export default async function ({ as, go, shot, step, expect }) {
     await shot(page, 'b-1-desk');
 
     step('accept the waiting request from the desk');
-    await page.getByText('Leo Eats').first().waitFor();
+    // The requests are faces on a tile; each opens its request (user decision 2026-12-26).
+    await page.getByRole('region', { name: /request.* waiting/ }).getByRole('button', { name: /^Leo Eats/ }).click();
     await page.getByRole('button', { name: 'Accept' }).first().click();
-    await page.getByText('Leo Eats').first().waitFor({ state: 'detached' });
+    await page.getByText('Booking confirmed').first().waitFor();
+    await page.goto('/');
+    await page.getByText('Nothing is waiting for you.').waitFor();
 
     step('publish a new invitation with the builder');
     await page.getByRole('link', { name: 'Invitations' }).filter({ visible: true }).first().click();

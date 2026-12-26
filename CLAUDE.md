@@ -204,7 +204,7 @@ spec is not in the repo: ask the user.
 
 - **Shell** (`AppShell`): phones = floating glass tab bar, creators with a floating
   My Card. **Scan (U 2026-12-25): never floating**; always in the brands' rail and
-  sidebar, on phones on the Desk (below Arriving today) and in the bar of
+  sidebar, a tile on the Desk, on phones in the bar of
   Invitations (right of the plus, U) and Requests, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
   sidebar with Settings and the account. The bar and rail use
   `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
@@ -584,9 +584,14 @@ spec is not in the repo: ask the user.
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then sort
   Near you / Latest / Earliest, show For you (default) / All, niche pills: **always visible, never behind
   a button, and no trips (U 2026-12-26)**; no search. Ineligible invitations are greyscale "On request". Two columns.
-- **Home / Desk**: four small tiles that open their lists, next booking, new
-  for you; the Desk has arrivals, requests with Accept/Decline, "How it's
-  going" and the **top three invitations** (U).
+- **Home / Desk are a mosaic of tiles (U 2026-12-26)**: two columns, four from tablets
+  up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large (without
+  one the best new invitation), My Card in its finish, Eligible now on the accent,
+  numbers that open their lists, two new invitations; the rest in a row below. On phones their own
+  photo beside the greeting opens their profile, and no floating card here. Desk
+  (`next`, `next_photo_url`, `rating` in `GET /house/desk`): the next arrival large, Scan,
+  the requests by their faces (answered on their own page, not here), numbers, rating;
+  below, "How it's going" and the **top three invitations** (U).
 - **Lists (U 2026-12-25)**: creators Upcoming, Requests, Delivery, Past; brands
   Upcoming, Requests (received), Sent (their own), Past, which begins with content
   to approve and to be delivered. The Desk counts only what the brand has to answer.

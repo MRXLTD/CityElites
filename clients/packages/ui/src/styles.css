@@ -225,6 +225,17 @@
 [data-scheme='dark'] .ch-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.85) contrast(0.9); }
 .ch-map .leaflet-control-attribution { background: var(--ch-color-surface-glass); color: var(--ch-color-fg-muted); font-size: 0.625rem; }
 .ch-map .leaflet-control-attribution a { color: var(--ch-color-fg-muted); }
+/* Home's and the Desk's mosaic. A row is one number high and grows with what is in it. */
+.ch-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(7rem, auto); gap: 0.75rem; }
+.ch-tile-hero { grid-column: span 2; grid-row: span 2; }
+.ch-tile-tall, .ch-tile-photo { grid-row: span 2; }
+.ch-tile-wide { grid-column: span 2; }
+/* Dark enough under the words on any photo, also where a button stands below them. */
+.ch-tile-shade { background-image: linear-gradient(to top, var(--ch-color-scrim), color-mix(in srgb, var(--ch-color-scrim) 80%, transparent) 40%, transparent 78%); }
+@media (min-width: 48rem) {
+  .ch-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(9.5rem, auto); gap: 1rem; }
+  .ch-tile-photo { grid-row: span 1; }
+}
 /* The Club's photos, and the City Elites' own row above them: one after another
    on phones and tablets, three side by side on a desktop (the fourth peeks in). */
 .ch-portrait { aspect-ratio: 3 / 4; }

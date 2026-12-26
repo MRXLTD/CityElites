@@ -6023,6 +6023,9 @@ export interface operations {
                                 requests: number;
                             }[];
                         };
+                        rating: string | null;
+                        next: components["schemas"]["CollaborationResource"] | null;
+                        next_photo_url: string | null;
                         requests: components["schemas"]["CollaborationResource"][];
                         arrivals: components["schemas"]["CollaborationResource"][];
                     };

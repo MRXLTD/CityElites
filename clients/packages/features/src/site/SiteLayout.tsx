@@ -108,12 +108,12 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
   }, [open]);
 
   const actions = member ? (
-    <Button size="sm" className="whitespace-nowrap" onClick={() => nav.onNavigate('/')}>
+    <Button size="bar" className="whitespace-nowrap" onClick={() => nav.onNavigate('/')}>
       {t('site.openApp')}
     </Button>
   ) : (
     <>
-      <Button variant="quiet" size="sm" className="whitespace-nowrap" onClick={nav.onLogin}>
+      <Button variant="quiet" size="bar" className="whitespace-nowrap" onClick={nav.onLogin}>
         {t('auth.submit')}
       </Button>
     </>

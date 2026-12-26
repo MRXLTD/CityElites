@@ -154,11 +154,6 @@ struct DiscoverScreen: View {
                     .accessibilityHidden(locationLine == nil)
                 title
                     .accessibilityAddTraits(.isHeader)
-                if items != nil {
-                    Text(shown.count == 1 ? "1 result" : "\(shown.count) results")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
-                }
             }
             if let note = locationBanner {
                 Label(note, systemImage: "location")

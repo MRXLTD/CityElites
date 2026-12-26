@@ -6528,6 +6528,28 @@
                                                 "top_invitations"
                                             ]
                                         },
+                                        "rating": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "next": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/CollaborationResource"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        },
+                                        "next_photo_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
                                         "requests": {
                                             "type": "array",
                                             "items": {
@@ -6545,6 +6567,9 @@
                                         "business_name",
                                         "counts",
                                         "insights",
+                                        "rating",
+                                        "next",
+                                        "next_photo_url",
                                         "requests",
                                         "arrivals"
                                     ]

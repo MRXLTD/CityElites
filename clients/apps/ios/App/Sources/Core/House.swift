@@ -36,6 +36,14 @@ struct Desk: Decodable, Sendable {
     let insights: Insights
     let requests: [Booking]
     let arrivals: [Booking]
+    /// Who comes next: the first of today, else the next visit ahead.
+    var next: Booking? = nil
+    /// Their picture as large as the server has it.
+    var nextPhotoUrl: String? = nil
+    /// "4.9/5", once there are enough ratings.
+    var rating: String? = nil
+
+    var nextIsToday: Bool { next.map { n in arrivals.contains { $0.id == n.id } } ?? false }
 }
 
 /// `GET /house/options`: what the builder and the Club's filters offer.
