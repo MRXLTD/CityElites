@@ -26,11 +26,11 @@ struct ScanScreen: View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 if let done {
-                    checkedIn(done)
+                    part { checkedIn(done) }
                 } else if let found {
-                    confirm(found)
+                    part { confirm(found) }
                 } else {
-                    scanner
+                    part { scanner }
                 }
             }
             .padding(20)
@@ -100,7 +100,7 @@ struct ScanScreen: View {
 
     @ViewBuilder
     private func confirm(_ card: ScannedCard) -> some View {
-        person(card.member.name, card.member.imageUrl, "@\(card.member.username)", badge: card.member.badge, elite: card.member.badge?.isTop == true)
+        part { person(card.member.name, card.member.imageUrl, "@\(card.member.username)", badge: card.member.badge, elite: card.member.badge?.isTop == true) }
         Text("Check that this is the person in front of you.")
             .font(.subheadline).foregroundStyle(theme.fgMuted).frame(maxWidth: .infinity)
         if let failure { FormMessage(failure) }
@@ -129,7 +129,7 @@ struct ScanScreen: View {
 
     @ViewBuilder
     private func checkedIn(_ booking: Booking) -> some View {
-        person("\(booking.creatorName) is checked in", booking.creator.imageUrl, booking.offer.title, badge: nil, elite: booking.creator.isElite)
+        part { person("\(booking.creatorName) is checked in", booking.creator.imageUrl, booking.offer.title, badge: nil, elite: booking.creator.isElite) }
         Image(systemName: "checkmark.circle.fill").font(.system(size: 40)).foregroundStyle(theme.positive).frame(maxWidth: .infinity)
             .accessibilityHidden(true)
         Button("Scan another") { again() }.buttonStyle(.primary)

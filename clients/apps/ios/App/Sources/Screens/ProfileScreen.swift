@@ -243,7 +243,7 @@ struct ProfileScreen: View {
     @ViewBuilder
     private func content(_ p: Profile) -> some View {
         VStack(alignment: .leading, spacing: 24) {
-            hero(p)
+            part { hero(p) }
 
             if let invited {
                 NavigationLink(value: AppRoute.booking(invited)) {
@@ -257,10 +257,10 @@ struct ProfileScreen: View {
                 Divider().overlay(theme.border)
                 HStack(alignment: .top, spacing: 0) {
                     // Brands have none while brand statuses are off (user decision 2026-12-23).
-                    if let status = p.standing.label { stat("Status", status, seal: p.standing.badge?.isTop == true) }
-                    if p.isBrand { stat("Rating", p.rating?.label ?? "New") }
-                    stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
-                    stat("Replies", StandingText.replyShort(p.replyMinutes))
+                    if let status = p.standing.label { part { stat("Status", status, seal: p.standing.badge?.isTop == true) } }
+                    if p.isBrand { part { stat("Rating", p.rating?.label ?? "New") } }
+                    part { stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB")))) }
+                    part { stat("Replies", StandingText.replyShort(p.replyMinutes)) }
                 }
             }
 
@@ -530,7 +530,7 @@ struct PageNumbers: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            arrow("chevron.left", "Previous page", to: page - 1)
+            part { arrow("chevron.left", "Previous page", to: page - 1) }
             ForEach(Array(Self.numbers(page, of: pages).enumerated()), id: \.offset) { _, n in
                 if n == 0 {
                     Text("…").foregroundStyle(theme.fgMuted).frame(width: 24).accessibilityHidden(true)
@@ -548,7 +548,7 @@ struct PageNumbers: View {
                     .accessibilityAddTraits(n == page ? .isSelected : [])
                 }
             }
-            arrow("chevron.right", "Next page", to: page + 1)
+            part { arrow("chevron.right", "Next page", to: page + 1) }
         }
         .frame(maxWidth: .infinity)
     }

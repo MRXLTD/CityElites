@@ -32,7 +32,7 @@ struct CardSettingsScreen: View {
     var body: some View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                preview
+                part { preview }
 
                 VStack(alignment: .leading, spacing: 8) {
                     CardFinishPicker("Finish", selection: $finish, groups: groups)
@@ -48,7 +48,7 @@ struct CardSettingsScreen: View {
 
                 if status != "member" {
                     VStack(alignment: .leading, spacing: 12) {
-                        label("Shimmer")
+                        part { label("Shimmer") }
                         // Every shimmer is shown; those above the status are dimmed and cannot be picked.
                         SegmentedPicker(selection: $shimmer, options: Tokens.cardShimmers.map {
                             .init($0, Self.shimmerNames[$0] ?? $0, enabled: openShimmers.contains($0))
@@ -92,7 +92,7 @@ struct CardSettingsScreen: View {
     @ViewBuilder
     private var preview: some View {
         if let c = card {
-            cardPreview(c)
+            part { cardPreview(c) }
         } else {
             // A blank card until the member's own arrives, never someone else's (user decision 2026-12-19).
             TokenShape(theme.radius.member)

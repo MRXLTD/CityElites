@@ -28,7 +28,7 @@ struct InvitationsScreen: View {
                     GlassIconButton("Scan a card", systemImage: "qrcode.viewfinder") { path.append(.scan) }
                 }
             } page: { page in
-                list(page)
+                part { list(page) }
             }
             .background(theme.bg)
             .toolbar(.hidden, for: .navigationBar)
@@ -208,14 +208,14 @@ struct HouseInvitationScreen: View {
                 }
                 Divider().overlay(theme.border)
                 FactRow("Guests allowed", HouseText.guests(i.guestsAllowed))
-                contentFacts(i)
+                part { contentFacts(i) }
             }
             .background(theme.surface, in: TokenShape(theme.radius.lg))
             .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
 
-            if i.isLive, options?.hasTonight == true { tonight }
-            dates(i)
-            if !suggested.isEmpty { suggestions }
+            if i.isLive, options?.hasTonight == true { part { tonight } }
+            part { dates(i) }
+            if !suggested.isEmpty { part { suggestions } }
 
             if let description = i.description, !description.isEmpty {
                 Text(description).foregroundStyle(theme.fgMuted)
@@ -598,8 +598,8 @@ struct WordsFields: View {
                     .accessibilityLabel("Name")
                     .onChange(of: title) { if title.count > 60 { title = String(title.prefix(60)) } }
             }
-            if let description { long("The experience", description, needed: false) }
-            long("What you need from the creator", $brief, needed: true)
+            if let description { part { long("The experience", description, needed: false) } }
+            part { long("What you need from the creator", $brief, needed: true) }
         }
     }
 

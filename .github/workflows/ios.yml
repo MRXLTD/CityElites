@@ -263,6 +263,14 @@ jobs:
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
             | xcbeautify --renderer github-actions
 
+      # What a page takes of a phone's 1 MB (scripts/stack-depth.py says why).
+      - name: Stack of every page
+        if: ${{ !cancelled() }}
+        working-directory: clients/apps/ios
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Release-iphonesimulator/App.app/App' -type f | head -1)
+          python3 scripts/stack-depth.py "$APP" 64 40
+
       - name: Screenshots from the journey
         if: always()
         working-directory: clients/apps/ios
