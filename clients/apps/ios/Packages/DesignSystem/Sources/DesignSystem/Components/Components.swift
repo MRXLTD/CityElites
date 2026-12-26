@@ -419,12 +419,15 @@ public struct RemotePhoto: View {
             .overlay {
                 if let shown {
                     Image(uiImage: shown).resizable().scaledToFill().transition(.opacity)
+                        // What hangs over the edges is cut off for the eye only: it would still take the taps there.
+                        .allowsHitTesting(false)
                 } else if placeholder {
                     PhotoPlaceholder(seed: seed)
                 }
             }
             .animation(.easeOut(duration: 0.2), value: shown != nil)
             .clipped()
+            .contentShape(Rectangle())
             .accessibilityHidden(true)
             .task(id: url) {
                 // Another photo in the same place: a new one of oneself.

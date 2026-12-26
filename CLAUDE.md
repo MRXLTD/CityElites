@@ -753,6 +753,8 @@ plan stands on the same artwork (U 2026-12-26): `features/src/folds.ts`.
 - iPhone: every login gets fresh pages (`SessionGate`, `.id(session.logins)`):
   SwiftUI can bring back pages that faded out at Log out, on their old tab. While
   they fade `me` is gone: pages name the member with `session.shown`.
+- iPhone: a picture that fills its frame (`scaledToFill`) still takes taps where it is cut
+  off, over the buttons beside it: `.allowsHitTesting(false)` on it, `contentShape` on the frame.
 - iPhone: nothing behind a header's buttons may have a tap gesture (they lose
   their taps to it); a nearly clear colour keeps taps from the rows instead.
 - iPhone: a closure written in main-actor code that iOS may call on another
