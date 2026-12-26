@@ -50,7 +50,7 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
       </button>
       <div className="flex min-w-0 flex-1 flex-col items-start">
         {status ? (
-          <Pill tone="status" className={cx('mb-3 gap-1.5 md:hidden', top && 'text-accent')}>
+          <Pill tone={top ? 'elite' : 'status'} className="mb-3 gap-1.5 md:hidden">
             {top ? <Icon name="logo" size="xs" /> : null}
             {status}
           </Pill>
@@ -60,7 +60,7 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
         <p className="mt-1.5 max-w-full text-base break-words text-fg-muted">{place.filter(Boolean).join(' · ')}</p>
         {/* Niches as one quiet line, not pills (user decision 2026-12-18: pills take too much room). */}
         {p.niches.length ? <p className="ch-caps mt-3 text-2xs text-fg-muted md:order-last">{p.niches.join(' · ')}</p> : null}
-        {brand ? <Pill tone="status" className="mt-4 text-accent">{countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}</Pill> : null}
+        {brand ? <Pill tone="status" className="mt-4">{countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}</Pill> : null}
         {!brand && p.socials.length ? <Socials socials={p.socials as Social[]} /> : null}
       </div>
       {/* Beside the menu it begins below the bar's buttons, which stand above it. */}

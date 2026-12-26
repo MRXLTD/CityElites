@@ -35,7 +35,6 @@ class AccountController extends Controller
 {
     private const MAX_CITIES = 3;
 
-
     public const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'x'];
 
     public const PHONE = 'regex:/^\+[1-9][0-9().-]{6,28}$/';

@@ -24,8 +24,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     brand.setDefaultTimeout(8_000);
     await go(brand, '/settings');
     await brand.getByRole('button', { name: 'Privacy & security' }).waitFor();
-    // The first row says which brand it is.
-    expect((await rows(brand)).slice(1).join() === 'Your profile,Manage team,Manage locations,Your plan,App settings,Privacy & security,Support', `the brand's settings (${await rows(brand)})`);
+    expect((await rows(brand)).join() === 'Your profile,Manage team,Manage locations,App settings,Your plan,Privacy & security,Support', `the brand's settings (${await rows(brand)})`);
     await shot(brand, 'privacy-1-settings');
 
     step('a second browser is logged in, and out again');

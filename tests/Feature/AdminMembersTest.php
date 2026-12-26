@@ -205,7 +205,7 @@ class AdminMembersTest extends TestCase
     public function test_a_photo_can_be_framed_before_an_admin_uploads_it(): void
     {
         $this->actingAs($this->admin)->get(route('admin.users.edit', $this->creator->user))->assertOk()
-            ->assertSee('data-frame="1000x1000" data-round', false)->assertSee('gfx/scripts/admin-photo-framer.js');
+            ->assertSee('data-frame="1200x1200" data-round', false)->assertSee('gfx/scripts/admin-photo-framer.js');
 
         // Sent without it (no script): cropped from the centre, still a square.
         Storage::fake('public');
