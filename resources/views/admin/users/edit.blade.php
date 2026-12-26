@@ -353,7 +353,7 @@
 
                         <form method="POST" action="{{ route('admin.users.avatar', $editedUser) }}" enctype="multipart/form-data">
                             @csrf
-                            <input type="file" name="avatar" class="form-control mb-2" accept="image/*" data-frame="1200x1200" data-round aria-label="New photo" required>
+                            <input type="file" name="avatar" class="form-control mb-2" accept="image/*" data-frame="1200x1200" data-square aria-label="New photo" required>
                             <div class="d-flex gap-2">
                                 <button type="submit" class="btn btn-outline-primary flex-fill">{{ $photos->isEmpty() ? 'Upload' : 'Replace the main photo' }}</button>
                                 @if ($photos->isNotEmpty() && $photos->count() < \App\Domain\Identity\ProfilePhotos::MAX)

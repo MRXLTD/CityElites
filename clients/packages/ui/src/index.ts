@@ -10,7 +10,7 @@ export { Switch, type SwitchProps } from './components/Switch';
 export { TextField, type TextFieldProps } from './components/TextField';
 export { CodeInput, type CodeInputProps } from './components/CodeInput';
 export { Card, type CardProps } from './components/Card';
-export { Avatar, type AvatarProps } from './components/Avatar';
+export { Avatar, ProfileSquare, type AvatarProps } from './components/Avatar';
 export { ListRow, RowLines, type ListRowProps } from './components/ListRow';
 export { Skeleton } from './components/Skeleton';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState';

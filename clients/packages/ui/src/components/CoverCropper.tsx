@@ -16,8 +16,8 @@ export interface CoverCropperProps {
   aspect?: number;
   /** Where it opens: the part shown until now, each number 0 to 1 of the picture. */
   start?: CropRect | null;
-  /** A profile picture: what its circle leaves out is dimmed. */
-  round?: boolean;
+  /** A profile picture: a smaller square, its edge in the accent (user decision 2026-12-26). */
+  square?: boolean;
   onChange: (rect: CropRect, image: HTMLImageElement) => void;
   /** The file is no picture the browser can show. */
   onError?: () => void;
@@ -35,7 +35,7 @@ const MAX_ZOOM = 4;
  * frame, zoom with the slider, a pinch, or +/−. Reports the visible rectangle
  * in the image's own pixels.
  */
-export function CoverCropper({ src, aspect = 16 / 9, start, round, onChange, onError, label, zoomLabel, hint, className }: CoverCropperProps) {
+export function CoverCropper({ src, aspect = 16 / 9, start, square, onChange, onError, label, zoomLabel, hint, className }: CoverCropperProps) {
   const frame = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
@@ -138,7 +138,7 @@ export function CoverCropper({ src, aspect = 16 / 9, start, round, onChange, onE
         onKeyDown={onKeyDown}
         className={cx(
           'ch-crop-area relative w-full cursor-grab touch-none overflow-hidden rounded-lg ring-1 ring-border outline-focus select-none focus-visible:outline-2 active:cursor-grabbing',
-          round && 'mx-auto max-w-sm',
+          square && 'mx-auto max-w-sm',
         )}
         style={{ aspectRatio: aspect }}
       >
@@ -164,11 +164,7 @@ export function CoverCropper({ src, aspect = 16 / 9, start, round, onChange, onE
               : { opacity: 0 }
           }
         />
-        {round ? (
-          <div className="ch-crop-circle pointer-events-none absolute inset-1 rounded-round border-2 border-accent" />
-        ) : (
-          <div className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-border-strong" />
-        )}
+        <div className={cx('pointer-events-none absolute inset-0 rounded-lg', square ? 'border-2 border-accent' : 'ring-1 ring-inset ring-border-strong')} />
       </div>
       <input
         type="range"

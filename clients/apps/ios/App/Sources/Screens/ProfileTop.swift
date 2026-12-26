@@ -158,7 +158,8 @@ struct ProfileTop: View {
         return n == 0 ? "No open invitations right now" : HouseText.count(n, "open invitation", "open invitations")
     }
 
-    /// The platforms on one line over the whole width, however many there are: the logo
+    /// The platforms on one line over the whole width (one or two stand together at its
+    /// beginning): the logo
     /// and its rounded count, as large as fits (the web's `.ch-accounts`; user decisions
     /// 2026-12-26). A brand's have their names; five are the logos alone.
     private var accounts: some View {
@@ -172,11 +173,13 @@ struct ProfileTop: View {
     }
 
     private func accounts(size: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        let isNear: Bool = p.socials.count < 3
+        return HStack(spacing: isNear ? 28 : 0) {
             ForEach(Array(p.socials.enumerated()), id: \.offset) { i, social in
-                if i > 0 { Spacer(minLength: size) }
+                if i > 0, !isNear { Spacer(minLength: size) }
                 account(social, size: size)
             }
+            if isNear { Spacer(minLength: 0) }
         }
     }
 

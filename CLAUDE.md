@@ -146,7 +146,8 @@ spec is not in the repo: ask the user.
 - **Shapes are Apple's (U):** controls are capsules (`control`); cards, sheets,
   lists and multi-line text are rounded rectangles (`lg`), nested shapes
   concentric; `pill` for tags and counts; `round` for circles, the tab bar;
-  `member` for the card. Avatars are always circles.
+  `member` for the card. Avatars are always circles, but a profile's own photos are
+  rounded squares (U 2026-12-26): at its top on wide screens, in Your profile, the setup and while framing.
 - **Appearance belongs to the account (U):** auto/light/dark + 11 accents
   (`PATCH /me/preferences`); nothing in the browser. `SpaController` writes the
   member's `<meta name="appearance">` for the first paint; signed out = dark
@@ -494,7 +495,7 @@ spec is not in the repo: ask the user.
 - **Settings order (U)**: creators Your profile, Card settings, App settings,
   Privacy & security, Member support; brands (U 2026-12-26) Your profile, Manage team,
   Manage locations, App settings, Your plan, Privacy & security, Support. Log out as a link.
-- Account: name / known as, photo (500²; framed in its circle first, drag and
+- Account: name / known as, photo (500²; framed in its rounded square first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
   that frame an invitation's covers; admin `admin-photo-framer.js`, any file
   input with `data-frame`), socials (one row per platform, + and
@@ -626,13 +627,14 @@ spec is not in the repo: ask the user.
   page's colour where the name stands. It **stays put while the page moves over it and is
   blurred more and more**, late and softly (U; at most 12px; the map of Discover fades instead); on it the status (City Elite's with the crown), name
   (a Known as has the own name below it in brackets, `real_name`), handle and place, niches
-  as one caps line, the accounts always on one line, however many
+  as one caps line, the accounts always on one line, three or more over the full width, one or two together at the left (U)
   (`.ch-accounts`, iOS `ViewThatFits`), then the numbers in a row. **Tablets and
-  desktop: compact**: round photo, beside it the words, a line and the numbers in one row (U),
+  desktop: compact**: a rounded square photo (U, web `ProfileSquare`), beside it the words, both beginning and
+  ending on the same lines at every width (U; `.ch-profile-top`), the accounts and the numbers in rows, on tablets below both,
   the blurred photo behind. Without a photo a phone shows the round one with initials. One `ProfileTop`
   on each side. **Up to five photos** (`profile_photos`, `Identity\ProfilePhotos`, the main one first): they
   slide every 5 s until a hand touches them (`useSlideshow`, iOS `Slides`); phones have small
-  round ones (22px) on a narrow glass strip at the right of the big photo, halfway between the buttons and the name, wider screens dots under the round one
+  round ones (22px) on a narrow glass strip at the right of the big photo, halfway between the buttons and the name, wider screens the same strip along its foot
   (U). A tap opens the gallery, rounded squares to swipe; one's own asks View or Change. The whole upload is kept,
   so a photo can be framed again (Reframe); ones from before 0.18.0 can only be zoomed into.
 - **A profile's two tabs (U 2026-12-26)**, full width, to tap or swipe (web `Strip`, iOS

@@ -48,7 +48,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('button', { name: 'Share profile' }).click();
     const link = await brand.evaluate(async () => window.given?.url ?? await navigator.clipboard.readText());
     expect(new URL(link).pathname === '/mia-travels', `the link (${link})`);
-    step('beside the menu a long name keeps clear of the buttons, and on a wide screen the numbers end at the photo\'s foot');
+    step('beside the menu a long name keeps clear of the buttons, and the photo begins and ends where the words do');
     const was = brand.viewportSize();
     for (const width of [768, 1024, 1280, 1440]) {
       await brand.setViewportSize({ width, height: 800 });
@@ -61,12 +61,11 @@ export default async function ({ as, shot, step, expect }) {
         const name = range.getBoundingClientRect();
         const bar = [...document.querySelectorAll('.ch-top-row button')].filter((b) => b.offsetWidth).map((b) => b.getBoundingClientRect());
         h1.textContent = before;
-        // With several photos their dots stand below: the column ends there.
-        const photo = [...h1.closest('.relative').querySelectorAll('button')].find((b) => b.offsetWidth).closest('.flex-col.items-center').getBoundingClientRect();
-        const facts = h1.parentElement.querySelector(':scope > ul').getBoundingClientRect();
-        return { hit: bar.some((b) => b.left < name.right && b.right > name.left && b.bottom > name.top + 4), foot: Math.round(photo.bottom - facts.bottom), wide: document.documentElement.scrollWidth - innerWidth };
+        const photo = [...h1.closest('.relative').querySelectorAll('.shadow-lg')].find((b) => b.offsetWidth).getBoundingClientRect();
+        const facts = document.querySelector('.ch-profile-rest > ul').getBoundingClientRect();
+        return { hit: bar.some((b) => b.left < name.right && b.right > name.left && b.bottom > name.top + 4), top: Math.round(photo.top - h1.parentElement.getBoundingClientRect().top), foot: Math.round(photo.bottom - (innerWidth < 1280 ? h1.parentElement.getBoundingClientRect().bottom : facts.bottom)), wide: document.documentElement.scrollWidth - innerWidth };
       });
-      expect(!at.hit && (width < 1280 || Math.abs(at.foot) <= 2) && at.wide <= 0, `at ${width}: ${JSON.stringify(at)}`);
+      expect(!at.hit && Math.abs(at.top) <= 2 && Math.abs(at.foot) <= 2 && at.wide <= 0, `at ${width}: ${JSON.stringify(at)}`);
     }
     await brand.setViewportSize(was);
     await brand.waitForTimeout(300);

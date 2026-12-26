@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Icon, PhotoDots, Pill, Strip, cx } from '@collabhub/ui';
+import { Avatar, Icon, PhotoDots, Pill, ProfileSquare, Strip, cx } from '@collabhub/ui';
 import { useEffect, useRef } from 'react';
 import { countLine, isPlatform, platformName, platformUrl, replyShort, shortCount } from '../format';
 import { isTop } from '../standing';
@@ -62,8 +62,9 @@ export function ProfileCover({ photos, place }: { photos: string[]; place: React
 /**
  * Who it is, two ways (user decision 2026-12-26). Phones: the big photo
  * (`ProfileCover`) with the name standing on it, the numbers in a row below.
- * Tablets and desktop: a round photo, and beside it the words with the numbers
- * in one row below them. Without a photo a phone shows the round one with the initials.
+ * Tablets and desktop: a rounded square with tiny previews of the others on its
+ * foot, and beside it the words, both on the same lines above and below; the
+ * accounts and the numbers in rows, below both on a tablet, beside the photo on a desktop. Without a photo a phone shows a round one with the initials.
  */
 export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }: {
   p: Profile;
@@ -105,16 +106,17 @@ export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }
   const dots = { photos: p.photos.map((x) => x.image_url), index, onIndex: (i: number) => { onHand(); onIndex(i); }, photoLabel: (n: number) => t('profile.photoN', { n }) };
 
   return (
-    <div className={cx('relative flex flex-col px-5 md:flex-row md:items-center xl:items-end md:gap-6 md:px-8 xl:gap-8', guest ? 'ch-cover-guest md:pt-6' : 'md:pt-4 xl:pt-0')}>
+    <div className={cx('ch-profile-top relative flex flex-col px-5 md:gap-x-6 md:px-8 xl:gap-x-8', guest ? 'ch-cover-guest md:pt-6' : 'md:pt-4 xl:pt-0')}>
       {p.photos.length === 0 ? (
         <button
           type="button"
           aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
           disabled={!p.is_me}
           onClick={onPhoto}
-          className="shrink-0 rounded-round outline-focus focus-visible:outline-2 max-md:mb-4 max-md:mt-2 max-md:self-start"
+          className="ch-profile-photo rounded-round outline-focus focus-visible:outline-2 max-md:mb-4 max-md:mt-2 md:rounded-lg"
         >
-          <Avatar name={p.name} size="xl" elite={top} className="shadow-lg" />
+          <Avatar name={p.name} size="xl" elite={top} className="shadow-lg md:hidden" />
+          <ProfileSquare name={p.name} elite={top} className="max-md:hidden" />
         </button>
       ) : (
         <>
@@ -127,23 +129,20 @@ export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }
               <PhotoDots kind="photos" {...dots} />
             </div>
           </div>
-          <div className="flex shrink-0 flex-col items-center gap-3 max-md:hidden">
-            <Avatar
-              name={p.name}
-              size="xl"
-              elite={top}
-              className="shadow-lg"
-              photos={
-                <Strip pull label={t('profile.photos', { name: p.name })} index={index} onIndex={onIndex} onHand={onHand} className="size-full">
-                  {photo('size-full', true)}
-                </Strip>
-              }
-            />
-            <PhotoDots {...dots} />
-          </div>
+          <ProfileSquare
+            name={p.name}
+            elite={top}
+            className="ch-profile-photo max-md:hidden"
+            photos={
+              <Strip pull label={t('profile.photos', { name: p.name })} index={index} onIndex={onIndex} onHand={onHand} className="size-full">
+                {photo('size-full', true)}
+              </Strip>
+            }
+            previews={<PhotoDots kind="previews" {...dots} />}
+          />
         </>
       )}
-      <div className="flex min-w-0 flex-1 flex-col items-start">
+      <div className="ch-profile-words flex min-w-0 flex-col items-start">
         {status ? (
           <Pill tone={top ? 'elite' : 'status'} className="mb-3 gap-1.5 md:hidden">
             {top ? <Icon name="logo" size="xs" /> : null}
@@ -151,7 +150,7 @@ export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }
           </Pill>
         ) : null}
         {/* The bar's buttons float at the right: on a wide screen a long name keeps clear of them, on a tablet it begins below. */}
-        <h1 data-page-title="" className={cx('max-w-full font-display ch-head leading-none tracking-tight break-words text-fg', !guest && 'xl:pr-64', p.name.length > 18 ? 'text-4xl' : 'text-5xl')}>{p.name}</h1>
+        <h1 data-page-title="" className={cx('max-w-full font-display ch-head leading-none tracking-tight break-words text-fg', !guest && (brand ? 'xl:pr-44' : 'xl:pr-64'), p.name.length > 18 ? 'text-4xl' : 'text-5xl')}>{p.name}</h1>
         {p.real_name ? <p className="mt-1.5 max-w-full text-lg break-words text-fg">{t('profile.realName', { name: p.real_name })}</p> : null}
         <p className="mt-1.5 max-w-full text-base break-words text-fg-muted">{place.filter(Boolean).join(' · ')}</p>
         {/* One line of their own (user decision 2026-12-26). */}
@@ -159,6 +158,8 @@ export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }
         {/* Niches as one quiet line, not pills (user decision 2026-12-18: pills take too much room). */}
         {p.niches.length ? <p className="ch-caps mt-3 text-2xs text-fg-muted">{p.niches.join(' · ')}</p> : null}
         {brand ? <Pill tone="status" className="mt-4">{countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}</Pill> : null}
+      </div>
+      <div className="ch-profile-rest min-w-0 md:max-xl:mt-3">
         {p.socials.length ? <Socials socials={p.socials as Social[]} /> : null}
         {/* One row on every screen; beside the menu a line stands above it (user decision 2026-12-26). */}
         <ul aria-label={t('standing.title')} className="mt-5 flex w-full justify-between gap-3 md:justify-start md:gap-6 md:border-t md:border-border md:pt-5 lg:gap-8 xl:gap-11">
@@ -181,8 +182,8 @@ export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }
 type Social = { platform: string; username: string; followers: number | null };
 
 /**
- * Their platforms on one line over the whole width, however many there are and
- * however narrow the page: the icon and its count (rounded, see shortCount); a
+ * Their platforms on one line over the whole width (one or two stand together at
+ * its beginning), however narrow the page: the icon and its count (rounded, see shortCount); a
  * brand's have the platform's name in its place (five of them only the icons). What stands in it decides the size of the letters
  * (`.ch-accounts`; user decisions 2026-12-26).
  */
@@ -190,7 +191,7 @@ function Socials({ socials }: { socials: Social[] }) {
   const words = (x: Social) => (x.followers !== null ? shortCount(x.followers) : socials.length < 5 ? platformName(x.platform) : '');
   const letters = socials.reduce((n, x) => n + words(x).replace('.', '').length, 0);
   return (
-    <div className="ch-accounts mt-3 w-full md:mt-2" style={{ '--ch-accounts-count': socials.length, '--ch-accounts-letters': letters } as React.CSSProperties}>
+    <div className={cx('ch-accounts mt-3 w-full md:mt-2', socials.length < 3 && 'ch-accounts-near')} style={{ '--ch-accounts-count': socials.length, '--ch-accounts-letters': letters } as React.CSSProperties}>
       <ul aria-label={t('profile.accounts')}>
         {socials.map((x) => {
           const url = platformUrl(x.platform, x.username);

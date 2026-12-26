@@ -293,8 +293,6 @@
 /* The framing area: a picture with a transparent background is saved on black, so
    it stands on black here as well, in the light theme too. */
 .ch-crop-area { background: black; }
-/* The part of a profile picture its circle leaves out, inside the framing area. */
-.ch-crop-circle { box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.6); }
 
 /* Swipeable rows without a visible scrollbar (they still scroll). */
 /* Strip: a page is at least most of a screen high, so a short tab does not pull the page up. */
@@ -369,6 +367,18 @@
 .ch-cover-guest { --ch-cover-bar: 1.5rem; }
 /* The small round photos: halfway between the buttons and the name, which begins below the
    status (user decision 2026-12-26). */
+.ch-profile-photo { align-self: flex-start; }
+@media (min-width: 48rem) {
+  /* The photo with the words beside it, as tall as each other; the accounts and the numbers in rows below both. */
+  .ch-profile-top { display: grid; grid-template: "photo words" auto "rest rest" auto / auto minmax(0, 1fr); }
+  .ch-profile-photo { grid-area: photo; align-self: stretch; display: flex; }
+  .ch-profile-words { grid-area: words; }
+  .ch-profile-rest { grid-area: rest; }
+}
+@media (min-width: 80rem) {
+  /* Room for all of it beside the photo: the numbers end at its foot. */
+  .ch-profile-top { grid-template: "photo words" 1fr "photo rest" auto / auto minmax(0, 1fr); }
+}
 .ch-cover-dots { position: absolute; right: 1rem; top: 0; bottom: calc(-1 * var(--ch-dots-below, 0rem)); display: flex; align-items: center; pointer-events: none; }
 .ch-cover-dots > * { pointer-events: auto; }
 /* Installed: it comes in softly below the clock. */
@@ -394,6 +404,7 @@
 }
 .ch-accounts { container-type: inline-size; }
 .ch-accounts > ul { --ch-accounts-em: calc(var(--ch-accounts-count) * 2.95 + var(--ch-accounts-letters) * 0.6 - 1); display: flex; justify-content: space-between; gap: 1em; white-space: nowrap; font-size: min(1rem, calc(100cqw / var(--ch-accounts-em))); }
+.ch-accounts-near > ul { justify-content: flex-start; gap: 1.75em; }
 .ch-accounts > ul > li > * { gap: 0.45em; }
 .ch-accounts svg { width: 1.2em; height: 1.2em; }
 /* A hero's photo fades out into the page itself, at its foot and, from tablets

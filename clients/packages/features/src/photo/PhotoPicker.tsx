@@ -18,7 +18,7 @@ export interface PickedMore {
   frame?: CropRect;
 }
 
-/** What is framed: an invitation's photo (16:9) or a profile picture, shown everywhere as a circle. */
+/** What is framed: an invitation's photo (16:9) or a profile picture, a rounded square (user decision 2026-12-26). */
 const kinds = {
   cover: { aspect: 16 / 9, width: 1600, height: 900, title: 'photo.frameCover', area: 'photo.coverArea' },
   profile: { aspect: 1, width: 1200, height: 1200, title: 'photo.frameProfile', area: 'photo.profileArea' },
@@ -100,7 +100,7 @@ export const PhotoPicker = forwardRef<PhotoPickerHandle, { kind: keyof typeof ki
               src={src}
               aspect={frame.aspect}
               start={again?.start}
-              round={kind === 'profile'}
+              square={kind === 'profile'}
               label={t(frame.area)}
               zoomLabel={t('photo.zoom')}
               onChange={(rect, image) => {

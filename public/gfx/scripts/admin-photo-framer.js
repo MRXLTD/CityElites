@@ -1,8 +1,8 @@
 /**
  * Frames a photo before an admin's form sends it, the way members do in the
  * app: drag it or use the arrow keys, zoom with the slider. For every
- * <input type="file" data-frame="1000x1000">; with data-round the frame is the
- * circle a profile picture is shown in. What stands in the frame replaces the
+ * <input type="file" data-frame="1000x1000">; with data-square the frame is the
+ * rounded square of a profile picture. What stands in the frame replaces the
  * chosen file (a phone's photo the right way up), so the server's own centred
  * crop has nothing left to cut off.
  */
@@ -12,7 +12,7 @@
 
     document.querySelectorAll('input[type="file"][data-frame]').forEach((input) => {
         const [width, height] = input.dataset.frame.split('x').map(Number);
-        const round = 'round' in input.dataset;
+        const square = 'square' in input.dataset;
 
         const tool = document.createElement('div');
         tool.hidden = true;
@@ -20,7 +20,7 @@
         tool.innerHTML = `
             <canvas width="${width}" height="${height}" tabindex="0" role="application"
                 aria-label="Photo framing. Drag the photo, or move it with the arrow keys."
-                style="display: block; width: 100%; max-width: ${round ? 240 : 480}px; margin: 0 ${round ? 'auto' : '0'}; border-radius: ${round ? '50%' : '8px'}; cursor: grab; touch-action: none;"></canvas>
+                style="display: block; width: 100%; max-width: ${square ? 240 : 480}px; margin: 0 ${square ? 'auto' : '0'}; border-radius: ${square ? '20px' : '8px'}; cursor: grab; touch-action: none;"></canvas>
             <label class="form-label text-start mt-2 mb-0" style="max-width: 480px;">Zoom
                 <input type="range" class="form-range" min="1" max="${MOST}" step="0.01" value="1">
             </label>`;

@@ -55,7 +55,7 @@ struct FramedPhoto: Sendable {
 }
 
 extension View {
-    /// A new profile picture is framed in a circle before it is uploaded
+    /// A new profile picture is framed in a rounded square before it is uploaded
     /// (user decision 2026-12-24); `use` gets what was framed.
     func framesProfilePhoto(_ picked: Binding<PickedPhoto?>, use: @escaping (FramedPhoto) -> Void) -> some View {
         fullScreenCover(item: picked) { photo in
@@ -110,7 +110,7 @@ struct PhotoChooser: View {
 }
 
 /// Frames a photo: drag to place it, pinch to zoom. An invitation's photos are
-/// 16:9, a profile picture is a circle; the rest of the photo stays in view,
+/// 16:9, a profile picture is a rounded square (user decision 2026-12-26); the rest of the photo stays in view,
 /// dimmed, and always covers the frame.
 struct PhotoCropper: View {
     enum Frame {
@@ -200,7 +200,7 @@ struct PhotoCropper: View {
             .resizable()
             .frame(width: size.width, height: size.height)
             .offset(offset)
-        let around = Surroundings(hole: box, round: frame == .profile)
+        let around = Surroundings(hole: box, corner: frame == .profile ? CGFloat(theme.radius.lg) : 0)
             .fill(Color.black.opacity(0.62), style: FillStyle(eoFill: true))
         let edge = outline.frame(width: box.width, height: box.height)
         return Color.black
@@ -212,7 +212,7 @@ struct PhotoCropper: View {
     @ViewBuilder
     private var outline: some View {
         if frame == .profile {
-            Circle().strokeBorder(theme.accent, lineWidth: 2)
+            TokenShape(theme.radius.lg).strokeBorder(theme.accent, lineWidth: 2)
         } else {
             Rectangle().strokeBorder(theme.accent, lineWidth: 1)
         }
@@ -325,12 +325,12 @@ struct PhotoCropper: View {
 /// Everything around the frame, which sits in the middle.
 private struct Surroundings: Shape {
     let hole: CGSize
-    let round: Bool
+    let corner: CGFloat
 
     func path(in rect: CGRect) -> Path {
         var path = Path(rect)
         let box = CGRect(x: rect.midX - hole.width / 2, y: rect.midY - hole.height / 2, width: hole.width, height: hole.height)
-        if round { path.addEllipse(in: box) } else { path.addRect(box) }
+        path.addPath(RoundedRectangle(cornerRadius: corner, style: .continuous).path(in: box))
         return path
     }
 }

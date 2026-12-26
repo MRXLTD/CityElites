@@ -14,7 +14,7 @@ between two builds: those lines stand first and move under the next build's numb
 ## 0.18.0
 
 New
-- Profiles have up to five photos. They change by themselves every five seconds until you swipe; small round photos at the side of the big one (dots on a desktop) say which one is open. Tapping a photo opens all of them large, to swipe through.
+- Profiles have up to five photos. They change by themselves every five seconds until you swipe; small photos on the big one say which one is open. Tapping a photo opens all of them large, to swipe through.
 - Profiles have two tabs over the full width, Collaborations and About, to tap or to swipe. Collaborations also shows Collaborators, as large cards: the creators a brand has worked with, the brands a creator has worked with.
 - About is yours to fill in: one line under your name, three answers to questions you choose out of ten, good-to-know facts (languages, formats, opening hours, links and more) and a text of your own.
 - Your profile: choose the main photo, reframe any photo again after it was uploaded, remove one. Your photo, dim and blurred, stands behind the card.
@@ -24,6 +24,7 @@ New
 - Everything you write with us is in the Inbox, with Member Support as the other side. The support page is for new requests.
 
 Better
+- Profile photos are rounded squares wherever they are chosen and framed, and at the top of a profile on tablets and desktops.
 - Discover is the middle tab for creators on phones: Home, Bookings, Discover, Inbox, Me.
 - Tags are coloured again, on glass: orange waits for an answer, the accent is on, green is done, red is off.
 - "By request" where you can still ask although you don't match everything, with an orange message; "Not eligible" and red only where you can't.
