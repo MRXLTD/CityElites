@@ -7,6 +7,8 @@ set -euo pipefail
 
 APP="$1"
 OUT="$2"
+# The site's own picture, for a member with a photo.
+PHOTO="file://$(cd "$(dirname "$0")/../../../.." && pwd)/public/gfx/images/site/face-4.webp"
 mkdir -p "$OUT"
 
 BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
@@ -72,6 +74,8 @@ for mode in dark light; do
   shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
   shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
   shot "$mode-my-profile" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile
+  WAIT=6 shot "$mode-my-profile-photo" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.photo "$PHOTO"
+  WAIT=6 shot "$mode-my-profile-photo-scrolled" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.photo "$PHOTO" -screenshot.scrolled 260
   shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account
   shot "$mode-updates" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.updates YES
   shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings

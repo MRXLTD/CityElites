@@ -11,7 +11,7 @@ export interface PhotoPickerHandle {
 /** What is framed: an invitation's photo (16:9) or a profile picture, shown everywhere as a circle. */
 const kinds = {
   cover: { aspect: 16 / 9, width: 1600, height: 900, title: 'photo.frameCover', area: 'photo.coverArea' },
-  profile: { aspect: 1, width: 1000, height: 1000, title: 'photo.frameProfile', area: 'photo.profileArea' },
+  profile: { aspect: 1, width: 1200, height: 1200, title: 'photo.frameProfile', area: 'photo.profileArea' },
 } as const;
 
 /**

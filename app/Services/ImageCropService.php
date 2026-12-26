@@ -68,6 +68,52 @@ class ImageCropService
         return $this->write($sourceImage, $publicSubdir, $width, $height, $cropX, $cropY, $cropWidth, $cropHeight);
     }
 
+    /** A profile picture as it stands beside a name, and as it fills the top of a phone (user decision 2026-12-26). */
+    public const PROFILE = 500;
+
+    public const PROFILE_LARGE = 1200;
+
+    /**
+     * A profile picture, a square from the middle: the usual size, and next to
+     * it a larger one for the top of the profile, never larger than it came.
+     *
+     * @return array{path: string, url: string}
+     */
+    public function saveProfile(UploadedFile $file, string $publicSubdir): array
+    {
+        $saved = $this->saveCentered($file, $publicSubdir, self::PROFILE, self::PROFILE);
+        [$width, $height] = getimagesize($file->getRealPath()) ?: [0, 0];
+        $side = min(self::PROFILE_LARGE, $width, $height);
+        if ($side > self::PROFILE) {
+            $large = $this->saveCentered($file, $publicSubdir, $side, $side);
+            $files = Storage::disk('public');
+            $files->move(self::onDisk($large['path']), self::onDisk(self::largeName($saved['path'])));
+        }
+
+        return $saved;
+    }
+
+    /** The larger one of a profile picture; the picture itself where there is none (from before 0.17.0, or it came small). */
+    public static function largest(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+        $large = self::largeName($path);
+
+        return Storage::disk('public')->exists(self::onDisk($large)) ? $large : $path;
+    }
+
+    private static function largeName(string $path): string
+    {
+        return (string) preg_replace('/(\.\w+)$/', '-large$1', $path);
+    }
+
+    private static function onDisk(string $path): string
+    {
+        return Str::after($path, 'storage/');
+    }
+
     /** Pictures larger than this can't be opened in the memory a request has. */
     private const MAX_PIXELS = 40_000_000;
 

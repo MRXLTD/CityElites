@@ -1,0 +1,77 @@
+// The top of a profile (user decision 2026-12-26): the big photo with the name on it on phones, one compact
+// row on tablets and desktop; a small photo or none; what a tap on it does; the small title takes over in time.
+// Changes data: reseed after (bin/browse seed).
+export default async function ({ as, shot, step, expect }) {
+    const photo = 'public/gfx/images/site/face-4.webp';
+    const wide = (p) => p.viewportSize().width >= 768;
+    const heading = (p, name) => p.getByRole('heading', { name, exact: true, level: 1 }).filter({ visible: true });
+    const fits = async (p, what) => expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${what}: nothing is wider than the screen`);
+
+    step('a creator without a photo: the initials, the name below');
+    const mia = await as('influencer');
+    await mia.goto('/mia-travels');
+    await heading(mia, 'Mia Travels').waitFor();
+    expect(await mia.getByText('(Mia Fernandes)').isVisible(), 'their own name below');
+    await fits(mia, 'without a photo');
+    await shot(mia, 'pr-1-no-photo');
+
+    step('with a photo');
+    await mia.locator('input[type=file]').setInputFiles(photo);
+    await mia.getByRole('dialog').getByRole('button', { name: 'Use this photo' }).click();
+    await mia.getByRole('dialog').waitFor({ state: 'detached' });
+    await mia.reload();
+    await heading(mia, 'Mia Travels').waitFor();
+    await mia.waitForTimeout(900);
+    const cover = mia.locator('.ch-cover img');
+    expect((await cover.isVisible()) === !wide(mia), 'the big photo is there on phones only');
+    const size = await cover.evaluate((i) => i.naturalWidth);
+    expect(size > 500, `it is the larger file (${size})`);
+    await shot(mia, 'pr-2-own');
+
+    step('a brand looks at it');
+    const brand = await as('brand');
+    await brand.goto('/mia-travels');
+    await heading(brand, 'Mia Travels').waitFor();
+    await brand.waitForTimeout(600);
+    for (const word of ['Collaborations', 'Replies']) expect(await brand.getByText(word, { exact: true }).filter({ visible: true }).count() > 0, `${word} stands there`);
+    await fits(brand, 'a creator');
+    await shot(brand, 'pr-3-creator');
+    const small = brand.locator('.ch-top-row p');
+    expect((await small.evaluate((e) => getComputedStyle(e).opacity)) === '0', 'no small title while the name is on screen');
+    await brand.evaluate(() => { document.body.style.minHeight = '250vh'; scrollTo(0, 500); });
+    await brand.waitForTimeout(500);
+    expect((await small.evaluate((e) => getComputedStyle(e).opacity)) === '1', 'the small title once it has gone');
+    await shot(brand, 'pr-4-scrolled');
+    await brand.evaluate(() => scrollTo(0, 0));
+    await brand.waitForTimeout(400);
+    await brand.getByRole('button', { name: /Mia Travels.s photo/ }).click();
+    await brand.getByRole('dialog').getByRole('img').waitFor();
+    await brand.keyboard.press('Escape');
+
+    step('City Elite, and a brand');
+    await brand.goto('/leo-eats');
+    await heading(brand, 'Leo Eats').waitFor();
+    await brand.waitForTimeout(400);
+    await shot(brand, 'pr-5-elite');
+    await mia.goto('/harbour-kitchen');
+    await heading(mia, 'Harbour Kitchen').waitFor();
+    await mia.waitForTimeout(400);
+    await fits(mia, 'a brand');
+    await shot(mia, 'pr-6-brand');
+
+    step('a guest, and the light theme');
+    const guest = await as('guest');
+    await guest.goto('/mia-travels');
+    await heading(guest, 'Mia Travels').waitFor();
+    await guest.waitForTimeout(500);
+    await fits(guest, 'a guest');
+    await shot(guest, 'pr-7-guest');
+    await mia.evaluate(async () => {
+        const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+        await fetch('/api/v1/me/preferences', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': token }, body: JSON.stringify({ theme_mode: 'light' }) });
+    });
+    await mia.goto('/mia-travels');
+    await heading(mia, 'Mia Travels').waitFor();
+    await mia.waitForTimeout(700);
+    await shot(mia, 'pr-8-light');
+}

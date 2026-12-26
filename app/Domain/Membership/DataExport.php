@@ -20,6 +20,7 @@ use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
+use App\Services\ImageCropService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use ZipArchive;
@@ -88,14 +89,14 @@ final class DataExport
                 'Known as' => $creator->known_as,
                 'Phone' => $creator->phone,
                 'Date of birth' => $creator->born_on?->toDateString(),
-                'Photo' => $public($creator->profile_image),
+                'Photo' => $public(ImageCropService::largest($creator->profile_image)),
                 'Cities' => $creator->locations()->with('location')->orderBy('sort_order')->get()->map(fn ($l) => $l->location?->name)->filter()->values()->all(),
                 'Niches' => $creator->niches()->with('contentNiche')->get()->map(fn ($n) => $n->contentNiche?->name)->filter()->values()->all(),
             ] : ($brand === null ? null : [
                 'Business' => $brand?->business_name,
                 'Contact person' => $brand?->contact_name,
                 'Phone' => $brand?->contact_phone,
-                'Photo' => $public($brand?->profile_image),
+                'Photo' => $public(ImageCropService::largest($brand?->profile_image)),
                 'Locations' => $brand?->locations()->orderBy('id')->pluck('formatted_address')->all() ?? [],
             ]),
             'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,

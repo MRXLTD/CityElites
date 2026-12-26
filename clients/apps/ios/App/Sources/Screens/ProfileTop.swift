@@ -1,0 +1,188 @@
+import DesignSystem
+import SwiftUI
+
+/// How far a profile has moved, for its photo alone: the page itself is not
+/// worked out again at every step of a scroll.
+@Observable
+final class CoverScroll {
+    /// The top of the page's content on screen, and where it rests: below the bar.
+    var top: CGFloat = 0
+    var rest: CGFloat = 0
+    /// How far below its resting place; negative once the page has moved up.
+    var shift: CGFloat { rest > 0 && top != 0 ? top - rest : 0 }
+}
+
+/// The big photo at the top of a profile (user decision 2026-12-26): from the
+/// top of the screen, as wide as the page, sinking into the page's colour where
+/// the name stands. Drawn behind the page, so nothing cuts it off; it scrolls
+/// with the page and stretches when the page is pulled down.
+struct ProfileCover: View {
+    let url: URL
+    let width: CGFloat
+    let scroll: CoverScroll
+
+    /// The bar's height, without the clock: what the photo has behind the buttons.
+    static let bar: CGFloat = 44
+
+    /// What the name leaves of the photo below the bar.
+    static func room(_ width: CGFloat) -> CGFloat { max(120, width * 0.56 - bar) }
+
+    var body: some View {
+        let clock: CGFloat = max(0, scroll.rest - Self.bar)
+        let pulled: CGFloat = max(0, scroll.shift)
+        RemotePhoto(url: url)
+            .frame(width: width, height: width + clock + pulled)
+            .mask { Self.fade }
+            .offset(y: min(0, scroll.shift))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// Soft behind the clock, whole around the face, nearly gone at the foot.
+    private static let fade = LinearGradient(
+        stops: [
+            .init(color: .black.opacity(0.25), location: 0),
+            .init(color: .black, location: 0.24),
+            .init(color: .black, location: 0.5),
+            .init(color: .black.opacity(0.45), location: 0.67),
+            .init(color: .black.opacity(0.14), location: 0.83),
+            .init(color: .clear, location: 1),
+        ],
+        startPoint: .top, endPoint: .bottom
+    )
+}
+
+/// Who it is, on the photo (the web's `ProfileTop` on a phone): status, name,
+/// place, niches, accounts, then the numbers in a row. Without a photo the
+/// round one with the initials stands above the name.
+struct ProfileTop: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.openURL) private var openURL
+    let p: Profile
+    let width: CGFloat
+    /// The photo was tapped: one's own is changed, anybody else's opened.
+    let onPhoto: () -> Void
+
+    private var isTop: Bool { p.standing.badge?.isTop == true }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            part { photo }
+            part { names }
+            if !p.isBrand, !p.socials.isEmpty { part { accounts.padding(.top, 8) } }
+            part { numbers.padding(.top, 18) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var photo: some View {
+        Button(action: onPhoto) {
+            if p.imageUrl != nil {
+                Color.clear.frame(maxWidth: .infinity).frame(height: ProfileCover.room(width)).contentShape(Rectangle())
+            } else {
+                Avatar(name: p.name, imageURL: nil, size: 112, elite: isTop).padding(.top, 8).padding(.bottom, 16)
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!p.isMe && p.imageUrl == nil)
+        .accessibilityLabel(p.isMe ? "Change your photo" : "View \(p.name)'s photo")
+    }
+
+    @ViewBuilder
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // Brands have none while brand statuses are off (user decision 2026-12-23).
+            if let status = p.standing.label { StatusPill(status, elite: isTop).padding(.bottom, 4) }
+            Text(p.name)
+                .displayFont(p.name.count > 18 ? 34 : 42, relativeTo: .largeTitle)
+                .foregroundStyle(theme.fg)
+                .lineLimit(3)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            if let real = p.realName { Text("(\(real))").font(.body).foregroundStyle(theme.fg) }
+            Text(whereabouts).font(.subheadline).foregroundStyle(theme.fgMuted)
+            if !p.niches.isEmpty {
+                Text(p.niches.joined(separator: " · ")).controlLabel(size: 10).foregroundStyle(theme.fgMuted).padding(.top, 6)
+            }
+            if p.isBrand { StatusPill(open).padding(.top, 8) }
+        }
+    }
+
+    private var whereabouts: String {
+        let count = p.locations?.count ?? 0
+        let more = count > max(1, p.locations?.cities.count ?? 0) ? HouseText.count(count, "location", "locations") : nil
+        return ["@\(p.username)", p.place, more].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var open: String {
+        let n = p.openInvitations ?? 0
+        return n == 0 ? "No open invitations right now" : HouseText.count(n, "open invitation", "open invitations")
+    }
+
+    /// The platforms on one line: the logo and its rounded count.
+    private var accounts: some View {
+        FlowLayout(spacing: 20) {
+            ForEach(p.socials, id: \.self) { social in account(social) }
+        }
+    }
+
+    private func account(_ social: Profile.Social) -> some View {
+        let proven = social.proven == true
+        let words = "\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers"
+        return Button {
+            if let url = ProfileScreen.platformURL(social) { openURL(url) }
+        } label: {
+            HStack(spacing: 9) {
+                Image("Platform-\(social.platform)")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                    .foregroundStyle(theme.fgMuted)
+                    .overlay(alignment: .bottomTrailing) { if proven { tick } }
+                Text(StandingText.short(social.followers)).displayFont(17, relativeTo: .headline).foregroundStyle(theme.fg)
+            }
+            .frame(height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(words + (proven ? ". Confirmed as their own" : ""))
+    }
+
+    /// On the logo of an account they have shown to be theirs (user decision 2026-12-25).
+    private var tick: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 7, weight: .black))
+            .foregroundStyle(theme.actionFg)
+            .frame(width: 13, height: 13)
+            .background(theme.accent, in: Circle())
+            .overlay { Circle().stroke(theme.bg, lineWidth: 1.5) }
+            .offset(x: 6, y: 4)
+    }
+
+    /// Never a score (a brand's stars excepted, user decision 2026-12-25): the count and a reply bound.
+    private var numbers: some View {
+        HStack(alignment: .top, spacing: 12) {
+            if p.isBrand {
+                stat("Rating", p.rating?.label ?? "New")
+                Spacer(minLength: 0)
+            }
+            stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB"))))
+            Spacer(minLength: 0)
+            stat("Replies", StandingText.replyShort(p.replyMinutes))
+            if !p.isBrand {
+                Spacer(minLength: 0)
+                stat("Audience", StandingText.short(p.audience ?? 0))
+            }
+        }
+    }
+
+    private func stat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(label).controlLabel(size: 10).foregroundStyle(theme.fgMuted)
+            Text(value).displayFont(20, relativeTo: .title3).foregroundStyle(theme.fg)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityElement(children: .combine)
+    }
+}

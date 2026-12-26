@@ -90,7 +90,7 @@ struct PhotoCropper: View {
         case cover, profile
 
         /// What is uploaded, in pixels.
-        var output: CGSize { self == .cover ? CGSize(width: 1600, height: 900) : CGSize(width: 1000, height: 1000) }
+        var output: CGSize { self == .cover ? CGSize(width: 1600, height: 900) : CGSize(width: 1200, height: 1200) }
 
         func size(in stage: CGSize) -> CGSize {
             switch self {

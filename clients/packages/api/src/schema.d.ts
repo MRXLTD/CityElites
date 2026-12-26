@@ -114,7 +114,8 @@ export interface paths {
         put?: never;
         /**
          * Upload a profile photo
-         * @description Any photo; it is centre-cropped to a 500×500 square.
+         * @description Any photo; it is centre-cropped to a square, kept at 500×500 and, for the
+         *     top of the profile, at up to 1200×1200.
          */
         post: operations["v1.account.photo"];
         delete?: never;
@@ -8102,6 +8103,7 @@ export interface operations {
                         name: string;
                         real_name: null;
                         image_url: string | null;
+                        photo_url: string | null;
                         place: string | null;
                         /** @description What their open invitations are about. */
                         niches: string[];
@@ -8152,6 +8154,8 @@ export interface operations {
                         /** @description Their own name, for a creator known by another one (user decision 2026-12-26); null when it is the same. */
                         real_name: string | null;
                         image_url: string | null;
+                        /** @description The same picture as large as we have it, for the top of the profile. */
+                        photo_url: string | null;
                         place: string | null;
                         niches: string[];
                         socials: {

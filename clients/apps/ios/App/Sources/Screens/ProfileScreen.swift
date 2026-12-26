@@ -44,6 +44,8 @@ struct Profile: Decodable, Sendable {
     /// Their own name, for a creator known by another one.
     var realName: String? = nil
     let imageUrl: String?
+    /// The same photo, larger, where there is one: for the big one at the top.
+    var photoUrl: String? = nil
     let place: String?
     let niches: [String]
     let socials: [Social]
@@ -62,6 +64,7 @@ struct Profile: Decodable, Sendable {
     var saved: Bool? = nil
 
     var isBrand: Bool { type == "brand" }
+    var largestPhoto: URL? { (photoUrl ?? imageUrl).url }
 }
 
 /// The web's words for status (format.ts): never a score, rate or "%".
@@ -112,8 +115,8 @@ enum StandingText {
     }
 }
 
-/// A member's profile (the web's /{username}): photo, name, place, audience
-/// or open invitations, status in words, and their recent work.
+/// A member's profile (the web's /{username}): the big photo with who it is
+/// (`ProfileTop`), and their recent work.
 struct ProfileScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -127,8 +130,8 @@ struct ProfileScreen: View {
     /// The open page of past collaborations or open invitations (nine at a time; user decision 2026-12-25).
     @State private var page = 1
     @State private var turning = false
-    /// The bottom of the profile block on screen (global), as it scrolls.
-    @State private var heroBottom: CGFloat = 0
+    @State private var scroll = CoverScroll()
+    @State private var width: CGFloat = 393
     /// Tapping the photo (user decision 2026-12-19): your own offers to change
     /// it, anyone else's opens it large.
     @State private var asksPhoto = false
@@ -153,31 +156,14 @@ struct ProfileScreen: View {
             }
         }
         .topGlass()
+        .onGeometryChange(for: CGSize.self) { CGSize(width: $0.size.width, height: $0.safeAreaInsets.top) } action: { size in
+            width = size.width
+            scroll.rest = size.height
+        }
         .background {
-            // The member's photo as a boundless wash behind the whole screen
-            // (user decision 2026-12-18): from the very top (under the bar),
-            // the full width, blurred past recognition, fading into the page
-            // just below the profile block, and scrolling with it. Drawn
-            // behind the page, never inside the block, so nothing cuts its edges.
             ZStack(alignment: .top) {
                 theme.bg
-                if let url = profile?.imageUrl.url, heroBottom > 0 {
-                    ZStack {
-                        RemotePhoto(url: url).blur(radius: 70).opacity(0.75)
-                        theme.bg.opacity(0.4)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: heroBottom + 40)
-                    .padding(.horizontal, -120)
-                    .mask {
-                        LinearGradient(
-                            stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.6), .init(color: .clear, location: 1)],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
+                if let url = profile?.largestPhoto { ProfileCover(url: url, width: width, scroll: scroll) }
             }
             .ignoresSafeArea()
         }
@@ -211,7 +197,7 @@ struct ProfileScreen: View {
         .onChange(of: photoItem) { Task { await openPhoto() } }
         .framesProfilePhoto($picked) { jpeg in Task { await upload(jpeg) } }
         .fullScreenCover(isPresented: $enlarged) {
-            if let url = profile?.imageUrl.url {
+            if let url = profile?.largestPhoto {
                 PhotoViewer(url: url, name: profile?.name ?? "") { enlarged = false }
             }
         }
@@ -243,59 +229,19 @@ struct ProfileScreen: View {
     @ViewBuilder
     private func content(_ p: Profile) -> some View {
         VStack(alignment: .leading, spacing: 24) {
-            part { hero(p) }
+            part {
+                ProfileTop(p: p, width: width) {
+                    if p.isMe { asksPhoto = true } else if p.imageUrl != nil { enlarged = true }
+                }
+                // Where the page stands: the photo behind it follows.
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { scroll.top = $0 }
+            }
 
             if let invited {
                 NavigationLink(value: AppRoute.booking(invited)) {
                     Label("Invitation sent", systemImage: "checkmark.circle").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.secondary)
-            }
-
-            // One row, like the audience: status in words, the count, a reply bound.
-            VStack(spacing: 14) {
-                Divider().overlay(theme.border)
-                HStack(alignment: .top, spacing: 0) {
-                    // Brands have none while brand statuses are off (user decision 2026-12-23).
-                    if let status = p.standing.label { part { stat("Status", status, seal: p.standing.badge?.isTop == true) } }
-                    if p.isBrand { part { stat("Rating", p.rating?.label ?? "New") } }
-                    part { stat("Collaborations", p.standing.completed.formatted(.number.locale(Locale(identifier: "en_GB")))) }
-                    part { stat("Replies", StandingText.replyShort(p.replyMinutes)) }
-                }
-            }
-
-            if !p.isBrand, !p.socials.isEmpty {
-                // As on the web: each platform's logo over its count, side by side.
-                VStack(alignment: .leading, spacing: 12) {
-                    Divider().overlay(theme.border)
-                    Text("Audience")
-                        .controlLabel(size: 10)
-                        .foregroundStyle(theme.fgMuted)
-                        .accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 0) {
-                        ForEach(p.socials, id: \.self) { social in
-                            Button {
-                                if let url = Self.platformURL(social) { openURL(url) }
-                            } label: {
-                                VStack(spacing: 8) {
-                                    Image("Platform-\(social.platform)")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 20, height: 20)
-                                        .foregroundStyle(theme.fgMuted)
-                                        .overlay(alignment: .bottomTrailing) { if social.proven == true { tick } }
-                                    Text(StandingText.short(social.followers))
-                                        .displayFont(22, relativeTo: .title3)
-                                        .foregroundStyle(theme.fg)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers" + (social.proven == true ? ". Confirmed as their own" : ""))
-                        }
-                    }
-                }
             }
 
             VStack(alignment: .leading, spacing: 14) {
@@ -323,7 +269,6 @@ struct ProfileScreen: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 2)
         .padding(.bottom, 44)
     }
 
@@ -333,83 +278,7 @@ struct ProfileScreen: View {
         return mine ? .houseInvitation(code) : nil
     }
 
-    @Environment(\.openURL) private var openURL
-
-    private func hero(_ p: Profile) -> some View {
-        HStack(alignment: .center, spacing: 18) {
-            Button {
-                if p.isMe { asksPhoto = true } else if p.imageUrl != nil { enlarged = true }
-            } label: {
-                Avatar(name: p.name, imageURL: p.imageUrl.url, size: 112, elite: p.standing.badge?.isTop == true)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(p.isMe ? "Change your photo" : "View \(p.name)'s photo")
-            VStack(alignment: .leading, spacing: 6) {
-                Text(p.name)
-                    .displayFont(28)
-                    .foregroundStyle(theme.fg)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.8)
-                if let real = p.realName { Text("(\(real))").font(.callout).foregroundStyle(theme.fg) }
-                Text("@\(p.username)").font(.subheadline).foregroundStyle(theme.fgMuted)
-                if let place = p.place { Text(place).font(.subheadline).foregroundStyle(theme.fgMuted) }
-                Text(subline(p)).font(.subheadline).foregroundStyle(theme.accent)
-                if p.isBrand, let count = p.locations?.count, count > 1 {
-                    Text(HouseText.count(count, "location", "locations")).font(.subheadline).foregroundStyle(theme.fgMuted)
-                }
-                if !p.niches.isEmpty {
-                    Text(p.niches.joined(separator: " · "))
-                        .controlLabel(size: 10)
-                        .foregroundStyle(theme.fgMuted)
-                        .padding(.top, 2)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        // Close under the bar (user decision 2026-12-18: up a little).
-        .padding(.horizontal, 18)
-        .padding(.bottom, 18)
-        .frame(maxWidth: .infinity)
-        // Where the block ends on screen: the wash behind the page follows it.
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { heroBottom = $0 }
-    }
-
-    /// A creator's audience, or a brand's open invitations in words, as on the web.
-    private func subline(_ p: Profile) -> String {
-        guard p.isBrand else { return StandingText.audience(p.audience) }
-        let open = p.openInvitations ?? 0
-        return open == 0 ? "No open invitations right now" : HouseText.count(open, "open invitation", "open invitations")
-    }
-
-    /// On the logo of an account they have shown to be theirs (user decision 2026-12-25).
-    private var tick: some View {
-        Image(systemName: "checkmark")
-            .font(.system(size: 7, weight: .black))
-            .foregroundStyle(theme.actionFg)
-            .frame(width: 13, height: 13)
-            .background(theme.accent, in: Circle())
-            .overlay { Circle().stroke(theme.bg, lineWidth: 1.5) }
-            .offset(x: 6, y: 4)
-    }
-
     static let grid = [GridItem(.flexible(), spacing: 12, alignment: .top), GridItem(.flexible(), spacing: 12, alignment: .top)]
-
-    private func stat(_ label: String, _ value: String, seal: Bool = false) -> some View {
-        VStack(spacing: 8) {
-            Text(label).controlLabel(size: 10).foregroundStyle(theme.fgMuted)
-            HStack(spacing: 5) {
-                if seal { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 12) }
-                Text(value)
-                    .displayFont(20, relativeTo: .title3)
-                    // Only City Elite stands out: accent with the logo's crown (user decision 2026-12-23).
-                    .foregroundStyle(seal ? theme.accent : theme.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
 
     private func turn(to n: Int) async {
         guard let api = session.api, session.me != nil else { return }

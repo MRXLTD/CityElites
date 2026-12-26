@@ -781,7 +781,7 @@
         "/account/photo": {
             "post": {
                 "operationId": "v1.account.photo",
-                "description": "Any photo; it is centre-cropped to a 500\u00d7500 square.",
+                "description": "Any photo; it is centre-cropped to a square, kept at 500\u00d7500 and, for the\ntop of the profile, at up to 1200\u00d71200.",
                 "summary": "Upload a profile photo",
                 "tags": [
                     "Account"
@@ -11181,6 +11181,12 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "photo_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "place": {
                                                     "type": [
                                                         "string",
@@ -11362,6 +11368,7 @@
                                                 "name",
                                                 "real_name",
                                                 "image_url",
+                                                "photo_url",
                                                 "place",
                                                 "niches",
                                                 "socials",
@@ -11407,6 +11414,13 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "photo_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The same picture as large as we have it, for the top of the profile."
                                                 },
                                                 "place": {
                                                     "type": [
@@ -11587,6 +11601,7 @@
                                                 "name",
                                                 "real_name",
                                                 "image_url",
+                                                "photo_url",
                                                 "place",
                                                 "niches",
                                                 "socials",

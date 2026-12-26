@@ -281,17 +281,23 @@ public struct PhotoTag: View {
 public struct StatusPill: View {
     @Environment(\.theme) private var theme
     private let text: String
+    /// City Elite's own: the crown, both in the accent.
+    private let elite: Bool
 
-    public init(_ text: String) { self.text = text }
+    public init(_ text: String, elite: Bool = false) {
+        self.text = text
+        self.elite = elite
+    }
 
     public var body: some View {
-        Text(text)
-            .controlLabel(size: 11)
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .foregroundStyle(theme.fg)
-            .glassSurface(TokenShape(theme.radius.pill))
+        HStack(spacing: 6) {
+            if elite { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 11) }
+            Text(text).controlLabel(size: 11).lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .foregroundStyle(elite ? theme.accent : theme.fg)
+        .glassSurface(TokenShape(theme.radius.pill))
     }
 }
 

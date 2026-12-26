@@ -46,7 +46,6 @@ class UserController extends Controller
 {
     private const PER_PAGE = 25;
 
-    private const PROFILE_IMAGE_SIZE = 500;
 
     public const STATES = [
         'all' => 'Any state',
@@ -502,12 +501,7 @@ class UserController extends Controller
 
         $subdir = $user->account_type === 'brand' ? 'brands' : 'influencers';
 
-        $result = $this->imageCropService->saveCentered(
-            $validated['avatar'],
-            $subdir,
-            self::PROFILE_IMAGE_SIZE,
-            self::PROFILE_IMAGE_SIZE
-        );
+        $result = $this->imageCropService->saveProfile($validated['avatar'], $subdir);
 
         if ($user->account_type === 'brand') {
             $user->brandProfile?->update(['profile_image' => $result['path']]);

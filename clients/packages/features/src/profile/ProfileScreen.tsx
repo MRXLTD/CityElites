@@ -1,12 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, EmptyState, Icon, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useUploadPhoto } from '../account/queries';
 import { ApiFailure } from '../api';
 import { errorMessage, isPlanLimit } from '../errors';
 import { Problem } from '../Problem';
-import { isTop } from '../standing';
-import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
+import { formatDay, formatSlot } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { SaveButton } from '../house/SaveButton';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
@@ -14,6 +13,7 @@ import { useMe } from '../session';
 import { BlockSheet } from '../trust/BlockSheet';
 import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { Pages } from './Pages';
+import { ProfileCover, ProfileTop } from './ProfileTop';
 import { useInvite, useProfile } from './queries';
 
 /** A creator's or brand's public profile, as in the original /{username} page. No Back link (user decision 2026-12-25). */
@@ -66,13 +66,13 @@ export function ProfileScreen({
     );
   }
   const p = q.data;
-  const s = p.standing;
 
   return (
     <div className={cx('relative mx-auto max-w-6xl', guest ? 'pb-32' : 'pb-10')}>
-      {/* The member's photo, blurred, from the very top of the screen (under the bar),
-          fading into the page: no box around it (user decision 2026-12-18, as on iOS). */}
-      <div aria-hidden="true" className="bar-bleed pointer-events-none absolute inset-x-0 top-0 h-96 overflow-hidden">
+      {p.photo_url ? <ProfileCover src={p.photo_url} /> : null}
+      {/* Beside the menu: the photo, blurred, from the very top of the screen (under the bar),
+          fading into the page: no box around it (user decision 2026-12-18). */}
+      <div aria-hidden="true" className="bar-bleed pointer-events-none absolute inset-x-0 top-0 h-96 overflow-hidden max-md:hidden">
         {p.image_url ? <img src={p.image_url} alt="" className="absolute inset-0 size-full scale-150 object-cover opacity-80 blur-lg" /> : null}
         <div className="absolute inset-0 bg-bg/65" />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-bg to-transparent" />
@@ -96,16 +96,8 @@ export function ProfileScreen({
           ) : undefined
         }
         hero={
-          <div className={cx('relative flex items-center gap-5 px-5 pt-2 md:gap-8 md:px-8', guest ? 'md:pt-6' : 'md:pt-0')}>
-            <button
-              type="button"
-              aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
-              disabled={!p.is_me && !p.image_url}
-              onClick={() => (p.is_me ? picker.current?.open() : setEnlarged(true))}
-              className="shrink-0 rounded-round outline-focus focus-visible:outline-2"
-            >
-              <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" elite={isTop(s.badge)} className="shadow-lg" />
-            </button>
+          <>
+            <ProfileTop p={p} guest={guest} onPhoto={() => (p.is_me ? picker.current?.open() : setEnlarged(true))} />
             {p.is_me ? (
               <PhotoPicker
                 ref={picker}
@@ -113,51 +105,10 @@ export function ProfileScreen({
                 onPicked={(file) => upload.mutateAsync(file).then(() => { void q.refetch(); toast.show(t('account.saved')); })}
               />
             ) : null}
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
-              {p.real_name ? <p className="mt-0.5 text-base break-words text-fg md:text-lg">{t('profile.realName', { name: p.real_name })}</p> : null}
-              <p className="mt-1 truncate text-sm text-fg-muted md:text-base">@{p.username}</p>
-              {p.place ? <p className="mt-0.5 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
-              {p.type === 'influencer' ? (
-                <p className="mt-0.5 text-sm text-accent md:text-base">{audienceLine(p.audience ?? 0)}</p>
-              ) : (
-                <>
-                  <p className="mt-0.5 text-sm text-accent md:text-base">{countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}</p>
-                  {p.locations && p.locations.count > 1 ? (
-                    <p className="mt-0.5 text-sm text-fg-muted">{countLine(p.locations.count, 'profile.locationsOne', 'profile.locationsMany')}</p>
-                  ) : null}
-                </>
-              )}
-              {/* Niches as one quiet line, not pills (user decision 2026-12-18: pills take too much room). */}
-              {p.niches.length ? <p className="ch-caps mt-2 text-2xs text-fg-muted">{p.niches.join(' · ')}</p> : null}
-            </div>
-          </div>
+          </>
         }
       />
       <div className="relative mt-8 flex flex-col gap-8 px-5 md:px-8">
-        {/* One row, like the audience: status in words (never a score), the count, a reply bound. */}
-        <ul aria-label={t('standing.title')} className="flex border-t border-border pt-4">
-          {[
-            // Brands have none while brand statuses are off (user decision 2026-12-23).
-            ...(s.label ? [{ label: t('standing.title'), value: s.label, seal: isTop(s.badge) }] : []),
-            // A brand's stars, from three ratings on (user decision 2026-12-25).
-            ...(p.type === 'brand' ? [{ label: t('rating.brand'), value: p.rating?.label ?? t('rating.brandNew'), seal: false }] : []),
-            { label: t('standing.collaborations'), value: s.completed.toLocaleString('en-GB'), seal: false },
-            { label: t('standing.replies'), value: replyShort(p.reply_minutes), seal: false },
-          ].map((x) => (
-            <li key={x.label} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-              <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
-              {/* Only City Elite stands out: accent with the logo's crown (user decision 2026-12-23). */}
-              <span className={`flex items-center gap-1.5 font-display text-xl leading-none tracking-tight ${x.seal ? 'text-accent' : 'text-fg'}`}>
-                {x.seal ? <Icon name="logo" size="sm" /> : null}
-                {x.value}
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        {p.type === 'influencer' && p.socials.length ? <AudienceRow socials={p.socials as Social[]} /> : null}
-
         <section className="flex flex-col gap-4">
           <h2 ref={list} className="scroll-mt-20 font-display text-2xl ch-head tracking-tight">{p.type === 'brand' ? t('profile.active') : t('profile.work')}</h2>
           {p.items.length === 0 ? <p className="text-sm text-fg-muted">{t('profile.empty')}</p> : null}
@@ -192,7 +143,7 @@ export function ProfileScreen({
         ) : null}
       </div>
       <Sheet open={enlarged} onOpenChange={setEnlarged} title={p.name} closeLabel={t('common.close')}>
-        {p.image_url ? <img src={p.image_url} alt={t('profile.viewPhoto', { name: p.name })} className="mx-auto aspect-square w-full max-w-md rounded-round object-cover" /> : null}
+        {p.image_url ? <img src={p.photo_url ?? p.image_url} alt={t('profile.viewPhoto', { name: p.name })} className="mx-auto aspect-square w-full max-w-md rounded-round object-cover" /> : null}
       </Sheet>
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
       {!p.is_me ? (
@@ -209,48 +160,6 @@ export function ProfileScreen({
         </>
       ) : null}
     </div>
-  );
-}
-
-type Social = { platform: string; username: string; followers: number; proven: boolean };
-
-/** A creator's audience: every platform side by side, its icon over the count (rounded, see shortCount). */
-function AudienceRow({ socials }: { socials: Social[] }) {
-  return (
-    <section aria-label={t('standing.audience')} className="flex flex-col gap-3 border-t border-border pt-4">
-      <span className="ch-caps text-2xs text-fg-muted">{t('standing.audience')}</span>
-      <ul className="flex">
-        {socials.map((x) => {
-          const url = platformUrl(x.platform, x.username);
-          const label = [t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) }), x.proven ? t('profile.proven') : ''].filter(Boolean).join('. ');
-          const body = (
-            <>
-              <span className="relative flex">
-                {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>}
-                {/* They have shown that the account is theirs (user decision 2026-12-25). */}
-                {x.proven ? (
-                  <span title={t('profile.proven')} className="absolute -bottom-1 -right-2 flex size-3.5 items-center justify-center rounded-round bg-accent text-action-fg ring-2 ring-bg">
-                    <Icon name="check" size="xs" />
-                  </span>
-                ) : null}
-              </span>
-              <span className="font-display text-xl leading-none tracking-tight text-fg">{shortCount(x.followers)}</span>
-            </>
-          );
-          return (
-            <li key={x.platform} className="flex min-w-0 flex-1 justify-center">
-              {url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex flex-col items-center gap-2 outline-focus hover:text-accent focus-visible:outline-2">
-                  {body}
-                </a>
-              ) : (
-                <span aria-label={label} className="flex flex-col items-center gap-2">{body}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
 
