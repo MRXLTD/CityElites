@@ -139,9 +139,9 @@ struct DeskScreen: View {
     private var club: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                // The Club's own mark, as in the menu (user decision 2026-12-26).
+                // The Club's own mark, in the text's colour (user decision 2026-12-26).
                 HStack(spacing: 8) {
-                    LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 16)
+                    LogoMark(crown: theme.fg, bar: theme.fg).frame(height: 16)
                     SectionTitle("The Club")
                 }
                 Spacer()
