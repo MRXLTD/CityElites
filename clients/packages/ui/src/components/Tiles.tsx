@@ -24,16 +24,18 @@ export interface PhotoTileProps {
   detail?: ReactNode;
   /** `hero`: the large one that comes first. */
   size?: 'hero' | 'photo';
+  /** Two columns from tablets up, where the row would have a hole otherwise. */
+  wide?: boolean;
   /** A button of its own on the tile. */
   action?: ReactNode;
   onClick: () => void;
 }
 
 /** A photo with what it is about on it; the whole tile opens it. */
-export function PhotoTile({ src, person, tag, title, detail, size = 'photo', action, onClick }: PhotoTileProps) {
+export function PhotoTile({ src, person, tag, title, detail, size = 'photo', wide, action, onClick }: PhotoTileProps) {
   const hero = size === 'hero';
   return (
-    <div className={cx('relative', hero ? 'ch-tile-hero' : 'ch-tile-photo')}>
+    <div className={cx('relative', hero ? 'ch-tile-hero' : 'ch-tile-photo', wide && 'md:col-span-2')}>
       <button type="button" onClick={onClick} className={cx(press, 'relative flex size-full items-end overflow-hidden rounded-lg bg-surface-raised text-left ring-1 ring-border')}>
         {src ? (
           <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
@@ -53,8 +55,8 @@ export function PhotoTile({ src, person, tag, title, detail, size = 'photo', act
 }
 
 /** A number and what it counts; it opens that list. */
-export function NumberTile({ value, label, art, onClick }: { value: string | number; label: string; /** Stands out: on this instead of the plain surface. */ art?: { className: string; style?: CSSProperties }; onClick?: () => void }) {
-  const cls = cx('flex size-full flex-col justify-between gap-3 rounded-lg p-4 text-left', art ? art.className : 'bg-surface text-fg ring-1 ring-border');
+export function NumberTile({ value, label, art, wide, onClick }: { wide?: boolean; value: string | number; label: string; /** Stands out: on this instead of the plain surface. */ art?: { className: string; style?: CSSProperties }; onClick?: () => void }) {
+  const cls = cx('flex size-full flex-col justify-between gap-3 rounded-lg p-4 text-left', art ? art.className : 'bg-surface text-fg ring-1 ring-border', wide && 'md:col-span-2');
   const body = (
     <>
       <span className="font-display ch-head text-4xl leading-none tracking-tight">{value}</span>
