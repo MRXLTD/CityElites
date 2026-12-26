@@ -256,7 +256,8 @@ jobs:
                 kill -INT $film; wait $film || true
               done
             done ) > /dev/null 2>&1 &
-          xcodebuild test -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Debug \
+          # Release, as on a phone, with a phone's 1 MB stack (project.yml): what overflows there closes the app here too.
+          xcodebuild test -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Release ONLY_ACTIVE_ARCH=YES \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
             MARKETING_VERSION="$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/VERSION")" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
