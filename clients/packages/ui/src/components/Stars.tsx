@@ -13,7 +13,7 @@ export function Stars({ value, label, text, onChange }: { value: number; label: 
     );
   }
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1">
+    <div role="radiogroup" aria-label={label} className="flex justify-center gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}

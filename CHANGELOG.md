@@ -30,6 +30,7 @@ Better
 - Brands: the menu's Requests is now called Bookings, like the creators'.
 - The Desk's "Nothing is waiting for you" is smaller.
 - iPhone: the crown stands next to The Club on the Desk.
+- The stars for rating a collaboration stand in the middle.
 - The big photo on a profile fades out completely as you scroll, instead of staying blurred behind the page.
 - Its top fades into black in light mode too, with a white clock over it.
 - iPhone: Home and the Desk show a grey tile while the first one loads, instead of an empty space.

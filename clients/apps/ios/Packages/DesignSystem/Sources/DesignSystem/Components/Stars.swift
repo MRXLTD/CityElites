@@ -26,8 +26,8 @@ public struct StarPicker: View {
                 .accessibilityAddTraits(n == value ? .isSelected : [])
             }
         }
-        // The first star stands under the words above it.
-        .padding(.leading, -11)
+        // In the middle, above the button (user decision 2026-12-26).
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
         .sensoryFeedback(.selection, trigger: value)
