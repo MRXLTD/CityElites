@@ -134,7 +134,7 @@ public extension Tokens {
   ]
 
   static let cardFinishes: [CardFinishTokens] = [
-    CardFinishTokens(name: "standard", label: "Standard", status: "member", background: LinearGradientToken(angle: 125.0, stops: [GradientStop(RGBA(0.9333, 1.0, 0.3608, 1.0), 0.0), GradientStop(RGBA(0.9059, 0.9569, 0.0, 1.0), 0.45), GradientStop(RGBA(0.7961, 0.8431, 0.0, 1.0), 1.0)]), ink: RGBA(0.0, 0.0, 0.0, 1.0), edge: RGBA(0.7961, 0.8431, 0.0, 1.0),
+    CardFinishTokens(name: "standard", label: "Electric", status: "member", background: LinearGradientToken(angle: 125.0, stops: [GradientStop(RGBA(0.9333, 1.0, 0.3608, 1.0), 0.0), GradientStop(RGBA(0.9059, 0.9569, 0.0, 1.0), 0.45), GradientStop(RGBA(0.7961, 0.8431, 0.0, 1.0), 1.0)]), ink: RGBA(0.0, 0.0, 0.0, 1.0), edge: RGBA(0.7961, 0.8431, 0.0, 1.0),
       light: CardLightTokens(
         dark: false,
         wash: [0xd7eb9202, 0xc6f09e13, 0xb4f3ac30, 0xa3f6bb54, 0x92f8cc7b, 0x84f9dca1, 0x7af9ecc0, 0x75f7fbd5, 0x9bf0fedb, 0xb0ebfedb, 0xbfe8fedb, 0xcae7ffdb, 0xd7e8fedb, 0xe2ebfedb, 0xedf0fedb, 0xf4f3fcdb, 0xf5f3fcdb, 0xf6ecffdb, 0xfbe1ffdb, 0xfed9f7db, 0xfed5ebdb, 0xffd3e2db, 0xfdd4dbdb, 0xfed4d4db, 0xfed4cdd5, 0xffd5c6c0, 0xfed6bfa1, 0xfed8b67b, 0xfed9a954, 0xfedb9030, 0xf5e08413, 0xe7e68902],

@@ -451,7 +451,7 @@
                                         @endforeach
                                     @endforeach
                                 </select>
-                                <p class="text-secondary small mb-0">The card shows a finish or shimmer only while the member's status includes it; until then it shows Standard and Matte.</p>
+                                <p class="text-secondary small mb-0">The card shows a finish or shimmer only while the member's status includes it; until then it shows Electric and Matte.</p>
                                 <button type="submit" class="btn btn-outline-primary">Save card</button>
                             </form>
                         @endif
