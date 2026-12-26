@@ -26,122 +26,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ${{ endsWith(github.ref, '-macos-15-intel') && 'macos-15-intel' || endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
-    timeout-minutes: 40
-    permissions:
-      contents: write # the version's tag
-    env:
-      APP_NAME: ${{ vars.APP_NAME || 'Preview' }}
-      API_BASE_URL: ${{ vars.API_BASE_URL || '' }}
-      BUILD_NUMBER: ${{ github.run_number }}
-    defaults:
-      run:
-        working-directory: clients/apps/ios
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Which version, and is it a new one
-        id: version
-        working-directory: .
-        run: |
-          VERSION="$(tr -d '[:space:]' < VERSION)"
-          echo "MARKETING_VERSION=$VERSION" >> "$GITHUB_ENV"
-          if [[ "$GITHUB_REF" == refs/heads/ios-check/* ]]; then
-            echo "Version $VERSION: a check, no IPA"
-          elif git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
-            echo "::notice::Version $VERSION already has its build. Raise VERSION for a new IPA."
-          else
-            echo "ipa=yes" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Newest Xcode on the older image
-        if: contains(github.ref, '-macos-15')
-        working-directory: /
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
-
-      - name: Tools
-        run: |
-          brew install xcodegen
-          xcodebuild -version
-
-      - name: Generate the Xcode project
-        run: xcodegen generate
-
-      - name: Build for iPhone (unsigned)
-        if: steps.version.outputs.ipa == 'yes'
-        run: |
-          set -o pipefail
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build/device \
-            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="$API_BASE_URL" \
-            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | xcbeautify --renderer github-actions
-
-      - name: Package the IPA
-        if: steps.version.outputs.ipa == 'yes'
-        run: |
-          rm -rf ipa && mkdir -p ipa/Payload
-          cp -R build/device/Build/Products/Release-iphoneos/App.app ipa/Payload/
-          (cd ipa && zip -qry "../App-$BUILD_NUMBER.ipa" Payload)
-          ls -la "App-$BUILD_NUMBER.ipa"
-          # What turns the numbers of a crash (Admin → Errors) into names and lines.
-          (cd build/device/Build/Products/Release-iphoneos && zip -qry "$GITHUB_WORKSPACE/clients/apps/ios/Symbols-$BUILD_NUMBER.zip" App.app.dSYM) || true
-
-      - uses: actions/upload-artifact@v4
-        if: steps.version.outputs.ipa == 'yes'
-        with:
-          name: ipa
-          path: clients/apps/ios/App-${{ github.run_number }}.ipa
-          retention-days: 14
-
-      - uses: actions/upload-artifact@v4
-        if: steps.version.outputs.ipa == 'yes'
-        with:
-          name: symbols
-          path: clients/apps/ios/Symbols-${{ github.run_number }}.zip
-          if-no-files-found: ignore
-          retention-days: 90
-
-      - name: Mark the version
-        if: steps.version.outputs.ipa == 'yes'
-        run: |
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            tag -a "v$MARKETING_VERSION" -m "Version $MARKETING_VERSION, iPhone build $BUILD_NUMBER"
-          git push origin "v$MARKETING_VERSION"
-
-      - name: Build for the simulator
-        run: |
-          set -o pipefail
-          # No server for the screenshot build: it shows the sample data (a
-          # preview) instead of stopping at the login screen.
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
-            APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="" \
-            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            CODE_SIGNING_ALLOWED=NO \
-            build | xcbeautify --renderer github-actions
-
-      - name: Screenshots
-        run: bash scripts/screenshots.sh build/sim/Build/Products/Debug-iphonesimulator/App.app shots
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screenshots
-          path: clients/apps/ios/shots
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # The creator side and the brand side tapped through in the simulator, against a throwaway
-  # copy of the server on this Mac (PostgreSQL + `php artisan serve`, seeded
-  # by `browser:seed --reference=fixture --ios`). Never the live server.
   journey:
     strategy:
       fail-fast: false
       matrix:
-        side: [Creator, Brand]
+        side: [Creator]
     runs-on: ${{ endsWith(github.ref, '-macos-15-intel') && 'macos-15-intel' || endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
     timeout-minutes: 45
     env:
@@ -255,13 +144,25 @@ jobs:
                 kill -INT $film; wait $film || true
               done
             done ) > /dev/null 2>&1 &
+          mkdir -p "$GITHUB_WORKSPACE/samples"
+          ( while sleep 3; do
+              PID=$(pgrep -f 'App.app/App( |$)' | head -1); [ -n "$PID" ] || continue
+              CPU=$(ps -o %cpu= -p "$PID" | tr -d ' '); echo "$(date +%T) $CPU" >> "$GITHUB_WORKSPACE/samples/cpu.txt"
+              if [ "${CPU%.*}" -ge 60 ] && [ "$(ls "$GITHUB_WORKSPACE/samples" | wc -l)" -lt 30 ]; then sample "$PID" 2 -file "$GITHUB_WORKSPACE/samples/$(date +%H%M%S).txt" || true; fi
+            done ) > /dev/null 2>&1 &
           # Release, as on a phone, with a phone's 1 MB stack (project.yml): what overflows there closes the app here too.
-          xcodebuild test -only-testing:"AppUITests/${{ matrix.side }}JourneyTests" -project App.xcodeproj -scheme App -configuration Release ONLY_ACTIVE_ARCH=YES \
+          xcodebuild test -only-testing:"AppUITests/CreatorJourneyTests/test8Hang" -project App.xcodeproj -scheme App -configuration Release ONLY_ACTIVE_ARCH=YES \
             -destination "id=$DEVICE" -resultBundlePath journey.xcresult \
             APP_DISPLAY_NAME="$APP_NAME" API_BASE_URL="http://127.0.0.1:8765" \
             MARKETING_VERSION="$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/VERSION")" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
             | xcbeautify --renderer github-actions
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: samples
+          path: samples
 
       # What a page takes of a phone's 1 MB (scripts/stack-depth.py says why).
       - name: Stack of every page

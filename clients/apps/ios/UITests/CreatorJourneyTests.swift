@@ -509,6 +509,21 @@ final class CreatorJourneyTests: JourneyTestCase {
         }
     }
 
+    func test8Hang() throws {
+        startLoggedOut(text(containing: "Hello,"))
+        try logIn(as: "suspended@sandbox.test", until: title("Card deactivated"))
+        for round in 1 ... 25 {
+            button("Get support").tap()
+            fill("How can we help?", "Why was I suspended? I was at every visit.")
+            hideKeyboard()
+            let before = Date()
+            button("Back").tap()
+            let took = Date().timeIntervalSince(before)
+            XCTAssertTrue(took < 20, "Round \(round) took \(took)")
+            if took >= 20 { shot("hang-\(round)"); sleep(15); return }
+        }
+    }
+
     /// A suspended member logs in to one page only, and writes to support from it.
     /// Whoever ends a pause by logging in is welcomed back, once (user decisions 2026-12-25).
     func test6SuspendedAndWelcomeBack() throws {
