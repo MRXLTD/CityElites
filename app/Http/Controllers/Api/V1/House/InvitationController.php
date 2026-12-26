@@ -485,10 +485,9 @@ class InvitationController extends Controller
      * Suggested creators
      *
      * Up to ten who fit this invitation: niche, platform and followers as it
-     * asks, near one of its locations first (at home, or on a trip on one of
-     * its dates), higher statuses first. Not those already asked, booked or been.
+     * asks, near one of its locations first, higher statuses first. Not those already asked, booked or been.
      *
-     * @return array{data: list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, trip: array{id: int, city_id: int, city: string, country: string|null, lat: float|null, lng: float|null, starts_on: string, ends_on: string}|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}>}
+     * @return array{data: list<array{code: string, username: string, name: string, image_url: string|null, city: string|null, niches: list<string>, audience: int, badge: array{tier: string, label: string}|null}>}
      */
     public function suggestions(Request $request, Offer $offer, SuggestedCreators $suggested): array
     {

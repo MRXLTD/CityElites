@@ -371,7 +371,7 @@ spec is not in the repo: ask the user.
 - The booking page looks like the invitation (U): photos, brand, When, Where,
   Guests, Type, actions, brief, What you receive; no timeline for creators.
 
-## Trips, Tonight, perks, deliveries (U 2026-12-25)
+## Tonight, perks, deliveries (U 2026-12-25)
 
 - **Perks by status**: `Collaboration\EarlyAccess` (hours in Admin → Settings): City
   Elite see an invitation at once, the Club after 12 h, Insider after 18, everybody after
@@ -382,8 +382,6 @@ spec is not in the repo: ask the user.
   (`statuses:refresh`, daily).
 - **Tonight**: a slot of today that is booked at once, outside early access and the
   plan's Instant Book; `TonightAlert` to eligible creators within 30 km, two a day, until 22:00.
-- **Trips** (`Domain/Travel`): 90 days long, a year ahead, ten at a time, gone when over.
-  Managed on one's own profile and in Discover's filters.
 - **Deliveries**: `delivery_items`, ten links and ten pictures (private disk); what the
   brand wants is its own words (`deliverables`), part of the terms. No Results page, no PDF.
 - **Calendar**: a signed `.ics` link and Google's and Outlook's; the iPhone opens iOS's
@@ -584,9 +582,9 @@ spec is not in the repo: ask the user.
 - **Discover**: cards glide to their places in a new order, never jump (U; web
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
-  order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it),
-  then one Filters button (U 2026-12-25) with the order (Near you / Latest / Earliest),
-  For you (default) / All, trips and niches; no search. Ineligible invitations are greyscale "On request". Two columns.
+  order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then sort
+  Near you / Latest / Earliest, show For you (default) / All, niche pills: **always visible, never behind
+  a button, and no trips (U 2026-12-26)**; no search. Ineligible invitations are greyscale "On request". Two columns.
 - **Home / Desk**: four small tiles that open their lists, next booking, new
   for you; the Desk has arrivals, requests with Accept/Decline, "How it's
   going" and the **top three invitations** (U).

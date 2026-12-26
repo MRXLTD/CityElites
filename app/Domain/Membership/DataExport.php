@@ -14,7 +14,6 @@ use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamMember;
-use App\Domain\Travel\Trip;
 use App\Domain\Trust\Block;
 use App\Domain\Trust\Report;
 use App\Models\BrandProfile;
@@ -105,7 +104,6 @@ final class DataExport
             'Social accounts' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at), 'Shown to be yours' => $when($s->proven_at),
             ])->all(),
-            'Trips' => $creator?->trips()->with('location')->get()->map(fn (Trip $t) => ['City' => $t->location?->name, 'From' => $t->starts_on->toDateString(), 'To' => $t->ends_on->toDateString()])->all(),
             'Creators you saved' => $brand ? DB::table('saved_creators')->where('brand_profile_id', $brand->id)->orderBy('id')->get()->map(fn ($s) => ['Creator' => InfluencerProfile::query()->with('user')->find($s->influencer_profile_id)?->user?->displayName(), 'Since' => substr((string) $s->created_at, 0, 10)])->all() : null,
             'Days you used it' => DB::table('member_days')->where('user_id', $login->id)->orderBy('day')->pluck('day')->map(fn ($d) => ['Day' => substr((string) $d, 0, 10)])->all(),
             'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower((string) $login->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [

@@ -6,12 +6,11 @@ import { ApiFailure } from '../api';
 import { errorMessage, isPlanLimit } from '../errors';
 import { Problem } from '../Problem';
 import { isTop } from '../standing';
-import { audienceLine, countLine, formatDay, formatDays, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
+import { audienceLine, countLine, formatDay, formatSlot, replyShort, isPlatform, platformName, platformUrl, shortCount } from '../format';
 import { useHouseInvitations } from '../house/queries';
 import { SaveButton } from '../house/SaveButton';
 import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useMe } from '../session';
-import { TripsSection } from '../trips/TripsSection';
 import { BlockSheet } from '../trust/BlockSheet';
 import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { Pages } from './Pages';
@@ -157,31 +156,6 @@ export function ProfileScreen({
         </ul>
 
         {p.type === 'influencer' && p.socials.length ? <AudienceRow socials={p.socials as Social[]} /> : null}
-
-        {/* Where they are going (user decision 2026-12-25); on your own page to add to. */}
-        {p.type === 'influencer' && (p.is_me || p.trips?.length) ? (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-display text-2xl ch-head tracking-tight">{t('trips.title')}</h2>
-            {p.is_me ? (
-              <>
-                <p className="text-sm text-fg-muted">{t('trips.hint')}</p>
-                <TripsSection />
-              </>
-            ) : (
-              <ul className="flex flex-wrap gap-2">
-                {p.trips?.map((x) => (
-                  <li key={x.id} className="flex items-center gap-3 rounded-lg bg-surface px-4 py-3 ring-1 ring-border">
-                    <Icon name="pin" size="sm" className="text-accent" />
-                    <span className="flex flex-col">
-                      <span className="font-display text-base">{x.country ? `${x.city}, ${x.country}` : x.city}</span>
-                      <span className="text-sm text-fg-muted">{formatDays(x.starts_on, x.ends_on)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ) : null}
 
         <section className="flex flex-col gap-4">
           <h2 ref={list} className="scroll-mt-20 font-display text-2xl ch-head tracking-tight">{p.type === 'brand' ? t('profile.active') : t('profile.work')}</h2>

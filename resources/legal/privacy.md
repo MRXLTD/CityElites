@@ -18,8 +18,6 @@ Our representative in the European Union will be named here before {app} opens t
 
 **Your social accounts.** We read the public page of each account you add, usually once a day: the number of followers, and its bio while you’re showing us that the account is yours. We never ask for your password there and never post anything. Brands choose creators by their audience, so the numbers have to be right.
 
-**Trips.** If a creator adds one: the city and the days. Brands see who is coming to their city, and the trip is on the profile until it’s over.
-
 **Bookings.** Requests, dates, places, guests, check-ins, what was delivered (links, pictures and a note), cancellations and ratings. Without these there’s no booking. From them we also work out a creator’s status.
 
 **Messages.** What you write to other members and to us, with photos, files and places you attach. We store messages so that both sides can read them. Our team reads a conversation only when someone reports it, when a booking is disputed, or when you ask us for help.
@@ -77,7 +75,7 @@ On our server in Germany. Because our company is in the United Kingdom, our team
 - **Applications we decline**: two years, so that we can look at a new one fairly.
 - **Messages from the contact form**: two years. **Decided reports**: three years.
 - **Invoices**: six years after the end of the financial year they belong to, because tax law asks for it. When a brand has left, only Stripe keeps them for us.
-- **Trips**: until they’re over. **Pictures you uploaded for a delivery but never handed in**: 60 days. **The days on which you opened {app}**: 13 months.
+- **Pictures you uploaded for a delivery but never handed in**: 60 days. **The days on which you opened {app}**: 13 months.
 - **Error reports**: up to 90 days. **Backups**: 30 days, then they’re overwritten.
 
 ## 7. Your rights

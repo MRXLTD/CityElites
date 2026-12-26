@@ -18,8 +18,8 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
-/** Trips, a place for tonight, and the creators a brand has saved (user decisions 2026-12-25). */
-class TripsApiTest extends TestCase
+/** A place for tonight, and the creators a brand has saved (user decisions 2026-12-25). */
+class TonightApiTest extends TestCase
 {
     use BuildsMarketplace;
     use RefreshDatabase;
@@ -70,104 +70,13 @@ class TripsApiTest extends TestCase
         return $offer->fresh();
     }
 
-    // ---- trips -------------------------------------------------------
-
-    public function test_a_creator_adds_changes_and_removes_trips(): void
-    {
-        $mia = $this->creator('Lisbon');
-        Sanctum::actingAs($mia->user);
-        $london = $this->city('London', 51.5, -0.12);
-        $lisbon = $this->city('Lisbon', 38.72, -9.14);
-        $this->postJson('/api/v1/trips', ['city_id' => $london, 'starts_on' => '2027-02-01', 'ends_on' => '2027-02-05'])->assertOk();
-        $list = $this->postJson('/api/v1/trips', ['city_id' => $london, 'starts_on' => '2027-01-18', 'ends_on' => '2027-01-22'])->assertOk()
-            ->assertJsonPath('max', 10)->assertJsonCount(2, 'data')->assertJsonPath('data.0.city', 'London')->assertJsonPath('data.0.starts_on', '2027-01-18')->json('data');
-
-        foreach ([
-            [['starts_on' => '2027-01-01', 'ends_on' => '2027-01-03'], 'starts_on'],
-            [['starts_on' => '2027-03-05', 'ends_on' => '2027-03-01'], 'ends_on'],
-            [['starts_on' => '2028-03-05', 'ends_on' => '2028-03-07'], 'starts_on'],
-            [['starts_on' => '2027-03-01', 'ends_on' => '2027-07-01'], 'ends_on'],
-            [['starts_on' => '2027-01-21', 'ends_on' => '2027-01-25'], 'starts_on'],
-        ] as [$days, $field]) {
-            $this->postJson('/api/v1/trips', ['city_id' => $lisbon] + $days)->assertStatus(422)->assertJsonValidationErrors($field);
-        }
-        $this->postJson('/api/v1/trips', ['city_id' => 999999, 'starts_on' => '2027-03-01', 'ends_on' => '2027-03-02'])->assertStatus(422)->assertJsonValidationErrors('city_id');
-        // On the day one ends the next may begin.
-        $this->putJson("/api/v1/trips/{$list[0]['id']}", ['city_id' => $lisbon, 'starts_on' => '2027-01-28', 'ends_on' => '2027-02-01'])->assertOk()->assertJsonPath('data.0.city', 'Lisbon')->assertJsonPath('data.0.ends_on', '2027-02-01');
-
-        $this->getJson("/api/v1/profiles/{$mia->user->username}")->assertOk()->assertJsonCount(2, 'trips')->assertJsonPath('trips.0.city', 'Lisbon');
-        $other = $this->creator();
-        Sanctum::actingAs($other->user);
-        $this->deleteJson("/api/v1/trips/{$list[0]['id']}")->assertNotFound();
-        $this->putJson("/api/v1/trips/{$list[0]['id']}", ['city_id' => $lisbon, 'starts_on' => '2027-01-28', 'ends_on' => '2027-02-01'])->assertNotFound();
-        Sanctum::actingAs($mia->user);
-        $this->deleteJson("/api/v1/trips/{$list[0]['id']}")->assertOk()->assertJsonCount(1, 'data');
-
-        // Over is over.
-        $this->travelTo('2027-02-06 12:00:00');
-        $this->getJson('/api/v1/trips')->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson("/api/v1/profiles/{$mia->user->username}")->assertOk()->assertJsonCount(0, 'trips');
-        Sanctum::actingAs($this->london->user);
-        $this->getJson('/api/v1/trips')->assertForbidden();
-    }
-
-    public function test_a_trip_shows_what_is_open_there_on_those_days(): void
-    {
-        $mia = $this->creator('Lisbon');
-        $during = $this->invitation($this->london, '2027-01-20 19:00');
-        $after = $this->invitation($this->london, '2027-01-28 19:00');
-        $porto = $this->makeBrand();
-        $porto->locations()->update(['latitude' => 41.15, 'longitude' => -8.61, 'city' => 'Porto']);
-        $this->invitation($porto, '2027-01-20 19:00');
-        Sanctum::actingAs($mia->user);
-        $trip = $this->postJson('/api/v1/trips', ['city_id' => $this->city('London', 51.5, -0.12), 'starts_on' => '2027-01-18', 'ends_on' => '2027-01-22'])->json('data.0.id');
-
-        $this->assertSame([$during->code], $this->getJson("/api/v1/invitations?trip={$trip}")->assertOk()->json('data.*.code'));
-        $this->assertCount(3, $this->getJson('/api/v1/invitations')->json('data'));
-        $this->getJson('/api/v1/invitations?trip=999999')->assertNotFound();
-
-        // And they hear about a new one there, although they live elsewhere.
-        DB::table('app_notifications')->delete();
-        $this->travel(11)->minutes();
-        $this->artisan('invitations:announce')->assertSuccessful();
-        $told = AppNotification::query()->where('user_id', $mia->user_id)->where('type', 'new_invitation')->get();
-        $this->assertSame(["/discover/{$during->code}"], $told->pluck('url')->all());
-        $this->assertStringContainsString('On your trip', (string) $told->first()->body);
-        $this->assertNotContains("/discover/{$after->code}", $told->pluck('url')->all());
-    }
-
-    public function test_brands_see_who_is_coming_to_their_city(): void
-    {
-        [$mia, $leo, $ana] = [$this->creator('Lisbon'), $this->creator('Lisbon'), $this->creator('London')];
-        $london = $this->city('London', 51.5, -0.12);
-        $mia->trips()->create(['location_id' => $london, 'starts_on' => '2027-01-18', 'ends_on' => '2027-01-22']);
-        $leo->trips()->create(['location_id' => $this->city('Lisbon', 38.72, -9.14), 'starts_on' => '2027-01-18', 'ends_on' => '2027-01-22']);
-        $offer = $this->invitation($this->london, '2027-01-20 19:00');
-        Sanctum::actingAs($this->london->user);
-
-        $all = $this->getJson('/api/v1/house/club')->assertOk()->assertJsonPath('meta.coming', 1)->assertJsonCount(3, 'data')->json('data');
-        $trips = collect($all)->mapWithKeys(fn ($p) => [$p['username'] => $p['trip']['city'] ?? null])->all();
-        $this->assertSame('London', $trips[$mia->user->username]);
-        $this->assertNull($trips[$leo->user->username], 'he goes somewhere else');
-        $this->assertSame([$mia->user->username], $this->getJson('/api/v1/house/club?coming=true')->assertOk()->json('data.*.username'));
-
-        // Suggested before somebody who is as well known but never there.
-        $suggested = $this->getJson("/api/v1/house/invitations/{$offer->code}/suggestions")->assertOk()->json('data');
-        $this->assertEqualsCanonicalizing([$mia->user->username, $ana->user->username], array_slice(array_column($suggested, 'username'), 0, 2));
-        $this->assertSame('London', collect($suggested)->firstWhere('username', $mia->user->username)['trip']['city']);
-        $this->assertNull(collect($suggested)->firstWhere('username', $ana->user->username)['trip']);
-    }
-
     // ---- tonight -----------------------------------------------------
 
     public function test_a_free_place_for_tonight_is_booked_at_once_and_reaches_who_is_near(): void
     {
         $offer = $this->invitation($this->london, '2027-01-20 19:00');
         $home = $this->creator('London', 'club');
-        $away = $this->creator('London');
-        $away->trips()->create(['location_id' => $this->city('Lisbon', 38.72, -9.14), 'starts_on' => '2027-01-10', 'ends_on' => '2027-01-13']);
-        $visiting = $this->creator('Lisbon');
-        $visiting->trips()->create(['location_id' => $this->city('London', 51.5, -0.12), 'starts_on' => '2027-01-10', 'ends_on' => '2027-01-13']);
+        $visiting = $this->creator('London');
         $far = $this->creator('Lisbon');
         $quiet = $this->creator('London');
         $quiet->user->forceFill(['notification_settings' => ['tonight' => ['push' => false, 'email' => false]]])->save();

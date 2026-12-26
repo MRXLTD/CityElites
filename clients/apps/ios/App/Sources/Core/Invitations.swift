@@ -222,8 +222,7 @@ enum InvitationText {
 /// Invitation calls. Without a server (a preview build) they use sample data.
 @MainActor
 enum InvitationsAPI {
-    /// Those open on the days of a trip, near where it leads, when `trip` is given.
-    static func list(eligibleOnly: Bool, query: String, trip: Int? = nil, session: Session) async throws -> [Invitation] {
+    static func list(eligibleOnly: Bool, query: String, session: Session) async throws -> [Invitation] {
         guard let api = session.api, session.me != nil else {
             let all = Sample.allInvitations.filter { !eligibleOnly || !$0.isIneligible }
             let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -231,7 +230,6 @@ enum InvitationsAPI {
         }
         var path = "invitations?per_page=50"
         if eligibleOnly { path += "&eligible=1" }
-        if let trip { path += "&trip=\(trip)" }
         let q = query.trimmingCharacters(in: .whitespaces)
         if !q.isEmpty, let encoded = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=?"))) {
             path += "&q=\(encoded)"

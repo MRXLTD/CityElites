@@ -7,7 +7,6 @@ use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\Status;
 use App\Domain\Team\Acting;
-use App\Domain\Travel\Trip;
 use App\Domain\Trust\Blocks;
 use App\Http\Controllers\Controller;
 use App\Models\Offer;
@@ -69,8 +68,6 @@ class ProfileController extends Controller
                 'reply_time' => (string) $p->averageReplyTimeLabel(),
                 /** Average reply time in minutes (null: nothing to measure yet); the app words it. */
                 'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
-                /** Where they are going, or are now, the next one first (user decision 2026-12-25). */
-                'trips' => $p->trips()->with('location')->get()->map(fn (Trip $t) => $t->row())->values()->all(),
                 /** For a brand: this creator is on its list (null for everybody else). */
                 'saved' => $viewer?->account_type === 'brand' && $viewer->brandProfile
                     ? DB::table('saved_creators')->where('brand_profile_id', $viewer->brandProfile->id)->where('influencer_profile_id', $p->id)->exists()
@@ -118,7 +115,6 @@ class ProfileController extends Controller
             'rating' => Reputation::brandRating($p),
             'reply_time' => (string) $p->averageReplyTimeLabel(),
             'reply_minutes' => ($m = $p->averageReplyMinutes()) === null ? null : (int) round($m),
-            'trips' => null,
             'saved' => null,
             'pages' => (int) $offers->lastPage(),
             'items' => $offers->getCollection()->map(fn (Offer $o) => [

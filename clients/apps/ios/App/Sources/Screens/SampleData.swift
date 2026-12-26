@@ -31,19 +31,6 @@ enum Sample {
         )
     }
 
-    /// Two trips ahead: one within a month, one that crosses into the next.
-    static let trips: [Trip] = {
-        func day(_ days: Int) -> String {
-            let date = Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
-            let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
-            return String(format: "%04d-%02d-%02d", parts.year ?? 2027, parts.month ?? 1, parts.day ?? 1)
-        }
-        return [
-            Trip(id: 1, cityId: 3, city: "Lisbon", country: "Portugal", lat: 38.7223, lng: -9.1393, startsOn: day(20), endsOn: day(24)),
-            Trip(id: 2, cityId: 4, city: "Copenhagen", country: "Denmark", lat: 55.6761, lng: 12.5683, startsOn: day(58), endsOn: day(61)),
-        ]
-    }()
-
     // MARK: - Bookings (the same JSON the API sends, so previews use the real screens)
 
     static func bookings(_ scope: String) -> [Booking] {
@@ -246,9 +233,7 @@ enum Sample {
              "standing": {"completed": 12, "label": "Member", "badge": null},
              "reply_time": "", "reply_minutes": 300, "items": [], "is_me": true, "can_invite": false}
             """
-            var mine = try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
-            mine?.trips = trips
-            return mine
+            return try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
         }
         guard let brand = allInvitations.first(where: { $0.brand.username == username })?.brand else { return nil }
         let items = allInvitations.filter { $0.brand.username == username }

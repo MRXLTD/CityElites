@@ -136,7 +136,6 @@ class UserController extends Controller
             'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
             'live' => Removal::liveCount($user),
             'missing' => self::missingFromProfile($user),
-            'trips' => $user->influencerProfile?->trips()->with('location')->get() ?? collect(),
             'savedCreators' => $user->brandProfile ? DB::table('saved_creators')->where('brand_profile_id', $user->brandProfile->id)->count() : 0,
             'lastDay' => DB::table('member_days')->where('user_id', $user->id)->max('day'),
             'reports' => Report::query()->where('reported_user_id', $user->id)->latest('id')->limit(10)->get(),

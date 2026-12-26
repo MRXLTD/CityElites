@@ -52,24 +52,24 @@ final class CreatorJourneyTests: JourneyTestCase {
             allowLocationIfAsked()
             XCTAssertTrue(text(containing: "results").waitForExistence(timeout: 20), "Discover should load")
             shot("04-discover")
-            // Another order, from the one Filters button: the dinner is four days
-            // younger than the brunch.
-            for (order, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near", false)] {
-                button("Filters").tap()
-                XCTAssertTrue(title("Filters").waitForExistence(timeout: 10), "One button should open the filters")
-                if order == "Latest" { sleep(2); shot("04c-discover-filters") }
-                thumbTap(segment(order))
-                sleep(1)
-                XCTAssertTrue(segment(order).isSelected, "One tap should sort by \(order)")
-                button("Done").tap()
-                XCTAssertTrue(title("Filters").waitForNonExistence(timeout: 10))
-                sleep(1)
-                let dinner = card("Tasting menu for two")?.frame ?? .zero
-                let brunch = card("Sunday Brunch Club")?.frame ?? .zero
-                let first = abs(dinner.minY - brunch.minY) < 20 ? dinner.minX < brunch.minX : dinner.minY < brunch.minY
-                XCTAssertEqual(first, dinnerFirst, "\(order) should put the \(dinnerFirst ? "dinner" : "brunch") first")
+            // Another order: the cards glide to their new places (the brunch is
+            // four days older than the dinner), and nothing above them moves.
+            app.swipeUp(velocity: .slow)
+            sleep(1)
+            let place = segment("Near").frame.minY
+            film("discover-sort") {
+                for (order, dinnerFirst) in [("Latest", true), ("Earliest", false), ("Near", false)] {
+                    thumbTap(segment(order))
+                    sleep(2)
+                    XCTAssertTrue(segment(order).isSelected, "One tap should sort by \(order)")
+                    XCTAssertEqual(segment("Near").frame.minY, place, accuracy: 1, "Sorting by \(order) should leave the page where it is")
+                    let dinner = card("Tasting menu for two")?.frame.minX ?? 0
+                    let brunch = card("Sunday Brunch Club")?.frame.minX ?? 0
+                    XCTAssertEqual(dinner < brunch, dinnerFirst, "\(order) should put the \(dinnerFirst ? "dinner" : "brunch") first")
+                }
             }
             shot("04a-discover-sorted")
+            app.swipeDown(velocity: .slow)
             // The cards sit below the filters, their titles beside the floating
             // tab bar (a tap there lands on the bar), and a swipe that starts
             // on the map pans the map instead of the list. So: tap the card's

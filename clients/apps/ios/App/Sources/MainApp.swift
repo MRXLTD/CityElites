@@ -172,8 +172,6 @@ enum LaunchOptions {
             }
         }
     }
-    /// `-screenshot.filters YES`: Discover with its filters open.
-    static var showsFilters: Bool { UserDefaults.standard.bool(forKey: "screenshot.filters") }
     static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
     static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }

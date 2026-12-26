@@ -182,11 +182,10 @@ class DeliveryApiTest extends TestCase
         $this->visited();
         Sanctum::actingAs($this->creator->user);
         $this->upload()->assertCreated();
-        $this->creator->trips()->create(['location_id' => DB::table('locations')->insertGetId(['name' => 'Porto', 'country' => 'Portugal', 'country_code' => 'PT']), 'starts_on' => now()->subDays(9), 'ends_on' => now()->subDays(3)]);
         DB::table('member_days')->insert([['user_id' => $this->creator->user_id, 'day' => now()->subMonths(14)->toDateString()], ['user_id' => $this->creator->user_id, 'day' => now()->toDateString()]]);
         $folder = DeliveryItem::folder($this->booking->id);
         Retention::sweep();
-        $this->assertSame([1, 0, 1], [DeliveryItem::query()->count(), DB::table('trips')->count(), DB::table('member_days')->count()]);
+        $this->assertSame([1, 1], [DeliveryItem::query()->count(), DB::table('member_days')->count()]);
         $this->travel(61)->days();
         Retention::sweep();
         $this->assertSame([], Storage::disk('local')->allFiles($folder));

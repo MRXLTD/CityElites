@@ -167,8 +167,8 @@ class BrowserSeed extends Command
 
     /**
      * What came with 0.16.0: invitations open to everyone by now, something on top
-     * for higher statuses, a delivery of links and pictures, a trip on each side
-     * of the coast, a saved creator, and a few weeks of statistics.
+     * for higher statuses, a delivery of links and pictures,
+     * a saved creator, and a few weeks of statistics.
      */
     private function newerThings(BrandProfile $brand, InfluencerProfile $mia, InfluencerProfile $leo, Offer $dinner, \App\Domain\Collaboration\Collaboration $ad): void
     {
@@ -187,12 +187,6 @@ class BrowserSeed extends Command
             }
         }
 
-        // Leo comes to the brand's own city, Mia goes away from it.
-        foreach ([[$leo, 'Lisbon', 12, 15], [$mia, 'Porto', 20, 24]] as [$who, $city, $from, $to]) {
-            if ($id = DB::table('locations')->where('name', $city)->value('id')) {
-                \App\Domain\Travel\Trip::query()->create(['influencer_profile_id' => $who->id, 'location_id' => $id, 'starts_on' => now()->addDays($from)->toDateString(), 'ends_on' => now()->addDays($to)->toDateString()]);
-            }
-        }
         DB::table('saved_creators')->insert(['brand_profile_id' => $brand->id, 'influencer_profile_id' => $leo->id, 'created_at' => now()]);
 
         for ($i = 1; $i <= 40; $i++) {

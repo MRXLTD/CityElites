@@ -17,12 +17,8 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.locator('button').filter({ hasText: 'Tasting menu for two' }).waitFor();
     await page.waitForTimeout(1200);
     await shot(page, 'shell-2-discover');
-    // Sort, Show and the niches wait behind one button (user decision 2026-12-25).
-    await page.getByRole('button', { name: 'Filters' }).click();
     await page.getByRole('radio', { name: 'All', exact: true }).click();
     await page.getByRole('radio', { name: 'Latest' }).click();
-    await page.keyboard.press('Escape');
-    await page.getByRole('dialog').waitFor({ state: 'detached' });
 
     step('the invitation opens as a drawer over Discover');
     await page.locator('button').filter({ hasText: 'Tasting menu for two' }).click();

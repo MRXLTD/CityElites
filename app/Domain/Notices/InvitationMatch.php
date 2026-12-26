@@ -5,7 +5,7 @@ namespace App\Domain\Notices;
 use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\SuggestedCreators;
-use App\Domain\Travel\Near;
+use App\Domain\Collaboration\Near;
 use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;

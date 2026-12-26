@@ -4,7 +4,7 @@ namespace App\Domain\Notices;
 
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\SuggestedCreators;
-use App\Domain\Travel\Near;
+use App\Domain\Collaboration\Near;
 use App\Models\AppNotification;
 use App\Models\InfluencerProfile;
 use Illuminate\Support\Collection;
@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A free place for tonight (user decision 2026-12-25): eligible creators who
- * are nearby today hear about it at once, a few times a day at most and not
+ * live nearby hear about it at once, a few times a day at most and not
  * late in the evening. They can switch it off (App settings, Tonight).
  */
 final class TonightAlert
@@ -27,7 +27,7 @@ final class TonightAlert
             return collect();
         }
         $near = $this->creators->fitting($slot->offer)
-            ->filter(fn (InfluencerProfile $p) => Near::any(Near::whereabouts($p, $there), [$slot->location], (int) config('notices.tonight_km')));
+            ->filter(fn (InfluencerProfile $p) => Near::any($p->locations->pluck('location'), [$slot->location], (int) config('notices.tonight_km')));
         $told = DB::table('app_notifications')->where('type', 'tonight')->where('created_at', '>', now()->subDay())
             ->whereIn('user_id', $near->pluck('user_id'))->groupBy('user_id')->selectRaw('user_id, count(*) as n')->pluck('n', 'user_id');
 

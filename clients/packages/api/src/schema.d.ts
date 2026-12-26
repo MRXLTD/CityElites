@@ -611,8 +611,7 @@ export interface paths {
          * @description The creators a brand can meet and invite: approved members with a
          *     complete profile, never suspended ones. Search by name or handle;
          *     filter by niche, home city (name prefix), platform and audience size,
-         *     by those the brand has saved, and by those whose trip brings them near one
-         *     of its locations. Higher statuses come first. Each member carries their
+         *     and by those the brand has saved. Higher statuses come first. Each member carries their
          *     standing, audience and city; their profile (`/{username}`) has the
          *     Invite button.
          */
@@ -1226,8 +1225,7 @@ export interface paths {
          * @description Open invitations a creator can browse, each with the creator's own
          *     eligibility (with reasons) and any collaboration they already have.
          *     Higher statuses see new ones first; one that has yet to open to this
-         *     creator is left out. `trip` (one of their own): only what is open near
-         *     its city on its days, with those dates.
+         *     creator is left out.
          */
         get: operations["v1.invitations.index"];
         put?: never;
@@ -1358,8 +1356,7 @@ export interface paths {
         /**
          * Suggested creators
          * @description Up to ten who fit this invitation: niche, platform and followers as it
-         *     asks, near one of its locations first (at home, or on a trip on one of
-         *     its dates), higher statuses first. Not those already asked, booked or been.
+         *     asks, near one of its locations first, higher statuses first. Not those already asked, booked or been.
          */
         get: operations["v1.house.invitations.suggestions"];
         put?: never;
@@ -2675,49 +2672,6 @@ export interface paths {
          */
         post: operations["v1.team.accept"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/trips": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List my trips
-         * @description Those ahead and the one they are on, the next first.
-         */
-        get: operations["v1.trips.index"];
-        put?: never;
-        /**
-         * Add a trip
-         * @description `city_id` comes from the city search (`GET /account/cities/search`); days
-         *     as YYYY-MM-DD.
-         */
-        post: operations["v1.trips.store"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/trips/{trip}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Change a trip */
-        put: operations["v1.trips.update"];
-        post?: never;
-        /** Remove a trip */
-        delete: operations["v1.trips.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5158,8 +5112,6 @@ export interface operations {
                 min_audience?: number | null;
                 /** @description Only the creators this brand has saved. */
                 saved?: boolean | null;
-                /** @description Only creators on a trip, now or later, near one of the brand's locations. */
-                coming?: boolean | null;
                 /** @description `status` (default): the higher statuses first, then the larger audience. */
                 sort?: "status" | "audience" | "newest" | null;
                 page?: number | null;
@@ -5186,16 +5138,6 @@ export interface operations {
                             platforms: string[];
                             audience: number;
                             saved: boolean;
-                            trip: {
-                                id: number;
-                                city_id: number;
-                                city: string;
-                                country: string | null;
-                                lat: number | null;
-                                lng: number | null;
-                                starts_on: string;
-                                ends_on: string;
-                            } | null;
                             standing: {
                                 status: string;
                                 badge: {
@@ -5211,7 +5153,6 @@ export interface operations {
                             page: number;
                             last_page: number;
                             saved: number;
-                            coming: number;
                         };
                     };
                 };
@@ -6271,8 +6212,6 @@ export interface operations {
                 eligible?: boolean | null;
                 /** @description `newest` (default) or `soonest`. */
                 sort?: "newest" | "soonest" | null;
-                /** @description One of the creator's own trips (its id): what is open there on those days. */
-                trip?: number | null;
                 page?: number | null;
                 per_page?: number | null;
             };
@@ -6541,16 +6480,6 @@ export interface operations {
                             name: string;
                             image_url: string | null;
                             city: string | null;
-                            trip: {
-                                id: number;
-                                city_id: number;
-                                city: string;
-                                country: string | null;
-                                lat: number | null;
-                                lng: number | null;
-                                starts_on: string;
-                                ends_on: string;
-                            } | null;
                             niches: string[];
                             audience: number;
                             badge: {
@@ -8199,7 +8128,6 @@ export interface operations {
                         };
                         reply_time: string;
                         reply_minutes: number | null;
-                        trips: null;
                         saved: null;
                         pages: number;
                         items: {
@@ -8249,17 +8177,6 @@ export interface operations {
                         reply_time: string;
                         /** @description Average reply time in minutes (null: nothing to measure yet); the app words it. */
                         reply_minutes: number | null;
-                        /** @description Where they are going, or are now, the next one first (user decision 2026-12-25). */
-                        trips: {
-                            id: number;
-                            city_id: number;
-                            city: string;
-                            country: string | null;
-                            lat: number | null;
-                            lng: number | null;
-                            starts_on: string;
-                            ends_on: string;
-                        }[];
                         /** @description For a brand: this creator is on its list (null for everybody else). */
                         saved: boolean | null;
                         pages: number;
@@ -9436,188 +9353,6 @@ export interface operations {
                     };
                 };
             };
-        };
-    };
-    "v1.trips.index": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            id: number;
-                            city_id: number;
-                            city: string;
-                            country: string | null;
-                            lat: number | null;
-                            lng: number | null;
-                            starts_on: string;
-                            ends_on: string;
-                        }[];
-                        /** @constant */
-                        max: 10;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-        };
-    };
-    "v1.trips.store": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    city_id: number;
-                    /** Format: date */
-                    starts_on: string;
-                    /** Format: date */
-                    ends_on: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            id: number;
-                            city_id: number;
-                            city: string;
-                            country: string | null;
-                            lat: number | null;
-                            lng: number | null;
-                            starts_on: string;
-                            ends_on: string;
-                        }[];
-                        /** @constant */
-                        max: 10;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            422: components["responses"]["ValidationException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.trips.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                trip: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    city_id: number;
-                    /** Format: date */
-                    starts_on: string;
-                    /** Format: date */
-                    ends_on: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            id: number;
-                            city_id: number;
-                            city: string;
-                            country: string | null;
-                            lat: number | null;
-                            lng: number | null;
-                            starts_on: string;
-                            ends_on: string;
-                        }[];
-                        /** @constant */
-                        max: 10;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            422: components["responses"]["ValidationException"];
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "v1.trips.destroy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                trip: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            id: number;
-                            city_id: number;
-                            city: string;
-                            country: string | null;
-                            lat: number | null;
-                            lng: number | null;
-                            starts_on: string;
-                            ends_on: string;
-                        }[];
-                        /** @constant */
-                        max: 10;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
         };
     };
 }

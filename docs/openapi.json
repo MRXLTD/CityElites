@@ -4306,7 +4306,7 @@
         "/house/club": {
             "get": {
                 "operationId": "v1.house.club",
-                "description": "The creators a brand can meet and invite: approved members with a\ncomplete profile, never suspended ones. Search by name or handle;\nfilter by niche, home city (name prefix), platform and audience size,\nby those the brand has saved, and by those whose trip brings them near one\nof its locations. Higher statuses come first. Each member carries their\nstanding, audience and city; their profile (`/{username}`) has the\nInvite button.",
+                "description": "The creators a brand can meet and invite: approved members with a\ncomplete profile, never suspended ones. Search by name or handle;\nfilter by niche, home city (name prefix), platform and audience size,\nand by those the brand has saved. Higher statuses come first. Each member carries their\nstanding, audience and city; their profile (`/{username}`) has the\nInvite button.",
                 "summary": "The Club",
                 "tags": [
                     "Club"
@@ -4377,17 +4377,6 @@
                         "name": "saved",
                         "in": "query",
                         "description": "Only the creators this brand has saved.",
-                        "schema": {
-                            "type": [
-                                "boolean",
-                                "null"
-                            ]
-                        }
-                    },
-                    {
-                        "name": "coming",
-                        "in": "query",
-                        "description": "Only creators on a trip, now or later, near one of the brand's locations.",
                         "schema": {
                             "type": [
                                 "boolean",
@@ -4476,57 +4465,6 @@
                                                     "saved": {
                                                         "type": "boolean"
                                                     },
-                                                    "trip": {
-                                                        "type": [
-                                                            "object",
-                                                            "null"
-                                                        ],
-                                                        "properties": {
-                                                            "id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "city_id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "city": {
-                                                                "type": "string"
-                                                            },
-                                                            "country": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "lat": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "lng": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "starts_on": {
-                                                                "type": "string"
-                                                            },
-                                                            "ends_on": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "id",
-                                                            "city_id",
-                                                            "city",
-                                                            "country",
-                                                            "lat",
-                                                            "lng",
-                                                            "starts_on",
-                                                            "ends_on"
-                                                        ]
-                                                    },
                                                     "standing": {
                                                         "type": "object",
                                                         "properties": {
@@ -4576,7 +4514,6 @@
                                                     "platforms",
                                                     "audience",
                                                     "saved",
-                                                    "trip",
                                                     "standing"
                                                 ]
                                             }
@@ -4595,17 +4532,13 @@
                                                 },
                                                 "saved": {
                                                     "type": "integer"
-                                                },
-                                                "coming": {
-                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [
                                                 "total",
                                                 "page",
                                                 "last_page",
-                                                "saved",
-                                                "coming"
+                                                "saved"
                                             ]
                                         }
                                     },
@@ -6862,7 +6795,7 @@
         "/invitations": {
             "get": {
                 "operationId": "v1.invitations.index",
-                "description": "Open invitations a creator can browse, each with the creator's own\neligibility (with reasons) and any collaboration they already have.\nHigher statuses see new ones first; one that has yet to open to this\ncreator is left out. `trip` (one of their own): only what is open near\nits city on its days, with those dates.",
+                "description": "Open invitations a creator can browse, each with the creator's own\neligibility (with reasons) and any collaboration they already have.\nHigher statuses see new ones first; one that has yet to open to this\ncreator is left out.",
                 "summary": "List invitations",
                 "tags": [
                     "Invitation"
@@ -6904,17 +6837,6 @@
                                 "newest",
                                 "soonest",
                                 null
-                            ]
-                        }
-                    },
-                    {
-                        "name": "trip",
-                        "in": "query",
-                        "description": "One of the creator's own trips (its id): what is open there on those days.",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
                             ]
                         }
                     },
@@ -7419,7 +7341,7 @@
         "/house/invitations/{offer}/suggestions": {
             "get": {
                 "operationId": "v1.house.invitations.suggestions",
-                "description": "Up to ten who fit this invitation: niche, platform and followers as it\nasks, near one of its locations first (at home, or on a trip on one of\nits dates), higher statuses first. Not those already asked, booked or been.",
+                "description": "Up to ten who fit this invitation: niche, platform and followers as it\nasks, near one of its locations first, higher statuses first. Not those already asked, booked or been.",
                 "summary": "Suggested creators",
                 "tags": [
                     "Invitation"
@@ -7469,57 +7391,6 @@
                                                             "null"
                                                         ]
                                                     },
-                                                    "trip": {
-                                                        "type": [
-                                                            "object",
-                                                            "null"
-                                                        ],
-                                                        "properties": {
-                                                            "id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "city_id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "city": {
-                                                                "type": "string"
-                                                            },
-                                                            "country": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "lat": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "lng": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "starts_on": {
-                                                                "type": "string"
-                                                            },
-                                                            "ends_on": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "id",
-                                                            "city_id",
-                                                            "city",
-                                                            "country",
-                                                            "lat",
-                                                            "lng",
-                                                            "starts_on",
-                                                            "ends_on"
-                                                        ]
-                                                    },
                                                     "niches": {
                                                         "type": "array",
                                                         "items": {
@@ -7554,7 +7425,6 @@
                                                     "name",
                                                     "image_url",
                                                     "city",
-                                                    "trip",
                                                     "niches",
                                                     "audience",
                                                     "badge"
@@ -11427,9 +11297,6 @@
                                                         "null"
                                                     ]
                                                 },
-                                                "trips": {
-                                                    "type": "null"
-                                                },
                                                 "saved": {
                                                     "type": "null"
                                                 },
@@ -11501,7 +11368,6 @@
                                                 "rating",
                                                 "reply_time",
                                                 "reply_minutes",
-                                                "trips",
                                                 "saved",
                                                 "pages",
                                                 "items",
@@ -11645,58 +11511,6 @@
                                                     ],
                                                     "description": "Average reply time in minutes (null: nothing to measure yet); the app words it."
                                                 },
-                                                "trips": {
-                                                    "type": "array",
-                                                    "description": "Where they are going, or are now, the next one first (user decision 2026-12-25).",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "city_id": {
-                                                                "type": "integer"
-                                                            },
-                                                            "city": {
-                                                                "type": "string"
-                                                            },
-                                                            "country": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "lat": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "lng": {
-                                                                "type": [
-                                                                    "number",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "starts_on": {
-                                                                "type": "string"
-                                                            },
-                                                            "ends_on": {
-                                                                "type": "string"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "id",
-                                                            "city_id",
-                                                            "city",
-                                                            "country",
-                                                            "lat",
-                                                            "lng",
-                                                            "starts_on",
-                                                            "ends_on"
-                                                        ]
-                                                    }
-                                                },
                                                 "saved": {
                                                     "type": [
                                                         "boolean",
@@ -11771,7 +11585,6 @@
                                                 "rating",
                                                 "reply_time",
                                                 "reply_minutes",
-                                                "trips",
                                                 "saved",
                                                 "pages",
                                                 "items",
@@ -14459,464 +14272,6 @@
                     }
                 },
                 "security": []
-            }
-        },
-        "/trips": {
-            "get": {
-                "operationId": "v1.trips.index",
-                "description": "Those ahead and the one they are on, the next first.",
-                "summary": "List my trips",
-                "tags": [
-                    "Trip"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city_id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city": {
-                                                        "type": "string"
-                                                    },
-                                                    "country": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lat": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lng": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "starts_on": {
-                                                        "type": "string"
-                                                    },
-                                                    "ends_on": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "city_id",
-                                                    "city",
-                                                    "country",
-                                                    "lat",
-                                                    "lng",
-                                                    "starts_on",
-                                                    "ends_on"
-                                                ]
-                                            }
-                                        },
-                                        "max": {
-                                            "type": "integer",
-                                            "const": 10
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "max"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "post": {
-                "operationId": "v1.trips.store",
-                "description": "`city_id` comes from the city search (`GET /account/cities/search`); days\nas YYYY-MM-DD.",
-                "summary": "Add a trip",
-                "tags": [
-                    "Trip"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "city_id": {
-                                        "type": "integer"
-                                    },
-                                    "starts_on": {
-                                        "type": "string",
-                                        "format": "date"
-                                    },
-                                    "ends_on": {
-                                        "type": "string",
-                                        "format": "date"
-                                    }
-                                },
-                                "required": [
-                                    "city_id",
-                                    "starts_on",
-                                    "ends_on"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city_id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city": {
-                                                        "type": "string"
-                                                    },
-                                                    "country": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lat": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lng": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "starts_on": {
-                                                        "type": "string"
-                                                    },
-                                                    "ends_on": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "city_id",
-                                                    "city",
-                                                    "country",
-                                                    "lat",
-                                                    "lng",
-                                                    "starts_on",
-                                                    "ends_on"
-                                                ]
-                                            }
-                                        },
-                                        "max": {
-                                            "type": "integer",
-                                            "const": 10
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "max"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/trips/{trip}": {
-            "put": {
-                "operationId": "v1.trips.update",
-                "summary": "Change a trip",
-                "tags": [
-                    "Trip"
-                ],
-                "parameters": [
-                    {
-                        "name": "trip",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "city_id": {
-                                        "type": "integer"
-                                    },
-                                    "starts_on": {
-                                        "type": "string",
-                                        "format": "date"
-                                    },
-                                    "ends_on": {
-                                        "type": "string",
-                                        "format": "date"
-                                    }
-                                },
-                                "required": [
-                                    "city_id",
-                                    "starts_on",
-                                    "ends_on"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city_id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city": {
-                                                        "type": "string"
-                                                    },
-                                                    "country": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lat": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lng": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "starts_on": {
-                                                        "type": "string"
-                                                    },
-                                                    "ends_on": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "city_id",
-                                                    "city",
-                                                    "country",
-                                                    "lat",
-                                                    "lng",
-                                                    "starts_on",
-                                                    "ends_on"
-                                                ]
-                                            }
-                                        },
-                                        "max": {
-                                            "type": "integer",
-                                            "const": 10
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "max"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "Too many requests",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "delete": {
-                "operationId": "v1.trips.destroy",
-                "summary": "Remove a trip",
-                "tags": [
-                    "Trip"
-                ],
-                "parameters": [
-                    {
-                        "name": "trip",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city_id": {
-                                                        "type": "integer"
-                                                    },
-                                                    "city": {
-                                                        "type": "string"
-                                                    },
-                                                    "country": {
-                                                        "type": [
-                                                            "string",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lat": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "lng": {
-                                                        "type": [
-                                                            "number",
-                                                            "null"
-                                                        ]
-                                                    },
-                                                    "starts_on": {
-                                                        "type": "string"
-                                                    },
-                                                    "ends_on": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "id",
-                                                    "city_id",
-                                                    "city",
-                                                    "country",
-                                                    "lat",
-                                                    "lng",
-                                                    "starts_on",
-                                                    "ends_on"
-                                                ]
-                                            }
-                                        },
-                                        "max": {
-                                            "type": "integer",
-                                            "const": 10
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "max"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
             }
         }
     },
