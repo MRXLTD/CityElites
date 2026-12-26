@@ -406,7 +406,7 @@ spec is not in the repo: ask the user.
   four, bare QR of `/MXXXX`. Finishes and shimmers unlock by status
   (`CardStyle`); locked ones are greyed out inside a clearer edge, still easy to
   see (U), never with a lock. Card settings has
-  the finishes on one strip that scrolls sideways, the statuses above it (U;
+  the finishes on one strip that scrolls sideways, the statuses above it, a short line between them (U;
   `CardFinishPicker`; desktop shows all ten). **The light on a card (Holo and
   Glitter redone, U 2026-12-25)**: `CardShimmer` over the finish, *under* the words
   and the code; no spark near the code (a scanner missed it once). One light
