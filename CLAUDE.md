@@ -162,7 +162,7 @@ spec is not in the repo: ask the user.
   crown in a bubble at the top right, everywhere, and no ring** (web and iOS
   `Avatar elite`; ring withdrawn 2026-12-24). Every API answer with
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
-  updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon is the
+  updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon and its title on the iPhone's Desk (U) are the
   logo mark too. In the Club they stand in a row of their own above everybody else.
 - **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio: there
   is one intro line and the About tab (U 2026-12-26, see "Profiles").
