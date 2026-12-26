@@ -70,7 +70,7 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
   ];
 
   return (
-    <div className={cx('relative flex flex-col px-5 md:flex-row md:gap-8 md:px-8', guest ? 'ch-cover-guest md:pt-6' : 'md:pt-0')}>
+    <div className={cx('relative flex flex-col px-5 md:flex-row md:gap-6 md:px-8 xl:gap-8', guest ? 'ch-cover-guest md:pt-6' : 'md:pt-0')}>
       <button
         type="button"
         aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
@@ -96,7 +96,7 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
         {!brand && p.socials.length ? <Socials socials={p.socials as Social[]} /> : null}
       </div>
       {/* Beside the menu it begins below the bar's buttons, which stand above it. */}
-      <ul aria-label={t('standing.title')} className={cx('mt-5 flex justify-between gap-3 md:w-36 md:shrink-0 md:flex-col md:justify-start md:gap-4 md:self-start md:border-l md:border-border md:pl-8 lg:w-44', guest ? 'md:mt-0' : 'md:mt-12')}>
+      <ul aria-label={t('standing.title')} className={cx('mt-5 flex justify-between gap-3 md:w-36 md:shrink-0 md:flex-col md:justify-start md:gap-4 md:self-start md:border-l md:border-border md:pl-6 xl:w-44 xl:pl-8', guest ? 'md:mt-0' : 'md:mt-12')}>
         {facts.map((x) => (
           <li key={x.label} className={cx('flex min-w-0 flex-col gap-1.5', x.only === 'wide' && 'max-md:hidden', x.only === 'phone' && 'md:hidden')}>
             <span className="ch-caps text-2xs text-fg-muted">{x.label}</span>
@@ -112,41 +112,40 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
   );
 }
 
-type Social = { platform: string; username: string; followers: number; proven: boolean };
+type Social = { platform: string; username: string; followers: number };
 
-/** A creator's platforms on one line: the icon and its count (rounded, see shortCount). */
+/**
+ * A creator's platforms on one line, however many there are and however narrow
+ * the page: the icon and its count (rounded, see shortCount). What stands in it
+ * decides the size of the letters (`.ch-accounts`; user decision 2026-12-26).
+ */
 function Socials({ socials }: { socials: Social[] }) {
+  const letters = socials.reduce((n, x) => n + shortCount(x.followers).replace('.', '').length, 0);
   return (
-    <ul aria-label={t('standing.audience')} className="mt-3 flex w-full flex-wrap gap-x-5 md:mt-2 md:gap-x-7">
-      {socials.map((x) => {
-        const url = platformUrl(x.platform, x.username);
-        const label = [t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) }), x.proven ? t('profile.proven') : ''].filter(Boolean).join('. ');
-        const body = (
-          <>
-            <span className="relative flex">
-              {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-2xs text-fg-muted">{x.platform}</span>}
-              {/* They have shown that the account is theirs (user decision 2026-12-25). */}
-              {x.proven ? (
-                <span title={t('profile.proven')} className="absolute -bottom-1 -right-1.5 flex size-3.5 items-center justify-center rounded-round bg-accent text-action-fg ring-2 ring-bg">
-                  <Icon name="check" size="xs" />
-                </span>
-              ) : null}
-            </span>
-            <span className="font-display text-base leading-none tracking-tight text-fg">{shortCount(x.followers)}</span>
-          </>
-        );
-        return (
-          <li key={x.platform}>
-            {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex h-11 items-center gap-2 outline-focus hover:text-accent focus-visible:outline-2">
-                {body}
-              </a>
-            ) : (
-              <span aria-label={label} className="flex h-11 items-center gap-2">{body}</span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="ch-accounts mt-3 w-full md:mt-2" style={{ '--ch-accounts-count': socials.length, '--ch-accounts-letters': letters } as React.CSSProperties}>
+      <ul aria-label={t('standing.audience')}>
+        {socials.map((x) => {
+          const url = platformUrl(x.platform, x.username);
+          const label = t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) });
+          const body = (
+            <>
+              {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-fg-muted">{x.platform}</span>}
+              <span className="font-display leading-none tracking-tight text-fg">{shortCount(x.followers)}</span>
+            </>
+          );
+          return (
+            <li key={x.platform}>
+              {url ? (
+                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex h-11 items-center outline-focus hover:text-accent focus-visible:outline-2">
+                  {body}
+                </a>
+              ) : (
+                <span aria-label={label} className="flex h-11 items-center">{body}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

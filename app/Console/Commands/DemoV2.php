@@ -123,7 +123,7 @@ class DemoV2 extends Command
             'known_as' => $knownAs, 'phone' => '+351920000000', 'profile_completed_at' => now(),
         ]);
         foreach ($socials as [$platform, $handle, $followers]) {
-            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers, 'proven_at' => now()]);
+            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers]);
         }
         foreach ($nicheIds as $id) {
             DB::table('influencer_content_niches')->insert(['influencer_profile_id' => $profile->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);

@@ -7,7 +7,6 @@ use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Membership\Setup;
-use App\Domain\Social\AccountProof;
 use App\Domain\Social\FollowerSync;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamException;
@@ -228,16 +227,6 @@ class UserController extends Controller
         ])->save();
 
         return back()->with('admin_success', 'Account status: '.self::ACCOUNT_STATUSES[$status].'.');
-    }
-
-    /** Whether an account is really theirs, where the code in its bio cannot be read (or was wrong). */
-    public function proveSocial(User $user, string $platform): RedirectResponse
-    {
-        $social = $user->influencerProfile?->socials()->where('platform', $platform)->firstOrFail();
-        abort_unless($social, 404);
-        AccountProof::set($social, $social->proven_at === null);
-
-        return back()->with('admin_success', InfluencerSocial::PLATFORM_LABELS[$platform].($social->proven_at ? ' is marked as theirs.' : ' is no longer marked as theirs.'));
     }
 
     /** The creator's Member card look (as in their Card Settings). */

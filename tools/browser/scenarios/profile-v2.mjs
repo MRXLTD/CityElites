@@ -69,6 +69,30 @@ export default async function ({ as, shot, step, expect }) {
     await fits(mia, 'a brand');
     await shot(mia, 'pr-6-brand');
 
+    step('five accounts stand on one line at every width');
+    await mia.evaluate(async () => {
+        const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+        const socials = ['tiktok', 'instagram', 'x', 'youtube', 'facebook'].map((platform) => ({ platform, username: `mia.${platform}`.replace('.x', 'x') }));
+        const r = await fetch('/api/v1/account/socials', { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': token }, body: JSON.stringify({ socials }) });
+        if (!r.ok) throw new Error(await r.text());
+    });
+    await mia.waitForTimeout(1500);
+    await mia.goto('/mia-travels');
+    await heading(mia, 'Mia Travels').waitFor();
+    const before = mia.viewportSize();
+    for (const width of [320, 360, 390, 430, 600, 768, 900, 1024, 1280, 1440]) {
+        await mia.setViewportSize({ width, height: 800 });
+        await mia.waitForTimeout(200);
+        const line = await mia.locator('.ch-accounts').evaluate((box) => {
+            const items = [...box.querySelectorAll('li')].map((e) => e.getBoundingClientRect());
+            return { count: items.length, rows: new Set(items.map((r) => Math.round(r.top))).size, over: Math.round(items.at(-1).right - box.getBoundingClientRect().right), size: parseFloat(getComputedStyle(box.firstElementChild).fontSize) };
+        });
+        expect(line.count === 5 && line.rows === 1 && line.over <= 0, `${width}: five on one line, inside the page (${JSON.stringify(line)})`);
+        console.log(`accounts at ${width}: ${line.size.toFixed(1)}px, ${-line.over}px left`);
+        if ([320, 390, 768, 1280].includes(width)) await shot(mia, `pr-10-accounts-${width}`);
+    }
+    await mia.setViewportSize(before);
+
     step('a guest, and the light theme');
     const guest = await as('guest');
     await guest.goto('/mia-travels');

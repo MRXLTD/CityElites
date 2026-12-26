@@ -15,6 +15,8 @@ between two builds: those lines stand first and move under the next build's numb
 
 - Profiles, on phones and in the iPhone app: the photo stays where it is while the page moves over it, and becomes more and more blurred.
 - Profiles on tablets and desktop: a larger photo, and a smaller crown on a City Elite's.
+- Creators no longer prove an account with a code in its bio: they type their handles, and we count the followers. The ticks are gone, and the setup only asks for one account.
+- Profiles: all of a creator's accounts stand on one line, however many there are.
 - Website: the finishes in Card settings no longer slide over each other below 1024 pixels.
 
 ## 0.17.0

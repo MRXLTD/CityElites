@@ -126,7 +126,7 @@ class BrightDataFetcher implements FollowerFetcher
         $count = $record['followers'] ?? null;
         $count = is_numeric($count) ? (int) $count : (is_string($count) ? Count::parse($count) : null);
         if ($count !== null) {
-            return new Reading($count, is_string($record['biography'] ?? null) ? $record['biography'] : null);
+            return new Reading($count);
         }
 
         // Error records (include_errors): a missing or private account is "not found" (0);

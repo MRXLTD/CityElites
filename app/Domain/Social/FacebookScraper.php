@@ -33,17 +33,17 @@ class FacebookScraper implements FollowerFetcher
         // "Name. 1,234 followers · 5 talking about this. What the page says about itself"
         $about = preg_match('#<meta property="og:description" content="([^"]*)"#', $html, $m) ? html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5) : null;
         if ($about !== null && preg_match('#([\d.,]+[KMB]?)\s+followers#i', $about, $f) && ($n = Count::parse($f[1])) !== null) {
-            return new Reading($n, $about);
+            return new Reading($n);
         }
         if (preg_match('#"follower_count":(\d+)#', $html, $m)) {
-            return new Reading((int) $m[1], $about);
+            return new Reading((int) $m[1]);
         }
         if (! str_contains($html, 'og:title')) {
             throw new FetchFailed(FetchFailed::UNAVAILABLE, 'Unrecognised Facebook page');
         }
 
         if ($about !== null) {
-            return new Reading(null, $about);
+            return new Reading(null);
         }
 
         throw new FetchFailed(FetchFailed::NOT_FOUND, 'No public follower count (missing page or personal profile)');

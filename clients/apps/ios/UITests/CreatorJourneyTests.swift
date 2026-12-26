@@ -557,11 +557,7 @@ final class CreatorJourneyTests: JourneyTestCase {
                 XCTAssertTrue(text(containing: "Lisbon").exists, "Their city is there already")
             }
             setupStep("Your accounts", shot: "31d-setup-accounts") {
-                XCTAssertFalse(button("Continue").isEnabled, "One account has to be shown as theirs")
-                let check = button("Check Instagram")
-                scrollTo(check)
-                check.tap()
-                XCTAssertTrue(title("Yours").waitForExistence(timeout: 60), "The code in the bio should be found")
+                XCTAssertTrue(button("Remove Instagram").waitForExistence(timeout: 20), "The account they applied with is there")
             }
             setupStep("Your birthday", shot: "31e-setup-birthday")
             setupStep("Your number", shot: "31f-setup-phone", last: true) {

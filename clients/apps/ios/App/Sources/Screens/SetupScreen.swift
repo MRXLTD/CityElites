@@ -29,7 +29,7 @@ enum SetupStep: String {
                 ? "Your logo or a photo of your place. Creators see it on every invitation."
                 : "Brands see it next to your name. Choose one that shows your face."
         case .name: return "What you’re called, and where you create."
-        case .socials: return "Add the accounts you create on, then show that one of them is yours."
+        case .socials: return "Add the accounts you create on, at least one. We count your followers ourselves."
         case .birthday: return "Members are 18 or older. Only our team sees the date."
         case .phone: return "For urgent questions about a booking. Only our team sees it."
         case .location: return "Where creators visit you. You can add more later."
@@ -65,7 +65,6 @@ struct SetupScreen: View {
         .environment(\.theme, theme)
         .environment(\.colorScheme, .dark)
         .task { await load() }
-        .followsProof($account)
     }
 
     private var page: some View {
@@ -417,8 +416,7 @@ private struct SocialsStep: View {
                 ForEach(account.platforms, id: \.self) { platform in row(platform) }
             }
             if let failure { FormMessage(failure) }
-            if !account.socials.isEmpty { proof }
-            NextStep(step: .socials, last: last, ready: account.socials.contains(where: \.isTheirs))
+            NextStep(step: .socials, last: last, ready: !account.socials.isEmpty)
         }
     }
 
@@ -435,22 +433,6 @@ private struct SocialsStep: View {
         .frame(minHeight: 50)
         .background(theme.surface, in: TokenShape(theme.radius.control))
         .overlay { TokenShape(theme.radius.control).strokeBorder(theme.border, lineWidth: 1) }
-    }
-
-    private var proof: some View {
-        Card(padding: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                ProofHead(code: account.proofCode ?? "").padding(16)
-                ForEach(account.socials, id: \.platform) { social in
-                    Divider().overlay(theme.border)
-                    ProofRow(social: social, busy: busy) {
-                        Task { await run { try await AccountAPI.prove(social.platform, session) } }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                }
-            }
-        }
     }
 
     private func run(_ work: () async throws -> AccountData) async {

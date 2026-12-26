@@ -102,7 +102,6 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');
-    Route::post('account/socials/{platform}/proof', [AccountController::class, 'prove'])->middleware('throttle:20,1')->name('api.v1.account.socials.proof');
     Route::put('account/niches', [AccountController::class, 'niches'])->name('api.v1.account.niches');
     Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');
     Route::put('account/cities', [AccountController::class, 'cities'])->name('api.v1.account.cities');

@@ -7,8 +7,6 @@ export function useAccount() {
   return useQuery({
     queryKey: ['account'],
     queryFn: async () => unwrap(await api.GET('/account')),
-    // A look at a bio (POST …/proof) is answered here a little later.
-    refetchInterval: (q) => (q.state.data?.socials.some((s) => s.proof === 'checking') ? 2_000 : false),
   });
 }
 
@@ -41,12 +39,6 @@ export function useUpdateSocials() {
   return useAccountWrite(async (socials: { platform: string; username: string }[]) =>
     unwrap(await api.PUT('/account/socials', { body: { socials } as never })),
   );
-}
-
-/** Reads the account's bio for the member's code. */
-export function useProveSocial() {
-  const api = useApi();
-  return useAccountWrite(async (platform: string) => unwrap(await api.POST('/account/socials/{platform}/proof', { params: { path: { platform } } })) as Account);
 }
 
 /** One step of the first setup is right. The last one opens the app (`me.setup` is empty then). */

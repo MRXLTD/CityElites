@@ -79,7 +79,6 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::delete('/users/{user:code}/influencer-locations/{influencerLocation}', [UserController::class, 'destroyInfluencerLocation'])->name('users.influencer-locations.destroy');
 
     Route::post('/users/{user:code}/socials', [UserController::class, 'updateSocials'])->name('users.socials.update');
-    Route::post('/users/{user:code}/socials/{platform}/proven', [UserController::class, 'proveSocial'])->name('users.socials.proven');
     Route::post('/users/{user:code}/card', [UserController::class, 'updateCard'])->name('users.card.update');
     Route::post('/users/{user:code}/creator-status', [UserController::class, 'updateCreatorStatus'])->name('users.status.update');
     Route::post('/users/{user:code}/crawl', [UserController::class, 'crawl'])->middleware('throttle:10,1')->name('users.crawl');

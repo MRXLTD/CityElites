@@ -62,10 +62,7 @@ class FirstSetupTest extends TestCase
         $city = Location::query()->forceCreate(['name' => 'Riga', 'country' => 'Latvia', 'country_code' => 'LV', 'latitude' => 56.95, 'longitude' => 24.1, 'population' => 600000]);
         $profile->locations()->create(['location_id' => $city->id, 'sort_order' => 1]);
         $this->step($user, 'name')->assertOk();
-        // An account alone is not enough: one has to be shown to be theirs.
-        $account = $profile->socials()->create(['platform' => 'instagram', 'username' => 'elena.v']);
-        $this->step($user, 'socials')->assertStatus(422);
-        $account->forceFill(['proven_at' => now()])->save();
+        $profile->socials()->create(['platform' => 'instagram', 'username' => 'elena.v']);
         $this->step($user, 'socials')->assertOk()->assertJsonPath('setup', ['birthday', 'phone']);
 
         Sanctum::actingAs($user->fresh());

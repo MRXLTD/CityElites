@@ -346,7 +346,7 @@ class BrowserSeed extends Command
         ]);
 
         foreach ($socials as [$platform, $handle, $followers]) {
-            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers, 'verified_at' => now(), 'proven_at' => $platform === $socials[0][0] ? now() : null]);
+            $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers, 'verified_at' => now()]);
         }
         foreach ($nicheIds as $id) {
             DB::table('influencer_content_niches')->insert(['influencer_profile_id' => $profile->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);

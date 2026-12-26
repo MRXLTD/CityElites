@@ -447,11 +447,11 @@ spec is not in the repo: ask the user.
   kept). `Setup::reopen()` asks one again. Asking, accepting, publishing and inviting
   go through `Setup::require()`. An 18th birthday is needed, and birthdays and
   creators' phone numbers are for admins only.
-- **An account is proven (U)** by a code in its bio (`Social\AccountProof`, seven letters
-  from the profile's id), read by the follower scrapers after the answer; the app asks
-  again while `proof` is `checking`. One is needed for the setup; a new handle starts
-  unproven; an admin can mark one. The made-up `.test` accounts count as set up.
-  Parked (U 2026-12-26): signing in with each platform instead; `/connect/…` is kept free for it.
+- **No proof that an account is theirs (U 2026-12-26, "until I think of something new")**: handles
+  are typed, the audience is crawled; the setup needs one account. The code in the bio of 0.15
+  to 0.17.0 is in the git history (`AccountProof`); its columns (`proven_at`, `proof_*`) are
+  still in the table, unused: empty them before anything new reads them. Parked: signing in with
+  each platform; `/connect/…` is kept free for it.
 - **New brands wait for an admin (U)**: `/me` says `brand_waiting`; they look around, the
   builder's Publish is off, nobody else sees their profile. Approve or decline (with a
   reason, by email) in `/admin/membership`.
@@ -612,7 +612,8 @@ spec is not in the repo: ask the user.
   page's colour where the name stands. It **stays put while the page moves over it and is
   blurred more and more** (U; the map of Discover fades instead); on it the status (City Elite's with the crown), name
   (a Known as has the own name below it in brackets, `real_name`), handle and place, niches
-  as one caps line, the accounts on one line, then the numbers in a row. **Tablets and
+  as one caps line, the accounts always on one line, however many
+  (`.ch-accounts`, iOS `ViewThatFits`), then the numbers in a row. **Tablets and
   desktop: compact**: round photo, words, the numbers in a column on the right, the blurred
   photo behind. Without a photo a phone shows the round one with initials. One `ProfileTop`
   on each side. `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
@@ -639,8 +640,7 @@ handles with `InfluencerProfile::syncSocials()`. Audience = every platform
 added up; an invitation counts only the platforms it asks for, and one reaching the
 minimum is enough (U 2026-12-25). Checks without saving:
 `socials:brightdata-check`, `socials:proxy-check`. Off in tests
-(`SOCIALS_ENABLED=false`), faked in the sandbox. Not built: proof that the
-creator owns the handle.
+(`SOCIALS_ENABLED=false`), faked in the sandbox.
 
 ## Public site (`features/src/{landing,site}`)
 

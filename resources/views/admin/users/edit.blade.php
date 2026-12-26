@@ -312,10 +312,7 @@
                                         <div class="col-md-2">
                                             <button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button>
                                         </div>
-                                        <div class="col-12 small text-secondary">{{ $social->crawlStatus() }}.
-                                            @if ($social->proven_at)<span class="text-green">Shown to be theirs {{ $social->proven_at->diffForHumans() }}.</span>@else Not shown to be theirs.@endif
-                                            <button type="submit" class="btn btn-link btn-sm p-0 align-baseline" formaction="{{ route('admin.users.socials.proven', [$editedUser, $social->platform]) }}">{{ $social->proven_at ? 'Take that back' : 'Mark as theirs' }}</button>
-                                        </div>
+                                        <div class="col-12 small text-secondary">{{ $social->crawlStatus() }}.</div>
                                     </div>
                                 @empty
                                 @endforelse

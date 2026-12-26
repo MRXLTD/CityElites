@@ -35,6 +35,6 @@ class TikTokScraper implements FollowerFetcher
             throw new FetchFailed(FetchFailed::UNAVAILABLE, 'No follower count on the page');
         }
 
-        return new Reading((int) $count, isset($info['user']['signature']) ? (string) $info['user']['signature'] : null);
+        return new Reading((int) $count);
     }
 }

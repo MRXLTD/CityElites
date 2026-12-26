@@ -144,30 +144,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/account/socials/{platform}/proof": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Show that an account is mine (creators)
-         * @description Put `proof_code` (from GET /account) in the bio of that account, then
-         *     call this. We read its public page; the answer comes a little later in
-         *     GET /account: `proven`, or in `proof` why not (`missing`: the code isn't
-         *     there, `not_found`, `unavailable`: try later). The code can go again
-         *     once it worked. Twelve tries an hour.
-         */
-        post: operations["v1.account.socials.proof"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/account/niches": {
         parameters: {
             query?: never;
@@ -3447,8 +3423,6 @@ export interface operations {
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
                         born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
                         known_as: string | null;
                         business_name: string | null;
                         contact_name: string | null;
@@ -3460,10 +3434,6 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3535,8 +3505,6 @@ export interface operations {
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
                         born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
                         known_as: string | null;
                         business_name: string | null;
                         contact_name: string | null;
@@ -3548,10 +3516,6 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3726,8 +3690,6 @@ export interface operations {
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
                         born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
                         known_as: string | null;
                         business_name: string | null;
                         contact_name: string | null;
@@ -3739,10 +3701,6 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3823,8 +3781,6 @@ export interface operations {
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
                         born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
                         known_as: string | null;
                         business_name: string | null;
                         contact_name: string | null;
@@ -3836,10 +3792,6 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3888,115 +3840,6 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "v1.account.socials.proof": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                platform: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        user: components["schemas"]["UserResource"];
-                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
-                        has_password: boolean;
-                        /** @description Whether people who aren't signed in see the profile. */
-                        guests_see_profile: boolean;
-                        /** @description Creators: only the member and our team see it. */
-                        phone: string | null;
-                        /** @description Until the first setup is done; after that only our team sees it. */
-                        born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
-                        known_as: string | null;
-                        business_name: string | null;
-                        contact_name: string | null;
-                        contact_phone: string | null;
-                        socials: {
-                            platform: string;
-                            username: string;
-                            following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
-                            crawled: boolean;
-                            verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
-                        }[];
-                        platforms: [
-                            "instagram",
-                            "tiktok",
-                            "youtube",
-                            "facebook",
-                            "x"
-                        ];
-                        cities: {
-                            id: number;
-                            name: string;
-                            country: string | null;
-                        }[];
-                        /** @constant */
-                        max_cities: 3;
-                        /** @description Every niche to choose from, and the ones this creator has. */
-                        niches: {
-                            id: number;
-                            name: string;
-                        }[];
-                        niche_ids: number[];
-                        /** @constant */
-                        max_niches: 4;
-                        pending_email: string | null;
-                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
-                        own_name: string | null;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            /** @description An error */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example
-                         */
-                        message: string;
-                    };
-                };
-            };
-            /** @description Too many requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            /** @constant */
-                            code: "too_many_attempts";
-                            /** @constant */
-                            message: "Too many tries. Try again in an hour.";
-                        };
-                    } | {
-                        /** @description Error overview. */
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "v1.account.niches": {
         parameters: {
             query?: never;
@@ -4027,8 +3870,6 @@ export interface operations {
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
                         born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
                         known_as: string | null;
                         business_name: string | null;
                         contact_name: string | null;
@@ -4040,10 +3881,6 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -4178,8 +4015,6 @@ export interface operations {
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
                         born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
                         known_as: string | null;
                         business_name: string | null;
                         contact_name: string | null;
@@ -4191,10 +4026,6 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -4315,8 +4146,6 @@ export interface operations {
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
                         born_on: string | null;
-                        /** @description What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-                        proof_code: string | null;
                         known_as: string | null;
                         business_name: string | null;
                         contact_name: string | null;
@@ -4328,10 +4157,6 @@ export interface operations {
                             /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
-                            /** @description Shown to be theirs, with the code in its bio. */
-                            proven: boolean;
-                            /** @description The last check: checking, missing, not_found, unavailable, or null. */
-                            proof: string | null;
                         }[];
                         platforms: [
                             "instagram",
@@ -8190,7 +8015,6 @@ export interface operations {
                             platform: string;
                             username: string;
                             followers: number;
-                            proven: boolean;
                         }[];
                         /** @description Followers on all their platforms together, as in the Club and the Desk. */
                         audience: number;

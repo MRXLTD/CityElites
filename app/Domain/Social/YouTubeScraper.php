@@ -34,10 +34,7 @@ class YouTubeScraper implements FollowerFetcher
             throw new FetchFailed(FetchFailed::NOT_FOUND, 'No such channel');
         }
         $count = preg_match('#"subscriberCountText":(?:\{"simpleText":)?"([\d.,\s\x{a0}]+[KMB]?)\s+subscribers?"#u', $html, $m) ? Count::parse($m[1]) : null;
-        $bio = preg_match('#"aboutChannelViewModel":\{"description":("(?:[^"\\\\]|\\\\.)*")#', $html, $m)
-            || preg_match('#"channelMetadataRenderer":\{"title":"(?:[^"\\\\]|\\\\.)*","description":("(?:[^"\\\\]|\\\\.)*")#', $html, $m)
-                ? json_decode($m[1]) : null;
 
-        return new Reading($count, is_string($bio) ? $bio : null);
+        return new Reading($count);
     }
 }

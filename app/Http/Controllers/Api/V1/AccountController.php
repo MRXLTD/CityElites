@@ -6,7 +6,6 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Membership\Leaving;
 use App\Domain\Membership\Setup;
-use App\Domain\Social\AccountProof;
 use App\Domain\Social\FollowerSync;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
@@ -168,28 +167,6 @@ class AccountController extends Controller
         FollowerSync::afterResponse($user->influencerProfile?->id);
 
         return response()->json($this->payload($user->fresh()));
-    }
-
-    /**
-     * Show that an account is mine (creators)
-     *
-     * Put `proof_code` (from GET /account) in the bio of that account, then
-     * call this. We read its public page; the answer comes a little later in
-     * GET /account: `proven`, or in `proof` why not (`missing`: the code isn't
-     * there, `not_found`, `unavailable`: try later). The code can go again
-     * once it worked. Twelve tries an hour.
-     */
-    public function prove(Request $request, AccountProof $proof, string $platform): JsonResponse
-    {
-        $profile = $request->user()->influencerProfile;
-        abort_unless($profile, 403);
-        $account = $profile->socials()->where('platform', $platform)->firstOrFail();
-        if (! AccountProof::allowed($profile)) {
-            return response()->json(['error' => ['code' => 'too_many_attempts', 'message' => 'Too many tries. Try again in an hour.']], 429);
-        }
-        $proof->start($account);
-
-        return response()->json($this->payload($request->user()->fresh()));
     }
 
     /**
@@ -399,8 +376,6 @@ class AccountController extends Controller
             'phone' => $creator?->phone,
             /** Until the first setup is done; after that only our team sees it. */
             'born_on' => in_array('birthday', (array) $user->setup_done, true) ? null : $creator?->born_on?->toDateString(),
-            /** What a creator puts in an account's bio to show it is theirs (POST /account/socials/{platform}/proof). */
-            'proof_code' => $creator ? (string) AccountProof::code((int) $creator->id) : null,
             'known_as' => $creator?->known_as,
             'business_name' => $brand?->business_name,
             'contact_name' => $brand?->contact_name,
@@ -412,10 +387,6 @@ class AccountController extends Controller
                 // crawled: the count comes from the platform and cannot be typed.
                 'crawled' => (bool) $crawl->isCrawled((string) $s->platform),
                 'verified_at' => $s->verified_at?->toIso8601String(),
-                /** Shown to be theirs, with the code in its bio. */
-                'proven' => $s->proven_at !== null,
-                /** The last check: checking, missing, not_found, unavailable, or null. */
-                'proof' => AccountProof::status($s),
             ])->values()->all() : [],
             'platforms' => self::PLATFORMS,
             'cities' => $creator ? $creator->locations()->with('location')->orderBy('sort_order')->get()
