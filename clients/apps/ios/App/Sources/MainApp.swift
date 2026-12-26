@@ -200,7 +200,7 @@ enum LaunchOptions {
     }
     /// `-screenshot.photo file:///…`: the sample member's own photo.
     static var profilePhoto: String? { UserDefaults.standard.string(forKey: "screenshot.photo") }
-    /// `-screenshot.about YES`: a profile on its About tab.
+    /// `-screenshot.work YES`: a profile on its Collaborations tab.
     static var showsWork: Bool { UserDefaults.standard.bool(forKey: "screenshot.work") }
     /// `-screenshot.show saved`: Discover on that choice.
     static var discoverShow: String { UserDefaults.standard.string(forKey: "screenshot.show") ?? "" }
