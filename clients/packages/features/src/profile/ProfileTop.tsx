@@ -1,16 +1,48 @@
 import { t } from '@collabhub/i18n';
 import { Avatar, Icon, Pill, cx } from '@collabhub/ui';
+import { useEffect, useRef } from 'react';
 import { countLine, isPlatform, platformName, platformUrl, replyShort, shortCount } from '../format';
 import { isTop } from '../standing';
 import type { useProfile } from './queries';
 
 type Profile = NonNullable<ReturnType<typeof useProfile>['data']>;
 
-/** Phones: the photo fills the top of the page and sinks into it below the name (user decision 2026-12-26). */
+/**
+ * Phones: the photo fills the top of the page and sinks into it below the name.
+ * It stays where it is while the page moves over it, and is blurred more and
+ * more on the way, as Discover's map fades (user decisions 2026-12-26).
+ */
 export function ProfileCover({ src }: { src: string }) {
+  const cover = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = cover.current;
+    if (!el) return;
+    let frame = 0;
+    const follow = () => {
+      frame = 0;
+      // Whole once the page has moved up by half the photo.
+      const depth = Math.min(1, Math.max(0, window.scrollY / Math.max(1, el.offsetHeight / 2)));
+      el.style.setProperty('--ch-cover-depth', depth.toFixed(3));
+    };
+    const onScroll = () => { frame ||= requestAnimationFrame(follow); };
+    follow();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
   return (
-    <div aria-hidden="true" className="ch-cover bar-bleed pointer-events-none absolute inset-x-0 top-0 md:hidden">
-      <img src={src} alt="" className="size-full object-cover" />
+    <div aria-hidden="true" className="pointer-events-none sticky top-0 h-0 md:hidden">
+      <div ref={cover} className="ch-cover bar-bleed absolute inset-x-0 top-0 overflow-hidden">
+        {/* A blur lets the edges go: the same photo, already blurred, lies under them. */}
+        <img src={src} alt="" className="ch-cover-under absolute inset-0 size-full object-cover" />
+        <img src={src} alt="" className="ch-cover-photo absolute inset-0 size-full object-cover" />
+        <div className="ch-cover-dim absolute inset-0 bg-bg" />
+      </div>
     </div>
   );
 }
@@ -46,7 +78,7 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
         onClick={onPhoto}
         className={cx('shrink-0 rounded-round outline-focus focus-visible:outline-2', p.image_url ? 'ch-cover-room max-md:w-full max-md:rounded-lg' : 'max-md:mb-4 max-md:mt-2 max-md:self-start')}
       >
-        <Avatar name={p.name} src={p.image_url ?? undefined} size="lg" elite={top} className={cx('shadow-lg', p.image_url && 'max-md:hidden')} />
+        <Avatar name={p.name} src={p.image_url ?? undefined} size="xl" elite={top} className={cx('shadow-lg', p.image_url && 'max-md:hidden')} />
       </button>
       <div className="flex min-w-0 flex-1 flex-col items-start">
         {status ? (

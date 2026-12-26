@@ -609,7 +609,8 @@ spec is not in the repo: ask the user.
   the people come first and filters sit behind a button, on both apps.
 - **Profiles (U 2026-12-26)**, creators and brands alike. **Phones and the iPhone: the big
   photo** (`ProfileCover`): from the top of the screen, as wide as the page, fading into the
-  page's colour where the name stands; on it the status (City Elite's with the crown), name
+  page's colour where the name stands. It **stays put while the page moves over it and is
+  blurred more and more** (U; the map of Discover fades instead); on it the status (City Elite's with the crown), name
   (a Known as has the own name below it in brackets, `real_name`), handle and place, niches
   as one caps line, the accounts on one line, then the numbers in a row. **Tablets and
   desktop: compact**: round photo, words, the numbers in a column on the right, the blurred

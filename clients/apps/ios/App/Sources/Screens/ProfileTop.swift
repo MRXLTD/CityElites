@@ -14,9 +14,11 @@ final class CoverScroll {
 
 /// The big photo at the top of a profile (user decision 2026-12-26): from the
 /// top of the screen, as wide as the page, sinking into the page's colour where
-/// the name stands. Drawn behind the page, so nothing cuts it off; it scrolls
-/// with the page and stretches when the page is pulled down.
+/// the name stands. Drawn behind the page, so nothing cuts it off. It stays where
+/// it is while the page moves over it, blurred more and more on the way, as
+/// Discover's map fades; pulled down, it stretches.
 struct ProfileCover: View {
+    @Environment(\.theme) private var theme
     let url: URL
     let width: CGFloat
     let scroll: CoverScroll
@@ -30,10 +32,15 @@ struct ProfileCover: View {
     var body: some View {
         let clock: CGFloat = max(0, scroll.rest - Self.bar)
         let pulled: CGFloat = max(0, scroll.shift)
+        // Whole once the page has moved up by half the photo (the web's --ch-cover-depth).
+        let half: CGFloat = max(1, (width + clock) / 2)
+        let depth: CGFloat = min(1, max(0, -scroll.shift) / half)
         RemotePhoto(url: url)
             .frame(width: width, height: width + clock + pulled)
+            // Opaque: a blur would let the edges go.
+            .blur(radius: 24 * depth, opaque: true)
+            .overlay { theme.bg.opacity(0.45 * Double(depth)) }
             .mask { Self.fade }
-            .offset(y: min(0, scroll.shift))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
