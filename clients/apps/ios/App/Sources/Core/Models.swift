@@ -180,6 +180,7 @@ struct MemberCardData: Decodable, Sendable, Equatable {
     let tier: String
     /// What the card prints top right: Member, Insider, Club or Elite.
     let tierLabel: String
+    var isElite: Bool { tier == "city_elite" }
     let badge: Badge?
     let completed: Int
     /// What the card shows: their pick while their status allows it.

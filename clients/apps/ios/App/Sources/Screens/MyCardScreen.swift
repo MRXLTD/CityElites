@@ -56,7 +56,8 @@ struct MyCardScreen: View {
                 code: card.url,
                 finish: card.finish,
                 shimmer: card.shimmer,
-                landscape: landscape
+                landscape: landscape,
+                elite: card.isElite
             )
         } else if let failure {
             VStack(spacing: 16) {
