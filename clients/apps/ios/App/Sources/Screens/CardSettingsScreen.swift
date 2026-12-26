@@ -114,7 +114,8 @@ struct CardSettingsScreen: View {
             code: c.url,
             finish: finish,
             shimmer: shimmer,
-            landscape: true
+            landscape: true,
+            elite: c.isElite
         )
         .id(finish + shimmer)
         .frame(maxWidth: 420)

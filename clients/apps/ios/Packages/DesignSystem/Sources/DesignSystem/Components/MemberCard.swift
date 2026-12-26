@@ -29,9 +29,12 @@ public struct MemberCard: View {
     private let finish: CardFinishTokens?
     private let shimmer: String?
     private let landscape: Bool
+    private let elite: Bool
 
     /// `shimmer`: matte, sheen, holo or glitter (nil = none, for thumbnails).
-    public init(house: String, name: String, handle: String, tier: String, facts: [Fact], code: String, finish: String?, shimmer: String? = nil, landscape: Bool = false) {
+    /// `elite`: the crown stands before the tier (user decision 2026-12-26).
+    public init(house: String, name: String, handle: String, tier: String, facts: [Fact], code: String, finish: String?, shimmer: String? = nil, landscape: Bool = false, elite: Bool = false) {
+        self.elite = elite
         self.shimmer = shimmer
         self.house = house
         self.name = name
@@ -57,8 +60,10 @@ public struct MemberCard: View {
                     .lineLimit(1)
                 Spacer(minLength: 12)
                 // The tier as plain text (user decision 2026-11-20).
-                Text(tier)
-                    .controlLabel(size: 11)
+                HStack(spacing: 6) {
+                    if elite { LogoMark(crown: ink, bar: ink).frame(height: 11) }
+                    Text(tier).controlLabel(size: 11)
+                }
             }
             Spacer(minLength: 16)
             if landscape {

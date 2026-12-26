@@ -405,7 +405,7 @@ spec is not in the repo: ask the user.
   in the last 6. An admin can fix a creator's status (`status_override`);
   members never see that it was set.
 - **Card** (`GET /me/card`, web `MemberPass`, iOS `MemberCard`): full screen on
-  black, prints the status (City Elite prints "Elite"), number as two blocks of
+  black, prints the status (City Elite prints "Elite", the crown before it, U 2026-12-26), number as two blocks of
   four, bare QR of `/MXXXX`. Finishes and shimmers unlock by status
   (`CardStyle`); locked ones are greyed out inside a clearer edge, still easy to
   see (U), never with a lock. Card settings has
