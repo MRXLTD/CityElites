@@ -16,7 +16,7 @@ class AppNameTest extends TestCase
         $this->spa = sys_get_temp_dir().'/spa-name-test-'.getmypid();
         @mkdir($this->spa);
         file_put_contents($this->spa.'/index.html', '<title>%APP_NAME%</title><meta name="application-name" content="%APP_NAME%">');
-        config(['app.spa_build' => $this->spa, 'app.legacy_ui' => false]);
+        config(['app.spa_build' => $this->spa]);
     }
 
     protected function tearDown(): void

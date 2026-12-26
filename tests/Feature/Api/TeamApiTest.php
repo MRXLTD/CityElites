@@ -95,7 +95,7 @@ class TeamApiTest extends TestCase
         $offer = $this->makeOffer($brand ?? $this->brand);
         $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3)->setTime(19, 0), 'capacity' => 5]);
 
-        return app(CollaborationMachine::class)->request($this->makeInfluencer(), $offer, $slot, null, 1, $at?->id ?? $offer->campaign->brandProfile->locations()->orderBy('id')->value('id'));
+        return app(CollaborationMachine::class)->request($this->makeInfluencer(), $offer, $slot, null, 1, $at?->id ?? $offer->brandProfile->locations()->orderBy('id')->value('id'));
     }
 
     public function test_somebody_is_invited_by_email_and_joins_with_a_login_of_their_own(): void

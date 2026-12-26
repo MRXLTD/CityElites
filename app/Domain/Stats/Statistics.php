@@ -79,7 +79,7 @@ final class Statistics
         $people = (clone $applied)->whereNotNull('r.user_id')->join('users as u', 'u.id', '=', 'r.user_id')->leftJoin("{$profile} as p", 'p.user_id', '=', 'u.id')
             ->selectRaw("u.id, max(case when r.status = 'approved' then 1 else 0 end) as approved, max(case when u.setup_completed_at is not null then 1 else 0 end) as ready")
             ->selectRaw($type === 'brand'
-                ? '(select count(*) from offers o join campaigns c on c.id = o.campaign_id where c.brand_profile_id = max(p.id)) as asked'
+                ? '(select count(*) from offers o where o.brand_profile_id = max(p.id)) as asked'
                 : "(select count(*) from collaborations b where b.{$column} = max(p.id)) as asked")
             ->selectRaw("(select count(*) from collaborations b where b.{$column} = max(p.id) and b.confirmed_at is not null) as booked")
             ->selectRaw("(select count(*) from collaborations b where b.{$column} = max(p.id) and b.checked_in_at is not null) as visited")

@@ -67,7 +67,7 @@ final class DataExport
 
         $bookings = Collaboration::query()
             ->where(fn ($q) => $creator ? $q->where('influencer_profile_id', $creator->id) : $q->where('brand_profile_id', $brand?->id ?? 0))
-            ->with('offer.campaign', 'brand', 'influencer.user', 'slot', 'location', 'deliveryItems')->orderBy('id')->get();
+            ->with('offer', 'brand', 'influencer.user', 'slot', 'location', 'deliveryItems')->orderBy('id')->get();
         $titles = $bookings->mapWithKeys(fn (Collaboration $c) => [$c->id => $c->offer?->displayName()]);
 
         return array_filter([
@@ -87,7 +87,6 @@ final class DataExport
             ],
             'Profile' => $creator ? [
                 'Known as' => $creator->known_as,
-                'About' => $creator->bio,
                 'Phone' => $creator->phone,
                 'Date of birth' => $creator->born_on?->toDateString(),
                 'Photo' => $public($creator->profile_image),
@@ -112,8 +111,8 @@ final class DataExport
             'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower((string) $login->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [
                 'Sent' => $when($r->created_at), 'Name' => $r->name, 'Business' => $r->business_name, 'City' => $r->details['city'] ?? null, 'Answer' => $r->status, 'Reason' => $r->decision_reason, 'Sent from (IP address)' => $r->ip,
             ])->all(),
-            'Invitations' => $brand ? Offer::query()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id))->with('campaign')->orderBy('id')->get()->map(fn (Offer $o) => [
-                'Code' => $o->code, 'Name' => $o->displayName(), 'Published' => $when($o->created_at), 'About' => $o->campaign->description, 'Brief' => $o->brand_brief,
+            'Invitations' => $brand ? Offer::query()->where('brand_profile_id', $brand->id)->orderBy('id')->get()->map(fn (Offer $o) => [
+                'Code' => $o->code, 'Name' => $o->displayName(), 'Published' => $when($o->created_at), 'About' => $o->description, 'Brief' => $o->brand_brief,
                 'Rewards' => collect($o->rewards ?? [])->map(fn ($r) => $r['type'].': '.$r['details'])->all(),
                 'Photos' => array_values(array_filter(array_map($public, [$o->feature_image, ...($o->gallery ?? [])]))),
             ])->all() : null,

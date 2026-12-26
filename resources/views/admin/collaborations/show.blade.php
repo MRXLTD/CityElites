@@ -37,7 +37,7 @@
                         <dt class="col-5">Type</dt><dd class="col-7">{{ $type($agreed['collaboration_type'] ?? null) }}@if ($c->requiresContentApproval()) <span class="text-secondary">(content needs approval)</span>@elseif ($c->isAttendance()) <span class="text-secondary">(completes at check-in)</span>@endif</dd>
                         <dt class="col-5">Creator</dt><dd class="col-7">@if ($c->influencer?->user)<a href="{{ route('admin.users.edit', $c->influencer->user) }}">{{ $c->influencer->user->displayName() }}</a> <span class="text-secondary">({{ $c->influencer->user->username }})</span>@endif</dd>
                         <dt class="col-5">Brand</dt><dd class="col-7">@if ($c->brand?->user)<a href="{{ route('admin.users.edit', $c->brand->user) }}">{{ $c->brand->business_name }}</a>@else{{ $c->brand?->business_name }}@endif</dd>
-                        <dt class="col-5">Invitation</dt><dd class="col-7">@if ($c->offer?->campaign)<a href="{{ route('admin.campaigns.offers.edit', [$c->offer->campaign, $c->offer]) }}">{{ $c->offer->displayName() }}</a> <span class="text-secondary">({{ $c->offer->code }})</span>@endif</dd>
+                        <dt class="col-5">Invitation</dt><dd class="col-7">@if ($c->offer)<a href="{{ route('admin.invitations.edit', $c->offer) }}">{{ $c->offer->displayName() }}</a> <span class="text-secondary">({{ $c->offer->code }})</span>@endif</dd>
                         <dt class="col-5">Date</dt><dd class="col-7">@include('admin.partials.slot-time', ['slot' => $c->slot])</dd>
                         @if ($c->proposedSlot)
                             <dt class="col-5">Reschedule</dt><dd class="col-7">Proposed @include('admin.partials.slot-time', ['slot' => $c->proposedSlot]) <span class="text-secondary">by {{ (int) $c->reschedule_by_user_id === $c->brandUserId() ? 'the brand' : 'the creator' }}</span></dd>
@@ -192,7 +192,7 @@
                             <div class="text-secondary small">
                                 {{ $actorName($e) }}{{ $e->person_name ? ' ('.$e->person_name.')' : '' }}
                                 @if ($e->from_status !== $e->to_status) &middot; @if ($e->from_status){{ $status($e->from_status) }} &rarr; @endif{{ $status($e->to_status) }}@endif
-                                @if (! empty($e->payload['method'])) &middot; by {{ match ($e->payload['method']) { 'card' => 'Member card', 'card_number' => 'card number', 'pin' => 'PIN', 'answer' => 'answering afterwards', default => 'admin' } }}@endif
+                                @if (! empty($e->payload['method'])) &middot; by {{ match ($e->payload['method']) { 'card' => 'Member card', 'card_number' => 'card number', 'answer' => 'answering afterwards', default => 'admin' } }}@endif
                                 @if (! empty($e->payload['starts_at'])) &middot; to {{ ! empty($e->payload['any_time']) ? \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->format('M j, Y').' (any time)' : '' }}@if (empty($e->payload['any_time']))<time data-local datetime="{{ $e->payload['starts_at'] }}">{{ \Illuminate\Support\Carbon::parse($e->payload['starts_at'])->utc()->format('M j, Y H:i') }} UTC</time>@endif @endif
                                 @if (! empty($e->payload['late'])) &middot; late @endif
                                 @if (! empty($e->payload['reason'])) &middot; {{ $e->payload['reason'] }} @endif

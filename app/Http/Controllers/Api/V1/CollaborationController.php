@@ -42,7 +42,7 @@ class CollaborationController extends Controller
      */
     public function index(ListCollaborationsRequest $request): AnonymousResourceCollection
     {
-        $query = $this->mine($request)->with(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
+        $query = $this->mine($request)->with(['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
         $scope = $request->string('scope')->toString();
         $this->scoped($query, $scope);
         if ($scope === 'past' && $this->forBrand($request)) {
@@ -194,37 +194,6 @@ class CollaborationController extends Controller
     }
 
     /**
-     * Create a check-in PIN
-     *
-     * Creator only, on the day. The Member card is the pass; this PIN is the
-     * fallback when the card cannot be scanned. It lasts a few minutes and
-     * works for this booking only.
-     *
-     * @return array{pin: string, expires_at: string}
-     */
-    public function pass(Request $request, Collaboration $collaboration): JsonResponse
-    {
-        $pass = $this->machine->issuePass($this->owned($request, $collaboration), $request->user());
-
-        return response()->json([
-            'pin' => $pass['pin'],
-            'expires_at' => $pass['expires_at']->toIso8601String(),
-        ]);
-    }
-
-    /**
-     * Check in a visitor
-     *
-     * Brand only, by PIN: send the creator's PIN for this booking (`code`). To check in by Member card, use the Scan endpoints.
-     */
-    public function checkIn(Request $request, Collaboration $collaboration): CollaborationResource
-    {
-        $data = $request->validate(['code' => ['required', 'string', 'max:64']]);
-
-        return $this->present($request, $this->machine->checkIn($this->owned($request, $collaboration), $request->user(), $data['code']));
-    }
-
-    /**
      * Hand in the content
      *
      * Up to ten `links`, the pictures uploaded before (see "Add a picture") and
@@ -302,7 +271,7 @@ class CollaborationController extends Controller
     {
         $c = $collaboration;
         abort_unless($c->status === Status::Confirmed && $c->slot !== null, 404);
-        $c->loadMissing('offer.campaign', 'slot', 'location', 'brand', 'influencer.user');
+        $c->loadMissing('offer', 'slot', 'location', 'brand', 'influencer.user');
 
         return response(VisitCalendar::file($c, $party), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
@@ -452,7 +421,7 @@ class CollaborationController extends Controller
 
     private function present(Request $request, Collaboration $collaboration, bool $withEvents = true): CollaborationResource
     {
-        $collaboration->load(['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
+        $collaboration->load(['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location']);
         if ($withEvents) {
             $collaboration->load('events', 'deliveryItems');
         }

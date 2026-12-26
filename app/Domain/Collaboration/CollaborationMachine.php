@@ -9,7 +9,7 @@ use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
-use App\Services\CampaignEligibilityService;
+use App\Services\EligibilityService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\RateLimiter;
 class CollaborationMachine
 {
     public function __construct(
-        private readonly CampaignEligibilityService $eligibility,
+        private readonly EligibilityService $eligibility,
         private readonly TierResolver $tiers,
     ) {}
 
@@ -61,8 +61,8 @@ class CollaborationMachine
         ?string $note = null,
         ?int $locationId = null,
     ): Collaboration {
-        $offer->loadMissing('campaign.brandProfile');
-        if ($offer->campaign->brandProfile->user_id !== $brandUser->id) {
+        $offer->loadMissing('brandProfile');
+        if ($offer->brandProfile->user_id !== $brandUser->id) {
             throw CollaborationException::forbidden('not_your_offer');
         }
 
@@ -79,18 +79,18 @@ class CollaborationMachine
         string $initiatedBy,
         User $actor,
     ): Collaboration {
-        $offer->loadMissing('campaign.brandProfile', 'campaign.niches', 'platforms');
-        $campaign = $offer->campaign;
+        $offer->loadMissing('brandProfile', 'niches', 'platforms');
+        $brand = $offer->brandProfile;
 
-        if ($campaign->status !== 'active' || $campaign->brandProfile?->user?->isSuspended()) {
-            throw CollaborationException::notBookable('campaign_inactive');
+        if (! $offer->isActive() || $brand?->user?->isSuspended()) {
+            throw CollaborationException::notBookable('invitation_inactive');
         }
         if ($creator->user?->isSuspended()) {
             throw CollaborationException::forbidden('member_suspended');
         }
         // Neither learns that it is a block.
-        if (Blocks::between($creator->user_id, $campaign->brandProfile?->user_id)) {
-            throw CollaborationException::notBookable('campaign_inactive');
+        if (Blocks::between($creator->user_id, $brand?->user_id)) {
+            throw CollaborationException::notBookable('invitation_inactive');
         }
         if (! $offer->isBookable()) {
             throw CollaborationException::notBookable('offer_ended');
@@ -114,9 +114,9 @@ class CollaborationMachine
         }
 
         $inputs = $this->eligibility->inputsFor($creator);
-        $eligible = $this->eligibility->isEligible($campaign, $offer, $inputs);
-        if ($initiatedBy === 'influencer' && ! $this->eligibility->mayRequest($campaign, $offer, $inputs)) {
-            throw CollaborationException::notEligible($this->eligibility->explain($campaign, $offer, $inputs));
+        $eligible = $this->eligibility->isEligible($offer, $inputs);
+        if ($initiatedBy === 'influencer' && ! $this->eligibility->mayRequest($offer, $inputs)) {
+            throw CollaborationException::notEligible($this->eligibility->explain($offer, $inputs));
         }
         // Higher statuses first; a brand may invite whom it likes at any time.
         if ($initiatedBy === 'influencer' && ! $slot->tonight && ($opens = EarlyAccess::opensAt($offer, $standing)) !== null) {
@@ -139,7 +139,7 @@ class CollaborationMachine
         $location = $this->resolveLocation($offer, $slot->brand_location_id ?? $locationId);
 
         try {
-            $collaboration = DB::transaction(function () use ($creator, $offer, $slot, $note, $partySize, $initiatedBy, $actor, $eligible, $location, $campaign, $standing) {
+            $collaboration = DB::transaction(function () use ($creator, $offer, $slot, $note, $partySize, $initiatedBy, $actor, $eligible, $location, $brand, $standing) {
                 $lockedSlot = $slot ? OfferSlot::query()->whereKey($slot->id)->lockForUpdate()->first() : null;
                 $full = $lockedSlot?->isFull() ?? false;
                 // A waitlist place is something a creator asks for; a creator cannot accept one, so a brand cannot invite into a full date.
@@ -151,8 +151,8 @@ class CollaborationMachine
                 $instant = $initiatedBy === 'influencer'
                     && $eligible
                     && $lockedSlot?->instant_book
-                    && ($lockedSlot->tonight || Plans::hasInstantBook($campaign->brandProfile))
-                    && Plans::allows($campaign->brandProfile, Feature::Bookings)
+                    && ($lockedSlot->tonight || Plans::hasInstantBook($brand))
+                    && Plans::allows($brand, Feature::Bookings)
                     && ! $full
                     && ($lockedSlot->instant_min_tier === null || Reputation::atLeast($standing, $lockedSlot->instant_min_tier));
 
@@ -162,7 +162,7 @@ class CollaborationMachine
                     'offer_id' => $offer->id,
                     'offer_slot_id' => $lockedSlot?->id,
                     'influencer_profile_id' => $creator->id,
-                    'brand_profile_id' => $campaign->brand_profile_id,
+                    'brand_profile_id' => $offer->brand_profile_id,
                     'brand_location_id' => $location,
                     'status' => $status,
                     'initiated_by' => $initiatedBy,
@@ -294,7 +294,7 @@ class CollaborationMachine
 
     /**
      * Admin override: moves a live booking to another date of the same
-     * invitation (any pending reschedule is dropped, a PIN voided, reminders
+     * invitation (any pending reschedule is dropped, reminders
      * reset). Recorded as a reschedule with the admin as actor.
      */
     public function adminMove(Collaboration $collaboration, User $admin, int $slotId, string $reason): Collaboration
@@ -315,7 +315,6 @@ class CollaborationMachine
             $c->forceFill([
                 'offer_slot_id' => $slot->id,
                 'proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null,
-                'pass_token' => null, 'pass_pin' => null, 'pass_expires_at' => null,
                 'reminder_sent_at' => null, 'day_of_notified_at' => null,
             ])->save();
             $c->load('slot');
@@ -486,87 +485,6 @@ class CollaborationMachine
     // ------------------------------------------------------------------
 
     /**
-     * The creator generates the pass on the day. Returns what the client needs
-     * to draw the QR code and show the PIN.
-     *
-     * @return array{token: string, pin: string, expires_at: CarbonInterface}
-     */
-    public function issuePass(Collaboration $collaboration, User $actor): array
-    {
-        return $this->locked($collaboration, function (Collaboration $c) use ($actor) {
-            if ($actor->id !== $c->influencerUserId()) {
-                throw CollaborationException::forbidden('creator_only');
-            }
-            $this->requireState($c, [Status::Confirmed], 'issue a pass for');
-
-            if (! $c->isVisitDay()) {
-                throw CollaborationException::pass('not_today');
-            }
-
-            // The Member card is the pass; this PIN is the fallback when it cannot be scanned, one per completion.
-            $pin = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
-            $expires = now()->addMinutes((int) config('collaboration.pass_minutes'));
-
-            $c->forceFill(['pass_token' => null, 'pass_pin' => $pin, 'pass_expires_at' => $expires])->save();
-            $this->record($c, 'pass_issued', $actor, $c->status, $c->status);
-
-            return ['pin' => $pin, 'expires_at' => $expires];
-        });
-    }
-
-    /** The brand types the creator's PIN for this booking. Throttled, and repeated misses burn the PIN. */
-    public function checkIn(Collaboration $collaboration, User $actor, string $code): Collaboration
-    {
-        $limiterKey = 'collab-checkin:'.$actor->id;
-        $limit = (int) config('collaboration.checkin_attempts_per_minute');
-        if (RateLimiter::tooManyAttempts($limiterKey, $limit)) {
-            throw CollaborationException::tooManyAttempts();
-        }
-        RateLimiter::hit($limiterKey, 60);
-
-        $error = null;
-        $result = $this->locked($collaboration, function (Collaboration $c) use ($actor, $code, &$error) {
-            if ($actor->id !== $c->brandUserId()) {
-                throw CollaborationException::forbidden('brand_only');
-            }
-            $this->requireState($c, [Status::Confirmed], 'check in');
-
-            if (! $c->pass_pin || ! $c->pass_expires_at || $c->pass_expires_at->isPast()) {
-                $error = 'expired';
-
-                return $c;
-            }
-
-            $code = trim($code);
-            $hit = hash_equals((string) $c->pass_pin, $code);
-
-            if (! $hit) {
-                $missKey = 'collab-miss:'.$c->id.':'.$c->pass_expires_at->timestamp;
-                Cache::add($missKey, 0, now()->addMinutes(15));
-                $misses = (int) Cache::increment($missKey);
-
-                if ($misses >= (int) config('collaboration.pass_max_misses')) {
-                    $c->forceFill(['pass_token' => null, 'pass_pin' => null, 'pass_expires_at' => null])->save();
-                    $this->record($c, 'pass_burned', $actor, $c->status, $c->status);
-                    $error = 'locked';
-                } else {
-                    $error = 'invalid';
-                }
-
-                return $c;
-            }
-
-            return $this->arrive($c, $actor, 'pin');
-        });
-
-        if ($error) {
-            throw CollaborationException::pass($error);
-        }
-
-        return $result;
-    }
-
-    /**
      * The brand scanned the creator's Member card, compared the photo and
      * confirmed. The card must belong to this booking's creator, on the day.
      */
@@ -603,9 +521,6 @@ class CollaborationMachine
             'arrival_asked_at' => null,
             'arrival_asked_creator_at' => null,
             'no_show_at' => null,
-            'pass_token' => null,
-            'pass_pin' => null,
-            'pass_expires_at' => null,
         ], ['method' => $method] + $payload);
     }
 
@@ -661,7 +576,6 @@ class CollaborationMachine
      */
     public function termsChanged(Offer $offer, User $actor): void
     {
-        $offer->load('campaign');
         $open = Collaboration::query()->where('offer_id', $offer->id)
             ->whereIn('status', [Status::Requested->value, Status::Waitlisted->value, Status::Confirmed->value, Status::CheckedIn->value])->pluck('id');
         foreach ($open as $id) {
@@ -848,7 +762,6 @@ class CollaborationMachine
             $c->forceFill([
                 'offer_slot_id' => $slot->id,
                 'proposed_slot_id' => null, 'reschedule_by_user_id' => null, 'reschedule_at' => null,
-                'pass_token' => null, 'pass_pin' => null, 'pass_expires_at' => null,
                 // A new date gets its own reminders.
                 'reminder_sent_at' => null, 'day_of_notified_at' => null,
             ])->save();

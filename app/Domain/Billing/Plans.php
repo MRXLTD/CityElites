@@ -154,7 +154,7 @@ final class Plans
         $bookings = fn () => Collaboration::query()->where('brand_profile_id', $brand->id);
 
         return match ($feature) {
-            Feature::LiveInvitations => Offer::query()->bookable()->whereHas('campaign', fn ($c) => $c->where('brand_profile_id', $brand->id)->where('status', 'active'))->count(),
+            Feature::LiveInvitations => Offer::query()->bookable()->where('brand_profile_id', $brand->id)->where('status', 'active')->count(),
             Feature::Bookings => $bookings()->where('confirmed_at', '>=', now()->startOfMonth())->count(),
             Feature::Invites => $bookings()->where('initiated_by', 'brand')->where('created_at', '>=', now()->startOfMonth())->count(),
             Feature::Locations => $brand->locations()->count(),

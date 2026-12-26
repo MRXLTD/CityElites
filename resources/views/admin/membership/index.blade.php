@@ -47,7 +47,7 @@
                             <td class="text-secondary">{{ collect($r->details['socials'] ?? [])->pluck('platform')->map(fn ($p) => \App\Models\InfluencerSocial::PLATFORM_LABELS[$p] ?? $p)->implode(', ') ?: '—' }}</td>
                             <td class="text-secondary">
                                 {{ in_array($status, ['pending', 'waitlisted'], true) ? $r->created_at->diffForHumans(syntax: true) : $r->reviewed_at?->diffForHumans() }}
-                                @if ($r->status === 'approved') <span class="badge bg-{{ $r->accepted_at ? 'green' : ($r->invite_expires_at?->isPast() ? 'red' : 'yellow') }}-lt">{{ $r->accepted_at ? 'Joined' : ($r->invite_expires_at?->isPast() ? 'Link expired' : 'Not used yet') }}</span>@endif
+                                @if ($r->status === 'approved') <span class="badge bg-{{ $r->accepted_at ? 'green' : 'yellow' }}-lt">{{ $r->accepted_at ? 'Joined' : 'No account yet' }}</span>@endif
                             </td>
                             <td><a href="{{ route('admin.membership.show', $r) }}" class="btn btn-sm btn-outline-secondary"><i class="ti ti-eye"></i> Review</a></td>
                         </tr>

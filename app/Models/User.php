@@ -13,9 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 use App\Models\BrandProfile;
-use App\Models\EmailVerificationOtp;
 use App\Models\InfluencerProfile;
-use App\Models\Message;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'username', 'email', 'account_type', 'password', 'theme_mode', 'accent_color', 'notification_sound_enabled', 'card_finish', 'card_shimmer'])]
@@ -150,18 +148,7 @@ class User extends Authenticatable
         return $this->hasMany(Device::class);
     }
 
-    /**
-     * Email verification OTPs belonging to this user.
-     */
-    public function emailVerificationOtps(): HasMany
-    {
-        return $this->hasMany(EmailVerificationOtp::class);
-    }
-
-    /**
-     * Email CHANGE OTPs — a separate table/purpose from
-     * emailVerificationOtps() above (see EmailChangeOtp's own docblock).
-     */
+    /** Codes sent to confirm a new email address. */
     public function emailChangeOtps(): HasMany
     {
         return $this->hasMany(EmailChangeOtp::class);
@@ -349,33 +336,6 @@ class User extends Authenticatable
     public function isApproved(): bool
     {
         return (int) $this->account_status >= 2;
-    }
-
-    /**
-     * Drives the footer-bar Chats tab icon (mail-outline vs
-     * mail-unread-outline, see layouts/app.blade.php) — true when any
-     * conversation this user is a participant in (as either a brand or
-     * an influencer, whichever this account is) has a message from the
-     * OTHER party still sitting unread. Same "brand vs influencer"
-     * profile branch ChatController::currentProfile() already uses.
-     */
-    public function hasUnreadMessages(): bool
-    {
-        $isBrand = $this->account_type === 'brand';
-        $profile = $isBrand ? $this->brandProfile : $this->influencerProfile;
-
-        if (!$profile) {
-            return false;
-        }
-
-        return Message::where('sender_user_id', '!=', $this->id)
-            ->whereNull('read_at')
-            ->whereHas('conversation', function ($query) use ($isBrand, $profile) {
-                $isBrand
-                    ? $query->where('brand_profile_id', $profile->id)
-                    : $query->where('influencer_profile_id', $profile->id);
-            })
-            ->exists();
     }
 
     /**

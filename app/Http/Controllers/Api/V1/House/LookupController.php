@@ -6,7 +6,6 @@ use App\Domain\Billing\Feature;
 use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Reputation;
 use App\Http\Controllers\Controller;
-use App\Models\Campaign;
 use App\Models\ContentNiche;
 use App\Models\Offer;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +38,7 @@ class LookupController extends Controller
                 'min_followers' => (int) config('app.min_followers_threshold'),
                 'description_min' => (int) config('app.description_min_length'),
                 'description_max' => (int) config('app.description_max_length'),
-                'max_niches' => Campaign::MAX_NICHES,
+                'max_niches' => Offer::MAX_NICHES,
             ],
             'statuses' => array_map(fn (string $s) => ['status' => $s, 'label' => Reputation::andUp($s)], Offer::PERK_STATUSES),
             'plan' => [

@@ -4,15 +4,16 @@ import UIKit
 // The first shared components, mirroring packages/ui on the web in look,
 // not in markup. Every colour, radius and type choice comes from the theme.
 
-/// A content card: surface, hairline border, the theme's large radius.
+/// A content card: surface, hairline border, the theme's large radius. What is in it
+/// is boxed, so that a page of many cards stays light on the main thread's stack.
 public struct Card<Content: View>: View {
     @Environment(\.theme) private var theme
     private let padding: CGFloat
-    private let content: Content
+    private let content: AnyView
 
     public init(padding: CGFloat = 16, @ViewBuilder content: () -> Content) {
         self.padding = padding
-        self.content = content()
+        self.content = content().boxed()
     }
 
     public var body: some View {

@@ -56,11 +56,6 @@ class BrandLocation extends Model
         return $this->hasMany(OfferLocation::class);
     }
 
-    public function applications(): HasMany
-    {
-        return $this->hasMany(Application::class, 'offer_location_id');
-    }
-
     /**
      * Label for the offer-creation/apply-flow pill selectors and every
      * "which location was this for" display. The FULL formatted_address,
@@ -102,19 +97,15 @@ class BrandLocation extends Model
     }
 
     /**
-     * BrandOnboardingController::destroyLocation() and OfferController's
-     * own location validation both need to know this before allowing a
-     * location to be removed/excluded — deleting one still referenced by
-     * a 'specific'-mode offer or a live application would silently orphan
-     * that offer's availability or that application's stated visit site.
+     * A location somebody still needs cannot go: an invitation that names it,
+     * or an open booking there.
      */
     public function isInUse(): bool
     {
         return $this->offerLocations()->exists()
-            || $this->applications()->exists()
             // A place offered here for tonight.
             || OfferSlot::query()->where('brand_location_id', $this->id)->where('is_blackout', false)->where('starts_at', '>', now())->exists()
-            // An open v2 booking at this address (finished ones keep history via nullOnDelete).
+            // An open booking at this address (finished ones keep history via nullOnDelete).
             || Collaboration::query()->where('brand_location_id', $this->id)
                 ->whereNotIn('status', ['completed', 'declined', 'expired', 'cancelled', 'no_show', 'not_delivered'])->exists();
     }

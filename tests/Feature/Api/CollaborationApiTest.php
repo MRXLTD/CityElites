@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Models\BrandProfile;
@@ -109,7 +110,7 @@ class CollaborationApiTest extends TestCase
     public function test_ended_and_inactive_invitations_are_hidden(): void
     {
         $ended = $this->makeOffer($this->brand, ['visit_window_end' => now()->subDay()->toDateString()]);
-        $paused = $this->makeOffer($this->brand, [], ['status' => 'inactive']);
+        $paused = $this->makeOffer($this->brand, ['status' => 'inactive']);
         // Inside its window, but no date can be asked for: none at all, or its only one has started.
         $noDates = $this->makeOffer($this->brand);
         $started = $this->makeOffer($this->brand);
@@ -141,7 +142,7 @@ class CollaborationApiTest extends TestCase
 
     // ---- the whole deal over HTTP -----------------------------------
 
-    public function test_request_accept_pass_check_in_deliver_approve(): void
+    public function test_request_accept_check_in_deliver_approve(): void
     {
         $slot = $this->slot(['starts_at' => now()->setTime(23, 59, 0), 'capacity' => 2]);
 
@@ -160,11 +161,8 @@ class CollaborationApiTest extends TestCase
 
         $this->asBrand()->postJson("/api/v1/collaborations/{$id}/accept")->assertOk()->assertJsonPath('status', 'confirmed');
 
-        $pass = $this->asCreator()->postJson("/api/v1/collaborations/{$id}/pass")->assertOk()->json();
-        $this->assertMatchesRegularExpression('/^\d{4}$/', $pass['pin']);
-        $this->assertArrayNotHasKey('token', $pass);
-
-        $this->asBrand()->postJson("/api/v1/collaborations/{$id}/check-in", ['code' => $pass['pin']])
+        $booking = Collaboration::query()->where('code', $id)->sole();
+        $this->asBrand()->postJson('/api/v1/house/scan', ['collaboration_id' => $booking->id, 'card' => $this->creator->user->code])
             ->assertOk()->assertJsonPath('status', 'checked_in');
 
         $this->asCreator()->postJson("/api/v1/collaborations/{$id}/delivery", [])->assertStatus(422)->assertJsonPath('error.code', 'missing_proof');

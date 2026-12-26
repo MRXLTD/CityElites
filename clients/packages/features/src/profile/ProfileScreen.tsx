@@ -183,13 +183,6 @@ export function ProfileScreen({
           </section>
         ) : null}
 
-        {p.bio ? (
-          <section className="flex flex-col gap-2">
-            <h2 className="font-display text-2xl ch-head tracking-tight">{t('profile.about')}</h2>
-            <p className="text-base leading-relaxed text-fg-muted">{p.bio}</p>
-          </section>
-        ) : null}
-
         <section className="flex flex-col gap-4">
           <h2 ref={list} className="scroll-mt-20 font-display text-2xl ch-head tracking-tight">{p.type === 'brand' ? t('profile.active') : t('profile.work')}</h2>
           {p.items.length === 0 ? <p className="text-sm text-fg-muted">{t('profile.empty')}</p> : null}

@@ -56,20 +56,4 @@ export function useConfirmBrand() {
   });
 }
 
-export function useInvitation(token: string) {
-  const api = useApi();
-  return useQuery({
-    queryKey: ['join', 'invitation', token],
-    queryFn: async () => unwrap(await api.GET('/join/invitation/{token}', { params: { path: { token } } })),
-    retry: false,
-  });
-}
-
-export function useAcceptInvitation(token: string) {
-  const api = useApi();
-  return useMutation({
-    mutationFn: async (password: string) => unwrap(await api.POST('/join/accept', { body: { token, password, password_confirmation: password } })),
-  });
-}
-
 export { ApiFailure };

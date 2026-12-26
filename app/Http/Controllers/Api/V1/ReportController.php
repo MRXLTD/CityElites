@@ -46,7 +46,7 @@ class ReportController extends Controller
         $c = $data['subject'] === 'conversation' ? Collaboration::query()->where('code', $data['code'])->firstOrFail() : null;
         abort_if($c && ! $c->isParty($by), 404);
         $reported = match (true) {
-            $offer !== null => $offer->campaign->brandProfile->user,
+            $offer !== null => $offer->brandProfile->user,
             $c !== null => $by->id === $c->influencerUserId() ? $c->brand->user : $c->influencer->user,
             default => User::query()->where('username', strtolower((string) $data['username']))->whereIn('account_type', ['influencer', 'brand'])->firstOrFail(),
         };

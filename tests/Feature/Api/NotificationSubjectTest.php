@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Models\AppNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
@@ -48,31 +47,5 @@ class NotificationSubjectTest extends TestCase
         // Removing the photo shows initials, never the old picture.
         $creator->forceFill(['profile_image' => null])->save();
         $this->assertNull(collect($this->getJson('/api/v1/notifications')->json('data'))->firstWhere('type', 'v2_requested')['image_url']);
-    }
-
-    public function test_existing_rows_are_matched_to_their_member(): void
-    {
-        $brand = $this->makeBrand();
-        $creator = $this->makeInfluencer();
-        $creator->user->forceFill(['name' => 'Marex Kai'])->save();
-        $this->makeApplication($this->makeOffer($brand), $creator);
-        $creator->forceFill(['known_as' => 'DJ Marex Kai'])->save();
-        $stranger = $this->makeInfluencer();
-        $stranger->user->forceFill(['name' => 'Marex'])->save();
-
-        $id = DB::table('app_notifications')->insertGetId(['user_id' => $brand->user_id, 'type' => 'v2_confirmed', 'title' => 'Marex Kai', 'body' => 'Hi', 'url' => '/inbox', 'image_url' => 'https://x/old.webp', 'created_at' => now(), 'updated_at' => now()]);
-        $none = DB::table('app_notifications')->insertGetId(['user_id' => $brand->user_id, 'type' => 'visit_reminder', 'title' => 'Visit tomorrow', 'url' => '/bookings', 'created_at' => now(), 'updated_at' => now()]);
-
-        $migration = require database_path('migrations/2026_11_21_110000_add_notification_subject.php');
-        $migration->down();
-        $migration->up();
-
-        $row = DB::table('app_notifications')->find($id);
-        $this->assertSame($creator->user_id, (int) $row->subject_user_id);
-        $this->assertSame('Marex Kai', $row->subject_name);
-        $this->assertNull(DB::table('app_notifications')->find($none)->subject_user_id);
-
-        Sanctum::actingAs($brand->user);
-        $this->assertSame('DJ Marex Kai', collect($this->getJson('/api/v1/notifications')->json('data'))->firstWhere('type', 'v2_confirmed')['title']);
     }
 }

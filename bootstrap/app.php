@@ -10,14 +10,11 @@ use App\Domain\Ops\ErrorLog;
 use App\Domain\SupportDesk\SupportDeskException;
 use App\Domain\Team\TeamException;
 use App\Http\Middleware\ActForBrand;
-use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureAdminConfinement;
 use App\Http\Middleware\EnsureApprovedMember;
+use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureEmailVerified;
-use App\Http\Middleware\EnsureLegacyUi;
 use App\Http\Middleware\EnsureNotSuspended;
-use App\Http\Middleware\EnsureProfileCompleted;
-use App\Http\Middleware\RetireLegacyUi;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -58,16 +55,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();
         // Before the server's own backup (00:02), which takes the file along.
         $schedule->command('db:backup')->dailyAt('23:30')->withoutOverlapping();
-        // The retired app's visits: only where its screens are still served.
-        $legacy = fn (): bool => (bool) config('app.legacy_ui');
-        $schedule->command('visits:send-reminders')->dailyAt('09:00')->when($legacy);
-        $schedule->command('visits:flag-no-shows')->dailyAt('01:00')->when($legacy);
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
-
-        // Legacy Blade screens redirect into the React app (LEGACY_UI=true keeps them).
-        $middleware->append(RetireLegacyUi::class);
 
         // Same-origin web client: Sanctum cookie sessions. Native apps use bearer tokens.
         $middleware->statefulApi();
@@ -76,9 +66,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'email.verified' => EnsureEmailVerified::class,
-            'profile.completed' => EnsureProfileCompleted::class,
             'account.type' => EnsureAccountType::class,
-            'legacy.ui' => EnsureLegacyUi::class,
             'approved' => EnsureApprovedMember::class,
             'active' => EnsureNotSuspended::class,
             'acting' => ActForBrand::class,
@@ -86,8 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Runs on every request, not just /admin routes — it's the
         // thing that bounces an admin AWAY from the rest of the app too,
-        // so it can't be scoped to an admin-only route group the way
-        // email.verified/profile.completed are scoped to theirs.
+        // so it can't be scoped to an admin-only route group.
         $middleware->web(append: [
             EnsureNotSuspended::class,
             EnsureAdminConfinement::class,

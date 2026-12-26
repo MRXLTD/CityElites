@@ -23,25 +23,24 @@ class BrandInvitationResource extends JsonResource
     {
         /** @var Offer $offer */
         $offer = $this->resource;
-        $campaign = $offer->campaign;
         $counts = collect(request()->attributes->get('offer_counts', collect()))->get($offer->id, []);
 
         return [
             'id' => (int) $offer->id,
             'code' => (string) $offer->code,
             'title' => (string) $offer->displayName(),
-            'status' => (string) $campaign->status,
-            'description' => (string) $campaign->description,
+            'status' => (string) $offer->status,
+            'description' => (string) $offer->description,
             'brief' => (string) $offer->brand_brief,
             'collaboration_type' => (string) $offer->collaboration_type,
-            'cover_url' => $offer->featureImageUrl() ?? $campaign->featureImageUrl(),
+            'cover_url' => $offer->featureImageUrl(),
             /** The cover first, then up to four more; send the keys back to PUT .../images to reorder or remove. */
             'images' => collect($offer->imagePaths())->map(fn ($p) => ['key' => (string) Offer::imageKey((string) $p), 'url' => (string) Offer::imageUrl((string) $p)])->values()->all(),
             /** What the creator receives, in the brand's order: experience, product, gift_card or custom, each with the brand's words. */
             'rewards' => collect($offer->rewardList())->map(fn ($r) => ['type' => (string) $r['type'], 'details' => (string) $r['details']])->all(),
             'min_followers' => $offer->min_followers !== null ? (int) $offer->min_followers : null,
             'platforms' => $offer->platforms->pluck('platform')->map(fn ($p) => (string) $p)->values()->all(),
-            'niche_ids' => $campaign->niches->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all(),
+            'niche_ids' => $offer->niches->pluck('content_niche_id')->map(fn ($i) => (int) $i)->values()->all(),
             'allow_ineligible_to_apply' => (bool) $offer->allow_ineligible_to_apply,
             'guests_allowed' => (int) $offer->guests_allowed,
             'deliver_days' => (int) $offer->deliver_days,
@@ -62,7 +61,7 @@ class BrandInvitationResource extends JsonResource
             'locations' => $offer->eligibleLocations()->map(fn ($l) => ['id' => (int) $l->id, 'label' => $l->label(), 'address' => (string) $l->formatted_address, 'city' => $l->city === null ? null : (string) $l->city])->values()->all(),
             'window_start' => $offer->visit_window_start?->toDateString(),
             'window_end' => $offer->visit_window_end?->toDateString(),
-            'is_live' => (bool) ($offer->isBookable() && $campaign->status === 'active'),
+            'is_live' => (bool) ($offer->isBookable() && $offer->status === 'active'),
             'slots' => $offer->bookingSlots->map(fn ($s) => [
                 'id' => (int) $s->id,
                 'starts_at' => (string) $s->starts_at->toIso8601String(),

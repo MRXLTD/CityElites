@@ -2,17 +2,6 @@
 
 return [
 
-	/* THEMES */
-
-	'theme_color' => env('APP_THEME_COLOR', 'gray'),
-
-	/*
-	 * Google Font family names for headings/body text app-wide (see
-	 * layouts/app.blade.php + app-theme.css). Blank = default system font.
-	 */
-	'font_heading' => env('APP_FONT_HEADING', ''),
-	'font_body' => env('APP_FONT_BODY', ''),
-
 	/*
 	 * The floor every offer's "Minimum Reach" slider/field can't go
 	 * below, app-wide — admin-editable via /admin/settings instead of
@@ -23,8 +12,7 @@ return [
 
 	/*
 	 * Character length bounds for every free-text "description"-type
-	 * field app-wide (campaign description, offer brand brief, cash/
-	 * comped payment descriptions) — admin-editable via /admin/settings
+	 * field (description, brief, rewards) — admin-editable via /admin/settings
 	 * instead of hardcoded, same rationale as min_followers_threshold
 	 * above. One shared pair rather than a setting per field, by
 	 * explicit decision.
@@ -60,13 +48,6 @@ return [
     */
 
     'env' => env('APP_ENV', 'production'),
-
-    /*
-    | Legacy Blade/AppKit UI. Retired: off everywhere except the bin/browse
-    | sandbox and the test suite, where it stays as a reference
-    | (App\Http\Middleware\RetireLegacyUi).
-    */
-    'legacy_ui' => (bool) env('LEGACY_UI', false),
 
     /*
     | Where the React build lives. Null = public/app (the live build). The
@@ -116,10 +97,6 @@ return [
         'ios' => env('APP_STORE_URL'),
         'android' => env('GOOGLE_PLAY_URL'),
     ],
-
-    // Whether brands have a status anyone sees (Domain\Collaboration\BrandLevel).
-    // Off since 2026-12-23: profiles, invitations and admin show none.
-    'brand_statuses' => (bool) env('BRAND_STATUSES', false),
 
     // Where the nightly database copies are kept (Domain\Ops\DatabaseBackup).
     'backup_path' => storage_path('app/db-backups'),

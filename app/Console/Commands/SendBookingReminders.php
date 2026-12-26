@@ -76,7 +76,7 @@ class SendBookingReminders extends Command
             ->where('status', Status::Confirmed->value)
             ->whereNull($column)
             ->visitOn($daysAhead)
-            ->with('offer.campaign', 'brand.user', 'influencer.user')
+            ->with('offer', 'brand.user', 'influencer.user')
             ->get()
             ->filter(fn (Collaboration $c) => $c->brand?->user && $c->influencer?->user);
     }

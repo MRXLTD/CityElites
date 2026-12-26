@@ -71,7 +71,7 @@ class AnnounceInvitations extends Command
             if (DB::table('invitation_alerts')->where('user_id', $userId)->where('offer_id', $offer->id)->whereNull('told_at')->update(['told_at' => now()]) !== 1) {
                 continue;
             }
-            $brand = $offer->campaign->brandProfile;
+            $brand = $offer->brandProfile;
             $trip = Near::trip($creator, $offer);
             $city = $trip?->location?->name ?? $offer->eligibleLocations()->pluck('city')->filter()->first();
             $first = EarlyAccess::hours($status) > 0 && EarlyAccess::opensAt($offer, 'member') !== null;

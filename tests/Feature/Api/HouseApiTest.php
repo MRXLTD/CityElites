@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Collaboration\Status;
@@ -122,8 +123,8 @@ class HouseApiTest extends TestCase
 
         $offer = Offer::query()->findOrFail($id);
         $this->assertSame(3, (int) $offer->slots);
-        $this->assertSame('active', $offer->campaign->status);
-        $this->assertSame($this->brand->id, $offer->campaign->brand_profile_id);
+        $this->assertSame('active', $offer->status);
+        $this->assertSame($this->brand->id, $offer->brand_profile_id);
 
         $seen = collect($this->asCreator()->getJson('/api/v1/invitations')->assertOk()->json('data'))->firstWhere('id', $id);
         $this->assertNotNull($seen);
@@ -298,21 +299,19 @@ class HouseApiTest extends TestCase
         $this->asBrand()->patchJson($url, ['location_mode' => 'specific', 'location_ids' => []])->assertStatus(422);
     }
 
-    private function confirmedToday(): array
+    private function confirmedToday(): Collaboration
     {
         $id = $this->publish();
         $offer = Offer::query()->find($id);
         $machine = app(CollaborationMachine::class);
         $slot = OfferSlot::query()->create(['offer_id' => $id, 'starts_at' => now()->setTime(23, 59, 0), 'capacity' => 5, 'party_size_max' => 1]);
-        $c = $machine->accept($machine->request($this->creator, $offer, $slot), $this->brand->user);
-        $pass = $machine->issuePass($c, $this->creator->user);
 
-        return [$c, $pass];
+        return $machine->accept($machine->request($this->creator, $offer, $slot), $this->brand->user);
     }
 
     public function test_scanning_a_member_card_shows_who_it_is_and_todays_booking_then_checks_in(): void
     {
-        [$c] = $this->confirmedToday();
+        $c = $this->confirmedToday();
         $member = $this->creator->user->code;
 
         // The scan only looks the card up: staff compare the photo before anything changes.
@@ -330,7 +329,7 @@ class HouseApiTest extends TestCase
 
     public function test_staff_can_type_the_card_number_which_is_checked_first(): void
     {
-        [$c] = $this->confirmedToday();
+        $c = $this->confirmedToday();
         $number = $this->creator->user->cardNumber();
         $spaced = substr($number, 0, 4).' '.substr($number, 4);
         $wrong = substr($number, 0, 7).(((int) $number[7] + 1) % 10);
@@ -349,7 +348,7 @@ class HouseApiTest extends TestCase
 
     public function test_the_card_must_be_this_bookings_creator(): void
     {
-        [$c] = $this->confirmedToday();
+        $c = $this->confirmedToday();
         $someoneElse = $this->makeInfluencer()->user->code;
 
         $this->asBrand()->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => $someoneElse])
@@ -360,24 +359,12 @@ class HouseApiTest extends TestCase
 
     public function test_a_card_shows_no_bookings_another_day_or_with_another_brand(): void
     {
-        [$c] = $this->confirmedToday();
+        $c = $this->confirmedToday();
         $member = $this->creator->user->code;
 
         $this->asBrand($this->makeBrand())->getJson("/api/v1/house/scan/{$member}")->assertOk()->assertJsonCount(0, 'bookings');
         $this->asBrand($this->makeBrand())->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => $member])->assertStatus(422);
         $this->assertSame(Status::Confirmed, $c->fresh()->status);
-    }
-
-    public function test_the_pin_fallback_is_per_booking_and_wrong_pins_are_refused(): void
-    {
-        [$c, $pass] = $this->confirmedToday();
-
-        // A PIN only: there is no QR token any more.
-        $this->assertArrayNotHasKey('token', $pass);
-        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['pin']])->assertStatus(422);
-        $wrong = $pass['pin'] === '0000' ? '1111' : '0000';
-        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $wrong, 'collaboration_id' => $c->id])->assertStatus(422)->assertJsonPath('error.code', 'pass_invalid');
-        $this->asBrand()->postJson('/api/v1/house/scan', ['code' => $pass['pin'], 'collaboration_id' => $c->id])->assertOk()->assertJsonPath('status', 'checked_in');
     }
 
     public function test_guessing_scan_codes_is_rate_limited(): void
@@ -388,6 +375,17 @@ class HouseApiTest extends TestCase
         }
 
         $this->asBrand()->getJson('/api/v1/house/scan/MZZZZ')->assertStatus(429);
+    }
+
+    public function test_wrong_cards_for_a_booking_are_rate_limited(): void
+    {
+        config(['collaboration.checkin_attempts_per_minute' => 3]);
+        $c = $this->confirmedToday();
+        for ($i = 0; $i < 3; $i++) {
+            $this->asBrand()->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => 'MZZZZ'])->assertStatus(422)->assertJsonPath('error.code', 'pass_wrong_card');
+        }
+
+        $this->asBrand()->postJson('/api/v1/house/scan', ['collaboration_id' => $c->id, 'card' => $this->creator->user->code])->assertStatus(429);
     }
 
     public function test_a_new_invitation_needs_its_own_cropped_cover(): void
@@ -411,9 +409,9 @@ class HouseApiTest extends TestCase
         $this->asBrand($other)->postJson('/api/v1/house/invitations', $this->payload(['cover' => $staged['cover']]))->assertStatus(422);
 
         $id = $this->asBrand()->postJson('/api/v1/house/invitations', $this->payload(['cover' => $staged['cover']]))->assertCreated()->json('id');
-        $offer = Offer::query()->with('campaign')->find($id);
+        $offer = Offer::query()->find($id);
         $this->assertSame('storage/'.$file, $offer->feature_image);
-        $this->assertSame('storage/'.$file, $offer->campaign->feature_image);
+        $this->assertSame('storage/'.$file, $offer->feature_image);
 
         $this->asCreator()->post('/api/v1/house/covers', ['image' => UploadedFile::fake()->image('x.jpg', 800, 450)], ['Accept' => 'application/json'])->assertForbidden();
     }
@@ -535,7 +533,6 @@ class HouseApiTest extends TestCase
         $offer = Offer::query()->find($id);
 
         $this->assertSame(['experience', 'gift_card', 'custom'], array_column($offer->rewardList(), 'type'));
-        $this->assertSame('experience', $offer->payment_type);
         $this->assertNull($offer->cash_amount);
 
         $this->asBrand()->getJson('/api/v1/house/invitations/'.$offer->code)->assertOk()

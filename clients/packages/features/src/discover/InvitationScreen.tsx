@@ -6,7 +6,6 @@ import { unwrap, useApi } from '../api';
 import { eligibilityMessages, errorMessage } from '../errors';
 import { formatSlot, formatTime, reuseLabel, shortCount, statusLabel } from '../format';
 import { ExtraCard, RewardsList } from '../rewards';
-import { StandingSeal } from '../standing';
 import { ReportSheet } from '../trust/ReportSheet';
 import { useInvitation } from './queries';
 import { Similar } from './Similar';
@@ -90,7 +89,6 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
           <div className="px-5 pt-5">
             <button type="button" disabled={!onOpenBrand} onClick={() => onOpenBrand?.(inv.brand.username)} className="ch-caps mb-2 inline-flex items-center gap-2 text-xs text-accent outline-focus focus-visible:outline-2">
               {inv.brand.name}
-              <StandingSeal badge={inv.brand.badge} />
               {onOpenBrand ? <Icon name="chevron" size="sm" /> : null}
             </button>
             <h2 className="font-display text-3xl ch-head leading-tight tracking-tight">{inv.title}</h2>

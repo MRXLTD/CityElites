@@ -58,10 +58,8 @@ Route::post('reports', ReportController::class)->middleware('throttle:10,60')->n
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('api.v1.contact.store');
 Route::post('join/brand', [JoinController::class, 'brand'])->middleware('throttle:join')->name('api.v1.join.brand');
 Route::post('join/brand/verify', [JoinController::class, 'brandVerify'])->middleware('throttle:20,1')->name('api.v1.join.brand.verify');
-Route::get('join/invitation/{token}', [JoinController::class, 'invitation'])->middleware('throttle:30,1')->name('api.v1.join.invitation');
 Route::get('team/invitation/{token}', [TeamInviteController::class, 'show'])->middleware('throttle:30,1')->name('api.v1.team.invitation');
 Route::post('team/accept', [TeamInviteController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.team.accept');
-Route::post('join/accept', [JoinController::class, 'accept'])->middleware('throttle:10,1')->name('api.v1.join.accept');
 // From an email's foot, without logging in; and what broke in a browser or on an iPhone.
 Route::post('emails/off', EmailsOffController::class)->middleware('throttle:30,1')->name('api.v1.emails.off');
 Route::post('errors', ErrorController::class)->middleware('throttle:20,1')->name('api.v1.errors');
@@ -137,8 +135,6 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::post('collaborations/{collaboration:code}/accept', [CollaborationController::class, 'accept'])->name('api.v1.collaborations.accept');
     Route::post('collaborations/{collaboration:code}/decline', [CollaborationController::class, 'decline'])->name('api.v1.collaborations.decline');
     Route::post('collaborations/{collaboration:code}/cancel', [CollaborationController::class, 'cancel'])->name('api.v1.collaborations.cancel');
-    Route::post('collaborations/{collaboration:code}/pass', [CollaborationController::class, 'pass'])->name('api.v1.collaborations.pass');
-    Route::post('collaborations/{collaboration:code}/check-in', [CollaborationController::class, 'checkIn'])->name('api.v1.collaborations.check-in');
     Route::post('collaborations/{collaboration:code}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
     Route::post('collaborations/{collaboration:code}/pictures', [CollaborationController::class, 'addPicture'])->middleware('throttle:60,1')->name('api.v1.collaborations.pictures.store');
     Route::get('collaborations/{collaboration:code}/pictures/{picture}', [CollaborationController::class, 'picture'])->whereNumber('picture')->name('api.v1.collaborations.pictures.show');

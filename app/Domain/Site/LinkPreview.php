@@ -48,7 +48,7 @@ final class LinkPreview
         $offer = count($parts) === 2 && $parts[0] === 'discover' ? self::invitation($parts[1]) : null;
         if ($offer && ($cover = $offer->imagePaths()[0] ?? null)) {
             return [
-                'kind' => 'invitation', 'path' => '/discover/'.$offer->code, 'title' => (string) $offer->displayName(), 'description' => (string) $offer->campaign->brandProfile->business_name,
+                'kind' => 'invitation', 'path' => '/discover/'.$offer->code, 'title' => (string) $offer->displayName(), 'description' => (string) $offer->brandProfile->business_name,
                 'image' => self::image((string) $offer->code, $cover), 'width' => SharePicture::WIDTH, 'height' => SharePicture::HEIGHT,
             ];
         }
@@ -81,7 +81,7 @@ final class LinkPreview
 
     private static function invitation(string $code): ?Offer
     {
-        return PublicCode::isCode($code) ? Offer::query()->openToCreators()->where('code', $code)->with('campaign.brandProfile')->first() : null;
+        return PublicCode::isCode($code) ? Offer::query()->openToCreators()->where('code', $code)->with('brandProfile')->first() : null;
     }
 
     private static function photoOf(User $user): ?string

@@ -9,7 +9,7 @@ use App\Domain\Travel\Near;
 use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
-use App\Services\CampaignEligibilityService;
+use App\Services\EligibilityService;
 use App\Support\Timezones;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -17,9 +17,9 @@ use Illuminate\Support\Collection;
 /** Whom a new invitation is news for: creators who meet what it asks for and live near one of its places, or will be there on one of its dates. */
 final class InvitationMatch
 {
-    public const RELATIONS = ['campaign.brandProfile.locations', 'campaign.brandProfile.user', 'campaign.niches', 'platforms', 'locations.brandLocation', 'bookingSlots'];
+    public const RELATIONS = ['brandProfile.locations', 'brandProfile.user', 'niches', 'platforms', 'locations.brandLocation', 'bookingSlots'];
 
-    public function __construct(private readonly SuggestedCreators $creators, private readonly CampaignEligibilityService $eligibility) {}
+    public function __construct(private readonly SuggestedCreators $creators, private readonly EligibilityService $eligibility) {}
 
     /** @return Collection<int, InfluencerProfile> */
     public function creators(Offer $offer): Collection
@@ -43,8 +43,8 @@ final class InvitationMatch
         $blocked = Blocks::around($creator->user_id)->pluck('blocked_user_id')->all();
         $known = \App\Domain\Collaboration\Collaboration::query()->where('influencer_profile_id', $creator->id)->whereIn('offer_id', $offers->modelKeys())->pluck('offer_id')->all();
 
-        return $offers->filter(fn (Offer $o) => ! in_array($o->id, $known, true) && ! in_array($o->campaign->brandProfile?->user_id, $blocked, true)
-            && $this->eligibility->isEligible($o->campaign, $o, $inputs) && EarlyAccess::opensAt($o, self::status($creator)) === null && Near::reaches($creator, $o))->values();
+        return $offers->filter(fn (Offer $o) => ! in_array($o->id, $known, true) && ! in_array($o->brandProfile?->user_id, $blocked, true)
+            && $this->eligibility->isEligible($o, $inputs) && EarlyAccess::opensAt($o, self::status($creator)) === null && Near::reaches($creator, $o))->values();
     }
 
     /** A creator's status, as Reputation keeps it on the profile. */

@@ -12,16 +12,11 @@ use App\Domain\Billing\StripeSetup;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamInvite;
 use App\Domain\Team\TeamMember;
-use App\Models\Application;
 use App\Models\BrandLocation;
 use App\Models\BrandProfile;
-use App\Models\Campaign;
-use App\Models\Conversation;
 use App\Models\InfluencerProfile;
-use App\Models\Message;
 use App\Models\Offer;
 use App\Models\User;
-use App\Models\Visit;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +41,7 @@ use Illuminate\Support\Str;
  * Leo's request for the tasting menu, and Leo's delivered "Wine pairing
  * night" advertisement awaiting the brand's sign-off (content-v2).
  *
- * Reference tables (content_niches, audience_segments, locations) are
+ * Reference tables (content_niches, locations) are
  * copied read-only from the live `influencer` DB so wizards/pickers have
  * real options; nothing is ever written to live.
  */
@@ -102,53 +97,21 @@ class BrowserSeed extends Command
 
         $this->user('admin', 'admin', 'admin@sandbox.test', 'Sandbox Admin');
 
-        // --- Campaigns & offers ------------------------------------------
-        $dinner = $this->campaign($brand, 'Chef\'s Table Evenings', $niches->take(3), $cover(0));
-        $dinnerRange = $this->offer($dinner, 'Tasting menu for two', 'review', now()->addDay(), now()->addDays(30), $cover(1), ['instagram', 'tiktok']);
-        $dinnerDate = $this->offer($dinner, 'Wine pairing night', 'advertisement', now()->addDays(10), now()->addDays(10), $cover(2), ['instagram']);
+        // --- Invitations -------------------------------------------------
+        $words = 'An intimate evening showcasing our seasonal menu, paired with local wines.';
+        $dinnerRange = $this->offer($brand, 'Tasting menu for two', $words, 'review', now()->addDay(), now()->addDays(30), $cover(1), ['instagram', 'tiktok'], $niches->take(3));
+        $dinnerDate = $this->offer($brand, 'Wine pairing night', $words, 'advertisement', now()->addDays(10), now()->addDays(10), $cover(2), ['instagram'], $niches->take(3));
         // A gallery to swipe through (cover first, then three more).
         $dinnerRange->forceFill(['gallery' => array_values(array_filter([$cover(3), $cover(4), $cover(5)])) ?: null])->save();
+        $brunchOffer = $this->offer($brand, 'Sunday Brunch Club', $words, 'review', now()->subDays(3), now()->addDays(20), $cover(4), ['instagram'], $niches->slice(2, 3));
+        $this->offer($brand, 'Sunset cocktails', $words, 'review', now()->subDays(30), now()->subDays(2), $cover(6), ['instagram'], $niches->take(2));
 
-        $brunch = $this->campaign($brand, 'Sunday Brunch Club', $niches->slice(2, 3), $cover(3));
-        $brunchOffer = $this->offer($brunch, null, 'review', now()->subDays(3), now()->addDays(20), $cover(4), ['instagram']);
-
-        $past = $this->campaign($brand, 'Summer Rooftop Series', $niches->take(2), $cover(5));
-        $pastOffer = $this->offer($past, 'Sunset cocktails', 'review', now()->subDays(30), now()->subDays(2), $cover(6), ['instagram']);
-
-        // --- Applications in every interesting state ---------------------
-        // Pending self-application (brand decides).
-        $this->application($brunchOffer, $leo, $harbour, 'pending', 'influencer', now()->addDays(5), opening: 'Hi! Would love to feature your brunch this weekend.');
-
-        // Pending brand invite (influencer decides).
-        $this->application($dinnerDate, $mia, $harbour, 'pending', 'brand', now()->addDays(10));
-
-        // Expired pending application (window ended).
-        $this->application($pastOffer, $leo, $harbour, 'pending', 'influencer', now()->subDays(5));
-
-        // Accepted, visit scheduled TODAY — QR/PIN completion is reachable.
-        $today = $this->application($brunchOffer, $mia, $harbour, 'accepted', 'influencer', now(), opening: 'Can\'t wait to try the brunch!');
-        $todayVisit = Visit::forceCreate(['application_id' => $today->id, 'status' => 'scheduled', 'scheduled_date' => now()->toDateString(), 'scheduled_at' => now()->subDays(2)]);
-        $this->event($today, 'offer_accepted', $brandUser);
-        $this->event($today, 'visit_scheduled', $brandUser, $todayVisit, now()->format('M j, Y'));
-        $this->message($today, $brandUser, 'Great — see you at 8pm, ask for Ana at the door.');
-        $this->message($today, $mia->user, 'Perfect, thank you!');
-
-        // Accepted with a pending reschedule request.
-        $reschedule = $this->application($dinnerRange, $leo, $harbour, 'accepted', 'influencer', now()->addDays(4));
-        $rescheduleVisit = Visit::forceCreate([
-            'application_id' => $reschedule->id, 'status' => 'proposed',
-            'proposed_date' => now()->addDays(8)->toDateString(), 'proposed_by_user_id' => $leo->user_id, 'proposed_at' => now(),
-            'previous_scheduled_date' => now()->addDays(4)->toDateString(),
-        ]);
-        $this->event($reschedule, 'offer_accepted', $brandUser);
-        $this->event($reschedule, 'visit_reschedule_requested', $leo->user, $rescheduleVisit, now()->addDays(4)->format('M j, Y').' → '.now()->addDays(8)->format('M j, Y'));
-
-        // --- v2 (Collaboration) fixtures ---------------------------------
+        // --- Bookings ----------------------------------------------------
         // Open slots for Mia to request (the first one is Instant Book).
         \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(3)->setTime(19, 30), 'capacity' => 2, 'party_size_max' => 2, 'instant_book' => true]);
         \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(5)->setTime(20, 0), 'capacity' => 1, 'party_size_max' => 2]);
 
-        // A booking confirmed for later today, so the pass and check-in are reachable.
+        // A booking confirmed for later today, so the check-in is reachable.
         $todaySlot = \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $brunchOffer->id, 'starts_at' => now()->setTime(23, 59, 0), 'capacity' => 3, 'party_size_max' => 2]);
         $v2 = \App\Domain\Collaboration\Collaboration::query()->create([
             'offer_id' => $brunchOffer->id, 'offer_slot_id' => $todaySlot->id, 'influencer_profile_id' => $mia->id,
@@ -277,7 +240,7 @@ class BrowserSeed extends Command
             // CI has no live DB: a snapshot of niches, audience segments and
             // the larger cities (database/fixtures/reference.json).
             $data = json_decode(File::get(database_path('fixtures/reference.json')), true, flags: JSON_THROW_ON_ERROR);
-            foreach (['content_niches', 'audience_segments', 'locations'] as $table) {
+            foreach (['content_niches', 'locations'] as $table) {
                 foreach (array_chunk($data[$table], 500) as $rows) {
                     DB::table($table)->insert($rows);
                 }
@@ -290,7 +253,7 @@ class BrowserSeed extends Command
         config(['database.connections.live_readonly' => array_merge(config('database.connections.pgsql'), ['database' => 'influencer'])]);
         $live = DB::connection('live_readonly');
 
-        foreach (['content_niches', 'audience_segments', 'locations'] as $table) {
+        foreach (['content_niches', 'locations'] as $table) {
             $live->table($table)->orderBy('id')->chunk(2000, function ($rows) use ($table) {
                 DB::table($table)->insert($rows->map(fn ($r) => (array) $r)->all());
             });
@@ -387,7 +350,6 @@ class BrowserSeed extends Command
             'known_as' => $knownAs,
             'phone' => '+351920000000',
             'born_on' => '1994-06-21',
-            'bio' => 'Food & travel stories from Lisbon and beyond.',
             'profile_completed_at' => now(),
         ]);
 
@@ -404,26 +366,12 @@ class BrowserSeed extends Command
         return $profile->load('user');
     }
 
-    private function campaign(BrandProfile $brand, string $name, $nicheIds, ?string $cover): Campaign
-    {
-        $campaign = Campaign::forceCreate([
-            'brand_profile_id' => $brand->id, 'name' => $name,
-            'description' => 'An intimate evening showcasing our seasonal menu, paired with local wines and live music.',
-            'feature_image' => $cover, 'capacity_mode' => 'offer', 'status' => 'active',
-        ]);
-        foreach ($nicheIds as $id) {
-            DB::table('campaign_niches')->insert(['campaign_id' => $campaign->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
-        }
-
-        return $campaign;
-    }
-
-    private function offer(Campaign $campaign, ?string $name, string $type, $start, $end, ?string $cover, array $platforms): Offer
+    private function offer(BrandProfile $brand, string $name, string $description, string $type, $start, $end, ?string $cover, array $platforms, $nicheIds): Offer
     {
         $offer = Offer::forceCreate([
-            'campaign_id' => $campaign->id, 'name' => $name, 'collaboration_type' => $type,
+            'brand_profile_id' => $brand->id, 'status' => 'active', 'name' => $name, 'description' => $description, 'collaboration_type' => $type,
             'brand_brief' => 'Show the atmosphere, the open kitchen and at least two signature dishes.',
-            'payment_type' => 'experience', 'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
+            'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
             'min_followers' => 5000, 'allow_ineligible_to_apply' => false, 'slots' => 4, 'guests_allowed' => 1,
             'location_mode' => 'all', 'feature_image' => $cover,
             'visit_window_start' => $start->toDateString(), 'visit_window_end' => $end->toDateString(),
@@ -431,38 +379,10 @@ class BrowserSeed extends Command
         foreach ($platforms as $platform) {
             DB::table('offer_platforms')->insert(['offer_id' => $offer->id, 'platform' => $platform, 'created_at' => now(), 'updated_at' => now()]);
         }
-
-        return $offer;
-    }
-
-    private function application(Offer $offer, InfluencerProfile $influencer, BrandLocation $location, string $status, string $initiatedBy, $date, ?string $opening = null): Application
-    {
-        $application = Application::forceCreate([
-            'influencer_profile_id' => $influencer->id, 'campaign_id' => $offer->campaign_id, 'offer_id' => $offer->id,
-            'offer_location_id' => $location->id, 'proposed_visit_date' => $date->toDateString(),
-            'status' => $status, 'initiated_by' => $initiatedBy,
-        ]);
-        Conversation::findOrCreateForApplication($application);
-
-        if ($opening) {
-            $this->message($application, $initiatedBy === 'brand' ? $offer->campaign->brandProfile->user : $influencer->user, $opening);
+        foreach ($nicheIds as $id) {
+            $offer->niches()->create(['content_niche_id' => $id]);
         }
 
-        return $application;
-    }
-
-    private function event(Application $application, string $type, User $actor, ?Visit $visit = null, ?string $date = null): void
-    {
-        $name = $application->offer->displayName();
-        $application->conversation()->first()->logEvent($type, $date ? "{$name} · {$date}" : $name, $actor->id, null, $visit?->id);
-    }
-
-    private function message(Application $application, User $sender, string $body): void
-    {
-        Message::forceCreate([
-            'conversation_id' => $application->conversation()->first()->id,
-            'sender_user_id' => $sender->id,
-            'body' => $body,
-        ]);
+        return $offer;
     }
 }

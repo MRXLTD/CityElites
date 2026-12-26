@@ -14,15 +14,12 @@ class MembershipRequest extends Model
 
     protected $guarded = [];
 
-    protected $hidden = ['invite_token_hash'];
-
     protected function casts(): array
     {
         return [
             'details' => 'array',
             'reviewed_at' => 'datetime',
             'invited_at' => 'datetime',
-            'invite_expires_at' => 'datetime',
             'accepted_at' => 'datetime',
         ];
     }

@@ -21,7 +21,7 @@ class DownloadPageTest extends TestCase
         $this->spa = sys_get_temp_dir().'/spa-download-test-'.getmypid();
         @mkdir($this->spa);
         file_put_contents($this->spa.'/index.html', '<head><title>%APP_NAME%</title></head>');
-        config(['app.spa_build' => $this->spa, 'app.legacy_ui' => false]);
+        config(['app.spa_build' => $this->spa]);
     }
 
     protected function tearDown(): void

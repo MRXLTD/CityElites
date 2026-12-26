@@ -31,7 +31,7 @@ class DeskController extends Controller
         abort_unless($brand, 403);
 
         $mine = fn () => Collaboration::query()->where('brand_profile_id', $brand->id);
-        $with = ['offer.campaign', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
+        $with = ['offer', 'brand', 'influencer.user', 'influencer.socials', 'slot', 'location'];
 
         // Only what the brand has to answer: not the invitations it sent itself (user decision 2026-12-25).
         $toAnswer = fn () => $mine()->where('status', Status::Requested->value)->where('initiated_by', 'influencer');
@@ -47,7 +47,7 @@ class DeskController extends Controller
                 'today' => $mine()->where('status', Status::Confirmed->value)->visitOn()->count(),
                 'upcoming' => $mine()->where('status', Status::Confirmed->value)->count(),
                 'to_approve' => $mine()->where('status', Status::Delivered->value)->count(),
-                'live_invitations' => Offer::query()->bookable()->whereHas('campaign', fn ($q) => $q->where('brand_profile_id', $brand->id)->where('status', 'active'))->count(),
+                'live_invitations' => Offer::query()->bookable()->where('brand_profile_id', $brand->id)->where('status', 'active')->count(),
             ],
             'insights' => $this->insights($brand),
             'requests' => CollaborationResource::collection($requests)->resolve(),
@@ -76,7 +76,7 @@ class DeskController extends Controller
 
         // The three creators ask for most, the most requested first (user decision 2026-12-23).
         $asked = $mine()->select('offer_id', DB::raw('count(*) as n'))->groupBy('offer_id')->orderByDesc('n')->orderByDesc(DB::raw('max(id)'))->limit(3)->pluck('n', 'offer_id');
-        $offers = Offer::query()->with('campaign')->findMany($asked->keys())->keyBy('id');
+        $offers = Offer::query()->findMany($asked->keys())->keyBy('id');
         $top = $asked->map(fn ($n, $id) => [
             'code' => (string) $offers[$id]->code,
             'title' => (string) $offers[$id]->displayName(),

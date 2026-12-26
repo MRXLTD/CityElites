@@ -212,7 +212,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           <section>
             <h2 className="mb-3 font-display text-lg ch-head">{t('bookings.timeline')}</h2>
             <ol className="flex flex-col gap-3 border-l border-border-strong pl-5">
-              {c.events.filter((e) => !['pass_issued', 'pass_burned', 'rated'].includes(e.type)).map((e, i) => (
+              {c.events.filter((e) => e.type !== 'rated').map((e, i) => (
                 <li key={i} className="relative text-sm">
                   <span aria-hidden="true" className="absolute -left-6.5 top-1.5 size-2 rounded-round bg-accent" />
                   <p className="font-display">{eventLabel(e.type)}</p>

@@ -21,10 +21,8 @@ return [
     // Ratings close this many days after they open.
     'rating_days' => 14,
 
-    // Visit pass lifetime and abuse limits (same rules as the legacy QR/PIN flow).
-    'pass_minutes' => 10,
+    // Wrong cards and numbers at the door, for each person.
     'checkin_attempts_per_minute' => 10,
-    'pass_max_misses' => 5,
 
     // A cancellation this close to the slot start is late; this many within 12 months count as one no-show.
     'late_cancel_hours' => 24,

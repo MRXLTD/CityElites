@@ -52,7 +52,6 @@ struct InvitationScreen: View {
                 NavigationLink(value: AppRoute.profile(inv.brand.username)) {
                     HStack(spacing: 6) {
                         Text(inv.brand.name)
-                        StatusTag(badge: inv.brand.badge)
                         Image(systemName: "chevron.right")
                     }
                     .controlLabel(size: 11)

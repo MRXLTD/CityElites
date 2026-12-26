@@ -8,7 +8,6 @@ use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\Team\Team;
 use App\Domain\Trust\Block;
 use App\Models\AppNotification;
-use App\Models\Campaign;
 use App\Models\Offer;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Deleting an account, invitation or collection cascades to its bookings in
+ * Deleting an account or an invitation cascades to its bookings in
  * the database, which would make them vanish for the other party without a
  * word. Everything that deletes one goes through here: live bookings are
  * cancelled first (the other side is told, a freed place moves the waitlist),
@@ -29,13 +28,13 @@ class Removal
     public function __construct(private readonly CollaborationMachine $machine) {}
 
     /** Live bookings that deleting this would end (for confirm dialogs and checks). */
-    public static function liveCount(User|Offer|Campaign $subject): int
+    public static function liveCount(User|Offer $subject): int
     {
         return self::bookings($subject)->whereIn('status', Status::activeValues())->count();
     }
 
     /** @return Collection<int, Collaboration> */
-    public static function live(User|Offer|Campaign $subject): Collection
+    public static function live(User|Offer $subject): Collection
     {
         return self::bookings($subject)->whereIn('status', Status::activeValues())->orderBy('id')->get();
     }
@@ -107,17 +106,10 @@ class Removal
         $offer->delete();
     }
 
-    public function campaign(Campaign $campaign, User $admin, string $reason = 'The invitation was removed'): void
-    {
-        $this->close($campaign, $admin, 'admin', $reason, promote: false);
-        $this->clearLinks($campaign->offers()->pluck('code')->flatMap(fn ($code) => ["/discover/{$code}", "/invitations/{$code}"])->all());
-        $campaign->delete();
-    }
-
-    private function close(User|Offer|Campaign $subject, User $actor, string $by, string $reason, bool $promote): void
+    private function close(User|Offer $subject, User $actor, string $by, string $reason, bool $promote): void
     {
         /** @var Collection<int, Collaboration> $all */
-        $all = self::bookings($subject)->with('offer.campaign', 'influencer.user', 'brand.user')->get();
+        $all = self::bookings($subject)->with('offer', 'influencer.user', 'brand.user')->get();
 
         foreach ($all->filter(fn (Collaboration $c) => $c->status->isActive()) as $c) {
             $this->machine->closeForRemoval($c, $actor, $by, $reason, $promote);
@@ -130,13 +122,12 @@ class Removal
     }
 
     /** @return Builder<Collaboration> */
-    private static function bookings(User|Offer|Campaign $subject): Builder
+    private static function bookings(User|Offer $subject): Builder
     {
         $q = Collaboration::query();
 
         return match (true) {
             $subject instanceof Offer => $q->where('offer_id', $subject->id),
-            $subject instanceof Campaign => $q->whereIn('offer_id', $subject->offers()->select('id')),
             $subject->account_type === 'brand' => $q->where('brand_profile_id', $subject->brandProfile?->id ?? 0),
             default => $q->where('influencer_profile_id', $subject->influencerProfile?->id ?? 0),
         };

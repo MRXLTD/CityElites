@@ -33,7 +33,7 @@ final class Terms
     {
         return [
             'title' => (string) $offer->displayName(),
-            'description' => $offer->campaign?->description,
+            'description' => $offer->description,
             'brief' => $offer->brand_brief,
             'collaboration_type' => $offer->collaboration_type,
             'rewards' => array_values($offer->rewardList()),

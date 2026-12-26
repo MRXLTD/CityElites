@@ -75,7 +75,7 @@ class StatisticsTest extends TestCase
         static $offer = null;
         $offer = $offer && $offer->exists && DB::table('offers')->where('id', $offer->id)->exists() ? $offer : $this->makeOffer($this->makeBrand());
         $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => $visited ?? '2027-04-01 19:00', 'capacity' => 9, 'party_size_max' => 2]);
-        $c = Collaboration::query()->create(['offer_id' => $offer->id, 'offer_slot_id' => $slot->id, 'influencer_profile_id' => $creator->id, 'brand_profile_id' => $offer->campaign->brand_profile_id, 'brand_location_id' => $offer->campaign->brandProfile->locations()->first()->id, 'status' => $visited ? 'completed' : ($confirmed ? 'confirmed' : 'requested'), 'initiated_by' => 'influencer', 'party_size' => 1]);
+        $c = Collaboration::query()->create(['offer_id' => $offer->id, 'offer_slot_id' => $slot->id, 'influencer_profile_id' => $creator->id, 'brand_profile_id' => $offer->brand_profile_id, 'brand_location_id' => $offer->brandProfile->locations()->first()->id, 'status' => $visited ? 'completed' : ($confirmed ? 'confirmed' : 'requested'), 'initiated_by' => 'influencer', 'party_size' => 1]);
         $c->forceFill(['created_at' => $made, 'confirmed_at' => $confirmed, 'checked_in_at' => $visited])->save();
 
         return $c;

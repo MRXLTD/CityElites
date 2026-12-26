@@ -61,7 +61,7 @@ class PlansTest extends TestCase
         $offer = $this->makeOffer($brand);
         $offer->bookingSlots()->create(['starts_at' => now()->addDays(3)->setTime(18, 0), 'capacity' => 5, 'party_size_max' => 2, 'instant_book' => $instant]);
         $offer->platforms()->create(['platform' => 'instagram']);
-        $offer->campaign->niches()->create(['content_niche_id' => $this->niche()->id]);
+        $offer->niches()->create(['content_niche_id' => $this->niche()->id]);
 
         return $offer;
     }
@@ -157,7 +157,7 @@ class PlansTest extends TestCase
         // A new date for one that has ended brings it back.
         $live->bookingSlots()->update(['starts_at' => now()->subDay()]);
         $live->syncWindowFromSlots();
-        $live->campaign->fresh()->forceFill(['status' => 'active'])->save();
+        $live->fresh()->forceFill(['status' => 'active'])->save();
         $this->postJson("/api/v1/house/invitations/{$live->code}/slots", ['starts_at' => now()->addWeek()->toIso8601String(), 'capacity' => 1])->assertForbidden();
     }
 
@@ -318,7 +318,7 @@ class PlansTest extends TestCase
         $this->stripeSays('customer.subscription.deleted', ['id' => $has->stripe_subscription_id, 'customer' => $has->stripe_customer_id]);
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->brand->user)->getJson('/api/v1/house/plan')->assertJsonPath('current.source', 'free')->assertJsonPath('subscription', null);
-        $this->assertSame('active', $offer->campaign->fresh()->status);
+        $this->assertSame('active', $offer->fresh()->status);
         $this->assertSame('You’re on Free now', AppNotification::query()->where('type', 'plan_ended')->sole()->title);
         // And they can come back.
         $this->postJson('/api/v1/house/plan/checkout', ['plan' => 'plus'])->assertOk();

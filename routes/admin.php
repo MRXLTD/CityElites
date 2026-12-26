@@ -1,10 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnnouncementController;
-use App\Http\Controllers\Admin\ApplicationController;
-use App\Http\Controllers\Admin\BrandLevelController;
 use App\Http\Controllers\Admin\BrandPlanController;
-use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CancelledCardController;
 use App\Http\Controllers\Admin\CollaborationController;
 use App\Http\Controllers\Admin\ContactMessageController;
@@ -29,12 +26,7 @@ use App\Http\Middleware\LogAdminAction;
 use Illuminate\Support\Facades\Route;
 
 /*
- * No profile.completed here — that gate is brand/influencer onboarding
- * specific and doesn't apply to admins, who have no profile row/
- * onboarding flow at all. EnsureAdminConfinement (registered globally in
- * bootstrap/app.php) is what actually restricts these routes to
- * account_type === 'admin' — abort(404) for anyone else, so this area's
- * existence isn't even revealed to a non-admin who guesses the URL.
+ * EnsureAdminConfinement (bootstrap/app.php) answers 404 here to anybody who is not an admin.
  */
 Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminAction::class])->prefix('admin')->name('admin.')->group(function () {
 
@@ -95,16 +87,11 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
 
     Route::get('/invitations', [OfferController::class, 'index'])->name('invitations.index');
 
-    Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
-    Route::get('/campaigns/{campaign}/edit', [CampaignController::class, 'edit'])->name('campaigns.edit');
-    Route::patch('/campaigns/{campaign}', [CampaignController::class, 'update'])->name('campaigns.update');
-    Route::post('/campaigns/{campaign}/toggle-status', [CampaignController::class, 'toggleStatus'])->name('campaigns.toggle-status');
-    Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy'])->name('campaigns.destroy');
-
-    Route::get('/campaigns/{campaign}/offers/{offer:code}/edit', [OfferController::class, 'edit'])->name('campaigns.offers.edit');
-    Route::patch('/campaigns/{campaign}/offers/{offer:code}', [OfferController::class, 'update'])->name('campaigns.offers.update');
-    Route::delete('/campaigns/{campaign}/offers/{offer:code}', [OfferController::class, 'destroy'])->name('campaigns.offers.destroy');
-    Route::post('/campaigns/{campaign}/offers/{offer:code}/slots', [OfferController::class, 'storeSlot'])->name('campaigns.offers.slots.store');
+    Route::get('/invitations/{offer:code}', [OfferController::class, 'edit'])->name('invitations.edit');
+    Route::patch('/invitations/{offer:code}', [OfferController::class, 'update'])->name('invitations.update');
+    Route::post('/invitations/{offer:code}/toggle-status', [OfferController::class, 'toggleStatus'])->name('invitations.toggle-status');
+    Route::delete('/invitations/{offer:code}', [OfferController::class, 'destroy'])->name('invitations.destroy');
+    Route::post('/invitations/{offer:code}/slots', [OfferController::class, 'storeSlot'])->name('invitations.slots.store');
     Route::patch('/offer-slots/{slot}', [OfferController::class, 'updateSlot'])->name('offer-slots.update');
     Route::delete('/offer-slots/{slot}', [OfferController::class, 'destroySlot'])->name('offer-slots.destroy');
 
@@ -120,11 +107,6 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/membership/{membershipRequest}/reopen', [MembershipRequestController::class, 'reopen'])->name('membership.reopen');
     Route::post('/membership/{membershipRequest}/note', [MembershipRequestController::class, 'note'])->name('membership.note');
     Route::delete('/membership/{membershipRequest}', [MembershipRequestController::class, 'destroy'])->name('membership.destroy');
-
-    Route::get('/brand-levels', [BrandLevelController::class, 'index'])->name('brand-levels.index');
-    Route::post('/brand-levels', [BrandLevelController::class, 'update'])->name('brand-levels.update');
-    Route::post('/brand-levels/new', [BrandLevelController::class, 'store'])->name('brand-levels.store');
-    Route::delete('/brand-levels/{brandLevel}', [BrandLevelController::class, 'destroy'])->name('brand-levels.destroy');
 
     Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
     Route::post('/plans', [PlanController::class, 'update'])->name('plans.update');
@@ -143,7 +125,7 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::get('/health', [HealthController::class, 'index'])->name('health.index');
     Route::post('/health/email', [HealthController::class, 'email'])->name('health.email');
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
-    // One inbox since 0.17.0; bookmarks and older emails still lead there.
+    // One inbox since 0.16.0; bookmarks and older emails still lead there.
     Route::redirect('/support', '/admin/inbox?from=member');
     Route::redirect('/messages', '/admin/inbox?from=website');
     Route::get('/support/{ticket:code}', [SupportTicketController::class, 'show'])->name('support.show');
@@ -178,15 +160,6 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/collaborations/{collaboration:code}/rate', [CollaborationController::class, 'rate'])->name('collaborations.rate');
     Route::post('/collaborations/{collaboration:code}/complete', [CollaborationController::class, 'complete'])->name('collaborations.complete');
     Route::get('/collab-messages/{message}/attachment', [CollaborationController::class, 'attachment'])->name('collab-messages.attachment');
-
-    // The retired app's records (kept in the code for the sandbox and the tests).
-    Route::middleware('legacy.ui')->group(function () {
-        Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
-        Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
-        Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
-        Route::post('/applications/{application}/visit', [ApplicationController::class, 'updateVisit'])->name('applications.visit');
-        Route::delete('/applications/{application}', [ApplicationController::class, 'destroy'])->name('applications.destroy');
-    });
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');

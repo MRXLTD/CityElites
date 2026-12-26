@@ -47,7 +47,7 @@ class PerksTest extends TestCase
         $niche = ContentNiche::query()->firstOrCreate(['slug' => 'food'], ['name' => 'Food', 'sort_order' => 1]);
         $offer = $this->makeOffer($this->brand, $attributes);
         $offer->platforms()->create(['platform' => 'instagram']);
-        $offer->campaign->niches()->create(['content_niche_id' => $niche->id]);
+        $offer->niches()->create(['content_niche_id' => $niche->id]);
         $slot = OfferSlot::query()->create($slot + ['offer_id' => $offer->id, 'starts_at' => now()->addDays(9), 'capacity' => 5, 'party_size_max' => 2]);
 
         return [$offer->fresh(), $slot];

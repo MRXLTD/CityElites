@@ -66,7 +66,7 @@ class CollaborationException extends RuntimeException
 
     public static function pass(string $why): self
     {
-        return new self('pass_'.$why, "The visit pass cannot be used: {$why}.", ['why' => $why]);
+        return new self('pass_'.$why, "This card cannot be used: {$why}.", ['why' => $why]);
     }
 
     public static function alreadyRated(): self

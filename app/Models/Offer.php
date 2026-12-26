@@ -36,12 +36,13 @@ class Offer extends Model
     }
 
     protected $fillable = [
-        'campaign_id',
+        'brand_profile_id',
+        'status',
         'name',
+        'description',
         'location_mode',
         'collaboration_type',
         'brand_brief',
-        'payment_type',
         'rewards',
         'min_followers',
         'allow_ineligible_to_apply',
@@ -117,9 +118,23 @@ class Offer extends Model
         return (int) $this->guests_allowed + ($this->hasExtraFor($status) ? (int) $this->extra_guests : 0);
     }
 
-    public function campaign(): BelongsTo
+    /** An invitation's niches, at most (user decision 2026-12-18). None: every creator. */
+    public const MAX_NICHES = 4;
+
+    public function brandProfile(): BelongsTo
     {
-        return $this->belongsTo(Campaign::class);
+        return $this->belongsTo(BrandProfile::class);
+    }
+
+    public function niches(): HasMany
+    {
+        return $this->hasMany(OfferNiche::class);
+    }
+
+    /** Online, or paused by the brand or an admin. */
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
     }
 
     /** Bookable time slots (v2). Not `slots`: that name is the legacy capacity column. */
@@ -154,10 +169,9 @@ class Offer extends Model
      */
     public function scopeOpenToCreators(Builder $query, ?int $viewerId = null): Builder
     {
-        return $query->bookable()
-            ->whereHas('campaign', fn ($q) => $q->where('status', 'active')
-                ->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')
-                    ->when($viewerId !== null, fn ($b) => $b->whereNotIn('users.id', \App\Domain\Trust\Blocks::around($viewerId)))))
+        return $query->bookable()->where('offers.status', 'active')
+            ->whereHas('brandProfile.user', fn ($u) => $u->whereNull('suspended_at')->whereNull('paused_at')
+                ->when($viewerId !== null, fn ($b) => $b->whereNotIn('users.id', \App\Domain\Trust\Blocks::around($viewerId))))
             ->whereHas('bookingSlots', fn ($s) => $s->where('is_blackout', false)->where('starts_at', '>', now()));
     }
 
@@ -177,66 +191,9 @@ class Offer extends Model
         return $this->hasMany(\App\Domain\Collaboration\Collaboration::class);
     }
 
-    public function applications(): HasMany
-    {
-        return $this->hasMany(Application::class);
-    }
-
-    /**
-     * Accepted applications only — the only ones that actually hold a
-     * slot (see Application::scopeAccepted()).
-     */
-    public function acceptedApplicationsCount(): int
-    {
-        return $this->applications()->accepted()->count();
-    }
-
-    /**
-     * How many more applications this offer can accept before it's full —
-     * null means unlimited (no `slots` cap set). Only meaningful on its
-     * own when the parent Campaign's capacity_mode is 'offer' — under
-     * 'campaign' mode, capacity pools across every offer in the campaign
-     * instead (see Campaign::remainingSlots()); use
-     * effectiveRemainingSlots() below rather than this directly unless
-     * you've already confirmed the mode yourself.
-     */
-    public function remainingSlots(): ?int
-    {
-        if ($this->slots === null) {
-            return null;
-        }
-
-        return max(0, $this->slots - $this->acceptedApplicationsCount());
-    }
-
-    /**
-     * The single method callers (accept-time enforcement, "spots left"
-     * display) should actually call — resolves the right capacity source
-     * for this offer's own campaign's capacity_mode, so nothing has to
-     * duplicate that branch itself.
-     */
-    public function effectiveRemainingSlots(): ?int
-    {
-        if ($this->campaign->capacity_mode === 'campaign') {
-            return $this->campaign->remainingSlots();
-        }
-
-        return $this->remainingSlots();
-    }
-
-    public function isFull(): bool
-    {
-        return $this->effectiveRemainingSlots() === 0;
-    }
-
-    /**
-     * Falls back to the campaign name when no offer-specific name was
-     * given at creation — surfaced on the offer-centric Chats list and
-     * in chat event-card subtitles.
-     */
     public function displayName(): string
     {
-        return $this->name ?: ($this->campaign?->name ?? '');
+        return (string) $this->name;
     }
 
     /**
@@ -245,15 +202,15 @@ class Offer extends Model
      * location list (so an offer created before a new location was added
      * automatically covers it too, no backfill needed), 'specific' mode
      * returns exactly the pivoted set. Callers in a loop (discovery,
-     * apply-flow) should eager-load `campaign.brandProfile.locations` and
+     * apply-flow) should eager-load `brandProfile.locations` and
      * `locations.brandLocation` first to avoid N+1s — this method itself
-     * doesn't force an eager load, matching CampaignEligibilityService's
+     * doesn't force an eager load, matching EligibilityService's
      * own "caller's responsibility" convention.
      */
     public function eligibleLocations(): Collection
     {
         if ($this->location_mode === 'all') {
-            return $this->campaign->brandProfile->locations;
+            return $this->brandProfile->locations;
         }
 
         return $this->locations
@@ -263,24 +220,8 @@ class Offer extends Model
     }
 
     /**
-     * A single exact day (visit_window_start === visit_window_end) rather
-     * than a real range — the one shared definition, replacing what used
-     * to be several separately-duplicated inline copies of the identical
-     * equalTo() comparison across ApplicationController::dateLabel(),
-     * BrandApplicationController::dateLabel(), InfluencerProfileController::
-     * dateLabel(), and OfferController::edit().
-     */
-    public function isSpecificDate(): bool
-    {
-        return $this->visit_window_start !== null
-            && $this->visit_window_end !== null
-            && $this->visit_window_start->equalTo($this->visit_window_end);
-    }
-
-    /**
      * "Still bookable" — the offer's last visit day is today or later.
-     * Date-string comparison, not ->isPast(), for the same reason as
-     * Application::isCompleted(): a date-only column is midnight, so
+     * Date-string comparison, not ->isPast(): a date-only column is midnight, so
      * ->isPast() would expire an offer on the morning of its own last day.
      * scopeBookable() is the query-side twin — keep the two in step.
      */
@@ -295,36 +236,6 @@ class Offer extends Model
         return $query->whereDate('visit_window_end', '>=', now()->toDateString());
     }
 
-    /**
-     * "Oct 3, 2026" for a specific-date offer, "Oct 3 – Oct 9, 2026" for a
-     * range — the one shared copy of what used to be three identical
-     * private dateLabel() methods (Application/BrandApplication/
-     * InfluencerProfile controllers).
-     */
-    public function dateLabel(): string
-    {
-        if (! $this->visit_window_start || ! $this->visit_window_end) {
-            return '—';
-        }
-
-        if ($this->isSpecificDate()) {
-            return $this->visit_window_start->format('M j, Y');
-        }
-
-        return $this->visit_window_start->format('M j').' – '.$this->visit_window_end->format('M j, Y');
-    }
-
-    /**
-     * Same legacy-stock-vs-uploaded-path resolution as
-     * Campaign::featureImageUrl() — see that method's docblock. Offer
-     * never had a "curated stock" era of its own (this field didn't
-     * exist on Offer until the Twenty-second-round rearchitecture, by
-     * which point uploads were already the only path), so in practice
-     * every Offer's feature_image is always an uploaded
-     * "storage/campaigns/{uuid}.webp" path — the legacy-stock branch
-     * only exists here for symmetry with Campaign's own accessor and to
-     * fail safe rather than mis-resolve if that ever isn't true.
-     */
     public function featureImageUrl(): ?string
     {
         return $this->feature_image ? self::imageUrl($this->feature_image) : null;
@@ -375,16 +286,13 @@ class Offer extends Model
     }
 
     /**
-     * URLs of the photos in order; the collection's cover when the
-     * invitation has none of its own.
+     * URLs of the photos in order.
      *
      * @return list<string>
      */
     public function imageUrls(): array
     {
-        $urls = array_map(fn (string $p) => self::imageUrl($p), $this->imagePaths());
-
-        return $urls ?: array_values(array_filter([$this->campaign?->featureImageUrl()]));
+        return array_map(fn (string $p) => self::imageUrl($p), $this->imagePaths());
     }
 
     /** A photo's key: its file name without the extension (also what POST /house/covers returns as the token). */
@@ -395,6 +303,6 @@ class Offer extends Model
 
     public static function imageUrl(string $path): string
     {
-        return str_starts_with($path, 'storage/campaigns/') ? asset($path) : asset('gfx/images/pictures/'.$path);
+        return asset($path);
     }
 }

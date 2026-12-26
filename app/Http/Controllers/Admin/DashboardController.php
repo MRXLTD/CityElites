@@ -40,7 +40,6 @@ class DashboardController extends Controller
                 ['n' => $members()->where('account_status', 1)->whereNull('suspended_at')->count(), 'one' => 'member not approved', 'many' => 'members not approved', 'url' => route('admin.users.index', ['state' => 'unapproved']), 'icon' => 'users'],
                 ['n' => $n(Status::Disputed), 'one' => 'booking in review', 'many' => 'bookings in review', 'url' => route('admin.collaborations.index', ['status' => 'disputed']), 'icon' => 'alert-circle'],
                 ['n' => $forgotten, 'one' => 'delivery about to complete without an answer', 'many' => 'deliveries about to complete without an answer', 'url' => route('admin.collaborations.index', ['status' => 'delivered']), 'icon' => 'clock'],
-                ['n' => MembershipRequest::query()->where('status', 'approved')->whereNull('accepted_at')->where('invite_expires_at', '<', now())->count(), 'one' => 'approval whose link expired unused', 'many' => 'approvals whose links expired unused', 'url' => route('admin.membership.index', ['status' => 'approved']), 'icon' => 'link-off'],
             ], fn ($row) => $row['n'] > 0)),
             'brandCount' => User::where('account_type', 'brand')->count(),
             'influencerCount' => User::where('account_type', 'influencer')->count(),

@@ -8,7 +8,6 @@ use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Messaging\ThreadService;
 use App\Models\BrandLocation;
 use App\Models\BrandProfile;
-use App\Models\Campaign;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
@@ -20,7 +19,7 @@ use Illuminate\Support\Str;
 /**
  * Tagged demo world for the live site so the v2 app has something to show.
  * Every account uses @demo.collabhub.test, so `demo:v2 remove` deletes exactly
- * those users (their profiles, campaigns, bookings and messages cascade) and
+ * those users (their profiles, invitations, bookings and messages cascade) and
  * nothing else. Real accounts are never touched. Mail is never sent.
  */
 class DemoV2 extends Command
@@ -67,14 +66,10 @@ class DemoV2 extends Command
         $mia = $this->creator('demo-mia', 'demo-creator', 'Mia Fernandes', 'Demo · Mia Travels', [['instagram', 'miatravels', 48000], ['tiktok', 'miatravels', 120000]], $niches->take(4), $password);
         $leo = $this->creator('demo-leo', 'demo-creator2', 'Leo Martins', 'Demo · Leo Eats', [['instagram', 'leoeats', 9000]], $niches->slice(2, 3), $password);
 
-        $campaign = Campaign::forceCreate(['brand_profile_id' => $brand->id, 'name' => 'Demo · Chef\'s Table Evenings', 'description' => 'An intimate evening showcasing our seasonal menu, paired with local wines.', 'feature_image' => $cover(0), 'capacity_mode' => 'offer', 'status' => 'active']);
-        foreach ($niches->take(3) as $id) {
-            DB::table('campaign_niches')->insert(['campaign_id' => $campaign->id, 'content_niche_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
-        }
         $offer = Offer::forceCreate([
-            'campaign_id' => $campaign->id, 'name' => 'Demo · Tasting menu for two', 'collaboration_type' => 'review',
+            'brand_profile_id' => $brand->id, 'status' => 'active', 'name' => 'Demo · Tasting menu for two', 'description' => 'An intimate evening showcasing our seasonal menu, paired with local wines.', 'collaboration_type' => 'review',
             'brand_brief' => 'Show the atmosphere, the open kitchen and at least two signature dishes.',
-            'payment_type' => 'experience', 'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
+            'rewards' => [['type' => 'experience', 'details' => 'Full tasting menu with wine pairing for two guests.']],
             'min_followers' => 5000, 'allow_ineligible_to_apply' => false, 'slots' => 6, 'guests_allowed' => 1,
             'location_mode' => 'all', 'feature_image' => $cover(1),
             'visit_window_start' => now()->toDateString(), 'visit_window_end' => now()->addDays(30)->toDateString(),
@@ -83,11 +78,15 @@ class DemoV2 extends Command
             DB::table('offer_platforms')->insert(['offer_id' => $offer->id, 'platform' => $platform, 'created_at' => now(), 'updated_at' => now()]);
         }
 
+        foreach ($niches->take(3) as $id) {
+            $offer->niches()->create(['content_niche_id' => $id]);
+        }
+
         $today = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->setTime(23, 59), 'capacity' => 3, 'party_size_max' => 2]);
         OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(3)->setTime(19, 30), 'capacity' => 2, 'party_size_max' => 2, 'instant_book' => true]);
         $later = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(6)->setTime(20, 0), 'capacity' => 2, 'party_size_max' => 2]);
 
-        // Mia: a confirmed booking for today (the pass works) with a short chat.
+        // Mia: a confirmed booking for today with a short chat.
         $booked = $machine->request($mia, $offer, $today, 'Cannot wait to visit!', 2, $place->id);
         $machine->accept($booked, $brandUser);
         $threads->send($booked, $mia->user, 'Hi! Could we have a table by the window?');
@@ -121,7 +120,7 @@ class DemoV2 extends Command
     {
         $profile = InfluencerProfile::forceCreate([
             'user_id' => $this->user('influencer', $username, $local, $name, $password)->id,
-            'known_as' => $knownAs, 'phone' => '+351920000000', 'bio' => 'Food & travel stories.', 'profile_completed_at' => now(),
+            'known_as' => $knownAs, 'phone' => '+351920000000', 'profile_completed_at' => now(),
         ]);
         foreach ($socials as [$platform, $handle, $followers]) {
             $profile->socials()->forceCreate(['platform' => $platform, 'username' => $handle, 'following_count' => $followers, 'proven_at' => now()]);

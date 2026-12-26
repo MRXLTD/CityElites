@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Billing\PlanException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
-use App\Domain\Collaboration\BrandLevel;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Membership\Setup;
 use App\Domain\Social\AccountProof;
@@ -132,6 +131,7 @@ class UserController extends Controller
             'niches' => ContentNiche::orderBy('sort_order')->get(),
             'selectedNicheIds' => $user->influencerProfile?->niches->pluck('content_niche_id')->all() ?? [],
             // The member as the app shows them: standing (figures here, words in the app), tier, recent notifications.
+            'rating' => $user->brandProfile ? \App\Domain\Collaboration\Reputation::brandRating($user->brandProfile) : null,
             'standing' => $user->influencerProfile ? \App\Domain\Collaboration\Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? \App\Domain\Collaboration\Reputation::forBrand($user->brandProfile) : null),
             'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
             'live' => Removal::liveCount($user),
@@ -256,16 +256,15 @@ class UserController extends Controller
     }
 
     /**
-     * Fixes a member's status (a creator's, or a brand's level), or hands it
-     * back to the rules ('auto'). Applies everywhere the status is read (card,
-     * finishes, profile, Instant Book) until set back.
+     * Fixes a creator's status, or hands it back to the rules ('auto'). Applies
+     * everywhere the status is read (card, finishes, profile, Instant Book)
+     * until set back.
      */
     public function updateCreatorStatus(Request $request, User $user): RedirectResponse
     {
-        $brand = $user->account_type === 'brand';
-        $profile = $brand ? $user->brandProfile : $user->influencerProfile;
-        abort_unless($profile !== null && (! $brand || BrandLevel::shown()), 404);
-        $labels = $brand ? BrandLevel::ladder()->pluck('name', 'key')->all() : Reputation::LABELS;
+        $profile = $user->influencerProfile;
+        abort_unless($profile !== null, 404);
+        $labels = Reputation::LABELS;
         $data = $request->validate(['status' => ['required', Rule::in(['auto', ...array_keys($labels)])]]);
         $fixed = $data['status'] === 'auto' ? null : $data['status'];
 
@@ -276,7 +275,7 @@ class UserController extends Controller
         ])->save();
         $profile->refresh();
         // The lists sorted by status follow at once.
-        $words = Reputation::words($brand ? Reputation::forBrand($profile) : Reputation::forCreator($profile));
+        $words = Reputation::words(Reputation::forCreator($profile));
 
         return back()->with('admin_success', $fixed
             ? 'Status set to '.$labels[$fixed].'. It stays until you set it back to automatic.'
@@ -343,7 +342,6 @@ class UserController extends Controller
 
         if ($user->account_type === 'influencer') {
             $rules['known_as'] = ['nullable', 'string', 'max:255'];
-            $rules['bio'] = ['nullable', 'string', 'max:1000'];
             $rules['born_on'] = ['nullable', ...AccountController::birthday()];
             $rules['phone'] = ['nullable', 'string', 'max:30', $this->phoneUnlessUnchanged($user->influencerProfile?->phone)];
         }
@@ -391,7 +389,6 @@ class UserController extends Controller
         if ($user->account_type === 'influencer' && $user->influencerProfile) {
             $user->influencerProfile->update([
                 'known_as' => $validated['known_as'] ?? null,
-                'bio' => $validated['bio'] ?? null,
                 'phone' => $validated['phone'] ?? null,
             ]);
             $user->influencerProfile->forceFill(['born_on' => $validated['born_on'] ?? null])->save();

@@ -83,7 +83,7 @@ class AdminMembersTest extends TestCase
             $this->machine->request($this->creator, $this->offer, $slot);
             $this->fail('A suspended brand cannot be requested.');
         } catch (\App\Domain\Collaboration\CollaborationException $e) {
-            $this->assertSame('campaign_inactive', $e->context['why']);
+            $this->assertSame('invitation_inactive', $e->context['why']);
         }
 
         $this->brand->user->forceFill(['suspended_at' => null])->save();
@@ -120,7 +120,7 @@ class AdminMembersTest extends TestCase
     {
         $c = $this->confirmed($this->slot());
 
-        $this->actingAs($this->admin)->delete(route('admin.campaigns.offers.destroy', [$this->offer->campaign_id, $this->offer]))->assertRedirect(route('admin.invitations.index'));
+        $this->actingAs($this->admin)->delete(route('admin.invitations.destroy', $this->offer))->assertRedirect(route('admin.invitations.index'));
 
         $this->assertNull(Offer::query()->find($this->offer->id));
         foreach ([$this->brand->user_id, $this->creator->user_id] as $userId) {
@@ -245,7 +245,7 @@ class AdminMembersTest extends TestCase
         $undated = $this->makeOffer($this->brand);
         $ended = $this->makeOffer($this->brand);
         $this->slot(['offer_id' => $ended->id, 'starts_at' => now()->subHour()]);
-        $paused = $this->makeOffer($this->brand, [], ['status' => 'inactive']);
+        $paused = $this->makeOffer($this->brand, ['status' => 'inactive']);
         $this->slot(['offer_id' => $paused->id]);
 
         foreach (['live' => $this->offer, 'undated' => $undated, 'ended' => $ended, 'paused' => $paused] as $state => $offer) {
@@ -262,7 +262,7 @@ class AdminMembersTest extends TestCase
     {
         $this->confirmed($this->slot());
         $this->makeOffer($this->brand);
-        foreach (['/admin', '/admin/users', '/admin/users?type=admin', '/admin/membership', '/admin/inbox', '/admin/inbox?from=website&filter=all', '/admin/announcements', '/admin/health', '/admin/texts', '/admin/collaborations?when=today', '/admin/collaborations?status=open', '/admin/campaigns', "/admin/campaigns/{$this->offer->campaign_id}/edit",
+        foreach (['/admin', '/admin/users', '/admin/users?type=admin', '/admin/membership', '/admin/inbox', '/admin/inbox?from=website&filter=all', '/admin/announcements', '/admin/health', '/admin/texts', '/admin/collaborations?when=today', '/admin/collaborations?status=open', "/admin/invitations/{$this->offer->code}",
             '/admin/invitations', '/admin/invitations?state=live', '/admin/invitations?state=paused', '/admin/invitations?state=ended', '/admin/invitations?state=undated', '/admin/invitations?reward=experience&type=review&q=x',
             "/admin/users/{$this->admin->code}/edit", "/admin/users/{$this->brand->user->code}/edit", "/admin/users/{$this->creator->user->code}/edit"] as $path) {
             $this->actingAs($this->admin)->get($path)->assertOk();

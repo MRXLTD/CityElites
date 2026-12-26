@@ -14,7 +14,7 @@ use App\Models\ContentNiche;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
-use App\Services\CampaignEligibilityService;
+use App\Services\EligibilityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
@@ -316,8 +316,8 @@ class BookingRulesTest extends TestCase
         $this->offer->platforms()->create(['platform' => 'instagram']);
         $this->creator->socials()->update(['following_count' => 48_000]);
         $this->creator->socials()->forceCreate(['influencer_profile_id' => $this->creator->id, 'platform' => 'tiktok', 'username' => 'tt', 'following_count' => 120_000]);
-        $service = app(CampaignEligibilityService::class);
-        $explain = fn () => $service->explain($this->offer->campaign->fresh(), $this->offer->fresh(), $service->inputsFor($this->creator->fresh()))['followers'];
+        $service = app(EligibilityService::class);
+        $explain = fn () => $service->explain($this->offer->fresh(), $service->inputsFor($this->creator->fresh()))['followers'];
 
         $this->assertSame(['ok' => false, 'need' => 100_000, 'have' => 48_000], $explain());
         $this->offer->platforms()->create(['platform' => 'tiktok']);
@@ -342,7 +342,7 @@ class BookingRulesTest extends TestCase
     public function test_a_brand_gets_creators_suggested_who_fit_the_invitation(): void
     {
         $niche = ContentNiche::query()->create(['name' => 'Food', 'slug' => 'food', 'sort_order' => 1]);
-        $this->offer->campaign->niches()->create(['content_niche_id' => $niche->id]);
+        $this->offer->niches()->create(['content_niche_id' => $niche->id]);
         $this->offer->platforms()->firstOrCreate(['platform' => 'instagram']);
         $this->offer->forceFill(['min_followers' => 10_000])->save();
         $fits = $this->makeInfluencer(20_000);

@@ -41,7 +41,7 @@ class Leaving
     public function openBookings(User $user): Collection
     {
         return $this->bookings($user)->whereIn('status', [Status::Confirmed->value, Status::CheckedIn->value, Status::Delivered->value, Status::Disputed->value])
-            ->with('offer.campaign', 'brand', 'influencer.user', 'slot')->orderBy('id')->get();
+            ->with('offer', 'brand', 'influencer.user', 'slot')->orderBy('id')->get();
     }
 
     private function bookings(User $user): Builder

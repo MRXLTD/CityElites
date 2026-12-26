@@ -108,7 +108,7 @@ class LinkPreviewTest extends TestCase
         }
         $brand->forceFill(['approved_at' => null])->save();
         $hidden('/'.$brand->user->username, $brand->user->code);
-        $offer->campaign->forceFill(['status' => 'inactive'])->save();
+        $offer->forceFill(['status' => 'inactive'])->save();
         $hidden('/discover/'.$offer->code, $offer->code);
         $this->get('/share/nothing.jpg')->assertDontSee('JFIF');
     }

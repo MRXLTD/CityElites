@@ -60,14 +60,14 @@
                                     <span>{{ \Illuminate\Support\Str::limit($offer->displayName(), 40) }}</span>
                                 </div>
                             </td>
-                            <td>@if ($offer->campaign->brandProfile?->user)<a href="{{ route('admin.users.edit', $offer->campaign->brandProfile->user) }}">{{ $offer->campaign->brandProfile->business_name }}</a>@endif</td>
+                            <td>@if ($offer->brandProfile?->user)<a href="{{ route('admin.users.edit', $offer->brandProfile->user) }}">{{ $offer->brandProfile->business_name }}</a>@endif</td>
                             <td class="text-secondary">{{ \App\Models\Offer::COLLABORATION_TYPES[$offer->collaboration_type] ?? '—' }}</td>
                             <td class="text-secondary">{{ collect($offer->rewardList())->map(fn ($r) => \App\Models\Offer::REWARD_LABELS[$r['type']])->implode(', ') ?: '—' }}</td>
                             <td class="text-secondary">@include('admin.partials.when', ['at' => $offer->next_date ? \Illuminate\Support\Carbon::parse($offer->next_date) : null, 'day' => true])</td>
                             <td>@if ($offer->requests_count)<a href="{{ route('admin.collaborations.index', ['q' => $offer->code, 'status' => 'waiting']) }}">{{ $offer->requests_count }}</a>@else <span class="text-secondary">0</span>@endif</td>
                             <td>@if ($offer->booked_count)<a href="{{ route('admin.collaborations.index', ['q' => $offer->code]) }}">{{ $offer->booked_count }}</a>@else <span class="text-secondary">0</span>@endif</td>
                             <td>@include('admin.partials.invitation-state', ['state' => $s])</td>
-                            <td><a href="{{ route('admin.campaigns.offers.edit', [$offer->campaign_id, $offer]) }}" class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</a></td>
+                            <td><a href="{{ route('admin.invitations.edit', $offer) }}" class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="10" class="text-center text-secondary py-4">No invitations match this filter.</td></tr>
