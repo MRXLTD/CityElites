@@ -44,7 +44,7 @@ export default async function ({ as, shot, step, expect }) {
         const el = [...document.querySelectorAll('.shadow-glow')].find((e) => e.getClientRects().length);
         return el ? getComputedStyle(el).boxShadow : 'none';
     });
-    expect(glow !== 'none' && !/241, 252, 0/.test(glow), `glow follows the accent: ${glow}`);
+    expect(glow !== 'none' && !/231, 244, 0/.test(glow), `glow follows the accent: ${glow}`);
     console.log("glow:", glow);
     await shot(page, 'discover-map-3-blue-glow');
     await accent('lime');

@@ -22,11 +22,11 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0b0b0b;">
 <tr><td align="center" style="padding:32px 16px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#000000;border:1px solid #1f1f1f;border-radius:20px;overflow:hidden;">
-    <tr><td style="height:6px;background:#f1fc00;font-size:0;line-height:0;">&nbsp;</td></tr>
+    <tr><td style="height:6px;background:#e7f400;font-size:0;line-height:0;">&nbsp;</td></tr>
     <tr><td style="padding:36px 28px 32px;font-family:'Plus Jakarta Sans',-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
         <td style="padding-right:9px;vertical-align:middle;"><img src="{{ url('/gfx/images/brand/mark-email.png') }}" width="30" height="20" alt="" style="display:block;border:0;"></td>
-        <td style="vertical-align:middle;font-size:22px;line-height:26px;font-weight:700;letter-spacing:-0.8px;color:#ffffff;">{{ $markLead }}@if ($markAccent) <span style="color:#f1fc00;">{{ $markAccent }}</span>@endif</td>
+        <td style="vertical-align:middle;font-size:22px;line-height:26px;font-weight:700;letter-spacing:-0.8px;color:#ffffff;">{{ $markLead }}@if ($markAccent) <span style="color:#e7f400;">{{ $markAccent }}</span>@endif</td>
       </tr></table>
       <h1 style="margin:32px 0 14px;font-size:30px;line-height:1.15;font-weight:500;letter-spacing:-0.6px;color:#ffffff;">@yield('heading')</h1>
       @yield('body')

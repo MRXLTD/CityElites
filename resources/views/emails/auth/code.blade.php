@@ -7,7 +7,7 @@
       @include('emails.partials.text', ['slot' => $intro.' It works for '.$minutes.' minutes and only once.'])
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="table-layout:fixed;max-width:{{ strlen($code) * 56 }}px;"><tr>
         @foreach (str_split($code) as $digit)
-        <td width="{{ intdiv(100, strlen($code)) }}%" style="padding:0 3px;"><div style="height:58px;line-height:58px;text-align:center;border-radius:12px;background:#141414;border:1px solid #2a2a2a;font-size:28px;font-weight:500;color:#f1fc00;">{{ $digit }}</div></td>
+        <td width="{{ intdiv(100, strlen($code)) }}%" style="padding:0 3px;"><div style="height:58px;line-height:58px;text-align:center;border-radius:12px;background:#141414;border:1px solid #2a2a2a;font-size:28px;font-weight:500;color:#e7f400;">{{ $digit }}</div></td>
         @endforeach
       </tr></table>
       @if ($action)
