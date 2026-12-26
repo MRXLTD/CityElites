@@ -27,7 +27,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByRole('searchbox', { name: 'Name or handle' }).fill('');
     await mia.waitFor();
     // Phones keep the filters behind a button (the people come first); wider screens show them.
-    const filters = brand.getByRole('button', { name: 'Filters' });
+    const filters = brand.getByRole('button', { name: 'Filters', exact: true });
     const phone = await filters.isVisible();
     if (phone) await filters.click();
     await brand.getByRole('radio', { name: '50K+' }).click();
@@ -45,6 +45,25 @@ export default async function ({ as, shot, step, expect }) {
         await brand.getByRole('radio', { name: 'Any' }).click();
     }
     await leo.waitFor();
+
+    if (!phone) {
+        step('platforms and niches wait behind More filters, which counts what is chosen there');
+        const more = brand.getByRole('button', { name: 'More filters' });
+        const pills = brand.getByRole('group', { name: 'Platform' });
+        expect(!(await pills.isVisible()) && await more.getAttribute('aria-expanded') === 'false', 'closed at first');
+        const heights = await brand.evaluate(() => [...document.querySelectorAll('[aria-label=Show], [aria-label=Audience], [aria-label=Order], [aria-controls=club-more]')].filter((e) => e.offsetWidth).map((e) => Math.round(e.getBoundingClientRect().height)));
+        expect(heights.length === 4 && new Set(heights).size === 1, `all as high as each other (${heights})`);
+        await more.click();
+        await shot(brand, 'club-5-more');
+        await pills.getByRole('button', { name: 'TikTok' }).click();
+        await leo.waitFor({ state: 'detached' });
+        await more.click();
+        expect(!(await pills.isVisible()) && /1/.test(await more.textContent()), 'closed again, it says that one is on');
+        await shot(brand, 'club-6-one-on');
+        await more.click();
+        await pills.getByRole('button', { name: 'All platforms' }).click();
+        await leo.waitFor();
+    }
 
     step('a member opens to their profile with Invite');
     await leo.click();

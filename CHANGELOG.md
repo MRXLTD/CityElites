@@ -15,6 +15,7 @@ between two builds: those lines stand first and move under the next build's numb
 
 - Profiles have a Share button: before Edit on your own, before the three dots on anybody else's.
 - The symbols of Block, Unsend and Remove this photo are red, like their words.
+- Website: in the Club, platforms and niches wait behind More filters; the rest stays in view.
 - Website: on tablets and desktops a profile's numbers stand in one row under the accounts, with the audience among them.
 - Every profile is public: the switch "Show my profile to everyone" is gone.
 
