@@ -12,6 +12,7 @@ use App\Mail\TeamInviteMail;
 use App\Models\AppNotification;
 use App\Models\BrandProfile;
 use App\Models\User;
+use App\Support\PublicCode;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -213,7 +214,7 @@ final class Team
     {
         $account->forceFill([
             'account_type' => 'team',
-            'code' => \App\Support\PublicCode::generate('P', $account),
+            'code' => PublicCode::generate('P', $account),
             'username' => null,
             'setup_done' => null,
             'setup_completed_at' => null,
