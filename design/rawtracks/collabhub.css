@@ -1,7 +1,7 @@
 /* Rawtracks design language — tokens + components.
    Values taken from the Rawtracks theme (main.css): Space Grotesk 300 headings,
    Heebo 300 body, #000 page, #202020/#1a1a1a surfaces, #373737 hairlines,
-   #f5f5f5 text, #ccc body copy, #f1fc00 accent. */
+   #f5f5f5 text, #ccc body copy, #e7f400 accent. */
 @import url(fonts.css);
 
 :root {
@@ -12,7 +12,7 @@
   --text: #f5f5f5;
   --body: #ccc;
   --muted: #989898;
-  --accent: #f1fc00;
+  --accent: #e7f400;
   --on-accent: #000;
   --danger: #ff3d57;   /* theme's pink-red side tabs */
   --font-head: "Space Grotesk", sans-serif;

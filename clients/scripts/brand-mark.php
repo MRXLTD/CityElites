@@ -14,7 +14,7 @@
  */
 ini_set('memory_limit', '512M');
 
-const LIME = [0xF1, 0xFC, 0x00];
+const LIME = [0xE7, 0xF4, 0x00];
 const WHITE = [0xFF, 0xFF, 0xFF];
 /** The browser tab's rounded square: Apple's corner, in parts of its side. */
 const CORNER = 0.2237;

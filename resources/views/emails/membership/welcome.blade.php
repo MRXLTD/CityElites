@@ -6,7 +6,7 @@
 @section('body')
       @if ($creator)
       @include('emails.partials.text', ['slot' => 'Your membership is approved. This is your card: show it when you arrive at a brand, and it is how they check you in.'])
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:18px;background:#f1fc00;background-image:linear-gradient(135deg,#f6ff4d 0%,#f1fc00 45%,#d9e300 100%);padding:22px 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:18px;background:#e7f400;background-image:linear-gradient(135deg,#ecff4d 0%,#e7f400 45%,#d0db00 100%);padding:22px 24px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
             <td style="font-size:15px;font-weight:700;letter-spacing:-0.3px;color:#000000;">{{ trim(implode(' ', $wordmark)) }}</td>

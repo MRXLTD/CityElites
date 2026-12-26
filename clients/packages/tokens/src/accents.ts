@@ -16,7 +16,7 @@ export interface Accent {
 const a = (name: string, label: string, swatch: string, dark: Accent['dark'], light: Accent['light']): Accent => ({ name, label, swatch, dark, light });
 
 export const accents: readonly Accent[] = [
-  a('lime', 'Lime', '#f1fc00', { fill: '#f1fc00', onFill: '#000000', text: '#f1fc00', soft: 'rgba(241,252,0,0.14)' }, { fill: '#f1fc00', onFill: '#000000', text: '#5a6100', soft: 'rgba(170,180,0,0.18)' }),
+  a('lime', 'Lime', '#e7f400', { fill: '#e7f400', onFill: '#000000', text: '#e7f400', soft: 'rgba(231,244,0,0.14)' }, { fill: '#e7f400', onFill: '#000000', text: '#5a6100', soft: 'rgba(170,180,0,0.18)' }),
   a('blue', 'Blue', '#0a84ff', { fill: '#0a84ff', onFill: '#000000', text: '#409cff', soft: 'rgba(10,132,255,0.18)' }, { fill: '#0062d1', onFill: '#ffffff', text: '#0058bd', soft: 'rgba(0,122,255,0.14)' }),
   a('purple', 'Purple', '#bf5af2', { fill: '#bf5af2', onFill: '#000000', text: '#c97af5', soft: 'rgba(191,90,242,0.18)' }, { fill: '#8e32c4', onFill: '#ffffff', text: '#7f2bb0', soft: 'rgba(175,82,222,0.14)' }),
   a('pink', 'Pink', '#ff375f', { fill: '#ff375f', onFill: '#000000', text: '#ff6482', soft: 'rgba(255,55,95,0.18)' }, { fill: '#c8103a', onFill: '#ffffff', text: '#b80f35', soft: 'rgba(255,45,85,0.14)' }),
