@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
 import { Icon, cx } from '@collabhub/ui';
 import type { ReactNode } from 'react';
+import { folds, type artwork } from '../folds';
 import { money } from '../format';
 import type { Plan } from './queries';
 
@@ -23,13 +24,16 @@ function Features({ of: features, wide }: { of: Plan['features']; wide?: boolean
 /**
  * The plans side by side, on the site and in a brand's settings: name, price,
  * what it is for and what it includes. While every plan includes everything,
- * that is said once, below them. One of them stands in the accent colour.
+ * that is said once, below them. One of them stands on the site's artwork, in
+ * the accent colour (user decision 2026-12-26).
  */
-export function PlanPanel({ plans, same, accent, tag, foot }: {
+export function PlanPanel({ plans, same, accent, art = folds, tag, foot }: {
   plans: readonly Plan[];
   same: boolean;
   /** The plan that stands out. */
   accent?: string;
+  /** What it stands on: the artwork in the member's accent, or in the site's lime. */
+  art?: typeof folds | typeof artwork;
   tag?: (plan: Plan) => ReactNode;
   foot?: (plan: Plan, onAccent: boolean) => ReactNode;
 }) {
@@ -39,7 +43,7 @@ export function PlanPanel({ plans, same, accent, tag, foot }: {
         {plans.map((p) => {
           const on = p.slug === accent;
           return (
-            <li key={p.slug} className={cx('flex flex-col gap-5 p-6 md:p-8', on && 'bg-action-gradient text-action-fg')}>
+            <li key={p.slug} className={cx('flex flex-col gap-5 p-6 md:p-8', on && art.className)} style={on ? art.style : undefined}>
               <div className="flex min-h-7 items-center justify-between gap-3">
                 <h3 className="font-display text-2xl">{p.name}</h3>
                 {tag?.(p)}
