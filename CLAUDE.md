@@ -592,7 +592,8 @@ spec is not in the repo: ask the user.
   Upcoming, Requests (received), Sent (their own), Past, which begins with content
   to approve and to be delivered. The Desk counts only what the brand has to answer.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
-  with the invitation's cover, on it the status (`tagTone`) and the other side's
+  with the invitation's cover, on it the status (glass, like "On request", never in colours, U 2026-12-26: web
+  `tagTone="neutral"` and `Pill tone="status"`, iOS `PhotoTag`, `StatusPill`) and the other side's
   photo (`person`); two columns, three on desktop. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **The Club (U: a grid, never a list)**: approved creators; on phones the

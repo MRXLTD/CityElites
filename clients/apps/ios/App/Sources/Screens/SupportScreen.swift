@@ -90,7 +90,7 @@ struct SupportScreen: View {
                             .background(theme.action, in: Capsule())
                             .accessibilityLabel("\(row.unread) unread")
                     } else if !row.open {
-                        Pill("Closed")
+                        StatusPill("Closed")
                     }
                 }
             }

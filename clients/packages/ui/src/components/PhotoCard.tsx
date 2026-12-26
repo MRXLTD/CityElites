@@ -6,8 +6,6 @@ import { Carousel } from './Carousel';
 const tagTones = {
   accent: 'bg-action-gradient text-action-fg',
   neutral: 'glass text-fg',
-  positive: 'bg-surface-raised text-positive',
-  negative: 'bg-surface-raised text-negative',
 } as const;
 
 export interface PhotoCardProps {
@@ -26,7 +24,7 @@ export interface PhotoCardProps {
   meta?: ReactNode;
   /** Top-left label on the photo, for example "New". */
   tag?: string;
-  /** `neutral` for a quiet label, for example "Ineligible"; the others say how a booking stands. */
+  /** `neutral`: glass, for a quiet label and for how a booking stands (user decision 2026-12-26). */
   tagTone?: keyof typeof tagTones;
   /** Bottom-left on the photo: whose it is (an Avatar). */
   person?: ReactNode;

@@ -156,7 +156,6 @@ struct BookingCard: View {
             detail: booking.when,
             // A confirmed booking says so in green, like Completed (user decision 2026-12-18).
             tag: BookingText.status(booking.status),
-            tone: BookingText.tone(booking.status),
             person: Avatar(name: booking.otherName, imageURL: booking.otherImage, size: 34, elite: booking.otherIsElite),
             seed: booking.id,
             images: Array(booking.offer.imageURLs.prefix(1)),

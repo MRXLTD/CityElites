@@ -14,6 +14,7 @@ between two builds: those lines stand first and move under the next build's numb
 ## 0.17.0
 
 - Profiles: a creator with a Known as name has their own name below it, in brackets.
+- Bookings, requests and invitations: how they stand is shown on the same glass label as "On request" in Discover.
 
 ## 0.16.1
 

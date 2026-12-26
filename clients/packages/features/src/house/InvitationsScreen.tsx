@@ -50,6 +50,7 @@ export function InvitationsScreen({ onOpen, onNew, onScan }: { onOpen: (code: st
             images={inv.images.map((p) => p.url)}
             photoLabel={(n) => t('discover.photoN', { n })}
             tag={inv.status !== 'active' ? t('invitations.paused') : undefined}
+            tagTone="neutral"
             title={inv.title}
             meta={
               <>
