@@ -85,7 +85,7 @@ export function MoreSheet({ open, onOpenChange, report, block, name }: { open: b
     <Sheet open={open} onOpenChange={onOpenChange} title={name} closeLabel={t('common.close')}>
       <Card tone="list" padding="none">
         <ListRow title={report.label} leading={<Icon name="flag" size="sm" className="text-accent" />} onClick={report.onClick} />
-        {block ? <ListRow title={t('block.action', { name })} leading={<Icon name="block" size="sm" className="text-accent" />} onClick={block} /> : null}
+        {block ? <ListRow title={t('block.action', { name })} leading={<Icon name="block" size="sm" className="text-negative" />} onClick={block} /> : null}
       </Card>
     </Sheet>
   );

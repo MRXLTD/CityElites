@@ -484,3 +484,26 @@ public struct CardFinishGlow: View {
         }
     }
 }
+
+/// A menu's row that takes something away: its symbol is as red as its words
+/// (user decision 2026-12-26). A menu tints every symbol with the accent, unless
+/// the picture brings its own colour.
+public struct DestructiveLabel: View {
+    private let title: String
+    private let systemImage: String
+
+    public init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    public var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            if let red = UIImage(systemName: systemImage)?.withTintColor(.systemRed, renderingMode: .alwaysOriginal) {
+                Image(uiImage: red)
+            }
+        }
+    }
+}

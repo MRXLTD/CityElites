@@ -224,7 +224,7 @@ struct ThreadScreen: View {
                         if m.body != nil {
                             Button { editText = m.body ?? ""; editing = m } label: { Label("Edit", systemImage: "pencil") }
                         }
-                        Button(role: .destructive) { Task { await unsend(m) } } label: { Label("Unsend", systemImage: "arrow.uturn.backward") }
+                        Button(role: .destructive) { Task { await unsend(m) } } label: { DestructiveLabel("Unsend", systemImage: "arrow.uturn.backward") }
                     }
                     if let body = m.body {
                         Button { UIPasteboard.general.string = body } label: { Label("Copy", systemImage: "doc.on.doc") }

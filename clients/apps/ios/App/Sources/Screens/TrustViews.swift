@@ -71,7 +71,7 @@ private struct MoreActions<Before: ToolbarContent>: ViewModifier {
         Menu {
             Button { reports = true } label: { Label(report, systemImage: "flag") }
             if member.canBeBlocked {
-                Button(role: .destructive) { asksBlock = true } label: { Label("Block \(member.name)", systemImage: "nosign") }
+                Button(role: .destructive) { asksBlock = true } label: { DestructiveLabel("Block \(member.name)", systemImage: "nosign") }
             }
         } label: {
             Image(systemName: "ellipsis")

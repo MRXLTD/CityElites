@@ -222,8 +222,10 @@ struct GalleryEditor: View {
                             }
                         }
                         if photos.count > 1 {
-                            Button("Remove this photo", systemImage: "trash", role: .destructive) {
+                            Button(role: .destructive) {
                                 change(photos.filter { $0.id != photo.id })
+                            } label: {
+                                DestructiveLabel("Remove this photo", systemImage: "trash")
                             }
                         }
                     } label: {
