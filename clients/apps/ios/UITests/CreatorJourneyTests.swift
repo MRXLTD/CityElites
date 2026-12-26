@@ -326,12 +326,15 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(known.waitForExistence(timeout: 10), "About says what is good to know")
             sleep(1)
             shot("17b-my-profile-about")
+            scrollTo(known)
             known.swipeRight()
             XCTAssertTrue(text(containing: "Recent collaborations").waitForExistence(timeout: 10), "A swipe leads back")
             sleep(1)
             XCTAssertTrue(segment("Collaborations").isSelected, "The slider follows the swipe")
             // One's own photo asks first; seen large they are swiped through.
             app.swipeDown(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+            sleep(1)
             button(beginning: "View or change your photo").tap()
             button("View photo").tap()
             XCTAssertTrue(button("Close").waitForExistence(timeout: 10), "The photo opens large")
@@ -531,6 +534,12 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(notice.waitForExistence(timeout: 20), "A banner should show over the app")
             shot("27-push-banner")
             notice.tap()
+            if !button("Conversation").waitForExistence(timeout: 10) {
+                // It leaves by itself after some seconds, on a slow Mac before the tap: once more, without a picture.
+                push("Your booking tomorrow", "Show your card when you arrive", url: "/bookings/\(code)")
+                XCTAssertTrue(notice.waitForExistence(timeout: 20), "A second banner should show")
+                notice.tap()
+            }
             XCTAssertTrue(button("Conversation").waitForExistence(timeout: 20), "The tap should open the booking")
             XCTAssertTrue(app.tabBars.buttons["Bookings"].isSelected, "On the tab it belongs to")
             shot("27b-push-opened")

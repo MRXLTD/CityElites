@@ -31,6 +31,13 @@ struct SwipePages<Value: Hashable>: View {
         }
         .onChange(of: selection) { if shown != selection { withAnimation(.smooth(duration: 0.35)) { shown = selection } } }
         .onChange(of: shown) { if let shown, shown != selection { selection = shown } }
+        // The pages stand where they should once they know how wide they are.
+        .onChange(of: width, initial: true) {
+            guard width > 0, selection != options.first?.value else { return }
+            let open: Value = selection
+            shown = nil
+            Task { shown = open }
+        }
     }
 
     private var pages: some View {
