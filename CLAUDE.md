@@ -208,7 +208,7 @@ spec is not in the repo: ask the user.
 - **Shell** (`AppShell`): phones = floating glass tab bar, creators with a floating
   My Card. **Scan (U 2026-12-25): never floating**; always in the brands' rail and
   sidebar, a tile on the Desk, on phones in the bar of
-  Invitations (right of the plus, U) and Requests, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
+  Invitations (right of the plus, U) and Bookings, as on the iPhone. Tablets = 96px rail; desktop (1024+) = 256px
   sidebar with Settings and the account. The bar and rail use
   `NavItem.shortLabel` ("Invites"). `menuPlace()` in `App.tsx` decides the
   marked item (settings pages are Me on phones, Settings elsewhere; someone's
@@ -286,7 +286,7 @@ spec is not in the repo: ask the user.
   34/28/22/20/17; Next booking's title is `.headline` (U). Only My Card may
   turn (`Orientation`). Splash: crown + name in Extra Bold, ≥1 s (U).
 - Creators: Home, Bookings, Discover, Inbox, Me (Discover in the middle, U 2026-12-26; also on the web's phone bar, while its rail and sidebar keep Home, Discover, Bookings). Brands: Desk, Invitations,
-  Requests, Inbox, Me (the Club opens from the Desk). Tapping a tab again
+  Bookings (U 2026-12-26: never "Requests" in the menu; the page stays `/requests`), Inbox, Me (the Club opens from the Desk). Tapping a tab again
   reopens its first screen. Me has no title.
 - **No sign-up in the app (U)**: joining is on the web; the login has Activate
   your card. The icon follows the accent only if App Settings → Apply to app

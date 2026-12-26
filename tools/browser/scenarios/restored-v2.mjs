@@ -57,7 +57,7 @@ export default async function ({ as, shot, step, expect }) {
     const brand = await as('brand');
     await brand.goto('/');
     await brand.getByRole('heading', { name: /Harbour Kitchen/ }).waitFor();
-    await nav(brand, 'Requests').click();
+    await nav(brand, 'Bookings').click();
     await brand.getByRole('radio', { name: 'Upcoming' }).click();
     // Upcoming lists the soonest visit first (Mia's brunch is today), so pick the dinner by name.
     await brand.getByRole('button', { name: /Mia Travels, Tasting menu for two/ }).click();
@@ -102,7 +102,7 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByText('Invitation updated').first().waitFor();
 
     step('brand opens a creator profile from a request and invites them');
-    await nav(brand, 'Requests').click();
+    await nav(brand, 'Bookings').click();
     await brand.getByText('Leo Eats').first().click();
     await brand.getByRole('button', { name: /Leo Eats/ }).click();
     await brand.getByRole('heading', { name: 'Leo Eats', exact: true }).waitFor();

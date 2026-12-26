@@ -68,7 +68,7 @@ final class BrandJourneyTests: JourneyTestCase {
 
         // 3. Leo's request: conversation, then accept.
         step("Answer a request") {
-            openTab("Requests")
+            openTab("Bookings")
             let row = text(containing: "Leo Eats")
             XCTAssertTrue(row.waitForExistence(timeout: 20))
             shot("07-requests")

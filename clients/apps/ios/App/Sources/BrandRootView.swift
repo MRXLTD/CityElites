@@ -40,7 +40,7 @@ struct BrandRootView: View {
                 .tabItem { Label("Invitations", systemImage: "envelope.open") }
                 .tag(HouseTab.invitations)
             page(.requests, BookingsScreen(showsCard: .constant(false), scope: $scope, forBrand: true))
-                .tabItem { Label("Requests", systemImage: "calendar") }
+                .tabItem { Label("Bookings", systemImage: "calendar") }
                 .tag(HouseTab.requests)
             page(.inbox, InboxScreen(showsCard: .constant(false), badge: badge))
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
