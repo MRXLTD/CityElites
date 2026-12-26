@@ -1846,7 +1846,7 @@ export interface paths {
          *     An open conversation asks every few seconds with the `version` of the
          *     last answer: as long as nothing changed the answer is only
          *     `{"unchanged": true}`. `wait` (seconds, max 20) held the request open
-         *     instead; only iPhone builds before 0.17.0 still send it, and no `version`.
+         *     instead; only iPhone builds before 0.16.0 still send it, and no `version`.
          */
         get: operations["v1.thread.show"];
         put?: never;

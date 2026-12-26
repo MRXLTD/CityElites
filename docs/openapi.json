@@ -9417,7 +9417,7 @@
         "/collaborations/{collaboration}/thread": {
             "get": {
                 "operationId": "v1.thread.show",
-                "description": "First call (`after=0`) returns the latest 50 messages. Later calls pass the\nhighest message id seen as `after` and the `marker` from the previous\nresponse as `since`, and receive new messages, edited ones and the ids\nremoved.\n\nAn open conversation asks every few seconds with the `version` of the\nlast answer: as long as nothing changed the answer is only\n`{\"unchanged\": true}`. `wait` (seconds, max 20) held the request open\ninstead; only iPhone builds before 0.17.0 still send it, and no `version`.",
+                "description": "First call (`after=0`) returns the latest 50 messages. Later calls pass the\nhighest message id seen as `after` and the `marker` from the previous\nresponse as `since`, and receive new messages, edited ones and the ids\nremoved.\n\nAn open conversation asks every few seconds with the `version` of the\nlast answer: as long as nothing changed the answer is only\n`{\"unchanged\": true}`. `wait` (seconds, max 20) held the request open\ninstead; only iPhone builds before 0.16.0 still send it, and no `version`.",
                 "summary": "Read a thread",
                 "tags": [
                     "Message"
