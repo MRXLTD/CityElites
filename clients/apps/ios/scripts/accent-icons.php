@@ -20,7 +20,7 @@ if (count($m) < 2) {
     exit(1);
 }
 
-$lime = 241; // min(red, green) of the base lime #f1fc00, minus its blue (0)
+$lime = 231; // min(red, green) of the base lime #e7f400, minus its blue (0)
 foreach ($m as [, $name, $hex]) {
     if ($name === 'lime') {
         continue;

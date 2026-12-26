@@ -12,7 +12,7 @@
         @endif
         <span style="display:block;margin-top:14px;font-size:19px;line-height:1.3;font-weight:500;letter-spacing:-0.3px;color:#ffffff;">{{ $i['title'] }}</span>
         <span style="display:block;margin-top:4px;font-size:14px;line-height:1.5;color:#b5b5b5;">{{ implode(' · ', array_filter([$i['brand'], $i['place']])) }}</span>
-        <span style="display:block;font-size:14px;line-height:1.5;color:#f1fc00;">{{ $i['dates'] }}</span>
+        <span style="display:block;font-size:14px;line-height:1.5;color:#e7f400;">{{ $i['dates'] }}</span>
       </a>
       @endforeach
       @if ($more > 0)
