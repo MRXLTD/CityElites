@@ -50,14 +50,18 @@ class SecurityController extends Controller
      *
      * Browsers and phones, this one first.
      *
-     * @return array{data: list<array{id: string, kind: string, name: string, ip: string|null, last_active_at: string|null, current: bool}>}
+     * @response array{data: list<array{id: string, kind: string, name: string, ip: string|null, last_active_at: string|null, current: bool}>}
      */
     public function index(Request $request): array
     {
         return ['data' => SignIns::of($request->user(), $request)];
     }
 
-    /** Log out a device */
+    /**
+     * Log out a device
+     *
+     * @response array{data: list<array{id: string, kind: string, name: string, ip: string|null, last_active_at: string|null, current: bool}>}
+     */
     public function destroy(Request $request, string $id): JsonResponse
     {
         abort_unless(SignIns::end($request->user(), $id), 404);
@@ -65,7 +69,11 @@ class SecurityController extends Controller
         return response()->json(['data' => SignIns::of($request->user(), $request)]);
     }
 
-    /** Log out everywhere else */
+    /**
+     * Log out everywhere else
+     *
+     * @response array{data: list<array{id: string, kind: string, name: string, ip: string|null, last_active_at: string|null, current: bool}>}
+     */
     public function destroyOthers(Request $request): JsonResponse
     {
         $token = $request->user()->currentAccessToken();

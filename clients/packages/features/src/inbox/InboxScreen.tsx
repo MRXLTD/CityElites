@@ -54,7 +54,15 @@ function Conversations({ onOpen }: { onOpen: (code: string) => void }) {
                 detail={r.last_message ?? t('inbox.noMessages')}
                 leading={<Avatar name={r.other.name} src={r.other.image_url ?? undefined} elite={r.other.elite} />}
                 tag={r.last_at ? <span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span> : null}
-                trailing={r.unread > 0 ? <Pill tone="accent">{t('inbox.unread', { count: r.unread })}</Pill> : null}
+                trailing={
+                  r.unread > 0 ? (
+                    // Phones show the number alone, so the name keeps its room.
+                    <Pill tone="accent">
+                      <span aria-hidden="true" className="md:hidden">{r.unread}</span>
+                      <span className="max-md:sr-only">{t('inbox.unread', { count: r.unread })}</span>
+                    </Pill>
+                  ) : null
+                }
                 onClick={() => onOpen(r.code)}
               />
             ))}

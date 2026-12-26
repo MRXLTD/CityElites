@@ -10026,13 +10026,25 @@
                     }
                 },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "integer",
-                                    "const": 201
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "received"
+                                        },
+                                        "email": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "email"
+                                    ]
                                 }
                             }
                         }
@@ -10410,62 +10422,40 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "anyOf": [
-                                                    {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "id": {
-                                                                "type": "string",
-                                                                "description": "Never the session's own id: that is the key to it."
-                                                            },
-                                                            "kind": {
-                                                                "type": "string",
-                                                                "const": "web"
-                                                            },
-                                                            "name": {
-                                                                "anyOf": [
-                                                                    {
-                                                                        "type": "string"
-                                                                    },
-                                                                    {
-                                                                        "type": "string",
-                                                                        "enum": [
-                                                                            "Edge",
-                                                                            "Opera",
-                                                                            "Samsung Internet",
-                                                                            "Firefox",
-                                                                            "Chrome",
-                                                                            "Safari",
-                                                                            "A browser"
-                                                                        ]
-                                                                    }
-                                                                ]
-                                                            },
-                                                            "ip": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "last_active_at": {
-                                                                "type": "string"
-                                                            },
-                                                            "current": {
-                                                                "type": "boolean"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "id",
-                                                            "kind",
-                                                            "name",
-                                                            "ip",
-                                                            "last_active_at",
-                                                            "current"
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "ip": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
                                                         ]
                                                     },
-                                                    {
-                                                        "type": "string"
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "current": {
+                                                        "type": "boolean"
                                                     }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "kind",
+                                                    "name",
+                                                    "ip",
+                                                    "last_active_at",
+                                                    "current"
                                                 ]
                                             }
                                         }
@@ -10499,62 +10489,40 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "anyOf": [
-                                                    {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "id": {
-                                                                "type": "string",
-                                                                "description": "Never the session's own id: that is the key to it."
-                                                            },
-                                                            "kind": {
-                                                                "type": "string",
-                                                                "const": "web"
-                                                            },
-                                                            "name": {
-                                                                "anyOf": [
-                                                                    {
-                                                                        "type": "string"
-                                                                    },
-                                                                    {
-                                                                        "type": "string",
-                                                                        "enum": [
-                                                                            "Edge",
-                                                                            "Opera",
-                                                                            "Samsung Internet",
-                                                                            "Firefox",
-                                                                            "Chrome",
-                                                                            "Safari",
-                                                                            "A browser"
-                                                                        ]
-                                                                    }
-                                                                ]
-                                                            },
-                                                            "ip": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "last_active_at": {
-                                                                "type": "string"
-                                                            },
-                                                            "current": {
-                                                                "type": "boolean"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "id",
-                                                            "kind",
-                                                            "name",
-                                                            "ip",
-                                                            "last_active_at",
-                                                            "current"
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "ip": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
                                                         ]
                                                     },
-                                                    {
-                                                        "type": "string"
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "current": {
+                                                        "type": "boolean"
                                                     }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "kind",
+                                                    "name",
+                                                    "ip",
+                                                    "last_active_at",
+                                                    "current"
                                                 ]
                                             }
                                         }
@@ -10600,62 +10568,40 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "anyOf": [
-                                                    {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "id": {
-                                                                "type": "string",
-                                                                "description": "Never the session's own id: that is the key to it."
-                                                            },
-                                                            "kind": {
-                                                                "type": "string",
-                                                                "const": "web"
-                                                            },
-                                                            "name": {
-                                                                "anyOf": [
-                                                                    {
-                                                                        "type": "string"
-                                                                    },
-                                                                    {
-                                                                        "type": "string",
-                                                                        "enum": [
-                                                                            "Edge",
-                                                                            "Opera",
-                                                                            "Samsung Internet",
-                                                                            "Firefox",
-                                                                            "Chrome",
-                                                                            "Safari",
-                                                                            "A browser"
-                                                                        ]
-                                                                    }
-                                                                ]
-                                                            },
-                                                            "ip": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "last_active_at": {
-                                                                "type": "string"
-                                                            },
-                                                            "current": {
-                                                                "type": "boolean"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "id",
-                                                            "kind",
-                                                            "name",
-                                                            "ip",
-                                                            "last_active_at",
-                                                            "current"
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "ip": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
                                                         ]
                                                     },
-                                                    {
-                                                        "type": "string"
+                                                    "last_active_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "current": {
+                                                        "type": "boolean"
                                                     }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "kind",
+                                                    "name",
+                                                    "ip",
+                                                    "last_active_at",
+                                                    "current"
                                                 ]
                                             }
                                         }

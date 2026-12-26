@@ -7,6 +7,7 @@ import { eligibilityMessages, errorMessage } from '../errors';
 import { formatSlot, reuseLabel, shortCount, statusLabel } from '../format';
 import { RewardsList } from '../rewards';
 import { StandingSeal } from '../standing';
+import { ReportSheet } from '../trust/ReportSheet';
 import { useInvitation } from './queries';
 
 /**
@@ -22,6 +23,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
   const [party, setParty] = useState(1);
   const [locationId, setLocationId] = useState<number | null>(null);
   const [note, setNote] = useState('');
+  const [reporting, setReporting] = useState(false);
 
   const request = useMutation({
     mutationFn: async () =>
@@ -209,7 +211,11 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand }:
             {request.isError ? <Banner>{errorMessage(request.error)}</Banner> : null}
           </>
         )}
+        <button type="button" onClick={() => setReporting(true)} className="self-start text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
+          {t('report.invitation')}
+        </button>
       </div>
+      <ReportSheet open={reporting} onOpenChange={setReporting} subject={{ kind: 'invitation', code }} title={t('report.invitation')} name={inv.brand.name} />
     </>,
     cta,
   );

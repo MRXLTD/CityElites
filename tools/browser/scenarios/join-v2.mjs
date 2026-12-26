@@ -1,7 +1,7 @@
-// Joining, end to end (the 2026-12-18 flow): a creator applies, a brand
-// registers on its own page with an emailed code and is in at once; an admin
-// approves the creator, whose welcome email carries the card number, and the
-// card activates the membership. The sandbox logs mail (MAIL_MAILER=log), so
+// Joining, end to end: a creator applies, a brand registers on its own page
+// with an emailed code and sets up its account at once; an admin approves the
+// creator, whose welcome email carries the card number, and the card activates
+// the membership. What both fill in then: setup-v2. The sandbox logs mail (MAIL_MAILER=log), so
 // codes and card numbers are read from the log.
 import { readFileSync } from 'node:fs';
 
@@ -18,6 +18,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await guest.getByLabel('Your name').fill('Elena Vasiljeva');
     await guest.getByLabel('Email').fill('elena@example.test');
     await guest.getByRole('textbox', { name: 'City' }).fill('Riga');
+    await guest.getByLabel('Date of birth').fill('1998-05-20');
     // Every platform is one row (no pills): type a handle, the + turns into −.
     expect(await guest.getByRole('group', { name: 'Platform', exact: true }).count() === 0, 'no platform pills');
     await guest.getByLabel('Instagram handle').fill('elena.v');
@@ -48,8 +49,8 @@ export default async function ({ as, go, shot, step, expect }) {
     const code = last(/(\d{6}) is your [^\n]* confirmation code/g);
     expect(code, 'a confirmation code was logged');
     await brand.getByLabel('Confirmation code').fill(code);
-    await brand.getByRole('heading', { name: 'Maison Verde' }).waitFor();
-    await brand.getByText('Finish setting up').waitFor();
+    await brand.getByRole('heading', { name: 'Your picture' }).waitFor();
+    await brand.getByText('Step 1 of 3').waitFor();
     await shot(brand, 'j-4-brand-in');
 
     step('an admin approves the creator');
@@ -57,7 +58,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await go(admin, '/admin/membership');
     await shot(admin, 'j-5-queue');
     await admin.getByRole('row', { name: /Elena Vasiljeva/ }).getByRole('link', { name: /Review/ }).click();
-    await admin.getByRole('button', { name: /Approve and send invitation/ }).click();
+    await admin.getByRole('button', { name: /Approve and send the card/ }).click();
     await admin.getByText(/Approved\. The account is open/).waitFor();
     const number = last(/Your card number: (\d{4} ?\d{4})/g)?.replace(' ', '');
     expect(number, 'the welcome email carried the card number');
@@ -72,6 +73,6 @@ export default async function ({ as, go, shot, step, expect }) {
     }, number);
     await member.getByRole('heading', { name: 'Activate your card' }).waitFor();
     await member.getByRole('button', { name: 'Activate', exact: true }).click();
-    await member.getByRole('heading', { name: /Hello, Elena/ }).waitFor();
+    await member.getByRole('heading', { name: 'Your photo' }).waitFor();
     await shot(member, 'j-6-creator-in');
 }

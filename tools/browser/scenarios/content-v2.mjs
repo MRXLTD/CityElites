@@ -40,6 +40,9 @@ export default async function ({ as, shot, step, expect }) {
     const link = leo.getByLabel('Link to your post');
     expect((await link.inputValue()) === 'https://instagram.com/p/winepairing', 'the sheet starts from the previous delivery');
     await link.fill('https://instagram.com/p/winepairing-v2');
+    // Whoever gets something for it says it is an ad (user decision 2026-12-25).
+    const again = leo.getByRole('dialog').getByRole('button', { name: 'Resubmit delivery' });
+    if (await again.isDisabled()) await leo.getByRole('switch', { name: 'It’s marked as an ad' }).click();
     await shot(leo, 'c-5-resubmit-sheet');
     await leo.getByRole('dialog').getByRole('button', { name: 'Resubmit delivery' }).click();
     await leo.getByText('Delivered', { exact: true }).first().waitFor();

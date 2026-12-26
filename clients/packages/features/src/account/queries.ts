@@ -3,7 +3,12 @@ import { unwrap, useApi } from '../api';
 
 export function useAccount() {
   const api = useApi();
-  return useQuery({ queryKey: ['account'], queryFn: async () => unwrap(await api.GET('/account')) });
+  return useQuery({
+    queryKey: ['account'],
+    queryFn: async () => unwrap(await api.GET('/account')),
+    // A look at a bio (POST …/proof) is answered here a little later.
+    refetchInterval: (q) => (q.state.data?.socials.some((s) => s.proof === 'checking') ? 2_000 : false),
+  });
 }
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
@@ -21,7 +26,7 @@ function useAccountWrite<V>(fn: (v: V) => Promise<Account>) {
 
 export function useUpdateAccount() {
   const api = useApi();
-  return useAccountWrite(async (body: Record<string, string | null>) => unwrap(await api.PATCH('/account', { body: body as never })));
+  return useAccountWrite(async (body: Record<string, string | boolean | null>) => unwrap(await api.PATCH('/account', { body: body as never })));
 }
 
 export function useUpdateSocials() {
@@ -29,6 +34,22 @@ export function useUpdateSocials() {
   return useAccountWrite(async (socials: { platform: string; username: string }[]) =>
     unwrap(await api.PUT('/account/socials', { body: { socials } as never })),
   );
+}
+
+/** Reads the account's bio for the member's code. */
+export function useProveSocial() {
+  const api = useApi();
+  return useAccountWrite(async (platform: string) => unwrap(await api.POST('/account/socials/{platform}/proof', { params: { path: { platform } } })) as Account);
+}
+
+/** One step of the first setup is right. The last one opens the app (`me.setup` is empty then). */
+export function useConfirmStep() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (step: string) => unwrap(await api.POST('/me/setup', { body: { step } as never })),
+    onSuccess: (user) => qc.setQueryData(['me'], user),
+  });
 }
 
 export function useUploadPhoto() {

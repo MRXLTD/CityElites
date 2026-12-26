@@ -4,8 +4,8 @@ import { useLogout, useMe } from '../session';
 
 /**
  * Settings, laid out like iOS Settings: one list for creators and brands
- * (user decisions 2026-12-19 and 2026-12-23). Only the second row differs:
- * a creator's card, a brand's locations. The profile itself is Me.
+ * (user decisions 2026-12-19, 2026-12-23 and 2026-12-25). Only the second row
+ * differs: a creator's card, a brand's locations. The profile itself is Me.
  */
 export function MeScreen({
   onLoggedOut,
@@ -13,6 +13,7 @@ export function MeScreen({
   onAccount,
   onLocations,
   onCardSettings,
+  onPrivacy,
   onSupport,
 }: {
   onLoggedOut: () => void;
@@ -20,10 +21,12 @@ export function MeScreen({
   onAccount: () => void;
   onLocations: () => void;
   onCardSettings: () => void;
+  onPrivacy: () => void;
   onSupport: () => void;
 }) {
   const me = useMe();
   const logout = useLogout();
+  const brand = me.data?.account_type === 'brand';
   const row = (icon: IconName, title: string, onClick: () => void) => (
     <ListRow
       title={title}
@@ -43,10 +46,11 @@ export function MeScreen({
       <div className="flex flex-col gap-6 px-5 md:px-8">
         <Card tone="list" padding="none">
           {row('user', t('me.accountRow'), onAccount)}
-          {me.data?.account_type === 'brand' ? row('pin', t('me.locationsRow'), onLocations) : null}
+          {brand ? row('pin', t('me.locationsRow'), onLocations) : null}
           {me.data?.account_type === 'influencer' ? row('card', t('me.cardRow'), onCardSettings) : null}
           {row('gear', t('me.settings'), onSettings)}
-          {row('mail', t('me.supportRow'), onSupport)}
+          {row('shield', t('me.privacyRow'), onPrivacy)}
+          {row('mail', t(brand ? 'me.supportRowBrand' : 'me.supportRow'), onSupport)}
         </Card>
         {/* A small link, like "Leave"; from desktop up it sits under the sidebar's account (user decision 2026-12-19). */}
         <button

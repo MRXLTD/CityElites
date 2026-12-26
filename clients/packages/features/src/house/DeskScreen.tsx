@@ -63,14 +63,12 @@ export function DeskScreen({
   onOpenRequest,
   onSeeRequests,
   onScan,
-  onSetup,
   onOpenInvitation,
 }: {
   onOpenRequest: (code: string) => void;
   /** A tile, or See all: Requests on that list. */
   onSeeRequests: (scope: 'requests' | 'upcoming' | 'past') => void;
   onScan: () => void;
-  onSetup: () => void;
   onOpenInvitation?: (code: string) => void;
 }) {
   const desk = useDesk();
@@ -91,13 +89,10 @@ export function DeskScreen({
       {/* Laid out like the creator's Home: four small tiles that open their lists first. */}
       <PageHeader scrolls eyebrow={t('house.deskSubtitle')} title={t('house.deskGreeting', { name: d.business_name })} />
       <div className="flex flex-col gap-10 px-5 md:px-8">
-        {me.data && !me.data.profile_complete ? (
+        {me.data?.brand_waiting ? (
           <Banner tone="accent">
-            <span className="block font-display">{t('setup.brandTitle')}</span>
-            <span className="block">{t('setup.brandBody')}</span>
-            <button type="button" onClick={onSetup} className="mt-2 inline-block font-semibold underline outline-focus focus-visible:outline-2">
-              {t('setup.brandAction')}
-            </button>
+            <span className="block font-display">{t('setup.waitingTitle')}</span>
+            <span className="block">{t('setup.waitingBody')}</span>
           </Banner>
         ) : null}
         <PushCard />

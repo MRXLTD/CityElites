@@ -109,10 +109,10 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['error' => ['code' => $e->reason, 'message' => $e->getMessage(), 'context' => (object) []]], $e->status);
         });
 
-        // A missing record in the API says so in words, never the model's
-        // class name ("No query results for model [App\\Models\\User]").
+        // What is missing in the API, or not for this member, says so in words,
+        // never the model's class name ("No query results for model [App\\Models\\User]").
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
-            if (! $request->is('api/*') || ! $e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+            if (! $request->is('api/*')) {
                 return null;
             }
 

@@ -3,22 +3,20 @@ import { Banner, Button, CodeInput, Skeleton, TextField } from '@collabhub/ui';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { useRef, useState, type FormEvent } from 'react';
 import { HandleRow } from '../account/HandleRow';
-import { errorMessage } from '../errors';
+import { errorMessage, fieldError } from '../errors';
 import { PLATFORMS } from '../format';
+import { LegalNote } from '../site/LegalNote';
 import { useConfirmBrand, useJoinOptions, useRegisterBrand, useSubmitJoin } from './queries';
 
 type Social = { platform: string; username: string };
 
 /**
- * Joining (user decisions 2026-12-18). Creators ask with the least we need
- * to check them (name, email, city, handles, niches) and wait for a review;
- * approval emails their card. Brands register (business, name, email),
- * confirm the email with a code and start at once.
- */
-/**
- * Joining: two separate pages (user decision 2026-12-18), `/join` for
- * creators (an application) and `/join/brand` for brands (register with an
- * email code). No switch between them on the page.
+ * Joining: two separate pages (user decisions 2026-12-18 and 2026-12-25), no
+ * switch between them. `/join`: creators ask with the least we need to check
+ * them (name, email, city, birthday, handles, niches) and wait for a review;
+ * approval emails their card. `/join/brand`: brands register, confirm the
+ * email with a code and set up their account at once; publishing and inviting
+ * wait until our team has looked at them.
  */
 export function JoinScreen({ onSent, onRegistered, onLogin, type = 'creator' }: { onSent: () => void; onRegistered: () => void; onLogin: () => void; type?: 'creator' | 'brand' }) {
 
@@ -43,7 +41,7 @@ export function JoinScreen({ onSent, onRegistered, onLogin, type = 'creator' }: 
 function CreatorForm({ onSent }: { onSent: () => void }) {
   const options = useJoinOptions();
   const submit = useSubmitJoin();
-  const [f, setF] = useState({ name: '', email: '', city: '' });
+  const [f, setF] = useState({ name: '', email: '', city: '', born_on: '' });
   // Every platform listed once; empty = not added (user decision 2026-12-18).
   const [handles, setHandles] = useState<Record<string, string>>({});
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -64,6 +62,7 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
       <TextField label={t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
       <TextField label={t('join.city')} icon="pin" value={f.city} onChange={set('city')} required />
+      <TextField label={t('join.birthday')} hint={t('join.birthdayHint')} icon="calendar" type="date" min="1900-01-02" value={f.born_on} onChange={set('born_on')} error={fieldError(submit.error, 'born_on')} required autoComplete="bday" />
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 ch-caps px-1 text-2xs text-fg-muted">{t('join.platforms')}</legend>
@@ -110,7 +109,8 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
         <p className="px-1 text-sm text-fg-muted">{t('join.nichesHint', { max })}</p>
       </fieldset>
 
-      {submit.isError ? <Banner>{errorMessage(submit.error)}</Banner> : null}
+      {submit.isError && !fieldError(submit.error, 'born_on') ? <Banner>{errorMessage(submit.error)}</Banner> : null}
+      <LegalNote text="join.privacy" />
       <Button type="submit" size="lg" disabled={submit.isPending || niches.length === 0 || socials.length === 0}>
         {submit.isPending ? t('join.sending') : t('join.submit')}
       </Button>
@@ -167,6 +167,7 @@ function BrandForm({ onRegistered }: { onRegistered: () => void }) {
       <TextField label={t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
       {register.isError ? <Banner>{errorMessage(register.error)}</Banner> : null}
+      <LegalNote text="join.privacy" />
       <Button type="submit" size="lg" disabled={register.isPending}>
         {t('join.register')}
       </Button>

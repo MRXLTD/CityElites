@@ -12,7 +12,10 @@
 <meta name="color-scheme" content="dark">
 <meta name="supported-color-schemes" content="dark">
 <title>@yield('title')</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+{{-- Outlook would fall back to Times New Roman if it read this. --}}
+<!--[if !mso]><!-->
+<style>{!! "@font-face{font-family:'Plus Jakarta Sans';font-weight:200 800;src:url('".route('mail-font')."') format('woff2');}" !!}</style>
+<!--<![endif]-->
 </head>
 <body style="margin:0;padding:0;background:#0b0b0b;-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">@yield('preheader')</div>

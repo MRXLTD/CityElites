@@ -73,8 +73,14 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('radio', { name: 'Delivery' }).click();
     await page.getByText('Sunday Brunch Club').first().click();
     await page.getByText('Checked in').first().waitFor();
+    // What the law asks of the content, and the tick that goes with it (user decision 2026-12-25).
+    await page.getByRole('heading', { name: 'This is advertising' }).waitFor();
+    await shot(page, 'v2-7-ad', { full: true });
     await page.getByRole('button', { name: 'Submit delivery' }).click();
     await page.getByLabel('Link to your post').fill('https://instagram.com/reel/abc123');
+    expect(await page.getByRole('dialog').getByRole('button', { name: 'Submit delivery' }).isDisabled(), 'not before it is marked as an ad');
+    await page.getByRole('switch', { name: 'It’s marked as an ad' }).click();
+    await shot(page, 'v2-7-deliver');
     await page.getByRole('dialog').getByRole('button', { name: 'Submit delivery' }).click();
     await page.getByText('Delivered', { exact: true }).first().waitFor();
     await shot(page, 'v2-8-delivered');

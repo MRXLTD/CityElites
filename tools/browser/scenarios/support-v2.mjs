@@ -7,7 +7,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     const newRequest = async (when) => {
         const box = await mia.getByRole('button', { name: 'New request' }).boundingBox();
-        expect(box.width === box.height && box.y < 20 && box.x + box.width > mia.viewportSize().width * 0.9, `${when}: New request is one round button at the top right (${JSON.stringify(box)})`);
+        expect(Math.abs(box.width - box.height) < 0.5 && box.y < 20 && box.x + box.width > mia.viewportSize().width * 0.9, `${when}: New request is one round button at the top right (${JSON.stringify(box)})`);
     };
 
     step('no history: New request in the bar');

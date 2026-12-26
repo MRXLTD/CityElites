@@ -18,7 +18,7 @@ export interface SavedSocial {
  * removes it. No counts here: saving re-counts every handle on the server
  * (FollowerSync) and the profile shows the result.
  */
-export function SocialsSection({ platforms, saved }: { platforms: string[]; saved: SavedSocial[] }) {
+export function SocialsSection({ platforms, saved, quiet }: { platforms: string[]; saved: SavedSocial[]; /** No banner when saved (the first setup). */ quiet?: boolean }) {
   const save = useUpdateSocials();
   const toast = useToast();
   const toHandles = (list: SavedSocial[]) => Object.fromEntries(list.map((s) => [s.platform, s.username]));
@@ -32,7 +32,7 @@ export function SocialsSection({ platforms, saved }: { platforms: string[]; save
   const send = (next: Record<string, string>) =>
     save.mutate(
       platforms.filter((p) => clean(next[p] ?? '') !== '').map((p) => ({ platform: p, username: clean(next[p] ?? '') })),
-      { onSuccess: () => toast.show(t('account.saved')), onError: (e) => toast.show(errorMessage(e), 'error') },
+      { onSuccess: () => { if (!quiet) toast.show(t('account.saved')); }, onError: (e) => toast.show(errorMessage(e), 'error') },
     );
 
   return (

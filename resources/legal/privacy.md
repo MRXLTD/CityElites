@@ -84,7 +84,7 @@ Write to {support} for anything the app doesn’t do. We answer within a month. 
 
 ## 8. Cookies
 
-The website sets two cookies, both necessary: one keeps you signed in, the other protects forms against misuse. We don’t use cookies for statistics or advertising, so there’s no banner asking for your consent.
+The website sets two cookies, both necessary: one keeps you signed in, the other protects forms against misuse. Your browser also remembers that you closed a notice, so that it doesn’t come back. We don’t use any of this for statistics or advertising, so there’s no banner asking for your consent.
 
 ## 9. Children
 

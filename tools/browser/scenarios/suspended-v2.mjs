@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 const pause = (email) =>
     execFileSync('/opt/plesk/php/8.5/bin/php', ['artisan', 'tinker', '--execute', `App\\Models\\User::findByEmail('${email}')->forceFill(['paused_at' => now()])->save();`], {
         cwd: root,
-        env: { ...process.env, DB_DATABASE: 'influencer_browser' },
+        env: { ...process.env, DB_DATABASE: process.env.SANDBOX_DB ?? 'influencer_browser' },
         encoding: 'utf8',
     });
 const SUSPENDED = { name: 'Card deactivated' };

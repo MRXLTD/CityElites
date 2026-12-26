@@ -53,7 +53,7 @@ export function useDeliver(code: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { url?: string; note?: string }) =>
+    mutationFn: async (body: { url?: string; note?: string; ad_labelled: true }) =>
       unwrap(await api.POST('/collaborations/{collaboration}/delivery', { params: { path: { collaboration: code } }, body })),
     onSuccess: (c) => {
       qc.setQueryData(['collaboration', code], c);

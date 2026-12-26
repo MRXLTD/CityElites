@@ -1,0 +1,157 @@
+// The first login (user decision 2026-12-25): what a membership needs, one step
+// at a time and none to skip, then the app. A creator shows that an account is
+// theirs with a code in its bio. A brand then looks around while our team looks
+// at it: publishing waits for the approval. Reseed after.
+//   bin/browse run setup-v2 --width mobile|desktop
+import { fileURLToPath } from 'node:url';
+
+const picture = fileURLToPath(new URL('../../../public/gfx/images/site/face-4.webp', import.meta.url));
+const logo = fileURLToPath(new URL('../../../public/icon-512.png', import.meta.url));
+
+export default async function ({ as, go, shot, step, expect, allow }) {
+    // A step that is not right yet is refused on purpose.
+    allow(/422 (POST|PATCH) .*\/api\/v1\/|status of 422/);
+    const logIn = async (page, email) => {
+        await go(page, '/login');
+        await page.getByLabel('Email').fill(email);
+        await page.getByRole('button', { name: 'Continue' }).click();
+        await page.getByRole('button', { name: 'Log in with password' }).click();
+        await page.getByLabel('Password').fill('password');
+    };
+    const at = (page, name) => page.getByRole('heading', { name, exact: true }).waitFor();
+    const next = (page, name = 'Continue') => page.getByRole('button', { name, exact: true }).click();
+    const phone = (page, label) => page.getByRole('group', { name: label }).getByRole('textbox');
+    const settled = (page) => page.waitForTimeout(500);
+
+    step('a creator: the photo');
+    const nora = await as('guest');
+    nora.setDefaultTimeout(8_000);
+    await logIn(nora, 'new@sandbox.test');
+    await at(nora, 'Your photo');
+    await nora.getByText('Step 1 of 5').waitFor();
+    expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'no photo, no way on');
+    expect((await nora.getByRole('navigation').count()) === 0, 'no menu yet');
+    await settled(nora);
+    await shot(nora, 'setup-1-photo');
+    for (const path of ['/discover', '/settings', '/harbour-kitchen', '/']) {
+        await go(nora, path);
+        await at(nora, 'Your photo');
+    }
+    await nora.locator('input[type=file]').setInputFiles(picture);
+    await nora.getByRole('button', { name: 'Use this photo' }).click();
+    await nora.getByRole('button', { name: 'Choose another photo' }).first().waitFor();
+    await settled(nora);
+    await shot(nora, 'setup-2-photo-chosen');
+    await next(nora);
+
+    step('name and city, as they applied');
+    await at(nora, 'Your name');
+    expect((await nora.getByLabel('Name', { exact: true }).inputValue()) === 'Nora Lind', 'their name is there');
+    await nora.getByText('Lisbon').first().waitFor();
+    await settled(nora);
+    await shot(nora, 'setup-3-name');
+    await next(nora);
+
+    step('an account of their own');
+    await at(nora, 'Your accounts');
+    expect((await nora.getByLabel('Instagram handle').inputValue()) === 'noralind', 'the handle they applied with');
+    expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'one has to be shown first');
+    await nora.getByText('Your code').waitFor();
+    await settled(nora);
+    await shot(nora, 'setup-4-accounts', { full: true });
+    // Somebody who hasn't changed the bio yet.
+    await nora.getByLabel('TikTok handle').fill('shynora');
+    await nora.getByRole('button', { name: 'Add TikTok' }).click();
+    await nora.getByRole('button', { name: 'Check TikTok' }).click();
+    await nora.getByText(/isn’t in the bio yet/).waitFor();
+    await settled(nora);
+    await shot(nora, 'setup-5-missing', { full: true });
+    await nora.getByRole('button', { name: 'Check Instagram' }).click();
+    await nora.getByText('Yours', { exact: true }).waitFor();
+    await settled(nora);
+    await shot(nora, 'setup-6-proven', { full: true });
+    await next(nora);
+
+    step('birthday');
+    await at(nora, 'Your birthday');
+    const day = nora.getByLabel('Date of birth');
+    expect((await day.inputValue()) === '1996-04-12', 'the birthday they applied with');
+    await day.fill('2012-04-12');
+    await next(nora);
+    await nora.getByText(/You have to be 18 or older/).waitFor();
+    await shot(nora, 'setup-7-birthday');
+    await day.fill('1996-04-12');
+    await next(nora);
+
+    step('the last step: phone, and the terms');
+    await at(nora, 'Your number');
+    await nora.getByText('Last step').waitFor();
+    await phone(nora, 'Phone number').fill('912345678');
+    expect((await nora.getByRole('link', { name: 'terms of service' }).getAttribute('href')) === '/terms', 'the terms are linked');
+    await settled(nora);
+    await shot(nora, 'setup-8-phone');
+    await next(nora, 'Finish');
+    await nora.getByRole('heading', { name: /Hello/ }).waitFor();
+    await settled(nora);
+    await shot(nora, 'setup-9-home');
+
+    step('Your profile keeps the number; the profile shows the tick');
+    await go(nora, '/me/account');
+    await phone(nora, 'Phone number').waitFor();
+    await shot(nora, 'setup-10-account', { full: true });
+    await go(nora, '/noralind');
+    await nora.getByRole('region', { name: 'Audience' }).getByRole('link', { name: /Confirmed as their own/ }).waitFor();
+    await shot(nora, 'setup-11-profile');
+
+    step('a brand: picture, first location, contact');
+    const rui = await as('guest');
+    rui.setDefaultTimeout(8_000);
+    await logIn(rui, 'newbrand@sandbox.test');
+    await at(rui, 'Your picture');
+    await rui.getByText('Step 1 of 3').waitFor();
+    await rui.locator('input[type=file]').setInputFiles(logo);
+    await rui.getByRole('button', { name: 'Use this photo' }).click();
+    await rui.getByRole('button', { name: 'Choose another photo' }).first().waitFor();
+    await next(rui);
+    await at(rui, 'First location');
+    await rui.getByRole('searchbox').fill('Rua');
+    await settled(rui);
+    await rui.locator('form').getByRole('button').filter({ hasText: /\w/ }).first().waitFor();
+    await settled(rui);
+    await shot(rui, 'setup-12-location');
+    await rui.locator('form').getByRole('button').filter({ hasNotText: 'Continue' }).first().click();
+    await rui.getByText('Rua Augusta 100, Lisbon').waitFor();
+    await settled(rui);
+    await shot(rui, 'setup-13-location-added');
+    await next(rui);
+    await at(rui, 'Contact person');
+    expect((await rui.getByLabel('Contact person').inputValue()) === 'Rui Matos', 'who registered is there');
+    await phone(rui, 'Contact phone').fill('912345679');
+    await shot(rui, 'setup-14-contact');
+    await next(rui, 'Finish');
+
+    step('they look around while we look at them');
+    await rui.getByRole('heading', { name: 'Casa Verde' }).waitFor();
+    await rui.getByText('We’re looking at your brand').waitFor();
+    await settled(rui);
+    await shot(rui, 'setup-15-desk');
+    await go(rui, '/invitations/new');
+    await rui.getByText(/As soon as your brand is approved/).waitFor();
+    expect(await rui.getByRole('button', { name: 'Publish', exact: false }).last().isDisabled(), 'nothing to publish yet');
+    await shot(rui, 'setup-16-waiting');
+
+    step('an admin approves the brand');
+    const admin = await as('admin');
+    admin.setDefaultTimeout(8_000);
+    await go(admin, '/admin/membership');
+    await shot(admin, 'setup-17-queue', { full: true });
+    await admin.getByRole('row', { name: /Casa Verde/ }).getByRole('link', { name: /Review/ }).click();
+    await shot(admin, 'setup-18-review', { full: true });
+    await admin.getByRole('button', { name: /Approve/ }).click();
+    await admin.locator('.alert-success').waitFor();
+    await rui.reload();
+    await rui.getByText(/As soon as your brand is approved/).waitFor({ state: 'detached' });
+    await go(rui, '/');
+    await rui.getByRole('heading', { name: 'Casa Verde' }).waitFor();
+    expect((await rui.getByText('We’re looking at your brand').count()) === 0, 'the note is gone');
+}

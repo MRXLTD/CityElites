@@ -14,6 +14,12 @@ export function errorMessage(error: unknown, status?: number): string {
   return t('errors.unknown');
 }
 
+/** The first validation message for one field, if the API returned one. */
+export function fieldError(error: unknown, key: string): string | undefined {
+  const ctx = (error as { error?: { context?: { errors?: Record<string, string[]> } } } | null)?.error?.context?.errors;
+  return ctx?.[key]?.[0];
+}
+
 /** The reasons an invitation is not a match, as short sentences. */
 export function eligibilityMessages(reasons: {
   followers: { ok: boolean; need: number | null; have: number };

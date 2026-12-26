@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, Switch, TextArea, TextField, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { audienceLine, eventLabel, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel } from '../format';
@@ -23,6 +23,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
   const [sendingBack, setSendingBack] = useState(false);
   const [url, setUrl] = useState('');
   const [note, setNote] = useState('');
+  const [labelled, setLabelled] = useState(false);
   const [changes, setChanges] = useState('');
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
@@ -111,6 +112,17 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           </Banner>
         ) : null}
 
+        {/* What the law asks of the creator, until the content is delivered (user decision 2026-12-25). */}
+        {!brandSide && c.offer.collaboration_type !== 'attendance' && ['confirmed', 'checked_in'].includes(c.status) ? (
+          <Card padding="md" className="flex gap-4">
+            <Icon name="flag" size="sm" className="mt-1 shrink-0 text-accent" />
+            <div className="flex flex-col gap-1">
+              <h2 className="font-display text-lg">{t('bookings.adTitle')}</h2>
+              <p className="text-sm leading-relaxed text-fg-muted">{t('bookings.adBody')}</p>
+            </div>
+          </Card>
+        ) : null}
+
         {c.delivery ? (
           <section aria-labelledby="booking-delivery" className="flex flex-col gap-3">
             <h2 id="booking-delivery" className="ch-caps text-xs text-fg-muted">
@@ -125,6 +137,12 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
                 </a>
               ) : null}
               {c.delivery.note ? <p className="whitespace-pre-line leading-relaxed">{c.delivery.note}</p> : null}
+              {c.delivery.ad_labelled && brandSide ? (
+                <p className="flex items-center gap-2 text-fg-muted">
+                  <Icon name="check" size="sm" className="text-accent" />
+                  {t('bookings.adMarked', { name: other })}
+                </p>
+              ) : null}
               {c.my_role === 'brand' && c.status === 'delivered' ? (
                 <p className="text-xs text-fg-muted">{c.content_approval ? t('bookings.reviewAd') : t('bookings.reviewReview')}</p>
               ) : null}
@@ -165,6 +183,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               onClick={() => {
                 setUrl(c.delivery?.url ?? '');
                 setNote(c.delivery?.note ?? '');
+                setLabelled(c.delivery?.ad_labelled ?? false);
                 setDelivering(true);
               }}
             >
@@ -242,13 +261,20 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           {c.changes?.open ? <Banner tone="accent">{c.changes.note}</Banner> : null}
           <TextField label={t('bookings.deliverUrl')} icon="link" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
           <TextArea label={t('bookings.deliverNote')} value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+          <div className="flex items-center gap-4 rounded-md bg-surface px-4 py-3.5 ring-1 ring-inset ring-border">
+            <label htmlFor="ad-labelled" className="min-w-0 flex-1">
+              <span className="block font-display text-base">{t('bookings.adTick')}</span>
+              <span className="mt-0.5 block text-sm text-fg-muted">{t('bookings.adTickHint')}</span>
+            </label>
+            <Switch id="ad-labelled" label={t('bookings.adTick')} checked={labelled} onCheckedChange={setLabelled} />
+          </div>
           {deliver.isError ? <Banner>{errorMessage(deliver.error)}</Banner> : null}
           <Button
             size="lg"
-            disabled={deliver.isPending}
+            disabled={deliver.isPending || !labelled}
             onClick={() =>
               deliver.mutate(
-                { url: url || undefined, note: note || undefined },
+                { url: url || undefined, note: note || undefined, ad_labelled: true },
                 {
                   onSuccess: () => {
                     setDelivering(false);

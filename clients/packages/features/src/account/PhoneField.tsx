@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { COUNTRIES, homeCountry, joinPhone, splitPhone, type Country } from './countries';
 
 /** A phone number: the country with its code, then the rest (user decision 2026-12-25). `value` always has the plus. */
-export function PhoneField({ label, value, onChange, error }: { label: string; value: string; onChange: (value: string) => void; error?: string }) {
+export function PhoneField({ label, value, onChange, error, hint }: { label: string; value: string; onChange: (value: string) => void; error?: string; hint?: string }) {
   const id = useId();
   const [iso, setIso] = useState<string>();
   const { country: saved, rest } = splitPhone(value, iso);
@@ -48,7 +48,7 @@ export function PhoneField({ label, value, onChange, error }: { label: string; v
           autoComplete="tel-national"
           aria-label={t('account.phoneNumber')}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={error || hint ? `${id}-hint` : undefined}
           value={shown}
           onChange={(e) => {
             // A whole number pasted or filled in brings its own country.
@@ -64,9 +64,9 @@ export function PhoneField({ label, value, onChange, error }: { label: string; v
           className="h-full min-w-0 flex-1 bg-transparent px-3 text-base text-fg outline-none"
         />
       </div>
-      {error ? (
-        <p id={`${id}-error`} className="px-1 text-xs text-negative">
-          {error}
+      {error || hint ? (
+        <p id={`${id}-hint`} className={cx('px-1 text-xs', error ? 'text-negative' : 'text-fg-muted')}>
+          {error ?? hint}
         </p>
       ) : null}
     </div>

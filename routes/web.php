@@ -48,6 +48,14 @@ Route::get('/manifest.webmanifest', function () {
     ], 200, ['Content-Type' => 'application/manifest+json']);
 })->name('manifest');
 
+// The emails' typeface, from here and not from Google: reading an email tells
+// nobody else about it. Mail apps load it from an origin of their own, so any may.
+Route::get('/mail-font.woff2', fn () => response()->file(resource_path('fonts/plus-jakarta-sans-latin.woff2'), [
+    'Content-Type' => 'font/woff2',
+    'Access-Control-Allow-Origin' => '*',
+    'Cache-Control' => 'public, max-age=31536000',
+]))->withoutMiddleware('web')->name('mail-font');
+
 // v2 React app at the site root. Real asset files (public/app/assets) are served
 // directly by the web server; these paths fall back to its index.html.
 // Old numeric links (/bookings/12/pass, /discover/7) → public codes; old

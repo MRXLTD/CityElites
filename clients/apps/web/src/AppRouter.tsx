@@ -1,11 +1,11 @@
-import { SITE_PAGES, useMe } from '@collabhub/features';
+import { LEGAL_PAGES, SITE_PAGES, useMe } from '@collabhub/features';
 import { dissolve } from '@collabhub/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from 'react-router';
 
 /** The site's own pages, open to members as well (at / they have their Home). */
-const isSitePage = (path: string) => path !== '/' && SITE_PAGES.some((p) => p.path === path);
+const isSitePage = (path: string) => path !== '/' && [...SITE_PAGES, ...LEGAL_PAGES].some((p) => p.path === path);
 
 /**
  * React Router's BrowserRouter with one addition: one public page dissolves

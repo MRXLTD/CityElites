@@ -3,6 +3,8 @@ import { Avatar, Banner, BarButton, Button, HeaderGlass, Icon, Pill, Sheet, Skel
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { eventLabel, formatSlot } from '../format';
+import { BlockSheet } from '../trust/BlockSheet';
+import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { useThread, type ThreadMessage, type ThreadMeta } from './queries';
 
 const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -115,13 +117,14 @@ export function Bubble({ m, seen, onUnsend, onEdit, label }: { m: ThreadMessage;
   );
 }
 
-export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { code: string; onBack: () => void; onOpenBooking: () => void; onOpenProfile?: (username: string) => void }) {
+export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile, onBlocked, onOpenOther }: { code: string; onBack: () => void; onOpenBooking: () => void; onOpenProfile?: (username: string) => void; onBlocked: () => void; /** Another booking with them, to cancel before blocking. */ onOpenOther: (code: string) => void }) {
   const { meta, messages, error, send, unsend, edit, older, hasOlder } = useThread(code);
   const toast = useToast();
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [menu, setMenu] = useState(false);
+  const [trust, setTrust] = useState<'more' | 'report' | 'block' | null>(null);
   const [editing, setEditing] = useState<ThreadMessage | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -227,7 +230,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
                 >
                   <Avatar size="sm" name={meta.other.name} src={meta.other.image_url ?? undefined} elite={meta.other.elite} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-lg leading-tight">{meta.other.name}</span>
+                    <span className="block truncate font-display text-base leading-tight md:text-lg">{meta.other.name}</span>
                     <span className="block truncate text-sm text-fg-muted">{meta.title}</span>
                   </span>
                 </button>
@@ -239,6 +242,7 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
                     {t('inbox.openBooking')}
                   </Button>
                 </span>
+                {meta.other.username ? <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} /> : null}
               </>
             ) : (
               <Skeleton className="h-9 flex-1 rounded-pill" />
@@ -333,6 +337,20 @@ export function ThreadScreen({ code, onBack, onOpenBooking, onOpenProfile }: { c
           </form>
         ) : null}
       </div>
+
+      {meta?.other.username ? (
+        <>
+          <MoreSheet
+            open={trust === 'more'}
+            onOpenChange={(on) => setTrust(on ? 'more' : null)}
+            name={meta.other.name}
+            report={{ label: t('report.conversation'), onClick: () => setTrust('report') }}
+            block={() => setTrust('block')}
+          />
+          <ReportSheet open={trust === 'report'} onOpenChange={(on) => setTrust(on ? 'report' : null)} subject={{ kind: 'conversation', code }} title={t('report.conversation')} name={meta.other.name} />
+          <BlockSheet open={trust === 'block'} onOpenChange={(on) => setTrust(on ? 'block' : null)} username={meta.other.username} name={meta.other.name} onBlocked={onBlocked} onOpenBooking={onOpenOther} />
+        </>
+      ) : null}
 
       <Sheet open={menu} onOpenChange={setMenu} title={t('inbox.attach')} closeLabel={t('common.close')}>
         <div className="grid grid-cols-3 gap-3">
