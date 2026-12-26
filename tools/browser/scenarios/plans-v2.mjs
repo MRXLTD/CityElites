@@ -98,7 +98,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
 
     step('the admin gives a brand a free month');
     await go(admin, '/admin/users?q=Harbour');
-    await admin.locator('tr', { hasText: 'Harbour Kitchen' }).locator('a[href$="/edit"]').first().click();
+    await admin.locator('tr', { hasText: 'brand@sandbox.test' }).locator('a[href$="/edit"]').first().click(); // not somebody who works there
     await admin.getByLabel('Free months').scrollIntoViewIfNeeded();
     await settled(admin);
     await shot(admin, 'plans-12-admin-brand', { full: true });

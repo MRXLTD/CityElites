@@ -1,5 +1,6 @@
 import { t } from '@collabhub/i18n';
 import { Button, Pill, Skeleton } from '@collabhub/ui';
+import { artwork, folds } from '../folds';
 import { useMe } from '../session';
 import { Reveal } from '../site/blocks';
 import type { SiteNav } from '../site/SiteLayout';
@@ -32,6 +33,7 @@ export function SitePlans({ onNavigate, onJoinBrand }: SiteNav) {
             plans={list.data.plans}
             same={list.data.same}
             accent={accent}
+            art={me.data ? folds : artwork}
             tag={(p) => (start && p.slug === accent ? <Pill>{start.months === 1 ? t('plans.tagOne') : t('plans.tag', { months: start.months })}</Pill> : null)}
           />
         </Reveal>

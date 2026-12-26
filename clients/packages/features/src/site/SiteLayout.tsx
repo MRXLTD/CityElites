@@ -1,6 +1,7 @@
 import { t, wordmarkParts } from '@collabhub/i18n';
 import { Button, HeaderGlass, Icon, Wordmark, cx, dissolve } from '@collabhub/ui';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { ARTWORK } from '../folds';
 import { useMe } from '../session';
 import { OPENING_PHOTOS } from './blocks';
 
@@ -225,7 +226,7 @@ export function SiteLayout({ current, nav, children, cta = true }: { current: Si
       {cta && !member ? (
         <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8">
           {/* The lime artwork behind, covering the block (user decision 2026-12-19), black words on it. */}
-          <div className="on-lime relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-xl bg-cover bg-center p-8 md:flex-row md:items-end md:justify-between md:p-12" style={{ backgroundImage: "url('/gfx/images/landing/Banner-img-1.jpg')" }}>
+          <div className="on-lime relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-xl bg-cover bg-center p-8 md:flex-row md:items-end md:justify-between md:p-12" style={{ backgroundImage: ARTWORK }}>
             <div className="flex max-w-xl flex-col gap-4">
               <h2 className="font-display ch-head text-4xl leading-none md:text-6xl">{t('site.ctaTitle')}</h2>
               <p className="text-fg-muted">{t('site.ctaBody')}</p>

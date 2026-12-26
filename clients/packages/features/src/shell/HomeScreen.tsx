@@ -1,14 +1,12 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard, Pill, Skeleton, Stat } from '@collabhub/ui';
+import { Avatar, Button, Card, EmptyState, Icon, ListRow, PageHeader, PhotoCard, Pill, Skeleton, Stat, cx } from '@collabhub/ui';
 import { useCollaborations } from '../bookings/queries';
 import { rewardsLine } from '../rewards';
 import { useInvitations } from '../discover/queries';
+import { folds } from '../folds';
 import { nextDay, formatSlot } from '../format';
 import { useMe } from '../session';
 import { PushCard } from '../settings/PushCard';
-
-/** The light and dark of the site's lime artwork without its colour: laid over the accent, middle grey leaves it as it is. */
-const FOLDS = '/gfx/images/landing/banner-folds.webp';
 
 const WEEK = 7 * 86400_000;
 
@@ -78,8 +76,8 @@ export function HomeScreen({
           <button
             type="button"
             onClick={onBrowse}
-            className="tap flex items-center gap-4 rounded-xl bg-action bg-cover bg-center p-5 text-left text-action-fg bg-blend-hard-light shadow-glow outline-focus active:scale-98 focus-visible:outline-2"
-            style={{ backgroundImage: `url('${FOLDS}')` }}
+            className={cx('tap flex items-center gap-4 rounded-xl p-5 text-left shadow-glow outline-focus active:scale-98 focus-visible:outline-2', folds.className)}
+            style={folds.style}
           >
             <span className="flex size-12 shrink-0 items-center justify-center rounded-round bg-bg text-accent">
               <Icon name="send" />
