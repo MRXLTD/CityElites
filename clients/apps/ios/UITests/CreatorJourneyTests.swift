@@ -124,7 +124,8 @@ final class CreatorJourneyTests: JourneyTestCase {
             let calendar = button("Add to calendar")
             scrollTo(calendar)
             calendar.tap()
-            XCTAssertTrue(app.navigationBars.buttons["Cancel"].waitForExistence(timeout: 15), "The calendar's form should open")
+            // iOS starts its own program for it, which takes half a minute on a cold simulator.
+            XCTAssertTrue(app.navigationBars.buttons["Cancel"].waitForExistence(timeout: 60), "The calendar's form should open")
             sleep(1)
             shot("09b-calendar")
             app.navigationBars.buttons["Cancel"].firstMatch.tap()
