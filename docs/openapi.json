@@ -10017,7 +10017,7 @@
         "/plans": {
             "get": {
                 "operationId": "v1.plans",
-                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. Creators never pay. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get.",
+                "description": "What each costs a month, without VAT, and what it includes: the same\nfeatures in the same order in every plan. `welcome` is what a new brand\nstarts with for free. With `from`, the code in the link\nof a brand that brings in another one, `referral` says whose it is and how\nmany free months both get.",
                 "summary": "Plans for brands",
                 "tags": [
                     "Plan"

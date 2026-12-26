@@ -28,7 +28,7 @@ Inbox; status → Member / Insider / Club / City Elite. "House" in code means a
 brand's own space, never the platform.
 
 **Product decisions (U):** pre-launch, test accounts only. English only
-(translation-ready). Creators **never pay**. **No cash**: the platform is
+(translation-ready). Creators are **never charged** (say "complimentary for creators", never "creators never pay", U 2026-12-26). **No cash**: the platform is
 never the middleman for money (if cash returns: escrow by a licensed
 provider, Mangopay or Stripe Connect). Brands pay by subscription only, never per
 visit (U 2026-12-25, see "Plans"). Company: MRX LTD, UK (U)
