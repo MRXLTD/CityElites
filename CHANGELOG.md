@@ -45,7 +45,8 @@ Better
 - Invited by a brand: the invitation says so, and what it asks for no longer stands in the way.
 - The tabs above lists are always small now; only titles shrink as a page scrolls.
 - Website: the timeline is gone from a brand's requests, as it was from bookings.
-- A profile's accounts share the full width, however many there are.
+- A profile's accounts share the full width from three on; one or two stand together at the left.
+- The lime answer card on About has the same folded artwork as the other lime cards.
 - Card numbers get their space after the fourth digit, while you type.
 - The city suggests places in the form to request membership.
 
