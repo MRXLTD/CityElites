@@ -78,7 +78,7 @@ final class Setup
             throw CollaborationException::forbidden('setup_open', 'Finish setting up your account first.');
         }
         if ($user->account_type === 'brand' && ! $user->brandProfile?->isApproved()) {
-            throw CollaborationException::forbidden('brand_not_approved', 'We’re still checking your brand. You can publish and invite once it’s approved.');
+            throw CollaborationException::forbidden('brand_not_approved', 'We’re still looking at your brand. You can publish and invite once it’s approved.');
         }
     }
 

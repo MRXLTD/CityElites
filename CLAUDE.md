@@ -47,7 +47,7 @@ spec is not in the repo: ask the user.
 - **Backend**: Laravel 13 (PHP 8.5), PostgreSQL 16 only. API first: `/api/v1`
   (`routes/api.php`, `app/Http/Controllers/Api/V1`, resources in
   `app/Http/Resources/Api/V1`), domain code in `app/Domain/{Collaboration,
-  Membership,Identity,Messaging,Notices,Social,SupportDesk,Ops}`. Architecture note:
+  Membership,Identity,Messaging,Notices,Site,Social,SupportDesk,Trust,Ops}`. Architecture note:
   `docs/architecture/collaboration.md`.
 - **Web app**: `clients/` npm workspace (React 19, TypeScript, Vite, Tailwind
   v4): `packages/tokens` (themes, accents, card finishes → CSS and Swift),
@@ -105,9 +105,12 @@ spec is not in the repo: ask the user.
   `sweep [--as roles] [--width …]` (every current page, fails on any console
   error or 4xx/5xx), `shot <path> --as brand --width mobile`, `run <scenario>
   --width mobile|tablet|desktop` (scenarios `*-v2` in
-  `tools/browser/scenarios`; reseed after one that changes data). Accounts and
+  `tools/browser/scenarios`; reseed after one that changes data). `SANDBOX=1` to `3`
+  in front is another sandbox beside the first (port, database, pictures), so scenarios
+  can run side by side; those that read a code from the mail log share one. Accounts and
   fixtures: `BrowserSeed.php` (`brand@`, `influencer@` Mia, `influencer2@` Leo
-  (City Elite), `admin@sandbox.test`, password `password`). Pictures land in
+  (City Elite), `new@` and `newbrand@` before their first setup, `admin@sandbox.test`,
+  password `password`). Pictures land in
   `tools/browser/out`. Look at mobile AND desktop before handing back.
 - Publish the web: `bin/publish-app` (builds to `public/app`, served by
   `SpaController`).
@@ -122,8 +125,8 @@ spec is not in the repo: ask the user.
   no IPA; a name ending in `-macos-15` uses the older image. Its Xcode is
   stricter, so submit the same code to both: each job has to pass once, and
   GitHub drops queued jobs unstarted (rerun the failed ones). The path filter
-  needs an iOS change in the push, or start it by hand (`gh workflow run ios.yml
-  --ref <branch>`). A release waits less in both queues: the same commit also on
+  needs an iOS change among the first 300 files of the push, or start it by hand (`gh
+  workflow run ios.yml --ref <branch>`). A release waits less in both queues: the same commit also on
   `release/<version>-macos-15`; the first app file makes the tag, then cancel the
   other run. A black screenshot is a slow simulator:
   compare it with the other image's.
@@ -241,7 +244,7 @@ spec is not in the repo: ask the user.
   `/bookings[/CXXXX]`, `/requests[/CXXXX]`, `/invitations[/new|/EXXXX]`,
   `/club`, `/inbox[/CXXXX]` (`?tab=updates`), `/scan`, `/card`, `/me` (→ your
   own profile), `/me/account|card|support|leave`, `/house/locations`,
-  `/settings` (list), `/settings/app`, `/{username}`, `/login*`, `/join`,
+  `/settings` (list), `/settings/app|privacy`, `/{username}`, `/login*`, `/join`,
   `/join/brand`, `/activate[/:number]`, `/password/*`, `/welcome/:token`, the
   site pages, `/gallery`. The list for the server is in `routes/web.php`; every
   first segment is in `User::RESERVED_USERNAMES`; a later same-URI Laravel
@@ -336,6 +339,8 @@ spec is not in the repo: ask the user.
   changing guests `Offer::syncPartySize()`.
 - **Types**: review (creative control), advertisement (brief; needs approval),
   attendance (check-in completes it, nothing to deliver).
+- **Content for a reward is an ad by law (U)**, reviews too: the booking says how to mark
+  it, and no delivery goes out without the tick "It's marked as an ad" (`ad_labelled`).
 - **New invitation is short (U 2026-12-25)**: photos, name, brief, rewards, places,
   dates; the rest under More options with usual choices (no niches = everyone). The
   server fills in what is left out. Repeat copies everything but the dates.
@@ -415,6 +420,20 @@ spec is not in the repo: ask the user.
   login nor the site header links to joining. Nobody learns from an answer who
   is a member; emails match whatever their capitals (`User::findByEmail()`).
 - **Only approved members use the app** (`account_status` 2, alias `approved`).
+- **First setup (U 2026-12-25)**: before the app opens, one step at a time and none to
+  skip (`Membership\Setup`; `/me` says `setup`, the steps still open): creators photo,
+  name and cities, accounts, birthday, phone; brands picture, first location, contact.
+  `POST /me/setup` confirms a step, the last one accepts the terms (their version is
+  kept). `Setup::reopen()` asks one again. Asking, accepting, publishing and inviting
+  go through `Setup::require()`. An 18th birthday is needed, and birthdays and
+  creators' phone numbers are for admins only.
+- **An account is proven (U)** by a code in its bio (`Social\AccountProof`, seven letters
+  from the profile's id), read by the follower scrapers after the answer; the app asks
+  again while `proof` is `checking`. One is needed for the setup; a new handle starts
+  unproven; an admin can mark one. The made-up `.test` accounts count as set up.
+- **New brands wait for an admin (U)**: `/me` says `brand_waiting`; they look around, the
+  builder's Publish is off, nobody else sees their profile. Approve or decline (with a
+  reason, by email) in `/admin/membership`.
 - **Suspended (U 2026-12-25)**: a member stays logged in, and can log in with a
   code, a password or a new one, but only to one page: "Card deactivated"
   (brands "Membership deactivated"; "suspended" is the admin's word alone), Log
@@ -422,14 +441,30 @@ spec is not in the repo: ask the user.
   email). `EnsureNotSuspended` (alias `active`) refuses the rest with
   `account_suspended`; admins, and iPhone builds before 0.14.0 (`AppVersion`,
   header `X-App-Version`), are logged out and refused.
-- What stands between the login and the app (suspended, waiting for approval,
-  welcome back) is chosen in one place: web `RequireAuth`, iOS `Me.door`.
+- What stands between the login and the app (suspended, waiting for approval, a
+  declined brand, the first setup, welcome back) is chosen in one place: web
+  `RequireAuth`, iOS `Me.door`.
+- **Report and Block (`Domain/Trust`, U)**: a round "…" on somebody's profile and in a
+  chat, a small link on an invitation; guests can report a profile. Reports are decided
+  in Admin → Reports (dismiss, warn, remove the content, suspend): the reporter hears
+  that we acted, never what we did; the other side gets the reason. A block is only
+  between a brand and a creator, hides both from each other everywhere (every new list
+  of people or invitations leaves out `Blocks::around($userId)`), closes their chats,
+  waits for upcoming bookings, and nobody is told.
+- **Privacy & security (U)**: password (with the old one or a code; ends every other
+  sign-in), the devices (`SignIns`: web sessions and app tokens), who sees the profile,
+  the blocked, `GET /account/export` (`DataExport`, one ZIP: a new table about members
+  belongs in it), the legal pages.
+- **How long we keep things** is in `Membership\Retention` and word for word in the privacy
+  policy (`resources/legal/privacy.md`): change both. The terms and the policy are ours,
+  written for MRX LTD (Companies House 14174587), and wait for a lawyer before the
+  launch; Admin → Texts overrides them (`SiteTexts`), and their date is their version.
 - **Leaving (U)**: Pause (not while bookings are open, undecided requests end;
   signed out, hidden; logging in reactivates and shows Welcome back once, `welcome_back`
   in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or
   code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
-- **Settings order (U)**: Your profile, Card settings (brands: Locations), App
-  settings, Member support, Log out as a link.
+- **Settings order (U)**: Your profile, Card settings (brands: Manage locations), App
+  settings, Privacy & security, Member support (brands: Support), Log out as a link.
 - Account: name / known as, photo (500²; framed in its circle first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
   that frame an invitation's covers; admin `admin-photo-framer.js`, any file
@@ -458,7 +493,8 @@ spec is not in the repo: ask the user.
   Contact form is separate (Admin → Messages).
 - **Emails share one design (U)**: a Mailable in `app/Mail` on `emails/layout`
   with a text version (`{!! !!}` there), added to `EmailDesignTest`; never
-  `Mail::raw`. Sent synchronously with the live SMTP.
+  `Mail::raw`. Sent synchronously with the live SMTP. Their typeface comes from our own
+  `/mail-font.woff2` (any origin may read it), never from Google.
 - **Notices (`Domain/Notices`, U 2026-12-25)**: every update is a row, a push (web and
   iPhone) and an email, by kind (`NoticeKind`: a new `type` needs its line there), and
   each kind has an Email and a Push switch in App settings; missing = on. Emails leave
@@ -500,14 +536,14 @@ spec is not in the repo: ask the user.
   audience (brands: open invitations) and the niches as one caps line; the
   blurred photo runs from the top of the screen into the page.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
-- Profiles are public at `/{username}` (guests get a Collaborate strip); hidden
-  when suspended or paused. Own photo tap = change it, others' = enlarge.
+- Profiles are public at `/{username}` (guests get a Collaborate strip); hidden when
+  suspended, paused, blocked, a brand waiting for approval, or, for guests, by the
+  member's own switch: then a 404, "Nobody here". Own photo tap = change it, others' = enlarge.
 - **Places are named by street and city (U 2026-12-25)**: `BrandLocation::label()`
   on the server, `label` in every answer. Picking every one is "All locations"
   (`togglePlace`, iOS `ChosenPlaces`); one where a creator is booked cannot go.
 - **Locations** (`/house/locations`): LocationIQ search, added by cached
-  `place_id`; never the last one or one in use. A photo and a location
-  complete a brand (it can publish then).
+  `place_id`; never the last one or one in use.
 - Uploads are cropped again on the server to WebP (`ImageCropService`).
 
 ## Follower counts (`app/Domain/Social`)
@@ -556,10 +592,10 @@ colour, which Home's "New for you this week" lays over the member's accent
 - Roles owner / manager / support (`AdminRoles`, by route name: give a new
   route its place), optional two-factor, own email/password at
   `/admin/security`. One owner always remains.
-- Nav: Dashboard ("Needs you", counts, crawler, last backup), Requests,
-  Members, Invitations, Collections, Bookings (overrides with a reason through
-  the machine), Support, Messages, Cancelled cards, Settings, Log. "Legacy"
-  only with `LEGACY_UI=true`.
+- Nav: Dashboard ("Needs you", counts, crawler, last backup), Requests (creators and
+  brands), Members, Invitations, Collections, Bookings (overrides with a reason through
+  the machine), Reports, Support, Messages, Cancelled cards, Errors, Texts, Settings,
+  Log. "Legacy" only with `LEGACY_UI=true`.
 - Settings: Club rules (`AppSettings::RULES`) first, then the whole `.env`,
   **unmasked and editable (U)**; every save backs the file up to
   `storage/app/env-backups`.
@@ -645,6 +681,8 @@ colour, which Home's "New for you this week" lays over the member's accent
   there (closing My Card did, when a turn of the screen was not answered).
 - The older Xcode gives up on one long SwiftUI expression ("unable to
   type-check"): gestures, layers and arithmetic in parts with their types.
+- An effect must not return what `window.scrollTo()` gives back: newer browsers answer
+  with a promise, which React then calls as the clean-up. Braces.
 - Leaflet markers are buttons named like the invitation: scenarios find cards
   with `locator('button').filter({ hasText })`.
 - `imagedestroy()` is deprecated; `STRICT_DEPRECATIONS=1 bin/verify` before a
@@ -662,8 +700,8 @@ colour, which Home's "New for you this week" lays over the member's accent
 
 - For the user on a real iPhone (0.11.0 tried, all good, 2026-12-25):
   the look and feel of each new build.
-- Before launch: privacy and terms pages, a way to report a member, removing
-  every demo and test account (U), making the repository private again.
+- Before launch: the terms and the privacy policy checked by a lawyer and an accountant,
+  removing every demo and test account (U), making the repository private again.
 - Not ported from the old app: collections (grouping, pooled capacity), list
   filters on Bookings/Requests, "You might also like" after a decline, camera
   capture in chat, typing indicator.
