@@ -15,7 +15,7 @@ class PlanController extends Controller
      *
      * What each costs a month, without VAT, and what it includes: the same
      * features in the same order in every plan. `welcome` is what a new brand
-     * starts with for free. Creators never pay. With `from`, the code in the link
+     * starts with for free. With `from`, the code in the link
      * of a brand that brings in another one, `referral` says whose it is and how
      * many free months both get.
      *
