@@ -65,12 +65,6 @@ function photoForm({ file, original, reframed, frame }: Picked) {
   return { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null as never } };
 }
 
-/** The main photo in one step (the first setup). */
-export function useUploadPhoto() {
-  const api = useApi();
-  return useAccountWrite(async (picked: Picked) => unwrap(await api.POST('/account/photo', photoForm(picked))));
-}
-
 export function useAddPhoto() {
   const api = useApi();
   return useAccountWrite(async (picked: Picked) => unwrap(await api.POST('/account/photos', photoForm(picked))));

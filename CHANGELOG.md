@@ -20,7 +20,7 @@ New
 - Your profile: choose the main photo, reframe any photo again after it was uploaded, remove one. Your photo, dim and blurred, stands behind the card.
 - Brands can add their social media accounts to their profile.
 - Creators can save brands: a heart on a brand's profile, and Saved in Discover with those brands and their open invitations. Nobody else sees the list.
-- Setting up a new account begins with creating a password.
+- Setting up a new account begins with creating a password, and creators and brands can add up to five photos there; one is needed.
 - Everything you write with us is in the Inbox, with Member Support as the other side. The support page is for new requests.
 
 Better

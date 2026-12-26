@@ -11,9 +11,10 @@ type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
 /**
  * Up to five photos, the main one first (user decisions 2026-12-26). The one
  * that is chosen stands large on a card with itself behind it, blurred and
- * dark; it can be changed, framed again, made the main one or removed.
+ * dark; it can be changed, framed again, made the main one or removed. In the
+ * first setup (`first`) it begins with a round place for the first one.
  */
-export function PhotosSection({ account }: { account: Account }) {
+export function PhotosSection({ account, first = false }: { account: Account; first?: boolean }) {
   const photos = account.photos;
   const [chosen, setChosen] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -48,7 +49,15 @@ export function PhotosSection({ account }: { account: Account }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="ch-caps px-4 text-2xs text-fg-muted">{t('account.photos')}</h2>
+      {first ? null : <h2 className="ch-caps px-4 text-2xs text-fg-muted">{t('account.photos')}</h2>}
+      {first && !photo ? (
+        <div className="flex flex-col items-center gap-5 py-2">
+          <button type="button" onClick={() => pick(null)} disabled={busy} aria-label={t('setup.choosePhoto')} className="tap flex size-40 items-center justify-center rounded-round bg-surface text-accent outline-focus ring-1 ring-inset ring-border-strong focus-visible:outline-2">
+            <Icon name="plus" />
+          </button>
+          <Button variant="secondary" size="md" disabled={busy} onClick={() => pick(null)}>{t(busy ? 'account.uploading' : 'setup.choosePhoto')}</Button>
+        </div>
+      ) : (
       <div className="on-dark relative overflow-hidden rounded-lg bg-surface ring-1 ring-border">
         {photo ? (
           <div aria-hidden="true" className="absolute inset-0">
@@ -106,7 +115,8 @@ export function PhotosSection({ account }: { account: Account }) {
           ) : null}
         </div>
       </div>
-      <p className="px-4 text-xs text-fg-muted">{t('account.photosHint', { max: account.max_photos })}</p>
+      )}
+      {first ? null : <p className="px-4 text-xs text-fg-muted">{t('account.photosHint', { max: account.max_photos })}</p>}
 
       <PhotoPicker
         ref={picker}
@@ -115,7 +125,7 @@ export function PhotosSection({ account }: { account: Account }) {
           const id = forPhoto.current;
           if (id === null) setChosen((await add.mutateAsync({ file, ...more })).photos.at(-1)?.id ?? null);
           else await change.mutateAsync({ id, file, ...more });
-          toast.show(t('account.saved'));
+          if (!first) toast.show(t('account.saved'));
         }}
       />
       <Sheet

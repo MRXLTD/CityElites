@@ -359,7 +359,7 @@ final class BrandJourneyTests: JourneyTestCase {
             try logIn(as: "newbrand@sandbox.test", until: title("Create a password"))
             XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
             setupStep("Create a password", shot: "38a-setup-password") { newPassword() }
-            setupStep("Your picture", shot: "38-setup-picture") { chooseFirstPhoto() }
+            setupStep("Your pictures", shot: "38-setup-picture") { chooseFirstPhoto() }
             setupStep("First location", shot: "38b-setup-location") {
                 fill("Search an address", "Rua Augusta")
                 let result = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Augusta'")).firstMatch

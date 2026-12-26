@@ -1,16 +1,16 @@
 import { t, type MessageKey } from '@collabhub/i18n';
 import { Banner, Button, Card, Icon, ListRow, Skeleton, TextField } from '@collabhub/ui';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CityPicker, type City } from '../account/CityPicker';
 import { PhoneField } from '../account/PhoneField';
-import { useAccount, useConfirmStep, useUpdateAccount, useUpdateCities, useUploadPhoto } from '../account/queries';
+import { PhotosSection } from '../account/PhotosSection';
+import { useAccount, useConfirmStep, useUpdateAccount, useUpdateCities } from '../account/queries';
 import { SocialsSection } from '../account/SocialsSection';
 import { AuthHeading, AuthPage } from '../auth/AuthPage';
 import { WriteToUs } from '../auth/WriteToUs';
 import { errorMessage, fieldError } from '../errors';
 import { LocationSearch } from '../house/LocationSearch';
 import { useLocations } from '../house/queries';
-import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useLogout, useMe } from '../session';
 import { LegalNote } from '../site/LegalNote';
 import { OtherBrands } from '../team/BrandSheet';
@@ -142,29 +142,12 @@ function PasswordStep({ last }: { last: boolean }) {
   );
 }
 
+/** At least one photo, up to five (user decision 2026-12-26): the card of Your profile. */
 function PhotoStep({ account, last }: { account: Account; last: boolean }) {
-  const upload = useUploadPhoto();
-  const picker = useRef<PhotoPickerHandle>(null);
   const next = useNext('photo');
-  const user = account.user;
-  const pick = () => picker.current?.open();
   return (
-    <Next next={next} ready={!!user.image_url} last={last}>
-      <div className="flex flex-col items-center gap-5 py-2">
-        <button type="button" onClick={pick} aria-label={t(user.image_url ? 'setup.otherPhoto' : 'setup.choosePhoto')} className="tap rounded-round outline-focus focus-visible:outline-2">
-          {user.image_url ? (
-            <img src={user.image_url} alt="" className="size-40 rounded-round object-cover" />
-          ) : (
-            <span className="flex size-40 items-center justify-center rounded-round bg-surface text-accent ring-1 ring-inset ring-border-strong">
-              <Icon name="plus" />
-            </span>
-          )}
-        </button>
-        <Button variant={user.image_url ? 'quiet' : 'secondary'} size="md" disabled={upload.isPending} onClick={pick}>
-          {upload.isPending ? t('account.uploading') : t(user.image_url ? 'setup.otherPhoto' : 'setup.choosePhoto')}
-        </Button>
-        <PhotoPicker ref={picker} kind="profile" onPicked={(file, more) => upload.mutateAsync({ file, ...more })} />
-      </div>
+    <Next next={next} ready={account.photos.length > 0} last={last}>
+      <PhotosSection first account={account} />
     </Next>
   );
 }

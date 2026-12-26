@@ -605,7 +605,16 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertFalse(button("Continue").isEnabled, "A step cannot be skipped")
             shot("31-setup-first")
             setupStep("Create a password", shot: "31a-setup-password") { newPassword() }
-            setupStep("Your photo", shot: "31b-setup-photo") { chooseFirstPhoto() }
+            setupStep("Your photos", shot: "31b-setup-photo") {
+                chooseFirstPhoto()
+                // Up to five (user decision 2026-12-26).
+                button("Add a photo").tap()
+                let use = button("Use this photo")
+                XCTAssertTrue(use.waitForExistence(timeout: 15), "One more is framed too")
+                sleep(1)
+                use.tap()
+                XCTAssertTrue(button("Photo 2").waitForExistence(timeout: 30), "The second photo should be there")
+            }
             setupStep("Your name", shot: "31c-setup-name") {
                 XCTAssertTrue(text(containing: "Lisbon").exists, "Their city is there already")
             }

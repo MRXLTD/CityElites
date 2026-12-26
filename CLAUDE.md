@@ -444,8 +444,8 @@ spec is not in the repo: ask the user.
 - **Only approved members use the app** (`account_status` 2, alias `approved`).
 - **First setup (U 2026-12-25)**: before the app opens, one step at a time and none to
   skip (`Membership\Setup`; `/me` says `setup`, the steps still open): **a password first (U
-  2026-12-26; only for people in their first setup)**, then creators photo,
-  name and cities, accounts, birthday, phone; brands picture, first location, contact.
+  2026-12-26; only for people in their first setup)**, then creators one to five photos (U; brands too),
+  name and cities, accounts, birthday, phone; brands pictures, first location, contact.
   `POST /me/setup` confirms a step, the last one accepts the terms (their version is
   kept). `Setup::reopen()` asks one again. Asking, accepting, publishing and inviting
   go through `Setup::require()`. An 18th birthday is needed, and birthdays and

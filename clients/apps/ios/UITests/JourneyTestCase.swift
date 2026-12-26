@@ -341,7 +341,7 @@ class JourneyTestCase: XCTestCase {
         XCTAssertTrue(use.waitForExistence(timeout: 15), "A new photo should be framed first")
         sleep(1)
         use.tap()
-        XCTAssertTrue(button("Choose another photo").waitForExistence(timeout: 30), "The photo should upload")
+        XCTAssertTrue(button("Reframe").waitForExistence(timeout: 30), "The photo should upload")
     }
 
     func allowLocationIfAsked() {

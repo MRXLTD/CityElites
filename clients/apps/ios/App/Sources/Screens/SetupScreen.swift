@@ -13,7 +13,7 @@ enum SetupStep: String {
     func title(brand: Bool) -> String {
         switch self {
         case .password: return "Create a password"
-        case .photo: return brand ? "Your picture" : "Your photo"
+        case .photo: return brand ? "Your pictures" : "Your photos"
         case .name: return "Your name"
         case .socials: return "Your accounts"
         case .birthday: return "Your birthday"
@@ -28,8 +28,8 @@ enum SetupStep: String {
         case .password: return "You can log in with it, or have a code sent to your email instead."
         case .photo:
             return brand
-                ? "Your logo or a photo of your place. Creators see it on every invitation."
-                : "Brands see it next to your name. Choose one that shows your face."
+                ? "Add at least 1, up to 5: your logo or photos of your place. Creators see the main one on every invitation."
+                : "Add at least 1, up to 5. Brands see the main one next to your name, so choose one that shows your face."
         case .name: return "What you’re called, and where you create."
         case .socials: return "Add the accounts you create on, at least one. We count your followers ourselves."
         case .birthday: return "Members are 18 or older. Only our team sees the date."
@@ -241,6 +241,8 @@ private struct PasswordStep: View {
 
 // MARK: - A creator's steps
 
+/// At least one photo, up to five (user decision 2026-12-26): a round place for
+/// the first one, then the card of Your profile.
 private struct PhotoStep: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -252,34 +254,38 @@ private struct PhotoStep: View {
     @State private var uploading = false
     @State private var failure: String?
 
-    private var photo: URL? { account.user.imageURL }
+    private var isEmpty: Bool { (account.photos ?? []).isEmpty }
 
     var body: some View {
         VStack(spacing: 28) {
-            VStack(spacing: 18) {
-                PhotoChooser(picked: $picked, failure: $failure) { circle }
-                    .buttonStyle(.plain)
-                    .accessibilityHidden(true)
-                PhotoChooser(picked: $picked, failure: $failure) {
-                    Text(uploading ? "Uploading" : photo == nil ? "Choose a photo" : "Choose another photo")
-                }
-                .buttonStyle(.secondaryCompact)
+            if isEmpty {
+                first
+            } else {
+                PhotosCard(account: account, changed: changed)
             }
-            .disabled(uploading)
             if let failure { FormMessage(failure) }
-            NextStep(step: .photo, last: last, ready: photo != nil && !uploading)
+            NextStep(step: .photo, last: last, ready: !isEmpty && !uploading)
         }
+    }
+
+    private var first: some View {
+        VStack(spacing: 18) {
+            PhotoChooser(picked: $picked, failure: $failure) { circle }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+            PhotoChooser(picked: $picked, failure: $failure) {
+                Text(uploading ? "Uploading" : "Choose a photo")
+            }
+            .buttonStyle(.secondaryCompact)
+        }
+        .disabled(uploading)
         .framesProfilePhoto($picked) { framed in Task { await upload(framed) } }
     }
 
     private var circle: some View {
         ZStack {
-            if let photo {
-                RemotePhoto(url: photo)
-            } else {
-                theme.surface
-                Image(systemName: "plus").font(.system(size: 26, weight: .medium)).foregroundStyle(theme.accent)
-            }
+            theme.surface
+            Image(systemName: "plus").font(.system(size: 26, weight: .medium)).foregroundStyle(theme.accent)
             if uploading {
                 Color.black.opacity(0.5)
                 ProgressView().tint(theme.fg)
@@ -296,7 +302,7 @@ private struct PhotoStep: View {
         failure = nil
         defer { uploading = false }
         do {
-            changed(try await AccountAPI.photo(photo, session))
+            changed(try await AccountAPI.addPhoto(photo, session))
         } catch {
             session.handle(error)
             failure = error.localizedDescription

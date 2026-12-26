@@ -40,7 +40,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     nora.setDefaultTimeout(8_000);
     await logIn(nora, 'new@sandbox.test');
     await choose(nora, 'setup-0-password', 6);
-    await at(nora, 'Your photo');
+    await at(nora, 'Your photos');
     await nora.getByText('Step 2 of 6').waitFor();
     expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'no photo, no way on');
     expect((await nora.getByRole('navigation').count()) === 0, 'no menu yet');
@@ -48,11 +48,25 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(nora, 'setup-1-photo');
     for (const path of ['/discover', '/settings', '/harbour-kitchen', '/']) {
         await go(nora, path);
-        await at(nora, 'Your photo');
+        await at(nora, 'Your photos');
     }
     await nora.locator('input[type=file]').setInputFiles(picture);
     await nora.getByRole('button', { name: 'Use this photo' }).click();
-    await nora.getByRole('button', { name: 'Choose another photo' }).first().waitFor();
+    await nora.getByRole('button', { name: 'Reframe' }).waitFor();
+    await settled(nora);
+    await shot(nora, 'setup-2-photo-first');
+    for (let n = 2; n <= 5; n++) {
+        await nora.getByRole('button', { name: 'Add a photo' }).click();
+        await nora.locator('input[type=file]').setInputFiles(n % 2 ? picture : logo);
+        await nora.getByRole('button', { name: 'Use this photo' }).click();
+        await nora.getByRole('button', { name: `Photo ${n}`, exact: true }).waitFor();
+        await settled(nora);
+    }
+    expect((await nora.getByRole('button', { name: 'Add a photo' }).count()) === 0, 'five are the most');
+    await nora.getByRole('button', { name: 'Remove photo' }).click();
+    await nora.getByRole('dialog').getByRole('button', { name: 'Remove photo' }).click();
+    await nora.getByRole('button', { name: 'Photo 5', exact: true }).waitFor({ state: 'detached' });
+    await at(nora, 'Your photos');
     await settled(nora);
     await shot(nora, 'setup-2-photo-chosen');
     await next(nora);
@@ -116,11 +130,11 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     rui.setDefaultTimeout(8_000);
     await logIn(rui, 'newbrand@sandbox.test');
     await choose(rui, 'setup-0-password-brand', 4);
-    await at(rui, 'Your picture');
+    await at(rui, 'Your pictures');
     await rui.getByText('Step 2 of 4').waitFor();
     await rui.locator('input[type=file]').setInputFiles(logo);
     await rui.getByRole('button', { name: 'Use this photo' }).click();
-    await rui.getByRole('button', { name: 'Choose another photo' }).first().waitFor();
+    await rui.getByRole('button', { name: 'Reframe' }).waitFor();
     await next(rui);
     await at(rui, 'First location');
     await rui.getByRole('searchbox').fill('Rua');

@@ -112,11 +112,6 @@ enum AccountAPI {
         try await apply(session) { try await $0.patch("account", patch) }
     }
 
-    /// The main photo, as the first setup asks for it.
-    static func photo(_ photo: FramedPhoto, _ session: Session) async throws -> AccountData {
-        try await send(photo, to: "account/photo", session)
-    }
-
     static func addPhoto(_ photo: FramedPhoto, _ session: Session) async throws -> AccountData {
         try await send(photo, to: "account/photos", session)
     }
