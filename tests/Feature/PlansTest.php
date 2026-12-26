@@ -463,6 +463,7 @@ class PlansTest extends TestCase
 
     public function test_brands_of_the_same_people_bring_nothing(): void
     {
+        config(['membership.several_brands' => true]);
         $this->connectStripe();
         $second = app(Team::class)->open($this->brand->user, 'Rooftop 22');
         $second->forceFill(['approved_at' => now(), 'referred_by_id' => $this->brand->id])->save();

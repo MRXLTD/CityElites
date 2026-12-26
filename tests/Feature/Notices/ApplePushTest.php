@@ -70,6 +70,7 @@ class ApplePushTest extends TestCase
 
     public function test_a_brands_notice_says_whose_it_is_to_somebody_with_several(): void
     {
+        config(['membership.several_brands' => true]);
         $this->apple([new Response(200), new Response(200)]);
         $brand = $this->makeBrand();
         $this->phone($brand->user);

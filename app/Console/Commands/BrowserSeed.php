@@ -35,7 +35,8 @@ use Illuminate\Support\Str;
  *   admin@sandbox.test        admin
  *   new@sandbox.test          a creator who has not set up their account yet
  *   newbrand@sandbox.test     a brand that has not
- *   team@sandbox.test         Ines Duarte: in Harbour Kitchen's team (Cascais), and opened "Rooftop 22"
+ *   team@sandbox.test         Ines Duarte: in Harbour Kitchen's team (Cascais)
+ *   rooftop@sandbox.test      "Rooftop 22", which pays for its plan
  *
  * v2 bookings: Mia confirmed for Sunday Brunch today (pass + check-in),
  * Leo's request for the tasting menu, and Leo's delivered "Wine pairing
@@ -284,7 +285,7 @@ class BrowserSeed extends Command
         return $user;
     }
 
-    /** Somebody who works for the brand at one of its places and has a brand of her own; and an invitation nobody has answered yet. */
+    /** Somebody who works for the brand at one of its places, and an invitation nobody has answered yet; and another brand. */
     private function team(BrandProfile $brand, BrandLocation $place): void
     {
         $team = app(Team::class);
@@ -292,12 +293,9 @@ class BrowserSeed extends Command
         $ines->forceFill(['username' => null])->save();
         $team->assign(TeamMember::query()->create(['brand_profile_id' => $brand->id, 'user_id' => $ines->id, 'added_by' => $brand->user_id]), [$place->id]);
 
-        $rooftop = $team->open($ines, 'Rooftop 22');
+        $rooftop = BrandProfile::forceCreate(['user_id' => $this->user('brand', 'rooftop22', 'rooftop@sandbox.test', 'Tiago Reis')->id, 'business_name' => 'Rooftop 22', 'contact_name' => 'Tiago Reis']);
         $rooftop->forceFill(['contact_phone' => '+351910000022', 'profile_completed_at' => now(), 'approved_at' => now()])->save();
-        $rooftop->user->forceFill(['setup_done' => Setup::BRAND, 'setup_completed_at' => now(), 'terms_version' => SiteTexts::version('terms'), 'terms_accepted_at' => now()])->save();
         BrandLocation::forceCreate(['brand_profile_id' => $rooftop->id, 'formatted_address' => 'Rua Garrett 22, Lisbon', 'latitude' => 38.7107, 'longitude' => -9.1416]);
-        // She begins with the brand she works for, not with her own.
-        $ines->forceFill(['current_brand_id' => $brand->id])->save();
 
         TeamInvite::query()->create(['brand_profile_id' => $brand->id, 'email' => 'joao@sandbox.test', 'all_locations' => true, 'token_hash' => hash('sha256', 'sandbox-invite'), 'invited_by' => $brand->user_id, 'sent_at' => now()->subDay(), 'expires_at' => now()->addDays(13)]);
     }

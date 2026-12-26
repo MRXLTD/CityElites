@@ -485,9 +485,9 @@ spec is not in the repo: ask the user.
   signed out, hidden; logging in reactivates and shows Welcome back once, `welcome_back`
   in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or
   code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
-- **Settings order (U)**: Your profile, Card settings (brands: Manage team, Manage
-  locations, Your plan), App settings, Privacy & security, Member support (brands:
-  Support), Log out as a link.
+- **Settings order (U)**: creators Your profile, Card settings, App settings,
+  Privacy & security, Member support; brands (U 2026-12-26) Your profile, Manage team,
+  Manage locations, App settings, Your plan, Privacy & security, Support. Log out as a link.
 - Account: name / known as, photo (500²; framed in its circle first, drag and
   zoom, U: web `PhotoPicker kind="profile"`, iOS `PhotoCropper`, the same ones
   that frame an invitation's covers; admin `admin-photo-framer.js`, any file
@@ -502,6 +502,10 @@ spec is not in the repo: ask the user.
   their locations decide which visits they hear about, not what they see. Built so that
   levels can come later. A person without a brand of their own is a `users` row of type
   `team` (code P…, no username). Invited by email (`TeamInvite`, 14 days), joined on the web.
+- **One login, one brand for now (U 2026-12-26)**: "Your brands" is switched off
+  (`SEVERAL_BRANDS`, Admin → Settings → Club rules; `several_brands` in `/me`): nobody
+  opens a second brand or joins a second team, and whoever has several sees the one used
+  last (`Acting::seats()`). The rest of this section is for when it is on.
 - **One login, several brands**: a brand is a `users` row of type `brand`; a second one
   opened by the same person has no email. Behind the middleware `acting`,
   `$request->user()` is the **brand's** account and `Acting::login($request)` the

@@ -55,17 +55,13 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await main(brand).getByText(/^Nothing to pay until /).waitFor();
 
     step('a brand that pays sees its invoices');
-    const ines = await as('team');
-    ines.setDefaultTimeout(8_000);
-    await go(ines, '/settings');
-    await main(ines).getByRole('button', { name: /Change brand/ }).click();
-    await sheet(ines).getByRole('button', { name: /Rooftop 22/ }).click();
-    await main(ines).getByRole('heading', { name: 'Rooftop 22', level: 1 }).waitFor();
-    await go(ines, '/settings/plan');
-    await main(ines).getByText('CE-0012').waitFor();
-    await main(ines).getByText(/^€69 a month, without VAT\. The next payment is on /).waitFor();
-    await settled(ines);
-    await shot(ines, 'plans-6-invoices', { full: true });
+    const rooftop = await as('rooftop');
+    rooftop.setDefaultTimeout(8_000);
+    await go(rooftop, '/settings/plan');
+    await main(rooftop).getByText('CE-0012').waitFor();
+    await main(rooftop).getByText(/^€69 a month, without VAT\. The next payment is on /).waitFor();
+    await settled(rooftop);
+    await shot(rooftop, 'plans-6-invoices', { full: true });
 
     step('the admin limits Pro, and it shows where it counts');
     const admin = await as('admin');

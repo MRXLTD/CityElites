@@ -3992,7 +3992,7 @@
         "/me/brands": {
             "post": {
                 "operationId": "v1.me.brands.store",
-                "description": "For somebody who logs in for a brand already. It sets itself up and waits\nfor our approval like the first one, and has its own team, bookings and plan.",
+                "description": "For somebody who logs in for a brand already. It sets itself up and waits\nfor our approval like the first one, and has its own team, bookings and plan.\nRefused (`one_brand`) while `several_brands` in GET /me is false.",
                 "summary": "Open another brand",
                 "tags": [
                     "Brand"
@@ -17540,6 +17540,10 @@
                             ]
                         }
                     },
+                    "several_brands": {
+                        "type": "boolean",
+                        "description": "One login may hold several brands: the apps offer Your brands (POST /me/brands opens another)."
+                    },
                     "theme_mode": {
                         "type": "string"
                     },
@@ -17654,6 +17658,7 @@
                     "profile_complete",
                     "main",
                     "brands",
+                    "several_brands",
                     "theme_mode",
                     "accent_color",
                     "notification_sound_enabled",

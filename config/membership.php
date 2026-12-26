@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // One login for several brands ("Your brands"): switched off for now (user decision 2026-12-26). Whoever has several sees the one they used last.
+    'several_brands' => (bool) env('SEVERAL_BRANDS', false),
+
     // Short reasons the reviewer can pick; sent to the applicant.
     'decline_reasons' => [
         'reach' => 'We are not able to offer membership at your current reach.',

@@ -39,6 +39,7 @@ class BrandController extends Controller
      *
      * For somebody who logs in for a brand already. It sets itself up and waits
      * for our approval like the first one, and has its own team, bookings and plan.
+     * Refused (`one_brand`) while `several_brands` in GET /me is false.
      */
     public function store(Request $request): JsonResponse
     {

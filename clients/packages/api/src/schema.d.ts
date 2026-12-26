@@ -538,6 +538,7 @@ export interface paths {
          * Open another brand
          * @description For somebody who logs in for a brand already. It sets itself up and waits
          *     for our approval like the first one, and has its own team, bookings and plan.
+         *     Refused (`one_brand`) while `several_brands` in GET /me is false.
          */
         post: operations["v1.me.brands.store"];
         delete?: never;
@@ -3385,6 +3386,8 @@ export interface components {
                 waiting: boolean;
                 paused: boolean;
             }[];
+            /** @description One login may hold several brands: the apps offer Your brands (POST /me/brands opens another). */
+            several_brands: boolean;
             theme_mode: string;
             accent_color: string;
             notification_sound_enabled: boolean;

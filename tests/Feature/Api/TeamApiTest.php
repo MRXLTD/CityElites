@@ -172,7 +172,7 @@ class TeamApiTest extends TestCase
         $creator = $this->makeInfluencer()->user;
         $this->assertNull($this->invited($creator->email));
         $this->as($this->brand->user)->getJson('/api/v1/house/team')->assertJsonPath('invites.0.email', $creator->email);
-        Mail::assertSent(TeamInviteMail::class, fn (TeamInviteMail $m) => $m->hasTo($creator->email) && str_contains($m->render(), 'account of another kind') && ! str_contains($m->render(), 'Join the team'));
+        Mail::assertSent(TeamInviteMail::class, fn (TeamInviteMail $m) => $m->hasTo($creator->email) && str_contains($m->render(), 'one login is for one account') && ! str_contains($m->render(), 'Join the team'));
 
         // An address that becomes a creator's after it was invited can't use the link either.
         $token = $this->invited('later@example.test');
@@ -324,8 +324,41 @@ class TeamApiTest extends TestCase
         $this->postJson('/api/v1/me/leave-team')->assertForbidden();
     }
 
+    public function test_one_login_is_for_one_brand_while_several_are_switched_off(): void
+    {
+        $sofia = $this->brand->user;
+        $this->as($sofia, $this->brand)->getJson('/api/v1/me')->assertJsonPath('several_brands', false)->assertJsonCount(1, 'brands');
+        $this->postJson('/api/v1/me/brands', ['business_name' => 'Rooftop 22'])->assertForbidden()->assertJsonPath('error.code', 'one_brand');
+        $this->assertSame(1, BrandProfile::query()->count());
+
+        // Whoever has a brand can't join a second one: only they are told.
+        $own = $this->makeBrand();
+        $lena = $own->user;
+        $this->assertNull($this->invited($lena->email));
+        Mail::assertSent(TeamInviteMail::class, fn (TeamInviteMail $m) => $m->hasTo($lena->email) && ! str_contains($m->render(), 'Join the team'));
+        // Nor with a link from before they had one.
+        $token = $this->invited('lena@example.test');
+        $lena->forceFill(['email' => 'lena@example.test'])->save();
+        $this->postJson('/api/v1/team/accept', ['token' => $token])->assertNotFound();
+
+        // Somebody who had two before sees the one used last; the other one waits, untouched.
+        TeamMember::query()->create(['brand_profile_id' => $own->id, 'user_id' => $sofia->id, 'main' => false]);
+        $theirs = $this->booking(brand: $own);
+        $sofia->forceFill(['current_brand_id' => $this->brand->id])->save();
+        $this->as($sofia->fresh())->getJson('/api/v1/me')->assertJsonPath('display_name', 'Harbour Kitchen')->assertJsonCount(1, 'brands');
+        $this->getJson('/api/v1/collaborations/'.$theirs->code)->assertNotFound();
+        $this->postJson('/api/v1/me/brand', ['brand' => $own->user->code])->assertNotFound();
+        $this->getJson('/api/v1/inbox/summary')->assertJsonPath('elsewhere', 0);
+        $this->as($sofia->fresh(), $own)->getJson('/api/v1/collaborations')->assertStatus(409)->assertJsonPath('error.code', 'brand_gone');
+        $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('display_name', 'Harbour Kitchen');
+
+        config(['membership.several_brands' => true]);
+        $this->as($sofia->fresh())->getJson('/api/v1/me')->assertJsonPath('several_brands', true)->assertJsonCount(2, 'brands');
+    }
+
     public function test_one_login_works_for_several_brands_and_never_mixes_them(): void
     {
+        config(['membership.several_brands' => true]);
         // Lena has a brand of her own and works for Harbour Kitchen too.
         $own = $this->makeBrand();
         $lena = $own->user;
@@ -362,6 +395,7 @@ class TeamApiTest extends TestCase
 
     public function test_somebody_with_several_brands_reads_which_one_an_email_is_about(): void
     {
+        config(['membership.several_brands' => true]);
         $own = $this->makeBrand();
         $this->flushHeaders();
         $this->postJson('/api/v1/team/accept', ['token' => $this->invited($own->user->email), 'device_name' => 'iPhone'])->assertOk();
@@ -380,6 +414,7 @@ class TeamApiTest extends TestCase
 
     public function test_a_login_opens_another_brand_which_sets_itself_up_and_waits_like_the_first(): void
     {
+        config(['membership.several_brands' => true]);
         $sofia = $this->brand->user;
         $answer = $this->as($sofia, $this->brand)->postJson('/api/v1/me/brands', ['business_name' => 'Rooftop 22'])->assertCreated()
             ->assertJsonPath('display_name', 'Rooftop 22')->assertJsonPath('main', true)->assertJsonPath('email', $sofia->email)
@@ -406,6 +441,7 @@ class TeamApiTest extends TestCase
 
     public function test_ending_one_brand_leaves_the_login_with_the_other(): void
     {
+        config(['membership.several_brands' => true]);
         $sofia = $this->brand->user;
         $sofia->forceFill(['password' => Hash::make('password')])->save();
         $this->as($sofia, $this->brand)->postJson('/api/v1/me/brands', ['business_name' => 'Rooftop 22'])->assertCreated();
@@ -444,6 +480,7 @@ class TeamApiTest extends TestCase
 
     public function test_a_suspended_brand_shuts_its_team_out_and_a_suspended_person_only_themselves(): void
     {
+        config(['membership.several_brands' => true]);
         $ana = $this->member('Ana Reis');
         $headers = ['X-App-Version' => '9.0.0'];
         $this->brand->user->forceFill(['suspended_at' => now()])->save();
