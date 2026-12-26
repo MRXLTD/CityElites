@@ -20,9 +20,11 @@ export function ProfileCover({ src }: { src: string }) {
     let frame = 0;
     const follow = () => {
       frame = 0;
-      // Whole once the page has moved up by half the photo.
-      const depth = Math.min(1, Math.max(0, window.scrollY / Math.max(1, el.offsetHeight / 2)));
-      el.style.setProperty('--ch-cover-depth', depth.toFixed(3));
+      // It darkens over the first half of the photo; the blur takes all of it and hardly
+      // shows at first, so that the face stays a face for a while (user decision 2026-12-26).
+      const moved = Math.max(0, window.scrollY / Math.max(1, el.offsetHeight));
+      el.style.setProperty('--ch-cover-depth', Math.min(1, moved * 2).toFixed(3));
+      el.style.setProperty('--ch-cover-blur', (Math.min(1, moved) ** 1.5).toFixed(3));
     };
     const onScroll = () => { frame ||= requestAnimationFrame(follow); };
     follow();

@@ -32,13 +32,16 @@ struct ProfileCover: View {
     var body: some View {
         let clock: CGFloat = max(0, scroll.rest - Self.bar)
         let pulled: CGFloat = max(0, scroll.shift)
-        // Whole once the page has moved up by half the photo (the web's --ch-cover-depth).
-        let half: CGFloat = max(1, (width + clock) / 2)
-        let depth: CGFloat = min(1, max(0, -scroll.shift) / half)
+        // It darkens over the first half of the photo; the blur takes all of it and hardly
+        // shows at first, so that the face stays a face for a while (user decision
+        // 2026-12-26; the web's --ch-cover-depth and --ch-cover-blur).
+        let moved: CGFloat = max(0, -scroll.shift) / max(1, width + clock)
+        let depth: CGFloat = min(1, moved * 2)
+        let blur: CGFloat = 12 * pow(min(1, moved), 1.5)
         RemotePhoto(url: url)
             .frame(width: width, height: width + clock + pulled)
             // Opaque: a blur would let the edges go.
-            .blur(radius: 24 * depth, opaque: true)
+            .blur(radius: blur, opaque: true)
             .overlay { theme.bg.opacity(0.45 * Double(depth)) }
             .mask { Self.fade }
             .allowsHitTesting(false)

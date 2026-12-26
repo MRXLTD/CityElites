@@ -77,12 +77,14 @@ export default async function ({ as, shot, step, expect }) {
     if (!wide(brand)) {
         const state = await brand.locator('.ch-cover').evaluate((e) => ({ top: Math.round(e.getBoundingClientRect().top), blur: getComputedStyle(e.querySelector('.ch-cover-photo')).filter }));
         expect(state.top === 0, `the photo stays at the top of the screen (${state.top})`);
-        expect(state.blur === 'blur(24px)', `and is blurred (${state.blur})`);
+        expect(state.blur === 'blur(12px)', `and is blurred (${state.blur})`);
     }
     await shot(brand, 'pr-4-scrolled');
     for (const y of [60, 130]) {
         await brand.evaluate((to) => scrollTo(0, to), y);
         await brand.waitForTimeout(300);
+        const px = wide(brand) ? 0 : await brand.locator('.ch-cover-photo').evaluate((e) => parseFloat(getComputedStyle(e).filter.slice(5)));
+        expect(px < (y === 60 ? 1 : 3), `the face is still a face at ${y} (${px}px)`);
         await shot(brand, `pr-4-at-${y}`);
     }
     await brand.evaluate(() => scrollTo(0, 0));
