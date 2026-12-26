@@ -136,6 +136,9 @@ class UserController extends Controller
             'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
             'live' => Removal::liveCount($user),
             'missing' => self::missingFromProfile($user),
+            'trips' => $user->influencerProfile?->trips()->with('location')->get() ?? collect(),
+            'savedCreators' => $user->brandProfile ? DB::table('saved_creators')->where('brand_profile_id', $user->brandProfile->id)->count() : 0,
+            'lastDay' => DB::table('member_days')->where('user_id', $user->id)->max('day'),
             'reports' => Report::query()->where('reported_user_id', $user->id)->latest('id')->limit(10)->get(),
             'blocks' => Block::query()->where('user_id', $user->id)->with('blocked')->latest('id')->get(),
             // A brand's people, or the brands a person works for.
@@ -272,10 +275,12 @@ class UserController extends Controller
             'status_override_by' => $fixed ? $request->user()->id : null,
         ])->save();
         $profile->refresh();
+        // The lists sorted by status follow at once.
+        $words = Reputation::words($brand ? Reputation::forBrand($profile) : Reputation::forCreator($profile));
 
         return back()->with('admin_success', $fixed
             ? 'Status set to '.$labels[$fixed].'. It stays until you set it back to automatic.'
-            : 'Status is automatic again: '.Reputation::words($brand ? Reputation::forBrand($profile) : Reputation::forCreator($profile)).'.');
+            : 'Status is automatic again: '.$words.'.');
     }
 
     /** The app's phone format (starts with +), except for an older value left as it was. */

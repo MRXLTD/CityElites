@@ -4,6 +4,7 @@ namespace App\Domain\Collaboration\Listeners;
 
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationTransitioned;
+use App\Domain\Collaboration\Reputation;
 use App\Domain\Notices\AdminAlerts;
 use App\Models\AppNotification;
 use App\Models\User;
@@ -14,11 +15,18 @@ use App\Models\User;
  */
 final class NotifyParties
 {
+    /** What a creator's status is worked out from (Reputation). */
+    private const MOVES_A_STATUS = ['completed', 'auto_released', 'cancelled', 'no_show', 'not_delivered', 'disputed', 'checked_in', 'rated', 'ratings_revealed', 'rating_changed', 'status_changed'];
+
     public function handle(CollaborationTransitioned $e): void
     {
         $c = $e->collaboration->loadMissing('offer.campaign', 'influencer.user', 'brand.user');
         $type = $e->event->type;
         $actorId = $e->event->actor_user_id;
+        // Their status may be another one now: the lists sorted by it go by what the profile says.
+        if ($c->influencer && in_array($type, self::MOVES_A_STATUS, true)) {
+            Reputation::forCreator($c->influencer);
+        }
         $offer = $c->offer?->displayName() ?? '';
         $brand = $c->brand?->business_name ?? '';
         $creator = $c->influencer ? ($c->influencer->known_as ?: $c->influencer->user?->name) : '';

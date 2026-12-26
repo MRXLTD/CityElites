@@ -2,7 +2,10 @@
 
 namespace App\Domain\Notices;
 
+use App\Domain\Collaboration\EarlyAccess;
+use App\Domain\Collaboration\Reputation;
 use App\Domain\Collaboration\SuggestedCreators;
+use App\Domain\Travel\Near;
 use App\Domain\Trust\Blocks;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -11,7 +14,7 @@ use App\Support\Timezones;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/** Whom a new invitation is news for: creators who meet what it asks for, with one of their cities near one of its places. */
+/** Whom a new invitation is news for: creators who meet what it asks for and live near one of its places, or will be there on one of its dates. */
 final class InvitationMatch
 {
     public const RELATIONS = ['campaign.brandProfile.locations', 'campaign.brandProfile.user', 'campaign.niches', 'platforms', 'locations.brandLocation', 'bookingSlots'];
@@ -21,7 +24,7 @@ final class InvitationMatch
     /** @return Collection<int, InfluencerProfile> */
     public function creators(Offer $offer): Collection
     {
-        return $this->creators->fitting($offer)->filter(fn (InfluencerProfile $p) => $this->near($p, $offer))->values();
+        return $this->creators->fitting($offer)->filter(fn (InfluencerProfile $p) => Near::reaches($p, $offer))->values();
     }
 
     /** Online now, and published in the last days. @return Builder<Offer> */
@@ -32,7 +35,7 @@ final class InvitationMatch
 
     /**
      * @param  Collection<int, Offer>  $offers  with RELATIONS loaded
-     * @return Collection<int, Offer> those that suit the creator and that they have not been in touch about
+     * @return Collection<int, Offer> those that suit the creator, are open to them and that they have not been in touch about
      */
     public function suiting(InfluencerProfile $creator, Collection $offers): Collection
     {
@@ -41,17 +44,13 @@ final class InvitationMatch
         $known = \App\Domain\Collaboration\Collaboration::query()->where('influencer_profile_id', $creator->id)->whereIn('offer_id', $offers->modelKeys())->pluck('offer_id')->all();
 
         return $offers->filter(fn (Offer $o) => ! in_array($o->id, $known, true) && ! in_array($o->campaign->brandProfile?->user_id, $blocked, true)
-            && $this->eligibility->isEligible($o->campaign, $o, $inputs) && $this->near($creator, $o))->values();
+            && $this->eligibility->isEligible($o->campaign, $o, $inputs) && EarlyAccess::opensAt($o, self::status($creator)) === null && Near::reaches($creator, $o))->values();
     }
 
-    private function near(InfluencerProfile $creator, Offer $offer): bool
+    /** A creator's status, as Reputation keeps it on the profile. */
+    public static function status(InfluencerProfile $creator): string
     {
-        $cities = $creator->locations->pluck('location')->filter(fn ($c) => $c?->latitude !== null);
-        $places = $offer->eligibleLocations()->filter(fn ($p) => $p->latitude !== null);
-
-        return $cities->contains(fn ($c) => $places->contains(
-            fn ($p) => self::km((float) $c->latitude, (float) $c->longitude, (float) $p->latitude, (float) $p->longitude) <= (int) config('notices.near_km'),
-        ));
+        return Reputation::STATUSES[(int) $creator->status_rank] ?? 'member';
     }
 
     /** The time zone of a creator's home city. */
@@ -60,12 +59,5 @@ final class InvitationMatch
         $home = $creator->locations->sortBy('sort_order')->first()?->location;
 
         return $home?->latitude !== null ? Timezones::near((float) $home->latitude, (float) $home->longitude, $home->country_code) : 'UTC';
-    }
-
-    private static function km(float $lat1, float $lng1, float $lat2, float $lng2): float
-    {
-        $h = sin(deg2rad($lat2 - $lat1) / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin(deg2rad($lng2 - $lng1) / 2) ** 2;
-
-        return 12742 * asin(min(1, sqrt($h)));
     }
 }

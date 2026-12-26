@@ -41,6 +41,23 @@ class CollaborationException extends RuntimeException
         return new self('not_bookable', 'This invitation cannot be booked.', ['why' => $why]);
     }
 
+    /** Higher statuses see a new invitation first; theirs is still to come. */
+    public static function notOpenYet(\Carbon\CarbonInterface $opens): self
+    {
+        return new self('not_open_yet', 'This invitation isn’t open to you yet.', ['opens_at' => $opens->toIso8601String()]);
+    }
+
+    public static function tooManyPictures(): self
+    {
+        return new self('too_many_pictures', 'You can hand in up to '.DeliveryItem::MAX.' pictures.');
+    }
+
+    /** A place for tonight is for later today, where the place is. */
+    public static function notToday(): self
+    {
+        return new self('not_today', 'Choose a time later today.');
+    }
+
     /** @param array<string, mixed> $reasons */
     public static function notEligible(array $reasons): self
     {

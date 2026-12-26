@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\BrandLevel;
+use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Collaboration\Reputation;
 use App\Models\Offer;
 use App\Services\CampaignEligibilityService;
@@ -30,8 +31,13 @@ class InvitationResource extends JsonResource
         $brand = $campaign->brandProfile;
         $inputs = $request->attributes->get('eligibility_inputs');
         $mine = $request->attributes->get('collaborations_by_offer', collect())->get($offer->id);
-        $elig = $inputs ? $this->eligibility($campaign, $offer, $inputs, $offer->allow_ineligible_to_apply) : null;
+        $elig = $inputs ? $this->eligibility($campaign, $offer, $inputs) : null;
         $instant = Plans::hasInstantBook($brand);
+        // What it is for them: their status may bring more guests, be booked at once, or see it later than others.
+        $status = Reputation::STATUSES[(int) ($inputs['rank'] ?? 0)];
+        $more = $offer->guestsFor($status) - (int) $offer->guests_allowed;
+        $extra = $offer->extra();
+        $opens = $inputs && $mine === null ? EarlyAccess::opensAt($offer, $status) : null;
 
         return [
             'id' => $offer->id,
@@ -56,7 +62,22 @@ class InvitationResource extends JsonResource
             'platforms' => $offer->platforms->pluck('platform')->values(),
             'window_start' => $offer->visit_window_start?->toDateString(),
             'window_end' => $offer->visit_window_end?->toDateString(),
-            'guests_allowed' => (int) $offer->guests_allowed,
+            /** With what the creator's status adds. */
+            'guests_allowed' => (int) $offer->guestsFor($status),
+            /** Kept for a status and above: its key and "Club and up" (null: for everyone). */
+            'min_status' => $offer->min_status === null ? null : ['status' => (string) $offer->min_status, 'label' => Reputation::andUp((string) $offer->min_status)],
+            /** Something on top from a status up: guests, words or both. `yours`: this creator gets it. */
+            'extra' => $extra === null ? null : [
+                'status' => (string) $extra['status'],
+                'label' => Reputation::andUp((string) $extra['status']),
+                'guests' => (int) $extra['guests'],
+                'details' => $extra['details'] === null ? null : (string) $extra['details'],
+                'yours' => (bool) $offer->hasExtraFor($status),
+            ],
+            /** Higher statuses see new invitations first: when this one opens to them (null: it is open). */
+            'opens_at' => $opens === null ? null : (string) $opens->toIso8601String(),
+            /** Their status shows it to them before everyone else. */
+            'early' => (bool) ($inputs !== null && $opens === null && EarlyAccess::opensAt($offer, 'member') !== null),
             /** Days after the visit to deliver the content. */
             'deliver_days' => (int) $offer->deliver_days,
             /** What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
@@ -78,8 +99,12 @@ class InvitationResource extends JsonResource
                 'any_time' => (bool) $s->any_time,
                 'capacity' => (int) $s->capacity,
                 'remaining' => (int) max(0, (int) $s->capacity - (int) ($s->held_count ?? 0)),
-                'party_size_max' => (int) $s->party_size_max,
-                'instant_book' => $s->instant_book && $instant,
+                'party_size_max' => (int) $s->party_size_max + $more,
+                /** Booked at once, without waiting for an answer (for this creator: a brand may keep that for a status). */
+                'instant_book' => $s->instant_book && ($s->tonight || $instant) && ($s->instant_min_tier === null || Reputation::atLeast($status, $s->instant_min_tier)),
+                /** Offered for today, at this one location. */
+                'tonight' => (bool) $s->tonight,
+                'location_id' => $s->brand_location_id === null ? null : (int) $s->brand_location_id,
             ])->values()->all(),
             'eligibility' => $elig === null ? null : [
                 'eligible' => (bool) $elig['eligible'],
@@ -95,6 +120,7 @@ class InvitationResource extends JsonResource
                         'ok' => (bool) $elig['reasons']['platform']['ok'],
                         'need' => array_map('strval', $elig['reasons']['platform']['need']),
                     ],
+                    'status' => ['ok' => (bool) $elig['reasons']['status']['ok']],
                 ],
             ],
             /** You have been there, and the brand lets you come again on another date. */
@@ -108,14 +134,13 @@ class InvitationResource extends JsonResource
      * @param  array<string, mixed>  $inputs
      * @return array{eligible: bool, may_request: bool, reasons: array<string, mixed>}
      */
-    private function eligibility($campaign, Offer $offer, array $inputs, bool $allowIneligible): array
+    private function eligibility($campaign, Offer $offer, array $inputs): array
     {
         $service = app(CampaignEligibilityService::class);
-        $eligible = $service->isEligible($campaign, $offer, $inputs);
 
         return [
-            'eligible' => $eligible,
-            'may_request' => $eligible || $allowIneligible,
+            'eligible' => $service->isEligible($campaign, $offer, $inputs),
+            'may_request' => $service->mayRequest($campaign, $offer, $inputs),
             'reasons' => $service->explain($campaign, $offer, $inputs),
         ];
     }

@@ -1,4 +1,4 @@
-<!-- 2026-12-27 -->
+<!-- 2026-12-28 -->
 
 This page explains which personal data {app} uses, why, who sees it, and what you can do about it.
 
@@ -18,15 +18,21 @@ Our representative in the European Union will be named here before {app} opens t
 
 **Your social accounts.** We read the public page of each account you add, usually once a day: the number of followers, and its bio while you’re showing us that the account is yours. We never ask for your password there and never post anything. Brands choose creators by their audience, so the numbers have to be right.
 
-**Bookings.** Requests, dates, places, guests, check-ins, what was delivered, cancellations and ratings. Without these there’s no booking. From them we also work out a creator’s status.
+**Trips.** If a creator adds one: the city and the days. Brands see who is coming to their city, and the trip is on the profile until it’s over.
+
+**Bookings.** Requests, dates, places, guests, check-ins, what was delivered (links, pictures and a note), cancellations and ratings. Without these there’s no booking. From them we also work out a creator’s status.
 
 **Messages.** What you write to other members and to us, with photos, files and places you attach. We store messages so that both sides can read them. Our team reads a conversation only when someone reports it, when a booking is disputed, or when you ask us for help.
+
+**Lists.** Which creators a brand has saved to find them again. Only that brand sees its list.
 
 **Reports and blocks.** What you report, whom you block, and what we decided, to keep members safe.
 
 **Plans and invoices.** If a brand pays for a plan: which plan, what was paid and when, the invoices, and the kind and last four digits of the card. The card itself is typed in at Stripe, never here. If one brand brings in another, we keep a note of it, because both get something for it.
 
 **Technical data.** When and with which device you’re signed in, your internet address, the app’s version, and what went wrong if a page or the app fails. We use this to keep {app} secure and to repair it.
+
+**Statistics.** On which days you opened {app}, to see how many members come back. For the website we only count how often its pages are opened by people who aren’t signed in: plain numbers a day, nothing about who it was. We count both ourselves, on our own server.
 
 **Notifications.** If you allow them, an address of your phone or browser to which we can send them. You can switch every kind of notification and email off in the settings.
 
@@ -35,7 +41,7 @@ Our representative in the European Union will be named here before {app} opens t
 ## 3. What allows us to do this
 
 - **Our agreement with you**: your account, profile, bookings, messages, ratings, support, plans and the emails that belong to them.
-- **Our legitimate interest** in a trustworthy and secure club: looking at applications, counting followers, statuses, reports, protection against abuse, and finding faults. You can object to this at any time.
+- **Our legitimate interest** in a trustworthy and secure club: looking at applications, counting followers, statuses, reports, statistics about how {app} is used, protection against abuse, and finding faults. You can object to this at any time.
 - **Your consent**: notifications and your location. You can take it back in the settings of the app or your device.
 - **The law**, where it obliges us to keep or hand over something.
 
@@ -71,6 +77,7 @@ On our server in Germany. Because our company is in the United Kingdom, our team
 - **Applications we decline**: two years, so that we can look at a new one fairly.
 - **Messages from the contact form**: two years. **Decided reports**: three years.
 - **Invoices**: six years after the end of the financial year they belong to, because tax law asks for it. When a brand has left, only Stripe keeps them for us.
+- **Trips**: until they’re over. **Pictures you uploaded for a delivery but never handed in**: 60 days. **The days on which you opened {app}**: 13 months.
 - **Error reports**: up to 90 days. **Backups**: 30 days, then they’re overwritten.
 
 ## 7. Your rights
@@ -88,7 +95,7 @@ Write to {support} for anything the app doesn’t do. We answer within a month. 
 
 ## 8. Cookies
 
-The website sets two cookies, both necessary: one keeps you signed in, the other protects forms against misuse. Your browser also remembers that you closed a notice, so that it doesn’t come back. We don’t use any of this for statistics or advertising, so there’s no banner asking for your consent.
+The website sets two cookies, both necessary: one keeps you signed in, the other protects forms against misuse. Your browser also remembers that you closed a notice, so that it doesn’t come back. We don’t use any of this for statistics or advertising, and our own counting needs no cookies, so there’s no banner asking for your consent.
 
 ## 9. Children
 

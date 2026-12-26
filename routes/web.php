@@ -21,6 +21,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\InfluencerOnboardingController;
+use App\Http\Controllers\SharePictureController;
 use App\Http\Controllers\SpaController;
 use App\Http\Controllers\ThemePreferenceController;
 use App\Http\Controllers\UsernameOnboardingController;
@@ -70,6 +71,9 @@ Route::get('/members/{username}', [\App\Http\Controllers\LinkRedirectController:
 if (config('app.spa_build')) {
     Route::get('/app-sandbox/assets/{path}', [SpaController::class, 'asset'])->where('path', '.*');
 }
+
+// The picture of a link preview (Site\LinkPreview).
+Route::get('/share/{code}.jpg', SharePictureController::class)->where('code', '[BEM][A-Z]{4}')->middleware('throttle:120,1')->name('share.picture');
 
 foreach (['/', '/how-it-works', '/download', '/about', '/contact', '/terms', '/privacy', '/login', '/login/link/{token}', '/join', '/join/{any}', '/welcome/{token}', '/activate', '/activate/{any}', '/password/forgot', '/password/reset/{token}', '/discover', '/discover/{any}', '/card', '/club', '/invitations', '/invitations/{any}', '/bookings', '/bookings/{any}', '/requests', '/requests/{any}', '/inbox', '/inbox/{any}', '/scan', '/house', '/house/{any}', '/me', '/me/{any}', '/activity', '/settings', '/settings/{any}', '/gallery', '/emails/{any}', '/team/{token}'] as $spaPath) {
     $route = Route::get($spaPath, SpaController::class)->where('any', '.*');

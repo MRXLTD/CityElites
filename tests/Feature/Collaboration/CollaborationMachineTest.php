@@ -279,9 +279,9 @@ class CollaborationMachineTest extends TestCase
         $this->assertSame(Status::CheckedIn, $c->status);
 
         $this->assertSame('missing_proof', $this->reason(fn () => $this->machine->deliver($c, $this->creator->user)));
-        $this->assertSame('forbidden', $this->reason(fn () => $this->machine->deliver($c, $this->brandUser(), 'https://x.test')));
+        $this->assertSame('forbidden', $this->reason(fn () => $this->machine->deliver($c, $this->brandUser(), ['https://x.test'])));
 
-        $c = $this->machine->deliver($c, $this->creator->user, 'https://instagram.com/reel/abc');
+        $c = $this->machine->deliver($c, $this->creator->user, ['https://instagram.com/reel/abc']);
         $this->assertSame(Status::Delivered, $c->status);
 
         $this->assertSame('forbidden', $this->reason(fn () => $this->machine->approve($c, $this->creator->user)));

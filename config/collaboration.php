@@ -29,4 +29,11 @@ return [
     // A cancellation this close to the slot start is late; this many within 12 months count as one no-show.
     'late_cancel_hours' => 24,
     'late_cancels_per_no_show' => 3,
+
+    // Hours a status sees a new invitation before everyone else (Collaboration\EarlyAccess).
+    'early_access' => [
+        'insider' => (int) env('EARLY_ACCESS_INSIDER', 6),
+        'club' => (int) env('EARLY_ACCESS_CLUB', 12),
+        'city_elite' => (int) env('EARLY_ACCESS_CITY_ELITE', 24),
+    ],
 ];

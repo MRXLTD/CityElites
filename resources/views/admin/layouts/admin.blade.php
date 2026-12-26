@@ -97,6 +97,7 @@
                             $awaitingSupport = \App\Domain\SupportDesk\SupportTicket::query()->whereNull('closed_at')->awaitingStaff()->count();
                             $nav = [
                                 ['admin.dashboard', ['admin.dashboard'], 'dashboard', 'Dashboard', 0],
+                                ['admin.statistics.index', ['admin.statistics.*'], 'chart-bar', 'Statistics', 0],
                                 ['admin.membership.index', ['admin.membership.*'], 'user-check', 'Requests', $pendingRequests],
                                 ['admin.users.index', ['admin.users.*', 'admin.brand-levels.*'], 'users', 'Members', 0],
                                 ['admin.invitations.index', ['admin.invitations.*', 'admin.campaigns.offers.*'], 'sparkles', 'Invitations', 0],

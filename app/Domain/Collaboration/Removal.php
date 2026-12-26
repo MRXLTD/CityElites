@@ -125,6 +125,7 @@ class Removal
         $this->clearLinks($all->flatMap(fn (Collaboration $c) => ["/bookings/{$c->code}", "/requests/{$c->code}", "/inbox/{$c->code}"])->all());
         foreach ($all as $c) {
             Storage::disk('local')->deleteDirectory("chat/{$c->id}");
+            Storage::disk('local')->deleteDirectory(DeliveryItem::folder((int) $c->id));
         }
     }
 

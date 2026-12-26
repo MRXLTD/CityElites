@@ -105,6 +105,9 @@ return [
     // sender address so no domain is ever written into the code.
     'support_email' => env('SUPPORT_EMAIL') ?: env('MAIL_FROM_ADDRESS'),
 
+    // One line about what this is: under the name wherever a link to us is unfolded (Site\LinkPreview).
+    'slogan' => env('APP_SLOGAN') ?: 'Where brands meet influencers.',
+
     /*
     | The app's page in each store, for the buttons on /download. Empty until
     | the app is listed: the button then says it is coming.

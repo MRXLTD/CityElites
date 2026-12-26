@@ -586,6 +586,8 @@ export interface paths {
          *     the card already says the app's name). `finish`/`shimmer` are what the
          *     card shows: the member's pick while their status allows it, else
          *     Standard and Matte. `unlocked` lists what they can pick now.
+         *     `early_access` is how many hours before everyone else each status sees a
+         *     new invitation (empty: everybody at once).
          */
         get: operations["v1.me.card"];
         put?: never;
@@ -607,11 +609,35 @@ export interface paths {
          * The Club
          * @description The creators a brand can meet and invite: approved members with a
          *     complete profile, never suspended ones. Search by name or handle;
-         *     filter by niche, home city (name prefix), platform and audience size.
-         *     Each member carries their standing, audience and city; their profile
-         *     (`/{username}`) has the Invite button.
+         *     filter by niche, home city (name prefix), platform and audience size,
+         *     by those the brand has saved, and by those whose trip brings them near one
+         *     of its locations. Higher statuses come first. Each member carries their
+         *     standing, audience and city; their profile (`/{username}`) has the
+         *     Invite button.
          */
         get: operations["v1.house.club"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/calendar/{party}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The visit as a calendar file
+         * @description For Apple's, Outlook's and every other calendar, with the address and a
+         *     reminder. Only while the booking is confirmed, and only through the
+         *     signed link in the booking (`calendar.file`), which is good for a day.
+         */
+        get: operations["v1.collaborations.calendar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -654,8 +680,8 @@ export interface paths {
          *     `scope`: requests, sent, upcoming, delivery, past or all (default). Upcoming
          *     and today list the soonest visit first, the others the newest.
          *
-         *     A brand's requests are the ones it received; those it sent to creators
-         *     are `sent`. Its `past` begins with the visit: content waiting for its
+         *     A brand's requests are the ones it received, those of creators with a
+         *     higher status first; those it sent to creators are `sent`. Its `past` begins with the visit: content waiting for its
          *     approval comes first, then content still to be delivered.
          */
         get: operations["v1.collaborations.index"];
@@ -811,12 +837,54 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Submit proof of delivery
-         * @description `ad_labelled`: the creator ticked that the content says it is an
+         * Hand in the content
+         * @description Up to ten `links`, the pictures uploaded before (see "Add a picture") and
+         *     a note; at least one of them. Handing in again replaces the links.
+         *     `ad_labelled`: the creator ticked that the content says it is an
          *     advertisement; the apps ask for it (user decision 2026-12-25).
          */
         post: operations["v1.collaborations.deliver"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a picture to the delivery
+         * @description Creators, before they hand in: a photo or a screenshot, up to ten, one
+         *     request each. The brand sees them once they are handed in. Answers with
+         *     the booking; its `delivery_draft` has the new picture.
+         */
+        post: operations["v1.collaborations.pictures.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collaborations/{collaboration}/pictures/{picture}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a picture of the delivery (both parties; the brand once it is handed in) */
+        get: operations["v1.collaborations.pictures.show"];
+        put?: never;
+        post?: never;
+        /** Take a picture out of the delivery */
+        delete: operations["v1.collaborations.pictures.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1198,6 +1266,9 @@ export interface paths {
          * List invitations
          * @description Open invitations a creator can browse, each with the creator's own
          *     eligibility (with reasons) and any collaboration they already have.
+         *     Higher statuses see new ones first; one that has yet to open to this
+         *     creator is left out. `trip` (one of their own): only what is open near
+         *     its city on its days, with those dates.
          */
         get: operations["v1.invitations.index"];
         put?: never;
@@ -1217,6 +1288,28 @@ export interface paths {
         };
         /** Show an invitation */
         get: operations["v1.invitations.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invitations/{offer}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Similar invitations
+         * @description Up to three others with a free place that suit the creator, for when this
+         *     one is full or has come to nothing (declined, expired): near the same
+         *     places and about the same things first, then the newest.
+         */
+        get: operations["v1.invitations.similar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1306,8 +1399,8 @@ export interface paths {
         /**
          * Suggested creators
          * @description Up to ten who fit this invitation: niche, platform and followers as it
-         *     asks, near one of its locations first, higher statuses first. Not those
-         *     already asked, booked or been.
+         *     asks, near one of its locations first (at home, or on a trip on one of
+         *     its dates), higher statuses first. Not those already asked, booked or been.
          */
         get: operations["v1.house.invitations.suggestions"];
         put?: never;
@@ -1397,6 +1490,29 @@ export interface paths {
          *     specific date). They accept or decline, as with any request.
          */
         post: operations["v1.house.invitations.invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/house/invitations/{offer}/tonight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer a place for tonight
+         * @description On an invitation that is online: a time later today at one of its
+         *     locations. Creators who fit it and are nearby hear about it at once, and
+         *     whoever takes it is booked without an answer from you. `told` is how many
+         *     hear about it.
+         */
+        post: operations["v1.house.invitations.tonight"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1637,7 +1753,8 @@ export interface paths {
          * @description Niches, the brand's own locations and the limits the builder must obey.
          *     `plan` says before anything is filled in whether the brand's plan has room
          *     for another live invitation (`full` is the reason when it hasn't), and
-         *     whether dates can have Instant Book.
+         *     whether dates can have Instant Book and places can be offered for tonight.
+         *     `statuses` are those a brand can keep something for.
          */
         get: operations["v1.house.options"];
         put?: never;
@@ -2161,6 +2278,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/house/saved/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a creator
+         * @description They are in the Club under `saved`. The creator isn't told.
+         */
+        put: operations["v1.house.saved.store"];
+        post?: never;
+        /** Take a creator off the list */
+        delete: operations["v1.house.saved.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/house/scan/{member}": {
         parameters: {
             query?: never;
@@ -2621,6 +2759,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my trips
+         * @description Those ahead and the one they are on, the next first.
+         */
+        get: operations["v1.trips.index"];
+        put?: never;
+        /**
+         * Add a trip
+         * @description `city_id` comes from the city search (`GET /account/cities/search`); days
+         *     as YYYY-MM-DD.
+         */
+        post: operations["v1.trips.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{trip}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a trip */
+        put: operations["v1.trips.update"];
+        post?: never;
+        /** Remove a trip */
+        delete: operations["v1.trips.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2662,6 +2843,16 @@ export interface components {
             deliver_days: number;
             content_reuse: string;
             repeat_allowed: boolean;
+            /** @description Only this status and above can ask (null: everyone), and "Club and up" for it. */
+            min_status: string | null;
+            min_status_label: string | null;
+            /** @description Something on top from a status up. */
+            extra: {
+                status: string;
+                label: string;
+                guests: number;
+                details: string | null;
+            } | null;
             location_mode: string;
             /** @description Where it can take place: the brand's locations this invitation uses. */
             locations: {
@@ -2682,6 +2873,11 @@ export interface components {
                 pending: number;
                 party_size_max: number;
                 instant_book: boolean;
+                /** @description With instant_book: only for this status and above (null: everyone eligible). */
+                instant_status: string | null;
+                /** @description Offered for today, at this one location. */
+                tonight: boolean;
+                location_id: number | null;
                 /** @description Takes no new requests; its bookings stay. */
                 closed: boolean;
             }[];
@@ -2724,6 +2920,13 @@ export interface components {
                 deliver_days: number;
                 /** @description What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
                 content_reuse: string;
+                /** @description What the brand adds for the creator's status: "Club and up", guests (counted in the party already), words. */
+                extra: {
+                    status: string;
+                    label: string;
+                    guests: number;
+                    details: string | null;
+                } | null;
             };
             /** @description The brand changed the invitation after the booking: the creator accepts these or keeps what was agreed (null: nothing to answer). */
             terms_change: {
@@ -2735,6 +2938,12 @@ export interface components {
                 }[];
                 guests_allowed: number;
                 content_reuse: string;
+                extra: {
+                    status: string;
+                    label: string;
+                    guests: number;
+                    details: string | null;
+                } | null;
             } | null;
             /** @description Brands: a change this creator has not answered yet. */
             terms_waiting: boolean;
@@ -2773,6 +2982,21 @@ export interface components {
                 id: number;
                 starts_at: string;
                 any_time: boolean;
+                tonight: boolean;
+            } | null;
+            /** @description On its own page, while it is confirmed: the visit for a calendar. `file` is a calendar file (Apple, Outlook and others), `google` and `outlook` open theirs in the browser. */
+            calendar: {
+                title: string;
+                starts_at: string;
+                ends_at: string;
+                all_day: boolean;
+                place: string | null;
+                note: string;
+                url: string;
+                /** @description The end of the day, so the link stays the same while somebody looks at the booking. */
+                file: string;
+                google: string;
+                outlook: string;
             } | null;
             location: {
                 id: number;
@@ -2787,12 +3011,27 @@ export interface components {
             checked_in_by: string | null;
             delivered_at: string | null;
             completed_at: string | null;
+            /** @description What the creator handed in; links and pictures on the booking's own page. */
             delivery: {
                 url: string | null;
+                links: unknown[];
+                pictures: {
+                    id: number;
+                    url: string;
+                }[];
                 note: string | null;
                 rounds: number;
                 /** @description The creator says it is marked as an advertisement. */
                 ad_labelled: boolean;
+            } | null;
+            /** @description Creators, while the content is to be handed in: the pictures they have uploaded for it, also those of the last time. */
+            delivery_draft: {
+                pictures: {
+                    id: number;
+                    url: string;
+                }[];
+                /** @constant */
+                max: 10;
             } | null;
             /** @description Advertisement content is signed off by the brand, who may send it back. */
             content_approval: boolean;
@@ -2886,7 +3125,25 @@ export interface components {
             platforms: unknown[];
             window_start: string | null;
             window_end: string | null;
+            /** @description With what the creator's status adds. */
             guests_allowed: number;
+            /** @description Kept for a status and above: its key and "Club and up" (null: for everyone). */
+            min_status: {
+                status: string;
+                label: string;
+            } | null;
+            /** @description Something on top from a status up: guests, words or both. `yours`: this creator gets it. */
+            extra: {
+                status: string;
+                label: string;
+                guests: number;
+                details: string | null;
+                yours: boolean;
+            } | null;
+            /** @description Higher statuses see new invitations first: when this one opens to them (null: it is open). */
+            opens_at: string | null;
+            /** @description Their status shows it to them before everyone else. */
+            early: boolean;
             /** @description Days after the visit to deliver the content. */
             deliver_days: number;
             /** @description What the brand may do with the content: none, own (its own channels) or ads (also paid ads). */
@@ -2909,7 +3166,11 @@ export interface components {
                 capacity: number;
                 remaining: number;
                 party_size_max: number;
+                /** @description Booked at once, without waiting for an answer (for this creator: a brand may keep that for a status). */
                 instant_book: boolean;
+                /** @description Offered for today, at this one location. */
+                tonight: boolean;
+                location_id: number | null;
             }[];
             eligibility: {
                 eligible: boolean;
@@ -2926,6 +3187,9 @@ export interface components {
                     platform: {
                         ok: boolean;
                         need: unknown[];
+                    };
+                    status: {
+                        ok: boolean;
                     };
                 };
             } | null;
@@ -2990,6 +3254,11 @@ export interface components {
             party_size_max?: number | null;
             /** @description Confirm eligible creators at once, without a decision from you. */
             instant_book?: boolean | null;
+            /**
+             * @description With instant_book: only for this status and above (insider, club, city_elite); others ask. Left out: for everyone eligible.
+             * @enum {string|null}
+             */
+            instant_status?: "insider" | "club" | "city_elite" | null;
         };
         /** StoreInvitationRequest */
         StoreInvitationRequest: {
@@ -3025,6 +3294,18 @@ export interface components {
             content_reuse?: "none" | "own" | "ads";
             /** @description Creators who have been there may ask again for another date. */
             repeat_allowed?: boolean;
+            /**
+             * @description Only this status and above can ask (insider, club, city_elite); null or left out: everyone.
+             * @enum {string|null}
+             */
+            min_status?: "insider" | "club" | "city_elite" | null;
+            /** @description Something on top from a status up: more guests, your own words, or both. Null: nothing. */
+            extra?: {
+                /** @enum {string} */
+                status?: "insider" | "club" | "city_elite";
+                guests?: number | null;
+                details?: string | null;
+            } | null;
             /** @enum {string} */
             location_mode?: "all" | "specific";
             location_ids?: number[] | null;
@@ -3042,6 +3323,11 @@ export interface components {
                 party_size_max?: number | null;
                 /** @description Confirm eligible creators at once, without a decision from you. */
                 instant_book?: boolean | null;
+                /**
+                 * @description With instant_book: only for this status and above (insider, club, city_elite); others ask. Left out: for everyone eligible.
+                 * @enum {string|null}
+                 */
+                instant_status?: "insider" | "club" | "city_elite" | null;
             }[];
             /** @description One to four rewards: experience, product, gift_card or custom, each once, each with your own words. Cash is not offered. */
             rewards: {
@@ -3134,6 +3420,18 @@ export interface components {
             content_reuse?: "none" | "own" | "ads";
             /** @description Creators who have been there may ask again for another date. */
             repeat_allowed?: boolean;
+            /**
+             * @description Only this status and above can ask (insider, club, city_elite); null or left out: everyone.
+             * @enum {string|null}
+             */
+            min_status?: "insider" | "club" | "city_elite" | null;
+            /** @description Something on top from a status up: more guests, your own words, or both. Null: nothing. */
+            extra?: {
+                /** @enum {string} */
+                status?: "insider" | "club" | "city_elite";
+                guests?: number | null;
+                details?: string | null;
+            } | null;
             /**
              * @description Every location of the brand, also later ones, or only the ones in `location_ids`.
              * @enum {string}
@@ -4924,6 +5222,11 @@ export interface operations {
                             finishes: string[];
                             shimmers: string[];
                         };
+                        early_access: {
+                            status: string;
+                            label: string;
+                            hours: number;
+                        }[];
                         url: string;
                     };
                 };
@@ -4954,7 +5257,12 @@ export interface operations {
                 city?: string | null;
                 platform?: "instagram" | "tiktok" | "youtube" | "x" | "facebook" | null;
                 min_audience?: number | null;
-                sort?: "audience" | "newest" | null;
+                /** @description Only the creators this brand has saved. */
+                saved?: boolean | null;
+                /** @description Only creators on a trip, now or later, near one of the brand's locations. */
+                coming?: boolean | null;
+                /** @description `status` (default): the higher statuses first, then the larger audience. */
+                sort?: "status" | "audience" | "newest" | null;
                 page?: number | null;
             };
             header?: never;
@@ -4978,6 +5286,16 @@ export interface operations {
                             niches: string[];
                             platforms: string[];
                             audience: number;
+                            saved: boolean;
+                            trip: {
+                                id: number;
+                                city: string;
+                                country: string | null;
+                                lat: number | null;
+                                lng: number | null;
+                                starts_on: string;
+                                ends_on: string;
+                            } | null;
                             standing: {
                                 status: string;
                                 badge: {
@@ -4992,12 +5310,52 @@ export interface operations {
                             total: number;
                             page: number;
                             last_page: number;
+                            saved: number;
+                            coming: number;
                         };
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+                party: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "Cache-Control"?: "private, no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar; charset=utf-8": string;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.collaborations.store": {
@@ -5312,7 +5670,11 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    /** Format: uri */
+                    links?: string[] | null;
+                    /**
+                     * Format: uri
+                     * @description One link, from apps before 0.16.0.
+                     */
                     url?: string | null;
                     note?: string | null;
                     /**
@@ -5336,6 +5698,121 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.collaborations.pictures.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 15360 kilobytes.
+                     */
+                    picture: string;
+                };
+            };
+        };
+        responses: {
+            /** @description `CollaborationResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description An error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Pictures go with your content, after the visit.
+                         */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.collaborations.pictures.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+                picture: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.collaborations.pictures.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The collaboration code */
+                collaboration: string;
+                picture: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CollaborationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborationResource"] & Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "v1.collaborations.approve": {
@@ -5953,6 +6430,8 @@ export interface operations {
                 eligible?: boolean | null;
                 /** @description `newest` (default) or `soonest`. */
                 sort?: "newest" | "soonest" | null;
+                /** @description One of the creator's own trips (its id): what is open there on those days. */
+                trip?: number | null;
                 page?: number | null;
                 per_page?: number | null;
             };
@@ -6021,6 +6500,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvitationResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.invitations.similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer code */
+                offer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `InvitationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvitationResource"][];
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -6194,6 +6700,15 @@ export interface operations {
                             name: string;
                             image_url: string | null;
                             city: string | null;
+                            trip: {
+                                id: number;
+                                city: string;
+                                country: string | null;
+                                lat: number | null;
+                                lng: number | null;
+                                starts_on: string;
+                                ends_on: string;
+                            } | null;
                             niches: string[];
                             audience: number;
                             badge: {
@@ -6333,6 +6848,59 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.house.invitations.tonight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The offer code */
+                offer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date-time
+                     * @description An ISO 8601 moment with its offset.
+                     */
+                    starts_at: string;
+                    capacity: number;
+                    /** @description Left out: the invitation's only location. */
+                    location_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        invitation: components["schemas"]["BrandInvitationResource"];
+                        told: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.house.slots.store": {
@@ -6829,10 +7397,15 @@ export interface operations {
                             description_max: number;
                             max_niches: number;
                         };
+                        statuses: {
+                            status: string;
+                            label: string;
+                        }[];
                         plan: {
                             name: string;
                             full: string | null;
                             instant_book: boolean;
+                            tonight: boolean;
                         };
                     };
                 };
@@ -7783,7 +8356,7 @@ export interface operations {
                     card_shimmer?: "matte" | "sheen" | "holo" | "glitter";
                     notifications?: {
                         /** @enum {string} */
-                        kind: "requests" | "bookings" | "reminders" | "messages" | "invitations";
+                        kind: "requests" | "bookings" | "reminders" | "messages" | "invitations" | "tonight";
                         email?: boolean;
                         push?: boolean;
                     }[];
@@ -7860,6 +8433,8 @@ export interface operations {
                         };
                         reply_time: string;
                         reply_minutes: number | null;
+                        trips: null;
+                        saved: null;
                         pages: number;
                         items: {
                             id: number;
@@ -7909,6 +8484,18 @@ export interface operations {
                         reply_time: string;
                         /** @description Average reply time in minutes (null: nothing to measure yet); the app words it. */
                         reply_minutes: number | null;
+                        /** @description Where they are going, or are now, the next one first (user decision 2026-12-25). */
+                        trips: {
+                            id: number;
+                            city: string;
+                            country: string | null;
+                            lat: number | null;
+                            lng: number | null;
+                            starts_on: string;
+                            ends_on: string;
+                        }[];
+                        /** @description For a brand: this creator is on its list (null for everybody else). */
+                        saved: boolean | null;
                         pages: number;
                         items: {
                             id: number;
@@ -8005,6 +8592,67 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.house.saved.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.house.saved.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "v1.house.scan.card": {
@@ -9024,6 +9672,184 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "v1.trips.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            city: string;
+                            country: string | null;
+                            lat: number | null;
+                            lng: number | null;
+                            starts_on: string;
+                            ends_on: string;
+                        }[];
+                        /** @constant */
+                        max: 10;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.trips.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    city_id: number;
+                    /** Format: date */
+                    starts_on: string;
+                    /** Format: date */
+                    ends_on: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            city: string;
+                            country: string | null;
+                            lat: number | null;
+                            lng: number | null;
+                            starts_on: string;
+                            ends_on: string;
+                        }[];
+                        /** @constant */
+                        max: 10;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.trips.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    city_id: number;
+                    /** Format: date */
+                    starts_on: string;
+                    /** Format: date */
+                    ends_on: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            city: string;
+                            country: string | null;
+                            lat: number | null;
+                            lng: number | null;
+                            starts_on: string;
+                            ends_on: string;
+                        }[];
+                        /** @constant */
+                        max: 10;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.trips.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            city: string;
+                            country: string | null;
+                            lat: number | null;
+                            lng: number | null;
+                            starts_on: string;
+                            ends_on: string;
+                        }[];
+                        /** @constant */
+                        max: 10;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
 }

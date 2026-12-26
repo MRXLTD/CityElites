@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Domain\Collaboration\Reputation;
 use App\Models\Campaign;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -36,7 +37,7 @@ class CampaignEligibilityService
     public function inputsFor(?InfluencerProfile $profile): array
     {
         if (!$profile) {
-            return ['niche_ids' => [], 'platforms' => [], 'followers' => 0, 'reach' => []];
+            return ['niche_ids' => [], 'platforms' => [], 'followers' => 0, 'reach' => [], 'rank' => 0];
         }
 
         return [
@@ -45,7 +46,21 @@ class CampaignEligibilityService
             'followers' => (int) ($profile->socials()->max('following_count') ?? 0),
             /** Followers on each platform: an invitation looks only at those it asks for. */
             'reach' => $profile->socials()->pluck('following_count', 'platform')->map(fn ($n) => (int) $n)->all(),
+            /** Their status, as Reputation keeps it on the profile. */
+            'rank' => (int) $profile->status_rank,
         ];
+    }
+
+    /** A brand may keep an invitation for a status and above (user decision 2026-12-25). */
+    public function hasStatus(Offer $offer, array $inputs): bool
+    {
+        return $offer->min_status === null || (int) ($inputs['rank'] ?? 0) >= Reputation::rank($offer->min_status);
+    }
+
+    /** "On request": those who miss something else may still ask, if the brand lets them. */
+    public function mayRequest(Campaign $campaign, Offer $offer, array $inputs): bool
+    {
+        return $this->hasStatus($offer, $inputs) && ($offer->allow_ineligible_to_apply || $this->isEligible($campaign, $offer, $inputs));
     }
 
     /**
@@ -80,7 +95,7 @@ class CampaignEligibilityService
             ->intersect($inputs['platforms'])
             ->isNotEmpty();
 
-        return $meetsFollowers && $hasNicheMatch && $hasPlatformMatch;
+        return $meetsFollowers && $hasNicheMatch && $hasPlatformMatch && $this->hasStatus($offer, $inputs);
     }
 
     /** The creator's largest following among the platforms the offer asks for (all of theirs when it names none). */
@@ -95,9 +110,9 @@ class CampaignEligibilityService
     /**
      * Why an offer is or is not eligible, for showing the creator what they
      * need ("You need 1,400 more followers") instead of a bare yes or no.
-     * Same three criteria as isEligible(); keep them in sync.
+     * Same criteria as isEligible(); keep them in sync.
      *
-     * @return array{followers: array{ok: bool, need: int|null, have: int}, niche: array{ok: bool}, platform: array{ok: bool, need: list<string>}}
+     * @return array{followers: array{ok: bool, need: int|null, have: int}, niche: array{ok: bool}, platform: array{ok: bool, need: list<string>}, status: array{ok: bool, need: string|null}}
      */
     public function explain(Campaign $campaign, Offer $offer, array $inputs): array
     {
@@ -115,6 +130,10 @@ class CampaignEligibilityService
             'platform' => [
                 'ok' => collect($needPlatforms)->intersect($inputs['platforms'])->isNotEmpty(),
                 'need' => $needPlatforms,
+            ],
+            'status' => [
+                'ok' => $this->hasStatus($offer, $inputs),
+                'need' => $offer->min_status,
             ],
         ];
     }

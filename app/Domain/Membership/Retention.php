@@ -2,6 +2,8 @@
 
 namespace App\Domain\Membership;
 
+use App\Domain\Collaboration\DeliveryItem;
+use App\Domain\Travel\Trip;
 use App\Domain\Trust\Report;
 use App\Models\CancelledCard;
 use App\Models\ContactMessage;
@@ -19,6 +21,12 @@ final class Retention
     public const CONTACT_YEARS = 2;
 
     public const REPORT_YEARS = 3;
+
+    /** The days on which a member used the app: a year, and a month to compare it with. */
+    public const USAGE_MONTHS = 13;
+
+    /** Pictures added to a delivery that was never handed in. */
+    public const LEFT_PICTURES_DAYS = 60;
 
     /** With an account goes what they sent us before they had one. */
     public static function forget(User $user): void
@@ -43,6 +51,11 @@ final class Retention
         ContactMessage::query()->where('created_at', '<', now()->subYears(self::CONTACT_YEARS))->delete();
         Report::query()->where('decided_at', '<', now()->subYears(self::REPORT_YEARS))->delete();
         DB::table('login_codes')->where('created_at', '<', now()->subDays(30))->delete();
+        DB::table('member_days')->where('day', '<', now()->subMonths(self::USAGE_MONTHS)->toDateString())->delete();
+        // Over everywhere in the world.
+        Trip::query()->where('ends_on', '<', now()->subDays(2)->toDateString())->delete();
+        // One by one: each takes its file along.
+        DeliveryItem::query()->whereNull('sent_at')->where('created_at', '<', now()->subDays(self::LEFT_PICTURES_DAYS))->get()->each->delete();
     }
 
     /** @param \Illuminate\Database\Eloquent\Builder<MembershipRequest> $requests */

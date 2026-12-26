@@ -29,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(fn () => \App\Domain\Membership\Retention::sweep())->dailyAt('04:10')->name('privacy:forget');
         // Free time that ends, and subscriptions read again in case an event got lost.
         $schedule->command('plans:sweep')->dailyAt('09:30')->withoutOverlapping();
+        // A status can change with time alone: the lists sorted by it.
+        $schedule->command('statuses:refresh')->dailyAt('02:30')->withoutOverlapping();
         // Follower crawler, every platform it can reach (also after signup and
         // profile saves: FollowerSync::afterResponse).
         $schedule->command('socials:refresh')->dailyAt('03:00')->withoutOverlapping();
@@ -99,7 +101,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e->reason === 'forbidden' => 403,
                 $e->reason === 'too_many_attempts' => 429,
                 $e->reason === 'pass_locked' => 423,
-                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested', 'slot_in_use', 'open_bookings', 'rating_closed', 'objection_closed', 'location_in_use', 'last_date'], true) => 409,
+                in_array($e->reason, ['invalid_transition', 'slot_full', 'already_requested', 'slot_in_use', 'open_bookings', 'rating_closed', 'objection_closed', 'location_in_use', 'last_date', 'not_open_yet', 'too_many_pictures'], true) => 409,
                 default => 422,
             };
 

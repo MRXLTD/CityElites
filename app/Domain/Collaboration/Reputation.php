@@ -69,7 +69,36 @@ final class Reputation
         // Three late cancellations within a year weigh as one no-show (user decision 2026-12-25).
         $noShows += intdiv(self::lateCancels('influencer', $p->id), (int) config('collaboration.late_cancels_per_no_show'));
 
-        return self::withOverride(self::standing($legacy->concat($v2)->values()->all(), $completed, $noShows), $p->status_override);
+        $standing = self::withOverride(self::standing($legacy->concat($v2)->values()->all(), $completed, $noShows), $p->status_override);
+        self::remember($p, $standing['status']);
+
+        return $standing;
+    }
+
+    /**
+     * The status as a number on the profile, for what has to sort or filter
+     * many creators: the Club, requests, waitlists, who sees an invitation.
+     * Whoever works a status out leaves it there; `statuses:refresh` does it
+     * for everybody once a day, because time alone can change it.
+     */
+    private static function remember(InfluencerProfile $p, string $status): void
+    {
+        $rank = self::rank($status);
+        if ($p->exists && (int) $p->status_rank !== $rank) {
+            InfluencerProfile::query()->whereKey($p->id)->toBase()->update(['status_rank' => $rank]);
+            $p->forceFill(['status_rank' => $rank])->syncOriginalAttribute('status_rank');
+        }
+    }
+
+    public static function rank(string $status): int
+    {
+        return (int) array_search($status, self::STATUSES, true);
+    }
+
+    /** "Club members and City Elite", for what a brand keeps for a status and above. */
+    public static function andUp(string $status): string
+    {
+        return $status === 'city_elite' ? 'City Elite only' : self::LABELS[$status].' and up';
     }
 
     /**

@@ -15,6 +15,7 @@ enum Feature: string
     case Locations = 'locations';
     case Team = 'team';
     case InstantBook = 'instant_book';
+    case Tonight = 'tonight';
     case Club = 'club';
     case Suggestions = 'suggestions';
 
@@ -28,6 +29,7 @@ enum Feature: string
             self::Locations => 'Locations',
             self::Team => 'People in the team',
             self::InstantBook => 'Instant Book',
+            self::Tonight => 'Places for tonight',
             self::Club => 'The Club',
             self::Suggestions => 'Suggested creators',
         };
@@ -43,6 +45,7 @@ enum Feature: string
             self::Locations => 'Locations a brand has stay; it can’t add more.',
             self::Team => 'With whoever opened the brand, and open invitations.',
             self::InstantBook => 'Off: dates that had it take requests instead.',
+            self::Tonight => 'A free place on the same day, told to creators nearby and booked at once.',
             self::Club => 'The list of all creators.',
             self::Suggestions => 'Creators who fit a new invitation.',
         };
@@ -69,6 +72,7 @@ enum Feature: string
             self::Locations => $limit === null ? 'All your locations' : $n('location', 'locations'),
             self::Team => $limit === null ? 'Your whole team' : ($limit === 1 ? 'Just you, without a team' : "A team of {$limit}"),
             self::InstantBook => 'Instant Book',
+            self::Tonight => 'Places for tonight, told to creators nearby',
             self::Club => 'The Club, with every creator',
             self::Suggestions => 'Creators suggested for your invitations',
         };
@@ -85,6 +89,7 @@ enum Feature: string
                 self::Locations => "{$plan} doesn’t include another location.",
                 self::Team => "{$plan} doesn’t include a team.",
                 self::InstantBook => "{$plan} doesn’t include Instant Book.",
+                self::Tonight => "{$plan} doesn’t include places for tonight.",
                 self::Club => "{$plan} doesn’t include the Club.",
                 self::Suggestions => "{$plan} doesn’t include suggested creators.",
             };

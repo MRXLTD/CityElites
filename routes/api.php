@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\StripeWebhookController;
 use App\Http\Controllers\Api\V1\SupportController;
 use App\Http\Controllers\Api\V1\TeamInviteController;
+use App\Http\Controllers\Api\V1\TripController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -50,6 +51,8 @@ Route::get('pages/{page}', PageController::class)->middleware('throttle:60,1')->
 Route::get('plans', PlanController::class)->middleware('throttle:60,1')->name('api.v1.plans');
 // Signed by Stripe; nobody else gets in.
 Route::post('stripe/webhook', StripeWebhookController::class)->name('api.v1.stripe.webhook');
+// A signed link: an installed app opens files in the phone's browser, where nobody is signed in.
+Route::get('collaborations/{collaboration:code}/calendar/{party}', [CollaborationController::class, 'calendar'])->whereIn('party', ['influencer', 'brand'])->middleware(['signed:relative', 'throttle:60,1'])->name('api.v1.collaborations.calendar');
 // Anybody may report a public profile.
 Route::post('reports', ReportController::class)->middleware('throttle:10,60')->name('api.v1.reports.store');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('api.v1.contact.store');
@@ -113,6 +116,10 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::delete('account/sign-ins', [SecurityController::class, 'destroyOthers'])->name('api.v1.account.sign-ins.destroy-others');
     Route::delete('account/sign-ins/{id}', [SecurityController::class, 'destroy'])->name('api.v1.account.sign-ins.destroy');
     Route::get('account/export', [SecurityController::class, 'export'])->middleware('throttle:5,60')->name('api.v1.account.export');
+    Route::get('trips', [TripController::class, 'index'])->name('api.v1.trips.index');
+    Route::post('trips', [TripController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.trips.store');
+    Route::put('trips/{trip}', [TripController::class, 'update'])->whereNumber('trip')->middleware('throttle:30,1')->name('api.v1.trips.update');
+    Route::delete('trips/{trip}', [TripController::class, 'destroy'])->whereNumber('trip')->name('api.v1.trips.destroy');
     Route::get('blocks', [BlockController::class, 'index'])->name('api.v1.blocks.index');
     Route::post('blocks', [BlockController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.blocks.store');
     Route::delete('blocks/{username}', [BlockController::class, 'destroy'])->name('api.v1.blocks.destroy');
@@ -121,6 +128,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
 
     Route::get('invitations', [InvitationController::class, 'index'])->name('api.v1.invitations.index');
     Route::get('invitations/{offer:code}', [InvitationController::class, 'show'])->name('api.v1.invitations.show');
+    Route::get('invitations/{offer:code}/similar', [InvitationController::class, 'similar'])->name('api.v1.invitations.similar');
     Route::post('invitations/{offer:code}/requests', [CollaborationController::class, 'store'])->name('api.v1.collaborations.store');
 
     Route::get('collaborations', [CollaborationController::class, 'index'])->name('api.v1.collaborations.index');
@@ -132,6 +140,9 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::post('collaborations/{collaboration:code}/pass', [CollaborationController::class, 'pass'])->name('api.v1.collaborations.pass');
     Route::post('collaborations/{collaboration:code}/check-in', [CollaborationController::class, 'checkIn'])->name('api.v1.collaborations.check-in');
     Route::post('collaborations/{collaboration:code}/delivery', [CollaborationController::class, 'deliver'])->name('api.v1.collaborations.deliver');
+    Route::post('collaborations/{collaboration:code}/pictures', [CollaborationController::class, 'addPicture'])->middleware('throttle:60,1')->name('api.v1.collaborations.pictures.store');
+    Route::get('collaborations/{collaboration:code}/pictures/{picture}', [CollaborationController::class, 'picture'])->whereNumber('picture')->name('api.v1.collaborations.pictures.show');
+    Route::delete('collaborations/{collaboration:code}/pictures/{picture}', [CollaborationController::class, 'removePicture'])->whereNumber('picture')->name('api.v1.collaborations.pictures.destroy');
     Route::post('collaborations/{collaboration:code}/approve', [CollaborationController::class, 'approve'])->name('api.v1.collaborations.approve');
     Route::post('collaborations/{collaboration:code}/changes', [CollaborationController::class, 'requestChanges'])->name('api.v1.collaborations.changes');
     Route::post('collaborations/{collaboration:code}/arrival', [CollaborationController::class, 'arrival'])->name('api.v1.collaborations.arrival');
@@ -159,6 +170,8 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::get('desk', House\DeskController::class)->name('api.v1.house.desk');
         Route::get('options', House\LookupController::class)->name('api.v1.house.options');
         Route::get('club', House\ClubController::class)->name('api.v1.house.club');
+        Route::put('saved/{username}', [House\SavedController::class, 'store'])->middleware('throttle:60,1')->name('api.v1.house.saved.store');
+        Route::delete('saved/{username}', [House\SavedController::class, 'destroy'])->name('api.v1.house.saved.destroy');
         Route::get('locations', [House\LocationController::class, 'index'])->name('api.v1.house.locations.index');
         Route::get('locations/search', [House\LocationController::class, 'search'])->middleware('throttle:geocode')->name('api.v1.house.locations.search');
         Route::post('locations', [House\LocationController::class, 'store'])->name('api.v1.house.locations.store');
@@ -189,6 +202,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
         Route::post('invitations/{offer:code}/cover', [House\InvitationController::class, 'cover'])->name('api.v1.house.invitations.cover');
         Route::put('invitations/{offer:code}/images', [House\InvitationController::class, 'images'])->name('api.v1.house.invitations.images');
         Route::post('invitations/{offer:code}/invite', [House\InvitationController::class, 'invite'])->name('api.v1.house.invitations.invite');
+        Route::post('invitations/{offer:code}/tonight', [House\InvitationController::class, 'tonight'])->middleware('throttle:10,60')->name('api.v1.house.invitations.tonight');
         Route::post('invitations/{offer:code}/slots', [House\InvitationController::class, 'addSlot'])->name('api.v1.house.slots.store');
         Route::put('slots/{slot}', [House\InvitationController::class, 'updateSlot'])->name('api.v1.house.slots.update');
         Route::delete('slots/{slot}', [House\InvitationController::class, 'removeSlot'])->name('api.v1.house.slots.destroy');

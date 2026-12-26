@@ -72,6 +72,12 @@ class InfluencerProfile extends Model
         return $this->hasMany(InfluencerLocation::class);
     }
 
+    /** Where they are going, the next one first; one that is over is no longer there. */
+    public function trips(): HasMany
+    {
+        return $this->hasMany(\App\Domain\Travel\Trip::class)->ahead();
+    }
+
     public function socials(): HasMany
     {
         return $this->hasMany(InfluencerSocial::class);

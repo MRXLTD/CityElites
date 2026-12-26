@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Collaboration\EarlyAccess;
 use App\Domain\Notices\InvitationMatch;
+use App\Domain\Travel\Near;
 use App\Models\AppNotification;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
@@ -12,8 +14,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Tells creators about new invitations that suit them (user decision
- * 2026-12-25): at most two a day, never at night. What they could not be told
- * within three days waits for the weekly email.
+ * 2026-12-25): at most two a day, never at night, higher statuses before the
+ * others (EarlyAccess). What they could not be told within three days waits for
+ * the weekly email.
  */
 class AnnounceInvitations extends Command
 {
@@ -44,7 +47,7 @@ class AnnounceInvitations extends Command
     /** @param Collection<int, int> $offerIds */
     private function tell(int $userId, Collection $offerIds): int
     {
-        $creator = InfluencerProfile::query()->where('user_id', $userId)->with('user', 'locations.location')->first();
+        $creator = InfluencerProfile::query()->where('user_id', $userId)->with('user', 'locations.location', 'trips.location')->first();
         if (! $creator?->user || $creator->user->isSuspended() || $creator->user->paused_at !== null) {
             return 0;
         }
@@ -57,8 +60,9 @@ class AnnounceInvitations extends Command
             return 0;
         }
 
-        // Still open, and they have not found it themselves.
-        $offers = Offer::query()->openToCreators()->whereKey($offerIds)
+        // Open to them by now, and they have not found it themselves.
+        $status = InvitationMatch::status($creator);
+        $offers = EarlyAccess::scope(Offer::query()->openToCreators(), $status)->whereKey($offerIds)
             ->whereDoesntHave('collaborations', fn ($c) => $c->where('influencer_profile_id', $creator->id))
             ->with(InvitationMatch::RELATIONS)->orderByDesc('id')->limit($left)->get();
         $told = 0;
@@ -68,12 +72,14 @@ class AnnounceInvitations extends Command
                 continue;
             }
             $brand = $offer->campaign->brandProfile;
-            $city = $offer->eligibleLocations()->pluck('city')->filter()->first();
+            $trip = Near::trip($creator, $offer);
+            $city = $trip?->location?->name ?? $offer->eligibleLocations()->pluck('city')->filter()->first();
+            $first = EarlyAccess::hours($status) > 0 && EarlyAccess::opensAt($offer, 'member') !== null;
             AppNotification::send(
                 $creator->user,
                 'new_invitation',
                 $brand->user->displayName().' has a new invitation for you',
-                implode(' · ', array_filter([(string) $offer->displayName(), (string) $city])),
+                implode(' · ', array_filter([(string) $offer->displayName(), (string) $city, $trip ? 'On your trip' : null, $first ? 'Early access' : null])),
                 '/discover/'.$offer->code,
                 $brand->profileImageUrl(),
                 $brand->user,

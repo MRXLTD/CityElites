@@ -51,8 +51,22 @@
                         <dt class="col-5">Checked in</dt><dd class="col-7">{!! $stamp($c->checked_in_at) !!}</dd>
                         @if (! $c->isAttendance())<dt class="col-5">Delivered</dt><dd class="col-7">{!! $stamp($c->delivered_at) !!}</dd>@endif
                         <dt class="col-5">Completed</dt><dd class="col-7">{!! $stamp($c->completed_at) !!}</dd>
-                        @if ($c->delivery_url || $c->delivery_note)
-                            <dt class="col-5">Delivery</dt><dd class="col-7">@if ($c->delivery_url)<a href="{{ $c->delivery_url }}" target="_blank" rel="noopener noreferrer">{{ $c->delivery_url }}</a>@endif {{ $c->delivery_note }}@if ($c->delivery_rounds > 1) <span class="text-secondary">(round {{ $c->delivery_rounds }})</span>@endif</dd>
+                        @if ($c->delivered_at || $c->deliveryItems->isNotEmpty())
+                            <dt class="col-5">Delivery</dt><dd class="col-7">
+                                @foreach ($c->deliveryItems->where('kind', 'link') as $item)
+                                    <a href="{{ $item->url }}" target="_blank" rel="noopener noreferrer" class="d-block text-break">{{ $item->url }}</a>
+                                @endforeach
+                                @if ($c->deliveryItems->where('kind', 'link')->isEmpty() && $c->delivery_url)<a href="{{ $c->delivery_url }}" target="_blank" rel="noopener noreferrer" class="d-block text-break">{{ $c->delivery_url }}</a>@endif
+                                {{ $c->delivery_note }}
+                                @if ($c->delivery_rounds > 1) <span class="text-secondary">(round {{ $c->delivery_rounds }})</span>@endif
+                                @if ($c->deliveryItems->where('kind', 'picture')->isNotEmpty())
+                                    <span class="d-flex flex-wrap gap-2 mt-2">
+                                        @foreach ($c->deliveryItems->where('kind', 'picture') as $item)
+                                            <a href="{{ route('admin.collaborations.picture', [$c, $item->id]) }}" target="_blank" title="{{ $item->sent_at ? 'Handed in' : 'Uploaded, not handed in yet' }}"><img src="{{ route('admin.collaborations.picture', [$c, $item->id]) }}" alt="Picture {{ $loop->iteration }} of the delivery" loading="lazy" style="width: 72px; height: 72px; object-fit: cover; border-radius: 6px;{{ $item->sent_at ? '' : ' opacity: .45;' }}"></a>
+                                        @endforeach
+                                    </span>
+                                @endif
+                            </dd>
                         @endif
                         @if ($c->changes_requested_at)
                             <dt class="col-5">Changes asked</dt><dd class="col-7">{{ $c->changes_note }} <span class="text-secondary">({!! $stamp($c->changes_requested_at) !!})</span></dd>
@@ -67,7 +81,7 @@
                         @if ($c->arrival_asked_at)<dt class="col-5">Nobody scanned</dt><dd class="col-7">Brand asked {!! $stamp($c->arrival_asked_at) !!}@if ($c->arrival_asked_creator_at)<br>Creator asked {!! $stamp($c->arrival_asked_creator_at) !!}@endif</dd>@endif
                         @if ($c->objection_note)<dt class="col-5">Creator objects</dt><dd class="col-7">{{ $c->objection_note }} <span class="text-secondary">({!! $stamp($c->objected_at) !!})</span></dd>@endif
                         <dt class="col-5">Reuse of content</dt><dd class="col-7">{{ $reuse[$agreed['content_reuse'] ?? 'none'] ?? '—' }}</dd>
-                        <dt class="col-5">Agreed terms</dt><dd class="col-7">{{ $agreed['brief'] ?? '—' }}<br><span class="text-secondary">{{ collect($agreed['rewards'] ?? [])->map(fn ($r) => (\App\Models\Offer::REWARD_LABELS[$r['type']] ?? $r['type']).': '.$r['details'])->implode(' · ') }}</span>@if ($c->terms_proposed)<br><span class="text-orange">The brand asked for new terms, not answered yet.</span>@endif</dd>
+                        <dt class="col-5">Agreed terms</dt><dd class="col-7">{{ $agreed['brief'] ?? '—' }}<br><span class="text-secondary">{{ collect($agreed['rewards'] ?? [])->map(fn ($r) => (\App\Models\Offer::REWARD_LABELS[$r['type']] ?? $r['type']).': '.$r['details'])->implode(' · ') }}</span>@if ($extra = $agreed['extra'] ?? null)<br><span class="text-secondary">For {{ \App\Domain\Collaboration\Reputation::andUp($extra['status']) }}: {{ implode(', ', array_filter([$extra['guests'] ? $extra['guests'].' more '.\Illuminate\Support\Str::plural('guest', $extra['guests']) : null, $extra['details']])) }}</span>@endif @if ($c->terms_proposed)<br><span class="text-orange">The brand asked for new terms, not answered yet.</span>@endif</dd>
                         @if ($c->cancelled_by)<dt class="col-5">Cancelled by</dt><dd class="col-7">{{ ['influencer' => 'The creator', 'brand' => 'The brand', 'admin' => 'Admin'][$c->cancelled_by] ?? ucfirst($c->cancelled_by) }}@if ($c->cancel_reason): {{ $c->cancel_reason }}@endif</dd>@endif
                     </dl>
                 </div>
