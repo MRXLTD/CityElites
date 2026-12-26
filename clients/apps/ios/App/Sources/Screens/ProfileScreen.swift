@@ -173,16 +173,17 @@ struct ProfileScreen: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: AppRoute.account) { Text("Edit") }
                 }
-            } else {
-                if let profile, let saved = profile.saved {
-                    ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved) }
-                }
-                if profile?.canInvite == true, session.me?.isBrand == true {
-                    ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
-                }
             }
         }
-        .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username)) { dismiss() }
+        // Invite, the heart, then the three dots (user decision 2026-12-26).
+        .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username), blocked: { dismiss() }) {
+            if profile?.canInvite == true, session.me?.isBrand == true {
+                ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
+            }
+            if let profile, let saved = profile.saved {
+                ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved) }
+            }
+        }
         .task { await load() }
         .sheet(isPresented: $inviting) {
             if let profile {

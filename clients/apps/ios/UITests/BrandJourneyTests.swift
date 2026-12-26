@@ -235,10 +235,10 @@ final class BrandJourneyTests: JourneyTestCase {
             tap(mia, until: button("Invite"), "Mia's profile should offer Invite")
             // The brand's own list (user decision 2026-12-25): on and off again.
             let save = button(beginning: "Save ")
-            XCTAssertTrue(save.exists, "A creator's profile should have the bookmark")
+            XCTAssertTrue(save.exists, "A creator's profile should have the heart")
             save.tap()
             let saved = button(beginning: "Remove ")
-            XCTAssertTrue(saved.waitForExistence(timeout: 10), "The bookmark should fill")
+            XCTAssertTrue(saved.waitForExistence(timeout: 10), "The heart should fill")
             shot("25-creator-profile")
             button("Invite").tap()
             let supper = button("Journey supper")

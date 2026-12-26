@@ -596,6 +596,8 @@ spec is not in the repo: ask the user.
   `tagTone="neutral"` and `Pill tone="status"`, iOS `PhotoTag`, `StatusPill`) and the other side's
   photo (`person`); two columns, three on desktop. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
+- **Saving a creator is a heart (U 2026-12-26)**, never a bookmark; on a profile the buttons
+  stand in the order Invite, heart, three dots, on both sides (iOS: one toolbar, `moreActions(before:)`).
 - **The Club (U: a grid, never a list)**: approved creators; on phones the
   people come first and filters sit behind a button, on both apps.
 - **Profiles (U 2026-12-26)**, creators and brands alike. **Phones and the iPhone: the big

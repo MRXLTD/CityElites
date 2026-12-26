@@ -76,7 +76,7 @@ struct ClubScreen: View {
     private var nobody: some View {
         switch filters.show {
         case .saved where !narrowed:
-            EmptyList(systemImage: "bookmark", title: "Nobody saved yet", message: "Tap the bookmark on a creator to keep them here. Only your team sees this list.")
+            EmptyList(systemImage: "heart", title: "Nobody saved yet", message: "Tap the heart on a creator to keep them here. Only your team sees this list.")
         default:
             EmptyList(systemImage: "person.2", title: "No members match", message: "Try a wider audience, another city or fewer filters.")
         }
@@ -167,8 +167,8 @@ private struct ClubCard: View {
     }
 }
 
-/// The bookmark on a creator: the brand's own list, seen by its team alone
-/// (user decision 2026-12-25; the web's `SaveButton`).
+/// The heart on a creator (never a bookmark, user decision 2026-12-26): the
+/// brand's own list, seen by its team alone (the web's `SaveButton`).
 struct SaveButton: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -187,7 +187,7 @@ struct SaveButton: View {
 
     var body: some View {
         Button { Task { await toggle() } } label: {
-            Image(systemName: isOn ? "bookmark.fill" : "bookmark")
+            Image(systemName: isOn ? "heart.fill" : "heart")
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(isOn ? theme.accent : theme.fgMuted)
                 .frame(width: 44, height: 44)
