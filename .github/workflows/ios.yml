@@ -8,8 +8,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [Creator, Brand]
-        ref: ['v0.13.0', 'v0.14.0', 'v0.15.0']
+        side: [Brand, Creator]
+        ref: ['0a1f1edccbabdefb859a6a1d6b19e90443bcec53']
     runs-on: ${{ endsWith(github.ref, '-macos-15-intel') && 'macos-15-intel' || endsWith(github.ref, '-macos-15') && 'macos-15' || 'macos-26' }}
     timeout-minutes: 45
     env:
@@ -165,7 +165,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stack-${{ matrix.ref }}-${{ matrix.side }}
+          name: stack-fix-${{ matrix.side }}
           path: clients/apps/ios/out
           if-no-files-found: ignore
           retention-days: 5
