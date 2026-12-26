@@ -130,4 +130,21 @@ class MemberCardApiTest extends TestCase
         $this->assertContains('card', User::reservedUsernames());
         $this->actingAs($this->makeInfluencer()->user)->get('/card')->assertOk()->assertSee('id="root"', false);
     }
+
+    public function test_a_profile_shows_the_known_as_name_and_their_own_below_it(): void
+    {
+        $creator = $this->makeInfluencer(48000);
+        $creator->user->forceFill(['name' => 'Marex Kai'])->save();
+        $url = "/api/v1/profiles/{$creator->user->code}";
+
+        $creator->forceFill(['known_as' => 'DJ Marex'])->save();
+        $this->getJson($url)->assertOk()->assertJsonPath('name', 'DJ Marex')->assertJsonPath('real_name', 'Marex Kai');
+
+        // The same name twice says nothing new.
+        $creator->forceFill(['known_as' => 'marex kai '])->save();
+        $this->getJson($url)->assertOk()->assertJsonPath('real_name', null);
+
+        $creator->forceFill(['known_as' => null])->save();
+        $this->getJson($url)->assertOk()->assertJsonPath('name', 'Marex Kai')->assertJsonPath('real_name', null);
+    }
 }

@@ -116,6 +116,7 @@ export function ProfileScreen({
             ) : null}
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-3xl ch-head leading-tight tracking-tight break-words text-fg md:text-5xl">{p.name}</h1>
+              {p.real_name ? <p className="mt-0.5 text-base break-words text-fg md:text-lg">{t('profile.realName', { name: p.real_name })}</p> : null}
               <p className="mt-1 truncate text-sm text-fg-muted md:text-base">@{p.username}</p>
               {p.place ? <p className="mt-0.5 text-sm text-fg-muted md:text-base">{p.place}</p> : null}
               {p.type === 'influencer' ? (

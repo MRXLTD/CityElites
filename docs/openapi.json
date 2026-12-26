@@ -11302,6 +11302,9 @@
                                                 "name": {
                                                     "type": "string"
                                                 },
+                                                "real_name": {
+                                                    "type": "null"
+                                                },
                                                 "image_url": {
                                                     "type": [
                                                         "string",
@@ -11490,6 +11493,7 @@
                                                 "username",
                                                 "code",
                                                 "name",
+                                                "real_name",
                                                 "image_url",
                                                 "place",
                                                 "niches",
@@ -11524,6 +11528,13 @@
                                                 },
                                                 "name": {
                                                     "type": "string"
+                                                },
+                                                "real_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Their own name, for a creator known by another one (user decision 2026-12-26); null when it is the same."
                                                 },
                                                 "image_url": {
                                                     "type": [
@@ -11760,6 +11771,7 @@
                                                 "username",
                                                 "code",
                                                 "name",
+                                                "real_name",
                                                 "image_url",
                                                 "place",
                                                 "niches",

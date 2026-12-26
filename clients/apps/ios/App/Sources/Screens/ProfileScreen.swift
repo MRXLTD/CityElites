@@ -41,6 +41,8 @@ struct Profile: Decodable, Sendable {
     let type: String
     let username: String
     let name: String
+    /// Their own name, for a creator known by another one.
+    var realName: String? = nil
     let imageUrl: String?
     let place: String?
     let niches: [String]
@@ -367,6 +369,7 @@ struct ProfileScreen: View {
                     .foregroundStyle(theme.fg)
                     .lineLimit(3)
                     .minimumScaleFactor(0.8)
+                if let real = p.realName { Text("(\(real))").font(.callout).foregroundStyle(theme.fg) }
                 Text("@\(p.username)").font(.subheadline).foregroundStyle(theme.fgMuted)
                 if let place = p.place { Text(place).font(.subheadline).foregroundStyle(theme.fgMuted) }
                 Text(subline(p)).font(.subheadline).foregroundStyle(theme.accent)

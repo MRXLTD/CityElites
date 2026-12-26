@@ -599,7 +599,8 @@ spec is not in the repo: ask the user.
   screen readers (`label`), as a brand sees several of one creator.
 - **The Club (U: a grid, never a list)**: approved creators; on phones the
   people come first and filters sit behind a button, on both apps.
-- **Profile block (U)**: never boxed; photo left, then name, handle, place,
+- **Profile block (U)**: never boxed; photo left, then name (a creator with a Known as
+  has their own name below it in brackets, `real_name`, U 2026-12-26), handle, place,
   audience (brands: open invitations) and the niches as one caps line; the
   blurred photo runs from the top of the screen into the page.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.

@@ -8171,6 +8171,7 @@ export interface operations {
                         username: string;
                         code: string;
                         name: string;
+                        real_name: null;
                         image_url: string | null;
                         place: string | null;
                         /** @description What their open invitations are about. */
@@ -8220,6 +8221,8 @@ export interface operations {
                         username: string;
                         code: string;
                         name: string;
+                        /** @description Their own name, for a creator known by another one (user decision 2026-12-26); null when it is the same. */
+                        real_name: string | null;
                         image_url: string | null;
                         place: string | null;
                         niches: string[];
