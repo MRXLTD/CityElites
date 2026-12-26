@@ -86,7 +86,11 @@ public struct CardFinishPicker: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: gap) {
                 ForEach(Tokens.cardFinishes) { item in
+                    let ends = endsStatus(item)
                     swatch(item, in: groups.first { $0.id == item.status })
+                        // Room after a status's last finish, and a short line in the middle of it.
+                        .padding(.trailing, ends ? gap : 0)
+                        .overlay(alignment: .topTrailing) { if ends { separator } }
                 }
             }
             .scrollTargetLayout()
@@ -98,6 +102,21 @@ public struct CardFinishPicker: View {
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $front, anchor: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    /// Parts one status's finishes from the next (user decision 2026-12-26).
+    private var separator: some View {
+        Rectangle()
+            .fill(theme.borderStrong)
+            .frame(width: 1, height: tile / MemberCard.ratio * 0.7)
+            .padding(.top, tile / MemberCard.ratio * 0.15)
+            .accessibilityHidden(true)
+    }
+
+    /// The last of its status, with another status after it.
+    private func endsStatus(_ item: CardFinishTokens) -> Bool {
+        guard let at = Tokens.cardFinishes.firstIndex(where: { $0.name == item.name }), at + 1 < Tokens.cardFinishes.count else { return false }
+        return Tokens.cardFinishes[at + 1].status != item.status
     }
 
     private func swatch(_ item: CardFinishTokens, in group: Group?) -> some View {
