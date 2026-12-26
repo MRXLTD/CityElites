@@ -21,6 +21,8 @@ export interface ShellAction {
 export interface AppShellProps {
   /** The tab bar / rail / sidebar destinations. */
   items: readonly NavItem[];
+  /** The same destinations in the order of the phone's tab bar, where it differs. */
+  tabs?: readonly NavItem[];
   /** Extra destinations for the tablet rail and desktop sidebar (on phones they live in Me). */
   secondaryItems?: readonly NavItem[];
   /** The href of the active item. */
@@ -55,7 +57,7 @@ export interface AppShellProps {
  *  - desktop (lg +): a sidebar with labels, secondary items and the account.
  * Pure presentation: routing is injected.
  */
-export function AppShell({ items, secondaryItems = [], current, currentTab = current, onNavigate, brand, brandMark, navLabel, action, floating = true, account, routeKey, footer, children }: AppShellProps) {
+export function AppShell({ items, tabs = items, secondaryItems = [], current, currentTab = current, onNavigate, brand, brandMark, navLabel, action, floating = true, account, routeKey, footer, children }: AppShellProps) {
   const go = (href: string) => (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -210,7 +212,7 @@ export function AppShell({ items, secondaryItems = [], current, currentTab = cur
       <nav aria-label={navLabel} className={cx('tap fixed inset-x-3 z-30 md:hidden', footer ? 'bottom-safe-strip' : 'bottom-safe')}>
         {/* Always a rounded glass pill, whatever the theme's corners (user decision 2026-11-20). */}
         <div className="glass glass-bar mx-auto flex max-w-lg rounded-round p-1.5 shadow-lg ring-1 ring-border">
-          {items.map((it) => {
+          {tabs.map((it) => {
             const active = it.href === currentTab;
             return (
               <a

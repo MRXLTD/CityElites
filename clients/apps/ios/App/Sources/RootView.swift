@@ -2,10 +2,10 @@ import DesignSystem
 import SwiftUI
 
 enum AppTab: String, CaseIterable {
-    case home, discover, bookings, inbox, me
+    case home, bookings, discover, inbox, me
 }
 
-/// The creator's tabs. On iOS 26 and later the system draws its Liquid Glass
+/// The creator's tabs, Discover in the middle (user decision 2026-12-26). On iOS 26 and later the system draws its Liquid Glass
 /// tab bar; on iOS 17–25 the bar is frosted (DesignSystem.frostedTabBar).
 struct RootView: View {
     @Environment(\.theme) private var theme
@@ -40,12 +40,12 @@ struct RootView: View {
             }))
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(AppTab.home)
-            page(.discover, DiscoverScreen(showsCard: $showsCard))
-                .tabItem { Label("Discover", systemImage: "safari") }
-                .tag(AppTab.discover)
             page(.bookings, BookingsScreen(showsCard: $showsCard, scope: $bookingsScope, browse: { selection.wrappedValue = .discover }))
                 .tabItem { Label("Bookings", systemImage: "calendar") }
                 .tag(AppTab.bookings)
+            page(.discover, DiscoverScreen(showsCard: $showsCard))
+                .tabItem { Label("Discover", systemImage: "safari") }
+                .tag(AppTab.discover)
             page(.inbox, InboxScreen(showsCard: $showsCard, badge: badge))
                 .tabItem { Label("Inbox", systemImage: "bubble.left.and.bubble.right") }
                 .badge(badge.total)

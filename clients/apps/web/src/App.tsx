@@ -82,6 +82,9 @@ const nav: NavItem[] = [
   { href: '/me', label: t('nav.me'), icon: 'user' },
 ];
 
+/** On phones Discover is the middle tab (user decision 2026-12-26). */
+const phoneNav: NavItem[] = ['/', '/bookings', '/discover', '/inbox', '/me'].flatMap((href) => nav.filter((i) => i.href === href));
+
 const brandNav: NavItem[] = [
   { href: '/', label: t('house.nav.desk'), icon: 'home' },
   { href: '/club', label: t('club.nav'), icon: 'logo' },
@@ -388,7 +391,7 @@ function Shell() {
   const elsewhere = (unread.data?.elsewhere ?? 0) > 0;
   // Me is the member's own profile, creators and brands alike; its settings live under Settings.
   const mine = me.data ? `/${me.data.username}` : '/me';
-  const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n));
+  const live = (n: NavItem): NavItem => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n);
   // A brand's Scan is always in the rail and the sidebar; phones have it on the Desk, Invitations and Requests
   // (user decision 2026-12-25). A creator's My Card floats, except where it would cover the composer or itself.
   const hideAction = !isBrand && (location.pathname === '/card' || location.pathname.startsWith('/inbox/'));
@@ -406,7 +409,8 @@ function Shell() {
   }, [routeKey]);
   return (
     <AppShell
-      items={items}
+      items={(isBrand ? brandNav : nav).map(live)}
+      tabs={(isBrand ? brandNav : phoneNav).map(live)}
       secondaryItems={secondary}
       current={current}
       currentTab={currentTab}

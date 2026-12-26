@@ -284,7 +284,7 @@ spec is not in the repo: ask the user.
 - Sizes follow Apple: buttons 50pt (compact 34, 44pt tap), titles
   34/28/22/20/17; Next booking's title is `.headline` (U). Only My Card may
   turn (`Orientation`). Splash: crown + name in Extra Bold, ≥1 s (U).
-- Creators: Home, Discover, Bookings, Inbox, Me. Brands: Desk, Invitations,
+- Creators: Home, Bookings, Discover, Inbox, Me (Discover in the middle, U 2026-12-26; also on the web's phone bar, while its rail and sidebar keep Home, Discover, Bookings). Brands: Desk, Invitations,
   Requests, Inbox, Me (the Club opens from the Desk). Tapping a tab again
   reopens its first screen. Me has no title.
 - **No sign-up in the app (U)**: joining is on the web; the login has Activate

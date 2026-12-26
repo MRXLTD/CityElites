@@ -24,6 +24,7 @@ New
 - Everything you write with us is in the Inbox, with Member Support as the other side. The support page is for new requests.
 
 Better
+- Discover is the middle tab for creators on phones: Home, Bookings, Discover, Inbox, Me.
 - Tags are coloured again, on glass: orange waits for an answer, the accent is on, green is done, red is off.
 - "By request" where you can still ask although you don't match everything, with an orange message; "Not eligible" and red only where you can't.
 - Invited by a brand: the invitation says so, and what it asks for no longer stands in the way.
