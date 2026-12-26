@@ -29,6 +29,7 @@ between two builds: those lines stand first and move under the next build's numb
 - Your profile saves by itself: each field with a short "Saved". Codes for a new email address have six digits.
 - "We'll be right back" with Try again, instead of an empty page, while the server does not answer.
 - Conversations load quicker and keep up when many are open at once.
+- Fixed, iPhone: the glitter's sparks are spread over the whole card, in both directions. They stood together at its top left.
 - Fixed, iPhone: a card with an upright photo took the taps meant for what is just above or below it.
 - Fixed: photos and files larger than 2 MB, in conversations for example, were refused by the server.
 - One login is for one brand for now: Your brands is switched off, and can be switched on again in the admin. Teams stay as they are.
