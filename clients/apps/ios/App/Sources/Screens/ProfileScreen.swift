@@ -167,13 +167,15 @@ struct ProfileScreen: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if profile?.isMe == true {
+            if let profile, profile.isMe {
+                // Nobody else sees a brand's page before it is approved.
+                if session.me?.brandWaiting != true { ToolbarItem(placement: .topBarTrailing) { share(profile) } }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: AppRoute.account) { Text("Edit") }
                 }
             }
         }
-        // Invite, the heart, then the three dots (user decision 2026-12-26).
+        // Invite, the heart, Share, then the three dots (user decision 2026-12-26).
         .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username), blocked: { dismiss() }) {
             if profile?.canInvite == true, session.me?.isBrand == true {
                 ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
@@ -181,6 +183,7 @@ struct ProfileScreen: View {
             if let profile, let saved = profile.saved {
                 ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved) }
             }
+            if let profile, !profile.isMe { ToolbarItem(placement: .topBarTrailing) { share(profile) } }
         }
         .task { await load() }
         .sheet(isPresented: $inviting) {
@@ -200,6 +203,13 @@ struct ProfileScreen: View {
                 PhotoViewer(url: url, name: profile?.name ?? "") { enlarged = false }
             }
         }
+    }
+
+    private func share(_ profile: Profile) -> some View {
+        ShareLink(item: AppConfig.profileLink(profile.username), subject: Text(profile.name)) {
+            Image(systemName: "square.and.arrow.up")
+        }
+        .accessibilityLabel("Share profile")
     }
 
     /// Somebody else, whom the "…" is about.

@@ -66,9 +66,8 @@ class AccountController extends Controller
      * that only an admin corrects it). Brands: `business_name`, `contact_name`,
      * `contact_phone`, and `own_name`, how the team knows the person signed in
      * (whoever registered the brand is its contact person: theirs is
-     * `contact_name`). Both: `guests_see_profile`. The username cannot be
-     * changed by members (user decision 2026-12-18; an admin can); a
-     * `username` sent is ignored.
+     * `contact_name`). The username cannot be changed by members (user
+     * decision 2026-12-18; an admin can); a `username` sent is ignored.
      */
     public function update(Request $request): JsonResponse
     {
@@ -82,7 +81,6 @@ class AccountController extends Controller
         $done = (array) $user?->setup_done;
 
         $data = $request->validate([
-            'guests_see_profile' => ['sometimes', 'boolean'],
             'name' => [Rule::excludeIf($brand), 'sometimes', 'required', 'string', 'max:255'],
             'known_as' => [Rule::excludeIf($brand), 'sometimes', 'nullable', 'string', 'max:255'],
             'phone' => [Rule::excludeIf($brand), 'sometimes', in_array('phone', $done, true) ? 'required' : 'nullable', 'string', 'max:30', self::PHONE],
@@ -95,9 +93,6 @@ class AccountController extends Controller
         $login = Acting::login($request);
         if (isset($data['own_name']) && ! $login->is($user)) {
             $login->forceFill(['name' => trim($data['own_name'])])->save();
-        }
-        if (isset($data['guests_see_profile'])) {
-            $user->guests_see_profile = (bool) $data['guests_see_profile'];
         }
 
         if ($brand && $user->brandProfile) {
@@ -370,8 +365,6 @@ class AccountController extends Controller
             'user' => new UserResource($user),
             /** Cancel my card asks for the password when there is one, else an emailed code. */
             'has_password' => (bool) $login->hasPassword(),
-            /** Whether people who aren't signed in see the profile. */
-            'guests_see_profile' => (bool) $user->guests_see_profile,
             /** Creators: only the member and our team see it. */
             'phone' => $creator?->phone,
             /** Until the first setup is done; after that only our team sees it. */

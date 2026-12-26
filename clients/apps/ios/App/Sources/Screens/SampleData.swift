@@ -262,7 +262,7 @@ enum Sample {
          "cities": [{"id": 1, "name": "Rīga", "country": "LV"}, {"id": 3, "name": "Lisbon", "country": "PT"}], "max_cities": 3,
          "niches": [{"id": 1, "name": "Food & Drink"}, {"id": 2, "name": "Travel"}, {"id": 3, "name": "Fashion"}, {"id": 4, "name": "Wellness"}, {"id": 5, "name": "Lifestyle"}, {"id": 6, "name": "Culture"}],
          "niche_ids": [1, 2], "max_niches": 8, "pending_email": null,
-         "phone": "+37120001234", "born_on": "1996-04-12", "guests_see_profile": true, "has_password": true}
+         "phone": "+37120001234", "born_on": "1996-04-12", "has_password": true}
         """
         return try! APIClient.decoder.decode(AccountData.self, from: Data(json.utf8))
     }

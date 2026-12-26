@@ -1,8 +1,8 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, Skeleton, Switch, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useAccount, useUpdateAccount } from '../account/queries';
+import { useAccount } from '../account/queries';
 import { unwrap, useApi } from '../api';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
@@ -69,7 +69,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** Privacy & security, for creators and brands (user decision 2026-12-25). Pausing and leaving stay in Your profile. */
 export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: (page: 'terms' | 'privacy') => void }) {
   const account = useAccount();
-  const update = useUpdateAccount();
   const signIns = useSignIns();
   const end = useEndSignIn();
   const blocks = useBlocks();
@@ -128,24 +127,6 @@ export function PrivacyScreen({ onBack, onPage }: { onBack: () => void; onPage: 
               {t('privacy.endAll')}
             </Button>
           ) : null}
-        </Section>
-
-        <Section title={t('privacy.visibility')}>
-          <Card tone="list" padding="none">
-            <div className="flex items-center gap-4 px-4 py-3.5">
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-base">{t('privacy.guests')}</p>
-                <p className="mt-0.5 text-sm text-fg-muted">{t('privacy.guestsHint')}</p>
-              </div>
-              <Switch
-                id="guests"
-                label={t('privacy.guests')}
-                checked={account.data?.guests_see_profile ?? true}
-                disabled={!account.data || update.isPending}
-                onCheckedChange={(on) => update.mutate({ guests_see_profile: on }, { onSuccess: () => toast.show(t('settings.saved')), onError: failed })}
-              />
-            </div>
-          </Card>
         </Section>
 
         <Section title={t('privacy.blocked')}>

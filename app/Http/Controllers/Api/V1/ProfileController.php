@@ -39,10 +39,9 @@ class ProfileController extends Controller
             ->whereIn('account_type', ['influencer', 'brand'])->whereNull('suspended_at')->whereNull('paused_at')->firstOrFail();
         // Guests too: the viewer may be nobody (cookie session or bearer token otherwise).
         $viewer = Acting::viewer($request);
-        // Guests only where the member lets them; nobody sees a brand before we approved it, nor whom they blocked or who blocked them.
+        // Nobody sees a brand before we approved it, nor whom they blocked or who blocked them.
         abort_unless($viewer?->id === $user->id || (
-            ($viewer !== null || $user->guests_see_profile)
-            && ($user->brandProfile?->isApproved() ?? true)
+            ($user->brandProfile?->isApproved() ?? true)
             && ! Blocks::between($viewer?->id, $user->id)
         ), 404);
 

@@ -1131,6 +1131,8 @@ export const en = {
   },
   profile: {
     realName: '({name})',
+    share: 'Share profile',
+    shared: 'Link copied',
     changePhoto: 'Change your photo',
     viewPhoto: "{name}'s photo",
     collaborateMe: 'Collaborate with me',
@@ -1255,9 +1257,6 @@ export const en = {
     endOne: 'Log out {name}',
     endAll: 'Log out everywhere else',
     ended: 'Logged out',
-    visibility: 'Who sees you',
-    guests: 'Show my profile to everyone',
-    guestsHint: 'When this is off, only members who are logged in see it.',
     blocked: 'Blocked',
     noneBlocked: 'You haven’t blocked anyone.',
     unblock: 'Unblock',

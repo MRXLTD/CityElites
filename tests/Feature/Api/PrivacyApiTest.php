@@ -16,7 +16,7 @@ use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 use ZipArchive;
 
-/** Settings → Privacy & security: the password, sign-ins, who sees the profile, and one's own data (user decision 2026-12-25). */
+/** Settings → Privacy & security: the password, sign-ins, and one's own data (user decision 2026-12-25). */
 class PrivacyApiTest extends TestCase
 {
     use BuildsMarketplace;
@@ -105,20 +105,15 @@ class PrivacyApiTest extends TestCase
         $this->as($foreign)->getJson('/api/v1/me')->assertOk();
     }
 
-    public function test_guests_see_a_profile_only_while_the_member_lets_them(): void
+    public function test_everybody_sees_a_profile_and_nobody_can_switch_that_off(): void
     {
         $user = $this->makeInfluencer()->user;
         $url = '/api/v1/profiles/'.$user->username;
-        $this->getJson($url)->assertOk();
         Sanctum::actingAs($user);
-        $this->getJson('/api/v1/account')->assertJsonPath('guests_see_profile', true);
-        $this->patchJson('/api/v1/account', ['guests_see_profile' => false])->assertOk()->assertJsonPath('guests_see_profile', false);
-        $this->getJson($url)->assertOk();
-        Sanctum::actingAs($this->makeBrand()->user);
-        $this->getJson($url)->assertOk();
+        $this->getJson('/api/v1/account')->assertJsonMissingPath('guests_see_profile');
+        $this->patchJson('/api/v1/account', ['guests_see_profile' => false])->assertOk();
         $this->app['auth']->forgetGuards();
-        $this->getJson($url)->assertNotFound();
-        $this->get('/'.$user->username)->assertDontSee($user->influencerProfile->known_as ?: $user->name);
+        $this->getJson($url)->assertOk();
     }
 
     public function test_the_download_holds_the_members_own_data_and_nobody_elses_address(): void

@@ -385,7 +385,6 @@
                         <dl class="row mb-3">
                             <dt class="col-6">Code</dt><dd class="col-6"><code>{{ $editedUser->code }}</code></dd>
                             <dt class="col-6">Terms accepted</dt><dd class="col-6">@if ($editedUser->terms_accepted_at)@include('admin.partials.when', ['at' => $editedUser->terms_accepted_at, 'day' => true])@else Not yet @endif</dd>
-                            @unless ($editedUser->account_type === 'team')<dt class="col-6">Seen by guests</dt><dd class="col-6">{{ $editedUser->guests_see_profile ? 'Yes' : 'No' }}</dd>@endunless
                             @if ($editedUser->account_type === 'influencer')
                                 <dt class="col-6">Card number</dt><dd class="col-6">{{ trim(chunk_split($editedUser->cardNumber(), 4, ' ')) }}</dd>
                             @endif

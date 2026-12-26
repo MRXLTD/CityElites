@@ -47,7 +47,7 @@ Whom you see and what you can ask for depends in part on figures: an invitation 
 
 ## 4. Who sees what
 
-- **Everyone**: your profile at {url}/your-name. In Settings, under Privacy & security, you can choose that only members see it.
+- **Everyone**: your profile at {url}/your-name.
 - **Members**: your profile, and with whom you have a booking also its details, your messages to them and, once both have rated or 14 days are over, the rating you gave them.
 - **Our team**: what they need for their work.
 - **Nobody else** gets your email address, phone number or date of birth from us, and we never sell data or show advertising.

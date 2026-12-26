@@ -107,6 +107,11 @@ enum AppConfig {
         return URL(string: value)
     }
 
+    /// A member's public page on the website: what Share sends.
+    static func profileLink(_ username: String) -> URL {
+        (apiBaseURL ?? URL(string: "https://example.com")!).appending(path: username)
+    }
+
     static var version: String {
         let short = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "?"
         let build = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "?"

@@ -15,6 +15,7 @@ import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
 import { Pages } from './Pages';
 import { ProfileCover, ProfileTop } from './ProfileTop';
 import { useInvite, useProfile } from './queries';
+import { ShareProfile } from './ShareProfile';
 
 /** A creator's or brand's public profile, as in the original /{username} page. No Back link (user decision 2026-12-25). */
 export function ProfileScreen({
@@ -85,12 +86,15 @@ export function ProfileScreen({
             <>
               {/* Phones only: beside the menu Settings is in it (user decision 2026-12-25). */}
               {onSettings ? <span className="md:hidden"><BarButton icon="gear" label={t('nav.settings')} onClick={onSettings} /></span> : null}
+              {/* Nobody else sees a brand's page before it is approved. */}
+              {me.data?.brand_waiting ? null : <ShareProfile username={p.username} name={p.name} />}
               <Button size="bar" variant="secondary" onClick={onEdit}>{t('profile.edit')}</Button>
             </>
           ) : !p.is_me ? (
             <>
               {p.can_invite ? <Button size="bar" onClick={() => setInviting(true)}>{t('profile.invite')}</Button> : null}
               {p.saved !== null ? <SaveButton size="lg" username={p.username} name={p.name} saved={p.saved} /> : null}
+              <ShareProfile username={p.username} name={p.name} />
               <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} />
             </>
           ) : undefined

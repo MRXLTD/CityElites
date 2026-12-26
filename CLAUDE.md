@@ -473,7 +473,7 @@ spec is not in the repo: ask the user.
   of people or invitations leaves out `Blocks::around($userId)`), closes their chats,
   waits for upcoming bookings, and nobody is told.
 - **Privacy & security (U)**: password (with the old one or a code; ends every other
-  sign-in), the devices (`SignIns`: web sessions and app tokens), who sees the profile,
+  sign-in), the devices (`SignIns`: web sessions and app tokens),
   the blocked, `GET /account/export` (`DataExport`, one ZIP: a new table about members
   belongs in it), the legal pages.
 - **How long we keep things** is in `Membership\Retention` and word for word in the privacy
@@ -601,7 +601,7 @@ spec is not in the repo: ask the user.
   photo (`person`); two columns, three on desktop. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark; on a profile the buttons
-  stand in the order Invite, heart, three dots, on both sides (iOS: one toolbar, `moreActions(before:)`).
+  stand in the order Invite, heart, Share, three dots (one's own: Share, Edit), on both sides (iOS: one toolbar, `moreActions(before:)`).
 - **The Club (U 2026-12-26)**: every creator a large photo with status, name, city and
   audience on it (web `PortraitCard`, iOS `ClubCard`), in a grid, never a list. City Elites
   come first in a wider row of their own that swipes (`GET /house/club?shelf=1` gives them
@@ -620,8 +620,9 @@ spec is not in the repo: ask the user.
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
 - Profiles are public at `/{username}` (guests get a Collaborate strip); hidden when
-  suspended, paused, blocked, a brand waiting for approval, or, for guests, by the
-  member's own switch: then a 404, "Nobody here". Own photo tap = change it, others' = enlarge.
+  suspended, paused, blocked, or a brand waiting for approval: then a 404, "Nobody here".
+  **Nobody can make theirs private (U 2026-12-26).** Share (web `ShareProfile`: the phone's own
+  sheet, on a desktop the link is copied; iOS `ShareLink`). Own photo tap = change it, others' = enlarge.
 - **Places are named by street and city (U 2026-12-25)**: `BrandLocation::label()`
   on the server, `label` in every answer. Picking every one is "All locations"
   (`togglePlace`, iOS `ChosenPlaces`); one where a creator is booked cannot go.
