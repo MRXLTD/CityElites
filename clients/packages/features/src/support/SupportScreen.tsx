@@ -35,7 +35,7 @@ export function SupportScreen({ onBack, onNew, onOpen }: { onBack: () => void; o
                   trailing={
                     <>
                       {r.unread > 0 ? <Pill tone="accent">{t('support.unread', { count: r.unread })}</Pill> : null}
-                      {!r.open ? <Pill>{t('support.closed')}</Pill> : null}
+                      {!r.open ? <Pill tone="status">{t('support.closed')}</Pill> : null}
                     </>
                   }
                   onClick={() => onOpen(r.code)}

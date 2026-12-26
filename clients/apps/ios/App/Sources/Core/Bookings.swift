@@ -273,14 +273,6 @@ enum BookingText {
         }
     }
 
-    static func tone(_ status: String) -> Pill.Tone {
-        switch status {
-        case "confirmed", "completed", "checked_in": return .positive
-        case "declined", "cancelled", "no_show", "not_delivered", "expired": return .negative
-        default: return .accent
-        }
-    }
-
     static func event(_ type: String) -> String {
         switch type {
         case "requested": return "Request sent"
