@@ -83,6 +83,7 @@ struct InvitationScreen: View {
 
             facts(inv)
             rewards(inv)
+            if let extra = inv.extra { ExtraCard(extra: extra) }
 
             if inv.mayRepeat == true, booked == nil {
                 Text("You have been here before. You can ask for another date.").font(.subheadline).foregroundStyle(theme.accent)
@@ -91,7 +92,7 @@ struct InvitationScreen: View {
                 Card {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(booked == nil ? "Your request" : "Request sent").controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                            Text(booked == nil ? "Your request" : sentWords(mine.status)).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
                             Pill(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
                         }
                         Spacer(minLength: 12)
@@ -101,14 +102,31 @@ struct InvitationScreen: View {
                         .buttonStyle(.secondaryCompact)
                     }
                 }
-            } else if booked == nil, inv.canAsk, inv.eligibility?.mayRequest ?? true {
+            } else if booked == nil, inv.canAsk, mayAsk(inv) {
                 form(inv)
             }
+            if leadsNowhere(inv) { Similar(code: inv.code) }
 
             ReportLink(title: "Report this invitation", name: inv.brand.name, subject: .invitation(code: inv.code))
         }
         .padding(20)
         .padding(.bottom, 24)
+    }
+
+    /// Open to this member by now, and not kept for others.
+    private func mayAsk(_ inv: Invitation) -> Bool { inv.opensAt == nil && (inv.eligibility?.mayRequest ?? true) }
+
+    /// Full, declined or expired: others may fit (user decision 2026-12-25).
+    private func leadsNowhere(_ inv: Invitation) -> Bool {
+        inv.isFull || ["declined", "expired"].contains(inv.myCollaboration?.status ?? "")
+    }
+
+    private func sentWords(_ status: String) -> String {
+        switch status {
+        case "confirmed": return "You’re booked"
+        case "waitlisted": return "You’re on the waitlist"
+        default: return "Request sent"
+        }
     }
 
     private struct Fact: Identifiable {
@@ -134,6 +152,7 @@ struct InvitationScreen: View {
         if let min = inv.minFollowers, min > 0 {
             list.append(Fact(label: "Minimum reach", value: "\(StandingText.short(min))+"))
         }
+        if let status = inv.minStatus { list.append(Fact(label: "Open to", value: status.label)) }
         if inv.guestsAllowed > 0 {
             list.append(Fact(label: "Guests", value: "You plus \(inv.guestsAllowed)"))
         }
@@ -183,9 +202,7 @@ struct InvitationScreen: View {
     @ViewBuilder
     private func eligibility(_ inv: Invitation) -> some View {
         if let e = inv.eligibility {
-            let text = e.eligible
-                ? "You’re eligible."
-                : (inv.ineligibleReasons + (e.mayRequest ? ["You can still send a request."] : [])).joined(separator: " ")
+            let text = eligibilityWords(inv, e)
             Label(text, systemImage: e.eligible ? "checkmark.seal" : "exclamationmark.circle")
                 .font(.subheadline)
                 .foregroundStyle(e.eligible ? theme.accent : theme.negative)
@@ -193,6 +210,14 @@ struct InvitationScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background((e.eligible ? theme.accent : theme.negative).opacity(0.1), in: TokenShape(theme.radius.md))
         }
+    }
+
+    private func eligibilityWords(_ inv: Invitation, _ e: Invitation.Eligibility) -> String {
+        guard e.eligible else {
+            return (inv.ineligibleReasons + (e.mayRequest ? ["You can still send a request."] : [])).joined(separator: " ")
+        }
+        if let opens = inv.opensAt { return "Opens to you on \(BookingText.moment(opens)). Higher statuses see new invitations first." }
+        return inv.early == true ? "You’re eligible. You see this before everyone else, thanks to your status." : "You’re eligible."
     }
 
     // MARK: - The request form
@@ -214,9 +239,9 @@ struct InvitationScreen: View {
                         party = 1
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(BookingText.slot(slot.startsAt, anyTime: slot.anyTime))
+                            Text(slot.label)
                                 .displayFont(15, relativeTo: .subheadline)
-                            Text((slot.remaining > 0 ? "\(slot.remaining) left" : "Full") + (slot.instantBook ? " · Instant Book" : ""))
+                            Text(line(slot, inv))
                                 .font(.caption)
                                 .opacity(0.8)
                         }
@@ -227,11 +252,11 @@ struct InvitationScreen: View {
                         .overlay { if !on { TokenShape(theme.radius.md).strokeBorder(theme.borderStrong, lineWidth: 1) } }
                     }
                     .buttonStyle(.plain)
-                    .disabled(slot.remaining == 0)
-                    .opacity(slot.remaining == 0 ? 0.5 : 1)
+                    .opacity(slot.remaining == 0 && !on ? 0.6 : 1)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
+            if let hint = slotHint(inv) { Text(hint).font(.footnote).foregroundStyle(theme.fgMuted) }
         }
 
         let maxParty = inv.slots.first(where: { $0.id == slotId })?.partySizeMax ?? inv.guestsAllowed + 1
@@ -246,7 +271,7 @@ struct InvitationScreen: View {
             }
         }
 
-        if inv.locations.count > 1 {
+        if needsPlace(inv) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Location").font(.subheadline).foregroundStyle(theme.fg)
                 FlowLayout(spacing: 8) {
@@ -284,7 +309,7 @@ struct InvitationScreen: View {
         Button {
             Task { await request(inv) }
         } label: {
-            if sending { ProgressView().tint(theme.actionFg) } else { Text("Request a spot") }
+            if sending { ProgressView().tint(theme.actionFg) } else { Text(waits(inv) ? "Join the waitlist" : booksAtOnce(inv) ? "Book a spot" : "Request a spot") }
         }
         .buttonStyle(.primary)
         .disabled(!canRequest(inv) || sending)
@@ -294,7 +319,27 @@ struct InvitationScreen: View {
     }
 
     private func canRequest(_ inv: Invitation) -> Bool {
-        slotId != nil && (inv.locations.count < 2 || locationId != nil) && (inv.eligibility?.mayRequest ?? true)
+        slotId != nil && (!needsPlace(inv) || locationId != nil) && mayAsk(inv)
+    }
+
+    private func chosen(_ inv: Invitation) -> Invitation.Slot? { inv.slots.first { $0.id == slotId } }
+    /// A full date has a waitlist.
+    private func waits(_ inv: Invitation) -> Bool { chosen(inv).map { $0.remaining <= 0 } ?? false }
+    /// Some are booked without waiting for an answer.
+    private func booksAtOnce(_ inv: Invitation) -> Bool { chosen(inv)?.instantBook == true && !waits(inv) }
+    /// Several places to choose from; one for tonight is at one address.
+    private func needsPlace(_ inv: Invitation) -> Bool { inv.locations.count > 1 && chosen(inv)?.locationId == nil }
+
+    private func slotHint(_ inv: Invitation) -> String? {
+        if waits(inv) { return "This date is full. We tell you as soon as a place opens up. Higher statuses come first." }
+        return booksAtOnce(inv) ? "Booked at once, without waiting for an answer." : nil
+    }
+
+    private func line(_ slot: Invitation.Slot, _ inv: Invitation) -> String {
+        var parts = [slot.remaining > 0 ? "\(slot.remaining) left" : "Full"]
+        if slot.instantBook, !slot.isTonight { parts.append("Instant Book") }
+        if let id = slot.locationId, inv.locations.count > 1, let place = inv.locations.first(where: { $0.id == id }) { parts.append(place.name) }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: - Loading and sending
@@ -304,7 +349,7 @@ struct InvitationScreen: View {
             invitation = try await InvitationsAPI.show(code, session: session)
             failure = nil
             // A single open date is chosen for you (user decision 2026-12-19).
-            if slotId == nil, let slots = invitation?.slots, slots.count == 1, slots[0].remaining > 0 {
+            if slotId == nil, let slots = invitation?.slots, slots.count == 1 {
                 slotId = slots[0].id
             }
         } catch {
@@ -319,7 +364,7 @@ struct InvitationScreen: View {
         sendError = nil
         defer { sending = false }
         do {
-            let body = RequestBody(slotId: slotId, partySize: party, note: note.isEmpty ? nil : note, locationId: locationId)
+            let body = RequestBody(slotId: slotId, partySize: party, note: note.isEmpty ? nil : note, locationId: chosen(inv)?.locationId ?? locationId)
             let booking = try await InvitationsAPI.request(inv.code, body: body, session: session)
             booked = booking.code
             await load()

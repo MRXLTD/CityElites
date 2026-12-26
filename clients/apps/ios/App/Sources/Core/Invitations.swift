@@ -35,6 +35,35 @@ struct Invitation: Decodable, Sendable, Identifiable {
         let remaining: Int
         let partySizeMax: Int
         let instantBook: Bool
+        /// Offered for today: booked at once, at one place of the brand's.
+        var tonight: Bool? = nil
+        var locationId: Int? = nil
+
+        var isTonight: Bool { tonight == true }
+        /// "Tonight · 19:30", or the day and time.
+        var label: String {
+            let day = BookingText.slot(startsAt, anyTime: anyTime)
+            guard isTonight, let time = day.components(separatedBy: " · ").last else { return day }
+            return "Tonight · \(time)"
+        }
+    }
+
+    /// From which status up: "Club and up".
+    struct FromStatus: Decodable, Sendable, Hashable {
+        let status: String
+        let label: String
+    }
+
+    /// What the brand adds from a status up (user decision 2026-12-25); `yours`: this member has it.
+    struct Extra: Decodable, Sendable, Hashable {
+        let status: String
+        let label: String
+        let guests: Int
+        let details: String?
+        let yours: Bool?
+
+        /// "1 more guest", "2 more guests"
+        var guestsLine: String? { guests == 0 ? nil : guests == 1 ? "1 more guest" : "\(guests) more guests" }
     }
 
     struct Eligibility: Decodable, Sendable {
@@ -42,9 +71,11 @@ struct Invitation: Decodable, Sendable, Identifiable {
             struct Followers: Decodable, Sendable { let ok: Bool; let need: Int?; let have: Int }
             struct Niche: Decodable, Sendable { let ok: Bool }
             struct Platforms: Decodable, Sendable { let ok: Bool; let need: [String] }
+            struct Status: Decodable, Sendable { let ok: Bool }
             let followers: Followers
             let niche: Niche
             let platform: Platforms
+            var status: Status? = nil
         }
 
         let eligible: Bool
@@ -81,6 +112,13 @@ struct Invitation: Decodable, Sendable, Identifiable {
     let myCollaboration: Mine?
     /// They have been here, and the brand lets them come again on another date.
     let mayRepeat: Bool?
+    /// Only from this status up.
+    var minStatus: FromStatus? = nil
+    var extra: Extra? = nil
+    /// Higher statuses see it first: when it opens to this member (nil: it is open).
+    var opensAt: String? = nil
+    /// Their status shows it to them before everyone else.
+    var early: Bool? = nil
 
     var canAsk: Bool { myCollaboration == nil || mayRepeat == true }
 
@@ -106,9 +144,21 @@ struct Invitation: Decodable, Sendable, Identifiable {
         return locations.map { CLLocation(latitude: $0.lat, longitude: $0.lng).distance(from: point) / 1000 }.min()
     }
 
-    /// The reasons a creator is not eligible, in the web's words.
     /// A date that books at once (the "Instant" tag).
     var isInstant: Bool { slots.contains { $0.instantBook && $0.remaining > 0 } }
+    var isTonight: Bool { slots.contains { $0.isTonight && $0.remaining > 0 } }
+    /// Every date is taken.
+    var isFull: Bool { !slots.isEmpty && slots.allSatisfy { $0.remaining <= 0 } }
+
+    /// The word on its photo.
+    var tag: String? {
+        if isIneligible { return "On request" }
+        if isTonight { return "Tonight" }
+        if early == true { return "Early access" }
+        return isInstant ? "Instant" : (isNew ? "New" : nil)
+    }
+
+    /// The reasons a creator is not eligible, in the web's words.
 
     var ineligibleReasons: [String] {
         guard let r = eligibility?.reasons else { return [] }
@@ -122,6 +172,9 @@ struct Invitation: Decodable, Sendable, Identifiable {
         }
         if !r.niche.ok {
             out.append("This invitation is for different niches than yours.")
+        }
+        if r.status?.ok == false, let minStatus {
+            out.append("This invitation is for \(minStatus.label).")
         }
         return out
     }
@@ -170,7 +223,8 @@ enum InvitationText {
 /// Invitation calls. Without a server (a preview build) they use sample data.
 @MainActor
 enum InvitationsAPI {
-    static func list(eligibleOnly: Bool, query: String, session: Session) async throws -> [Invitation] {
+    /// Those open on the days of a trip, near where it leads, when `trip` is given.
+    static func list(eligibleOnly: Bool, query: String, trip: Int? = nil, session: Session) async throws -> [Invitation] {
         guard let api = session.api, session.me != nil else {
             let all = Sample.allInvitations.filter { !eligibleOnly || !$0.isIneligible }
             let q = query.trimmingCharacters(in: .whitespaces).lowercased()
@@ -178,6 +232,7 @@ enum InvitationsAPI {
         }
         var path = "invitations?per_page=50"
         if eligibleOnly { path += "&eligible=1" }
+        if let trip { path += "&trip=\(trip)" }
         let q = query.trimmingCharacters(in: .whitespaces)
         if !q.isEmpty, let encoded = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=?"))) {
             path += "&q=\(encoded)"
@@ -194,6 +249,13 @@ enum InvitationsAPI {
             return item
         }
         return try await api.get("invitations/\(code)")
+    }
+
+    /// Up to three others they are eligible for: this one is full, declined or over.
+    static func similar(_ code: String, session: Session) async throws -> [Invitation] {
+        guard let api = session.api, session.me != nil else { return Array(Sample.allInvitations.filter { $0.code != code && !$0.isIneligible }.prefix(3)) }
+        let page: Page<Invitation> = try await api.get("invitations/\(code)/similar")
+        return page.data
     }
 
     static func request(_ code: String, body: RequestBody, session: Session) async throws -> Booking {

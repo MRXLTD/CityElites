@@ -320,6 +320,8 @@ struct SlotDraft: Identifiable, Equatable {
     var anyTime = false
     var capacity = 2
     var instantBook = false
+    /// Booked at once from this status up; nil: everyone.
+    var instantStatus: String?
 
     /// Tomorrow evening.
     static var fresh: SlotDraft {
@@ -338,6 +340,7 @@ struct SlotDraft: Identifiable, Equatable {
         anyTime = slot.anyTime
         capacity = slot.capacity
         instantBook = slot.instantBook
+        instantStatus = slot.instantStatus
         // An any-time day is that calendar day, wherever this phone is.
         if slot.anyTime {
             let parts = slot.startsAt.prefix(10).split(separator: "-").compactMap { Int($0) }
@@ -346,7 +349,8 @@ struct SlotDraft: Identifiable, Equatable {
     }
 
     func body(party: Int) -> SlotBody {
-        SlotBody(startsAt: SlotBody.moment(date, anyTime: anyTime), anyTime: anyTime, capacity: capacity, partySizeMax: party, instantBook: instantBook)
+        SlotBody(startsAt: SlotBody.moment(date, anyTime: anyTime), anyTime: anyTime, capacity: capacity, partySizeMax: party, instantBook: instantBook,
+                 instantStatus: instantBook ? instantStatus : nil)
     }
 }
 
@@ -359,6 +363,10 @@ struct SlotFields: View {
     var minPlaces = 1
     /// The brand's plan may leave it out; a date that has it can still lose it.
     var hasInstantBook = true
+    /// Offered for tonight: always booked at once.
+    var isTonight = false
+    /// Who may be booked at once; none: no such choice.
+    var statuses: [HouseOptions.Status] = []
 
     var body: some View {
         VStack(spacing: 0) {
@@ -375,9 +383,17 @@ struct SlotFields: View {
                 line
             }
             Stepper("Places: \(draft.capacity)", value: $draft.capacity, in: max(1, minPlaces) ... 500).padding(.vertical, 8)
-            if hasInstantBook || draft.instantBook {
+            if !isTonight, hasInstantBook || draft.instantBook {
                 line
                 Toggle("Instant Book", isOn: $draft.instantBook).padding(.vertical, 10)
+                if draft.instantBook, !statuses.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Booked at once").font(.footnote).foregroundStyle(theme.fgMuted)
+                        StatusPills("Everyone", statuses: statuses, status: $draft.instantStatus)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
+                }
             }
         }
         .font(.subheadline)

@@ -25,9 +25,24 @@ enum Sample {
             memberSince: "2026-12-01T09:00:00Z", tier: status, tierLabel: label,
             badge: badgeLabel.map { .init(tier: status, label: $0) }, completed: 12,
             finish: LaunchOptions.sampleFinish ?? pick.0, shimmer: LaunchOptions.sampleShimmer ?? pick.1, unlocked: .init(finishes: finishes, shimmers: shimmers),
-            url: "https://example.com/MLEOM"
+            url: "https://example.com/MLEOM",
+            earlyAccess: [.init(status: "insider", label: "Insider", hours: 6), .init(status: "club", label: "Club", hours: 12),
+                          .init(status: "city_elite", label: "City Elite", hours: 24)]
         )
     }
+
+    /// Two trips ahead: one within a month, one that crosses into the next.
+    static let trips: [Trip] = {
+        func day(_ days: Int) -> String {
+            let date = Calendar.current.date(byAdding: .day, value: days, to: Date()) ?? Date()
+            let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+            return String(format: "%04d-%02d-%02d", parts.year ?? 2027, parts.month ?? 1, parts.day ?? 1)
+        }
+        return [
+            Trip(id: 1, cityId: 3, city: "Lisbon", country: "Portugal", lat: 38.7223, lng: -9.1393, startsOn: day(20), endsOn: day(24)),
+            Trip(id: 2, cityId: 4, city: "Copenhagen", country: "Denmark", lat: 55.6761, lng: 12.5683, startsOn: day(58), endsOn: day(61)),
+        ]
+    }()
 
     // MARK: - Bookings (the same JSON the API sends, so previews use the real screens)
 
@@ -55,7 +70,7 @@ enum Sample {
             return date.formatted(.iso8601)
         }
         func booking(_ id: Int, _ code: String, _ status: String, _ title: String, _ brand: String, _ username: String,
-                     slot: String, anyTime: Bool = false, actions: [String], extra: String = "") -> String {
+                     slot: String, anyTime: Bool = false, actions: [String], extra: String = "", calendar: String = "null") -> String {
             let actionList = actions.map { "\"\($0)\"" }.joined(separator: ", ")
             return """
             {"id": \(id), "code": "\(code)", "status": "\(status)", "initiated_by": "influencer", "my_role": "influencer",
@@ -73,6 +88,7 @@ enum Sample {
              "rating": {"mine": null, "theirs": null, "revealed": false, "closes_at": "\(at(days: 9, hour: 12))"},
              "reschedule": null, "reschedule_options": [],
              "available_actions": [\(actionList)],
+             "calendar": \(calendar),
              "events": [{"type": "requested", "at": "\(at(days: -6, hour: 11, minute: 20))", "to_status": "requested", "mine": true, "starts_at": null, "any_time": false, "note": null}\(extra)],
              "created_at": "\(at(days: -6, hour: 11, minute: 20))"}
             """
@@ -80,7 +96,8 @@ enum Sample {
         let confirmedEvent = #", {"type": "confirmed", "at": "\#(at(days: -5, hour: 9, minute: 5))", "to_status": "confirmed", "mine": false, "starts_at": null, "any_time": false, "note": null}"#
         let items = [
             booking(1, "CSPAM", "confirmed", "Spa morning", "Harbour Baths", "harbour-baths",
-                    slot: at(days: 0, hour: 10), actions: ["pass", "cancel"], extra: confirmedEvent),
+                    slot: at(days: 0, hour: 10), actions: ["pass", "cancel"], extra: confirmedEvent,
+                    calendar: #"{"title": "Spa morning", "starts_at": "\#(at(days: 0, hour: 10))", "ends_at": "\#(at(days: 0, hour: 12))", "all_day": false, "place": "Kalēju iela 10, Rīga", "note": "", "url": "https://example.com", "file": "https://example.com", "google": "https://example.com", "outlook": "https://example.com"}"#),
             booking(2, "CWINE", "confirmed", "Tasting menu for two", "Old Town Wine Room", "old-town-wine-room",
                     slot: at(days: 2, hour: 19, minute: 30), actions: ["reschedule", "cancel"], extra: confirmedEvent),
             booking(3, "CCHEF", "requested", "Chef’s table", "Kalnciema Kitchen", "kalnciema-kitchen",
@@ -105,7 +122,7 @@ enum Sample {
         }
         func item(_ id: Int, _ code: String, _ title: String, _ brand: String, _ username: String, rewards: String,
                   lat: Double, lng: Double, city: String, niches: [String], created: Int, eligible: Bool = true,
-                  minFollowers: Int = 2000, guests: Int = 1) -> String {
+                  minFollowers: Int = 2000, guests: Int = 1, more: String = "") -> String {
             let reasons = eligible
                 ? #"{"followers": {"ok": true, "need": \#(minFollowers), "have": 48200}, "niche": {"ok": true}, "platform": {"ok": true, "need": []}}"#
                 : #"{"followers": {"ok": false, "need": \#(minFollowers), "have": 48200}, "niche": {"ok": true}, "platform": {"ok": true, "need": []}}"#
@@ -125,7 +142,7 @@ enum Sample {
                {"id": \(id * 10 + 3), "starts_at": "\(at(days: 10, hour: 12))", "any_time": false, "capacity": 6, "remaining": 6, "party_size_max": \(guests + 1), "instant_book": true}
              ],
              "eligibility": {"eligible": \(eligible), "may_request": \(eligible), "reasons": \(reasons)},
-             "my_collaboration": null}
+             "my_collaboration": null\(more)}
             """
         }
         let experience = #"[{"type": "experience", "details": "A tasting menu for two with wine pairing."}]"#
@@ -133,7 +150,8 @@ enum Sample {
         let product = #"[{"type": "product", "details": "Two pieces from the autumn collection."}]"#
         let items = [
             item(1, "ETAST", "Tasting menu for two", "Old Town Wine Room", "old-town-wine-room", rewards: experience,
-                 lat: 56.9475, lng: 24.1069, city: "Rīga", niches: ["Food & Drink"], created: 2),
+                 lat: 56.9475, lng: 24.1069, city: "Rīga", niches: ["Food & Drink"], created: 2,
+                 more: #", "min_status": {"status": "insider", "label": "Insider and up"}, "early": true, "extra": {"status": "club", "label": "Club and up", "guests": 1, "details": "A welcome drink at the bar.", "yours": true}"#),
             item(2, "ESPAM", "Spa morning", "Harbour Baths", "harbour-baths", rewards: withGift,
                  lat: 56.9611, lng: 24.1220, city: "Rīga", niches: ["Wellness"], created: 12),
             item(3, "ESHOT", "Autumn collection shoot", "Linen Atelier", "linen-atelier", rewards: product,
@@ -228,7 +246,9 @@ enum Sample {
              "standing": {"completed": 12, "label": "Member", "badge": null},
              "reply_time": "", "reply_minutes": 300, "items": [], "is_me": true, "can_invite": false}
             """
-            return try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
+            var mine = try? APIClient.decoder.decode(Profile.self, from: Data(json.utf8))
+            mine?.trips = trips
+            return mine
         }
         guard let brand = allInvitations.first(where: { $0.brand.username == username })?.brand else { return nil }
         let items = allInvitations.filter { $0.brand.username == username }

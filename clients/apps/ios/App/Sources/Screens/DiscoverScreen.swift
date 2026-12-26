@@ -5,8 +5,8 @@ import SwiftUI
 
 /// Discover (the web's /discover): the map across the top, and the list
 /// sliding up over it as it scrolls (the map fades out as it is covered).
-/// Open invitations, eligible first, sorted near the member (device location,
-/// else the saved city), newest or oldest; a niche filter.
+/// One line with the Filters button, then the invitations: near the member
+/// (device location, else the saved city) or on one of their trips.
 struct DiscoverScreen: View {
     enum Show: String, CaseIterable, Identifiable {
         case eligible, all
@@ -47,6 +47,9 @@ struct DiscoverScreen: View {
     @State private var show: Show = .eligible
     @State private var sort: Sort = .near
     @State private var niche: String?
+    /// Looking ahead to a trip: what is open there on those days (user decision 2026-12-25).
+    @State private var trip: Trip?
+    @State private var filtering = LaunchOptions.showsFilters
     /// Every niche of the club (the All tab's pills), from join/options.
     @State private var allNiches: [String]?
     /// Asks the map to move to the member (the locate button).
@@ -103,13 +106,34 @@ struct DiscoverScreen: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .appRoutes(showsCard: $showsCard, path: $path)
-            .task(id: show) { await load() }
+            .task(id: Asked(show: show, trip: trip?.id)) { await load() }
+            .sheet(isPresented: $filtering) {
+                DiscoverFilters(show: $show.animation(Self.glide), sort: $sort.animation(Self.glide), niche: $niche.animation(Self.glide),
+                                trip: $trip.animation(Self.glide), niches: niches, note: locationNote, clear: isFiltered ? { clear() } : nil)
+            }
             .task(id: sort) {
                 if sort == .near, origin == nil { await locate() }
             }
             .refreshable { await load() }
         }
     }
+
+    /// What the server is asked again for.
+    private struct Asked: Equatable { let show: Show; let trip: Int? }
+
+    private var isFiltered: Bool { trip != nil || sort != .near || show != .eligible || niche != nil }
+
+    private func clear() {
+        withAnimation(Self.glide) {
+            trip = nil
+            sort = .near
+            show = .eligible
+            niche = nil
+        }
+    }
+
+    /// Where distances are measured from: on a trip the city it leads to.
+    private var measuredFrom: CLLocation? { trip == nil ? origin?.point : trip?.point }
 
     private var title: some View {
         Text("Discover")
@@ -124,11 +148,14 @@ struct DiscoverScreen: View {
     /// out over its own height as it is covered (the web's useMapFade).
     private func mapBlock(height: CGFloat, topInset: CGFloat) -> some View {
         let fade = min(1, scrolled / max(1, height - overlap))
-        return DiscoverMap(items: shown.map(\.item), center: origin?.point, bottomInset: overlap + 12, locateTick: locateTick)
+        return DiscoverMap(items: shown.map(\.item), center: measuredFrom, bottomInset: overlap + 12, locateTick: locateTick)
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
                 GlassIconButton("Use my location", systemImage: "location") {
-                    withAnimation(Self.glide) { sort = .near }
+                    withAnimation(Self.glide) {
+                        trip = nil
+                        sort = .near
+                    }
                     locateTick &+= 1
                     Task { await locate() }
                 }
@@ -152,32 +179,17 @@ struct DiscoverScreen: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .accessibilityHidden(locationLine == nil)
-                title
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 12) {
+                    title.accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    // Order, For you / All and the niches wait behind one button (user decision 2026-12-25).
+                    GlassIconButton("Filters", systemImage: "slider.horizontal.3", accent: isFiltered) { filtering = true }
+                }
                 if items != nil {
                     Text(shown.count == 1 ? "1 result" : "\(shown.count) results")
                         .font(.subheadline)
                         .foregroundStyle(theme.fgMuted)
                 }
-            }
-            if let note = locationBanner {
-                Label(note, systemImage: "location")
-                    .font(.footnote)
-                    .foregroundStyle(theme.fg)
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(theme.accent.opacity(0.12), in: TokenShape(theme.radius.lg))
-            }
-
-            filter("Sort by") {
-                TabSlider("Sort by", selection: $sort.animation(Self.glide), options: Sort.allCases.map { (value: $0, label: $0.label) })
-            }
-            filter("Show") {
-                TabSlider("Show", selection: $show.animation(Self.glide), options: Show.allCases.map { (value: $0, label: $0.label) })
-            }
-
-            if !niches.isEmpty {
-                nichePills
             }
             if let failure {
                 FormMessage(failure)
@@ -185,11 +197,15 @@ struct DiscoverScreen: View {
 
             if let items {
                 if shown.isEmpty {
-                    EmptyList(
-                        systemImage: "sparkles",
-                        title: "Nothing here yet",
-                        message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche."
-                    )
+                    if let trip, items.isEmpty {
+                        EmptyList(systemImage: "sparkles", title: "Nothing for these days yet", message: "We’ll tell you about new invitations in \(trip.city) that fit your trip.")
+                    } else {
+                        EmptyList(
+                            systemImage: "sparkles",
+                            title: "Nothing here yet",
+                            message: items.isEmpty ? "New invitations appear as brands publish them." : "Try another niche."
+                        )
+                    }
                 }
                 // Two columns (user decision 2026-12-18), as the web does on phones.
                 LazyVGrid(columns: ProfileScreen.grid, alignment: .leading, spacing: 22) {
@@ -210,43 +226,6 @@ struct DiscoverScreen: View {
         .padding(.bottom, 32)
     }
 
-    private func filter<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .controlLabel(size: 11)
-                .foregroundStyle(theme.fgMuted)
-                .padding(.leading, 4)
-                .accessibilityHidden(true)
-            content()
-        }
-    }
-
-    private var nichePills: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                choice("All niches", on: niche == nil) { withAnimation(Self.glide) { niche = nil } }
-                ForEach(niches, id: \.self) { name in
-                    choice(name, on: niche == name) { withAnimation(Self.glide) { niche = niche == name ? nil : name } }
-                }
-            }
-        }
-        .scrollClipDisabled()
-    }
-
-    private func choice(_ text: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(text)
-                .controlLabel(size: 11)
-                .padding(.horizontal, 14)
-                .frame(height: 36)
-                .foregroundStyle(on ? theme.actionFg : theme.fg)
-                .background(on ? theme.action : Color.clear, in: TokenShape(theme.radius.control))
-                .overlay { if !on { TokenShape(theme.radius.control).strokeBorder(theme.borderStrong, lineWidth: 1) } }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
     // MARK: - Filtering and sorting
 
     /// Eligible: "All niches" and the member's own; All: every niche
@@ -265,7 +244,7 @@ struct DiscoverScreen: View {
 
     private var shown: [Entry] {
         // Always with the distance: a card stays as tall in every order.
-        let point = origin?.point
+        let point = measuredFrom
         var list = (items ?? [])
             .filter { niche == nil || $0.niches.contains(niche!) }
             .map { Entry(item: $0, km: $0.km(from: point)) }
@@ -284,6 +263,7 @@ struct DiscoverScreen: View {
     /// sort, so the list never jumps (user decisions 2026-12-19 and
     /// 2026-12-24); nil only while the phone is still being located.
     private var locationLine: String? {
+        if let trip { return "In \(trip.city), \(trip.days)" }
         if sort == .newest { return "Showing the latest invitations" }
         if sort == .oldest { return "Showing the earliest invitations" }
         guard let origin else { return nil }
@@ -294,10 +274,9 @@ struct DiscoverScreen: View {
         }
     }
 
-    /// Said in a banner while the phone's location cannot be used, in every
-    /// sort: a notice that came and went would move the list.
-    private var locationBanner: String? {
-        guard let origin else { return nil }
+    /// Said below the order, in the filters, while the phone's location cannot be used.
+    private var locationNote: String? {
+        guard trip == nil, let origin else { return nil }
         switch origin {
         case .city(_, _, denied: true): return "Location access denied, so “Near you” uses your saved city."
         case .none: return "Location unavailable, so “Near you” shows the latest first."
@@ -309,7 +288,7 @@ struct DiscoverScreen: View {
 
     private func load() async {
         do {
-            let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: "", session: session)
+            let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: "", trip: trip?.id, session: session)
             withAnimation(items == nil ? nil : Self.glide) { items = loaded }
             failure = nil
             if let niche, !niches.contains(niche) { self.niche = nil }
@@ -359,7 +338,7 @@ struct InvitationCard: View {
             title: invitation.title,
             subtitle: invitation.brand.name,
             detail: detail,
-            tag: invitation.isIneligible ? "On request" : (invitation.isInstant ? "Instant" : (invitation.isNew ? "New" : nil)),
+            tag: invitation.tag,
             seed: invitation.id,
             images: invitation.imageURLs,
             muted: invitation.isIneligible,

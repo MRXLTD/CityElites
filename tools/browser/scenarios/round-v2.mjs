@@ -11,9 +11,13 @@ export default async function ({ as, shot, step, expect }) {
     step('Discover: For you first (the default), then All, ineligible cards are grey with a quiet tag');
     await mia.goto('/discover');
     await mia.getByRole('heading', { name: 'Discover' }).waitFor();
+    await mia.getByRole('button', { name: 'Filters' }).click();
+    await mia.getByRole('radiogroup', { name: 'Show' }).waitFor();
     const radios = await mia.getByRole('radiogroup', { name: 'Show' }).getByRole('radio').allTextContents();
     expect(radios.join('|').toLowerCase() === 'for you|all', `Show options: ${radios.join(', ')}`);
     await mia.getByRole('radio', { name: 'All', exact: true }).click();
+    await mia.keyboard.press('Escape');
+    await mia.getByRole('dialog').waitFor({ state: 'detached' });
     await mia.waitForTimeout(400);
     expect((await mia.getByText('Eligible', { exact: true }).filter({ visible: true }).count()) === 0, 'no Eligible pill on cards');
     const greys = await mia.evaluate(() => [...document.querySelectorAll('img')].filter((i) => getComputedStyle(i).filter.includes('grayscale')).length);

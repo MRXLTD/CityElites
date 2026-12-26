@@ -77,7 +77,7 @@ export default async function ({ as, go, shot, step, expect }) {
     await page.getByRole('heading', { name: 'This is advertising' }).waitFor();
     await shot(page, 'v2-7-ad', { full: true });
     await page.getByRole('button', { name: 'Submit delivery' }).click();
-    await page.getByLabel('Link to your post').fill('https://instagram.com/reel/abc123');
+    await page.getByLabel('Link 1', { exact: true }).fill('https://instagram.com/reel/abc123');
     expect(await page.getByRole('dialog').getByRole('button', { name: 'Submit delivery' }).isDisabled(), 'not before it is marked as an ad');
     await page.getByRole('switch', { name: 'It’s marked as an ad' }).click();
     await shot(page, 'v2-7-deliver');

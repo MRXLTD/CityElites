@@ -17,6 +17,8 @@ struct Booking: Decodable, Sendable, Identifiable {
         /// Days after the visit to deliver, and what the brand may do with the content (none, own, ads).
         let deliverDays: Int?
         let contentReuse: String?
+        /// What the brand adds for higher statuses, as agreed with this booking.
+        var extra: Invitation.Extra? = nil
 
         var imageURLs: [URL] {
             let list = (images ?? []).isEmpty ? [coverUrl].compactMap { $0 } : (images ?? [])
@@ -56,10 +58,35 @@ struct Booking: Decodable, Sendable, Identifiable {
 
     struct Delivery: Decodable, Sendable {
         let url: String?
+        var links: [String]? = nil
+        var pictures: [Picture]? = nil
         let note: String?
         let rounds: Int
         /// The creator said that it is marked as an ad.
         var adLabelled: Bool? = nil
+    }
+
+    struct Picture: Decodable, Sendable, Identifiable {
+        let id: Int
+        /// Signed: it opens without the token.
+        let url: String
+    }
+
+    /// The pictures of the next delivery, uploaded one by one before it is sent.
+    struct Draft: Decodable, Sendable {
+        let pictures: [Picture]
+        let max: Int
+    }
+
+    /// What a calendar needs to know about a confirmed visit.
+    struct Calendar: Decodable, Sendable {
+        let title: String
+        let startsAt: String
+        let endsAt: String
+        let allDay: Bool
+        let place: String?
+        let note: String?
+        let url: String?
     }
 
     struct Changes: Decodable, Sendable {
@@ -85,6 +112,7 @@ struct Booking: Decodable, Sendable, Identifiable {
         let rewards: [Invitation.Reward]
         let guestsAllowed: Int
         let contentReuse: String
+        var extra: Invitation.Extra? = nil
     }
 
     struct Reschedule: Decodable, Sendable {
@@ -120,6 +148,8 @@ struct Booking: Decodable, Sendable, Identifiable {
     let slot: Slot?
     let location: Location?
     let delivery: Delivery?
+    var deliveryDraft: Draft? = nil
+    var calendar: Calendar? = nil
     let changes: Changes?
     let rating: Rating
     let reschedule: Reschedule?
@@ -190,7 +220,7 @@ struct BookingCounts: Decodable, Sendable {
 }
 
 struct DeliveryBody: Encodable, Sendable {
-    let url: String?
+    let links: [String]
     let note: String?
     /// Every delivery needs it: content for a reward is an ad (user decision 2026-12-25).
     let adLabelled: Bool
@@ -375,6 +405,17 @@ enum BookingsAPI {
     static func post(_ action: String, on code: String, body: some Encodable & Sendable, session: Session) async throws -> Booking {
         guard let api = session.api, session.me != nil else { throw previewOnly }
         return try await api.post("collaborations/\(code)/\(action)", body)
+    }
+
+    /// One picture of the delivery being made; the answer has all of them.
+    static func addPicture(_ jpeg: Data, to code: String, session: Session) async throws -> Booking {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        return try await api.upload("collaborations/\(code)/pictures", fields: [:], file: .init(field: "picture", name: "picture.jpg", mime: "image/jpeg", data: jpeg))
+    }
+
+    static func removePicture(_ id: Int, from code: String, session: Session) async throws -> Booking {
+        guard let api = session.api, session.me != nil else { throw previewOnly }
+        return try await api.delete("collaborations/\(code)/pictures/\(id)")
     }
 
     private static var previewOnly: APIError {

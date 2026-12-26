@@ -57,6 +57,10 @@ struct Profile: Decodable, Sendable {
     let pages: Int?
     let isMe: Bool
     let canInvite: Bool?
+    /// A creator's trips ahead; none for brands.
+    var trips: [Trip]? = nil
+    /// For a brand: this creator is on its own list (nil for everybody else).
+    var saved: Bool? = nil
 
     var isBrand: Bool { type == "brand" }
 }
@@ -184,8 +188,13 @@ struct ProfileScreen: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink(value: AppRoute.account) { Text("Edit") }
                 }
-            } else if profile?.canInvite == true, session.me?.isBrand == true {
-                ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
+            } else {
+                if let profile, let saved = profile.saved {
+                    ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved) }
+                }
+                if profile?.canInvite == true, session.me?.isBrand == true {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
+                }
             }
         }
         .moreActions(on: member, report: "Report \(profile?.name ?? username)", about: .profile(username: username)) { dismiss() }
@@ -287,6 +296,23 @@ struct ProfileScreen: View {
                             .accessibilityLabel("\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers" + (social.proven == true ? ". Confirmed as their own" : ""))
                         }
                     }
+                }
+            }
+
+            // Where they are going (user decision 2026-12-25); on your own page to add to.
+            if !p.isBrand, p.isMe {
+                TripsSection()
+            } else if let trips = p.trips, !trips.isEmpty {
+                VStack(alignment: .leading, spacing: 14) {
+                    SectionTitle("Trips")
+                    VStack(spacing: 0) {
+                        ForEach(trips) { trip in
+                            if trip.id != trips.first?.id { Divider().overlay(theme.border) }
+                            TripRow(place: trip.place, days: trip.days)
+                        }
+                    }
+                    .background(theme.surface, in: TokenShape(theme.radius.lg))
+                    .overlay { TokenShape(theme.radius.lg).strokeBorder(theme.border, lineWidth: 1) }
                 }
             }
 

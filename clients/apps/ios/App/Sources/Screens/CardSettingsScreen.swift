@@ -74,6 +74,7 @@ struct CardSettingsScreen: View {
                 .buttonStyle(.primary)
 
                 if let failure { FormMessage(failure) }
+                if let early = card?.earlyAccess { StatusPerks(early: early) }
             }
             .padding(20)
         }
@@ -161,6 +162,6 @@ extension MemberCardData {
     func with(finish: String, shimmer: String) -> MemberCardData {
         MemberCardData(code: code, number: number, name: name, handle: handle, imageUrl: imageUrl, memberSince: memberSince,
                        tier: tier, tierLabel: tierLabel, badge: badge, completed: completed, finish: finish, shimmer: shimmer,
-                       unlocked: unlocked, url: url)
+                       unlocked: unlocked, url: url, earlyAccess: earlyAccess)
     }
 }
