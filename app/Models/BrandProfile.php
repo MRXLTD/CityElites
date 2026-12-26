@@ -48,6 +48,9 @@ class BrandProfile extends Model
                 Plans::welcomeBrand($brand);
             }
         });
+        // A photo goes when another one takes its place, and with its profile.
+        static::updated(fn (self $p) => $p->wasChanged('profile_image') ? \App\Services\Uploads::drop([$p->getOriginal('profile_image')]) : null);
+        static::deleted(fn (self $p) => \App\Services\Uploads::drop([$p->profile_image]));
     }
 
     /** The brand whose link they joined with. */

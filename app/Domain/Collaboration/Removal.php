@@ -10,6 +10,7 @@ use App\Domain\Trust\Block;
 use App\Models\AppNotification;
 use App\Models\Offer;
 use App\Models\User;
+use App\Services\Uploads;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +21,8 @@ use Illuminate\Support\Facades\Storage;
  * the database, which would make them vanish for the other party without a
  * word. Everything that deletes one goes through here: live bookings are
  * cancelled first (the other side is told, a freed place moves the waitlist),
- * links in notifications that would lead nowhere are cleared, and private
- * chat files are removed.
+ * links in notifications that would lead nowhere are cleared, and the files
+ * go too: photos, chats, deliveries.
  */
 class Removal
 {
@@ -78,7 +79,14 @@ class Removal
         $creator = $user->account_type === 'influencer';
         // The leaving member is the actor: only the other party is notified.
         $this->close($user, $user, $creator ? 'influencer' : 'brand', $reason, promote: $creator);
-        DB::transaction(function () use ($user) {
+        // The database takes the profile and its invitations along without a word to their models.
+        $photos = [
+            $user->brandProfile?->profile_image,
+            $user->influencerProfile?->profile_image,
+            ...($user->brandProfile ? Offer::query()->where('brand_profile_id', $user->brandProfile->id)->get()->flatMap(fn (Offer $o) => $o->imagePaths()) : []),
+        ];
+        DB::transaction(function () use ($user, $photos) {
+            Uploads::drop($photos);
             // First, so the history goes with its booking instead of losing its actor halfway through the cascade.
             self::bookings($user)->delete();
             $brand = $user->account_type === 'brand' ? $user->brandProfile : null;

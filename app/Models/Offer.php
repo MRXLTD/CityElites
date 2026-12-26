@@ -61,6 +61,17 @@ class Offer extends Model
         'visit_window_end',
     ];
 
+    protected static function booted(): void
+    {
+        // Photos go when they are taken out of an invitation, and with it.
+        static::updated(function (self $offer): void {
+            if ($offer->wasChanged(['feature_image', 'gallery'])) {
+                \App\Services\Uploads::drop(array_diff([$offer->getOriginal('feature_image'), ...($offer->getOriginal('gallery') ?? [])], $offer->imagePaths()));
+            }
+        });
+        static::deleted(fn (self $offer) => \App\Services\Uploads::drop($offer->imagePaths()));
+    }
+
     protected function casts(): array
     {
         return [

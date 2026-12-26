@@ -28,6 +28,7 @@ final class JobRuns
         'announcements:send' => 'Announcements',
         'errors:prune' => 'Old errors',
         'privacy:forget' => 'What the privacy policy promises to forget',
+        'uploads:tidy' => 'Photos and files nobody uses any more',
         'plans:sweep' => 'Plans that end',
         'statuses:refresh' => 'Creators’ statuses',
         'socials:refresh' => 'Follower counts',

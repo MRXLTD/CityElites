@@ -15,6 +15,7 @@ between two builds: those lines stand first and move under the next build's numb
 
 - Profiles, on phones and in the iPhone app: the photo blurs later and more softly as the page moves over it.
 - Follower numbers typed before we counted them ourselves are gone, and an account name that cannot be real counts as 0.
+- A profile photo or an invitation's photo is deleted from the server when it's replaced or removed, or when its account or invitation is deleted. A daily check takes away what nothing uses any more.
 
 ## 0.17.2
 

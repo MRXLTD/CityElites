@@ -480,6 +480,10 @@ spec is not in the repo: ask the user.
   policy (`resources/legal/privacy.md`): change both. The terms and the policy are ours,
   written for MRX LTD (Companies House 14174587), and wait for a lawyer before the
   launch; Admin → Texts overrides them (`SiteTexts`), and their date is their version.
+- **Uploads go with what they belong to (U 2026-12-26)**: `Services\Uploads::drop()` when a photo
+  is replaced or its owner deleted (the models' events; `Removal` for what the database cascades),
+  `sweep()` daily for the rest. A new column that names a file needs its line there, or the
+  sweep deletes its files. It never runs outside production.
 - **Leaving (U)**: Pause (not while bookings are open, undecided requests end;
   signed out, hidden; logging in reactivates and shows Welcome back once, `welcome_back`
   in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or

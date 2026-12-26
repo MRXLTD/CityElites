@@ -15,6 +15,7 @@ use App\Http\Middleware\EnsureApprovedMember;
 use App\Http\Middleware\EnsureAccountType;
 use App\Http\Middleware\EnsureEmailVerified;
 use App\Http\Middleware\EnsureNotSuspended;
+use App\Services\Uploads;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -46,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->call(fn () => ErrorLog::prune())->dailyAt('04:00')->name('errors:prune');
         // What the privacy policy promises to forget.
         $schedule->call(fn () => Retention::sweep())->dailyAt('04:10')->name('privacy:forget');
+        // Uploaded photos and files that belong to nothing any more.
+        $schedule->call(fn () => Uploads::sweep())->dailyAt('04:20')->name('uploads:tidy');
         // Free time that ends, and subscriptions read again in case an event got lost.
         $schedule->command('plans:sweep')->dailyAt('09:30')->withoutOverlapping();
         // A status can change with time alone: the lists sorted by it.

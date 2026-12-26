@@ -22,6 +22,7 @@ use App\Models\InfluencerSocial;
 use App\Models\Offer;
 use App\Models\User;
 use App\Services\ImageCropService;
+use App\Services\Uploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -241,7 +242,7 @@ class InvitationController extends Controller
         $brand = $this->brand($request);
         $saved = $images->save($request->file('image'), 'campaigns', 1200, 675, $this->cropRect($request));
         $token = pathinfo($saved['path'], PATHINFO_FILENAME);
-        Cache::put(self::coverKey($token), ['brand' => $brand->id, 'path' => $saved['path']], now()->addDay());
+        Cache::put(Uploads::waitingKey($token), ['brand' => $brand->id, 'path' => $saved['path']], now()->addDay());
 
         return ['cover' => (string) $token, 'url' => (string) $saved['url']];
     }
@@ -290,7 +291,7 @@ class InvitationController extends Controller
     /** The stored path of a photo this brand staged with POST /house/covers. */
     private function stagedPath(string $token, BrandProfile $brand): ?string
     {
-        $staged = Cache::get(self::coverKey($token));
+        $staged = Cache::get(Uploads::waitingKey($token));
 
         return is_array($staged) && (int) $staged['brand'] === (int) $brand->id ? (string) $staged['path'] : null;
     }
@@ -324,11 +325,6 @@ class InvitationController extends Controller
         return isset($data['crop_width'])
             ? ['x' => (float) $data['crop_x'], 'y' => (float) $data['crop_y'], 'width' => (float) $data['crop_width'], 'height' => (float) $data['crop_height']]
             : null;
-    }
-
-    private static function coverKey(string $token): string
-    {
-        return 'house-cover:'.$token;
     }
 
     /**
