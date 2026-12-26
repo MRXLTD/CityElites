@@ -4543,6 +4543,9 @@
                                                             "id": {
                                                                 "type": "integer"
                                                             },
+                                                            "city_id": {
+                                                                "type": "integer"
+                                                            },
                                                             "city": {
                                                                 "type": "string"
                                                             },
@@ -4573,6 +4576,7 @@
                                                         },
                                                         "required": [
                                                             "id",
+                                                            "city_id",
                                                             "city",
                                                             "country",
                                                             "lat",
@@ -7654,6 +7658,9 @@
                                                             "id": {
                                                                 "type": "integer"
                                                             },
+                                                            "city_id": {
+                                                                "type": "integer"
+                                                            },
                                                             "city": {
                                                                 "type": "string"
                                                             },
@@ -7684,6 +7691,7 @@
                                                         },
                                                         "required": [
                                                             "id",
+                                                            "city_id",
                                                             "city",
                                                             "country",
                                                             "lat",
@@ -11966,6 +11974,9 @@
                                                             "id": {
                                                                 "type": "integer"
                                                             },
+                                                            "city_id": {
+                                                                "type": "integer"
+                                                            },
                                                             "city": {
                                                                 "type": "string"
                                                             },
@@ -11996,6 +12007,7 @@
                                                         },
                                                         "required": [
                                                             "id",
+                                                            "city_id",
                                                             "city",
                                                             "country",
                                                             "lat",
@@ -14804,6 +14816,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "city_id": {
+                                                        "type": "integer"
+                                                    },
                                                     "city": {
                                                         "type": "string"
                                                     },
@@ -14834,6 +14849,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "city_id",
                                                     "city",
                                                     "country",
                                                     "lat",
@@ -14912,6 +14928,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "city_id": {
+                                                        "type": "integer"
+                                                    },
                                                     "city": {
                                                         "type": "string"
                                                     },
@@ -14942,6 +14961,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "city_id",
                                                     "city",
                                                     "country",
                                                     "lat",
@@ -15053,6 +15073,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "city_id": {
+                                                        "type": "integer"
+                                                    },
                                                     "city": {
                                                         "type": "string"
                                                     },
@@ -15083,6 +15106,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "city_id",
                                                     "city",
                                                     "country",
                                                     "lat",
@@ -15164,6 +15188,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "city_id": {
+                                                        "type": "integer"
+                                                    },
                                                     "city": {
                                                         "type": "string"
                                                     },
@@ -15194,6 +15221,7 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "city_id",
                                                     "city",
                                                     "country",
                                                     "lat",
@@ -15989,7 +16017,7 @@
                             },
                             "file": {
                                 "type": "string",
-                                "description": "The end of the day, so the link stays the same while somebody looks at the booking."
+                                "description": "Good until the end of tomorrow: the link stays the same while somebody looks at the booking."
                             },
                             "google": {
                                 "type": "string"
@@ -16087,7 +16115,9 @@
                             },
                             "links": {
                                 "type": "array",
-                                "items": {}
+                                "items": {
+                                    "type": "string"
+                                }
                             },
                             "pictures": {
                                 "type": "array",

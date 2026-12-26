@@ -25,12 +25,17 @@ export function fieldError(error: unknown, key: string): string | undefined {
 }
 
 /** The reasons an invitation is not a match, as short sentences. */
-export function eligibilityMessages(reasons: {
-  followers: { ok: boolean; need: number | null; have: number };
-  niche: { ok: boolean };
-  platform: { ok: boolean; need: unknown[] };
-}): string[] {
+export function eligibilityMessages(
+  reasons: {
+    followers: { ok: boolean; need: number | null; have: number };
+    niche: { ok: boolean };
+    platform: { ok: boolean; need: unknown[] };
+    status: { ok: boolean };
+  },
+  minStatus?: { label: string } | null,
+): string[] {
   const out: string[] = [];
+  if (!reasons.status.ok && minStatus) out.push(t('invitation.needStatus', { status: minStatus.label }));
   if (!reasons.followers.ok && reasons.followers.need !== null) {
     out.push(t('invitation.needFollowers'));
   }

@@ -1,33 +1,37 @@
 import { t } from '@collabhub/i18n';
-import { rewardsLine } from '../rewards';
-import { Banner, BarButton, ClockGlass, EmptyState, MapView, PhotoCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, Button, ClockGlass, EmptyState, Icon, MapView, SegmentedControl, Sheet, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
-import { countLine, distanceKm, nextDay } from '../format';
+import { countLine, distanceKm, formatDays } from '../format';
 import { useMe } from '../session';
 import { useJoinOptions } from '../join/queries';
+import { TripSheet } from '../trips/TripSheet';
+import { useTrips } from '../trips/queries';
+import { InvitationCard } from './InvitationCard';
 import { useInvitations } from './queries';
 
 type Sort = 'near' | 'newest' | 'oldest';
 type Show = 'eligible' | 'all';
-type Where = { lat: number; lng: number; source: 'device' | 'home' } | null;
+type Where = { lat: number; lng: number } | null;
 type Located = 'asking' | 'device' | 'home' | 'none';
 
-const WEEK = 7 * 86400_000;
-
 /**
- * Discover, as in the original app: a map of every brand location, then
- * Sort (near me / newest / oldest), Show (eligible first and default / all) and
- * the content niche. Phones and tablets keep the map pinned at the top while
- * the list slides up over it, fading the map out as you scroll (and back in
- * on the way up); desktop splits the list and a sticky map side by side.
+ * Discover: a map of every brand location, one line with the Filters button,
+ * then the invitations (user decision 2026-12-25). The sheet has where (near
+ * you, or on one of your trips), the order, for you or all, and the niche.
+ * Phones and tablets keep the map pinned at the top while the list slides up
+ * over it, fading the map out as you scroll (and back in on the way up);
+ * desktop splits the list and a sticky map side by side.
  */
 export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   const me = useMe();
   const [sort, setSort] = useState<Sort>('near');
   const [show, setShow] = useState<Show>('eligible');
   const [niche, setNiche] = useState<string | null>(null);
-  const [where, setWhere] = useState<Where>(null);
+  const [device, setDevice] = useState<Where>(null);
+  const [tripId, setTripId] = useState<number | null>(null);
+  const [filtering, setFiltering] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [located, setLocated] = useState<Located>('asking');
   const mapBox = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -35,24 +39,28 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   useMapFade(mapBox, list, clock);
   const cards = useRef<HTMLDivElement>(null);
   useGlide(cards);
-  const query = useInvitations({});
+  const trips = useTrips().data;
+  const trip = trips?.data.find((x) => x.id === tripId) ?? null;
+  const query = useInvitations(trip ? { trip: trip.id } : {});
   const all = useMemo(() => query.data?.data ?? [], [query.data]);
   const home = me.data?.home ?? null;
+  // On a trip the city they go to counts, not where they are now.
+  const where = useMemo<Where>(() => (trip ? (trip.lat !== null && trip.lng !== null ? { lat: trip.lat, lng: trip.lng } : null) : device), [trip, device]);
 
   const locate = () => {
     const fallback = () => {
       if (home) {
-        setWhere({ lat: home.lat, lng: home.lng, source: 'home' });
+        setDevice({ lat: home.lat, lng: home.lng });
         setLocated('home');
       } else {
-        setWhere(null);
+        setDevice(null);
         setLocated('none');
       }
     };
     if (!('geolocation' in navigator)) return fallback();
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setWhere({ lat: p.coords.latitude, lng: p.coords.longitude, source: 'device' });
+        setDevice({ lat: p.coords.latitude, lng: p.coords.longitude });
         setLocated('device');
       },
       fallback,
@@ -101,8 +109,9 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
   // One caption for every sort, so the list never jumps (user decisions 2026-12-19
   // and 2026-12-24). Nothing to say while the device is still being located: its
   // line is kept all the same.
-  const locationLine =
-    sort === 'oldest'
+  const locationLine = trip
+    ? t('discover.showingTrip', { city: trip.city, dates: formatDays(trip.starts_on, trip.ends_on) })
+    : sort === 'oldest'
       ? t('discover.showingEarliest')
       : sort === 'newest' || located === 'none'
         ? t('discover.showingLatest')
@@ -111,6 +120,13 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
           : located === 'home' && home
             ? t('discover.nearCity', { city: home.city })
             : null;
+  const filtered = trip !== null || sort !== 'near' || show !== 'eligible' || niche !== null;
+  const clear = () => {
+    setTripId(null);
+    setSort('near');
+    setShow('eligible');
+    setNiche(null);
+  };
 
   const map = (
     <MapView
@@ -142,85 +158,22 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
           <div aria-hidden="true" className="h-12 max-lg:hidden" />
           <p aria-hidden={!locationLine} className="ch-caps truncate px-5 pb-2 text-xs text-accent md:px-8 lg:px-0">{locationLine ?? '\u00a0'}</p>
           {/* Scrolls away with the list (user decision 2026-12-25). */}
-          <h1 className="px-5 font-display text-4xl ch-head leading-tight tracking-tight md:px-8 md:text-5xl lg:px-0">{t('discover.title')}</h1>
-          <div className="flex flex-col gap-4 px-5 pb-6 md:px-8 lg:px-0">
-            {query.data ? <p className="pt-1 text-sm text-fg-muted">{countLine(items.length, 'discover.resultsOne', 'discover.results')}</p> : null}
-            {/* In every sort: a notice that came and went would move the list. */}
-            {located === 'home' ? <Banner tone="accent">{t('discover.locationDenied')}</Banner> : null}
-            {located === 'none' ? <Banner tone="accent">{t('discover.locationUnavailable')}</Banner> : null}
-
-            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-              <Filter label={t('discover.sortLabel')}>
-                <SegmentedControl
-                  block
-                  label={t('discover.sortLabel')}
-                  value={sort}
-                  onValueChange={setSort}
-                  options={[
-                    { value: 'near', label: t('discover.sortNear') },
-                    { value: 'newest', label: t('discover.sortNewest') },
-                    { value: 'oldest', label: t('discover.sortOldest') },
-                  ]}
-                />
-              </Filter>
-              <Filter label={t('discover.showLabel')}>
-                <SegmentedControl
-                  block
-                  label={t('discover.showLabel')}
-                  value={show}
-                  onValueChange={setShow}
-                  options={[
-                    { value: 'eligible', label: t('discover.showEligible') },
-                    { value: 'all', label: t('discover.showAll') },
-                  ]}
-                />
-              </Filter>
-            </div>
-
-            {niches.length > 0 ? (
-              <div role="group" aria-label={t('discover.nicheLabel')} className="tap -mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:-mx-8 md:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
-                {[null, ...niches].map((n) => (
-                  <button
-                    key={n ?? 'all'}
-                    type="button"
-                    aria-pressed={niche === n}
-                    onClick={() => setNiche(n)}
-                    className={cx(
-                      'ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
-                      niche === n ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
-                    )}
-                  >
-                    {n ?? t('discover.allNiches')}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+          <div className="flex items-center justify-between gap-4 px-5 md:px-8 lg:px-0">
+            <h1 className="min-w-0 font-display text-4xl ch-head leading-tight tracking-tight md:text-5xl">{t('discover.title')}</h1>
+            <BarButton icon="sliders" label={t('club.filters')} badge={filtered} onClick={() => setFiltering(true)} />
           </div>
+          <p className="px-5 pt-1 pb-6 text-sm text-fg-muted md:px-8 lg:px-0">{query.data ? countLine(items.length, 'discover.resultsOne', 'discover.results') : '\u00a0'}</p>
 
           <div ref={cards} className="relative grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
             {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
             {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
             {items.map(({ inv, km }) => {
-              const left = inv.slots.reduce((n, s) => n + s.remaining, 0);
-              const fresh = inv.created_at ? Date.now() - new Date(inv.created_at).getTime() < WEEK : false;
-              const ineligible = inv.eligibility ? !inv.eligibility.eligible : false;
+              const left = inv.slots.reduce((n, x) => n + x.remaining, 0);
               return (
-                <PhotoCard
+                <InvitationCard
                   key={inv.id}
-                  images={inv.images}
-                  src={inv.cover_url}
-                  muted={ineligible}
-                  tag={ineligible ? t('discover.ineligible') : inv.slots.some((s) => s.instant_book && s.remaining > 0) ? t('discover.instantTag') : fresh ? t('discover.newBadge') : undefined}
-                  tagTone={ineligible ? 'neutral' : 'accent'}
-                  photoLabel={(n) => t('discover.photoN', { n })}
-                  title={inv.title}
-                  meta={
-                    <>
-                      <span className="text-accent">{rewardsLine(inv.rewards)}</span>
-                      {nextDay(inv.slots) ? <span>{nextDay(inv.slots)}</span> : null}
-                    </>
-                  }
-                  eyebrow={inv.brand.name}
+                  inv={inv}
+                  fresh
                   footer={
                     <>
                       {inv.slots.length ? <span>{left > 0 ? t('discover.spotsLeft', { count: left }) : t('discover.full')}</span> : null}
@@ -228,14 +181,91 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                       {inv.brand.badge ? <span className="text-accent">{inv.brand.badge.label}</span> : null}
                     </>
                   }
-                  onClick={() => onOpen(inv.code)}
+                  onOpen={() => onOpen(inv.code)}
                 />
               );
             })}
           </div>
-          {query.isSuccess && items.length === 0 ? <EmptyState icon="compass" title={t('discover.emptyTitle')} body={t('discover.emptyBody')} /> : null}
+          {query.isSuccess && items.length === 0 ? (
+            <EmptyState icon="compass" title={t(trip ? 'discover.noTripTitle' : 'discover.emptyTitle')} body={trip ? t('discover.noTripBody', { city: trip.city }) : t('discover.emptyBody')} />
+          ) : null}
         </div>
       </div>
+
+      <Sheet
+        open={filtering}
+        onOpenChange={setFiltering}
+        title={t('club.filters')}
+        closeLabel={t('common.close')}
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="secondary" onClick={clear} disabled={!filtered}>
+              {t('club.clear')}
+            </Button>
+            <Button onClick={() => setFiltering(false)}>{t('club.done')}</Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-6">
+          <Filter label={t('discover.whereLabel')}>
+            <div role="group" aria-label={t('discover.whereLabel')} className="tap flex flex-wrap gap-2">
+              <Choice on={trip === null} onClick={() => setTripId(null)}>
+                {t('discover.nearMe')}
+              </Choice>
+              {trips?.data.map((x) => (
+                <Choice key={x.id} on={tripId === x.id} onClick={() => setTripId(x.id)}>
+                  {`${x.city}, ${formatDays(x.starts_on, x.ends_on)}`}
+                </Choice>
+              ))}
+              {trips && trips.data.length < trips.max ? (
+                <Button size="sm" variant="quiet" onClick={() => setAdding(true)}>
+                  <Icon name="plus" size="sm" />
+                  {t('trips.add')}
+                </Button>
+              ) : null}
+            </div>
+          </Filter>
+          <Filter label={t('discover.sortLabel')}>
+            <SegmentedControl
+              block
+              label={t('discover.sortLabel')}
+              value={sort}
+              onValueChange={setSort}
+              options={[
+                { value: 'near', label: t('discover.sortNear') },
+                { value: 'newest', label: t('discover.sortNewest') },
+                { value: 'oldest', label: t('discover.sortOldest') },
+              ]}
+            />
+            {!trip && located === 'home' ? <p className="px-1 text-xs text-fg-muted">{t('discover.locationDenied')}</p> : null}
+            {!trip && located === 'none' ? <p className="px-1 text-xs text-fg-muted">{t('discover.locationUnavailable')}</p> : null}
+          </Filter>
+          <Filter label={t('discover.showLabel')}>
+            <SegmentedControl
+              block
+              label={t('discover.showLabel')}
+              value={show}
+              onValueChange={setShow}
+              options={[
+                { value: 'eligible', label: t('discover.showEligible') },
+                { value: 'all', label: t('discover.showAll') },
+              ]}
+            />
+          </Filter>
+          {niches.length > 0 ? (
+            <Filter label={t('discover.nicheLabel')}>
+              <div role="group" aria-label={t('discover.nicheLabel')} className="tap flex flex-wrap gap-2">
+                {[null, ...niches].map((n) => (
+                  <Choice key={n ?? 'all'} on={niche === n} onClick={() => setNiche(n)}>
+                    {n ?? t('discover.allNiches')}
+                  </Choice>
+                ))}
+              </div>
+            </Filter>
+          ) : null}
+        </div>
+      </Sheet>
+      <TripSheet open={adding} onOpenChange={setAdding} onSaved={(x) => setTripId(x.id)} />
     </>
   );
 }
@@ -280,9 +310,25 @@ function useMapFade(map: React.RefObject<HTMLDivElement | null>, list: React.Ref
 
 function Filter({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="ch-caps px-1 text-2xs text-fg-muted">{label}</span>
+    <div className="flex min-w-0 flex-col gap-2">
+      <span className="ch-caps text-2xs text-fg-muted">{label}</span>
       {children}
     </div>
+  );
+}
+
+function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cx(
+        'ch-caps shrink-0 rounded-control px-4 py-2 text-center text-2xs outline-focus ring-1 transition-colors transition-base active:scale-95 focus-visible:outline-2',
+        on ? 'bg-action-gradient text-action-fg ring-transparent' : 'bg-surface text-fg ring-border',
+      )}
+    >
+      {children}
+    </button>
   );
 }

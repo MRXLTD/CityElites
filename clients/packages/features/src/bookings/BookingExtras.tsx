@@ -3,7 +3,7 @@ import { Banner, Button, Card, Icon, Sheet, Stars, TextArea, useToast, cx } from
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay, formatSlot, reuseLabel } from '../format';
-import { RewardsList } from '../rewards';
+import { ExtraCard, RewardsList } from '../rewards';
 import { useCollabPost, type useCollaboration } from './queries';
 
 type C = NonNullable<ReturnType<typeof useCollaboration>['data']>;
@@ -125,6 +125,7 @@ export function BookingQuestions({ c }: { c: C }) {
         <Question title={t('bookings.termsTitle', { name })} body={t('bookings.termsBody')}>
           {c.terms_change.changed.includes('brief') ? <Changed label={t('bookings.brief')}>{c.terms_change.brief}</Changed> : null}
           {c.terms_change.changed.includes('rewards') ? <RewardsList rewards={c.terms_change.rewards} brand={c.brand.name ?? ''} /> : null}
+          {c.terms_change.changed.includes('extra') && c.terms_change.extra ? <ExtraCard extra={c.terms_change.extra} /> : null}
           {c.terms_change.changed.includes('guests_allowed') ? <Changed label={t('invitation.guests')}>{String(c.terms_change.guests_allowed)}</Changed> : null}
           {c.terms_change.changed.includes('content_reuse') ? <Changed label={t('bookings.reuse')}>{reuseLabel(c.terms_change.content_reuse, false)}</Changed> : null}
           <div className={pair}>

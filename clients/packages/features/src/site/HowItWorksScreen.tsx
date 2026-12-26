@@ -167,6 +167,9 @@ export function HowItWorksScreen(nav: SiteNav) {
             </Reveal>
           ))}
         </ol>
+        <Reveal as="p" className="mt-14 max-w-2xl text-fg-muted">
+          {t('site.how.standingPerks')}
+        </Reveal>
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-8" aria-labelledby="how-faq">

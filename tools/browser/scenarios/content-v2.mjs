@@ -37,7 +37,7 @@ export default async function ({ as, shot, step, expect }) {
     await shot(leo, 'c-4-creator-changes');
     await leo.getByRole('button', { name: 'Resubmit delivery' }).click();
     await leo.waitForTimeout(600);
-    const link = leo.getByLabel('Link to your post');
+    const link = leo.getByLabel('Link 1', { exact: true });
     expect((await link.inputValue()) === 'https://instagram.com/p/winepairing', 'the sheet starts from the previous delivery');
     await link.fill('https://instagram.com/p/winepairing-v2');
     // Whoever gets something for it says it is an ad (user decision 2026-12-25).

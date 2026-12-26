@@ -2993,7 +2993,7 @@ export interface components {
                 place: string | null;
                 note: string;
                 url: string;
-                /** @description The end of the day, so the link stays the same while somebody looks at the booking. */
+                /** @description Good until the end of tomorrow: the link stays the same while somebody looks at the booking. */
                 file: string;
                 google: string;
                 outlook: string;
@@ -3014,7 +3014,7 @@ export interface components {
             /** @description What the creator handed in; links and pictures on the booking's own page. */
             delivery: {
                 url: string | null;
-                links: unknown[];
+                links: string[];
                 pictures: {
                     id: number;
                     url: string;
@@ -5289,6 +5289,7 @@ export interface operations {
                             saved: boolean;
                             trip: {
                                 id: number;
+                                city_id: number;
                                 city: string;
                                 country: string | null;
                                 lat: number | null;
@@ -6702,6 +6703,7 @@ export interface operations {
                             city: string | null;
                             trip: {
                                 id: number;
+                                city_id: number;
                                 city: string;
                                 country: string | null;
                                 lat: number | null;
@@ -8487,6 +8489,7 @@ export interface operations {
                         /** @description Where they are going, or are now, the next one first (user decision 2026-12-25). */
                         trips: {
                             id: number;
+                            city_id: number;
                             city: string;
                             country: string | null;
                             lat: number | null;
@@ -9691,6 +9694,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            city_id: number;
                             city: string;
                             country: string | null;
                             lat: number | null;
@@ -9733,6 +9737,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            city_id: number;
                             city: string;
                             country: string | null;
                             lat: number | null;
@@ -9790,6 +9795,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            city_id: number;
                             city: string;
                             country: string | null;
                             lat: number | null;
@@ -9837,6 +9843,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             id: number;
+                            city_id: number;
                             city: string;
                             country: string | null;
                             lat: number | null;

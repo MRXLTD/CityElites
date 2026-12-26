@@ -1,30 +1,29 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, Switch, TextArea, TextField, useToast } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, Cover, Icon, PageHeader, Pill, Sheet, Skeleton, TextArea, useToast } from '@collabhub/ui';
 import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { Problem } from '../Problem';
+import { Similar } from '../discover/Similar';
 import { audienceLine, eventLabel, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel } from '../format';
 import { StandingSeal, isTop } from '../standing';
-import { RewardsList } from '../rewards';
+import { ExtraCard, RewardsList } from '../rewards';
 import { BookingQuestions, RatingCard, RescheduleCard } from './BookingExtras';
-import { useAction, useCollabPost, useCollaboration, useDeliver } from './queries';
+import { CalendarButton } from './CalendarSheet';
+import { DeliverSheet, DeliveryCard } from './Delivery';
+import { useAction, useCollabPost, useCollaboration } from './queries';
 
-export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversation }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void; onConversation?: () => void }) {
+export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversation, onOpenInvitation }: { code: string; onBack: () => void; onPass: () => void; onOpenProfile?: (username: string) => void; onConversation?: () => void; /** Creators: another invitation, when this one came to nothing. */ onOpenInvitation?: (code: string) => void }) {
   const query = useCollaboration(code);
   const cancel = useAction(code, 'cancel');
   const accept = useAction(code, 'accept');
   const decline = useAction(code, 'decline');
   const approve = useAction(code, 'approve');
-  const deliver = useDeliver(code);
   const requestChanges = useCollabPost<{ note: string }>(code, 'changes');
   const startConversation = useCollabPost(code, 'conversation');
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [delivering, setDelivering] = useState(false);
   const [sendingBack, setSendingBack] = useState(false);
-  const [url, setUrl] = useState('');
-  const [note, setNote] = useState('');
-  const [labelled, setLabelled] = useState(false);
   const [changes, setChanges] = useState('');
 
   if (query.isPending) return <div className="p-5"><Skeleton className="h-64 rounded-xl" /></div>;
@@ -125,32 +124,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           </Card>
         ) : null}
 
-        {c.delivery ? (
-          <section aria-labelledby="booking-delivery" className="flex flex-col gap-3">
-            <h2 id="booking-delivery" className="ch-caps text-xs text-fg-muted">
-              {c.changes?.open ? t('bookings.deliveryPrevious') : t('bookings.delivery')}
-              {c.delivery.rounds > 1 ? ` · ${t('bookings.deliveryRound', { count: c.delivery.rounds })}` : ''}
-            </h2>
-            <Card padding="md" className="flex flex-col gap-2 text-sm">
-              {c.delivery.url ? (
-                <a href={c.delivery.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-display break-all text-accent underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
-                  <Icon name="link" size="sm" />
-                  {c.delivery.url}
-                </a>
-              ) : null}
-              {c.delivery.note ? <p className="whitespace-pre-line leading-relaxed">{c.delivery.note}</p> : null}
-              {c.delivery.ad_labelled && brandSide ? (
-                <p className="flex items-center gap-2 text-fg-muted">
-                  <Icon name="check" size="sm" className="text-accent" />
-                  {t('bookings.adMarked', { name: other })}
-                </p>
-              ) : null}
-              {c.my_role === 'brand' && c.status === 'delivered' ? (
-                <p className="text-xs text-fg-muted">{c.content_approval ? t('bookings.reviewAd') : t('bookings.reviewReview')}</p>
-              ) : null}
-            </Card>
-          </section>
-        ) : null}
+        <DeliveryCard c={c} />
 
         <div className="flex flex-wrap gap-3 [&>button]:grow [&>button]:justify-center">
           {actions.includes('pass') ? (
@@ -182,12 +156,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           ) : null}
           {actions.includes('deliver') ? (
             <Button
-              onClick={() => {
-                setUrl(c.delivery?.url ?? '');
-                setNote(c.delivery?.note ?? '');
-                setLabelled(c.delivery?.ad_labelled ?? false);
-                setDelivering(true);
-              }}
+              onClick={() => setDelivering(true)}
             >
               <Icon name="send" size="sm" />
               {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
@@ -212,6 +181,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
               {t('bookings.conversation')}
             </Button>
           ) : null}
+          {c.calendar ? <CalendarButton calendar={c.calendar} /> : null}
           {!c.reschedule ? <RescheduleCard c={c} /> : null}
           {actions.includes('cancel') ? (
             <Button variant="quiet" onClick={() => setConfirm(true)}>
@@ -221,16 +191,21 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
           ) : null}
         </div>
 
+        {/* Nothing came of it: what else there is (user decision 2026-12-25). */}
+        {!brandSide && onOpenInvitation && ['declined', 'expired'].includes(c.status) ? <Similar code={c.offer.code} onOpen={onOpenInvitation} /> : null}
+
         <RatingCard c={c} />
 
         {c.offer.description ? <p className="text-base leading-relaxed text-fg-muted">{c.offer.description}</p> : null}
-        {c.offer.brief ? (
+        {/* A brand has it beside what was delivered. */}
+        {c.offer.brief && !(brandSide && c.delivery) ? (
           <section className="flex flex-col gap-2">
             <h2 className="ch-caps text-xs text-fg-muted">{t('bookings.brief')}</h2>
             <p className="whitespace-pre-line leading-relaxed">{c.offer.brief}</p>
           </section>
         ) : null}
         <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} title={brandSide ? t('builder.rewards') : undefined} />
+        {c.offer.extra ? <ExtraCard extra={c.offer.extra} /> : null}
 
         {/* The history stays on the brand's side only; creators see the booking as it is now. */}
         {brandSide && c.events && c.events.length > 0 ? (
@@ -258,38 +233,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         </div>
       </Sheet>
 
-      <Sheet open={delivering} onOpenChange={setDelivering} title={c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')} closeLabel={t('common.close')}>
-        <div className="flex flex-col gap-4">
-          {c.changes?.open ? <Banner tone="accent">{c.changes.note}</Banner> : null}
-          <TextField label={t('bookings.deliverUrl')} icon="link" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <TextArea label={t('bookings.deliverNote')} value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-          <div className="flex items-center gap-4 rounded-md bg-surface px-4 py-3.5 ring-1 ring-inset ring-border">
-            <label htmlFor="ad-labelled" className="min-w-0 flex-1">
-              <span className="block font-display text-base">{t('bookings.adTick')}</span>
-              <span className="mt-0.5 block text-sm text-fg-muted">{t('bookings.adTickHint')}</span>
-            </label>
-            <Switch id="ad-labelled" label={t('bookings.adTick')} checked={labelled} onCheckedChange={setLabelled} />
-          </div>
-          {deliver.isError ? <Banner>{errorMessage(deliver.error)}</Banner> : null}
-          <Button
-            size="lg"
-            disabled={deliver.isPending || !labelled}
-            onClick={() =>
-              deliver.mutate(
-                { url: url || undefined, note: note || undefined, ad_labelled: true },
-                {
-                  onSuccess: () => {
-                    setDelivering(false);
-                    toast.show(t('bookings.delivered'));
-                  },
-                },
-              )
-            }
-          >
-            {c.changes?.open ? t('bookings.resubmit') : t('bookings.deliver')}
-          </Button>
-        </div>
-      </Sheet>
+      <DeliverSheet c={c} open={delivering} onOpenChange={setDelivering} />
 
       <Sheet open={sendingBack} onOpenChange={setSendingBack} title={t(c.content_approval ? 'bookings.requestChanges' : 'bookings.missing')} closeLabel={t('common.close')}>
         <div className="flex flex-col gap-4">

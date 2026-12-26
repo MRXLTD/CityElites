@@ -554,6 +554,7 @@ function DiscoverRoute() {
           onBack={() => (fromList.current ? navigate(-1) : navigate('/discover', { replace: true }))}
           onBooked={(c) => navigate(`/bookings/${c}`)}
           onOpenBrand={(u) => navigate(`/${u}`)}
+          onOpenOther={(next) => navigate(`/discover/${next}`, { replace: true })}
         />
       ) : null}
     </>
@@ -682,7 +683,7 @@ function BookingRoute() {
   const navigate = useNavigate();
   const back = useBack();
   const showCard = useShowCard();
-  return <BookingScreen code={code} onBack={back('/bookings')} onPass={showCard} onOpenProfile={(u) => navigate(`/${u}`)} onConversation={() => navigate(`/inbox/${code}`)} />;
+  return <BookingScreen code={code} onBack={back('/bookings')} onPass={showCard} onOpenProfile={(u) => navigate(`/${u}`)} onConversation={() => navigate(`/inbox/${code}`)} onOpenInvitation={(other) => navigate(`/discover/${other}`)} />;
 }
 
 /** The Member card is the pass now: old pass links open it. */

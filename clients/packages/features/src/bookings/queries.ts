@@ -53,13 +53,36 @@ export function useDeliver(code: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { url?: string; note?: string; ad_labelled: true }) =>
+    mutationFn: async (body: { links?: string[]; note?: string; ad_labelled: true }) =>
       unwrap(await api.POST('/collaborations/{collaboration}/delivery', { params: { path: { collaboration: code } }, body })),
     onSuccess: (c) => {
       qc.setQueryData(['collaboration', code], c);
       void qc.invalidateQueries({ queryKey: ['collaborations'] });
       void qc.invalidateQueries({ queryKey: ['thread', code] });
     },
+  });
+}
+
+/** A picture for the delivery, kept until it is handed in. The answer is the booking. */
+export function useAddPicture(code: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append('picture', file);
+      return unwrap(await api.POST('/collaborations/{collaboration}/pictures', { params: { path: { collaboration: code } }, body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null as never } }));
+    },
+    onSuccess: (c) => qc.setQueryData(['collaboration', code], c),
+  });
+}
+
+export function useRemovePicture(code: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (picture: number) => unwrap(await api.DELETE('/collaborations/{collaboration}/pictures/{picture}', { params: { path: { collaboration: code, picture } } })),
+    onSuccess: (c) => qc.setQueryData(['collaboration', code], c),
   });
 }
 

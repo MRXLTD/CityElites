@@ -2,12 +2,15 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, BarButton, Button, EmptyState, PageHeader, Pill, SegmentedControl, Sheet, Skeleton, TextField, cx } from '@collabhub/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage, isPlanLimit } from '../errors';
-import { audienceLine, figure } from '../format';
+import { audienceLine, figure, formatDays } from '../format';
 import { useGo } from '../links';
 import { StandingSeal, isTop } from '../standing';
 import { useClub, useHouseOptions, type ClubFilters } from './queries';
+import { SaveButton } from './SaveButton';
 
 type Audience = 'any' | '10000' | '50000' | '100000';
+type Show = 'everyone' | 'saved' | 'coming';
+type Sort = 'status' | 'audience' | 'newest';
 
 function useDebounced<T>(value: T, ms = 350) {
   const [v, setV] = useState(value);
@@ -50,10 +53,12 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * The Club: the brand meets the members (creators) and opens a profile to
- * invite them. Search, niche, city, platform and audience; ordered by
- * audience or newest. Phones show the people first: everything but the search
- * sits behind the Filters button, as in the iPhone app (2026-12-23). Figures
- * are in words (standing, "An audience of 129K").
+ * invite them. Everyone, those it has saved, or those whose trip leads to a
+ * city of its own; search, niche, city, platform and audience; the higher
+ * statuses first, or by audience or newest (user decisions 2026-12-25).
+ * Phones show the people first: everything but the search sits behind the
+ * Filters button, as in the iPhone app (2026-12-23). Figures are in words
+ * (standing, "An audience of 129K").
  */
 export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const options = useHouseOptions();
@@ -63,7 +68,8 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const [niche, setNiche] = useState<number | null>(null);
   const [platform, setPlatform] = useState<string | null>(null);
   const [audience, setAudience] = useState<Audience>('any');
-  const [sort, setSort] = useState<'audience' | 'newest'>('audience');
+  const [sort, setSort] = useState<Sort>('status');
+  const [show, setShow] = useState<Show>('everyone');
   const [filtering, setFiltering] = useState(false);
   const dq = useDebounced(q.trim());
   const dcity = useDebounced(city.trim());
@@ -75,26 +81,46 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
       niche: niche ?? undefined,
       platform: (platform ?? undefined) as ClubFilters['platform'],
       min_audience: audience === 'any' ? undefined : Number(audience),
+      saved: show === 'saved' || undefined,
+      coming: show === 'coming' || undefined,
       sort,
     }),
-    [dq, dcity, niche, platform, audience, sort],
+    [dq, dcity, niche, platform, audience, sort, show],
   );
   const club = useClub(filters);
   const members = club.data?.pages.flatMap((p) => p.data) ?? [];
-  const total = club.data?.pages[0]?.meta.total ?? 0;
+  const meta = club.data?.pages[0]?.meta;
+  const total = meta?.total ?? 0;
   const niches = options.data?.niches ?? [];
   const platforms = (options.data?.platforms ?? []) as string[];
 
-  const filtered = audience !== 'any' || sort !== 'audience' || city.trim() !== '' || platform !== null || niche !== null;
+  const narrowed = audience !== 'any' || city.trim() !== '' || platform !== null || niche !== null || dq !== '';
+  const filtered = show !== 'everyone' || sort !== 'status' || audience !== 'any' || city.trim() !== '' || platform !== null || niche !== null;
   const clear = () => {
+    setShow('everyone');
     setAudience('any');
-    setSort('audience');
+    setSort('status');
     setCity('');
     setPlatform(null);
     setNiche(null);
   };
 
   const cityField = <TextField label={t('club.city')} hideLabel icon="pin" type="search" placeholder={t('club.city')} value={city} onChange={(e) => setCity(e.target.value)} />;
+  const showing = (
+    <Labelled label={t('club.show')}>
+      <SegmentedControl<Show>
+        block
+        label={t('club.show')}
+        value={show}
+        onValueChange={setShow}
+        options={[
+          { value: 'everyone', label: t('club.showEveryone') },
+          { value: 'saved', label: t('club.showSaved'), count: meta?.saved },
+          { value: 'coming', label: t('club.showComing'), count: meta?.coming },
+        ]}
+      />
+    </Labelled>
+  );
   const audienceAndOrder = (
     <>
       <Labelled label={t('club.audience')}>
@@ -112,12 +138,13 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
         />
       </Labelled>
       <Labelled label={t('club.order')}>
-        <SegmentedControl<'audience' | 'newest'>
+        <SegmentedControl<Sort>
           block
           label={t('club.order')}
           value={sort}
           onValueChange={setSort}
           options={[
+            { value: 'status', label: t('club.orderStatus') },
             { value: 'audience', label: t('club.orderAudience') },
             { value: 'newest', label: t('club.orderNewest') },
           ]}
@@ -163,7 +190,11 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
           <div className="max-md:hidden">{cityField}</div>
         </div>
         <div className="flex flex-col gap-5 max-md:hidden">
-          <div className="grid gap-4 md:grid-cols-2">{audienceAndOrder}</div>
+          {/* Show has the longest words: it keeps its width, the others share the rest. */}
+          <div className="grid gap-4 xl:flex">
+            <div className="shrink-0">{showing}</div>
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-4">{audienceAndOrder}</div>
+          </div>
           {platformPills}
           {nichePills}
         </div>
@@ -182,6 +213,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
           }
         >
           <div className="flex flex-col gap-6">
+            {showing}
             {audienceAndOrder}
             <Labelled label={t('club.city')}>{cityField}</Labelled>
             {platformPills ? <Labelled label={t('club.platform')}>{platformPills}</Labelled> : null}
@@ -198,12 +230,23 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
             ))}
           </div>
         ) : null}
-        {club.isSuccess && members.length === 0 ? <EmptyState icon="users" title={t('club.emptyTitle')} body={t('club.emptyBody')} /> : null}
+        {club.isSuccess && members.length === 0 ? (
+          show === 'saved' && !narrowed ? (
+            <EmptyState icon="bookmark" title={t('club.savedNoneTitle')} body={t('club.savedNoneBody')} />
+          ) : show === 'coming' && !narrowed ? (
+            <EmptyState icon="pin" title={t('club.comingNoneTitle')} body={t('club.comingNoneBody')} />
+          ) : (
+            <EmptyState icon="users" title={t('club.emptyTitle')} body={t('club.emptyBody')} />
+          )
+        ) : null}
 
         {/* A grid at every width: on phones two columns of centred cards (user decision 2026-12-23). */}
         <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
           {members.map((m) => (
-            <li key={m.code}>
+            <li key={m.code} className="relative">
+              <span className="absolute top-1 right-1 z-10 flex md:top-2 md:right-2">
+                <SaveButton username={m.username} name={m.name} saved={m.saved} />
+              </span>
               <button
                 type="button"
                 onClick={() => onOpen(m.username)}
@@ -211,7 +254,8 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
               >
                 <span className="flex items-center gap-3 max-md:w-full max-md:flex-col md:gap-4">
                   <Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.standing.badge)} className="max-md:size-20" />
-                  <span className="min-w-0 max-md:w-full md:flex-1">
+                  {/* From tablets on the bookmark stands beside the name. */}
+                  <span className="min-w-0 max-md:w-full md:flex-1 md:pr-8">
                     <span className="block truncate font-display text-lg leading-tight">{m.name}</span>
                     <span className="block truncate text-sm text-fg-muted">
                       <span className={m.city ? 'max-md:hidden' : ''}>@{m.username}</span>
@@ -226,6 +270,7 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
                 </span>
                 <span className="flex flex-col gap-2 max-md:items-center">
                   <span className="font-display text-sm md:text-base">{audienceLine(m.audience)}</span>
+                  {m.trip ? <span className="text-sm text-accent">{t('trips.inCity', { city: m.trip.city, dates: formatDays(m.trip.starts_on, m.trip.ends_on) })}</span> : null}
                   <span className="flex flex-wrap items-center gap-2">
                     <StandingSeal badge={m.standing.badge} status={m.standing.status} />
                     {m.niches.slice(0, 2).map((n) => (

@@ -4,14 +4,15 @@ import { useState } from 'react';
 import { EditInvitationSheet } from './EditInvitationSheet';
 import { EditSlotSheet } from './EditSlotSheet';
 import { errorMessage } from '../errors';
-import { audienceLine, countLine, formatSlot, reuseLabel, shortCount, slotFields } from '../format';
+import { audienceLine, countLine, formatDays, formatSlot, formatTime, reuseLabel, shortCount, slotFields } from '../format';
 import { StandingSeal, isTop } from '../standing';
-import { RewardsList, rewardsLine } from '../rewards';
+import { ExtraCard, RewardsList, rewardsLine } from '../rewards';
 import { useMe } from '../session';
 import { Problem } from '../Problem';
 import { GalleryEditor } from './GalleryEditor';
-import { InstantBook } from './InstantBook';
-import { useAddSlot, useCloseSlot, useHouseInvitation, useRemoveSlot, useSetStatus, useSetImages, useSuggestions, type HouseInvitation } from './queries';
+import { InstantBook, InstantFor } from './InstantBook';
+import { TonightCard } from './TonightSheet';
+import { useAddSlot, useCloseSlot, useHouseInvitation, useHouseOptions, useRemoveSlot, useSetStatus, useSetImages, useSuggestions, type HouseInvitation, type InstantStatus } from './queries';
 
 export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOpenProfile }: { code: string; onBack: () => void; onRequests: () => void; onRepeat: () => void; onOpenProfile: (username: string) => void }) {
   const query = useHouseInvitation(code);
@@ -23,6 +24,8 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
   const [at, setAt] = useState('');
   const [capacity, setCapacity] = useState('2');
   const [instant, setInstant] = useState(false);
+  const [instantFor, setInstantFor] = useState<string | null>(null);
+  const statuses = useHouseOptions().data?.statuses ?? [];
   const [editing, setEditing] = useState(false);
   const [slot, setSlot] = useState<HouseInvitation['slots'][number] | null>(null);
   const images = useSetImages(code);
@@ -73,18 +76,25 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
         </div>
         {failure ? <Problem error={failure} /> : null}
 
+        {live ? <TonightCard inv={inv} /> : null}
+
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg ch-head">{t('invitations.dates')}</h2>
           <Card tone="list" padding="none">
             {inv.slots.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm">
                 <div>
-                  <p className="font-display">{formatSlot(s.starts_at, s.any_time)}</p>
+                  <p className="font-display">{isTonight(s) ? `${t('invitations.tonight')} · ${formatTime(s.starts_at)}` : formatSlot(s.starts_at, s.any_time)}</p>
                   <p className="text-xs text-fg-muted">
-                    {t('invitations.taken', { held: s.held, capacity: s.capacity })}
-                    {s.pending > 0 ? ` · ${t('invitations.waiting', { count: s.pending })}` : ''}
-                    {s.instant_book ? ` · ${t('invitations.instant')}` : ''}
-                    {s.closed ? ` · ${t('invitations.dateClosed')}` : ''}
+                    {[
+                      t('invitations.taken', { held: s.held, capacity: s.capacity }),
+                      s.pending > 0 ? t('invitations.waiting', { count: s.pending }) : null,
+                      s.instant_book && !s.tonight ? (s.instant_status ? t('invitations.instantFrom', { status: statuses.find((x) => x.status === s.instant_status)?.label ?? '' }) : t('invitations.instant')) : null,
+                      s.location_id && inv.locations.length > 1 ? inv.locations.find((l) => l.id === s.location_id)?.label : null,
+                      s.closed ? t('invitations.dateClosed') : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <span className="flex shrink-0 items-center gap-1">
@@ -114,11 +124,12 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
             <div className="text-sm font-display">
               <InstantBook id="instant-new" checked={instant} onChange={setInstant} />
             </div>
+            <InstantFor on={instant} value={instantFor} onChange={setInstantFor} />
             <Button
               disabled={!when || add.isPending}
               onClick={() =>
                 add.mutate(
-                  { ...slotFields(when, at), capacity: Number(capacity) || 1, party_size_max: inv.guests_allowed + 1, instant_book: instant },
+                  { ...slotFields(when, at), capacity: Number(capacity) || 1, party_size_max: inv.guests_allowed + 1, instant_book: instant, instant_status: instant ? (instantFor as InstantStatus) : null },
                   { onSuccess: () => { setWhen(''); setAt(''); } },
                 )
               }
@@ -136,7 +147,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
             </div>
             <Card tone="list" padding="none">
               {suggested.data.map((m) => (
-                <ListRow key={m.code} title={m.name} subtitle={[m.city, m.niches[0]].filter(Boolean).join(' · ')} detail={audienceLine(m.audience)} leading={<Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.badge)} />} trailing={<StandingSeal badge={m.badge} />} onClick={() => onOpenProfile(m.username)} />
+                <ListRow key={m.code} title={m.name} subtitle={[m.city, m.niches[0]].filter(Boolean).join(' · ')} detail={m.trip ? t('trips.inCity', { city: m.trip.city, dates: formatDays(m.trip.starts_on, m.trip.ends_on) }) : audienceLine(m.audience)} leading={<Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.badge)} />} trailing={<StandingSeal badge={m.badge} />} onClick={() => onOpenProfile(m.username)} />
               ))}
             </Card>
           </section>
@@ -144,6 +155,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
 
         {/* What creators read, in their order: reach and guests, what they receive, the brief. */}
         <Card tone="list" padding="none" className="text-sm">
+          {inv.min_status_label ? <Row label={t('invitation.openTo')} value={inv.min_status_label} /> : null}
           {inv.min_followers ? <Row label={t('invitation.reach')} value={t('invitation.reachValue', { count: shortCount(inv.min_followers) })} /> : null}
           <Row label={t('builder.guests')} value={inv.guests_allowed > 0 ? String(inv.guests_allowed) : t('invitations.noGuests')} />
           {inv.collaboration_type !== 'attendance' ? (
@@ -154,6 +166,7 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
           ) : null}
         </Card>
         <RewardsList rewards={inv.rewards} brand={me.data?.display_name ?? ''} title={t('builder.rewards')} />
+        {inv.extra ? <ExtraCard extra={inv.extra} /> : null}
         {inv.brief ? (
           <section className="flex flex-col gap-2">
             <h2 className="ch-caps text-xs text-fg-muted">{t('builder.brief')}</h2>
@@ -169,6 +182,9 @@ export function HouseInvitationScreen({ code, onBack, onRequests, onRepeat, onOp
     </div>
   );
 }
+
+/** A place for tonight, as long as it is that day. */
+const isTonight = (s: HouseInvitation['slots'][number]) => s.tonight && new Date(s.starts_at).toDateString() === new Date().toDateString();
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
