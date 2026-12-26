@@ -71,6 +71,13 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # One icon per accent colour (AccentIcon.swift; scripts/accent-icons.php).
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-blue AppIcon-purple AppIcon-pink AppIcon-red AppIcon-orange AppIcon-yellow AppIcon-green AppIcon-teal AppIcon-indigo AppIcon-gray"
+      configs:
+        # The main thread's stack. An iPhone gives it 1 MB, the simulator 8: build 143 worked
+        # there and closed at once on every phone. So the phone gets 8, and the journeys
+        # (which run this Release build) only the 1 MB a phone would give.
+        Release:
+          "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -Wl,-stack_size,0x800000"
+          "OTHER_LDFLAGS[sdk=iphonesimulator*]": "$(inherited) -Wl,-stack_size,0x100000"
     scheme:
       testTargets: [AppUITests]
   # The creator's and the brand's journeys (UITests/), run by the iOS workflow against a test
