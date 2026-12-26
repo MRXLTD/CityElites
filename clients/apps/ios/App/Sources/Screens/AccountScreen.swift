@@ -149,7 +149,7 @@ private struct AccountForm: View {
         } header: {
             header("Details")
         } footer: {
-            if !isBrand { Text("Known as is optional, and shown instead of your name. Your phone number is for urgent questions about a booking. Only our team sees it.") }
+            if !isBrand { Text("Known as is optional: it is shown first, with your name below it on your profile. Your phone number is for urgent questions about a booking. Only our team sees it.") }
         }
     }
 

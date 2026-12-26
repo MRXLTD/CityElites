@@ -12,7 +12,7 @@ Our representative in the European Union will be named here before {app} opens t
 
 **When you apply or register.** Creators give us their name, email, city, date of birth, social accounts and niches, and can add a picture of their audience statistics. Brands give us the name of the business, a contact person, an email, a phone number and their addresses. We need this to decide about your membership and to run it. We also keep the internet address the application came from, to stop abuse.
 
-**Your profile.** Your photo, the name you’re known by, your cities, niches and social accounts, or a brand’s name, photo and locations. This is what members see of each other.
+**Your profile.** Your photo, your name and the one you’re known by, your cities, niches and social accounts, or a brand’s name, photo and locations. This is what members see of each other.
 
 **Your phone number and date of birth.** Only our team sees them: the number to reach you when something about a booking is urgent, the date of birth because members have to be 18 or older.
 
