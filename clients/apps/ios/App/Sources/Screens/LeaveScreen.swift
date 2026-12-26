@@ -232,7 +232,7 @@ private struct LeaveMembership: View {
         busy = true
         defer { busy = false }
         do {
-            try await AccountAPI.sendCode(session)
+            try await AccountAPI.sendCode(.leave, session)
             failure = nil
             codeSent = true
         } catch {

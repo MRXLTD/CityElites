@@ -1,7 +1,7 @@
 import Foundation
 
-/// `GET /support/tickets`: one row per Support request (open ones first).
-struct SupportTicketRow: Decodable, Sendable, Identifiable {
+/// A request in the previews' samples.
+struct SupportTicketRow: Decodable, Sendable {
     let code: String
     let subject: String
     let open: Bool
@@ -12,8 +12,6 @@ struct SupportTicketRow: Decodable, Sendable, Identifiable {
     let lastFromSupport: Bool
     let lastAt: String
     let unread: Int
-
-    var id: String { code }
 }
 
 struct SupportTicketList: Decodable, Sendable {
@@ -48,6 +46,9 @@ enum SupportText {
     /// Creators write to Member support, brands to Support (user decision 2026-12-25).
     static func team(_ me: Me?) -> String { me?.isBrand == true ? "Support" : "Member support" }
 
+    /// Who answers in the Inbox, for creators and brands alike (user decision 2026-12-26).
+    static let name = "Member Support"
+
     static func closed(by: String?, at: String?) -> String {
         let day = at.flatMap { BookingText.parse($0) }.map { $0.formatted(Date.FormatStyle().locale(Locale(identifier: "en_GB")).weekday(.abbreviated).day().month(.abbreviated)) } ?? ""
         let who = by == "support" ? "Our team closed" : "You closed"
@@ -60,12 +61,6 @@ enum SupportText {
 enum SupportAPI {
     private static var previewOnly: APIError {
         APIError(status: 0, code: "preview", message: "This preview build has no server, so nothing can be sent.")
-    }
-
-    static func list(session: Session) async throws -> [SupportTicketRow] {
-        guard let api = session.api, session.me != nil else { return Sample.supportTickets }
-        let list: SupportTicketList = try await api.get("support/tickets")
-        return list.data
     }
 
     static func thread(_ code: String, after: Int, session: Session) async throws -> SupportThread {
@@ -104,7 +99,6 @@ enum SupportAPI {
 
 extension Sample {
     static var supportTickets: [SupportTicketRow] {
-        if LaunchOptions.openMePage == "support-empty" { return [] }
         let now = Date()
         func ago(_ minutes: Int) -> String { now.addingTimeInterval(Double(-minutes * 60)).formatted(.iso8601) }
         let json = """

@@ -331,7 +331,9 @@ class InvitationController extends Controller
      * Invite a creator
      *
      * From a creator's profile: offer them this invitation (optionally a
-     * specific date). They accept or decline, as with any request.
+     * specific date). They accept or decline, as with any request. Anybody can
+     * be invited, also who could not ask for it themselves: what the invitation
+     * requires is for requests only (user decision 2026-12-26).
      */
     public function invite(Request $request, Offer $offer, CollaborationMachine $machine): JsonResponse
     {

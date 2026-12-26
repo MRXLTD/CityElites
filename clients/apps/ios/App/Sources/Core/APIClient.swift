@@ -104,8 +104,8 @@ struct APIClient: Sendable {
         let data: Data
     }
 
-    /// `multipart/form-data`: plain fields plus at most one file.
-    func upload<T: Decodable & Sendable>(_ path: String, fields: [String: String], file: FilePart?, as type: T.Type = T.self) async throws -> T {
+    /// `multipart/form-data`: plain fields, a file, and what belongs to it.
+    func upload<T: Decodable & Sendable>(_ path: String, fields: [String: String], file: FilePart?, more: [FilePart] = [], as type: T.Type = T.self) async throws -> T {
         let boundary = "Boundary-\(UUID().uuidString)"
         var request = authorized(url(path), method: "POST", timeout: 120)
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
@@ -114,7 +114,7 @@ struct APIClient: Sendable {
         for (key, value) in fields.sorted(by: { $0.key < $1.key }) {
             add("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(key)\"\r\n\r\n\(value)\r\n")
         }
-        if let file {
+        for file in [file].compactMap({ $0 }) + more {
             let safe = file.name.replacingOccurrences(of: "\"", with: "")
             add("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(file.field)\"; filename=\"\(safe)\"\r\nContent-Type: \(file.mime)\r\n\r\n")
             body.append(file.data)

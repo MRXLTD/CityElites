@@ -43,7 +43,16 @@ export const nextDay = (slots: readonly { starts_at: string; any_time?: boolean 
   return next ? formatDay(next.starts_at, next.any_time) : null;
 };
 
+import type { StatusTone } from '@collabhub/ui';
 import { t, type MessageKey } from '@collabhub/i18n';
+
+/** The colour of a booking's status, always on glass (user decision 2026-12-26): waiting, on, done, off, over. */
+export function statusTone(status: string): StatusTone {
+  if (['requested', 'waitlisted'].includes(status)) return 'warning';
+  if (['confirmed', 'checked_in', 'delivered'].includes(status)) return 'accent';
+  if (status === 'completed') return 'positive';
+  return status === 'expired' ? 'neutral' : 'negative';
+}
 
 export const statusLabel = (status: string): string => t(`bookings.status.${status}` as MessageKey);
 /** What the brand may do with the content, as each side reads it. */

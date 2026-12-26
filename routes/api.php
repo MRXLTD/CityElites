@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AboutController;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BlockController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\SavedBrandController;
 use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\SetupController;
@@ -44,7 +46,9 @@ Route::get('health', HealthController::class)->name('api.v1.health');
 Route::get('session', SessionController::class)->name('api.v1.session');
 // Profiles are public (user decision 2026-12-18): guests see them on the web.
 Route::get('profiles/{username}', [ProfileController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.profiles.show');
+Route::get('profiles/{username}/collaborators', [ProfileController::class, 'more'])->middleware('throttle:60,1')->name('api.v1.profiles.collaborators');
 Route::get('join/options', [JoinController::class, 'options'])->name('api.v1.join.options');
+Route::get('join/cities', [JoinController::class, 'cities'])->middleware('throttle:120,1')->name('api.v1.join.cities');
 Route::post('join', [JoinController::class, 'store'])->middleware('throttle:join')->name('api.v1.join.store');
 Route::get('pages/{page}', PageController::class)->middleware('throttle:60,1')->name('api.v1.pages.show');
 Route::get('plans', PlanController::class)->middleware('throttle:60,1')->name('api.v1.plans');
@@ -84,6 +88,7 @@ Route::middleware(['auth:sanctum', 'acting', 'active'])->group(function () {
     Route::post('me/devices', [DeviceController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.me.devices.store');
     Route::delete('me/devices/{token}', [DeviceController::class, 'destroy'])->middleware('throttle:30,1')->name('api.v1.me.devices.destroy');
     Route::get('account', [AccountController::class, 'show'])->name('api.v1.account.show');
+    Route::post('account/confirm-code', [SecurityController::class, 'confirmCode'])->middleware('throttle:login-code')->name('api.v1.account.confirm-code');
     Route::post('account/delete', [AccountController::class, 'destroy'])->middleware('throttle:5,1')->name('api.v1.account.destroy');
     Route::get('account/open-bookings', [AccountController::class, 'openBookings'])->name('api.v1.account.open-bookings');
     Route::post('account/pause', [AccountController::class, 'pause'])->middleware('throttle:5,1')->name('api.v1.account.pause');
@@ -101,6 +106,13 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::get('support/messages/{message}/attachment', [SupportController::class, 'attachment'])->name('api.v1.support.attachment');
     Route::patch('account', [AccountController::class, 'update'])->name('api.v1.account.update');
     Route::post('account/photo', [AccountController::class, 'photo'])->middleware('throttle:20,1')->name('api.v1.account.photo');
+    Route::post('account/photos', [AccountController::class, 'addPhoto'])->middleware('throttle:20,1')->name('api.v1.account.photos.store');
+    Route::post('account/photos/{photo}', [AccountController::class, 'changePhoto'])->whereNumber('photo')->middleware('throttle:20,1')->name('api.v1.account.photos.update');
+    Route::post('account/photos/{photo}/main', [AccountController::class, 'mainPhoto'])->whereNumber('photo')->name('api.v1.account.photos.main');
+    Route::delete('account/photos/{photo}', [AccountController::class, 'removePhoto'])->whereNumber('photo')->name('api.v1.account.photos.destroy');
+    Route::get('account/photos/{photo}/original', [AccountController::class, 'originalPhoto'])->whereNumber('photo')->middleware('throttle:60,1')->name('api.v1.account.photos.original');
+    Route::get('account/about', [AboutController::class, 'show'])->name('api.v1.account.about.show');
+    Route::put('account/about', [AboutController::class, 'update'])->middleware('throttle:60,1')->name('api.v1.account.about.update');
     Route::put('account/socials', [AccountController::class, 'socials'])->name('api.v1.account.socials');
     Route::put('account/niches', [AccountController::class, 'niches'])->name('api.v1.account.niches');
     Route::get('account/cities/search', [AccountController::class, 'searchCities'])->middleware('throttle:120,1')->name('api.v1.account.cities.search');
@@ -118,6 +130,9 @@ Route::middleware(['auth:sanctum', 'acting', 'active', 'approved'])->group(funct
     Route::get('notifications', [NotificationController::class, 'index'])->name('api.v1.notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('api.v1.notifications.read');
 
+    Route::get('saved/brands', [SavedBrandController::class, 'index'])->name('api.v1.saved.brands.index');
+    Route::put('saved/brands/{username}', [SavedBrandController::class, 'store'])->middleware('throttle:60,1')->name('api.v1.saved.brands.store');
+    Route::delete('saved/brands/{username}', [SavedBrandController::class, 'destroy'])->name('api.v1.saved.brands.destroy');
     Route::get('invitations', [InvitationController::class, 'index'])->name('api.v1.invitations.index');
     Route::get('invitations/{offer:code}', [InvitationController::class, 'show'])->name('api.v1.invitations.show');
     Route::get('invitations/{offer:code}/similar', [InvitationController::class, 'similar'])->name('api.v1.invitations.similar');

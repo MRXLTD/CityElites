@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cx } from '../cx';
 import { MarkIcon } from './LogoMark';
 
@@ -9,6 +10,8 @@ export interface AvatarProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** A City Elite member: the logo's crown in a bubble at the top right, everywhere (user decisions 2026-12-23; no ring: 2026-12-24). */
   elite?: boolean;
+  /** In place of the one photo: several to swipe through (Strip), in the same circle. */
+  photos?: ReactNode;
   className?: string;
 }
 
@@ -48,11 +51,12 @@ function Photo({ name, src, className }: Pick<AvatarProps, 'name' | 'src' | 'cla
   );
 }
 
-export function Avatar({ name, src, size = 'md', elite, className }: AvatarProps) {
-  if (!elite) return <Photo name={name} src={src} className={cx(sizes[size], className)} />;
+export function Avatar({ name, src, size = 'md', elite, photos, className }: AvatarProps) {
+  const circle = photos ? <span className="flex size-full overflow-hidden rounded-round ring-1 ring-border">{photos}</span> : null;
+  if (!elite) return circle ? <span className={cx('flex shrink-0 rounded-round', sizes[size], className)}>{circle}</span> : <Photo name={name} src={src} className={cx(sizes[size], className)} />;
   return (
     <span data-elite="" className={cx('relative inline-flex shrink-0 rounded-round', sizes[size], className)}>
-      <Photo name={name} src={src} className="size-full" />
+      {circle ?? <Photo name={name} src={src} className="size-full" />}
       <span aria-hidden="true" className={cx('absolute flex items-center justify-center rounded-round bg-accent text-bg ring-2 ring-bg', corners[size], bubbles[size])}>
         <MarkIcon className={crowns[size]} />
       </span>

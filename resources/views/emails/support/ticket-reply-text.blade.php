@@ -1,6 +1,6 @@
 Hello {!! $name !!},
 
-{!! config('app.name') !!} Support replied to your request "{!! $ticket->subject !!}":
+{!! \App\Domain\SupportDesk\SupportDesk::NAME !!} replied to your request "{!! $ticket->subject !!}":
 
 {!! $m->body ?? '(an attachment)' !!}
 

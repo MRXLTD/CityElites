@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\SupportDesk\SupportTicket;
 use Illuminate\Mail\Mailable;
@@ -22,7 +23,7 @@ class SupportTicketReplyMail extends Mailable
     {
         $from = new Address((string) config('app.support_email'), (string) config('app.name'));
 
-        return new Envelope(from: $from, subject: config('app.name').' Support replied');
+        return new Envelope(from: $from, subject: SupportDesk::NAME.' replied');
     }
 
     public function content(): Content
@@ -34,7 +35,7 @@ class SupportTicketReplyMail extends Mailable
                 'ticket' => $this->ticket,
                 'm' => $this->message,
                 'name' => (string) $this->ticket->user?->displayName(),
-                'url' => $this->isWhole() ? null : url('/me/support/'.$this->ticket->code),
+                'url' => $this->isWhole() ? null : url('/inbox/'.$this->ticket->code),
             ],
         );
     }

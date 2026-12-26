@@ -273,6 +273,17 @@ enum BookingText {
         }
     }
 
+    /// The colour it stands in (user decision 2026-12-26; the web's `statusTone()`).
+    static func tone(_ status: String) -> StatusTone {
+        switch status {
+        case "requested", "waitlisted": return .warning
+        case "confirmed", "checked_in", "delivered": return .accent
+        case "completed": return .positive
+        case "expired": return .neutral
+        default: return .negative
+        }
+    }
+
     static func event(_ type: String) -> String {
         switch type {
         case "requested": return "Request sent"

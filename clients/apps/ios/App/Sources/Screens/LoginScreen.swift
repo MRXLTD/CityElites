@@ -59,6 +59,9 @@ struct LoginScreen: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        // The welcome email's button: on to the card.
+        .onAppear { if session.activation != nil { path = [.activate] } }
+        .onChange(of: session.activation) { if session.activation != nil, path != [.activate] { path = [.activate] } }
         .task(id: wait) {
             guard wait > 0 else { return }
             try? await Task.sleep(for: .seconds(1))

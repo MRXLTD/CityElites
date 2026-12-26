@@ -149,6 +149,19 @@ class ImageCropService
         return $path;
     }
 
+    /** A copy of a profile picture as everybody sees it, for its member's own folder; null when its file is gone. */
+    public function keepWhole(?string $photo, string $folder): ?string
+    {
+        $bytes = $photo ? Storage::disk('public')->get(self::onDisk((string) self::largest($photo))) : null;
+        if ($bytes === null) {
+            return null;
+        }
+        $path = $folder.'/'.Str::uuid().'.webp';
+        Storage::disk('local')->put($path, $bytes);
+
+        return $path;
+    }
+
     /** Turns a photo the way the camera was held. */
     private function upright(\GdImage $image, UploadedFile $file): \GdImage
     {

@@ -11,6 +11,32 @@ The newest is on top and is the one in `VERSION` (a test checks it). In the app:
 Me → This build. In the admin: the foot of every page. The website can change
 between two builds: those lines stand first and move under the next build's number.
 
+## 0.18.0
+
+New
+- Profiles have up to five photos. They change by themselves every five seconds until you swipe; small round photos at the side of the big one (dots on a desktop) say which one is open. Tapping a photo opens all of them large, to swipe through.
+- Profiles have two tabs over the full width, Collaborations and About, to tap or to swipe. Collaborations also shows Collaborators, as large cards: the creators a brand has worked with, the brands a creator has worked with.
+- About is yours to fill in: one line under your name, three answers to questions you choose out of ten, good-to-know facts (languages, formats, opening hours, links and more) and a text of your own.
+- Your profile: choose the main photo, reframe any photo again after it was uploaded, remove one. Your photo, dim and blurred, stands behind the card.
+- Brands can add their social media accounts to their profile.
+- Creators can save brands: a heart on a brand's profile, and Saved in Discover with those brands and their open invitations. Nobody else sees the list.
+- Setting up a new account begins with creating a password.
+- Everything you write with us is in the Inbox, with Member Support as the other side. The support page is for new requests.
+
+Better
+- Tags are coloured again, on glass: orange waits for an answer, the accent is on, green is done, red is off.
+- "By request" where you can still ask although you don't match everything, with an orange message; "Not eligible" and red only where you can't.
+- Invited by a brand: the invitation says so, and what it asks for no longer stands in the way.
+- The tabs above lists are always small now; only titles shrink as a page scrolls.
+- Website: the timeline is gone from a brand's requests, as it was from bookings.
+- A profile's accounts share the full width, however many there are.
+- Card numbers get their space after the fourth digit, while you type.
+- The city suggests places in the form to request membership.
+
+Fixed
+- "Activate your card" in the email opens the iPhone app right at the first step, no longer at the login.
+- The code for cancelling a card or setting a new password comes in an email that says so, not "Your login code".
+
 ## 0.17.3
 
 - Profiles, on phones and in the iPhone app: the photo blurs later and more softly as the page moves over it.

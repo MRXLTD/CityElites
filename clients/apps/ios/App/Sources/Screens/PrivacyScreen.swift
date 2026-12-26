@@ -333,7 +333,7 @@ private struct PasswordSheet: View {
     private var form: some View {
         if byCode {
             Text("We sent a 6-digit code to \(email).").foregroundStyle(theme.fgMuted)
-            FilledField("Login code") {
+            FilledField("6-digit code") {
                 TextField("", text: $code)
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
@@ -373,7 +373,7 @@ private struct PasswordSheet: View {
 
     private func sendCode() async {
         await run {
-            try await AccountAPI.sendCode(session)
+            try await AccountAPI.sendCode(.password, session)
             codeSent = true
             byCode = true
         }

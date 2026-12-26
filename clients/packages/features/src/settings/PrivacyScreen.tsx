@@ -2,11 +2,11 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, Icon, ListRow, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useAccount } from '../account/queries';
+import { useAccount, useSendConfirmCode } from '../account/queries';
 import { unwrap, useApi } from '../api';
 import { errorMessage, fieldError } from '../errors';
 import { formatRelative } from '../format';
-import { useMe, useSendLoginCode } from '../session';
+import { useMe } from '../session';
 import { useBlocks, useUnblock } from '../trust/queries';
 
 function useSignIns() {
@@ -182,7 +182,7 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
   const me = useMe();
   const email = me.data?.email ?? '';
   const save = useSavePassword();
-  const send = useSendLoginCode();
+  const send = useSendConfirmCode('password');
   const [byCode, setByCode] = useState(!hasPassword);
   const [current, setCurrent] = useState('');
   const [code, setCode] = useState('');
@@ -192,7 +192,7 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
   const wrong = (key: string) => fieldError(save.error, key);
   const known = ['current_password', 'code', 'password'].some((k) => wrong(k));
 
-  const askCode = () => send.mutate({ email }, { onSuccess: () => setByCode(true) });
+  const askCode = () => send.mutate(undefined, { onSuccess: () => setByCode(true) });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (password !== confirm) return;

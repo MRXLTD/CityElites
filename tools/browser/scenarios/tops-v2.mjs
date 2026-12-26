@@ -1,6 +1,6 @@
 // Titles and tabs on scroll (user decisions 2026-12-24): a title gets smaller as
-// the page scrolls, the tabs stay below it and get smaller too, both grow back at
-// the top, and the page below never jumps. Run at mobile, tablet and desktop.
+// the page scrolls and grows back at the top; the tabs stay below it, always as
+// small (user decision 2026-12-26), and the page below never jumps. Run at mobile, tablet and desktop.
 export default async function ({ as, go, shot, step, expect }) {
     const mia = await as('influencer');
     const brand = await as('brand');
@@ -23,7 +23,7 @@ export default async function ({ as, go, shot, step, expect }) {
     });
 
     for (const [page, path, what] of [[mia, '/inbox', 'inbox'], [mia, '/bookings', 'bookings'], [brand, '/invitations', 'invitations'], [brand, '/requests', 'requests']]) {
-        step(`${what}: the tabs stay below the title, both get smaller, and grow back`);
+        step(`${what}: the title gets smaller and grows back, the tabs stay below it`);
         await go(page, path);
         await page.locator('.ch-top-tabs').waitFor();
         await longer(page);
@@ -32,7 +32,7 @@ export default async function ({ as, go, shot, step, expect }) {
         const down = await look(page);
         expect(down.title.height < rest.title.height * 0.7, `the title gets smaller (${rest.title.height} to ${down.title.height})`);
         expect(down.title.top >= 0 && down.title.bottom <= down.bar.bottom + 1, 'the title stands in the bar');
-        expect(down.tabs.height < rest.tabs.height - 4, `the tabs get smaller (${rest.tabs.height} to ${down.tabs.height})`);
+        expect(rest.tabs.height < 35 && down.tabs.height === rest.tabs.height, `the tabs keep their size (${rest.tabs.height} to ${down.tabs.height})`);
         expect(Math.abs(down.tabs.top - down.bar.bottom) < 2, `the tabs stand right below the bar (${down.tabs.top}, ${down.bar.bottom})`);
         expect(Math.abs(down.page - rest.page) < 0.6, `the list has not jumped (${rest.page} to ${down.page})`);
         await shot(page, `tops-${what}`);
@@ -51,7 +51,7 @@ export default async function ({ as, go, shot, step, expect }) {
     expect(await mia.evaluate(() => window.scrollY) < 100, 'the other list starts at its top');
 
     step('pages without tabs: the title gets smaller too, clear of the buttons beside it');
-    for (const [page, path] of [[brand, '/club'], [mia, '/me/account'], [mia, '/settings/app'], [mia, '/me/support'], [mia, '/me/card']]) {
+    for (const [page, path] of [[brand, '/club'], [mia, '/me/account'], [mia, '/settings/app'], [mia, '/me/card']]) {
         await go(page, path);
         await page.locator('.ch-top').waitFor();
         await page.waitForTimeout(400);

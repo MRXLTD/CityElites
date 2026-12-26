@@ -71,7 +71,7 @@ struct InboxScreen: View {
                     .listRowSeparator(.hidden)
             }
             ForEach(rows) { row in
-                NavigationLink(value: AppRoute.thread(row.code)) {
+                NavigationLink(value: row.isSupport ? AppRoute.supportTicket(row.code) : AppRoute.thread(row.code)) {
                     InboxRowView(row: row)
                 }
                 .listRowBackground(theme.bg)
@@ -152,7 +152,11 @@ struct InboxRowView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Avatar(name: row.other.name, imageURL: row.other.imageUrl.url, size: 56, elite: row.other.elite == true)
+            if row.isSupport {
+                SupportAvatar(size: 56)
+            } else {
+                Avatar(name: row.other.name, imageURL: row.other.imageUrl.url, size: 56, elite: row.other.elite == true)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(row.other.name)
@@ -181,6 +185,8 @@ struct InboxRowView: View {
                             .frame(minWidth: 22, minHeight: 22)
                             .background(theme.action, in: Capsule())
                             .accessibilityLabel("\(row.unread) unread")
+                    } else if row.isSupport, row.status == "closed" {
+                        StatusPill("Closed", tone: .neutral)
                     }
                 }
             }

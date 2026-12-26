@@ -8,6 +8,7 @@ enum AppRoute: Hashable {
     case thread(String)
     case profile(String)
     case account
+    case about
     // A brand's own pages.
     case houseInvitation(String)
     case locations
@@ -22,7 +23,6 @@ enum AppRoute: Hashable {
     case server
     case leave
     case support
-    case supportNew
     case supportTicket(String)
 }
 
@@ -94,6 +94,7 @@ private struct AppRoutes: ViewModifier {
         case .thread(let code): return ThreadScreen(code: code).boxed()
         case .profile(let username): return ProfileScreen(username: username).boxed()
         case .account: return AccountScreen().boxed()
+        case .about: return EditAboutScreen().boxed()
         case .houseInvitation(let code): return HouseInvitationScreen(code: code).boxed()
         case .locations: return LocationsScreen().boxed()
         case .team: return TeamScreen().boxed()
@@ -106,8 +107,7 @@ private struct AppRoutes: ViewModifier {
         case .legal(let page): return LegalScreen(page: page).boxed()
         case .server: return ServerCheckScreen().boxed()
         case .leave: return LeaveScreen().boxed()
-        case .support: return SupportScreen().boxed()
-        case .supportNew: return SupportNewScreen().boxed()
+        case .support: return SupportNewScreen().boxed()
         case .supportTicket(let code): return SupportThreadScreen(code: code).boxed()
         }
     }

@@ -2,11 +2,14 @@ import { t } from '@collabhub/i18n';
 import { Icon, cx, useToast } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
-import { useSaveCreator } from './queries';
+import { useSave } from './queries';
 
-/** The heart on a creator (never a bookmark, user decision 2026-12-26): the brand's own list, seen by its team alone. */
-export function SaveButton({ username, name, saved, size = 'md' }: { username: string; name: string; saved: boolean; size?: 'md' | 'lg' | 'photo' }) {
-  const save = useSaveCreator();
+/**
+ * The heart (never a bookmark, user decision 2026-12-26). On a creator: the
+ * brand's own list, seen by its team alone. On a `brand`: the creator's own.
+ */
+export function SaveButton({ username, name, saved, brand = false, size = 'md' }: { username: string; name: string; saved: boolean; brand?: boolean; size?: 'md' | 'lg' | 'photo' }) {
+  const save = useSave(brand);
   const toast = useToast();
   // At once under the finger; back again if the server says no.
   const [on, setOn] = useState(saved);
@@ -26,7 +29,7 @@ export function SaveButton({ username, name, saved, size = 'md' }: { username: s
     <button
       type="button"
       aria-pressed={on}
-      aria-label={t(on ? 'club.unsave' : 'club.save', { name })}
+      aria-label={t(on ? (brand ? 'club.unsaveBrand' : 'club.unsave') : 'club.save', { name })}
       disabled={save.isPending}
       onClick={flip}
       className={cx(

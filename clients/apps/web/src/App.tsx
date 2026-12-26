@@ -41,8 +41,8 @@ import {
   useMe,
   useLogout,
   AccountScreen,
+  EditAboutScreen,
   LeaveScreen,
-  SupportScreen,
   SupportNewScreen,
   SupportThreadScreen,
   ProfileScreen,
@@ -391,7 +391,7 @@ function Shell() {
   const items = (isBrand ? brandNav : nav).map((n) => (n.href === '/inbox' ? { ...n, badge: (unread.data?.unread ?? 0) > 0 } : n.href === '/me' ? { ...n, href: mine, badge: elsewhere } : n));
   // A brand's Scan is always in the rail and the sidebar; phones have it on the Desk, Invitations and Requests
   // (user decision 2026-12-25). A creator's My Card floats, except where it would cover the composer or itself.
-  const hideAction = !isBrand && (location.pathname === '/card' || location.pathname.startsWith('/inbox/') || /^\/me\/support\/T/.test(location.pathname));
+  const hideAction = !isBrand && (location.pathname === '/card' || location.pathname.startsWith('/inbox/'));
   const scanning = location.pathname === '/scan';
   const [current, currentTab] = menuPlace(location.pathname, mine, isBrand);
   // Sheets over a list keep the list's key, so opening one does not replay the page transition.
@@ -535,16 +535,18 @@ function InboxRoute() {
   );
 }
 
+/** Settings → Member support: a new request; its conversation opens in the Inbox. */
 function SupportRoute() {
   const navigate = useNavigate();
   const back = useBack();
-  return <SupportScreen onBack={back('/settings')} onNew={() => navigate('/me/support/new')} onOpen={(code) => navigate(`/me/support/${code}`)} />;
+  return <SupportNewScreen onBack={back('/settings')} onOpened={(code) => navigate(`/inbox/${code}`, { replace: true })} />;
 }
 
-function SupportTicketRoute() {
+/** /inbox/CXXXX is a booking's conversation, /inbox/TXXXX one with our team. */
+function ConversationRoute() {
   const code = codeParam(useParams().code);
   const back = useBack();
-  return <SupportThreadScreen code={code} onBack={back('/me/support')} />;
+  return code.startsWith('T') ? <SupportThreadScreen code={code} onBack={back('/inbox')} /> : <ThreadRoute />;
 }
 
 function ThreadRoute() {
@@ -589,7 +591,7 @@ function DiscoverRoute() {
   }, [code]);
   return (
     <>
-      <DiscoverScreen onOpen={(next) => navigate(`/discover/${next}`, { replace: code !== '' })} />
+      <DiscoverScreen onOpen={(next) => navigate(`/discover/${next}`, { replace: code !== '' })} onBrand={(username) => navigate(`/${username}`)} />
       {code ? (
         <InvitationScreen
           sheet
@@ -652,6 +654,7 @@ function ProfileRoute() {
       username={username}
       onOpenItem={brand ? (own ? (code) => navigate(`/invitations/${code}`) : undefined) : (code) => navigate(`/discover/${code}`)}
       onEdit={() => navigate('/me/account')}
+      onWriteAbout={() => navigate('/me/about')}
       onSettings={() => navigate('/settings')}
       onResolved={(u) => navigate(`/${u}`, { replace: true })}
       onBlocked={() => navigate(brand ? '/club' : '/discover', { replace: true })}
@@ -781,7 +784,7 @@ export function App() {
           <Route path="bookings/:code" element={<Role creator={<BookingRoute />} brand={<OtherSide to="/requests" />} />} />
           <Route path="bookings/:code/pass" element={<PassRoute />} />
           <Route path="inbox" element={<InboxRoute />} />
-          <Route path="inbox/:code" element={<ThreadRoute />} />
+          <Route path="inbox/:code" element={<ConversationRoute />} />
           <Route path="invitations" element={<Role brand={<InvitationsScreen onOpen={(code) => navigate(`/invitations/${code}`)} onNew={() => navigate('/invitations/new')} onScan={() => navigate('/scan')} />} creator={<Navigate to="/discover" replace />} />} />
           <Route path="invitations/new" element={<Role brand={<BuilderRoute />} creator={<Navigate to="/" replace />} />} />
           <Route path="invitations/:code" element={<Role brand={<HouseInvitationRoute />} creator={<OtherSide to="/discover" />} />} />
@@ -795,11 +798,13 @@ export function App() {
           <Route path="house/team" element={<Role brand={<TeamRoute />} creator={<Navigate to="/settings" replace />} />} />
           <Route path="me" element={<MeRoute />} />
           <Route path="me/card" element={<Role brand={<Navigate to="/settings" replace />} creator={<CardSettingsScreen onBack={() => navigate(-1)} onOpenCard={() => { void requestTiltPermission(); navigate('/card'); }} />} />} />
-          <Route path="me/account" element={<AccountScreen onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
+          <Route path="me/account" element={<AccountScreen onAbout={() => navigate('/me/about')} onBack={() => navigate(-1)} onLeave={() => navigate('/me/leave')} onViewProfile={(u) => navigate(`/${u}`)} />} />
+          <Route path="me/about" element={<EditAboutScreen onBack={() => navigate(-1)} />} />
           <Route path="me/leave" element={<LeaveRoute />} />
           <Route path="me/support" element={<SupportRoute />} />
-          <Route path="me/support/new" element={<SupportNewScreen onBack={() => navigate(-1)} onOpened={(code) => navigate(`/me/support/${code}`, { replace: true })} />} />
-          <Route path="me/support/:code" element={<SupportTicketRoute />} />
+          {/* From before 0.18.0, in emails and bookmarks. */}
+          <Route path="me/support/new" element={<Navigate to="/me/support" replace />} />
+          <Route path="me/support/:code" element={<OtherSide to="/inbox" />} />
           <Route path="activity" element={<Navigate to="/inbox?tab=updates" replace />} />
           <Route path="settings" element={<SettingsListRoute />} />
           <Route path="settings/app" element={<SettingsScreen onBack={() => navigate(-1)} />} />

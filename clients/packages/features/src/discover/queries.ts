@@ -14,6 +14,12 @@ export function useInvitations(params: { q?: string; eligible?: boolean }) {
   });
 }
 
+/** The brands a creator keeps, the last one saved first. */
+export function useSavedBrands() {
+  const api = useApi();
+  return useQuery({ queryKey: ['saved-brands'], queryFn: async () => unwrap(await api.GET('/saved/brands')).brands });
+}
+
 export type Invitation = NonNullable<ReturnType<typeof useInvitations>['data']>['data'][number];
 
 export function useInvitation(code: string) {

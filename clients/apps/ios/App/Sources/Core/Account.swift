@@ -21,7 +21,18 @@ struct AccountData: Decodable, Sendable {
         let name: String
     }
 
+    /// One of up to five, the main one first; `frame`: which part of the whole picture is shown.
+    struct Photo: Decodable, Sendable, Identifiable {
+        let id: Int
+        let main: Bool
+        let imageUrl: String?
+        let photoUrl: String?
+        let frame: PhotoArea?
+    }
+
     let user: Me
+    var photos: [Photo]? = nil
+    var maxPhotos: Int? = nil
     let knownAs: String?
     let businessName: String?
     let contactName: String?
@@ -101,9 +112,39 @@ enum AccountAPI {
         try await apply(session) { try await $0.patch("account", patch) }
     }
 
-    static func photo(_ jpeg: Data, _ session: Session) async throws -> AccountData {
-        try await apply(session) {
-            try await $0.upload("account/photo", fields: [:], file: .init(field: "photo", name: "photo.jpg", mime: "image/jpeg", data: jpeg))
+    /// The main photo, as the first setup asks for it.
+    static func photo(_ photo: FramedPhoto, _ session: Session) async throws -> AccountData {
+        try await send(photo, to: "account/photo", session)
+    }
+
+    static func addPhoto(_ photo: FramedPhoto, _ session: Session) async throws -> AccountData {
+        try await send(photo, to: "account/photos", session)
+    }
+
+    /// Another picture in its place, or another part of the same one.
+    static func changePhoto(_ id: Int, _ photo: FramedPhoto, _ session: Session) async throws -> AccountData {
+        try await send(photo, to: "account/photos/\(id)", session)
+    }
+
+    static func mainPhoto(_ id: Int, _ session: Session) async throws -> AccountData {
+        try await apply(session) { try await $0.post("account/photos/\(id)/main", Empty()) }
+    }
+
+    static func removePhoto(_ id: Int, _ session: Session) async throws -> AccountData {
+        try await apply(session) { try await $0.delete("account/photos/\(id)") }
+    }
+
+    /// The whole picture, for Reframe.
+    static func original(_ id: Int, _ session: Session) async throws -> Data {
+        try await server(session).data(sitePath: "/api/v1/account/photos/\(id)/original")
+    }
+
+    private static func send(_ photo: FramedPhoto, to path: String, _ session: Session) async throws -> AccountData {
+        var fields = ["frame[x]": "\(photo.area.x)", "frame[y]": "\(photo.area.y)", "frame[width]": "\(photo.area.width)", "frame[height]": "\(photo.area.height)"]
+        if photo.isAgain { fields["reframed"] = "1" }
+        let whole = photo.original.map { APIClient.FilePart(field: "original", name: "original.jpg", mime: "image/jpeg", data: $0) }
+        return try await apply(session) {
+            try await $0.upload(path, fields: fields, file: .init(field: "photo", name: "photo.jpg", mime: "image/jpeg", data: photo.jpeg), more: [whole].compactMap { $0 })
         }
     }
 
@@ -115,6 +156,13 @@ enum AccountAPI {
     static func confirm(_ step: String, _ session: Session) async throws {
         struct Body: Encodable, Sendable { let step: String }
         let me: Me = try await server(session).post("me/setup", Body(step: step))
+        session.update(me)
+    }
+
+    /// The first step: a password of their own (user decision 2026-12-26).
+    static func confirmPassword(_ password: String, _ session: Session) async throws {
+        struct Body: Encodable, Sendable { let step = "password"; let password: String; let passwordConfirmation: String }
+        let me: Me = try await server(session).post("me/setup", Body(password: password, passwordConfirmation: password))
         session.update(me)
     }
 
@@ -145,7 +193,7 @@ enum AccountAPI {
         try await apply(session) { try await $0.post("account/email/verify", CodeBody(code: code)) }
     }
 
-    /// Cancel my card: the password, or a code from `auth/login-code`; an optional reason. The server removes the
+    /// Cancel my card: the password, or a code from `account/confirm-code`; an optional reason. The server removes the
     /// account. True when the login lives on, for another brand of theirs.
     static func cancelCard(password: String?, code: String?, reason: String, _ session: Session) async throws -> Bool {
         struct Gone: Decodable, Sendable { let signedIn: Bool? }
@@ -166,11 +214,13 @@ enum AccountAPI {
         _ = try await api.post("account/pause", Empty(), as: Empty.self)
     }
 
-    /// The code that confirms Cancel my card for a member without a password.
-    static func sendCode(_ session: Session) async throws {
-        let api = try server(session)
-        guard let email = session.me?.email else { return }
-        _ = try await api.post("auth/login-code", LoginCodeRequest(email: email, appScheme: nil), as: Empty.self)
+    /// What an emailed code confirms (the email says so).
+    enum Confirms: String, Encodable, Sendable { case leave, password }
+
+    /// The code that confirms Cancel my card, or a new password, without the one they have.
+    static func sendCode(_ what: Confirms, _ session: Session) async throws {
+        struct Body: Encodable, Sendable { let `for`: Confirms }
+        _ = try await server(session).post("account/confirm-code", Body(for: what), as: Empty.self)
     }
 
     private static func apply(_ session: Session, _ call: (APIClient) async throws -> AccountData) async throws -> AccountData {

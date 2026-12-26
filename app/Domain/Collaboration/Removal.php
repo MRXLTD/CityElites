@@ -81,8 +81,8 @@ class Removal
         $this->close($user, $user, $creator ? 'influencer' : 'brand', $reason, promote: $creator);
         // The database takes the profile and its invitations along without a word to their models.
         $photos = [
-            $user->brandProfile?->profile_image,
-            $user->influencerProfile?->profile_image,
+            ...($user->brandProfile?->photoFiles() ?? []),
+            ...($user->influencerProfile?->photoFiles() ?? []),
             ...($user->brandProfile ? Offer::query()->where('brand_profile_id', $user->brandProfile->id)->get()->flatMap(fn (Offer $o) => $o->imagePaths()) : []),
         ];
         DB::transaction(function () use ($user, $photos) {

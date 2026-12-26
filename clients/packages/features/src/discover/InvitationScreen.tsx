@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { unwrap, useApi } from '../api';
 import { eligibilityMessages, errorMessage } from '../errors';
-import { formatSlot, formatTime, reuseLabel, shortCount, statusLabel } from '../format';
+import { formatSlot, formatTime, reuseLabel, shortCount, statusLabel, statusTone } from '../format';
 import { ExtraCard, RewardsList } from '../rewards';
 import { ReportSheet } from '../trust/ReportSheet';
 import { useInvitation } from './queries';
@@ -101,8 +101,11 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
         {sheet ? null : <Cover src={inv.cover_url} images={inv.images} label={inv.title} photoLabel={(n) => t('discover.photoN', { n })} muted={inv.eligibility ? !inv.eligibility.eligible : false} />}
 
         {/* Order (user decision 2026-12-19): eligibility, description, reach and guests, what you receive. */}
-        {inv.eligibility ? (
-          <Banner tone={inv.eligibility.eligible ? 'accent' : 'negative'}>
+        {/* Red only when they cannot even ask (user decision 2026-12-26); whoever the brand invited need not fit. */}
+        {inv.my_collaboration?.by_brand && !over ? (
+          <Banner tone="accent">{t('invitation.invitedYou', { brand: inv.brand.name })}</Banner>
+        ) : inv.eligibility ? (
+          <Banner tone={inv.eligibility.eligible ? 'accent' : inv.eligibility.may_request ? 'warning' : 'negative'}>
             {inv.eligibility.eligible ? (inv.opens_at ? t('invitation.opensAt', { date: formatSlot(inv.opens_at) }) : t('invitation.qualifies')) : reasons.join(' ')}
             {inv.eligibility.eligible && inv.early ? ` ${t('invitation.early')}` : ''}
             {!inv.eligibility.eligible && inv.eligibility.may_request ? ` ${t('invitation.mayRequest')}` : ''}
@@ -143,7 +146,7 @@ export function InvitationScreen({ code, onBack, onBooked, sheet, onOpenBrand, o
           <Card tone="glass" className="flex items-center justify-between gap-3">
             <div>
               <p className="ch-caps text-xs text-fg-muted">{t('invitation.yourRequest')}</p>
-              <Pill tone="status" className="mt-2">
+              <Pill state={statusTone(inv.my_collaboration.status)} className="mt-2">
                 {statusLabel(inv.my_collaboration.status)}
               </Pill>
             </div>

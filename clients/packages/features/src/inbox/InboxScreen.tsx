@@ -2,12 +2,13 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Card, EmptyState, ListRow, PageHeader, Pill, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
+import { SupportAvatar } from '../support/SupportAvatar';
 import { useInbox, useUnread } from './queries';
 import { UpdatesTab } from './UpdatesTab';
 
 export type InboxTab = 'messages' | 'updates';
 
-/** Conversations, and what happened to your requests and bookings (user decision 2026-12-23: one place for both). */
+/** Conversations (with our team too: user decision 2026-12-26), and what happened to your requests and bookings (user decision 2026-12-23: one place for both). */
 export function InboxScreen({ tab, onTab, onOpen, onOpenUrl }: { tab: InboxTab; onTab: (tab: InboxTab) => void; onOpen: (code: string) => void; onOpenUrl: (url: string) => void }) {
   const unread = useUnread().data;
   return (
@@ -48,12 +49,12 @@ function Conversations({ onOpen }: { onOpen: (code: string) => void }) {
           <Card tone="list" padding="none">
             {rows.map((r) => (
               <ListRow
-                key={r.collaboration_id}
+                key={r.code}
                 title={r.other.name}
                 subtitle={r.title}
                 detail={r.last_message ?? t('inbox.noMessages')}
-                leading={<Avatar name={r.other.name} src={r.other.image_url ?? undefined} elite={r.other.elite} />}
-                tag={r.last_at ? <span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span> : null}
+                leading={r.kind === 'support' ? <SupportAvatar /> : <Avatar name={r.other.name} src={r.other.image_url ?? undefined} elite={r.other.elite} />}
+                tag={r.kind === 'support' && r.status === 'closed' ? <Pill state="neutral">{t('support.closed')}</Pill> : r.last_at ? <span className="text-xs text-fg-muted">{formatDay(r.last_at)}</span> : null}
                 trailing={
                   r.unread > 0 ? (
                     // Phones show the number alone, so the name keeps its room.

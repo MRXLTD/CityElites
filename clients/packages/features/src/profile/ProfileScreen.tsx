@@ -1,27 +1,31 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, PhotoCard, Sheet, Skeleton, TextArea, useToast, cx } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, Marquee, PageHeader, PhotoCard, SegmentedControl, Sheet, Skeleton, Strip, TextArea, useToast, cx } from '@collabhub/ui';
 import { useEffect, useRef, useState } from 'react';
-import { useUploadPhoto } from '../account/queries';
 import { ApiFailure } from '../api';
 import { errorMessage, isPlanLimit } from '../errors';
 import { Problem } from '../Problem';
 import { formatDay, formatSlot } from '../format';
 import { useHouseInvitations } from '../house/queries';
+import { useGo } from '../links';
 import { SaveButton } from '../house/SaveButton';
-import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
 import { useMe } from '../session';
 import { BlockSheet } from '../trust/BlockSheet';
 import { MoreSheet, ReportSheet } from '../trust/ReportSheet';
+import { AboutTab } from './AboutTab';
 import { Pages } from './Pages';
+import { OwnPhotoSheet, PhotoGallery } from './PhotoGallery';
 import { ProfileCover, ProfileTop } from './ProfileTop';
+import { People } from './People';
 import { useInvite, useProfile } from './queries';
 import { ShareProfile } from './ShareProfile';
+import { useSlideshow } from './useSlideshow';
 
 /** A creator's or brand's public profile, as in the original /{username} page. No Back link (user decision 2026-12-25). */
 export function ProfileScreen({
   username,
   onOpenItem,
   onEdit,
+  onWriteAbout,
   onSettings,
   onResolved,
   onBlocked,
@@ -33,6 +37,8 @@ export function ProfileScreen({
   username: string;
   onOpenItem?: (code: string, type: 'influencer' | 'brand') => void;
   onEdit?: () => void;
+  /** Your own empty About tab leads to writing it. */
+  onWriteAbout?: () => void;
   /** Opened by a member code (a scanned card): called with the real username so the address can show it. */
   onResolved?: (username: string) => void;
   /** They are gone from here: somewhere else to be. */
@@ -44,16 +50,18 @@ export function ProfileScreen({
 }) {
   const [page, setPage] = useState(1);
   const q = useProfile(username, page);
+  const go = useGo();
   const list = useRef<HTMLHeadingElement>(null);
   const [inviting, setInviting] = useState(false);
-  // Tapping the photo (user decision 2026-12-19): your own picks a new one, anyone else's opens it large.
-  const [enlarged, setEnlarged] = useState(false);
+  // Tapping the photo opens it large with the others beside it; your own asks first (user decision 2026-12-26).
+  const [photos, setPhotos] = useState<'ask' | 'large' | null>(null);
+  const [tab, setTab] = useState<'work' | 'about'>('work');
+  const place = useRef<((at: number) => void) | null>(null);
   const me = useMe();
   const [trust, setTrust] = useState<'more' | 'report' | 'block' | null>(null);
-  const picker = useRef<PhotoPickerHandle>(null);
-  const upload = useUploadPhoto();
-  const toast = useToast();
   const resolved = q.data?.username;
+  const slides = useSlideshow(resolved, q.data?.photos.length ?? 0, photos !== null);
+  useEffect(() => setTab('work'), [resolved]);
   useEffect(() => {
     if (resolved && resolved !== username && onResolved) onResolved(resolved);
   }, [resolved, username, onResolved]);
@@ -67,10 +75,45 @@ export function ProfileScreen({
     );
   }
   const p = q.data;
+  const workTitle = p.type === 'brand' ? t('profile.active') : t('profile.work');
+  // Visitors only have the second tab when there is something in it.
+  const tabs = p.about !== null || (p.is_me && onWriteAbout);
+  const work = (
+      <div className="flex flex-col gap-10">
+        <section className="flex flex-col gap-4">
+          <h2 ref={list} className="scroll-mt-20 font-display text-2xl ch-head tracking-tight">{workTitle}</h2>
+          {p.items.length === 0 ? <p className="text-sm text-fg-muted">{t('profile.empty')}</p> : null}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3">
+            {p.items.map((it) => (
+              <PhotoCard
+                key={`${it.id}-${it.date}`}
+                src={it.cover_url}
+                title={it.title}
+                eyebrow={it.subtitle}
+                meta={it.date ? <span>{formatDay(it.date, it.any_time)}</span> : undefined}
+                onClick={onOpenItem && p.type === 'brand' ? () => onOpenItem(it.code, p.type) : undefined}
+              />
+            ))}
+          </div>
+          {p.pages > 1 ? (
+            <Pages
+              label={workTitle}
+              page={page}
+              pages={p.pages}
+              onPage={(n) => {
+                setPage(n);
+                list.current?.scrollIntoView({ block: 'start' });
+              }}
+            />
+          ) : null}
+        </section>
+        {p.collaborators?.people.length ? <People username={p.username} first={p.collaborators} onOpen={(u) => go(`/${u}`)} /> : null}
+      </div>
+  );
 
   return (
     <div className={cx('relative mx-auto max-w-6xl', guest ? 'pb-32' : 'pb-10')}>
-      {p.photo_url ? <ProfileCover src={p.photo_url} /> : null}
+      {p.photos.length ? <ProfileCover photos={p.photos.map((x) => x.photo_url)} place={place} /> : null}
       {/* Beside the menu: the photo, blurred, from the very top of the screen (under the bar),
           fading into the page: no box around it (user decision 2026-12-18). */}
       <div aria-hidden="true" className="bar-bleed pointer-events-none absolute inset-x-0 top-0 h-96 overflow-hidden max-md:hidden">
@@ -93,62 +136,53 @@ export function ProfileScreen({
           ) : !p.is_me ? (
             <>
               {p.can_invite ? <Button size="bar" onClick={() => setInviting(true)}>{t('profile.invite')}</Button> : null}
-              {p.saved !== null ? <SaveButton size="lg" username={p.username} name={p.name} saved={p.saved} /> : null}
+              {p.saved !== null ? <SaveButton size="lg" username={p.username} name={p.name} saved={p.saved} brand={p.type === 'brand'} /> : null}
               <ShareProfile username={p.username} name={p.name} />
               <BarButton icon="more" label={t('report.more')} onClick={() => setTrust('more')} />
             </>
           ) : undefined
         }
         hero={
-          <>
-            <ProfileTop p={p} guest={guest} onPhoto={() => (p.is_me ? picker.current?.open() : setEnlarged(true))} />
-            {p.is_me ? (
-              <PhotoPicker
-                ref={picker}
-                kind="profile"
-                onPicked={(file) => upload.mutateAsync(file).then(() => { void q.refetch(); toast.show(t('account.saved')); })}
-              />
-            ) : null}
-          </>
+          <ProfileTop
+            p={p}
+            guest={guest}
+            onPhoto={() => (p.is_me ? (p.photos.length ? setPhotos('ask') : onEdit?.()) : setPhotos('large'))}
+            index={slides.index}
+            onIndex={slides.setIndex}
+            onMove={(at) => place.current?.(at)}
+            onHand={slides.stop}
+          />
         }
       />
-      <div className="relative mt-8 flex flex-col gap-8 px-5 md:px-8">
-        <section className="flex flex-col gap-4">
-          <h2 ref={list} className="scroll-mt-20 font-display text-2xl ch-head tracking-tight">{p.type === 'brand' ? t('profile.active') : t('profile.work')}</h2>
-          {p.items.length === 0 ? <p className="text-sm text-fg-muted">{t('profile.empty')}</p> : null}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3">
-            {p.items.map((it) => (
-              <PhotoCard
-                key={`${it.id}-${it.date}`}
-                src={it.cover_url}
-                title={it.title}
-                eyebrow={it.subtitle}
-                meta={it.date ? <span>{formatDay(it.date, it.any_time)}</span> : undefined}
-                onClick={onOpenItem && p.type === 'brand' ? () => onOpenItem(it.code, p.type) : undefined}
-              />
-            ))}
-          </div>
-          {p.pages > 1 ? (
-            <Pages
-              label={p.type === 'brand' ? t('profile.active') : t('profile.work')}
-              page={page}
-              pages={p.pages}
-              onPage={(n) => {
-                setPage(n);
-                list.current?.scrollIntoView({ block: 'start' });
-              }}
+      {tabs ? (
+        <div className="relative mt-8 flex flex-col gap-6">
+          {/* Over the whole width, and swiped from anywhere on the page below (user decisions 2026-12-26). */}
+          <div className="flex flex-col px-5 md:px-8">
+            <SegmentedControl
+              block
+              label={t('profile.tabs')}
+              value={tab}
+              onValueChange={setTab}
+              options={[{ value: 'work', label: t('profile.collaborations') }, { value: 'about', label: t('profile.about') }]}
             />
-          ) : null}
-        </section>
+          </div>
+          <Strip fit index={tab === 'about' ? 1 : 0} onIndex={(i) => setTab(i === 1 ? 'about' : 'work')}>
+            <div className="px-5 pt-1 pb-8 md:px-8">{work}</div>
+            <div className="px-5 pt-1 pb-8 md:px-8"><AboutTab p={p} onWrite={p.is_me ? onWriteAbout : undefined} /></div>
+          </Strip>
+        </div>
+      ) : (
+        <div className="relative mt-8 px-5 pb-8 md:px-8">{work}</div>
+      )}
+      <div className="relative flex flex-col px-5 md:px-8">
         {guest ? (
           <button type="button" onClick={() => setTrust('report')} className="self-start text-sm text-fg-muted underline-offset-4 outline-focus hover:underline focus-visible:outline-2">
             {t('report.profile', { name: p.name })}
           </button>
         ) : null}
       </div>
-      <Sheet open={enlarged} onOpenChange={setEnlarged} title={p.name} closeLabel={t('common.close')}>
-        {p.image_url ? <img src={p.photo_url ?? p.image_url} alt={t('profile.viewPhoto', { name: p.name })} className="mx-auto aspect-square w-full max-w-md rounded-round object-cover" /> : null}
-      </Sheet>
+      {p.photos.length ? <PhotoGallery open={photos === 'large'} onOpenChange={(on) => setPhotos(on ? 'large' : null)} photos={p.photos} start={slides.index} name={p.name} /> : null}
+      {p.is_me ? <OwnPhotoSheet open={photos === 'ask'} onOpenChange={(on) => setPhotos(on ? 'ask' : null)} onView={() => setPhotos('large')} onChange={() => onEdit?.()} /> : null}
       {p.can_invite ? <InviteSheet open={inviting} onOpenChange={setInviting} username={p.username} name={p.name} /> : null}
       {!p.is_me ? (
         <>
@@ -208,6 +242,7 @@ function InviteSheet({ open, onOpenChange, username, name }: { open: boolean; on
         {list.isSuccess && items.length === 0 ? <Banner tone="accent">{t(me.data?.brand_waiting ? 'errors.brand_not_approved' : 'profile.noInvitations')}</Banner> : null}
         <div role="radiogroup" aria-label={t('profile.inviteChoose')} className="flex flex-col gap-2">
           <p className="ch-caps px-1 text-2xs text-fg-muted">{t('profile.inviteChoose')}</p>
+          {items.length ? <p className="px-1 text-sm text-fg-muted">{t('profile.inviteAnyone', { name })}</p> : null}
           {items.map((i) => (
             <button
               key={i.id}

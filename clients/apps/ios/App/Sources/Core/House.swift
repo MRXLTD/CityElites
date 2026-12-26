@@ -406,13 +406,10 @@ enum MemberCardCode {
         return String(match.1)
     }
 
-    /// What the field shows for what was typed. The space between the blocks
-    /// comes with the eighth digit: rewriting the field while someone types
-    /// quickly loses a digit.
+    /// What the field shows for what was typed: the space right after the fourth digit (`CardNumberField`).
     static func shown(_ typed: String) -> String {
-        let digits = typed.filter(\.isNumber)
-        guard digits.count >= 8 else { return typed.filter { $0.isNumber || $0 == " " } }
-        return "\(digits.prefix(4)) \(digits.dropFirst(4).prefix(4))"
+        let digits = typed.filter(\.isNumber).prefix(8)
+        return digits.count >= 4 ? "\(digits.prefix(4)) \(digits.dropFirst(4))" : String(digits)
     }
 
     /// The card number's own rules (`isCardNumber()` on the web): 8 digits, the
@@ -550,9 +547,10 @@ enum HouseAPI {
         return try await server(s).get(path)
     }
 
-    /// The brand's own list of creators; true when they are on it now.
-    static func save(_ username: String, _ on: Bool, _ s: Session) async throws -> Bool {
-        let path = "house/saved/\(username)"
+    /// The brand's own list of creators, or a creator's own list of brands
+    /// (`brand`); true when they are on it now.
+    static func save(_ username: String, _ on: Bool, brand: Bool, _ s: Session) async throws -> Bool {
+        let path = brand ? "saved/brands/\(username)" : "house/saved/\(username)"
         let api = try server(s)
         return on ? try await api.put(path, Empty(), as: Saved.self).saved : try await api.delete(path, as: Saved.self).saved
     }

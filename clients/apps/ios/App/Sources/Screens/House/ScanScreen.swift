@@ -76,13 +76,7 @@ struct ScanScreen: View {
 
         FormGroup("Or enter the card number", hint: "The 8 digits on the creator’s card.") {
             FilledField("Card number") {
-                TextField("", text: $number)
-                    .keyboardType(.numberPad)
-                    .accessibilityLabel("Card number")
-                    .onChange(of: number) {
-                        let shown = MemberCardCode.shown(number)
-                        if shown != number { number = shown }
-                    }
+                CardNumberField(number: $number)
             }
             if number.filter(\.isNumber).count == 8, !MemberCardCode.isNumber(number) {
                 FormMessage("That card number is not right. Check the digits.")

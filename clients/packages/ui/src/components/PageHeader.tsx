@@ -43,10 +43,10 @@ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').match
  * takes over.
  *
  * The bar, the title and the tabs each stay on their own (the box around them
- * is `contents`, so the page is what holds them). Two numbers follow the
- * scroll, from 0 to 1: `--ch-p` for the title, `--ch-q` for the tabs; the sizes
- * are in styles.css. What they lose in height they give back as a margin, so
- * the page never jumps.
+ * is `contents`, so the page is what holds them). One number follows the
+ * scroll, from 0 to 1: `--ch-p`, for the title and the bar; the sizes are in
+ * styles.css. What they lose in height they give back as a margin, so the page
+ * never jumps. The tabs keep their size (user decision 2026-12-26).
  */
 export function PageHeader({ scrolls, ...props }: PageHeaderProps) {
   return scrolls ? <FirstLine {...props} /> : <StayingHeader {...props} />;
@@ -132,7 +132,6 @@ function StayingHeader({ title, subtitle, eyebrow, onBack, backLabel, actions, t
       frame = 0;
       const moved = Math.max(0, -begin.getBoundingClientRect().top);
       el.style.setProperty('--ch-p', part(moved, landing || WAY).toFixed(3));
-      el.style.setProperty('--ch-q', part(moved - reach, WAY).toFixed(3));
       el.style.setProperty('--ch-stuck', moved > 0 && moved >= reach - 16 ? '1' : '0');
       setCovers(moved > 4);
       // A hero's own title (`data-page-title`): the small one takes over once it is under the bar.

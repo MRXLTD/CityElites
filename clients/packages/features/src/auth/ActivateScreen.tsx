@@ -1,16 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Banner, Button, TextField } from '@collabhub/ui';
+import { Banner, Button } from '@collabhub/ui';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { useActivateCard, useMe } from '../session';
 import { AuthHeading, AuthPage } from './AuthPage';
+import { CardNumberField, cardNumber } from './CardNumberField';
 import { isAppleMobile } from './LoginLinkScreen';
-
-/** "1234 5678": the card number as the card prints it, while typing. */
-const blocks = (value: string) => {
-  const digits = value.replace(/\D/g, '').slice(0, 8);
-  return digits.length > 4 ? `${digits.slice(0, 4)} ${digits.slice(4)}` : digits;
-};
 
 /**
  * Activate your card: a newly approved creator enters the card number from
@@ -21,7 +16,7 @@ const blocks = (value: string) => {
  * itself: mail scanners that open links must not spend it).
  */
 export function ActivateScreen({ initialNumber = '', app = null, onDone, onLogin }: { initialNumber?: string; app?: string | null; onDone: () => void; onLogin: () => void }) {
-  const [number, setNumber] = useState(() => blocks(initialNumber));
+  const [number, setNumber] = useState(() => cardNumber(initialNumber));
   const activate = useActivateCard();
   const me = useMe();
   const [toApp, setToApp] = useState(() => Boolean(initialNumber && app && /^[a-z][a-z0-9.+-]*$/i.test(app) && isAppleMobile()));
@@ -56,16 +51,7 @@ export function ActivateScreen({ initialNumber = '', app = null, onDone, onLogin
       <form onSubmit={submit} className="ch-step-in flex flex-col gap-8">
         <AuthHeading title={t('activate.title')}>{t('activate.subtitle')}</AuthHeading>
         {activate.error ? <Banner>{errorMessage(activate.error)}</Banner> : null}
-        <TextField
-          label={t('activate.number')}
-          inputMode="numeric"
-          autoComplete="off"
-          required
-          pattern="\d{4} ?\d{4}"
-          placeholder="0000 0000"
-          value={number}
-          onChange={(e) => setNumber(blocks(e.target.value))}
-        />
+        <CardNumberField label={t('activate.number')} required pattern="\d{4} ?\d{4}" value={number} onChange={setNumber} />
         <Button type="submit" size="lg" disabled={activate.isPending || number.replace(/\D/g, '').length !== 8}>
           {activate.isPending ? t('activate.activating') : t('activate.submit')}
         </Button>

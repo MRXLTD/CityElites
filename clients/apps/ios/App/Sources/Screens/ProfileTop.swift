@@ -19,7 +19,8 @@ final class CoverScroll {
 /// Discover's map fades; pulled down, it stretches.
 struct ProfileCover: View {
     @Environment(\.theme) private var theme
-    let url: URL
+    let photos: [URL]
+    let slides: Slides
     let width: CGFloat
     let scroll: CoverScroll
 
@@ -38,14 +39,26 @@ struct ProfileCover: View {
         let moved: CGFloat = max(0, -scroll.shift) / max(1, width + clock)
         let depth: CGFloat = min(1, moved * 2)
         let blur: CGFloat = 12 * pow(min(1, moved), 1.5)
-        RemotePhoto(url: url)
-            .frame(width: width, height: width + clock + pulled)
+        let height: CGFloat = width + clock + pulled
+        strip(height)
+            .frame(width: width, height: height, alignment: .leading)
+            .clipped()
             // Opaque: a blur would let the edges go.
             .blur(radius: blur, opaque: true)
             .overlay { theme.bg.opacity(0.45 * Double(depth)) }
             .mask { Self.fade }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    /// Side by side, moved along by a finger or by themselves.
+    private func strip(_ height: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(photos.enumerated()), id: \.offset) { _, url in
+                RemotePhoto(url: url).frame(width: width, height: height)
+            }
+        }
+        .offset(x: -slides.across * width)
     }
 
     /// Soft behind the clock, whole around the face, nearly gone at the foot.
@@ -70,32 +83,47 @@ struct ProfileTop: View {
     @Environment(\.openURL) private var openURL
     let p: Profile
     let width: CGFloat
-    /// The photo was tapped: one's own is changed, anybody else's opened.
+    let slides: Slides
+    /// The photo was tapped: one's own asks what to do, anybody else's opens.
     let onPhoto: () -> Void
 
     private var isTop: Bool { p.standing.badge?.isTop == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            part { photo }
+            // The small photos may reach down beside the status.
+            part { photo }.zIndex(1)
             part { names }
-            if !p.isBrand, !p.socials.isEmpty { part { accounts.padding(.top, 8) } }
+            if !p.socials.isEmpty { part { accounts.padding(.top, 8) } }
             part { numbers.padding(.top, 18) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
     private var photo: some View {
-        Button(action: onPhoto) {
-            if p.imageUrl != nil {
-                Color.clear.frame(maxWidth: .infinity).frame(height: ProfileCover.room(width)).contentShape(Rectangle())
-            } else {
+        let photos: [URL] = p.gallery
+        if photos.isEmpty {
+            Button(action: onPhoto) {
                 Avatar(name: p.name, imageURL: nil, size: 112, elite: isTop).padding(.top, 8).padding(.bottom, 16)
             }
+            .buttonStyle(.plain)
+            .disabled(!p.isMe)
+            .accessibilityLabel(p.isMe ? "Add a photo" : p.name)
+        } else {
+            PhotoSwipe(name: p.name, count: photos.count, isMine: p.isMe, size: CGSize(width: width, height: ProfileCover.room(width)), slides: slides, tap: onPhoto)
+                .overlay(alignment: .topTrailing) {
+                    if photos.count > 1 { PhotoStrip(photos: photos, slides: slides).fixedSize().offset(y: stripTop(photos.count)).padding(.trailing, 14) }
+                }
+                .padding(.horizontal, -20)
         }
-        .buttonStyle(.plain)
-        .disabled(!p.isMe && p.imageUrl == nil)
-        .accessibilityLabel(p.isMe ? "Change your photo" : "View \(p.name)'s photo")
+    }
+
+    /// The small photos stand halfway between the buttons and the name, which
+    /// begins below the status (user decision 2026-12-26).
+    private func stripTop(_ count: Int) -> CGFloat {
+        let foot: CGFloat = ProfileCover.room(width) + (p.standing.label == nil ? 0 : 36)
+        return max(0, (foot - PhotoStrip.height(count)) / 2)
     }
 
     @ViewBuilder
@@ -111,6 +139,7 @@ struct ProfileTop: View {
                 .accessibilityAddTraits(.isHeader)
             if let real = p.realName { Text("(\(real))").font(.body).foregroundStyle(theme.fg) }
             Text(whereabouts).font(.subheadline).foregroundStyle(theme.fgMuted)
+            if let intro = p.intro { Text(intro).font(.body).foregroundStyle(theme.fg).padding(.top, 4) }
             if !p.niches.isEmpty {
                 Text(p.niches.joined(separator: " · ")).controlLabel(size: 10).foregroundStyle(theme.fgMuted).padding(.top, 6)
             }
@@ -129,8 +158,9 @@ struct ProfileTop: View {
         return n == 0 ? "No open invitations right now" : HouseText.count(n, "open invitation", "open invitations")
     }
 
-    /// The platforms on one line, however many there are: the logo and its rounded
-    /// count, as large as fits (the web's `.ch-accounts`; user decision 2026-12-26).
+    /// The platforms on one line over the whole width, however many there are: the logo
+    /// and its rounded count, as large as fits (the web's `.ch-accounts`; user decisions
+    /// 2026-12-26). A brand's have their names; five are the logos alone.
     private var accounts: some View {
         ViewThatFits(in: .horizontal) {
             accounts(size: 17)
@@ -142,13 +172,24 @@ struct ProfileTop: View {
     }
 
     private func accounts(size: CGFloat) -> some View {
-        HStack(spacing: size * 1.1) {
-            ForEach(p.socials, id: \.self) { social in account(social, size: size) }
+        HStack(spacing: 0) {
+            ForEach(Array(p.socials.enumerated()), id: \.offset) { i, social in
+                if i > 0 { Spacer(minLength: size) }
+                account(social, size: size)
+            }
         }
     }
 
+    /// What stands beside the logo.
+    private func words(_ social: Profile.Social) -> String? {
+        if let followers = social.followers { return StandingText.short(followers) }
+        return p.socials.count < 5 ? Platform.name(social.platform) : nil
+    }
+
     private func account(_ social: Profile.Social, size: CGFloat) -> some View {
-        let words = "\(Platform.name(social.platform)) @\(social.username): \(StandingText.short(social.followers)) followers"
+        let whose = "\(Platform.name(social.platform)) @\(social.username)"
+        let label: String = social.followers.map { "\(whose): \(StandingText.short($0)) followers" } ?? whose
+        let icon: CGFloat = words(social) == nil ? 22 : size * 1.1
         return Button {
             if let url = ProfileScreen.platformURL(social) { openURL(url) }
         } label: {
@@ -156,19 +197,21 @@ struct ProfileTop: View {
                 Image("Platform-\(social.platform)")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: size * 1.1, height: size * 1.1)
+                    .frame(width: icon, height: icon)
                     .foregroundStyle(theme.fgMuted)
-                Text(StandingText.short(social.followers))
-                    .displayFont(size, relativeTo: .headline)
-                    .foregroundStyle(theme.fg)
-                    .lineLimit(1)
-                    .fixedSize()
+                if let text = words(social) {
+                    Text(text)
+                        .displayFont(size, relativeTo: .headline)
+                        .foregroundStyle(theme.fg)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
-            .frame(height: 44)
+            .frame(minWidth: 32, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(words)
+        .accessibilityLabel(label)
     }
 
     /// Never a score (a brand's stars excepted, user decision 2026-12-25): the count and a reply bound.

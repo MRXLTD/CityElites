@@ -6,6 +6,8 @@ use App\Domain\Billing\PlanException;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
 use App\Domain\Collaboration\Reputation;
+use App\Domain\Identity\About;
+use App\Domain\Identity\ProfilePhotos;
 use App\Domain\Membership\Setup;
 use App\Domain\Social\FollowerSync;
 use App\Domain\Team\Team;
@@ -17,13 +19,16 @@ use App\Domain\Trust\Report;
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Controller;
 use App\Models\BrandLocation;
+use App\Models\BrandProfile;
 use App\Models\ContentNiche;
 use App\Models\InfluencerLocation;
+use App\Models\InfluencerProfile;
 use App\Models\InfluencerSocial;
 use App\Models\Location;
+use App\Models\ProfilePhoto;
 use App\Models\User;
-use App\Services\ImageCropService;
 use App\Support\AdminRoles;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,7 +50,6 @@ class UserController extends Controller
 {
     private const PER_PAGE = 25;
 
-
     public const STATES = [
         'all' => 'Any state',
         'unapproved' => 'Not approved yet',
@@ -56,11 +60,6 @@ class UserController extends Controller
 
     /** users.account_status, in words. */
     public const ACCOUNT_STATUSES = [0 => 'Registered (email not verified)', 1 => 'Email verified', 2 => 'Approved member'];
-
-    public function __construct(
-        private readonly ImageCropService $imageCropService
-    ) {
-    }
 
     public function index(Request $request): View
     {
@@ -103,7 +102,7 @@ class UserController extends Controller
         ]);
     }
 
-    /** @param \Illuminate\Database\Eloquent\Builder<User> $query */
+    /** @param Builder<User> $query */
     private static function inState($query, string $state): void
     {
         match ($state) {
@@ -129,12 +128,15 @@ class UserController extends Controller
             'niches' => ContentNiche::orderBy('sort_order')->get(),
             'selectedNicheIds' => $user->influencerProfile?->niches->pluck('content_niche_id')->all() ?? [],
             // The member as the app shows them: standing (figures here, words in the app), tier, recent notifications.
-            'rating' => $user->brandProfile ? \App\Domain\Collaboration\Reputation::brandRating($user->brandProfile) : null,
-            'standing' => $user->influencerProfile ? \App\Domain\Collaboration\Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? \App\Domain\Collaboration\Reputation::forBrand($user->brandProfile) : null),
+            'rating' => $user->brandProfile ? Reputation::brandRating($user->brandProfile) : null,
+            'standing' => $user->influencerProfile ? Reputation::forCreator($user->influencerProfile) : ($user->brandProfile ? Reputation::forBrand($user->brandProfile) : null),
             'notifications' => $user->appNotifications()->latest('id')->limit(15)->get(),
             'live' => Removal::liveCount($user),
             'missing' => self::missingFromProfile($user),
             'savedCreators' => $user->brandProfile ? DB::table('saved_creators')->where('brand_profile_id', $user->brandProfile->id)->count() : 0,
+            // How many brands a creator saved; how many creators saved this brand.
+            'savedBrands' => $user->influencerProfile ? DB::table('saved_brands')->where('influencer_profile_id', $user->influencerProfile->id)->count() : 0,
+            'savedBy' => $user->brandProfile ? DB::table('saved_brands')->where('brand_profile_id', $user->brandProfile->id)->count() : 0,
             'lastDay' => DB::table('member_days')->where('user_id', $user->id)->max('day'),
             'reports' => Report::query()->where('reported_user_id', $user->id)->latest('id')->limit(10)->get(),
             'blocks' => Block::query()->where('user_id', $user->id)->with('blocked')->latest('id')->get(),
@@ -177,7 +179,7 @@ class UserController extends Controller
         if (! $user->isApproved()) {
             $missing[] = ((int) $user->account_status < 1 ? 'Email not verified and not approved' : 'Not approved').': can sign in, but not use the app.';
         }
-        $steps = ['photo' => 'a photo', 'name' => 'their name and city', 'socials' => 'an account shown to be theirs', 'birthday' => 'the date of birth', 'phone' => 'a phone number', 'location' => 'a location', 'contact' => 'a contact person'];
+        $steps = ['password' => 'a password', 'photo' => 'a photo', 'name' => 'their name and city', 'socials' => 'a social account', 'birthday' => 'the date of birth', 'phone' => 'a phone number', 'location' => 'a location', 'contact' => 'a contact person'];
         if ($open = Setup::open($user)) {
             $missing[] = 'Still setting up the account, so '.($user->account_type === 'brand' ? 'they cannot publish or invite' : 'they cannot ask for a spot').'. To do: '.implode(', ', array_map(fn (string $s) => $steps[$s], $open)).'.';
         }
@@ -476,30 +478,43 @@ class UserController extends Controller
         return redirect()->route('admin.users.edit', $admin)->with('admin_success', 'Admin account created.');
     }
 
-    /**
-     * The photo arrives framed (public/gfx/scripts/admin-photo-framer.js), as
-     * from the members' own screens; one that does not is cropped from its centre.
-     */
-    public function uploadAvatar(Request $request, User $user): RedirectResponse
+    /** Framed in the browser; it takes the place of the main photo, or is added to the others. */
+    public function uploadAvatar(Request $request, User $user, ProfilePhotos $photos): RedirectResponse
     {
-        abort_unless(in_array($user->account_type, ['brand', 'influencer'], true), 422, 'This account type has no profile picture.');
+        $request->validate(['avatar' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360']]);
+        abort_unless(ProfilePhotos::profile($user) !== null, 422);
+        $request->boolean('add') ? $photos->add($user, $request->file('avatar'), null, null) : $photos->setMain($user, $request->file('avatar'));
 
-        $validated = $request->validate([
-            'avatar' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360'],
-        ]);
+        return back()->with('admin_success', $request->boolean('add') ? 'Photo added.' : 'Profile image updated successfully.');
+    }
 
-        $subdir = $user->account_type === 'brand' ? 'brands' : 'influencers';
-
-        $result = $this->imageCropService->saveProfile($validated['avatar'], $subdir);
-
-        if ($user->account_type === 'brand') {
-            $user->brandProfile?->update(['profile_image' => $result['path']]);
-            $user->brandProfile?->completeIfReady();
-        } else {
-            $user->influencerProfile?->update(['profile_image' => $result['path']]);
+    /** One of their photos. The next one becomes the main photo; without any they add one before anything else. */
+    public function destroyPhoto(User $user, ProfilePhoto $photo, ProfilePhotos $photos): RedirectResponse
+    {
+        abort_unless($photo->user_id === $user->id, 404);
+        $photos->remove($user, $photo, last: true);
+        if (! ProfilePhotos::profile($user)?->fresh()?->profile_image) {
+            Setup::reopen($user, 'photo');
         }
 
-        return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Profile picture updated.');
+        return back()->with('admin_success', 'Photo removed.');
+    }
+
+    public function mainPhoto(User $user, ProfilePhoto $photo, ProfilePhotos $photos): RedirectResponse
+    {
+        abort_unless($photo->user_id === $user->id, 404);
+        $photos->makeMain($user, $photo);
+
+        return back()->with('admin_success', 'That is the main photo now.');
+    }
+
+    /** One part of what they wrote about themselves, or all of it. */
+    public function clearAbout(Request $request, User $user): RedirectResponse
+    {
+        $part = $request->validate(['part' => ['required', Rule::in(['all', 'intro', 'answers', 'details', 'hours', 'links', 'more'])]])['part'];
+        $part === 'all' ? About::clear($user) : About::save($user, [$part => null]);
+
+        return back()->with('admin_success', 'Text removed from the profile.');
     }
 
     /**
@@ -514,9 +529,9 @@ class UserController extends Controller
 
         abort_unless($profile, 404);
 
-        if ($profile->locations()->count() >= \App\Models\BrandProfile::MAX_LOCATIONS) {
+        if ($profile->locations()->count() >= BrandProfile::MAX_LOCATIONS) {
             return redirect()->route('admin.users.edit', $user)->withErrors(
-                'A brand can have up to '.\App\Models\BrandProfile::MAX_LOCATIONS.' locations.'
+                'A brand can have up to '.BrandProfile::MAX_LOCATIONS.' locations.'
             );
         }
 
@@ -622,7 +637,7 @@ class UserController extends Controller
 
     public function updateSocials(Request $request, User $user): RedirectResponse
     {
-        $profile = $user->influencerProfile;
+        $profile = ProfilePhotos::profile($user);
 
         abort_unless($profile, 404);
 
@@ -647,10 +662,10 @@ class UserController extends Controller
             'socials.*.username' => ['required', 'string', 'max:255'],
         ]);
 
-        // Handles only, admins included: the follower count is crawled.
+        // Handles only, admins included: a creator's follower count is crawled.
         $profile->syncSocials($validated['socials'] ?? []);
 
-        \App\Domain\Social\FollowerSync::afterResponse($profile->id);
+        FollowerSync::afterResponse($user->influencerProfile?->id);
 
         return redirect()->route('admin.users.edit', $user)->with('admin_success', 'Social accounts updated.');
     }
@@ -677,7 +692,7 @@ class UserController extends Controller
         abort_unless($profile, 404);
 
         $validated = $request->validate([
-            'niches' => ['nullable', 'array', 'max:'.\App\Models\InfluencerProfile::MAX_NICHES],
+            'niches' => ['nullable', 'array', 'max:'.InfluencerProfile::MAX_NICHES],
             'niches.*' => ['integer', 'exists:content_niches,id'],
         ]);
 

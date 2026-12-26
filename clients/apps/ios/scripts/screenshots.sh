@@ -58,7 +58,7 @@ for mode in dark light; do
   shot "$mode-suspended-sent" -appearance.mode "$mode" -screenshot.door suspended -screenshot.doorStep sent
   shot "$mode-welcome-back" -appearance.mode "$mode" -screenshot.door welcomeBack
   shot "$mode-declined" -appearance.mode "$mode" -screenshot.door declined
-  for step in photo name socials birthday phone logo location contact; do
+  for step in password photo name socials birthday phone logo location contact; do
     shot "$mode-setup-$step" -appearance.mode "$mode" -screenshot.door setup -screenshot.doorStep "$step"
   done
   shot "$mode-activate" -appearance.mode "$mode" -screenshot.login YES -screenshot.auth activate
@@ -66,6 +66,7 @@ for mode in dark light; do
   shot "$mode-invitation" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST
   # What passes behind a header.
   shot "$mode-discover-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.scrolled 420
+  shot "$mode-discover-saved" -appearance.mode "$mode" -screenshot.tab discover -screenshot.show saved -screenshot.scrolled 420
   shot "$mode-invitation-scrolled" -appearance.mode "$mode" -screenshot.tab discover -screenshot.invitation ETAST -screenshot.scrolled 420
   shot "$mode-my-profile-scrolled" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.scrolled 420
   shot "$mode-card-settings-perks" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings -screenshot.scrolled 700
@@ -73,17 +74,19 @@ for mode in dark light; do
   shot "$mode-home-scrolled" -appearance.mode "$mode" -screenshot.tab home -screenshot.scrolled 150
   shot "$mode-thread" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.thread CSPAM
   shot "$mode-profile" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room
+  shot "$mode-profile-about" -appearance.mode "$mode" -screenshot.tab discover -screenshot.profile old-town-wine-room -screenshot.about YES
   shot "$mode-my-profile" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile
+  shot "$mode-my-profile-about" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.about YES
   WAIT=6 shot "$mode-my-profile-photo" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.photo "$PHOTO"
   WAIT=6 shot "$mode-my-profile-photo-scrolled" -appearance.mode "$mode" -screenshot.tab me -screenshot.me profile -screenshot.photo "$PHOTO" -screenshot.scrolled 260
-  shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account
+  WAIT=6 shot "$mode-account" -appearance.mode "$mode" -screenshot.tab me -screenshot.me account -screenshot.photo "$PHOTO"
+  shot "$mode-about" -appearance.mode "$mode" -screenshot.tab me -screenshot.me about
   shot "$mode-updates" -appearance.mode "$mode" -screenshot.tab inbox -screenshot.updates YES
   shot "$mode-card-settings" -appearance.mode "$mode" -screenshot.tab me -screenshot.me card-settings
   for page in privacy password terms; do
     shot "$mode-$page" -appearance.mode "$mode" -screenshot.tab me -screenshot.me "$page"
   done
   shot "$mode-support" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support
-  shot "$mode-support-empty" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-empty
   shot "$mode-support-thread" -appearance.mode "$mode" -screenshot.tab me -screenshot.me support-thread
   shot "$mode-leave" -appearance.mode "$mode" -screenshot.tab me -screenshot.me leave
   # Opened with a slide, as a tap does, then moved up under the header.

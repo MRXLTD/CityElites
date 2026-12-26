@@ -13,14 +13,14 @@ export default async function ({ as, shot, step, expect, allow }) {
     await known.waitFor();
     await mia.waitForTimeout(700); // the page has come in
     expect((await mia.getByRole('button', { name: 'Save', exact: true }).count()) === 0, 'no Save button is left');
-    const box = async () => (await mia.getByLabel('Name', { exact: true }).boundingBox()).y;
+    const box = () => mia.getByLabel('Name', { exact: true }).evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
     const at = await box();
     await known.fill('Mia of Lisbon');
     let answer = saved();
     await known.press('Enter');
     expect((await answer).status() === 200, 'left with Enter: saved');
     await mia.locator('[data-field=known_as]').getByText('Saved').waitFor();
-    expect((await box()) === at, '"Saved" moves nothing');
+    expect((await box()) === at, `"Saved" moves nothing (${at} to ${await box()})`);
     await shot(mia, 'account-0-saved');
     await mia.locator('[data-field=known_as]').getByText('Saved').waitFor({ state: 'detached' });
 

@@ -7,11 +7,18 @@ import SwiftUI
 struct PickedPhoto: Identifiable, Sendable {
     let id = UUID()
     let image: UIImage
+    /// Reframe: the part of it that is shown now, and that it is no new picture.
+    var area: PhotoArea? = nil
+    var isAgain = false
 
     /// Said when a chosen photo cannot be read.
     static let unusable = "That photo could not be used. Try another one."
 
-    init(image: UIImage) { self.image = image }
+    init(image: UIImage, area: PhotoArea? = nil, isAgain: Bool = false) {
+        self.image = image
+        self.area = area
+        self.isAgain = isAgain
+    }
 
     /// Decoded upright and no larger than the cropper needs, so a 48-megapixel
     /// photo moves as smoothly as a small one.
@@ -30,16 +37,36 @@ struct PickedPhoto: Identifiable, Sendable {
     }
 }
 
+/// Part of a picture, in fractions of its width and height.
+struct PhotoArea: Codable, Sendable, Equatable {
+    let x: Double
+    let y: Double
+    let width: Double
+    let height: Double
+}
+
+/// What the cropper hands over: the part that was framed and where it lies. A new
+/// picture goes along whole, so that it can be framed again later (user decision 2026-12-26).
+struct FramedPhoto: Sendable {
+    let jpeg: Data
+    let area: PhotoArea
+    var original: Data? = nil
+    var isAgain = false
+}
+
 extension View {
     /// A new profile picture is framed in a circle before it is uploaded
     /// (user decision 2026-12-24); `use` gets what was framed.
-    func framesProfilePhoto(_ picked: Binding<PickedPhoto?>, use: @escaping (Data) -> Void) -> some View {
+    func framesProfilePhoto(_ picked: Binding<PickedPhoto?>, use: @escaping (FramedPhoto) -> Void) -> some View {
         fullScreenCover(item: picked) { photo in
-            PhotoCropper(image: photo.image, frame: .profile) {
+            PhotoCropper(image: photo.image, frame: .profile, start: photo.area) {
                 picked.wrappedValue = nil
-            } use: { jpeg in
+            } use: { framed in
+                var framed = framed
+                framed.isAgain = photo.isAgain
+                if !photo.isAgain { framed.original = PhotoCropper.whole(photo.image) }
                 picked.wrappedValue = nil
-                use(jpeg)
+                use(framed)
             }
         }
     }
@@ -105,8 +132,10 @@ struct PhotoCropper: View {
     @Environment(\.theme) private var theme
     let image: UIImage
     let frame: Frame
+    /// Where it was framed before.
+    let start: PhotoArea?
     let cancel: () -> Void
-    let use: (Data) -> Void
+    let use: (FramedPhoto) -> Void
 
     private static let most: CGFloat = 5
 
@@ -116,9 +145,10 @@ struct PhotoCropper: View {
     @State private var offset: CGSize = .zero
     @State private var offsetStart: CGSize = .zero
 
-    init(image: UIImage, frame: Frame = .cover, cancel: @escaping () -> Void, use: @escaping (Data) -> Void) {
+    init(image: UIImage, frame: Frame = .cover, start: PhotoArea? = nil, cancel: @escaping () -> Void, use: @escaping (FramedPhoto) -> Void) {
         self.image = image
         self.frame = frame
+        self.start = start
         self.cancel = cancel
         self.use = use
     }
@@ -128,14 +158,17 @@ struct PhotoCropper: View {
             VStack(spacing: 20) {
                 GeometryReader { geo in
                     picture(frame.size(in: geo.size))
-                        .onAppear { stage = geo.size }
+                        .onAppear {
+                            stage = geo.size
+                            begin(frame.size(in: geo.size))
+                        }
                         .onChange(of: geo.size) { _, size in stage = size }
                 }
                 Text("Drag to position, pinch to zoom.")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
                 Button("Use this photo") {
-                    if let jpeg = render(frame.size(in: stage)) { use(jpeg) }
+                    if let framed = render(frame.size(in: stage)) { use(framed) }
                 }
                 .buttonStyle(.primary)
                 .padding(.horizontal, 20)
@@ -212,6 +245,18 @@ struct PhotoCropper: View {
         settle()
     }
 
+    /// Opened at the part that was framed before.
+    private func begin(_ box: CGSize) {
+        guard let start, start.width > 0, start.height > 0, box.width > 1 else { return }
+        let plain: CGSize = shown(in: box)
+        zoom = min(max(box.width / (CGFloat(start.width) * plain.width), 1), Self.most)
+        let size: CGSize = shown(in: box)
+        let x: CGFloat = (size.width - box.width) / 2 - CGFloat(start.x) * size.width
+        let y: CGFloat = (size.height - box.height) / 2 - CGFloat(start.y) * size.height
+        offset = held(CGSize(width: x, height: y), in: box)
+        settle()
+    }
+
     /// The next gesture starts from here.
     private func settle() {
         zoomStart = zoom
@@ -243,7 +288,7 @@ struct PhotoCropper: View {
         return CGSize(width: min(max(value.width, -x), x), height: min(max(value.height, -y), y))
     }
 
-    private func render(_ box: CGSize) -> Data? {
+    private func render(_ box: CGSize) -> FramedPhoto? {
         guard box.width > 1 else { return nil }
         let out: CGSize = frame.output
         let k: CGFloat = out.width / box.width
@@ -254,7 +299,26 @@ struct PhotoCropper: View {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
-        return UIGraphicsImageRenderer(size: out, format: format).jpegData(withCompressionQuality: 0.88) { _ in image.draw(in: rect) }
+        let jpeg = UIGraphicsImageRenderer(size: out, format: format).jpegData(withCompressionQuality: 0.88) { _ in image.draw(in: rect) }
+        return FramedPhoto(jpeg: jpeg, area: area(of: box, in: size, x: x, y: y))
+    }
+
+    private func area(of box: CGSize, in size: CGSize, x: CGFloat, y: CGFloat) -> PhotoArea {
+        func part(_ value: CGFloat) -> Double { Double(min(max(value, 0), 1)) }
+        let width: Double = part(box.width / size.width)
+        let height: Double = part(box.height / size.height)
+        return PhotoArea(x: min(part(-x / size.width), 1 - width), y: min(part(-y / size.height), 1 - height), width: width, height: height)
+    }
+
+    /// The whole picture, as large as anything ever shows of it.
+    static func whole(_ image: UIImage) -> Data? {
+        let longest: CGFloat = max(image.size.width, image.size.height, 1)
+        let k: CGFloat = min(1, 2400 / longest)
+        let size = CGSize(width: (image.size.width * k).rounded(), height: (image.size.height * k).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
     }
 }
 

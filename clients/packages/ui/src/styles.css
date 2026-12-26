@@ -55,6 +55,14 @@
   -webkit-backdrop-filter: var(--ch-glass-filter-webkit);
   backdrop-filter: var(--ch-glass-filter);
 }
+/* With `glass`: how something stands (a booking, an invitation), in its colour (user decision
+   2026-12-26): the words and the edge in full, the glass with a breath of it. */
+@utility glass-tone-* {
+  --ch-tone: --value(--color-*);
+  color: var(--ch-tone);
+  background-image: linear-gradient(color-mix(in srgb, var(--ch-tone) 14%, transparent), color-mix(in srgb, var(--ch-tone) 14%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-tone) 45%, transparent);
+}
 /* With `glass`: the sticky menus (top bars, tab bar, rail, sidebar). */
 @utility glass-bar { --ch-glass-fill: var(--ch-color-surface-bar); }
 /* HeaderGlass, behind a header's own contents: the page goes in sharp just
@@ -81,11 +89,11 @@
 .ch-header-glass > :nth-child(2) { --ch-fade-blur: calc(var(--ch-blur-sm) / 6); --ch-fade-from: 8%; --ch-fade-to: 22%; }
 .ch-header-glass > :nth-child(3) { --ch-fade-blur: calc(var(--ch-blur-sm) / 3); --ch-fade-from: 18%; --ch-fade-to: 40%; }
 .ch-header-glass > :nth-child(4) { --ch-fade-blur: calc(var(--ch-blur-sm) / 1.5); --ch-fade-from: 38%; --ch-fade-to: 80%; }
-/* PageHeader: as the page scrolls its title gets smaller, and so do the tabs
-   that stay below it (user decisions 2026-12-24). Two numbers follow the
-   scroll, 0 to 1: --ch-p for the title and the bar, --ch-q for the tabs. The
-   height a part loses comes back as its margin: the page below never jumps. */
-.ch-top { --ch-p: 0; --ch-q: 0; --ch-stuck: 0; --ch-bar-less: 0rem; }
+/* PageHeader: as the page scrolls its title gets smaller; the tabs below it stay,
+   small from the start (user decisions 2026-12-24 and 26). --ch-p follows the
+   scroll, 0 to 1, for the title and the bar. The height the bar loses comes back
+   as its margin: the page below never jumps. */
+.ch-top { --ch-p: 0; --ch-stuck: 0; --ch-bar-less: 0rem; }
 @media (width < 48rem) { .ch-top-root { --ch-bar-less: 0.75rem; } }
 .ch-top-bar { margin-bottom: calc(var(--ch-bar-less) * var(--ch-p)); }
 .ch-top-row { height: calc(4rem - var(--ch-bar-less) * var(--ch-p)); }
@@ -103,11 +111,10 @@
 .ch-clock-glass .ch-header-glass { bottom: max(-0.75rem, -1 * env(safe-area-inset-top)); }
 .ch-top-tabs {
   position: sticky; top: calc(env(safe-area-inset-top) + 4rem - var(--ch-bar-less) * var(--ch-p)); z-index: 21;
-  padding-bottom: calc(0.75rem - 0.25rem * var(--ch-q)); margin-bottom: calc(0.75rem * var(--ch-q));
+  padding-bottom: 0.5rem;
 }
-.ch-top-tabs [role='radio'] { min-height: calc(2rem - 0.5rem * var(--ch-q)); padding-block: 0; }
-/* Behind the tabs too, once they stand below the bar: 2.5rem of control and its padding, less what they have lost. */
-.ch-top-with-tabs .ch-header-glass { bottom: calc(-0.75rem - (3.25rem - 0.75rem * var(--ch-q)) * var(--ch-stuck)); }
+/* Behind the tabs too, once they stand below the bar: 2rem of control and its padding. */
+.ch-top-with-tabs .ch-header-glass { bottom: calc(-0.75rem - 2.5rem * var(--ch-stuck)); }
 @utility ch-caps {
   text-transform: var(--ch-type-control-transform);
   letter-spacing: var(--ch-type-control-tracking);
@@ -290,6 +297,10 @@
 .ch-crop-circle { box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.6); }
 
 /* Swipeable rows without a visible scrollbar (they still scroll). */
+/* Strip: a page is at least most of a screen high, so a short tab does not pull the page up. */
+.ch-strip { scrollbar-width: none; }
+.ch-strip-fit { transition: height var(--ch-motion-base) var(--ch-motion-ease); }
+.ch-strip-fit > * { min-height: 60svh; }
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
@@ -346,7 +357,9 @@
    It fades with a mask, so the page's own colour is under the name in every
    theme: words on it read on any photo. */
 .ch-cover { --ch-cover-top: 0.6; height: calc(min(100cqw, 34rem) + env(safe-area-inset-top)); mask-image: linear-gradient(to bottom, rgb(0 0 0 / var(--ch-cover-top)), black 20%, black 44%, rgb(0 0 0 / 0.45) 63%, rgb(0 0 0 / 0.14) 80%, transparent); }
-.ch-cover > img { object-position: 50% 20%; }
+.ch-cover img { object-position: 50% 20%; }
+/* Several photos lie side by side and follow the finger on the strip in front of them (0 = the first). */
+.ch-cover-track { display: flex; height: 100%; transform: translateX(calc(var(--ch-cover-at, 0) * -100%)); }
 /* How far the page has moved over it, 0 to 1 each (ProfileCover). */
 .ch-cover-photo { filter: blur(calc(var(--ch-cover-blur, 0) * 0.75rem)); }
 .ch-cover-under { filter: blur(0.75rem); scale: 1.2; }
@@ -354,13 +367,33 @@
 /* What the name leaves of it, below the bar; tapping it opens the photo. */
 @media (width < 48rem) { .ch-cover-room { height: calc(min(100cqw, 34rem) * 0.56 - var(--ch-cover-bar, 4rem)); } }
 .ch-cover-guest { --ch-cover-bar: 1.5rem; }
+/* The small round photos: halfway between the buttons and the name, which begins below the
+   status (user decision 2026-12-26). */
+.ch-cover-dots { position: absolute; right: 1rem; top: 0; bottom: calc(-1 * var(--ch-dots-below, 0rem)); display: flex; align-items: center; pointer-events: none; }
+.ch-cover-dots > * { pointer-events: auto; }
 /* Installed: it comes in softly below the clock. */
 @media (display-mode: standalone) { .ch-cover { --ch-cover-top: 0; } }
 /* A profile's accounts: always one line, the letters as large as that leaves room for and never
    larger than the page's own. Each account is its icon with its space and a point (1.95em) and
-   its letters (0.6em at most), 1em apart; what is left over goes between them. */
+   its letters (0.6em at most), at least 1em apart, and spread over the whole width, however
+   few they are (user decision 2026-12-26). */
+/* What is good to know about somebody, in blocks: two beside each other on a phone, four on a
+   desktop, and no row is ever left half empty. */
+.ch-facts { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.ch-facts > * { flex: 1 1 calc(50% - 0.75rem); }
+.ch-facts > .ch-fact-wide { flex-basis: 100%; }
+@media (min-width: 48rem) {
+  .ch-facts { gap: 1rem; }
+  .ch-facts > * { flex-basis: calc(25% - 1rem); }
+  .ch-facts > .ch-fact-wide { flex-basis: calc(50% - 1rem); }
+}
+/* Two times on one line with their day. */
+@media (max-width: 47.99rem) {
+  .ch-times input { width: 4.5rem; flex: none; font-size: 0.875rem; }
+  .ch-times input::-webkit-calendar-picker-indicator { display: none; }
+}
 .ch-accounts { container-type: inline-size; }
-.ch-accounts > ul { --ch-accounts-em: calc(var(--ch-accounts-count) * 2.95 + var(--ch-accounts-letters) * 0.6 - 1); display: flex; gap: clamp(1em, calc(1em + (100cqw - var(--ch-accounts-em) * 1em) / var(--ch-accounts-count)), 1.75em); white-space: nowrap; font-size: min(1rem, calc(100cqw / var(--ch-accounts-em))); }
+.ch-accounts > ul { --ch-accounts-em: calc(var(--ch-accounts-count) * 2.95 + var(--ch-accounts-letters) * 0.6 - 1); display: flex; justify-content: space-between; gap: 1em; white-space: nowrap; font-size: min(1rem, calc(100cqw / var(--ch-accounts-em))); }
 .ch-accounts > ul > li > * { gap: 0.45em; }
 .ch-accounts svg { width: 1.2em; height: 1.2em; }
 /* A hero's photo fades out into the page itself, at its foot and, from tablets

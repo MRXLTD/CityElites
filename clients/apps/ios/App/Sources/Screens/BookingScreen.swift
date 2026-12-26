@@ -105,7 +105,7 @@ struct BookingScreen: View {
                 Text(c.offer.title)
                     .displayFont(28)
                     .foregroundStyle(theme.fg)
-                StatusPill(BookingText.status(c.status))
+                StatusPill(BookingText.status(c.status), tone: BookingText.tone(c.status))
             }
 
             // What the page was opened for comes first.

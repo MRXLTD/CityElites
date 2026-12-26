@@ -101,6 +101,11 @@ enum Sample {
 
     // MARK: - Invitations (API-shaped JSON, like the bookings)
 
+    static let savedBrands: [Profile.Person] = [
+        Profile.Person(username: "old-town-wine-room", name: "Old Town Wine Room", imageUrl: nil, city: "Rīga", audience: nil, status: "4.9/5", elite: false),
+        Profile.Person(username: "harbour-baths", name: "Harbour Baths", imageUrl: nil, city: "Rīga", audience: nil, status: "New", elite: false),
+    ]
+
     static let allInvitations: [Invitation] = {
         let now = Date()
         func at(days: Int, hour: Int) -> String {
@@ -180,6 +185,8 @@ enum Sample {
         }.joined()
         let json = """
         {"data": [
+         {"kind": "support", "collaboration_id": null, "code": "TCARD", "status": "open", "title": "My card does not open",
+          "other": {"name": "Member Support", "image_url": null}, "last_message": "Please update the app and open it again.", "last_at": "\(ago(12))", "unread": 1},
          {"collaboration_id": 1, "code": "CSPAM", "status": "confirmed", "title": "Spa morning",
           "other": {"name": "Harbour Baths", "image_url": null}, "last_message": "See you this morning! Ask for Anna at the desk.", "last_at": "\(ago(18))", "unread": 2},
          {"collaboration_id": 2, "code": "CWINE", "status": "confirmed", "title": "Tasting menu for two",
@@ -204,7 +211,7 @@ enum Sample {
           {"id": 15, "mine": false, "body": "See you this morning! Ask for Anna at the desk.", "photo_url": null, "file": null, "location": null, "edited": false, "created_at": "\(ago(18))", "changeable": false}
         """ : ""
         let json = """
-        {"collaboration_id": \(row.collaborationId), "code": "\(code)", "status": "\(row.status)", "title": "\(row.title)",
+        {"collaboration_id": \(row.collaborationId ?? 0), "code": "\(code)", "status": "\(row.status)", "title": "\(row.title)",
          "other": {"name": "\(row.other.name)", "image_url": null, "username": "brand"},
          "invitation": {"title": "\(row.title)", "image_url": null, "starts_at": null, "any_time": false, "by_brand": false},
          "can_send": \(row.status != "requested"), "lock_reason": \(row.status == "requested" ? "\"not_started\"" : "null"),
@@ -225,8 +232,19 @@ enum Sample {
     static func profile(_ username: String) -> Profile? {
         if username == handle {
             let photo = LaunchOptions.profilePhoto.map { "\"\($0)\"" } ?? "null"
+            let photos = LaunchOptions.profilePhoto.map { "{\"image_url\": \"\($0)\", \"photo_url\": \"\($0)\"}" }.map { [$0, $0, $0].joined(separator: ", ") } ?? ""
             let json = """
-            {"type": "influencer", "username": "\(handle)", "code": "MLEOM", "name": "\(member)", "real_name": "Leonardo Marin", "image_url": \(photo),
+            {"type": "influencer", "username": "\(handle)", "code": "MLEOM", "name": "\(member)", "real_name": "Leonardo Marin", "image_url": \(photo), "photos": [\(photos)],
+             "intro": "Seafood, slow mornings and golden light.",
+             "about": {"answers": [{"key": "make_best", "question": "What I make best", "answer": "Short films that smell of dinner."},
+                                   {"key": "ask_me", "question": "Ask me about", "answer": "The best sardines north of Lisbon."}],
+                       "details": [{"key": "languages", "label": "Languages", "value": "English, Latvian"}, {"key": "ready", "label": "Ready within", "value": "3 days after the visit"},
+                                   {"key": "company", "label": "I usually bring", "value": "One friend who helps me film"}],
+                       "hours": [], "links": [{"name": "My portfolio", "url": "https://example.com"}], "more": "Based in Rīga, often by the sea."},
+             "collaborators": {"total": 3, "page": 1, "pages": 1, "people": [
+               {"username": "old-town-wine-room", "name": "Old Town Wine Room", "image_url": null, "city": "Rīga", "audience": null, "status": "4.9/5", "elite": false},
+               {"username": "harbour-baths", "name": "Harbour Baths", "image_url": null, "city": "Rīga", "audience": null, "status": "4.7/5", "elite": false},
+               {"username": "linen-atelier", "name": "Linen Atelier", "image_url": null, "city": "Lisbon", "audience": null, "status": "New", "elite": false}]},
              "place": "Rīga",
              "niches": ["Food & Drink", "Travel"],
              "socials": [{"platform": "instagram", "username": "leomarin", "followers": 48200}, {"platform": "tiktok", "username": "leo.marin", "followers": 12100}],
@@ -241,8 +259,15 @@ enum Sample {
             .map { #"{"id": \#($0.id), "code": "\#($0.code)", "title": "\#($0.title)", "subtitle": "\#(brand.name)", "cover_url": null, "date": ""}"# }
             .joined(separator: ",")
         let json = """
-        {"type": "brand", "username": "\(username)", "code": "BXXXX", "name": "\(brand.name)", "image_url": null, 
-         "place": "Rīga", "niches": ["Food & Drink"], "socials": [], "audience": null,
+        {"type": "brand", "username": "\(username)", "code": "BXXXX", "name": "\(brand.name)", "image_url": null, "saved": true,
+         "place": "Rīga", "niches": ["Food & Drink"], "audience": null, "intro": "Wine and small plates by candlelight.",
+         "socials": [{"platform": "instagram", "username": "\(username)", "followers": null}, {"platform": "facebook", "username": "\(username)", "followers": null}, {"platform": "tiktok", "username": "\(username)", "followers": null}],
+         "about": {"answers": [{"key": "known_for", "question": "What we’re known for", "answer": "A cellar older than the street above it."}],
+                   "details": [{"key": "filming", "label": "Filming", "value": "Tripods welcome, no flash"}, {"key": "dress", "label": "Dress code", "value": "Smart casual"}],
+                   "hours": [{"days": "Tue to Fri", "time": "17:00 to 23:00"}, {"days": "Sat and Sun", "time": "12:00 to 00:00"}], "links": [], "more": null},
+         "collaborators": {"total": 2, "page": 1, "pages": 1, "people": [
+           {"username": "anna", "name": "Anna Berzina", "image_url": null, "city": "Rīga", "audience": 129000, "status": "City Elite", "elite": true},
+           {"username": "tomas", "name": "Tomas Vale", "image_url": null, "city": "Lisbon", "audience": 24000, "status": "Insider", "elite": false}]},
          "locations": {"count": 1, "cities": ["Rīga"]}, "open_invitations": 1,
          "standing": {"completed": 7, "label": null, "badge": null},
          "reply_time": "", "reply_minutes": 42, "items": [\(items)], "is_me": false, "can_invite": false}
@@ -252,10 +277,18 @@ enum Sample {
 
     // MARK: - Account
 
+    private static var accountPhotos: String {
+        guard let url = LaunchOptions.profilePhoto else { return "" }
+        return [(1, true), (2, false), (3, false)].map { id, main in
+            "{\"id\": \(id), \"main\": \(main), \"image_url\": \"\(url)\", \"photo_url\": \"\(url)\", \"frame\": null}"
+        }.joined(separator: ", ")
+    }
+
     static var account: AccountData {
         let json = """
         {"user": \(meJSON),
          "known_as": "Leo", "business_name": null, "contact_name": "Rui Matos", "contact_phone": "+351912345678",
+         "photos": [\(accountPhotos)], "max_photos": 5,
          "socials": [{"platform": "instagram", "username": "leomarin", "following_count": 48200, "crawled": true, "verified_at": "2026-12-17T03:00:00Z"},
                      {"platform": "tiktok", "username": "leo.marin", "following_count": 12100, "crawled": true, "verified_at": null}],
          "platforms": ["instagram", "tiktok", "youtube", "facebook", "x"],
@@ -286,6 +319,7 @@ enum Sample {
         let isBrand = ["logo", "location", "contact"].contains(wanted)
         let step = SetupStep(rawValue: wanted) ?? .photo
         var me = isBrand ? brandMe : Sample.me
+        me.setupSteps = SetupStep.all(brand: isBrand).map(\.rawValue)
         me.setup = SetupStep.all(brand: isBrand).drop { $0 != step }.map(\.rawValue)
         return me
     }

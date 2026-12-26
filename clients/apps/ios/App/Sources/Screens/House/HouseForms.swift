@@ -244,9 +244,9 @@ struct GalleryEditor: View {
         .fullScreenCover(item: $picked) { photo in
             PhotoCropper(image: photo.image) {
                 picked = nil
-            } use: { jpeg in
+            } use: { framed in
                 picked = nil
-                Task { await upload(jpeg) }
+                Task { await upload(framed.jpeg) }
             }
         }
     }

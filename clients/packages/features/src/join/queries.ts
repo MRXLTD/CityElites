@@ -1,10 +1,22 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { ApiFailure, unwrap, useApi } from '../api';
 import { useSignedIn } from '../session';
 
 export function useJoinOptions() {
   const api = useApi();
   return useQuery({ queryKey: ['join', 'options'], queryFn: async () => unwrap(await api.GET('/join/options')), staleTime: 10 * 60_000 });
+}
+
+/** Cities that begin like this, the largest first. */
+export function useCityNames(q: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['join', 'cities', q.toLowerCase()],
+    queryFn: async () => unwrap(await api.GET('/join/cities', { params: { query: { q } } })),
+    enabled: q.length >= 2,
+    placeholderData: keepPreviousData,
+    staleTime: 10 * 60_000,
+  });
 }
 
 /** A creator's request (brands register with useRegisterBrand). */

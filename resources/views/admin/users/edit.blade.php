@@ -181,6 +181,10 @@
             @endif
 
             @if ($editedUser->brandProfile)
+                @include('admin.users.socials', ['socials' => $editedUser->brandProfile->socials ?? [], 'counted' => false])
+            @endif
+
+            @if ($editedUser->brandProfile)
                 <div class="card mb-4">
                     <div class="card-header"><h3 class="card-title">Team ({{ $team->count() }})</h3></div>
                     <div class="table-responsive">
@@ -282,50 +286,7 @@
                     </div>
                 </div>
 
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h3 class="card-title">Social Accounts</h3>
-                        <form method="POST" action="{{ route('admin.users.crawl', $editedUser) }}" class="card-actions">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Count now</button></form>
-                    </div>
-                    <form method="POST" action="{{ route('admin.users.socials.update', $editedUser) }}">
-                        @csrf
-                        <div class="card-body">
-                            <div id="socials-rows">
-                                @forelse ($editedUser->influencerProfile?->socials ?? [] as $index => $social)
-                                    <div class="row g-2 mb-2 social-row">
-                                        <div class="col-md-3">
-                                            <select name="socials[{{ $index }}][platform]" class="form-select">
-                                                @foreach (array_keys(\App\Models\InfluencerSocial::PLATFORM_LABELS) as $platform)
-                                                    <option value="{{ $platform }}" {{ $social->platform === $platform ? 'selected' : '' }}>{{ \App\Models\InfluencerSocial::PLATFORM_LABELS[$platform] }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <div class="input-icon">
-                                                <input type="text" name="socials[{{ $index }}][username]" class="form-control" value="{{ $social->username }}" placeholder="username">
-                                                <span class="input-icon-addon"><i class="ti ti-at"></i></span>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <div class="form-control-plaintext" title="Crawled, not editable">{{ number_format($social->following_count) }} followers</div>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button>
-                                        </div>
-                                        <div class="col-12 small text-secondary">{{ $social->crawlStatus() }}.</div>
-                                    </div>
-                                @empty
-                                @endforelse
-                            </div>
-                            <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="add-social-row">
-                                <i class="ti ti-plus me-1"></i> Add Platform
-                            </button>
-                        </div>
-                        <div class="card-footer text-end">
-                            <button type="submit" class="btn btn-primary">Save Social Accounts</button>
-                        </div>
-                    </form>
-                </div>
+                @include('admin.users.socials', ['socials' => $editedUser->influencerProfile?->socials ?? collect(), 'counted' => true])
 
                 <div class="card mb-4">
                     <div class="card-header">
@@ -356,26 +317,81 @@
 
         <div class="col-lg-4">
             @if ($profile)
+                @php
+                    $photos = $profile->photos();
+                    $written = \App\Domain\Identity\About::of($editedUser);
+                    $about = \App\Domain\Identity\About::shown($editedUser, $written);
+                @endphp
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h3 class="card-title">Profile Picture</h3>
+                        <h3 class="card-title">Photos</h3>
+                        <div class="card-actions text-secondary small">{{ $photos->count() }} of {{ \App\Domain\Identity\ProfilePhotos::MAX }}</div>
                     </div>
-                    <div class="card-body text-center">
-                        @if ($profile->profile_image)
-                            <img src="{{ $profile->profileImageUrl() }}" alt="" class="rounded-circle mb-3" style="width: 120px; height: 120px; object-fit: cover;">
-                        @else
-                            <div class="avatar avatar-xl rounded-circle mb-3 mx-auto bg-secondary-lt">
-                                <i class="ti ti-user" style="font-size: 2.5rem;"></i>
+                    <div class="card-body">
+                        @forelse ($photos as $photo)
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <a href="{{ $photo->largeUrl() }}" target="_blank" rel="noopener"><img src="{{ $photo->url() }}" alt="Photo {{ $loop->iteration }}" class="rounded" style="width: 72px; height: 72px; object-fit: cover;"></a>
+                                <div class="flex-grow-1">
+                                    @if ($loop->first)
+                                        <span class="badge bg-lime-lt">Main photo</span>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.users.photos.main', [$editedUser, $photo]) }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Make main photo</button>
+                                        </form>
+                                    @endif
+                                </div>
+                                <form method="POST" action="{{ route('admin.users.photos.destroy', [$editedUser, $photo]) }}" onsubmit="return confirm('Remove this photo?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
                             </div>
-                        @endif
+                        @empty
+                            <p class="text-secondary">No photo yet.</p>
+                        @endforelse
 
                         <form method="POST" action="{{ route('admin.users.avatar', $editedUser) }}" enctype="multipart/form-data">
                             @csrf
                             <input type="file" name="avatar" class="form-control mb-2" accept="image/*" data-frame="1200x1200" data-round aria-label="New photo" required>
-                            <button type="submit" class="btn btn-outline-primary w-100">Upload New Photo</button>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-outline-primary flex-fill">{{ $photos->isEmpty() ? 'Upload' : 'Replace the main photo' }}</button>
+                                @if ($photos->isNotEmpty() && $photos->count() < \App\Domain\Identity\ProfilePhotos::MAX)
+                                    <button type="submit" name="add" value="1" class="btn btn-outline-secondary flex-fill">Add</button>
+                                @endif
+                            </div>
                         </form>
                     </div>
                 </div>
+
+                @if ($written->intro || $about)
+                    <div class="card mb-4">
+                        <div class="card-header"><h3 class="card-title">In their own words</h3></div>
+                        <div class="list-group list-group-flush">
+                            @foreach (array_filter([
+                                'intro' => $written->intro ? ['Intro line', [$written->intro]] : null,
+                                'answers' => ! empty($about['answers']) ? ['Questions', array_map(fn ($a) => $a['question'].': '.$a['answer'], $about['answers'])] : null,
+                                'details' => ! empty($about['details']) ? ['Good to know', array_map(fn ($d) => $d['label'].': '.$d['value'], $about['details'])] : null,
+                                'hours' => ! empty($about['hours']) ? ['Opening hours', array_map(fn ($h) => $h['days'].': '.$h['time'], $about['hours'])] : null,
+                                'links' => ! empty($about['links']) ? ['Links', array_map(fn ($l) => $l['name'].' ('.$l['url'].')', $about['links'])] : null,
+                                'more' => ! empty($about['more']) ? ['Anything else', [$about['more']]] : null,
+                            ]) as $part => [$title, $lines])
+                                <div class="list-group-item d-flex gap-3">
+                                    <div class="flex-grow-1" style="min-width: 0;">
+                                        <div class="text-secondary small">{{ $title }}</div>
+                                        @foreach ($lines as $line)<div class="text-break">{{ $line }}</div>@endforeach
+                                    </div>
+                                    <form method="POST" action="{{ route('admin.users.about.destroy', $editedUser) }}" onsubmit="return confirm('Remove this from the profile?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="part" value="{{ $part }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                    </form>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             @endif
 
             @if ($editedUser->account_type !== 'admin')
@@ -408,6 +424,8 @@
                             @if ($editedUser->account_type === 'brand')<dt class="col-6">Invitations</dt><dd class="col-6"><a href="{{ route('admin.invitations.index', ['q' => $editedUser->code]) }}">See all</a></dd>@endif
                             @if ($editedUser->account_type === 'influencer')<dt class="col-6">Audience</dt><dd class="col-6">{{ number_format((int) $editedUser->influencerProfile?->audience()) }}</dd>@endif
                             @if ($savedCreators)<dt class="col-6">Saved creators</dt><dd class="col-6">{{ $savedCreators }}</dd>@endif
+                            @if ($savedBrands)<dt class="col-6">Saved brands</dt><dd class="col-6">{{ $savedBrands }}</dd>@endif
+                            @if ($savedBy)<dt class="col-6">Saved by</dt><dd class="col-6">{{ $savedBy }} {{ \Illuminate\Support\Str::plural('creator', $savedBy) }}</dd>@endif
                             <dt class="col-6">Last opened</dt><dd class="col-6">{{ $lastDay ? \Illuminate\Support\Carbon::parse($lastDay)->format('M j, Y') : 'Not since 0.16.0' }}</dd>
                             <dt class="col-6">Appearance</dt><dd class="col-6">{{ ucfirst((string) $editedUser->theme_mode) }} · {{ ucfirst((string) $editedUser->accent_color) }}</dd>
                             <dt class="col-6">Message chime</dt><dd class="col-6">{{ $editedUser->notification_sound_enabled ? 'On' : 'Off' }}</dd>
@@ -679,7 +697,7 @@
 
         var socialsRows = document.getElementById('socials-rows');
         var addSocialBtn = document.getElementById('add-social-row');
-        var socialIndex = {{ $editedUser->influencerProfile?->socials->count() ?? 0 }};
+        var socialIndex = {{ count($editedUser->influencerProfile?->socials ?? $editedUser->brandProfile?->socials ?? []) }};
 
         if (addSocialBtn) {
             addSocialBtn.addEventListener('click', function () {
@@ -692,7 +710,7 @@
                     '<option value="x">X</option></select></div>' +
                     '<div class="col-md-4"><div class="input-icon"><input type="text" name="socials[' + socialIndex + '][username]" class="form-control" placeholder="username">' +
                     '<span class="input-icon-addon"><i class="ti ti-at"></i></span></div></div>' +
-                    '<div class="col-md-3"><div class="form-control-plaintext text-secondary">Crawled after saving</div></div>' +
+                    '<div class="col-md-3"><div class="form-control-plaintext text-secondary">' + (socialsRows.dataset.counted ? 'Crawled after saving' : '') + '</div></div>' +
                     '<div class="col-md-2"><button type="button" class="btn btn-outline-danger remove-row"><i class="ti ti-trash"></i></button></div>';
                 socialsRows.appendChild(row);
                 socialIndex++;

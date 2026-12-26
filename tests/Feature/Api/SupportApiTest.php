@@ -54,8 +54,8 @@ class SupportApiTest extends TestCase
         $this->actingAs($admin)->get(route('admin.inbox.index'))->assertOk()->assertSee($code)->assertSee('Waiting for us');
         $this->actingAs($admin)->get(route('admin.support.show', $ticket))->assertOk()->assertSee('It spins and then nothing.');
         $this->actingAs($admin)->post(route('admin.support.reply', $ticket), ['body' => 'Try updating the app, then open it again.'])->assertSessionHas('admin_success');
-        Mail::assertSent(SupportTicketReplyMail::class, fn ($m) => $m->hasTo($creator->user->email) && str_contains($m->render(), 'Try updating the app') && str_contains($m->render(), '/me/support/'.$code));
-        $this->assertTrue(AppNotification::query()->where('user_id', $creator->user->id)->where('type', 'support_reply')->where('url', '/me/support/'.$code)->exists());
+        Mail::assertSent(SupportTicketReplyMail::class, fn ($m) => $m->hasTo($creator->user->email) && str_contains($m->render(), 'Try updating the app') && str_contains($m->render(), '/inbox/'.$code));
+        $this->assertTrue(AppNotification::query()->where('user_id', $creator->user->id)->where('type', 'support_reply')->where('url', '/inbox/'.$code)->exists());
 
         Sanctum::actingAs($creator->user);
         $this->getJson('/api/v1/support/tickets')->assertJsonPath('data.0.unread', 1)->assertJsonPath('data.0.last_from_support', true);
@@ -99,6 +99,37 @@ class SupportApiTest extends TestCase
         Sanctum::actingAs($creator->user);
         $this->getJson("/api/v1/support/tickets/{$code}")->assertJsonPath('open', false)->assertJsonPath('closed_by', 'support')->assertJsonCount(2, 'messages');
         $this->postJson("/api/v1/support/tickets/{$code}/messages", ['body' => 'Thanks'])->assertStatus(409);
+    }
+
+    public function test_requests_stand_in_the_inbox_beside_the_other_conversations(): void
+    {
+        Mail::fake();
+        $creator = $this->makeInfluencer();
+        $admin = $this->makeUser('admin');
+        Sanctum::actingAs($creator->user);
+        $code = $this->postJson('/api/v1/support/tickets', ['body' => 'My card will not open.'])->json('code');
+        $this->getJson('/api/v1/inbox')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.kind', 'support')->assertJsonPath('data.0.code', $code)->assertJsonPath('data.0.collaboration_id', null)
+            ->assertJsonPath('data.0.other.name', 'Member Support')->assertJsonPath('data.0.title', 'My card will not open.')->assertJsonPath('data.0.unread', 0);
+
+        $this->actingAs($admin)->post(route('admin.support.reply', SupportTicket::query()->sole()), ['body' => 'Try updating the app.'])->assertSessionHas('admin_success');
+        // An unread message, not an update as well.
+        Sanctum::actingAs($creator->user);
+        $this->getJson('/api/v1/inbox')->assertJsonPath('data.0.unread', 1)->assertJsonPath('data.0.last_message', 'Try updating the app.');
+        $this->getJson('/api/v1/inbox/summary')->assertJson(['unread' => 1, 'messages' => 1, 'updates' => 0]);
+        $this->getJson('/api/v1/notifications')->assertJsonCount(0, 'data');
+        // Builds from before that keep the page they have.
+        $old = ['X-App-Version' => '0.17.2 (202)'];
+        $this->getJson('/api/v1/inbox', $old)->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/inbox/summary', $old)->assertJson(['messages' => 0, 'updates' => 1]);
+        $this->getJson('/api/v1/notifications', $old)->assertJsonPath('data.0.url', '/me/support/'.$code);
+
+        $this->getJson("/api/v1/support/tickets/{$code}")->assertOk();
+        $this->getJson('/api/v1/inbox/summary')->assertJson(['unread' => 0]);
+        // Nobody else sees any of it.
+        Sanctum::actingAs($this->makeInfluencer()->user);
+        $this->getJson('/api/v1/inbox')->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/inbox/summary')->assertJson(['unread' => 0]);
     }
 
     public function test_older_apps_still_open_a_request(): void

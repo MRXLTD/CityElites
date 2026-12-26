@@ -22,7 +22,7 @@ class SupportTicketResource extends JsonResource
     {
         /** @var SupportTicket $t */
         $t = $this->resource;
-        $last = $t->relationLoaded('latestMessage') ? $t->getRelation('latestMessage') : $t->messages()->reorder('id', 'desc')->first();
+        $last = $t->latestMessage;
 
         return [
             'code' => $t->code,

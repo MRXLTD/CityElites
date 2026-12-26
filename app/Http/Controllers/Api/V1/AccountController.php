@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Collaboration;
-use App\Domain\Identity\LoginCodes;
+use App\Domain\Identity\ConfirmCodes;
+use App\Domain\Identity\ProfilePhotos;
 use App\Domain\Membership\Leaving;
 use App\Domain\Membership\Setup;
 use App\Domain\Social\FollowerSync;
@@ -11,11 +12,13 @@ use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ProfilePhotoInput;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\BrandProfile;
 use App\Models\ContentNiche;
 use App\Models\InfluencerProfile;
 use App\Models\Location;
+use App\Models\ProfilePhoto;
 use App\Models\User;
 use App\Services\EmailChangeService;
 use App\Services\ImageCropService;
@@ -23,8 +26,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Account Settings for the v2 app: the same rules as the original
@@ -115,38 +121,118 @@ class AccountController extends Controller
     }
 
     /**
-     * Upload a profile photo
+     * Upload the main profile photo
      *
      * Any photo; it is centre-cropped to a square, kept at 500×500 and, for the
-     * top of the profile, at up to 1200×1200.
+     * top of the profile, at up to 1200×1200. It takes the place of the main one.
+     * Framed in the app, the whole picture comes along as `original` with the
+     * part that is shown (`frame`, each number 0 to 1), so that it can be framed again.
      */
-    public function photo(Request $request, ImageCropService $images): JsonResponse
+    public function photo(ProfilePhotoInput $request, ProfilePhotos $photos): JsonResponse
     {
-        $user = $request->user();
-        $request->validate(['photo' => ['required', 'image', 'mimes:jpeg,png,webp,gif', 'max:15360']]);
-        $profile = $user->account_type === 'brand' ? $user->brandProfile : $user->influencerProfile;
-        abort_unless($profile, 422, 'This account has no profile.');
+        $photos->setMain($this->withProfile($request), $request->file('photo'), $request->file('original'), $request->frame());
 
-        $saved = $images->saveProfile($request->file('photo'), $user->account_type === 'brand' ? 'brands' : 'influencers');
-        $profile->update(['profile_image' => $saved['path']]);
-        if ($profile instanceof BrandProfile) {
-            $profile->completeIfReady();
-        }
-
-        FollowerSync::afterResponse($user->influencerProfile?->id);
-
-        return response()->json($this->payload($user->fresh()));
+        return $this->photosChanged($request);
     }
 
     /**
-     * Replace social accounts (creators)
+     * Add a profile photo
      *
-     * The full list; handles are stored without a leading @.
+     * Up to five (`max_photos`); as `POST /account/photo`, which only ever changes the main one.
+     */
+    public function addPhoto(ProfilePhotoInput $request, ProfilePhotos $photos): JsonResponse
+    {
+        $photos->add($this->withProfile($request), $request->file('photo'), $request->file('original'), $request->frame());
+
+        return $this->photosChanged($request);
+    }
+
+    /**
+     * Change a profile photo
+     *
+     * Another picture in its place; or, with `reframed`, another part of the
+     * same one: the picture behind it stays.
+     */
+    public function changePhoto(ProfilePhotoInput $request, int $photo, ProfilePhotos $photos): JsonResponse
+    {
+        $old = $this->own($request, $photo);
+        $photos->replace($request->user(), $old, $request->file('photo'), $request->file('original'), $request->frame(), $request->boolean('reframed'));
+
+        return $this->photosChanged($request);
+    }
+
+    /**
+     * Make a photo the main one
+     *
+     * It comes first and is the one shown everywhere else.
+     */
+    public function mainPhoto(Request $request, int $photo, ProfilePhotos $photos): JsonResponse
+    {
+        $photos->makeMain($request->user(), $this->own($request, $photo));
+
+        return $this->photosChanged($request);
+    }
+
+    /**
+     * Remove a profile photo
+     *
+     * The next one becomes the main photo when it was that one. The only photo stays (422).
+     */
+    public function removePhoto(Request $request, int $photo, ProfilePhotos $photos): JsonResponse
+    {
+        $photos->remove($request->user(), $this->own($request, $photo));
+
+        return $this->photosChanged($request);
+    }
+
+    /**
+     * The whole picture behind a photo
+     *
+     * For framing it again; the photo itself where there is no more. Only for its
+     * member. `frame` in the account's `photos` is the part that is shown.
+     */
+    public function originalPhoto(Request $request, int $photo): BinaryFileResponse
+    {
+        $p = $this->own($request, $photo);
+        $file = $p->whole !== null && Storage::disk('local')->exists($p->whole)
+            ? Storage::disk('local')->path($p->whole)
+            : Storage::disk('public')->path(Str::after((string) ImageCropService::largest($p->path), 'storage/'));
+        abort_unless(is_file($file), 404);
+
+        return response()->file($file, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function withProfile(Request $request): User
+    {
+        abort_unless(ProfilePhotos::profile($request->user()) !== null, 422, 'This account has no profile.');
+
+        return $request->user();
+    }
+
+    private function own(Request $request, int $id): ProfilePhoto
+    {
+        return ProfilePhoto::query()->where('user_id', $request->user()->id)->findOrFail($id);
+    }
+
+    private function photosChanged(Request $request): JsonResponse
+    {
+        $user = $request->user()->fresh();
+        FollowerSync::afterResponse($user->influencerProfile?->id);
+
+        return response()->json($this->payload($user));
+    }
+
+    /**
+     * Replace social accounts
+     *
+     * The full list; handles are stored without a leading @. A creator keeps at
+     * least one and their followers are counted; for a brand they are links alone.
      */
     public function socials(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user->account_type === 'influencer' && $user->influencerProfile, 403);
+        $profile = ProfilePhotos::profile($user);
+        abort_unless($profile !== null, 403);
         $request->merge(['socials' => collect((array) $request->input('socials'))->map(fn ($s) => is_array($s) ? ['username' => ltrim((string) ($s['username'] ?? ''), '@')] + $s : $s)->all()]);
         $data = $request->validate([
             // Who finished the setup keeps at least one.
@@ -155,7 +241,6 @@ class AccountController extends Controller
             'socials.*.username' => ['required', 'string', 'max:255'],
         ]);
 
-        $profile = $user->influencerProfile;
         // Handles only: the follower count is crawled (InfluencerSocial).
         $profile->syncSocials($data['socials']);
 
@@ -201,10 +286,7 @@ class AccountController extends Controller
         abort_unless($request->user()->account_type === 'influencer', 403);
         $q = trim((string) $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']])['q']);
 
-        return ['data' => Location::query()->where('name', 'ilike', addcslashes($q, '%_\\').'%')
-            ->orderByDesc('population')->limit(10)->get(['id', 'name', 'country'])
-            ->map(fn (Location $l) => ['id' => (int) $l->id, 'name' => (string) $l->name, 'country' => $l->country === null ? null : (string) $l->country])
-            ->all()];
+        return ['data' => Location::startingWith($q)];
     }
 
     /**
@@ -267,14 +349,14 @@ class AccountController extends Controller
      * Cancel my card (Leave)
      *
      * Confirmed with the `password`, or with a `code` from `POST
-     * /auth/login-code` (who never chose a password has only that); an
+     * /account/confirm-code` (who never chose a password has only that); an
      * optional `reason`. The account goes (live bookings are cancelled first,
      * so the other party is told); who held the card is kept for admin and
      * the number is never issued again. Signs out, unless the login has
      * another brand (`signed_in`). In a brand's team only whoever opened the
      * brand can do this (`only_main`).
      */
-    public function destroy(Request $request, Leaving $leaving, LoginCodes $codes): JsonResponse
+    public function destroy(Request $request, Leaving $leaving, ConfirmCodes $codes): JsonResponse
     {
         $user = $request->user();
         $data = $request->validate([
@@ -283,7 +365,7 @@ class AccountController extends Controller
             'reason' => ['nullable', 'string', 'max:2000'],
         ]);
         $login = $this->requireMain($request);
-        SecurityController::confirmIsMember($login, $codes, $data['password'] ?? null, $data['code'] ?? null);
+        SecurityController::confirmIsMember($login, $codes->to('leave'), $data['password'] ?? null, $data['code'] ?? null);
 
         // Whoever has another brand goes on with that one, signed in as they are.
         $goesOn = Acting::seats($login)->count() > 1;
@@ -359,12 +441,14 @@ class AccountController extends Controller
         $creator = $user->influencerProfile;
         $brand = $user->brandProfile;
         $login = Acting::for($user)->login;
-        $crawl = app(FollowerSync::class);
 
         return [
             'user' => new UserResource($user),
             /** Cancel my card asks for the password when there is one, else an emailed code. */
             'has_password' => (bool) $login->hasPassword(),
+            /** Up to `max_photos`, the main one first. */
+            'photos' => self::photos($creator ?? $brand),
+            'max_photos' => ProfilePhotos::MAX,
             /** Creators: only the member and our team see it. */
             'phone' => $creator?->phone,
             /** Until the first setup is done; after that only our team sees it. */
@@ -373,14 +457,8 @@ class AccountController extends Controller
             'business_name' => $brand?->business_name,
             'contact_name' => $brand?->contact_name,
             'contact_phone' => $brand?->contact_phone,
-            'socials' => $creator ? $creator->socials()->orderBy('id')->get()->map(fn ($s) => [
-                'platform' => (string) $s->platform,
-                'username' => (string) $s->username,
-                'following_count' => (int) $s->following_count,
-                // crawled: the count comes from the platform and cannot be typed.
-                'crawled' => (bool) $crawl->isCrawled((string) $s->platform),
-                'verified_at' => $s->verified_at?->toIso8601String(),
-            ])->values()->all() : [],
+            /** crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+            'socials' => $this->handles($creator ?? $brand),
             'platforms' => self::PLATFORMS,
             'cities' => $creator ? $creator->locations()->with('location')->orderBy('sort_order')->get()
                 ->filter(fn ($l) => $l->location)->map(fn ($l) => [
@@ -397,5 +475,46 @@ class AccountController extends Controller
             /** In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
             'own_name' => $brand && ! $login->is($user) ? (string) $login->name : null,
         ];
+    }
+
+    /**
+     * `frame`: the part of the whole picture that is shown, each number 0 to 1; null: there is no more than the photo.
+     *
+     * @return list<array{id: int, main: bool, image_url: string, photo_url: string, frame: array{x: float, y: float, width: float, height: float}|null}>
+     */
+    private static function photos(InfluencerProfile|BrandProfile|null $profile): array
+    {
+        return $profile === null ? [] : $profile->photos()->values()->map(fn (ProfilePhoto $p, int $i) => [
+            'id' => (int) $p->id,
+            'main' => $i === 0,
+            'image_url' => $p->url(),
+            'photo_url' => $p->largeUrl(),
+            'frame' => $p->frame === null ? null : ['x' => (float) $p->frame['x'], 'y' => (float) $p->frame['y'], 'width' => (float) $p->frame['width'], 'height' => (float) $p->frame['height']],
+        ])->all();
+    }
+
+    /** @return list<array{platform: string, username: string, following_count: int, crawled: bool, verified_at: string|null}> */
+    private function handles(InfluencerProfile|BrandProfile|null $profile): array
+    {
+        $crawl = app(FollowerSync::class);
+        $handles = [];
+        if ($profile instanceof BrandProfile) {
+            foreach ($profile->socials ?? [] as $s) {
+                $handles[] = ['platform' => (string) $s['platform'], 'username' => (string) $s['username'], 'following_count' => 0, 'crawled' => false, 'verified_at' => null];
+            }
+
+            return $handles;
+        }
+        foreach ($profile?->socials()->orderBy('id')->get() ?? [] as $s) {
+            $handles[] = [
+                'platform' => (string) $s->platform,
+                'username' => (string) $s->username,
+                'following_count' => (int) $s->following_count,
+                'crawled' => (bool) $crawl->isCrawled((string) $s->platform),
+                'verified_at' => $s->verified_at?->toIso8601String(),
+            ];
+        }
+
+        return $handles;
     }
 }

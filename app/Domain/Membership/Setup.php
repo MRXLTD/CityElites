@@ -4,7 +4,9 @@ namespace App\Domain\Membership;
 
 use App\Domain\Collaboration\CollaborationException;
 use App\Domain\Site\SiteTexts;
+use App\Domain\Team\Team;
 use App\Models\User;
+use App\Support\AppVersion;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -16,9 +18,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class Setup
 {
-    public const CREATOR = ['photo', 'name', 'socials', 'birthday', 'phone'];
+    /** A password comes first of all (user decision 2026-12-26), for whoever has none. */
+    public const CREATOR = ['password', 'photo', 'name', 'socials', 'birthday', 'phone'];
 
-    public const BRAND = ['photo', 'location', 'contact'];
+    public const BRAND = ['password', 'photo', 'location', 'contact'];
 
     public const MIN_AGE = 18;
 
@@ -26,6 +29,7 @@ final class Setup
 
     /** Older iPhone builds show the reason of a refused request as it is. */
     private const MISSING = [
+        'password' => 'Choose a password first.',
         'photo' => 'Add a photo first.',
         'name' => 'Add your name and the city you live in.',
         'socials' => 'Add at least one of your accounts.',
@@ -38,11 +42,16 @@ final class Setup
     /** @return list<string> every step of this kind of member, in order */
     public static function steps(User $user): array
     {
-        return match ($user->account_type) {
+        $steps = match ($user->account_type) {
             'influencer' => self::CREATOR,
             'brand' => self::BRAND,
             default => [],
         };
+        // Nobody who has finished is asked for a password again, nor builds that don't know how to.
+        $asks = $user->setup_completed_at === null && ! AppVersion::isBefore(request(), AppVersion::ASKS_FOR_PASSWORD)
+            && (in_array('password', (array) ($user->setup_done ?? []), true) || ! self::login($user)->hasPassword());
+
+        return $asks ? $steps : array_values(array_diff($steps, ['password']));
     }
 
     /** @return list<string> those still to do */
@@ -58,7 +67,7 @@ final class Setup
         if (! self::filled($user, $step)) {
             throw ValidationException::withMessages(['step' => self::MISSING[$step]]);
         }
-        $user->forceFill(['setup_done' => array_values(array_intersect(self::steps($user), [...(array) $user->setup_done, $step]))])->save();
+        $user->forceFill(['setup_done' => array_values(array_intersect($user->account_type === 'brand' ? self::BRAND : self::CREATOR, [...(array) $user->setup_done, $step]))])->save();
 
         if (self::open($user) === []) {
             self::finish($user);
@@ -87,12 +96,19 @@ final class Setup
         return Carbon::parse($birthday)->startOfDay()->lte(now()->subYears(self::MIN_AGE));
     }
 
+    /** The person: a brand's own row may be opened by somebody with a login of their own. */
+    private static function login(User $user): User
+    {
+        return $user->brandProfile ? (Team::main($user->brandProfile) ?? $user) : $user;
+    }
+
     private static function filled(User $user, string $step): bool
     {
         $creator = $user->influencerProfile;
         $brand = $user->brandProfile;
 
         return match ($step) {
+            'password' => self::login($user)->hasPassword(),
             'photo' => filled(($creator ?? $brand)?->profile_image),
             'name' => filled($user->name) && (bool) $creator?->locations()->exists(),
             'socials' => (bool) $creator?->socials()->exists(),

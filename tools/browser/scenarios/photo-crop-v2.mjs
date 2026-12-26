@@ -1,5 +1,5 @@
 // A profile picture is framed before it is saved (2026-12-24): drag and zoom
-// inside a circle, from Your profile and from the picture on one's own page.
+// inside a frame, on Your profile (one's own page leads there, 2026-12-26).
 // The server keeps the framing. Reseed after.
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +21,7 @@ export default async function ({ as, shot, step, expect }) {
     step('Your profile: choose a wide photo, use it as it is framed first');
     await leo.goto('/me/account');
     const file = () => leo.locator('input[type=file]').first();
-    await leo.getByRole('button', { name: 'Change photo' }).waitFor();
+    await leo.getByRole('button', { name: 'Add a photo' }).click();
     await file().setInputFiles(wide);
     const area = leo.getByRole('application', { name: /Profile picture framing/ });
     await area.waitFor();
@@ -34,10 +34,8 @@ export default async function ({ as, shot, step, expect }) {
     const first = await look(await photo());
     expect(first.width === first.height, `saved as a square (${first.width}x${first.height})`);
 
-    step('the picture on one\u2019s own page: zoom in, drag, use it');
-    await leo.goto('/me');
-    await leo.waitForURL(/\/leo-eats$/);
-    await leo.getByRole('button', { name: 'Change your photo' }).waitFor();
+    step('another photo in its place: zoom in, drag, use it');
+    await leo.getByRole('button', { name: 'Change photo' }).click();
     await file().setInputFiles(wide);
     await area.waitFor();
     await leo.getByRole('slider', { name: 'Zoom' }).fill('2.4');
@@ -63,6 +61,7 @@ export default async function ({ as, shot, step, expect }) {
         g.fillRect(150, 150, 100, 100);
         return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())];
     });
+    await leo.getByRole('button', { name: 'Change photo' }).click();
     await file().setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(logo) });
     await area.waitFor();
     const behind = await area.evaluate((el) => getComputedStyle(el).backgroundColor);

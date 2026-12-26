@@ -1,7 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// Account (the web's /me/account): photo, details, email, social
+/// Account (the web's /me/account): photos, intro line, details, email, social
 /// accounts, cities, niches and account deletion, as an inset grouped list.
 struct AccountScreen: View {
     @Environment(\.theme) private var theme
@@ -53,8 +53,8 @@ private struct AccountForm: View {
     @State private var newEmail = ""
     @State private var pendingEmail: String?
     @State private var code = ""
-    // Photo: chosen, then framed.
-    @State private var picked: PickedPhoto?
+    /// The line under the name; the page itself is edited on its own.
+    @State private var about: AboutData?
     // Socials: one handle per platform; empty = removed.
     @State private var handles: [String: String] = [:]
     // Cities and niches
@@ -66,7 +66,6 @@ private struct AccountForm: View {
 
     @State private var busy: String?
     @State private var errors: [String: String] = [:]
-    @State private var photoFailure: String?
     @State private var saved: String?
     @FocusState private var focus: Field?
 
@@ -80,11 +79,12 @@ private struct AccountForm: View {
     var body: some View {
         List {
             photoSection
+            aboutSection
             detailsSection
             if account.ownName != nil { youSection }
             emailSection
+            socialsSection
             if !isBrand {
-                socialsSection
                 citiesSection
                 nichesSection
             }
@@ -96,7 +96,7 @@ private struct AccountForm: View {
         .foregroundStyle(theme.fg)
         .tint(theme.accent)
         .onAppear { fill(account) }
-        .framesProfilePhoto($picked) { jpeg in Task { await run("photo") { try await AccountAPI.photo(jpeg, session) } } }
+        .task { about = try? await AboutAPI.load(session) }
         .task(id: cityQuery) { await searchCities() }
         .sensoryFeedback(.success, trigger: saved) { _, now in now != nil }
         .onChange(of: focus) { Task { await saveFields() } }
@@ -114,22 +114,29 @@ private struct AccountForm: View {
 
     private var photoSection: some View {
         Section {
-            HStack(spacing: 16) {
-                Avatar(name: account.user.displayName, imageURL: account.user.imageURL, size: 72, elite: account.user.elite == true)
-                PhotoChooser(picked: $picked, failure: $photoFailure) {
-                    Label(busy == "photo" ? "Uploading" : "Change photo", systemImage: "plus")
-                }
-                .buttonStyle(.secondary)
-                .disabled(busy != nil)
-            }
-            .padding(.vertical, 6)
-            .listRowBackground(theme.surface)
-            if let photoFailure { problem(photoFailure) }
-            message("photo")
+            PhotosCard(account: account, changed: changed)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
         } header: {
-            header("Profile picture")
+            header("Photos")
         } footer: {
-            Text("Shown to brands and creators across the app.")
+            Text("Up to \(account.maxPhotos ?? 5). Your main photo comes first on your profile and is the one shown across the app.")
+        }
+    }
+
+    /// The line under the name, and the way to the About page (user decision 2026-12-26).
+    private var aboutSection: some View {
+        Section {
+            if let about {
+                CountedField(label: "One sentence under your name.", saved: about.intro ?? "", max: about.maxIntro) { text in
+                    self.about = try await AboutAPI.save(AboutPatch(intro: text), session)
+                }
+                .listRowBackground(theme.surface)
+            }
+            NavigationLink(value: AppRoute.about) { Text("Edit your About page").foregroundStyle(theme.fg) }
+                .listRowBackground(theme.surface)
+        } header: {
+            header("Intro line")
         }
     }
 
@@ -205,7 +212,7 @@ private struct AccountForm: View {
         } header: {
             header("Social accounts")
         } footer: {
-            Text("We count your followers on each platform ourselves. Your audience decides which invitations you’re eligible for.")
+            Text(isBrand ? "Optional. They stand on your profile as links." : "We count your followers on each platform ourselves. Your audience decides which invitations you’re eligible for.")
         }
     }
 

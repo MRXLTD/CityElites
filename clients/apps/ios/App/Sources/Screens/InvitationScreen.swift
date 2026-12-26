@@ -92,7 +92,7 @@ struct InvitationScreen: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(booked == nil ? "Your request" : sentWords(mine.status)).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
-                            StatusPill(BookingText.status(mine.status))
+                            StatusPill(BookingText.status(mine.status), tone: BookingText.tone(mine.status))
                         }
                         Spacer(minLength: 12)
                         NavigationLink(value: AppRoute.booking(mine.code)) {
@@ -200,15 +200,23 @@ struct InvitationScreen: View {
 
     @ViewBuilder
     private func eligibility(_ inv: Invitation) -> some View {
-        if let e = inv.eligibility {
-            let text = eligibilityWords(inv, e)
-            Label(text, systemImage: e.eligible ? "checkmark.seal" : "exclamationmark.circle")
-                .font(.subheadline)
-                .foregroundStyle(e.eligible ? theme.accent : theme.negative)
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background((e.eligible ? theme.accent : theme.negative).opacity(0.1), in: TokenShape(theme.radius.md))
+        if let mine = inv.myCollaboration, mine.byBrand == true, !["declined", "expired"].contains(mine.status) {
+            // Whoever the brand invited need not fit what it asks for.
+            note("\(inv.brand.name) invited you.", symbol: "checkmark.seal", color: theme.accent)
+        } else if let e = inv.eligibility {
+            // Red only when they cannot even ask (user decision 2026-12-26).
+            let color: Color = e.eligible ? theme.accent : e.mayRequest ? theme.warning : theme.negative
+            note(eligibilityWords(inv, e), symbol: e.eligible ? "checkmark.seal" : "exclamationmark.circle", color: color)
         }
+    }
+
+    private func note(_ text: String, symbol: String, color: Color) -> some View {
+        Label(text, systemImage: symbol)
+            .font(.subheadline)
+            .foregroundStyle(color)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(color.opacity(0.1), in: TokenShape(theme.radius.md))
     }
 
     private func eligibilityWords(_ inv: Invitation, _ e: Invitation.Eligibility) -> String {

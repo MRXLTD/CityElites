@@ -6,12 +6,19 @@ import SwiftUI
 /// Discover (the web's /discover): the map across the top, and the list
 /// sliding up over it as it scrolls (the map fades out as it is covered).
 /// Open invitations, eligible first, sorted near the member (device location,
-/// else the saved city), newest or oldest; a niche filter.
+/// else the saved city), newest or oldest; those of the brands one has saved,
+/// with the brands above; a niche filter.
 struct DiscoverScreen: View {
     enum Show: String, CaseIterable, Identifiable {
-        case eligible, all
+        case eligible, all, saved
         var id: String { rawValue }
-        var label: String { self == .eligible ? "For you" : "All" }
+        var label: String {
+            switch self {
+            case .eligible: return "For you"
+            case .all: return "All"
+            case .saved: return "Saved"
+            }
+        }
     }
 
     enum Sort: String, CaseIterable, Identifiable {
@@ -44,7 +51,7 @@ struct DiscoverScreen: View {
     @Environment(Session.self) private var session
     @Binding var showsCard: Bool
 
-    @State private var show: Show = .eligible
+    @State private var show: Show = Show(rawValue: LaunchOptions.discoverShow) ?? .eligible
     @State private var sort: Sort = .near
     @State private var niche: String?
     /// Every niche of the club (the All tab's pills), from join/options.
@@ -52,6 +59,8 @@ struct DiscoverScreen: View {
     /// Asks the map to move to the member (the locate button).
     @State private var locateTick = 0
     @State private var items: [Invitation]?
+    /// The brands this creator keeps, the last one saved first (user decision 2026-12-26).
+    @State private var savedBrands: [Profile.Person]?
     @State private var failure: String?
     @State private var origin: Origin?
     @State private var path: [AppRoute] = LaunchOptions.openInvitation.map { [.invitation($0)] }
@@ -178,8 +187,10 @@ struct DiscoverScreen: View {
                 FormMessage(failure)
             }
 
+            if show == .saved { saved }
+
             if let items {
-                if shown.isEmpty {
+                if shown.isEmpty, show != .saved {
                     EmptyList(
                         systemImage: "sparkles",
                         title: "Nothing here yet",
@@ -203,6 +214,34 @@ struct DiscoverScreen: View {
         .padding(.horizontal, 20)
         .padding(.top, overlap)
         .padding(.bottom, 32)
+    }
+
+    /// The brands themselves, as large cards, above what they offer.
+    @ViewBuilder
+    private var saved: some View {
+        if let brands = savedBrands {
+            if brands.isEmpty {
+                EmptyList(systemImage: "heart", title: "No brand saved yet", message: "Tap the heart on a brand’s profile to keep it here. Only you see this list.")
+            } else {
+                VStack(alignment: .leading, spacing: 14) {
+                    SectionTitle("Saved brands")
+                    TwoColumns(items: brands, spacing: 12) { brand in savedCard(brand) }
+                    SectionTitle("Their open invitations").padding(.top, 12)
+                    if items != nil, shown.isEmpty {
+                        Text("None of them has an open invitation right now.").font(.subheadline).foregroundStyle(theme.fgMuted)
+                    }
+                }
+                .padding(.top, 8)
+            }
+        }
+    }
+
+    private func savedCard(_ brand: Profile.Person) -> some View {
+        NavigationLink(value: AppRoute.profile(brand.username)) { ClubCard(person: brand) }
+            .buttonStyle(.plain)
+            .overlay(alignment: .topTrailing) {
+                SaveButton(username: brand.username, name: brand.name, saved: true, brand: true, onPhoto: true).padding(4)
+            }
     }
 
     private func filter<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -261,8 +300,10 @@ struct DiscoverScreen: View {
     private var shown: [Entry] {
         // Always with the distance: a card stays as tall in every order.
         let point = origin?.point
+        let kept: Set<String> = Set((savedBrands ?? []).map(\.username))
         var list = (items ?? [])
             .filter { niche == nil || $0.niches.contains(niche!) }
+            .filter { show != .saved || kept.contains($0.brand.username) }
             .map { Entry(item: $0, km: $0.km(from: point)) }
         switch sort {
         case .near where point != nil:
@@ -305,7 +346,11 @@ struct DiscoverScreen: View {
     private func load() async {
         do {
             let loaded = try await InvitationsAPI.list(eligibleOnly: show == .eligible, query: "", session: session)
-            withAnimation(items == nil ? nil : Self.glide) { items = loaded }
+            let brands: [Profile.Person]? = show == .saved ? try await InvitationsAPI.savedBrands(session: session) : savedBrands
+            withAnimation(items == nil ? nil : Self.glide) {
+                items = loaded
+                savedBrands = brands
+            }
             failure = nil
             if let niche, !niches.contains(niche) { self.niche = nil }
             if allNiches == nil, let api = session.api {

@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Messaging\ThreadService;
+use App\Mail\ConfirmCodeMail;
 use App\Mail\LoginCodeMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,16 +69,49 @@ class PrivacyApiTest extends TestCase
         $this->as($token)->getJson('/api/v1/account')->assertJsonPath('has_password', false);
         $new = ['password' => 'new-password-1', 'password_confirmation' => 'new-password-1'];
 
-        $this->as($token)->postJson('/api/v1/auth/login-code', ['email' => $user->email])->assertSuccessful();
-        $code = null;
-        Mail::assertSent(LoginCodeMail::class, function ($m) use (&$code) {
-            $code = $m->code;
-
-            return true;
-        });
+        $this->as($token)->postJson('/api/v1/account/confirm-code', ['for' => 'anything'])->assertStatus(422);
+        $this->as($token)->postJson('/api/v1/account/confirm-code', ['for' => 'password'])->assertStatus(202);
+        $mail = Mail::sent(ConfirmCodeMail::class)->sole();
+        $code = $mail->code;
+        $this->assertSame($code.' is your code to change your password', $mail->envelope()->subject);
+        // It does what the email says and nothing else.
+        $this->as($token)->postJson('/api/v1/account/delete', ['code' => $code])->assertStatus(422);
+        $this->postJson('/api/v1/auth/login-code/verify', ['email' => $user->email, 'code' => $code])->assertStatus(422);
         $this->as($token)->putJson('/api/v1/account/password', ['code' => $code === '000000' ? '111111' : '000000', ...$new])->assertStatus(422)->assertJsonValidationErrors('code');
         $this->as($token)->putJson('/api/v1/account/password', ['code' => $code, ...$new])->assertOk();
         $this->as($token)->getJson('/api/v1/account')->assertJsonPath('has_password', true);
+    }
+
+    public function test_cancelling_a_card_has_an_email_that_says_so(): void
+    {
+        Mail::fake();
+        $user = $this->makeInfluencer()->user;
+        $user->forceFill(['password_set_at' => null])->save();
+        $token = $this->phone($user);
+        $this->as($token)->postJson('/api/v1/account/confirm-code', ['for' => 'leave'])->assertStatus(202);
+        Mail::assertNotSent(LoginCodeMail::class);
+        $mail = Mail::sent(ConfirmCodeMail::class)->sole();
+        $this->assertSame($mail->code.' is your code to cancel your card', $mail->envelope()->subject);
+        $this->assertStringNotContainsStringIgnoringCase('login code', $mail->render());
+        $this->as($token)->postJson('/api/v1/account/delete', ['code' => $mail->code])->assertOk()->assertJsonPath('deleted', true);
+
+        $brand = $this->makeBrand()->user;
+        $this->as($this->phone($brand))->postJson('/api/v1/account/confirm-code', ['for' => 'leave'])->assertStatus(202);
+        $this->assertStringEndsWith('is your code to cancel your membership', Mail::sent(ConfirmCodeMail::class)->last()->envelope()->subject);
+    }
+
+    /** iPhone builds before 0.18.0 ask for a login code; nobody else can use one here. */
+    public function test_older_builds_confirm_with_a_login_code(): void
+    {
+        Mail::fake();
+        $user = $this->makeInfluencer()->user;
+        $token = $this->phone($user);
+        $this->postJson('/api/v1/auth/login-code', ['email' => $user->email])->assertSuccessful();
+        $code = Mail::sent(LoginCodeMail::class)->sole()->code;
+        $new = ['code' => $code, 'password' => 'new-password-1', 'password_confirmation' => 'new-password-1'];
+        $this->as($token)->putJson('/api/v1/account/password', $new)->assertStatus(422);
+        $this->as($token)->putJson('/api/v1/account/password', $new, ['X-App-Version' => '0.18.0 (300)'])->assertStatus(422);
+        $this->as($token)->putJson('/api/v1/account/password', $new, ['X-App-Version' => '0.17.2 (202)'])->assertOk();
     }
 
     public function test_the_list_of_sign_ins_ends_one_or_all_others(): void

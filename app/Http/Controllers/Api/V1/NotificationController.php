@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Collaboration\Reputation;
+use App\Domain\SupportDesk\SupportDesk;
 use App\Http\Controllers\Controller;
 use App\Models\AppNotification;
 use Illuminate\Http\JsonResponse;
@@ -35,7 +36,7 @@ class NotificationController extends Controller
                 /** Line two: what happened ("moved up from the waitlist"); null for rows about nobody and messages (the body is the line). */
                 'action' => $n->subject ? self::action($n->currentTitle(), (string) $n->subject->displayName()) : null,
                 'body' => $n->body === null ? null : (string) $n->body,
-                'url' => $n->url === null ? null : (string) $n->url,
+                'url' => $n->url === null ? null : self::link((string) $n->url),
                 'image_url' => ($img = $n->currentImageUrl()) === null ? null : (string) $img,
                 /** The member it is about (initials when they have no photo), or null for system rows. */
                 'subject' => $n->subject ? ['name' => (string) $n->subject->displayName(), 'username' => (string) $n->subject->username, 'elite' => $elite[$n->subject->influencerProfile?->id] ?? false] : null,
@@ -44,6 +45,12 @@ class NotificationController extends Controller
             ])->values()->all(),
             'unread' => (int) AppNotification::query()->mine()->updates()->whereNull('read_at')->count(),
         ]);
+    }
+
+    /** Older iPhone builds have support's conversations on a page of their own. */
+    private static function link(string $url): string
+    {
+        return SupportDesk::inInbox() ? $url : (string) preg_replace('#^/inbox/(T[A-Z]{4})$#', '/me/support/$1', $url);
     }
 
     /** The title without the member's name in front: "Mia moved up" → "moved up". */

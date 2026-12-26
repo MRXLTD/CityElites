@@ -6,6 +6,8 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\Reputation;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
+use App\Domain\SupportDesk\SupportDesk;
+use App\Domain\SupportDesk\SupportTicket;
 use App\Domain\Team\Acting;
 use App\Domain\Team\TeamMember;
 use App\Domain\Trust\Blocks;
@@ -13,6 +15,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\CollaborationResource;
 use App\Http\Resources\Api\V1\ThreadMessageResource;
 use App\Models\AppNotification;
+use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,8 +31,10 @@ class MessageController extends Controller
      *
      * One row per conversation, newest activity first. Only those someone has
      * written in; a new one begins on the booking's page (user decision 2026-12-25).
+     * Requests to Member Support are among them (`kind` support: `code` is the
+     * request's, `title` its first line, read at `/support/tickets/{code}`).
      *
-     * @return array{data: list<array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_at: string|null, unread: int}>}
+     * @return array{data: list<array{kind: 'booking'|'support', collaboration_id: int|null, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool}, last_message: string|null, last_at: string|null, unread: int}>}
      */
     public function inbox(Request $request): JsonResponse
     {
@@ -56,6 +62,7 @@ class MessageController extends Controller
             $preview = $m ? ($m->isGone() ? 'Message removed' : ($m->body ?: 'Photo')) : null;
 
             return [
+                'kind' => 'booking',
                 'collaboration_id' => (int) $c->id,
                 'code' => (string) $c->code,
                 'status' => (string) $c->status->value,
@@ -70,9 +77,35 @@ class MessageController extends Controller
                 'last_at' => ($m?->created_at ?? $c->created_at)->toIso8601String(),
                 'unread' => (int) ($unread[$c->id] ?? 0),
             ];
-        })->sortByDesc('last_at')->values();
+        })->toBase()->concat(SupportDesk::inInbox() ? $this->support(Acting::login($request)) : [])
+            ->sortByDesc(fn (array $row) => CarbonImmutable::parse((string) $row['last_at'])->getTimestamp())->values();
 
         return response()->json(['data' => $rows]);
+    }
+
+    /**
+     * Their requests to Member Support, the latest hundred.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function support(User $person): array
+    {
+        return SupportTicket::query()->where('user_id', $person->id)->with('latestMessage')->orderByDesc('last_message_at')->limit(100)->get()
+            ->map(function (SupportTicket $t) {
+                $last = $t->latestMessage;
+
+                return [
+                    'kind' => 'support',
+                    'collaboration_id' => null,
+                    'code' => (string) $t->code,
+                    'status' => $t->isClosed() ? 'closed' : 'open',
+                    'title' => (string) $t->subject,
+                    'other' => ['name' => SupportDesk::NAME, 'image_url' => null, 'elite' => false],
+                    'last_message' => $last ? mb_strimwidth((string) ($last->body ?? $last->attachment_name ?? 'Photo'), 0, 120, '…') : null,
+                    'last_at' => ($t->last_message_at ?? $t->created_at)->toIso8601String(),
+                    'unread' => $last?->staff ? $t->unreadForMember() : 0,
+                ];
+            })->all();
     }
 
     /**
@@ -86,7 +119,7 @@ class MessageController extends Controller
      */
     public function summary(Request $request): JsonResponse
     {
-        $messages = $this->threads->unreadTotal($request->user());
+        $messages = $this->threads->unreadTotal($request->user()) + (SupportDesk::inInbox() ? SupportDesk::unread(Acting::login($request)) : 0);
         $updates = AppNotification::query()->mine()->updates()->whereNull('read_at')->count();
 
         $login = Acting::login($request);

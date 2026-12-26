@@ -12,7 +12,9 @@ struct InboxRow: Decodable, Sendable, Identifiable {
         let username: String?
     }
 
-    let collaborationId: Int
+    /// `booking` or `support` (our team, user decision 2026-12-26).
+    var kind: String? = nil
+    let collaborationId: Int?
     let code: String
     let status: String
     let title: String
@@ -22,6 +24,7 @@ struct InboxRow: Decodable, Sendable, Identifiable {
     let unread: Int
 
     var id: String { code }
+    var isSupport: Bool { kind == "support" }
 }
 
 struct InboxList: Decodable, Sendable {

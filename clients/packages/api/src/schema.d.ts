@@ -4,6 +4,34 @@
  */
 
 export interface paths {
+    "/account/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My About page
+         * @description What the member wrote, with everything there is to choose from:
+         *     `questions` (up to `max_answers` of them) and `choices` for Good to know.
+         *     `hours` (brands) are the seven days, 1 = Monday; `opens` null = closed.
+         */
+        get: operations["v1.account.about.show"];
+        /**
+         * Change my About page
+         * @description Every part is optional and replaces that part as a whole: `intro`,
+         *     `answers`, `details`, `hours`, `links`, `more`. Empty ones go. A link may
+         *     leave out https://.
+         */
+        put: operations["v1.account.about.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account": {
         parameters: {
             query?: never;
@@ -46,7 +74,7 @@ export interface paths {
         /**
          * Cancel my card (Leave)
          * @description Confirmed with the `password`, or with a `code` from `POST
-         *     /auth/login-code` (who never chose a password has only that); an
+         *     /account/confirm-code` (who never chose a password has only that); an
          *     optional `reason`. The account goes (live bookings are cancelled first,
          *     so the other party is told); who held the card is kept for admin and
          *     the number is never issued again. Signs out, unless the login has
@@ -112,11 +140,99 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Upload a profile photo
+         * Upload the main profile photo
          * @description Any photo; it is centre-cropped to a square, kept at 500×500 and, for the
-         *     top of the profile, at up to 1200×1200.
+         *     top of the profile, at up to 1200×1200. It takes the place of the main one.
+         *     Framed in the app, the whole picture comes along as `original` with the
+         *     part that is shown (`frame`, each number 0 to 1), so that it can be framed again.
          */
         post: operations["v1.account.photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a profile photo
+         * @description Up to five (`max_photos`); as `POST /account/photo`, which only ever changes the main one.
+         */
+        post: operations["v1.account.photos.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/photos/{photo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a profile photo
+         * @description Another picture in its place; or, with `reframed`, another part of the
+         *     same one: the picture behind it stays.
+         */
+        post: operations["v1.account.photos.update"];
+        /**
+         * Remove a profile photo
+         * @description The next one becomes the main photo when it was that one. The only photo stays (422).
+         */
+        delete: operations["v1.account.photos.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/photos/{photo}/main": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a photo the main one
+         * @description It comes first and is the one shown everywhere else.
+         */
+        post: operations["v1.account.photos.main"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/photos/{photo}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The whole picture behind a photo
+         * @description For framing it again; the photo itself where there is no more. Only for its
+         *     member. `frame` in the account's `photos` is the part that is shown.
+         */
+        get: operations["v1.account.photos.original"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -132,8 +248,9 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace social accounts (creators)
-         * @description The full list; handles are stored without a leading @.
+         * Replace social accounts
+         * @description The full list; handles are stored without a leading @. A creator keeps at
+         *     least one and their followers are counted; for a brand they are links alone.
          */
         put: operations["v1.account.socials"];
         post?: never;
@@ -1420,7 +1537,9 @@ export interface paths {
         /**
          * Invite a creator
          * @description From a creator's profile: offer them this invitation (optionally a
-         *     specific date). They accept or decline, as with any request.
+         *     specific date). They accept or decline, as with any request. Anybody can
+         *     be invited, also who could not ask for it themselves: what the invitation
+         *     requires is for requests only (user decision 2026-12-26).
          */
         post: operations["v1.house.invitations.invite"];
         delete?: never;
@@ -1499,6 +1618,26 @@ export interface paths {
          * @description Niches and limits for the request form.
          */
         get: operations["v1.join.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/join/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a city
+         * @description For the request form, while somebody types: names that begin like `q`, the largest city first.
+         */
+        get: operations["v1.join.cities"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1690,6 +1829,8 @@ export interface paths {
          * Inbox
          * @description One row per conversation, newest activity first. Only those someone has
          *     written in; a new one begins on the booking's page (user decision 2026-12-25).
+         *     Requests to Member Support are among them (`kind` support: `code` is the
+         *     request's, `title` its first line, read at `/support/tickets/{code}`).
          */
         get: operations["v1.inbox.index"];
         put?: never;
@@ -2150,6 +2291,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profiles/{username}/collaborators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whom a member has worked with
+         * @description More of a profile's `collaborators`, twelve at a time, the last ones first.
+         */
+        get: operations["v1.profiles.collaborators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports": {
         parameters: {
             query?: never;
@@ -2191,6 +2352,47 @@ export interface paths {
         post?: never;
         /** Take a creator off the list */
         delete: operations["v1.house.saved.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/saved/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your saved brands
+         * @description The last one saved first; not who is paused, suspended or blocked.
+         */
+        get: operations["v1.saved.brands.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/saved/brands/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a brand
+         * @description It is in Discover under Saved. The brand isn't told.
+         */
+        put: operations["v1.saved.brands.store"];
+        post?: never;
+        /** Take a brand off your list */
+        delete: operations["v1.saved.brands.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2241,6 +2443,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account/confirm-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email a code to confirm something
+         * @description For who has no password, or doesn't know it: a 6-digit code to their own
+         *     address, valid 10 minutes. `for`: `leave` (Cancel my card) or `password`
+         *     (a new one). The email says what it is for; the code does nothing else.
+         */
+        post: operations["v1.account.confirm-code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account/password": {
         parameters: {
             query?: never;
@@ -2252,7 +2476,7 @@ export interface paths {
         /**
          * Set a password
          * @description Confirmed with the `current_password`, or with a `code` from `POST
-         *     /auth/login-code` (who never chose a password has only that). Ends every
+         *     /account/confirm-code` (who never chose a password has only that). Ends every
          *     other sign-in.
          */
         put: operations["v1.account.password"];
@@ -2359,8 +2583,9 @@ export interface paths {
          * @description The first time a member logs in, the app asks for what `GET /me` lists in
          *     `setup`, one step at a time and none to skip. Save a step's fields with
          *     the account's own endpoints, then confirm it here (422 while something is
-         *     missing). Creators: `photo`, `name` (their name and city), `socials` (one
-         *     account shown to be theirs), `birthday`, `phone`. Brands: `photo`,
+         *     missing). Whoever has none chooses a `password` first, sent along here with
+         *     `password_confirmation`. Creators: `photo`, `name` (their name and city), `socials` (one
+         *     account), `birthday`, `phone`. Brands: `photo`,
          *     `location`, `contact`. Confirming the last one accepts the terms and
          *     opens the app; a brand then waits until our team has approved it.
          */
@@ -3033,10 +3258,12 @@ export interface components {
             } | null;
             /** @description You have been there, and the brand lets you come again on another date. */
             may_repeat: boolean;
+            /** @description `by_brand`: the brand invited them, whatever the invitation asks for. */
             my_collaboration: {
                 id: number;
                 code: string;
                 status: string;
+                by_brand: boolean;
             } | null;
         };
         /** JoinRequest */
@@ -3071,6 +3298,31 @@ export interface components {
             password: string;
             /** @description Send this from native apps to receive a bearer token. The web app omits it and uses the session cookie. */
             device_name?: string | null;
+        };
+        /**
+         * ProfilePhotoInput
+         * @description A profile photo: the framed square, and the whole picture it was framed from.
+         */
+        ProfilePhotoInput: {
+            /**
+             * Format: binary
+             * @description Maximum file size: 15360 kilobytes.
+             */
+            photo: string;
+            /**
+             * Format: binary
+             * @description The whole picture, to frame it again later.
+             */
+            original?: string | null;
+            /** @description Another part of the same picture. */
+            reframed?: boolean | null;
+            /** @description The part of the whole picture that is shown, each number 0 to 1. */
+            frame?: {
+                x?: number;
+                y?: number;
+                width?: number;
+                height?: number;
+            };
         };
         /** RequestCollaborationRequest */
         RequestCollaborationRequest: {
@@ -3201,7 +3453,7 @@ export interface components {
              */
             closed_by: "support" | "you" | null;
             closed_at: string | null;
-            last_message: string | null | "Photo";
+            last_message: string | null;
             last_from_support: boolean;
             last_at: string;
             unread: number;
@@ -3298,6 +3550,8 @@ export interface components {
             suspended: boolean;
             /** @description The steps of the first setup still to do, in order (POST /me/setup). The app shows nothing else until it is empty. */
             setup: string[];
+            /** @description All of their steps, done or not. */
+            setup_steps: string[];
             /** @description A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
             brand_waiting: boolean;
             /** @description A brand we didn't take: the app shows only this reason, with Get support and Log out. */
@@ -3398,6 +3652,173 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "v1.account.about.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        intro: string | null;
+                        answers: {
+                            key: string;
+                            question: string;
+                            answer: string;
+                        }[];
+                        details: {
+                            key: string;
+                            label: string;
+                            value: string;
+                        }[];
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        links: {
+                            name: string | null;
+                            url: string;
+                        }[];
+                        more: string | null;
+                        questions: {
+                            key: string;
+                            question: string;
+                        }[];
+                        choices: {
+                            key: string;
+                            label: string;
+                            example: string;
+                        }[];
+                        /** @description Opening hours are for brands. */
+                        has_hours: boolean;
+                        /** @constant */
+                        max_intro: 100;
+                        /** @constant */
+                        max_answers: 3;
+                        /** @constant */
+                        max_answer: 150;
+                        /** @constant */
+                        max_detail: 120;
+                        /** @constant */
+                        max_links: 5;
+                        /** @constant */
+                        max_more: 300;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.account.about.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    intro?: string | null;
+                    answers?: {
+                        key: string;
+                        answer?: string | null;
+                    }[] | null;
+                    details?: {
+                        key: string;
+                        value?: string | null;
+                    }[] | null;
+                    hours?: {
+                        day: number;
+                        opens?: string | null;
+                        closes?: string | null;
+                    }[] | null;
+                    links?: {
+                        name?: string | null;
+                        url: string;
+                    }[] | null;
+                    more?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        intro: string | null;
+                        answers: {
+                            key: string;
+                            question: string;
+                            answer: string;
+                        }[];
+                        details: {
+                            key: string;
+                            label: string;
+                            value: string;
+                        }[];
+                        hours: {
+                            day: number;
+                            opens: string | null;
+                            closes: string | null;
+                        }[] | null;
+                        links: {
+                            name: string | null;
+                            url: string;
+                        }[];
+                        more: string | null;
+                        questions: {
+                            key: string;
+                            question: string;
+                        }[];
+                        choices: {
+                            key: string;
+                            label: string;
+                            example: string;
+                        }[];
+                        /** @description Opening hours are for brands. */
+                        has_hours: boolean;
+                        /** @constant */
+                        max_intro: 100;
+                        /** @constant */
+                        max_answers: 3;
+                        /** @constant */
+                        max_answer: 150;
+                        /** @constant */
+                        max_detail: 120;
+                        /** @constant */
+                        max_links: 5;
+                        /** @constant */
+                        max_more: 300;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.account.show": {
         parameters: {
             query?: never;
@@ -3416,6 +3837,21 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3424,13 +3860,27 @@ export interface operations {
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
-                        socials: {
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
                             platform: string;
                             username: string;
                             following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3495,6 +3945,21 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3503,13 +3968,27 @@ export interface operations {
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
-                        socials: {
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
                             platform: string;
                             username: string;
                             following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3659,13 +4138,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description Maximum file size: 15360 kilobytes.
-                     */
-                    photo: string;
-                };
+                "multipart/form-data": components["schemas"]["ProfilePhotoInput"];
             };
         };
         responses: {
@@ -3678,6 +4151,21 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3686,13 +4174,27 @@ export interface operations {
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
-                        socials: {
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
                             platform: string;
                             username: string;
                             following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3738,6 +4240,457 @@ export interface operations {
             };
         };
     };
+    "v1.account.photos.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ProfilePhotoInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        known_as: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            crawled: boolean;
+                            verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 4;
+                        pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.photos.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ProfilePhotoInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        known_as: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            crawled: boolean;
+                            verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 4;
+                        pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.account.photos.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        known_as: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            crawled: boolean;
+                            verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 4;
+                        pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.account.photos.main": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: components["schemas"]["UserResource"];
+                        /** @description Cancel my card asks for the password when there is one, else an emailed code. */
+                        has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
+                        /** @description Creators: only the member and our team see it. */
+                        phone: string | null;
+                        /** @description Until the first setup is done; after that only our team sees it. */
+                        born_on: string | null;
+                        known_as: string | null;
+                        business_name: string | null;
+                        contact_name: string | null;
+                        contact_phone: string | null;
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
+                            platform: string;
+                            username: string;
+                            following_count: number;
+                            crawled: boolean;
+                            verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        }[];
+                        platforms: [
+                            "instagram",
+                            "tiktok",
+                            "youtube",
+                            "facebook",
+                            "x"
+                        ];
+                        cities: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                        /** @constant */
+                        max_cities: 3;
+                        /** @description Every niche to choose from, and the ones this creator has. */
+                        niches: {
+                            id: number;
+                            name: string;
+                        }[];
+                        niche_ids: number[];
+                        /** @constant */
+                        max_niches: 4;
+                        pending_email: string | null;
+                        /** @description In a brand's team: the name of the person signed in, unless they are the brand's contact person (`contact_name`). */
+                        own_name: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.account.photos.original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.account.socials": {
         parameters: {
             query?: never;
@@ -3767,6 +4720,21 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3775,13 +4743,27 @@ export interface operations {
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
-                        socials: {
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
                             platform: string;
                             username: string;
                             following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3854,6 +4836,21 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -3862,13 +4859,27 @@ export interface operations {
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
-                        socials: {
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
                             platform: string;
                             username: string;
                             following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
                         }[];
                         platforms: [
                             "instagram",
@@ -3997,6 +5008,21 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -4005,13 +5031,27 @@ export interface operations {
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
-                        socials: {
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
                             platform: string;
                             username: string;
                             following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
                         }[];
                         platforms: [
                             "instagram",
@@ -4126,6 +5166,21 @@ export interface operations {
                         user: components["schemas"]["UserResource"];
                         /** @description Cancel my card asks for the password when there is one, else an emailed code. */
                         has_password: boolean;
+                        /** @description Up to `max_photos`, the main one first. */
+                        photos: {
+                            id: number;
+                            main: boolean;
+                            image_url: string;
+                            photo_url: string;
+                            frame: {
+                                x: number;
+                                y: number;
+                                width: number;
+                                height: number;
+                            } | null;
+                        }[];
+                        /** @constant */
+                        max_photos: 5;
                         /** @description Creators: only the member and our team see it. */
                         phone: string | null;
                         /** @description Until the first setup is done; after that only our team sees it. */
@@ -4134,13 +5189,27 @@ export interface operations {
                         business_name: string | null;
                         contact_name: string | null;
                         contact_phone: string | null;
-                        socials: {
+                        /** @description crawled: the count comes from the platform and cannot be typed; a brand's are not counted. */
+                        socials: ({
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
+                        } | {
                             platform: string;
                             username: string;
                             following_count: number;
-                            /** @description crawled: the count comes from the platform and cannot be typed. */
                             crawled: boolean;
                             verified_at: string | null;
+                        })[] | {
+                            platform: string;
+                            username: string;
+                            /** @constant */
+                            following_count: 0;
+                            crawled: boolean;
+                            verified_at: null;
                         }[];
                         platforms: [
                             "instagram",
@@ -6623,6 +7692,46 @@ export interface operations {
             };
         };
     };
+    "v1.join.cities": {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            name: string;
+                            country: string | null;
+                        }[];
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.join.store": {
         parameters: {
             query?: never;
@@ -6998,7 +8107,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            collaboration_id: number;
+                            /** @enum {string} */
+                            kind: "booking" | "support";
+                            collaboration_id: number | null;
                             code: string;
                             status: string;
                             title: string;
@@ -7941,10 +9052,40 @@ export interface operations {
                         real_name: null;
                         image_url: string | null;
                         photo_url: string | null;
+                        photos: {
+                            image_url: string;
+                            photo_url: string;
+                        }[];
+                        intro: string | null;
+                        about: {
+                            answers: {
+                                key: string;
+                                question: string;
+                                answer: string;
+                            }[];
+                            details: {
+                                key: string;
+                                label: string;
+                                value: string;
+                            }[];
+                            hours: {
+                                days: string;
+                                time: string;
+                            }[];
+                            links: {
+                                name: string;
+                                url: string;
+                            }[];
+                            more: string | null;
+                        } | null;
                         place: string | null;
                         /** @description What their open invitations are about. */
                         niches: string[];
-                        socials: string[];
+                        socials: unknown[] | {
+                            platform: string;
+                            username: string;
+                            followers: number;
+                        }[];
                         audience: null;
                         locations: {
                             count: number;
@@ -7968,7 +9109,8 @@ export interface operations {
                         };
                         reply_time: string;
                         reply_minutes: number | null;
-                        saved: null;
+                        /** @description For a creator: this brand is on their list (null for everybody else, and for iPhone builds that cannot save one). */
+                        saved: boolean | null;
                         pages: number;
                         items: {
                             id: number;
@@ -7980,6 +9122,31 @@ export interface operations {
                             date: string;
                             any_time: boolean;
                         }[];
+                        /** @description Whom they have worked with, the last ones first (user decisions 2026-12-26): creators on a brand's profile, brands on a creator's. */
+                        collaborators: {
+                            total: number;
+                            page: number;
+                            pages: number;
+                            people: ({
+                                username: string;
+                                name: string;
+                                image_url: string | null;
+                                city: string | null;
+                                audience: null;
+                                status: string | "New";
+                                elite: boolean;
+                            } | {
+                                username: string;
+                                name: string;
+                                image_url: string | null;
+                                city: string | null;
+                                /** @description Null for a brand. */
+                                audience: number;
+                                /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
+                                status: string;
+                                elite: boolean;
+                            })[];
+                        };
                         is_me: boolean;
                         can_invite: boolean;
                     } | {
@@ -7993,9 +9160,39 @@ export interface operations {
                         image_url: string | null;
                         /** @description The same picture as large as we have it, for the top of the profile. */
                         photo_url: string | null;
+                        /** @description Up to five, the main one first. */
+                        photos: {
+                            image_url: string;
+                            photo_url: string;
+                        }[];
+                        /** @description One line under the name. */
+                        intro: string | null;
+                        /** @description The About tab; null when there is nothing in it. */
+                        about: {
+                            answers: {
+                                key: string;
+                                question: string;
+                                answer: string;
+                            }[];
+                            details: {
+                                key: string;
+                                label: string;
+                                value: string;
+                            }[];
+                            hours: {
+                                days: string;
+                                time: string;
+                            }[];
+                            links: {
+                                name: string;
+                                url: string;
+                            }[];
+                            more: string | null;
+                        } | null;
                         place: string | null;
                         niches: string[];
-                        socials: {
+                        /** @description `followers` null: a brand's account, which is only a link. */
+                        socials: unknown[] | {
                             platform: string;
                             username: string;
                             followers: number;
@@ -8032,12 +9229,96 @@ export interface operations {
                             date: string;
                             any_time: boolean;
                         }[];
+                        collaborators: {
+                            total: number;
+                            page: number;
+                            pages: number;
+                            people: ({
+                                username: string;
+                                name: string;
+                                image_url: string | null;
+                                city: string | null;
+                                audience: null;
+                                status: string | "New";
+                                elite: boolean;
+                            } | {
+                                username: string;
+                                name: string;
+                                image_url: string | null;
+                                city: string | null;
+                                /** @description Null for a brand. */
+                                audience: number;
+                                /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
+                                status: string;
+                                elite: boolean;
+                            })[];
+                        };
                         is_me: boolean;
                         can_invite: boolean;
                     };
                 };
             };
-            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.profiles.collaborators": {
+        parameters: {
+            query: {
+                page: number;
+            };
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        collaborators: {
+                            total: number;
+                            page: number;
+                            pages: number;
+                            people: ({
+                                username: string;
+                                name: string;
+                                image_url: string | null;
+                                city: string | null;
+                                audience: null;
+                                status: string | "New";
+                                elite: boolean;
+                            } | {
+                                username: string;
+                                name: string;
+                                image_url: string | null;
+                                city: string | null;
+                                /** @description Null for a brand. */
+                                audience: number;
+                                /** @description What stands on the photo: a creator's status in words, a brand's stars ("4.9/5") or "New". */
+                                status: string;
+                                elite: boolean;
+                            })[];
+                        };
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -8181,6 +9462,97 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "v1.saved.brands.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        brands: {
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            city: string | null;
+                            audience: null;
+                            status: string | "New";
+                            elite: boolean;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.saved.brands.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.saved.brands.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        saved: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "v1.house.scan.card": {
         parameters: {
             query?: never;
@@ -8275,6 +9647,46 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.account.confirm-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    for: "leave" | "password";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": 202;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.account.password": {
@@ -8478,6 +9890,8 @@ export interface operations {
             content: {
                 "application/json": {
                     step: string;
+                    password?: string | null;
+                    password_confirmation?: string | null;
                 };
             };
         };

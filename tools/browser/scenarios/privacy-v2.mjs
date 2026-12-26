@@ -61,7 +61,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await mia.getByText(/We sent a 6-digit code/).waitFor();
     const code = last(/(\d{6}) is your [^\n]*code/g);
     expect(code, 'a code was logged');
-    await mia.getByLabel('Login code').fill(code);
+    await mia.getByLabel('6-digit code').fill(code);
     await settled(mia);
     await shot(mia, 'privacy-4-code');
     await mia.getByRole('button', { name: 'Save password' }).click();

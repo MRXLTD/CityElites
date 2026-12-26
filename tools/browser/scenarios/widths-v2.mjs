@@ -12,6 +12,8 @@ export default async function ({ as, go, step, expect }) {
         const start = Math.max(0, ...[...document.querySelectorAll('nav, aside')].map((n) => n.getBoundingClientRect()).filter((r) => r.left < 5 && r.height > innerHeight / 2).map((r) => r.right));
         let left = Infinity;
         let right = -Infinity;
+        // A strip to swipe may run off the side: what lies in it says nothing.
+        const swiped = (el) => { let strip = el.parentElement; while (strip && !/auto|scroll/.test(getComputedStyle(strip).overflowX)) strip = strip.parentElement; return !!strip && strip !== document.documentElement && strip !== document.body && strip.scrollWidth > strip.clientWidth + 1; };
         const take = (r) => {
             if (r.width < 8 || r.height < 8 || r.left < start || r.right > innerWidth - 4) return;
             left = Math.min(left, r.left);
@@ -20,7 +22,7 @@ export default async function ({ as, go, step, expect }) {
         for (const el of document.querySelectorAll('.ch-page-in *')) {
             const s = getComputedStyle(el);
             // One pixel wide: words for screen readers only.
-            if (s.visibility === 'hidden' || Number(s.opacity) === 0 || s.position === 'fixed' || el.offsetWidth === 1 || el.closest('[aria-hidden="true"], [class*="leaflet-"] *, .ch-top')) continue;
+            if (s.visibility === 'hidden' || Number(s.opacity) === 0 || s.position === 'fixed' || el.offsetWidth === 1 || el.closest('[aria-hidden="true"], [class*="leaflet-"] *, .ch-top') || swiped(el)) continue;
             const painted = el.tagName === 'IMG' || el.classList.contains('leaflet-container') || (s.borderTopWidth !== '0px' && !/, 0\)$/.test(s.borderTopColor)) || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.borderRadius !== '0px');
             if (painted) take(el.getBoundingClientRect());
             for (const n of el.childNodes) {
@@ -63,8 +65,9 @@ export default async function ({ as, go, step, expect }) {
     if (width < 768) return;
     const discover = seen.find((s) => s.path === '/discover');
     expect(Math.abs(discover.right - right) <= 2, `Discover ends at ${right} like the others, not at ${discover.right}`);
-    // Tablets have Discover's map above its title.
-    const low = seen.filter((s) => (s.back ? s.top < 64 || s.top > 72 : s.top !== 48) && !(s.path === '/discover' && width < 1024));
+    // Tablets have Discover's map above its title, and a profile's name keeps clear of its buttons (16px lower, below 1280).
+    const profile = (p) => width < 1280 && ['/harbour-kitchen', '/mia-travels'].includes(p);
+    const low = seen.filter((s) => (s.back ? s.top < 64 || s.top > 72 : s.top !== (profile(s.path) ? 64 : 48)) && !(s.path === '/discover' && width < 1024));
     expect(low.length === 0, `pages that do not begin 48px from the top: ${low.map((s) => `${s.path} (${s.top})`).join(', ')}`);
     const uneven = seen.filter((s) => s.title !== null && s.title - s.top !== 24 && !(s.path === '/discover' && width < 1024));
     expect(uneven.length === 0, `pages without a caption above the title: ${uneven.map((s) => `${s.path} (${s.top}, ${s.title})`).join(', ')}`);

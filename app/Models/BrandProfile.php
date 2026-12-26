@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Billing\Plans;
+use App\Domain\Team\TeamMember;
 use App\Models\Concerns\HasReplyTimeStat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BrandProfile extends Model
 {
+    use Concerns\HasProfilePhoto;
     use HasReplyTimeStat;
 
     protected $fillable = [
@@ -31,6 +33,7 @@ class BrandProfile extends Model
             'approved_at' => 'datetime',
             'declined_at' => 'datetime',
             'referral_rewarded_at' => 'datetime',
+            'socials' => 'array',
         ];
     }
 
@@ -39,7 +42,7 @@ class BrandProfile extends Model
         // Who opens a brand with a login of its own is the first in its team.
         static::created(function (self $brand): void {
             if (filled($brand->user?->email)) {
-                \App\Domain\Team\TeamMember::query()->firstOrCreate(['brand_profile_id' => $brand->id, 'user_id' => $brand->user_id], ['main' => true]);
+                TeamMember::query()->firstOrCreate(['brand_profile_id' => $brand->id, 'user_id' => $brand->user_id], ['main' => true]);
             }
         });
         // Its free months begin the day it is let in, whoever let it in and where.
@@ -48,9 +51,17 @@ class BrandProfile extends Model
                 Plans::welcomeBrand($brand);
             }
         });
-        // A photo goes when another one takes its place, and with its profile.
-        static::updated(fn (self $p) => $p->wasChanged('profile_image') ? \App\Services\Uploads::drop([$p->getOriginal('profile_image')]) : null);
-        static::deleted(fn (self $p) => \App\Services\Uploads::drop([$p->profile_image]));
+    }
+
+    /**
+     * Its social accounts, one per platform: links on its profile, never counted
+     * (a brand is not measured by its followers).
+     *
+     * @param  array<int, array{platform: string, username: string}>  $handles
+     */
+    public function syncSocials(array $handles): void
+    {
+        $this->forceFill(['socials' => array_values(array_map(fn (array $h) => ['platform' => $h['platform'], 'username' => $h['username']], $handles)) ?: null])->save();
     }
 
     /** The brand whose link they joined with. */
@@ -89,10 +100,5 @@ class BrandProfile extends Model
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class);
-    }
-
-    public function profileImageUrl(): ?string
-    {
-        return $this->profile_image ? asset($this->profile_image) : null;
     }
 }

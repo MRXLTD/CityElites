@@ -1,27 +1,29 @@
 import { t } from '@collabhub/i18n';
-import { Banner, BarButton, ClockGlass, EmptyState, MapView, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
+import { Banner, BarButton, ClockGlass, EmptyState, MapView, PortraitCard, SegmentedControl, Skeleton, cx, useGlide, type MapPin } from '@collabhub/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../errors';
 import { distanceKm } from '../format';
 import { useMe } from '../session';
 import { useJoinOptions } from '../join/queries';
 import { InvitationCard } from './InvitationCard';
-import { useInvitations } from './queries';
+import { SaveButton } from '../house/SaveButton';
+import { useInvitations, useSavedBrands } from './queries';
 
 type Sort = 'near' | 'newest' | 'oldest';
-type Show = 'eligible' | 'all';
+type Show = 'eligible' | 'all' | 'saved';
 type Where = { lat: number; lng: number; source: 'device' | 'home' } | null;
 type Located = 'asking' | 'device' | 'home' | 'none';
 
 /**
  * Discover, as in the original app: a map of every brand location, then
- * Sort (near me / newest / oldest), Show (eligible first and default / all) and
- * the content niche. Phones and tablets keep the map pinned at the top while
+ * Sort (near me / newest / oldest), Show (eligible first and default / all /
+ * those of the brands one has saved, with the brands above) and the content niche. Phones and tablets keep the map pinned at the top while
  * the list slides up over it, fading the map out as you scroll (and back in
  * on the way up); desktop splits the list and a sticky map side by side.
  */
-export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
+export function DiscoverScreen({ onOpen, onBrand }: { onOpen: (code: string) => void; onBrand: (username: string) => void }) {
   const me = useMe();
+  const saved = useSavedBrands();
   const [sort, setSort] = useState<Sort>('near');
   const [show, setShow] = useState<Show>('eligible');
   const [niche, setNiche] = useState<string | null>(null);
@@ -82,6 +84,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
     const shown = withDistance.filter(({ inv }) => {
       if (niche && !(inv.niches ?? []).includes(niche)) return false;
       if (show === 'eligible') return inv.eligibility?.eligible ?? true;
+      if (show === 'saved') return !!saved.data?.some((b) => b.username === inv.brand.username);
       return true;
     });
     const time = (s?: string) => (s ? new Date(s).getTime() : 0);
@@ -89,7 +92,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
     else if (sort === 'oldest') shown.sort((a, b) => time(a.inv.created_at) - time(b.inv.created_at));
     else shown.sort((a, b) => time(b.inv.created_at) - time(a.inv.created_at));
     return shown;
-  }, [all, where, niche, show, sort]);
+  }, [all, where, niche, show, sort, saved.data]);
 
   const pins: MapPin[] = useMemo(
     () => items.flatMap(({ inv }) => inv.locations.map((l) => ({ id: inv.id, lat: l.lat, lng: l.lng, label: `${inv.title}, ${inv.brand.name}`, muted: inv.eligibility ? !inv.eligibility.eligible : false }))),
@@ -169,6 +172,7 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
                   options={[
                     { value: 'eligible', label: t('discover.showEligible') },
                     { value: 'all', label: t('discover.showAll') },
+                    { value: 'saved', label: t('discover.showSaved') },
                   ]}
                 />
               </Filter>
@@ -194,6 +198,20 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
             ) : null}
           </div>
 
+          {show === 'saved' && saved.data?.length ? (
+            <section aria-label={t('discover.savedBrands')} className="flex flex-col gap-4 px-5 pb-8 md:px-8 lg:px-0">
+              <h2 className="font-display text-xl ch-head">{t('discover.savedBrands')}</h2>
+              <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-2 xl:grid-cols-3">
+                {saved.data.map((b) => (
+                  <li key={b.username}>
+                    <PortraitCard name={b.name} src={b.image_url} status={b.status} detail={b.city} corner={<SaveButton brand username={b.username} name={b.name} saved size="photo" />} onClick={() => onBrand(b.username)} />
+                  </li>
+                ))}
+              </ul>
+              <h2 className="pt-4 font-display text-xl ch-head">{t('discover.savedInvitations')}</h2>
+              {query.isSuccess && items.length === 0 ? <p className="text-sm text-fg-muted">{t('discover.savedQuiet')}</p> : null}
+            </section>
+          ) : null}
           <div ref={cards} className="relative grid grid-cols-2 gap-x-4 gap-y-8 px-5 md:grid-cols-3 md:gap-x-5 md:px-8 lg:grid-cols-2 lg:px-0 xl:grid-cols-3">
             {query.isPending ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-video rounded-lg" />) : null}
             {query.isError ? <Banner className="col-span-full">{errorMessage(query.error)}</Banner> : null}
@@ -215,7 +233,9 @@ export function DiscoverScreen({ onOpen }: { onOpen: (code: string) => void }) {
               );
             })}
           </div>
-          {query.isSuccess && items.length === 0 ? <EmptyState icon="compass" title={t('discover.emptyTitle')} body={t('discover.emptyBody')} /> : null}
+          {show === 'saved' && saved.isError ? <Banner className="mx-5 md:mx-8 lg:mx-0">{errorMessage(saved.error)}</Banner> : null}
+          {show === 'saved' && saved.data?.length === 0 ? <EmptyState icon="heart" title={t('discover.savedNoneTitle')} body={t('discover.savedNoneBody')} /> : null}
+          {show !== 'saved' && query.isSuccess && items.length === 0 ? <EmptyState icon="compass" title={t('discover.emptyTitle')} body={t('discover.emptyBody')} /> : null}
         </div>
       </div>
     </>

@@ -14,6 +14,8 @@ export interface CoverCropperProps {
   src: string;
   /** Width / height of the result. Covers are 16:9. */
   aspect?: number;
+  /** Where it opens: the part shown until now, each number 0 to 1 of the picture. */
+  start?: CropRect | null;
   /** A profile picture: what its circle leaves out is dimmed. */
   round?: boolean;
   onChange: (rect: CropRect, image: HTMLImageElement) => void;
@@ -33,7 +35,7 @@ const MAX_ZOOM = 4;
  * frame, zoom with the slider, a pinch, or +/−. Reports the visible rectangle
  * in the image's own pixels.
  */
-export function CoverCropper({ src, aspect = 16 / 9, round, onChange, onError, label, zoomLabel, hint, className }: CoverCropperProps) {
+export function CoverCropper({ src, aspect = 16 / 9, start, round, onChange, onError, label, zoomLabel, hint, className }: CoverCropperProps) {
   const frame = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
@@ -149,8 +151,10 @@ export function CoverCropper({ src, aspect = 16 / 9, round, onChange, onError, l
           onLoad={(e) => {
             const el = e.currentTarget;
             setNatural({ w: el.naturalWidth, h: el.naturalHeight });
-            setCenter({ x: el.naturalWidth / 2, y: el.naturalHeight / 2 });
-            setZoom(1);
+            const w = el.naturalWidth;
+            const h = el.naturalHeight;
+            setCenter(start ? { x: (start.x + start.width / 2) * w, y: (start.y + start.height / 2) * h } : { x: w / 2, y: h / 2 });
+            setZoom(start?.width ? Math.min(Math.max(Math.min(w, h * aspect) / (start.width * w), 1), MAX_ZOOM) : 1);
           }}
           onError={onError}
           className="pointer-events-none absolute top-0 left-0 max-w-none origin-top-left"
@@ -195,4 +199,11 @@ export async function cropToBlob(image: HTMLImageElement, rect: CropRect, width 
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height, 0, 0, width, height);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read the photo'))), 'image/jpeg', 0.92));
+}
+
+/** The whole picture, no larger than `longest` on its longer side: kept to be framed again. */
+export async function wholeToBlob(image: HTMLImageElement, longest = 2400): Promise<Blob> {
+  const { naturalWidth: w, naturalHeight: h } = image;
+  const k = Math.min(1, longest / Math.max(w, h));
+  return cropToBlob(image, { x: 0, y: 0, width: w, height: h }, Math.round(w * k), Math.round(h * k));
 }

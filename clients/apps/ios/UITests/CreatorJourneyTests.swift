@@ -70,6 +70,12 @@ final class CreatorJourneyTests: JourneyTestCase {
             }
             shot("04a-discover-sorted")
             app.swipeDown(velocity: .slow)
+            // Saved: no brand yet, then the way to keep one; the heart itself is on a brand's profile.
+            thumbTap(segment("Saved"))
+            XCTAssertTrue(text(containing: "No brand saved yet").waitForExistence(timeout: 15), "Saved says how to keep a brand")
+            shot("04c-discover-saved-none")
+            thumbTap(segment("For you"))
+            sleep(1)
             // The cards sit below the filters, their titles beside the floating
             // tab bar (a tap there lands on the bar), and a swipe that starts
             // on the map pans the map instead of the list. So: tap the card's
@@ -314,12 +320,39 @@ final class CreatorJourneyTests: JourneyTestCase {
             text(containing: "View my profile").tap()
             XCTAssertTrue(button("Edit").waitForExistence(timeout: 20), "Your own profile offers Edit")
             shot("17-my-profile")
+            // Two tabs as wide as the page, changed by a tap or a swipe below them.
+            segment("About").tap()
+            let known = text(containing: "Good to know")
+            XCTAssertTrue(known.waitForExistence(timeout: 10), "About says what is good to know")
+            sleep(1)
+            shot("17b-my-profile-about")
+            known.swipeRight()
+            XCTAssertTrue(text(containing: "Recent collaborations").waitForExistence(timeout: 10), "A swipe leads back")
+            sleep(1)
+            XCTAssertTrue(segment("Collaborations").isSelected, "The slider follows the swipe")
+            // One's own photo asks first; seen large they are swiped through.
+            app.swipeDown(velocity: .fast)
+            button(beginning: "View or change your photo").tap()
+            button("View photo").tap()
+            XCTAssertTrue(button("Close").waitForExistence(timeout: 10), "The photo opens large")
+            sleep(1)
+            shot("17c-photos")
+            app.swipeLeft()
+            sleep(1)
+            shot("17d-photos-second")
+            button("Close").tap()
             back()
 
             button(beginning: "Your profile").tap()
             let knownAs = app.textFields["Known as"]
             XCTAssertTrue(knownAs.waitForExistence(timeout: 20), "Account should load")
             shot("18-account")
+            // The same picture framed again, opened where it was framed before.
+            button("Reframe").tap()
+            XCTAssertTrue(button("Use this photo").waitForExistence(timeout: 20), "A photo can be framed again")
+            sleep(1)
+            shot("18d-reframe")
+            button("Cancel").tap()
             // A new photo is framed in a circle before it goes up.
             button("Change photo").tap()
             let use = button("Use this photo")
@@ -336,6 +369,19 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(button("Change photo").waitForExistence(timeout: 30), "The framed photo should upload")
             sleep(2)
             shot("18c-photo-changed")
+            let edit = button("Edit your About page")
+            scrollTo(edit)
+            edit.tap()
+            XCTAssertTrue(button("Add a detail").waitForExistence(timeout: 20), "The About page is edited on its own")
+            shot("18e-about")
+            button("Add a detail").tap()
+            button("Ready within").tap()
+            fill("What to know", "Two days after the visit")
+            button("Save").tap()
+            XCTAssertTrue(text(containing: "Two days after the visit").waitForExistence(timeout: 20), "A detail is saved at once")
+            shot("18f-about-saved")
+            back()
+            scrollTo(knownAs)
             // At its end, where the text stands: from there it can be deleted.
             knownAs.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
             knownAs.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40) + "Mia Tested")
@@ -365,14 +411,11 @@ final class CreatorJourneyTests: JourneyTestCase {
             shot("20c-card-settings-elite")
             back()
 
-            // Member support: the tabs' header with a round button.
+            // Only for asking something new: the conversations are in the Inbox (user decision 2026-12-26).
             button(beginning: "Member support").tap()
             XCTAssertTrue(title("Member support").waitForExistence(timeout: 10), "Member support should open")
+            XCTAssertTrue(button("Add a screenshot").waitForExistence(timeout: 10), "It is a form for a new request")
             shot("20d-support")
-            app.navigationBars.buttons["New request"].tap()
-            XCTAssertTrue(button("Add a screenshot").waitForExistence(timeout: 10), "The plus should open a new request")
-            shot("20e-support-new")
-            back()
             back()
 
             button(beginning: "App settings").tap()
@@ -548,10 +591,11 @@ final class CreatorJourneyTests: JourneyTestCase {
         startLoggedOut(text(containing: "Hello,"))
 
         try step("Set up a creator's account") {
-            try logIn(as: "new@sandbox.test", until: title("Your photo"))
+            try logIn(as: "new@sandbox.test", until: title("Create a password"))
             XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
             XCTAssertFalse(button("Continue").isEnabled, "A step cannot be skipped")
             shot("31-setup-first")
+            setupStep("Create a password", shot: "31a-setup-password") { newPassword() }
             setupStep("Your photo", shot: "31b-setup-photo") { chooseFirstPhoto() }
             setupStep("Your name", shot: "31c-setup-name") {
                 XCTAssertTrue(text(containing: "Lisbon").exists, "Their city is there already")

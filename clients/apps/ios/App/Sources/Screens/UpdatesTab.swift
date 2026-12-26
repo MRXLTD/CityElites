@@ -49,7 +49,8 @@ enum ActivityAPI {
         let parts = path.split(separator: "/").map(String.init)
         switch (parts.first, parts.count) {
         case ("bookings", 2), ("requests", 2), ("bookings", 3): return .booking(parts[1])
-        case ("inbox", 2): return .thread(parts[1])
+        // Our team's conversations begin with a T.
+        case ("inbox", 2): return parts[1].hasPrefix("T") ? .supportTicket(parts[1]) : .thread(parts[1])
         case ("me", 3) where parts[1] == "support": return .supportTicket(parts[2])
         case ("discover", 2), ("explore", 2): return .invitation(parts[1])
         // A brand's own pages.

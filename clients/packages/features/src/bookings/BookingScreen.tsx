@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { errorMessage } from '../errors';
 import { Problem } from '../Problem';
 import { Similar } from '../discover/Similar';
-import { audienceLine, eventLabel, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel } from '../format';
+import { audienceLine, formatDay, formatSlot, isPlatform, platformName, reuseLabel, statusLabel, statusTone } from '../format';
 import { StandingSeal, isTop } from '../standing';
 import { ExtraCard, RewardsList } from '../rewards';
 import { BookingQuestions, RatingCard, RescheduleCard } from './BookingExtras';
@@ -37,7 +37,7 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
 
   return (
     <div className="mx-auto max-w-6xl pb-10">
-      <PageHeader title={c.offer.title} eyebrow={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill tone="status" size="bar">{statusLabel(c.status)}</Pill>} />
+      <PageHeader title={c.offer.title} eyebrow={other} onBack={onBack} backLabel={t('common.back')} actions={<Pill state={statusTone(c.status)} size="bar">{statusLabel(c.status)}</Pill>} />
       <div className="flex flex-col gap-5 px-5 md:px-8">
         {/* Laid out like the invitation it came from (user decision 2026-12-18). */}
         <Cover src={c.offer.cover_url} images={c.offer.images} label={c.offer.title} photoLabel={(n) => t('discover.photoN', { n })} />
@@ -206,23 +206,6 @@ export function BookingScreen({ code, onBack, onPass, onOpenProfile, onConversat
         ) : null}
         <RewardsList rewards={c.offer.rewards} brand={c.brand.name ?? ''} title={brandSide ? t('builder.rewards') : undefined} />
         {c.offer.extra ? <ExtraCard extra={c.offer.extra} /> : null}
-
-        {/* The history stays on the brand's side only; creators see the booking as it is now. */}
-        {brandSide && c.events && c.events.length > 0 ? (
-          <section>
-            <h2 className="mb-3 font-display text-lg ch-head">{t('bookings.timeline')}</h2>
-            <ol className="flex flex-col gap-3 border-l border-border-strong pl-5">
-              {c.events.filter((e) => e.type !== 'rated').map((e, i) => (
-                <li key={i} className="relative text-sm">
-                  <span aria-hidden="true" className="absolute -left-6.5 top-1.5 size-2 rounded-round bg-accent" />
-                  <p className="font-display">{eventLabel(e.type)}</p>
-                  {e.note ? <p className="mt-0.5 whitespace-pre-line text-fg-muted">“{e.note}”</p> : null}
-                  <p className="text-xs text-fg-muted">{[e.starts_at ? formatSlot(e.starts_at, e.any_time) : null, formatSlot(e.at), e.by].filter(Boolean).join(' · ')}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-        ) : null}
       </div>
 
       <Sheet open={confirm} onOpenChange={setConfirm} title={t('bookings.cancelConfirm')} closeLabel={t('common.close')}>

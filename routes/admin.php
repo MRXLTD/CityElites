@@ -67,6 +67,9 @@ Route::middleware(['auth', 'email.verified', EnsureAdminAccess::class, LogAdminA
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
 
     Route::post('/users/{user:code}/avatar', [UserController::class, 'uploadAvatar'])->name('users.avatar');
+    Route::delete('/users/{user:code}/photos/{photo}', [UserController::class, 'destroyPhoto'])->withoutScopedBindings()->name('users.photos.destroy');
+    Route::post('/users/{user:code}/photos/{photo}/main', [UserController::class, 'mainPhoto'])->withoutScopedBindings()->name('users.photos.main');
+    Route::delete('/users/{user:code}/about', [UserController::class, 'clearAbout'])->name('users.about.destroy');
 
     Route::get('/locations/search', [UserController::class, 'locationSearch'])->name('locations.search');
 

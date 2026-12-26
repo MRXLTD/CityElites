@@ -82,9 +82,9 @@ class JourneyTestCase: XCTestCase {
         sleep(2)
     }
 
-    /// The page moved up under its header, and back: its title gets smaller, so do
-    /// the tabs below it, which stay, and at the top both have their size again
-    /// (user decision 2026-12-24). A `short` page has nothing to scroll, and on Home and
+    /// The page moved up under its header, and back: its title gets smaller and has its
+    /// size again at the top; the tabs below it stay as they are
+    /// (user decisions 2026-12-24 and 26). A `short` page has nothing to scroll, and on Home and
     /// the Desk the title scrolls away with the page: there it keeps its size.
     func shotScrolled(_ name: String, short: Bool = false) {
         let heading = app.staticTexts.matching(identifier: "page-title").firstMatch
@@ -99,7 +99,7 @@ class JourneyTestCase: XCTestCase {
         } else {
             XCTAssertLessThan(heading.frame.height, large * 0.8, "The title should get smaller as the page scrolls")
             if tall > 0 {
-                XCTAssertLessThan(tabs.frame.height, tall - 4, "The tabs should get smaller too")
+                XCTAssertEqual(tabs.frame.height, tall, accuracy: 1, "The tabs should keep their size")
                 XCTAssertGreaterThan(tabs.frame.minY, heading.frame.midY, "The tabs should stay below the title")
                 XCTAssertTrue(tabs.isHittable, "The tabs should stay in reach")
             }
@@ -227,7 +227,9 @@ class JourneyTestCase: XCTestCase {
     func field(_ label: String) -> XCUIElement {
         let match = NSPredicate(format: "label ==[c] %@", label)
         let many = app.textViews.matching(match).firstMatch
-        return many.exists ? many : app.textFields.matching(match).firstMatch
+        if many.exists { return many }
+        let hidden = app.secureTextFields.matching(match).firstMatch
+        return hidden.exists ? hidden : app.textFields.matching(match).firstMatch
     }
 
     /// Scrolls to a field, focuses it and types.
@@ -323,6 +325,13 @@ class JourneyTestCase: XCTestCase {
         shot(name)
         XCTAssertTrue(next.isEnabled, "\(heading): nothing should be missing")
         next.tap()
+    }
+
+    /// Both fields of a new password.
+    func newPassword() {
+        fill("Password", "a-new-password-1")
+        fill("Repeat password", "a-new-password-1")
+        hideKeyboard()
     }
 
     /// The first photo, framed in its circle.

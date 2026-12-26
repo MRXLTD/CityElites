@@ -4,114 +4,9 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Me → Member support (brands: Support; user decision 2026-12-18): the member's requests, each
-/// a conversation with the team. The header is the tabs' own: a large title and
-/// a round button for a new request (user decision 2026-12-24).
-struct SupportScreen: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.openRoute) private var openRoute
-    @Environment(Session.self) private var session
-    @State private var tickets: [SupportTicketRow]?
-    @State private var failure: String?
-
-    var body: some View {
-        PageScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if let failure {
-                    FormMessage(failure)
-                } else if let tickets {
-                    if tickets.isEmpty {
-                        EmptyList(
-                            systemImage: "bubble.left.and.bubble.right", title: "How can we help?",
-                            message: "Ask us anything about your membership, a booking or the app. Each request is a conversation with our team."
-                        )
-                    } else {
-                        VStack(spacing: 0) {
-                            ForEach(tickets) { row in
-                                NavigationLink(value: AppRoute.supportTicket(row.code)) { ticketRow(row) }
-                                    .buttonStyle(.plain)
-                                if row.id != tickets.last?.id { Divider().overlay(theme.border).padding(.leading, 70) }
-                            }
-                        }
-                    }
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-        }
-        .refreshable { await load() }
-        .topGlass()
-        .background(theme.bg)
-        .foregroundStyle(theme.fg)
-        .navigationTitle(SupportText.team(session.shown))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { openRoute(.supportNew) } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("New request")
-            }
-        }
-        .task { await load() }
-    }
-
-    /// Laid out like an Inbox row (user decision 2026-12-19): the app's icon
-    /// as the team's photo, then the subject and the last message.
-    private func ticketRow(_ row: SupportTicketRow) -> some View {
-        HStack(spacing: 14) {
-            SupportAvatar(size: 56)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(SupportText.team(session.shown))
-                        .font(.headline)
-                        .foregroundStyle(theme.fg)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(InboxText.when(row.lastAt))
-                        .font(.footnote)
-                        .foregroundStyle(row.unread > 0 ? theme.accent : theme.fgSubtle)
-                }
-                Text(row.subject)
-                    .font(.subheadline)
-                    .foregroundStyle(theme.fg)
-                    .lineLimit(1)
-                HStack(alignment: .top) {
-                    Text(row.lastMessage.map { (row.lastFromSupport ? "" : "You: ") + $0 } ?? "No messages yet")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.fgMuted)
-                        .lineLimit(2)
-                    Spacer(minLength: 8)
-                    if row.unread > 0 {
-                        Text("\(row.unread)")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.actionFg)
-                            .frame(minWidth: 22, minHeight: 22)
-                            .background(theme.action, in: Capsule())
-                            .accessibilityLabel("\(row.unread) unread")
-                    } else if !row.open {
-                        StatusPill("Closed")
-                    }
-                }
-            }
-        }
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
-    }
-
-    private func load() async {
-        do {
-            tickets = try await SupportAPI.list(session: session)
-            failure = nil
-        } catch {
-            session.handle(error)
-            if tickets == nil { failure = (error as? APIError)?.message ?? "Could not load your requests." }
-        }
-    }
-}
-
-/// A new Support request: what happened, optionally a photo or file. Once sent,
-/// the screen becomes the request's conversation.
+/// Me → Member support (brands: Support): only for asking something new (user
+/// decision 2026-12-26). Once sent, the screen becomes the request's
+/// conversation; that one and every earlier one are in the Inbox.
 struct SupportNewScreen: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
@@ -136,7 +31,7 @@ struct SupportNewScreen: View {
     private var form: some View {
         PageScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Tell us what happened and what you were trying to do. " + (email.map { "We answer here, and let you know at \($0)." } ?? "We answer here."))
+                Text("Tell us what happened and what you were trying to do. " + (email.map { "We answer in your Inbox, and let you know at \($0)." } ?? "We answer in your Inbox."))
                     .foregroundStyle(theme.fgMuted)
                 FilledField("How can we help?", multiline: true) {
                     TextField("", text: $message, axis: .vertical)
@@ -170,7 +65,7 @@ struct SupportNewScreen: View {
         .topGlass()
         .background(theme.bg)
         .foregroundStyle(theme.fg)
-        .navigationTitle("New request")
+        .navigationTitle(SupportText.team(session.shown))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: photoItem) {
             guard let item = photoItem else { return }
@@ -246,9 +141,12 @@ struct SupportThreadScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text(SupportText.team(session.shown)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.fg).lineLimit(1)
-                    Text(thread?.subject ?? "").font(.caption).foregroundStyle(theme.fgMuted).lineLimit(1)
+                HStack(spacing: 10) {
+                    SupportAvatar(size: 32)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(SupportText.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.fg).lineLimit(1)
+                        Text(thread?.subject ?? "").font(.caption).foregroundStyle(theme.fgMuted).lineLimit(1)
+                    }
                 }
             }
             if thread?.open == true {
@@ -285,7 +183,7 @@ struct SupportThreadScreen: View {
     private func bubble(_ m: SupportMessage, label: Bool) -> some View {
         VStack(alignment: m.mine ? .trailing : .leading, spacing: 4) {
             if label {
-                Text(SupportText.team(session.shown)).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
+                Text(SupportText.name).controlLabel(size: 11).foregroundStyle(theme.fgMuted)
             }
             HStack {
                 if m.mine { Spacer(minLength: 48) }

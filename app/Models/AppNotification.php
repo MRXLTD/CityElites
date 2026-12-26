@@ -6,6 +6,7 @@ use App\Domain\Collaboration\Collaboration;
 use App\Domain\Notices\NoticeEmails;
 use App\Domain\Notices\NoticeKind;
 use App\Domain\Notices\Push;
+use App\Domain\SupportDesk\SupportDesk;
 use App\Domain\Team\Acting;
 use App\Domain\Team\Team;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,10 +40,10 @@ class AppNotification extends Model
         ];
     }
 
-    /** What happened, without chat messages (those are read in the conversation). */
+    /** What happened, without messages, support's answers among them (those are read in the conversation). */
     public function scopeUpdates(Builder $query): void
     {
-        $query->where('type', '!=', 'message');
+        $query->whereNotIn('type', SupportDesk::inInbox() ? ['message', 'support_reply'] : ['message']);
     }
 
     /** Those of whoever is signed in, about the brand they are working for (what is about no brand always shows). */

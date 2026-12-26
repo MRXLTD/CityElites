@@ -7,6 +7,7 @@ use App\Domain\Team\Acting;
 use App\Mail\SupportTicketReplyMail;
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Support\AppVersion;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -22,6 +23,9 @@ use Illuminate\Support\Str;
  */
 class SupportDesk
 {
+    /** Who a member talks to, creators and brands alike (user decision 2026-12-26). */
+    public const NAME = 'Member Support';
+
     public const BODY_MAX = 4000;
 
     public const FIRST_MIN = 10;
@@ -81,14 +85,31 @@ class SupportDesk
             AppNotification::toPerson(
                 $ticket->user,
                 'support_closed',
-                config('app.name').' Support closed your request',
+                self::NAME.' closed your request',
                 $ticket->subject,
-                '/me/support/'.$ticket->code,
+                '/inbox/'.$ticket->code,
                 $ticket->brand,
             );
         }
 
         return $ticket;
+    }
+
+    /**
+     * The conversations stand in the Inbox beside all the others (user decision
+     * 2026-12-26); iPhone builds from before that have them on a page of their own.
+     */
+    public static function inInbox(): bool
+    {
+        return ! AppVersion::isBefore(request(), AppVersion::SUPPORT_IN_INBOX);
+    }
+
+    /** What the team wrote and this person has not read. */
+    public static function unread(User $person): int
+    {
+        return SupportMessage::query()->where('staff', true)
+            ->join('support_tickets as t', 't.id', '=', 'support_messages.ticket_id')
+            ->where('t.user_id', $person->id)->whereColumn('support_messages.id', '>', 't.member_read_up_to')->count();
     }
 
     public function markReadByMember(SupportTicket $ticket): void
@@ -151,9 +172,9 @@ class SupportDesk
         AppNotification::toPerson(
             $member,
             'support_reply',
-            config('app.name').' Support replied',
+            self::NAME.' replied',
             Str::limit((string) ($message->body ?? 'Sent an attachment'), 140),
-            '/me/support/'.$ticket->code,
+            '/inbox/'.$ticket->code,
             $ticket->brand,
         );
         if (! $member->paused_at) {

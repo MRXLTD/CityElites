@@ -63,7 +63,7 @@ struct InvitationsScreen: View {
                             NavigationLink(value: AppRoute.houseInvitation(item.code)) {
                                 // The cover only: a card that swipes its own photos would take the list's swipe.
                                 PhotoCard(title: item.title, subtitle: subtitle(item), detail: "",
-                                          tag: item.isLive ? nil : "Paused", seed: item.id, images: Array(item.imageURLs.prefix(1)), muted: !item.isLive, compact: true)
+                                          tag: item.isLive ? nil : "Paused", tone: .warning, seed: item.id, images: Array(item.imageURLs.prefix(1)), muted: !item.isLive, compact: true)
                             }
                             .buttonStyle(.plain)
                         }

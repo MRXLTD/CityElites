@@ -138,7 +138,7 @@ class SuspendedAndBackTest extends TestCase
             $html = $mail->render();
             $this->assertStringContainsString('It was a mistake, sorry.', $html);
             $this->assertStringContainsString('Reply to this email', $html);
-            $this->assertStringNotContainsString('/me/support/', $html);
+            $this->assertStringNotContainsString('/inbox/', $html);
             $this->assertCount(1, $mail->attachments());
             $this->assertTrue($mail->hasFrom((string) config('app.support_email')));
 
@@ -149,7 +149,7 @@ class SuspendedAndBackTest extends TestCase
         $this->member->forceFill(['suspended_at' => null])->save();
         $this->actingAs($admin)->post(route('admin.support.reply', $ticket), ['body' => 'Welcome back!'])->assertSessionHas('admin_success', 'Answer sent. The member is notified.');
         $last = Mail::sent(SupportTicketReplyMail::class)->last();
-        $this->assertStringContainsString('/me/support/'.$ticket->code, $last->render());
+        $this->assertStringContainsString('/inbox/'.$ticket->code, $last->render());
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->member->fresh(), 'sanctum')->getJson('/api/v1/support/tickets')->assertOk()->assertJsonCount(1, 'data');
     }

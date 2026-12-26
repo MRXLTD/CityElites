@@ -2,13 +2,21 @@
 
 namespace App\Console\Commands;
 
-use App\Domain\Membership\Setup;
-use App\Domain\Site\SiteTexts;
 use App\Domain\Billing\Billing;
 use App\Domain\Billing\Invoice;
 use App\Domain\Billing\Plan;
 use App\Domain\Billing\PlanGrant;
 use App\Domain\Billing\StripeSetup;
+use App\Domain\Collaboration\Collaboration;
+use App\Domain\Collaboration\CollaborationEvent;
+use App\Domain\Collaboration\DeliveryItem;
+use App\Domain\Collaboration\OfferSlot;
+use App\Domain\Collaboration\Status;
+use App\Domain\Identity\About;
+use App\Domain\Identity\ProfilePhotos;
+use App\Domain\Membership\Setup;
+use App\Domain\Messaging\CollabMessage;
+use App\Domain\Site\SiteTexts;
 use App\Domain\Team\Team;
 use App\Domain\Team\TeamInvite;
 use App\Domain\Team\TeamMember;
@@ -18,10 +26,11 @@ use App\Models\InfluencerProfile;
 use App\Models\Offer;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Rebuilds the `influencer_browser` sandbox DB used by bin/browse (the
@@ -97,6 +106,7 @@ class BrowserSeed extends Command
         $leo->forceFill(['status_override' => 'city_elite', 'status_override_at' => now()])->save();
 
         $this->user('admin', 'admin', 'admin@sandbox.test', 'Sandbox Admin');
+        $this->profiles($mia->user, $brandUser);
 
         // --- Invitations -------------------------------------------------
         $words = 'An intimate evening showcasing our seasonal menu, paired with local wines.';
@@ -105,50 +115,60 @@ class BrowserSeed extends Command
         // A gallery to swipe through (cover first, then three more).
         $dinnerRange->forceFill(['gallery' => array_values(array_filter([$cover(3), $cover(4), $cover(5)])) ?: null])->save();
         $brunchOffer = $this->offer($brand, 'Sunday Brunch Club', $words, 'review', now()->subDays(3), now()->addDays(20), $cover(4), ['instagram'], $niches->slice(2, 3));
-        $this->offer($brand, 'Sunset cocktails', $words, 'review', now()->subDays(30), now()->subDays(2), $cover(6), ['instagram'], $niches->take(2));
+        $past = $this->offer($brand, 'Sunset cocktails', $words, 'review', now()->subDays(30), now()->subDays(2), $cover(6), ['instagram'], $niches->take(2));
 
         // --- Bookings ----------------------------------------------------
         // Open slots for Mia to request (the first one is Instant Book).
-        \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(3)->setTime(19, 30), 'capacity' => 2, 'party_size_max' => 2, 'instant_book' => true]);
-        \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(5)->setTime(20, 0), 'capacity' => 1, 'party_size_max' => 2]);
+        OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(3)->setTime(19, 30), 'capacity' => 2, 'party_size_max' => 2, 'instant_book' => true]);
+        OfferSlot::query()->create(['offer_id' => $dinnerRange->id, 'starts_at' => now()->addDays(5)->setTime(20, 0), 'capacity' => 1, 'party_size_max' => 2]);
 
         // A booking confirmed for later today, so the check-in is reachable.
-        $todaySlot = \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $brunchOffer->id, 'starts_at' => now()->setTime(23, 59, 0), 'capacity' => 3, 'party_size_max' => 2]);
-        $v2 = \App\Domain\Collaboration\Collaboration::query()->create([
+        $todaySlot = OfferSlot::query()->create(['offer_id' => $brunchOffer->id, 'starts_at' => now()->setTime(23, 59, 0), 'capacity' => 3, 'party_size_max' => 2]);
+        $v2 = Collaboration::query()->create([
             'offer_id' => $brunchOffer->id, 'offer_slot_id' => $todaySlot->id, 'influencer_profile_id' => $mia->id,
             'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
-            'status' => \App\Domain\Collaboration\Status::Confirmed, 'initiated_by' => 'influencer', 'party_size' => 2, 'confirmed_at' => now(),
+            'status' => Status::Confirmed, 'initiated_by' => 'influencer', 'party_size' => 2, 'confirmed_at' => now(),
         ]);
         foreach (['requested', 'confirmed'] as $type) {
-            \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $v2->id, 'type' => $type, 'to_status' => $type]);
+            CollaborationEvent::query()->create(['collaboration_id' => $v2->id, 'type' => $type, 'to_status' => $type]);
+        }
+
+        // Weeks ago: Leo has worked with them (a collaborator on their profile), Mia had to cancel.
+        $then = OfferSlot::query()->create(['offer_id' => $past->id, 'starts_at' => now()->subDays(20)->setTime(19, 0), 'capacity' => 3, 'party_size_max' => 2]);
+        foreach ([[$leo, ['status' => Status::Completed, 'checked_in_at' => now()->subDays(20), 'completed_at' => now()->subDays(18)]], [$mia, ['status' => Status::Cancelled, 'cancelled_at' => now()->subDays(25)]]] as [$creator, $how]) {
+            Collaboration::query()->create([
+                'offer_id' => $past->id, 'offer_slot_id' => $then->id, 'influencer_profile_id' => $creator->id,
+                'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
+                'initiated_by' => 'influencer', 'party_size' => 1, 'confirmed_at' => now()->subDays(30),
+            ] + $how);
         }
 
         // They have written to each other: the Inbox shows only conversations someone has written in.
         foreach ([[$mia->user_id, 'Looking forward to brunch. Is the terrace open?'], [$brand->user_id, 'It is. Your table by the window is set.']] as [$from, $words]) {
-            \App\Domain\Messaging\CollabMessage::query()->create(['collaboration_id' => $v2->id, 'sender_user_id' => $from, 'body' => $words]);
+            CollabMessage::query()->create(['collaboration_id' => $v2->id, 'sender_user_id' => $from, 'body' => $words]);
         }
 
         // A request waiting on the brand's desk (Leo asks for the second dinner date).
-        $leoRequest = \App\Domain\Collaboration\Collaboration::query()->create([
-            'offer_id' => $dinnerRange->id, 'offer_slot_id' => \App\Domain\Collaboration\OfferSlot::query()->where('offer_id', $dinnerRange->id)->orderByDesc('starts_at')->value('id'),
+        $leoRequest = Collaboration::query()->create([
+            'offer_id' => $dinnerRange->id, 'offer_slot_id' => OfferSlot::query()->where('offer_id', $dinnerRange->id)->orderByDesc('starts_at')->value('id'),
             'influencer_profile_id' => $leo->id, 'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
-            'status' => \App\Domain\Collaboration\Status::Requested, 'initiated_by' => 'influencer', 'party_size' => 1,
+            'status' => Status::Requested, 'initiated_by' => 'influencer', 'party_size' => 1,
             'intro_note' => 'I would love to cover your tasting menu for my food audience.',
         ]);
-        \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $leoRequest->id, 'type' => 'requested', 'to_status' => 'requested']);
+        CollaborationEvent::query()->create(['collaboration_id' => $leoRequest->id, 'type' => 'requested', 'to_status' => 'requested']);
 
         // An advertisement Leo visited yesterday and delivered: waiting on the
         // brand's sign-off (approve, or send back for changes).
-        $adSlot = \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $dinnerDate->id, 'starts_at' => now()->subDay()->setTime(19, 0), 'capacity' => 2, 'party_size_max' => 2]);
-        $ad = \App\Domain\Collaboration\Collaboration::query()->create([
+        $adSlot = OfferSlot::query()->create(['offer_id' => $dinnerDate->id, 'starts_at' => now()->subDay()->setTime(19, 0), 'capacity' => 2, 'party_size_max' => 2]);
+        $ad = Collaboration::query()->create([
             'offer_id' => $dinnerDate->id, 'offer_slot_id' => $adSlot->id, 'influencer_profile_id' => $leo->id,
             'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
-            'status' => \App\Domain\Collaboration\Status::Delivered, 'initiated_by' => 'brand', 'party_size' => 1,
+            'status' => Status::Delivered, 'initiated_by' => 'brand', 'party_size' => 1,
             'confirmed_at' => now()->subDays(3), 'checked_in_at' => now()->subDay(), 'delivered_at' => now()->subHours(2),
             'delivery_url' => 'https://instagram.com/p/winepairing', 'delivery_note' => 'Reel with the sommelier, posted at 18:00.', 'delivery_rounds' => 1,
         ]);
         foreach (['requested', 'confirmed', 'checked_in', 'delivered'] as $type) {
-            \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $ad->id, 'type' => $type, 'to_status' => $type]);
+            CollaborationEvent::query()->create(['collaboration_id' => $ad->id, 'type' => $type, 'to_status' => $type]);
         }
 
         $this->newerThings($brand, $mia, $leo, $dinnerRange, $ad);
@@ -170,23 +190,24 @@ class BrowserSeed extends Command
      * for higher statuses, a delivery of links and pictures,
      * a saved creator, and a few weeks of statistics.
      */
-    private function newerThings(BrandProfile $brand, InfluencerProfile $mia, InfluencerProfile $leo, Offer $dinner, \App\Domain\Collaboration\Collaboration $ad): void
+    private function newerThings(BrandProfile $brand, InfluencerProfile $mia, InfluencerProfile $leo, Offer $dinner, Collaboration $ad): void
     {
         Offer::query()->update(['created_at' => now()->subDays(3)]);
         $dinner->forceFill(['created_at' => now()->subDays(2), 'extra_status' => 'club', 'extra_guests' => 1, 'extra_details' => 'A glass of champagne on arrival.'])->save();
 
         foreach (['https://instagram.com/p/winepairing', 'https://www.tiktok.com/@leoeats/video/7301'] as $url) {
-            \App\Domain\Collaboration\DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'link', 'url' => $url, 'sent_at' => $ad->delivered_at]);
+            DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'link', 'url' => $url, 'sent_at' => $ad->delivered_at]);
         }
         foreach (['face-4', 'reward-experience'] as $name) {
             $photo = public_path("gfx/images/site/{$name}.webp");
             if (File::exists($photo)) {
-                $path = \App\Domain\Collaboration\DeliveryItem::folder($ad->id)."/{$name}.webp";
-                \Illuminate\Support\Facades\Storage::disk('local')->put($path, File::get($photo));
-                \App\Domain\Collaboration\DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'picture', 'path' => $path, 'sent_at' => $ad->delivered_at]);
+                $path = DeliveryItem::folder($ad->id)."/{$name}.webp";
+                Storage::disk('local')->put($path, File::get($photo));
+                DeliveryItem::query()->create(['collaboration_id' => $ad->id, 'kind' => 'picture', 'path' => $path, 'sent_at' => $ad->delivered_at]);
             }
         }
 
+        DB::table('saved_brands')->insert(['influencer_profile_id' => $leo->id, 'brand_profile_id' => $brand->id, 'created_at' => now()]);
         DB::table('saved_creators')->insert(['brand_profile_id' => $brand->id, 'influencer_profile_id' => $leo->id, 'created_at' => now()]);
 
         for ($i = 1; $i <= 40; $i++) {
@@ -196,7 +217,7 @@ class BrowserSeed extends Command
                 DB::table('member_days')->insert(['user_id' => $id, 'day' => $day]);
             }
         }
-        \Illuminate\Support\Facades\Artisan::call('statuses:refresh');
+        Artisan::call('statuses:refresh');
     }
 
     /**
@@ -207,25 +228,25 @@ class BrowserSeed extends Command
      */
     private function iosJourney(BrandProfile $brand, BrandLocation $harbour, InfluencerProfile $mia, Offer $brunch, Offer $dinner): void
     {
-        $slot = fn (Offer $offer, $at) => \App\Domain\Collaboration\OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => $at, 'capacity' => 3, 'party_size_max' => 2]);
+        $slot = fn (Offer $offer, $at) => OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => $at, 'capacity' => 3, 'party_size_max' => 2]);
         $slot($brunch, now()->addDays(6)->setTime(11, 0));
         // Of another day than the tasting menu: Discover's Latest and Earliest are two orders.
         $brunch->forceFill(['created_at' => now()->subDays(4)])->save();
 
-        $booking = function (Offer $offer, $at, \App\Domain\Collaboration\Status $status, array $extra, array $events) use ($slot, $brand, $harbour, $mia) {
-            $c = \App\Domain\Collaboration\Collaboration::query()->create([
+        $booking = function (Offer $offer, $at, Status $status, array $extra, array $events) use ($slot, $brand, $harbour, $mia) {
+            $c = Collaboration::query()->create([
                 'offer_id' => $offer->id, 'offer_slot_id' => $slot($offer, $at)->id, 'influencer_profile_id' => $mia->id,
                 'brand_profile_id' => $brand->id, 'brand_location_id' => $harbour->id,
                 'status' => $status, 'initiated_by' => 'influencer', 'party_size' => 1, 'confirmed_at' => now()->subDays(4),
             ] + $extra);
             foreach ($events as $type) {
-                \App\Domain\Collaboration\CollaborationEvent::query()->create(['collaboration_id' => $c->id, 'type' => $type, 'to_status' => $type]);
+                CollaborationEvent::query()->create(['collaboration_id' => $c->id, 'type' => $type, 'to_status' => $type]);
             }
         };
 
-        $booking($dinner, now()->subDay()->setTime(19, 30), \App\Domain\Collaboration\Status::CheckedIn,
+        $booking($dinner, now()->subDay()->setTime(19, 30), Status::CheckedIn,
             ['checked_in_at' => now()->subDay()], ['requested', 'confirmed', 'checked_in']);
-        $booking($brunch, now()->subDays(3)->setTime(11, 0), \App\Domain\Collaboration\Status::Completed,
+        $booking($brunch, now()->subDays(3)->setTime(11, 0), Status::Completed,
             ['checked_in_at' => now()->subDays(3), 'completed_at' => now()->subDays(3)], ['requested', 'confirmed', 'checked_in', 'completed']);
     }
 
@@ -314,6 +335,38 @@ class BrowserSeed extends Command
         foreach ([1 => 'CE-0007', 0 => 'CE-0012'] as $monthsAgo => $number) {
             Invoice::query()->create(['brand_profile_id' => $rooftop->id, 'stripe_invoice_id' => 'in_'.$number, 'number' => $number, 'status' => 'paid', 'total_cents' => 6900, 'currency' => 'eur', 'page_url' => 'https://invoice.stripe.com/i/'.$number, 'issued_at' => now()->subMonthsNoOverflow($monthsAgo), 'emailed_at' => now()]);
         }
+    }
+
+    /** Several photos, an intro line and an About tab, for a creator and a brand; the brand's own accounts. */
+    private function profiles(User $mia, User $harbour): void
+    {
+        foreach ([[$mia, ['face-4', 'band-terrace', 'brand-resort']], [$harbour, ['hero-chef', 'hero-dining']]] as [$user, $names]) {
+            foreach ($names as $name) {
+                app(ProfilePhotos::class)->add($user->refresh(), new UploadedFile(public_path("gfx/images/site/{$name}.webp"), "{$name}.webp", 'image/webp', null, true), null, null);
+            }
+        }
+        About::save($mia, [
+            'intro' => 'Slow travel, long lunches and the light just before sunset.',
+            'answers' => [
+                ['key' => 'follow_for', 'answer' => 'Quiet corners of loud cities.'],
+                ['key' => 'ideal_evening', 'answer' => 'A market, a slow walk home, and dinner that starts late.'],
+                ['key' => 'wish_list', 'answer' => 'A week with a kitchen, from the boat to the plate.'],
+            ],
+            'details' => [['key' => 'languages', 'value' => 'Portuguese, English'], ['key' => 'formats', 'value' => 'Reels, stories, photos'], ['key' => 'travel', 'value' => 'Anywhere in Portugal']],
+            'links' => [['name' => 'Portfolio', 'url' => 'https://example.com/mia']],
+            'more' => 'I film with one camera and natural light, and I send a short plan before every visit.',
+        ]);
+        About::save($harbour, [
+            'intro' => 'Seafood and natural wine by the river.',
+            'answers' => [
+                ['key' => 'known_for', 'answer' => 'A harbour kitchen that cooks what the boats bring in.'],
+                ['key' => 'try_first', 'answer' => 'Clams with garlic, and the bread that comes with them.'],
+            ],
+            'details' => [['key' => 'filming', 'value' => 'Everywhere but the wine cellar'], ['key' => 'parking', 'value' => 'Two free places behind the house']],
+            'hours' => array_map(fn (int $day) => ['day' => $day, 'opens' => $day === 1 ? null : '12:00', 'closes' => $day === 1 ? null : '23:00'], range(1, 7)),
+            'links' => [['name' => 'Menu', 'url' => 'https://example.com/menu']],
+        ]);
+        $harbour->brandProfile->forceFill(['socials' => [['platform' => 'instagram', 'username' => 'harbourkitchen'], ['platform' => 'facebook', 'username' => 'harbourkitchen'], ['platform' => 'tiktok', 'username' => 'harbourkitchen']]])->save();
     }
 
     /** Two who log in for the first time: the app asks them to set up their account first. */

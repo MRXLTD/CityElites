@@ -10,6 +10,7 @@ use App\Domain\Team\TeamInvite;
 use App\Domain\Trust\Report;
 use App\Mail\AdminEmailChangedMail;
 use App\Mail\AdminNoticeMail;
+use App\Mail\ConfirmCodeMail;
 use App\Mail\ConfirmEmailMail;
 use App\Mail\JoinCodeMail;
 use App\Mail\LoginCodeMail;
@@ -52,6 +53,8 @@ class EmailDesignTest extends TestCase
 
         $mails = [
             new LoginCodeMail($user, '482913', url('/login/link/abc')),
+            new ConfirmCodeMail($user, '482913', 'leave'),
+            new ConfirmCodeMail($user, '482913', 'password'),
             new JoinCodeMail('brand@example.test', '482913'),
             new PasswordResetMail($user, '482913', url('/password/reset/abc?email=a')),
             new ConfirmEmailMail('new@example.test', '4829', change: true),

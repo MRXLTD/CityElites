@@ -35,6 +35,7 @@ class InfluencerProfile extends Model
         });
     }
 
+    use Concerns\HasProfilePhoto;
     use HasReplyTimeStat;
 
     protected $fillable = [
@@ -58,13 +59,6 @@ class InfluencerProfile extends Model
     public function statusSetBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'status_override_by');
-    }
-
-    protected static function booted(): void
-    {
-        // A photo goes when another one takes its place, and with its profile.
-        static::updated(fn (self $p) => $p->wasChanged('profile_image') ? \App\Services\Uploads::drop([$p->getOriginal('profile_image')]) : null);
-        static::deleted(fn (self $p) => \App\Services\Uploads::drop([$p->profile_image]));
     }
 
     public function user(): BelongsTo
@@ -96,10 +90,5 @@ class InfluencerProfile extends Model
     public function niches(): HasMany
     {
         return $this->hasMany(InfluencerNiche::class);
-    }
-
-    public function profileImageUrl(): ?string
-    {
-        return $this->profile_image ? asset($this->profile_image) : null;
     }
 }

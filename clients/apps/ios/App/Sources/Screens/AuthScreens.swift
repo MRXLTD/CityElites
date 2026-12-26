@@ -70,7 +70,6 @@ struct ActivateCardScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @State private var number = ""
-    @FocusState private var focused: Bool
 
     private var digits: String { number.filter(\.isNumber) }
 
@@ -78,15 +77,7 @@ struct ActivateCardScreen: View {
         AuthPage(title: "Activate your card", subtitle: "Enter the card number from your welcome email.") {
             VStack(spacing: 20) {
                 FilledField("Card number") {
-                    TextField("0000 0000", text: $number)
-                        .keyboardType(.numberPad)
-                        .monospacedDigit()
-                        .focused($focused)
-                        // Shown as the card prints it: two blocks of four.
-                        .onChange(of: number) { _, new in
-                            let shown = MemberCardCode.shown(new)
-                            if shown != new { number = shown }
-                        }
+                    CardNumberField(number: $number, opensKeyboard: session.activation == nil)
                 }
                 if let error = session.loginError {
                     FormMessage(error)
@@ -106,8 +97,17 @@ struct ActivateCardScreen: View {
         }
         .onAppear {
             session.loginError = nil
-            focused = true
+            useLink()
         }
+        .onChange(of: session.activation) { useLink() }
+    }
+
+    /// Opened by the welcome email's button: the number is there, and the card activates by itself.
+    private func useLink() {
+        guard let linked = session.activation, !session.isWorking else { return }
+        session.activation = nil
+        number = MemberCardCode.shown(linked)
+        Task { await session.activate(cardNumber: linked) }
     }
 }
 

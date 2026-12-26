@@ -13,7 +13,7 @@ import UIKit
 public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
     @State private var depths = ScrollDepths()
     /// The header's height, measured (larger text makes it taller).
-    @State private var height: CGFloat = 122
+    @State private var height: CGFloat = 110
     private let label: String
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
@@ -61,20 +61,19 @@ public struct TabPages<Value: Hashable, Page: View, Trailing: View>: View {
         }
     }
 
-    /// The title and, below it, the tabs: both get smaller as the open list
-    /// scrolls, and both stay (user decision 2026-12-24).
+    /// The title and, below it, the tabs: both stay as the open list scrolls, the
+    /// title gets smaller (user decisions 2026-12-24 and 26).
     private var header: some View {
-        ShrinkingHeader(depths: depths, page: selection, less: HeaderTitle<Trailing>.less + 12) { small in
+        ShrinkingHeader(depths: depths, page: selection, less: HeaderTitle<Trailing>.less) { small in
             VStack(spacing: 0) {
                 HeaderTitle(title, small: small) { trailing }
                 TabSlider(
                     label,
                     selection: Binding(get: { selection }, set: { new in withAnimation(.snappy) { selection = new } }),
-                    options: options,
-                    height: 40 - 8 * small
+                    options: options
                 )
                 .padding(.horizontal, 20)
-                .padding(.bottom, 12 - 4 * small)
+                .padding(.bottom, 8)
             }
         }
     }

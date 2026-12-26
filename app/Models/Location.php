@@ -28,6 +28,19 @@ class Location extends Model
         ];
     }
 
+    /**
+     * Cities whose name begins like that, the largest first.
+     *
+     * @return list<array{id: int, name: string, country: string|null}>
+     */
+    public static function startingWith(string $text): array
+    {
+        return self::query()->where('name', 'ilike', addcslashes($text, '%_\\').'%')
+            ->orderByDesc('population')->limit(10)->get(['id', 'name', 'country'])
+            ->map(fn (self $l) => ['id' => (int) $l->id, 'name' => (string) $l->name, 'country' => $l->country === null ? null : (string) $l->country])
+            ->all();
+    }
+
     public function influencerLocations(): HasMany
     {
         return $this->hasMany(InfluencerLocation::class);

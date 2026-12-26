@@ -13,7 +13,9 @@ use App\Models\InfluencerProfile;
 use App\Models\Location;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
@@ -34,7 +36,7 @@ class FirstSetupTest extends TestCase
         return $user->fresh();
     }
 
-    private function step(User $user, string $step): \Illuminate\Testing\TestResponse
+    private function step(User $user, string $step): TestResponse
     {
         Sanctum::actingAs($user->fresh());
 
@@ -44,13 +46,26 @@ class FirstSetupTest extends TestCase
     public function test_a_creator_fills_in_every_step_before_the_club_sees_them(): void
     {
         $user = $this->newcomer('influencer');
+        $user->forceFill(['password_set_at' => null])->save();
         $profile = $user->influencerProfile;
         Sanctum::actingAs($user);
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('setup', Setup::CREATOR)->assertJsonPath('brand_waiting', false)->assertJsonPath('declined', null);
 
+        // A password first of all; iPhone builds from before that go on without one.
+        $this->getJson('/api/v1/me', ['X-App-Version' => '0.17.2 (202)'])->assertJsonPath('setup.0', 'photo');
+        $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'short', 'password_confirmation' => 'short'])->assertStatus(422);
+        $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'a-new-password', 'password_confirmation' => 'another'])->assertStatus(422);
+        $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'a-new-password', 'password_confirmation' => 'a-new-password'])
+            ->assertOk()->assertJsonPath('setup.0', 'photo')->assertJsonPath('setup_steps', Setup::CREATOR);
+        $this->assertTrue(Hash::check('a-new-password', $user->fresh()->password));
+        // Changing it takes the old one: this door is for a first password only.
+        Sanctum::actingAs($user->fresh());
+        $this->postJson('/api/v1/me/setup', ['step' => 'password', 'password' => 'yet-another-one', 'password_confirmation' => 'yet-another-one'])->assertOk();
+        $this->assertTrue(Hash::check('a-new-password', $user->fresh()->password));
+
         // Nothing is confirmed that isn't there, and a brand's step is not theirs.
         foreach (Setup::CREATOR as $step) {
-            if ($step !== 'name') {
+            if (! in_array($step, ['password', 'name'], true)) {
                 $this->step($user, $step)->assertStatus(422)->assertJsonValidationErrors('step');
             }
         }

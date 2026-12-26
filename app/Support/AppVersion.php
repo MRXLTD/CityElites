@@ -12,6 +12,23 @@ final class AppVersion
     /** The first build with a page for a suspended member (EnsureNotSuspended). */
     public const SAYS_SUSPENDED = '0.14.0';
 
+    /** The first build with support's conversations in the Inbox, and codes that say what they confirm. */
+    public const SUPPORT_IN_INBOX = '0.18.0';
+
+    public const ASKS_FOR_CONFIRM_CODES = '0.18.0';
+
+    public const ASKS_FOR_PASSWORD = '0.18.0';
+
+    public const BRANDS_HAVE_SOCIALS = '0.18.0';
+
+    public const SAVES_BRANDS = '0.18.0';
+
+    /** An iPhone build that says it is older than that; never the website, which says nothing. */
+    public static function isBefore(Request $request, string $version): bool
+    {
+        return $request->hasHeader(self::HEADER) && ! self::atLeast($request, $version);
+    }
+
     /** An older build, without the header, is below every version. */
     public static function atLeast(Request $request, string $version): bool
     {

@@ -227,6 +227,22 @@ class RestoredFeaturesApiTest extends TestCase
         $this->assertArrayHasKey('available_actions', $thread);
     }
 
+    public function test_a_brand_may_invite_whoever_could_not_ask_themselves(): void
+    {
+        $slot = $this->slot();
+        $this->offer->forceFill(['min_followers' => 999999999, 'min_status' => 'city_elite', 'allow_ineligible_to_apply' => false])->save();
+        Sanctum::actingAs($this->creator->user);
+        $this->postJson("/api/v1/invitations/{$this->offer->code}/requests", ['slot_id' => $slot->id])->assertStatus(422);
+        $this->getJson('/api/v1/invitations/'.$this->offer->code)->assertJsonPath('eligibility.may_request', false);
+
+        Sanctum::actingAs($this->brand->user);
+        $code = $this->postJson("/api/v1/house/invitations/{$this->offer->code}/invite", ['username' => $this->creator->user->username, 'slot_id' => $slot->id])->assertCreated()->json('code');
+
+        Sanctum::actingAs($this->creator->user);
+        $this->getJson('/api/v1/invitations/'.$this->offer->code)->assertOk()->assertJsonPath('my_collaboration.by_brand', true);
+        $this->postJson("/api/v1/collaborations/{$code}/accept")->assertOk()->assertJsonPath('status', 'confirmed');
+    }
+
     public function test_a_brand_invites_a_creator_from_their_profile(): void
     {
         $slot = $this->slot();

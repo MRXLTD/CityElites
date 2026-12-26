@@ -1,13 +1,15 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, Icon, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
-import { useRef, useState, type ReactNode } from 'react';
+import { Banner, Button, Card, Icon, PageHeader, Sheet, Skeleton, TextField, useToast } from '@collabhub/ui';
+import { useState, type ReactNode } from 'react';
 import { errorMessage, fieldError } from '../errors';
 import { CitiesSection } from './CitiesSection';
 import { NichesSection } from './NichesSection';
 import { SavedField } from './SavedField';
 import { SocialsSection } from './SocialsSection';
-import { PhotoPicker, type PhotoPickerHandle } from '../photo/PhotoPicker';
-import { useAccount, useRequestEmail, useUploadPhoto, useVerifyEmail } from './queries';
+import { useAbout } from './aboutQueries';
+import { CountedText } from './CountedText';
+import { PhotosSection } from './PhotosSection';
+import { useAccount, useRequestEmail, useVerifyEmail } from './queries';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -20,17 +22,16 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 }
 
 /**
- * Your profile: photo, details, email, cities, socials, and a quiet way to
+ * Your profile: photos, an intro line, the way to the About page, details, email, cities, socials, and a quiet way to
  * leave. Everything saves by itself (user decision 2026-12-25); only a new
  * email address asks for a code.
  */
-export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () => void; onLeave?: () => void; onViewProfile?: (username: string) => void }) {
+export function AccountScreen({ onBack, onLeave, onAbout, onViewProfile }: { onBack?: () => void; onAbout: () => void; onLeave?: () => void; onViewProfile?: (username: string) => void }) {
   const q = useAccount();
   const toast = useToast();
-  const photo = useUploadPhoto();
+  const about = useAbout();
   const requestEmail = useRequestEmail();
   const verifyEmail = useVerifyEmail();
-  const picker = useRef<PhotoPickerHandle>(null);
   const [emailOpen, setEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [code, setCode] = useState('');
@@ -52,15 +53,11 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
         actions={onViewProfile ? <Button size="bar" variant="secondary" onClick={() => onViewProfile(a.user.username)}>{t('account.viewProfile')}</Button> : undefined}
       />
       <div className="flex flex-col gap-8 px-5 md:px-8">
-        <Section title={t('account.photo')} hint={t('account.photoHint')}>
-          <div className="flex items-center gap-4">
-            <Avatar name={a.user.display_name} src={a.user.image_url ?? undefined} size="lg" elite={a.user.elite} />
-            <PhotoPicker ref={picker} kind="profile" onPicked={(file) => photo.mutateAsync(file).then(() => toast.show(t('account.saved')))} />
-            <Button variant="secondary" disabled={photo.isPending} onClick={() => picker.current?.open()}>
-              <Icon name="plus" size="sm" />
-              {photo.isPending ? t('account.uploading') : t('account.changePhoto')}
-            </Button>
-          </div>
+        <PhotosSection account={a} />
+
+        <Section title={t('profile.about')}>
+          {about.data ? <CountedText name="intro" label={t('about.intro')} hint={t('about.introHint')} value={about.data.intro ?? ''} max={about.data.max_intro} rows={2} /> : <Skeleton className="h-28 rounded-lg" />}
+          <Button variant="secondary" className="self-start" onClick={onAbout}><Icon name="pencil" size="sm" />{t('about.edit')}</Button>
         </Section>
 
         <Section title={t('account.details')}>
@@ -102,11 +99,9 @@ export function AccountScreen({ onBack, onLeave, onViewProfile }: { onBack?: () 
           </Section>
         ) : null}
 
-        {!brand ? (
-          <Section title={t('account.socials')} hint={t('account.socialsHint')}>
-            <SocialsSection platforms={a.platforms} saved={a.socials} />
-          </Section>
-        ) : null}
+        <Section title={t('account.socials')} hint={t(brand ? 'account.socialsHintBrand' : 'account.socialsHint')}>
+          <SocialsSection platforms={a.platforms} saved={a.socials} />
+        </Section>
 
         {/* Small and quiet (user decision 2026-12-18): leads to Pause or Cancel my card. */}
         {onLeave ? (

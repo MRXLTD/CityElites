@@ -28,7 +28,7 @@ export default async function ({ as, shot, step, expect }) {
     if (!wide) await brand.getByRole('button', { name: 'Filters' }).click();
     await brand.getByRole('radio', { name: /^Saved/ }).click();
     if (!wide) await brand.getByRole('button', { name: 'Done' }).click();
-    await brand.getByText('2 members').waitFor();
+    await brand.waitForFunction(() => document.querySelectorAll('section[aria-labelledby^="club-"] li').length === 2);
     await shot(brand, 'perks-8-saved');
 
     step('Places for tonight');

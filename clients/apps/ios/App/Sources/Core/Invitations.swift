@@ -85,6 +85,8 @@ struct Invitation: Decodable, Sendable, Identifiable {
     struct Mine: Decodable, Sendable {
         let code: String
         let status: String
+        /// The brand invited them.
+        var byBrand: Bool? = nil
     }
 
     let id: Int
@@ -151,7 +153,8 @@ struct Invitation: Decodable, Sendable, Identifiable {
 
     /// The word on its photo.
     var tag: String? {
-        if isIneligible { return "On request" }
+        // Not a match, but the brand takes requests all the same.
+        if let eligibility, !eligibility.eligible { return eligibility.mayRequest ? "By request" : "Not eligible" }
         if isTonight { return "Tonight" }
         if early == true { return "Early access" }
         return isInstant ? "Instant" : (isNew ? "New" : nil)
@@ -236,6 +239,14 @@ enum InvitationsAPI {
         }
         let page: Page<Invitation> = try await api.get(path)
         return page.data
+    }
+
+    /// The brands a creator keeps; nobody else sees the list.
+    static func savedBrands(session: Session) async throws -> [Profile.Person] {
+        struct Answer: Decodable, Sendable { let brands: [Profile.Person] }
+        guard let api = session.api, session.me != nil else { return Sample.savedBrands }
+        let answer: Answer = try await api.get("saved/brands")
+        return answer.brands
     }
 
     static func show(_ code: String, session: Session) async throws -> Invitation {

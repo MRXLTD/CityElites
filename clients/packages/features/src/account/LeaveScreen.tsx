@@ -5,7 +5,7 @@ import { errorMessage } from '../errors';
 import { formatSlot } from '../format';
 import { useMe } from '../session';
 import { useLeaveTeam } from '../team/queries';
-import { useAccount, useDeleteAccount, useOpenBookings, usePauseAccount, useSendLeaveCode } from './queries';
+import { useAccount, useDeleteAccount, useOpenBookings, usePauseAccount, useSendConfirmCode } from './queries';
 
 /**
  * Leave (user decision 2026-12-18): Pause membership (the accent choice:
@@ -57,7 +57,7 @@ function LeaveMembership({ onBack, onLeft, onOpenBooking }: { onBack: () => void
   const pause = usePauseAccount();
   const open = useOpenBookings();
   const remove = useDeleteAccount();
-  const sendCode = useSendLeaveCode();
+  const sendCode = useSendConfirmCode('leave');
   const [cancelling, setCancelling] = useState(false);
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -127,7 +127,7 @@ function LeaveMembership({ onBack, onLeft, onOpenBooking }: { onBack: () => void
                   <CodeInput label={t('leave.code')} value={code} onChange={setCode} onComplete={(c) => cancel(c)} disabled={remove.isPending} />
                 </>
               ) : (
-                <Button size="lg" variant="secondary" disabled={sendCode.isPending || !email} onClick={() => sendCode.mutate(email)}>
+                <Button size="lg" variant="secondary" disabled={sendCode.isPending || !email} onClick={() => sendCode.mutate()}>
                   {t('leave.sendCode')}
                 </Button>
               )}

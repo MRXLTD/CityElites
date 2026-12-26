@@ -6,6 +6,7 @@ use App\Models\AppNotification;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
+use App\Models\ProfilePhoto;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -23,12 +24,16 @@ final class Uploads
     /** Where the public photos are: nothing outside these is ever deleted. */
     private const PHOTOS = ['brands', 'influencers', 'campaigns'];
 
+    /** The whole pictures behind the profile photos, for their members alone (ProfilePhoto). */
+    public const ORIGINALS = 'photo-originals';
+
     /** Private files, and the columns that name them. */
     private const PRIVATE = [
         'chat' => ['collab_messages', 'attachment_path'],
         'deliveries' => ['delivery_items', 'path'],
         'support' => ['support_messages', 'attachment_path'],
         'membership-proofs' => ['membership_requests', 'proof_path'],
+        self::ORIGINALS => ['profile_photos', 'whole'],
     ];
 
     /** A photo waiting for its invitation is kept for a day (POST /house/covers). */
@@ -46,13 +51,14 @@ final class Uploads
     /**
      * Deletes photos nothing uses any more, once what let go of them is saved.
      *
-     * @param  iterable<string|null>  $paths  as they are stored, "storage/brands/….webp"
+     * @param  iterable<string|null>  $paths  as they are stored: "storage/brands/….webp", or "photo-originals/brands/….webp" on the private disk
      */
     public static function drop(iterable $paths): void
     {
-        $paths = collect($paths)->filter(fn ($p) => is_string($p) && self::isPhoto($p))->unique()->values();
+        $paths = collect($paths)->filter(fn ($p) => is_string($p) && (self::isPhoto($p) || self::isOriginal($p)))->unique()->values();
         if ($paths->isNotEmpty()) {
-            DB::afterCommit(fn () => $paths->reject(fn (string $p) => self::inUse($p))->each(fn (string $p) => self::deletePhoto($p)));
+            DB::afterCommit(fn () => $paths->reject(fn (string $p) => self::inUse($p))
+                ->each(fn (string $p) => self::isOriginal($p) ? Storage::disk('local')->delete($p) : self::deletePhoto($p)));
         }
     }
 
@@ -115,6 +121,11 @@ final class Uploads
         return (bool) preg_match('#^storage/('.implode('|', self::PHOTOS).')/[\w.-]+$#', $path) && ! str_contains($path, '..');
     }
 
+    private static function isOriginal(string $path): bool
+    {
+        return (bool) preg_match('#^'.self::ORIGINALS.'/(brands|influencers)/[\w-]+\.webp$#', $path);
+    }
+
     /** The larger copy of a profile photo belongs to the photo itself. */
     private static function usual(string $file): string
     {
@@ -133,8 +144,13 @@ final class Uploads
 
     private static function inUse(string $path): bool
     {
+        if (self::isOriginal($path)) {
+            return ProfilePhoto::query()->where('whole', $path)->exists();
+        }
+
         return BrandProfile::query()->where('profile_image', $path)->exists()
             || InfluencerProfile::query()->where('profile_image', $path)->exists()
+            || ProfilePhoto::query()->where('path', $path)->exists()
             || Offer::query()->where('feature_image', $path)->orWhereJsonContains('gallery', $path)->exists();
     }
 
@@ -144,6 +160,7 @@ final class Uploads
         $paths = [
             ...BrandProfile::query()->whereNotNull('profile_image')->pluck('profile_image'),
             ...InfluencerProfile::query()->whereNotNull('profile_image')->pluck('profile_image'),
+            ...ProfilePhoto::query()->pluck('path'),
             ...Offer::query()->get(['id', 'feature_image', 'gallery'])->flatMap(fn (Offer $o) => $o->imagePaths()),
         ];
 

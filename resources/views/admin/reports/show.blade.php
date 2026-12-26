@@ -6,9 +6,9 @@
 @php
     $who = $r->reported;
     $brand = $who?->account_type === 'brand';
-    $removes = ['profile' => 'Remove the photo', 'invitation' => 'Remove the invitation', 'conversation' => 'Remove their messages'][$r->subject];
+    $removes = ['profile' => 'Remove what is ticked', 'invitation' => 'Remove the invitation', 'conversation' => 'Remove their messages'][$r->subject];
     $removesHelp = [
-        'profile' => 'The member has to add another one before they can go on.',
+        'profile' => 'Without a photo, the member has to add another one before they can go on. One photo or text alone: open the member.',
         'invitation' => 'Its open bookings are cancelled and both sides are told.',
         'conversation' => 'Everything '.($who?->displayName() ?? 'they').' wrote in this conversation goes, for both sides.',
     ][$r->subject];
@@ -110,6 +110,12 @@
                                 <textarea id="note" name="note" class="form-control" rows="4" minlength="10" maxlength="2000" required placeholder="What is wrong, and which of our terms it breaks">{{ old('note') }}</textarea>
                                 <p class="form-hint mt-1">They get this by email, with how to object. Whoever reported it only hears that we took action.</p>
                                 <button class="btn btn-warning w-100 mt-2" type="submit">Warn</button>
+                                @if ($r->subject === 'profile')
+                                    <div class="mt-3">
+                                        <label class="form-check mb-1"><input type="checkbox" class="form-check-input" name="what[]" value="photos" checked> <span class="form-check-label">All their photos</span></label>
+                                        <label class="form-check mb-0"><input type="checkbox" class="form-check-input" name="what[]" value="texts"> <span class="form-check-label">Intro line and About</span></label>
+                                    </div>
+                                @endif
                                 <button class="btn btn-outline-danger w-100 mt-2" type="submit" formaction="{{ route('admin.reports.remove', $r) }}" onclick="return confirm(@js($removes.'? '.$removesHelp))">{{ $removes }}</button>
                                 @if (\App\Support\AdminRoles::allows(auth()->user(), 'admin.reports.suspend', reading: false))
                                     @if ($live > 0)

@@ -32,7 +32,7 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await shot(mia, 'offline-3-home');
 
     step('a page that was never opened says so, and a tap that needs the server too');
-    await mia.goto('/me/support');
+    await mia.goto('/me/about');
     await mia.getByText(/hasn’t been opened here before/).waitFor();
     await shot(mia, 'offline-4-missing');
 

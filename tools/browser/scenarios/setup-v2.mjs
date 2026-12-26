@@ -22,12 +22,26 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     const phone = (page, label) => page.getByRole('group', { name: label }).getByRole('textbox');
     const settled = (page) => page.waitForTimeout(500);
 
-    step('a creator: the photo');
+    const choose = async (page, name, steps) => {
+        await at(page, 'Create a password');
+        await page.getByText(`Step 1 of ${steps}`).waitFor();
+        await page.getByLabel('Password', { exact: true }).fill('long-lunches-7');
+        await page.getByLabel('Repeat password').fill('long-lunches-8');
+        await page.getByText(/match/).waitFor();
+        expect(await page.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'both have to be the same');
+        await page.getByLabel('Repeat password').fill('long-lunches-7');
+        await settled(page);
+        await shot(page, name);
+        await next(page);
+    };
+
+    step('a creator: a password, then the photo');
     const nora = await as('guest');
     nora.setDefaultTimeout(8_000);
     await logIn(nora, 'new@sandbox.test');
+    await choose(nora, 'setup-0-password', 6);
     await at(nora, 'Your photo');
-    await nora.getByText('Step 1 of 5').waitFor();
+    await nora.getByText('Step 2 of 6').waitFor();
     expect(await nora.getByRole('button', { name: 'Continue', exact: true }).isDisabled(), 'no photo, no way on');
     expect((await nora.getByRole('navigation').count()) === 0, 'no menu yet');
     await settled(nora);
@@ -94,15 +108,16 @@ export default async function ({ as, go, shot, step, expect, allow }) {
     await phone(nora, 'Phone number').waitFor();
     await shot(nora, 'setup-10-account', { full: true });
     await go(nora, '/noralind');
-    await nora.getByRole('list', { name: 'Audience' }).getByRole('link', { name: /noralind/ }).waitFor();
+    await nora.getByRole('list', { name: 'Accounts' }).getByRole('link', { name: /noralind/ }).waitFor();
     await shot(nora, 'setup-11-profile');
 
     step('a brand: picture, first location, contact');
     const rui = await as('guest');
     rui.setDefaultTimeout(8_000);
     await logIn(rui, 'newbrand@sandbox.test');
+    await choose(rui, 'setup-0-password-brand', 4);
     await at(rui, 'Your picture');
-    await rui.getByText('Step 1 of 3').waitFor();
+    await rui.getByText('Step 2 of 4').waitFor();
     await rui.locator('input[type=file]').setInputFiles(logo);
     await rui.getByRole('button', { name: 'Use this photo' }).click();
     await rui.getByRole('button', { name: 'Choose another photo' }).first().waitFor();

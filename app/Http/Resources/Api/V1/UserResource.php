@@ -55,6 +55,12 @@ class UserResource extends JsonResource
              * @var list<string>
              */
             'setup' => $me->isApproved() ? Setup::open($me) : [],
+            /**
+             * All of their steps, done or not.
+             *
+             * @var list<string>
+             */
+            'setup_steps' => Setup::steps($me),
             /** A brand that has set itself up and waits for our approval: it can look around, not publish or invite. */
             'brand_waiting' => $brand !== null && ! $brand->isApproved() && $brand->declined_at === null,
             /** A brand we didn't take: the app shows only this reason, with Get support and Log out. */

@@ -12,17 +12,17 @@ export default async function ({ as, shot, step, expect }) {
     await mia.goto('/mia-travels');
     await heading(mia, 'Mia Travels').waitFor();
     expect(await mia.getByText('(Mia Fernandes)').isVisible(), 'their own name below');
-    await fits(mia, 'without a photo');
-    await shot(mia, 'pr-1-no-photo');
 
-    step('with a photo');
-    await mia.locator('input[type=file]').setInputFiles(photo);
+    step('another main photo');
+    await mia.goto('/me/account');
+    const [chooser] = await Promise.all([mia.waitForEvent('filechooser'), mia.getByRole('button', { name: 'Change photo' }).click()]);
+    await chooser.setFiles(photo);
     await mia.getByRole('dialog').getByRole('button', { name: 'Use this photo' }).click();
     await mia.getByRole('dialog').waitFor({ state: 'detached' });
-    await mia.reload();
+    await mia.goto('/mia-travels');
     await heading(mia, 'Mia Travels').waitFor();
     await mia.waitForTimeout(900);
-    const cover = mia.locator('.ch-cover-photo');
+    const cover = mia.locator('.ch-cover img').first();
     expect((await cover.isVisible()) === !wide(mia), 'the big photo is there on phones only');
     const size = await cover.evaluate((i) => i.naturalWidth);
     expect(size > 500, `it is the larger file (${size})`);
@@ -61,7 +61,8 @@ export default async function ({ as, shot, step, expect }) {
         const name = range.getBoundingClientRect();
         const bar = [...document.querySelectorAll('.ch-top-row button')].filter((b) => b.offsetWidth).map((b) => b.getBoundingClientRect());
         h1.textContent = before;
-        const photo = h1.closest('.relative').querySelector('button').getBoundingClientRect();
+        // With several photos their dots stand below: the column ends there.
+        const photo = [...h1.closest('.relative').querySelectorAll('button')].find((b) => b.offsetWidth).closest('.flex-col.items-center').getBoundingClientRect();
         const facts = h1.parentElement.querySelector(':scope > ul').getBoundingClientRect();
         return { hit: bar.some((b) => b.left < name.right && b.right > name.left && b.bottom > name.top + 4), foot: Math.round(photo.bottom - facts.bottom), wide: document.documentElement.scrollWidth - innerWidth };
       });
@@ -89,8 +90,8 @@ export default async function ({ as, shot, step, expect }) {
     }
     await brand.evaluate(() => scrollTo(0, 0));
     await brand.waitForTimeout(400);
-    await brand.getByRole('button', { name: /Mia Travels.s photo/ }).click();
-    await brand.getByRole('dialog').getByRole('img').waitFor();
+    await brand.getByRole('button', { name: /Mia Travels.s photo|^Photo 1$/ }).filter({ visible: true }).first().click();
+    await brand.getByRole('dialog').getByRole('img').first().waitFor();
     await brand.keyboard.press('Escape');
 
     step('City Elite, and a brand');

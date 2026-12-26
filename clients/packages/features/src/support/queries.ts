@@ -6,18 +6,6 @@ export interface SupportMessage extends ThreadMessage {
   staff: boolean;
 }
 
-export interface SupportTicketRow {
-  code: string;
-  subject: string;
-  open: boolean;
-  closed_by: 'you' | 'support' | null;
-  closed_at: string | null;
-  last_message: string | null;
-  last_from_support: boolean;
-  last_at: string;
-  unread: number;
-}
-
 export interface SupportThread {
   code: string;
   subject: string;
@@ -27,16 +15,6 @@ export interface SupportThread {
   created_at: string;
   messages: SupportMessage[];
   staff_read_up_to: number;
-}
-
-/** The member's Support requests, refreshed while the list is shown. */
-export function useSupportTickets() {
-  const api = useApi();
-  return useQuery({
-    queryKey: ['support', 'list'],
-    queryFn: async () => unwrap(await api.GET('/support/tickets')).data as unknown as SupportTicketRow[],
-    refetchInterval: 20_000,
-  });
 }
 
 /** One request: polled every 5 seconds while open (a closed one never changes). */
@@ -68,7 +46,7 @@ export function useOpenTicket() {
     },
     onSuccess: (thread) => {
       qc.setQueryData(['support', 'thread', thread.code], thread);
-      void qc.invalidateQueries({ queryKey: ['support', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['inbox'] });
     },
   });
 }
@@ -90,7 +68,7 @@ export function useSupportReply(code: string) {
     },
     onSuccess: (m) => {
       qc.setQueryData<SupportThread>(['support', 'thread', code], (prev) => (prev ? { ...prev, messages: [...prev.messages.filter((x) => x.id !== m.id), m] } : prev));
-      void qc.invalidateQueries({ queryKey: ['support'] });
+      void qc.invalidateQueries({ queryKey: ['inbox'] });
     },
   });
 }
@@ -102,7 +80,7 @@ export function useCloseTicket(code: string) {
     mutationFn: async () => unwrap(await api.POST('/support/tickets/{ticket}/close', { params: { path: { ticket: code } } })) as unknown as SupportThread,
     onSuccess: (thread) => {
       qc.setQueryData(['support', 'thread', code], thread);
-      void qc.invalidateQueries({ queryKey: ['support', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['inbox'] });
     },
   });
 }

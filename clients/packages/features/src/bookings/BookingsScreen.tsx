@@ -2,7 +2,7 @@ import { t } from '@collabhub/i18n';
 import { Avatar, Banner, Button, Card, EmptyState, PageHeader, PhotoCard, SegmentedControl, Skeleton } from '@collabhub/ui';
 import { useState, type ReactNode } from 'react';
 import { errorMessage } from '../errors';
-import { formatSlot, statusLabel } from '../format';
+import { formatSlot, statusLabel, statusTone } from '../format';
 import { isTop } from '../standing';
 import { useCollaborationCounts, useCollaborations, type Scope } from './queries';
 
@@ -61,7 +61,7 @@ export function BookingsScreen({ onOpen, onBrowse, side = 'influencer', actions 
                   key={c.id}
                   src={c.offer.cover_url}
                   tag={statusLabel(c.status)}
-                  tagTone="neutral"
+                  tagState={statusTone(c.status)}
                   person={<Avatar size="xs" name={other.name ?? ''} src={other.image_url ?? undefined} elite={brand && isTop(c.creator.badge)} />}
                   title={words[0] ?? ''}
                   label={[...words, when, statusLabel(c.status)].filter(Boolean).join(', ')}

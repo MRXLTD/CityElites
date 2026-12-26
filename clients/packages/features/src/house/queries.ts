@@ -205,15 +205,17 @@ export function useClub(filters: ClubFilters) {
   });
 }
 
-/** The brand's own list of creators; only its team sees it. */
-export function useSaveCreator() {
+/** The brand's own list of creators, which only its team sees; or a creator's own list of brands. */
+export function useSave(brand: boolean) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ username, saved }: { username: string; saved: boolean }) =>
-      unwrap(await (saved ? api.PUT : api.DELETE)('/house/saved/{username}', { params: { path: { username } } })),
+      brand
+        ? unwrap(await (saved ? api.PUT : api.DELETE)('/saved/brands/{username}', { params: { path: { username } } }))
+        : unwrap(await (saved ? api.PUT : api.DELETE)('/house/saved/{username}', { params: { path: { username } } })),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['house', 'club'] });
+      void qc.invalidateQueries({ queryKey: brand ? ['saved-brands'] : ['house', 'club'] });
       void qc.invalidateQueries({ queryKey: ['profile'] });
     },
   });

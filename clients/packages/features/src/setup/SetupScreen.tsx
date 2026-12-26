@@ -17,9 +17,9 @@ import { OtherBrands } from '../team/BrandSheet';
 
 type Account = NonNullable<ReturnType<typeof useAccount>['data']>;
 
-/** Every step of each kind of member, in order (server: Domain\Membership\Setup). */
-const STEPS = { influencer: ['photo', 'name', 'socials', 'birthday', 'phone'], brand: ['photo', 'location', 'contact'] } as const;
+/** The words of each step; which ones there are says the server (`setup_steps`, Domain\Membership\Setup). */
 const WORDS: Record<string, [title: MessageKey, body: MessageKey]> = {
+  password: ['setup.password', 'setup.passwordBody'],
   photo: ['setup.photo', 'setup.photoBody'],
   name: ['setup.name', 'setup.nameBody'],
   socials: ['setup.socials', 'setup.socialsBody'],
@@ -43,7 +43,7 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
   const open = me.data?.setup ?? [];
   const step = open[0];
   const brand = me.data?.account_type === 'brand';
-  const all: readonly string[] = STEPS[brand ? 'brand' : 'influencer'];
+  const all: readonly string[] = me.data?.setup_steps ?? [];
 
   // Each step begins at its top (braces: scrollTo may hand back a promise, which is no clean-up).
   useEffect(() => {
@@ -76,6 +76,7 @@ export function SetupScreen({ onLoggedOut }: { onLoggedOut: () => void }) {
 
 function Step({ step, account, last }: { step: string; account: Account; last: boolean }) {
   switch (step) {
+    case 'password': return <PasswordStep last={last} />;
     case 'photo': return <PhotoStep account={account} last={last} />;
     case 'name': return <NameStep account={account} last={last} />;
     case 'socials': return <SocialsStep account={account} last={last} />;
@@ -88,7 +89,7 @@ function Step({ step, account, last }: { step: string; account: Account; last: b
 }
 
 /** Saves what a step asks for (if anything), confirms it, and says what is wrong. */
-function useNext(step: string, save?: () => Promise<unknown>) {
+function useNext(step: string, save?: () => Promise<unknown>, more?: { password: string; password_confirmation: string }) {
   const confirm = useConfirmStep();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -97,7 +98,7 @@ function useNext(step: string, save?: () => Promise<unknown>) {
     setError(null);
     try {
       await save?.();
-      await confirm.mutateAsync(step);
+      await confirm.mutateAsync({ step, ...more });
     } catch (e) {
       setError(e);
     }
@@ -124,6 +125,23 @@ function Next({ next, ready, last, field, children }: { next: ReturnType<typeof 
   );
 }
 
+/** Optional at every login after this one: a code by email always works too (user decision 2026-12-26). */
+function PasswordStep({ last }: { last: boolean }) {
+  const me = useMe();
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const next = useNext('password', undefined, { password, password_confirmation: again });
+  const mismatch = again !== '' && password !== again;
+  return (
+    <Next next={next} ready={password.length >= 8 && password === again} last={last} field="password">
+      {/* Password managers save it for the right account. */}
+      <input type="email" name="email" autoComplete="username" value={me.data?.email ?? ''} readOnly hidden />
+      <TextField label={t('setup.passwordLabel')} icon="lock" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} hint={t('setup.passwordHint')} error={fieldError(next.error, 'password')} />
+      <TextField label={t('password.confirm')} icon="lock" type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} error={mismatch ? t('password.mismatch') : undefined} />
+    </Next>
+  );
+}
+
 function PhotoStep({ account, last }: { account: Account; last: boolean }) {
   const upload = useUploadPhoto();
   const picker = useRef<PhotoPickerHandle>(null);
@@ -145,7 +163,7 @@ function PhotoStep({ account, last }: { account: Account; last: boolean }) {
         <Button variant={user.image_url ? 'quiet' : 'secondary'} size="md" disabled={upload.isPending} onClick={pick}>
           {upload.isPending ? t('account.uploading') : t(user.image_url ? 'setup.otherPhoto' : 'setup.choosePhoto')}
         </Button>
-        <PhotoPicker ref={picker} kind="profile" onPicked={(file) => upload.mutateAsync(file)} />
+        <PhotoPicker ref={picker} kind="profile" onPicked={(file, more) => upload.mutateAsync({ file, ...more })} />
       </div>
     </Next>
   );

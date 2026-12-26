@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { errorMessage } from '../errors';
 import { formatDay } from '../format';
 import { Bubble } from '../inbox/ThreadScreen';
+import { SupportAvatar } from './SupportAvatar';
 import { useCloseTicket, useSupportReply, useSupportThread } from './queries';
-import { useSupportName } from './name';
 
 /**
  * One Support request as a conversation with the team (the booking chat's
@@ -13,7 +13,6 @@ import { useSupportName } from './name';
  * no more messages and cannot be reopened (user decision 2026-12-18).
  */
 export function SupportThreadScreen({ code, onBack }: { code: string; onBack: () => void }) {
-  const supportName = useSupportName();
   const query = useSupportThread(code);
   const reply = useSupportReply(code);
   const close = useCloseTicket(code);
@@ -52,11 +51,12 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
         <header className="sticky top-0 z-10 px-3 pb-3 pt-safe">
           <HeaderGlass />
           <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 pt-3">
-            <button type="button" onClick={onBack} aria-label={t('common.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
+            <button type="button" onClick={onBack} aria-label={t('inbox.back')} className="tap flex size-12 shrink-0 items-center justify-center rounded-round text-accent outline-focus focus-visible:outline-2">
               <Icon name="back" size="lg" />
             </button>
+            <SupportAvatar size="sm" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-display text-lg leading-tight">{supportName}</span>
+              <span className="block truncate font-display text-lg leading-tight">{t('support.name')}</span>
               <span className="block truncate text-sm text-fg-muted">{thread?.subject ?? ''}</span>
             </span>
             {thread?.open ? (
@@ -76,7 +76,7 @@ export function SupportThreadScreen({ code, onBack }: { code: string; onBack: ()
                 key={m.id}
                 m={m}
                 seen={(thread?.staff_read_up_to ?? 0) >= m.id && m === all.findLast((x) => x.mine)}
-                label={m.staff && (i === 0 || !all[i - 1]?.staff) ? supportName : undefined}
+                label={m.staff && (i === 0 || !all[i - 1]?.staff) ? t('support.name') : undefined}
                 onUnsend={() => undefined}
                 onEdit={() => undefined}
               />

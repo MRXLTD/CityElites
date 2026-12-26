@@ -37,6 +37,8 @@ struct Me: Codable, Sendable, Equatable {
     var welcomeBack: Bool? = nil
     /// The steps of the first setup still to do, the next one first (user decision 2026-12-25).
     var setup: [String]? = nil
+    /// All of them, in order.
+    var setupSteps: [String]? = nil
     /// A new brand looks around, but publishes and invites only once our team has approved it.
     var brandWaiting: Bool? = nil
     /// Why we did not take a brand; empty without a reason.

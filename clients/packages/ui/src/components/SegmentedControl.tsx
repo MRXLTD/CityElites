@@ -28,7 +28,7 @@ export interface SegmentedControlProps<T extends string> {
   iconsOnPhones?: boolean;
 }
 
-/** The iOS segmented control; scrolls sideways when the options do not fit. */
+/** The iOS segmented control, 2rem high everywhere (user decision 2026-12-26); scrolls sideways when the options do not fit. */
 export function SegmentedControl<T extends string>({ value, onValueChange, options, label, block, iconsOnPhones }: SegmentedControlProps<T>) {
   const root = useRef<HTMLDivElement>(null);
   // The open segment stays in sight when the options scroll (only the control moves, never the page).
@@ -53,7 +53,7 @@ export function SegmentedControl<T extends string>({ value, onValueChange, optio
           value={o.value}
           disabled={o.locked}
           className={cx(
-            'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control py-2 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
+            'group ch-caps flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control py-1 text-2xs text-fg-muted outline-focus transition-colors transition-base hover:text-fg focus-visible:outline-2 data-[state=on]:bg-action-gradient data-[state=on]:text-action-fg data-[state=on]:shadow-sm',
             // Shared across the width, but never narrower than the words: then the control scrolls.
             block ? 'min-w-fit flex-1 px-2' : 'px-4',
             iconsOnPhones && 'max-md:px-0',

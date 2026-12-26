@@ -39,10 +39,10 @@ export default async function ({ as, shot, step, expect }) {
     const framed = await look('canvas');
     expect(apart(centred, framed) > 8, `the framing changed the picture (${apart(centred, framed).toFixed(1)} apart)`);
     await shot(page, 'admin-photo-member');
-    await page.getByRole('button', { name: 'Upload New Photo' }).click();
-    await page.getByText('Profile picture updated').waitFor();
-    await page.waitForFunction(() => document.querySelector('img.rounded-circle')?.complete);
-    const saved = await look('img.rounded-circle');
+    await page.getByRole('button', { name: /^(Upload|Replace the main photo)$/ }).click();
+    await page.getByText('Profile image updated').waitFor();
+    await page.waitForFunction(() => document.querySelector('img[alt="Photo 1"]')?.complete);
+    const saved = await look('img[alt="Photo 1"]');
     expect(apart(framed, saved) < 8, `saved as it was framed (${apart(framed, saved).toFixed(1)} apart)`);
     await shot(page, 'admin-photo-member-saved');
 
@@ -61,7 +61,7 @@ export default async function ({ as, shot, step, expect }) {
     await page.goto('/admin/users?type=influencer');
     await page.getByRole('link', { name: 'Edit' }).first().click();
     await page.getByLabel('New photo').setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
-    await page.getByRole('button', { name: 'Upload New Photo' }).click();
+    await page.getByRole('button', { name: /^(Upload|Replace the main photo)$/ }).click();
     await page.getByText(/must be an image|must be a file of type/).first().waitFor();
     expect(!(await frame.isVisible()), 'and there is nothing to frame');
 }

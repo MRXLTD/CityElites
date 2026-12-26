@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Domain\Identity\ConfirmCodes;
 use App\Domain\Identity\LoginCodes;
 use App\Domain\Membership\DataExport;
 use App\Domain\Membership\SignIns;
 use App\Domain\Team\Acting;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AppVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -24,12 +27,12 @@ class SecurityController extends Controller
      * Set a password
      *
      * Confirmed with the `current_password`, or with a `code` from `POST
-     * /auth/login-code` (who never chose a password has only that). Ends every
+     * /account/confirm-code` (who never chose a password has only that). Ends every
      * other sign-in.
      *
      * @return array{status: string}
      */
-    public function password(Request $request, ResetUserPassword $action, LoginCodes $codes): array
+    public function password(Request $request, ResetUserPassword $action, ConfirmCodes $codes): array
     {
         $user = Acting::login($request);
         $data = $request->validate([
@@ -37,13 +40,30 @@ class SecurityController extends Controller
             'code' => ['required_without:current_password', 'nullable', 'string', 'size:6'],
             'password' => ['required', 'string', 'confirmed'],
         ]);
-        self::confirmIsMember($user, $codes, $data['current_password'] ?? null, $data['code'] ?? null, 'current_password');
+        self::confirmIsMember($user, $codes->to('password'), $data['current_password'] ?? null, $data['code'] ?? null, 'current_password');
         $action->reset($user, $request->only('password', 'password_confirmation'));
 
         $token = $user->currentAccessToken();
         $user->signOutEverywhere($request->hasSession() ? $request->session()->getId() : null, $token instanceof PersonalAccessToken ? (int) $token->getKey() : null);
 
         return ['status' => 'changed'];
+    }
+
+    /**
+     * Email a code to confirm something
+     *
+     * For who has no password, or doesn't know it: a 6-digit code to their own
+     * address, valid 10 minutes. `for`: `leave` (Cancel my card) or `password`
+     * (a new one). The email says what it is for; the code does nothing else.
+     *
+     * @response 202 array{status: string, resend_after: int}
+     */
+    public function confirmCode(Request $request, ConfirmCodes $codes): JsonResponse
+    {
+        $data = $request->validate(['for' => ['required', 'string', Rule::in(ConfirmCodes::FOR)]]);
+        $codes->to($data['for'])->mail(Acting::login($request));
+
+        return response()->json(['status' => 'sent', 'resend_after' => ConfirmCodes::RESEND_SECONDS], 202);
     }
 
     /**
@@ -100,10 +120,13 @@ class SecurityController extends Controller
     }
 
     /** Whoever holds the phone need not be the member: the password, or a code sent to their email. */
-    public static function confirmIsMember(User $user, LoginCodes $codes, ?string $password, ?string $code, string $field = 'password'): void
+    public static function confirmIsMember(User $user, ConfirmCodes $codes, ?string $password, ?string $code, string $field = 'password'): void
     {
         if (filled($code)) {
-            if ($codes->verifyCode((string) $user->email, (string) $code)?->is($user) !== true) {
+            $right = $codes->verifyCode((string) $user->email, (string) $code)?->is($user) === true
+                // iPhone builds before 0.18.0 ask for a login code here.
+                || (AppVersion::isBefore(request(), AppVersion::ASKS_FOR_CONFIRM_CODES) && app(LoginCodes::class)->verifyCode((string) $user->email, (string) $code)?->is($user) === true);
+            if (! $right) {
                 throw ValidationException::withMessages(['code' => 'That code is not right.']);
             }
         } elseif (! Hash::check((string) $password, (string) $user->password)) {

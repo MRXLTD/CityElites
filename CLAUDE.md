@@ -163,7 +163,8 @@ spec is not in the repo: ask the user.
   a creator's photo says so: `badge` (`isTop`) or `elite` (inbox, thread,
   updates, `/me`; lists use `Reputation::elite()`). The Club's tab icon is the
   logo mark too. In the Club they stand in a row of their own above everybody else.
-- **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio (U).
+- **Brands have stars, never a status (U 2026-12-25).** Nobody has a bio: there
+  is one intro line and the About tab (U 2026-12-26, see "Profiles").
 - **Words:** "Brand", never "venue"; "Status", never "Standing"; "Card
   number", never "member no."; "eligible", never "qualify"; "Experience",
   never "comp"; "For you" / "By invitation". Members never see a score, a rate
@@ -187,9 +188,10 @@ spec is not in the repo: ask the user.
   A tab's page has its title and button on one line, to save space, and a
   page's own button is a round icon there (New request, New invitation), never
   a large pill below.
-- **Titles and tabs shrink on scroll (U 2026-12-24):** a page's title gets smaller
+- **Titles shrink on scroll (U 2026-12-24):** a page's title gets smaller
   as the page scrolls and grows back at the top. Tabs that open lists (Inbox,
-  Bookings/Requests, Invitations) stay below it and do the same. **Home, the Desk
+  Bookings/Requests, Invitations) stay below it and keep their size: every slider of
+  tabs is 2rem / 32pt high, everywhere (U 2026-12-26). **Home, the Desk
   and Discover: the title is the page's first line and scrolls away (U
   2026-12-25)**: web `PageHeader scrolls`, iOS `HeaderPage`. Web: `PageHeader` with
   `tabs`, sizes in `.ch-top*`; iOS: `ShrinkingHeader` (in `TabPages`). Pages opened
@@ -368,7 +370,7 @@ spec is not in the repo: ask the user.
 - Server words mirror the client's: `Status::label()`, `Reputation::words()`,
   `Offer::REWARD_LABELS`, `Offer::COLLABORATION_TYPES`.
 - The booking page looks like the invitation (U): photos, brand, When, Where,
-  Guests, Type, actions, brief, What you receive; no timeline for creators.
+  Guests, Type, actions, brief, What you receive; **no timeline, on either side** (U 2026-12-26; the admin has it).
 
 ## Tonight, perks, deliveries (U 2026-12-25)
 
@@ -441,7 +443,8 @@ spec is not in the repo: ask the user.
   is a member; emails match whatever their capitals (`User::findByEmail()`).
 - **Only approved members use the app** (`account_status` 2, alias `approved`).
 - **First setup (U 2026-12-25)**: before the app opens, one step at a time and none to
-  skip (`Membership\Setup`; `/me` says `setup`, the steps still open): creators photo,
+  skip (`Membership\Setup`; `/me` says `setup`, the steps still open): **a password first (U
+  2026-12-26; only for people in their first setup)**, then creators photo,
   name and cities, accounts, birthday, phone; brands picture, first location, contact.
   `POST /me/setup` confirms a step, the last one accepts the terms (their version is
   kept). `Setup::reopen()` asks one again. Asking, accepting, publishing and inviting
@@ -486,8 +489,8 @@ spec is not in the repo: ask the user.
   sweep deletes its files. It never runs outside production.
 - **Leaving (U)**: Pause (not while bookings are open, undecided requests end;
   signed out, hidden; logging in reactivates and shows Welcome back once, `welcome_back`
-  in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or
-  code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
+  in `/me`; after a year paused, warned a week before, cancelled) or Cancel my card (password or a
+  code with an email of its own, `ConfirmCodes`, never a login code; brands "Cancel my membership"). `cancelled_cards` keeps the record.
 - **Settings order (U)**: creators Your profile, Card settings, App settings,
   Privacy & security, Member support; brands (U 2026-12-26) Your profile, Manage team,
   Manage locations, App settings, Your plan, Privacy & security, Support. Log out as a link.
@@ -552,8 +555,10 @@ spec is not in the repo: ask the user.
   window; a request is never held open (it took a PHP process each). The first notice shows the
   invitation's card (`invitation` in the thread answer). Attachments: photo,
   file ≤10 MB, location (private disk).
-- **Support** = conversations (`SupportDesk`, codes TXXXX), begun from the round
-  button in the bar (U), either side closes, a closed one is never reopened; support and the site's
+- **Support** = conversations (`SupportDesk`, codes TXXXX). **They are in the Inbox (U
+  2026-12-26)**, `kind` support, `/inbox/TXXXX`, open and closed; the other side is "Member
+  Support" with the lime crown whatever the accent (web `SupportAvatar`). The support page is only the form for a new
+  one. Either side closes, a closed one is never reopened; support and the site's
   Contact form are one Inbox in the admin (`SupportDesk\AdminInbox`); a website message
   waits there until answered or put away.
 - **Announcements** (`Notices\Announcement`, Admin): to creators, brands or both, a hundred
@@ -586,8 +591,10 @@ spec is not in the repo: ask the user.
   `useGlide`, iOS one `withAnimation`), and the map stays put while the places
   are the same. Nothing above the cards may come, go or change height with the
   order (one caption line, always there; a location notice in every order). Map (greyscale, accent pins; the list slides over it), then sort
-  Near you / Latest / Earliest, show For you (default) / All, niche pills: **always visible, never behind
-  a button, and no trips (U 2026-12-26)**; no search. Ineligible invitations are greyscale "On request". Two columns.
+  Near you / Latest / Earliest, show For you (default) / All / Saved, niche pills: **always visible, never behind
+  a button, and no trips (U 2026-12-26)**; no search. Ineligible invitations are greyscale:
+  "By request" (the message in orange) where one may still ask, "Not eligible" (red) where not (U). A brand may
+  invite anybody, who then sees "{brand} invited you." (`by_brand`). Two columns.
 - **Home / Desk are a mosaic of tiles (U 2026-12-26)**: two columns, four from tablets
   up (web `Tiles.tsx`, `.ch-tiles`; iOS `Tiles.swift`). Home: next booking large (without
   one the best new invitation), My Card in its finish, Eligible now on the accent,
@@ -600,12 +607,14 @@ spec is not in the repo: ask the user.
   Upcoming, Requests (received), Sent (their own), Past, which begins with content
   to approve and to be delivered. The Desk counts only what the brand has to answer.
 - **Bookings and Requests are cards, never rows (U 2026-12-25)**: `PhotoCard`
-  with the invitation's cover, on it the status (glass, like "On request", never in colours, U 2026-12-26: web
-  `tagTone="neutral"` and `Pill tone="status"`, iOS `PhotoTag`, `StatusPill`) and the other side's
+  with the invitation's cover, on it the status on glass, coloured (U 2026-12-26: orange waits, accent is on,
+  green done, red off, grey expired; web `Pill`'s tones, iOS `StatusTone`) and the other side's
   photo (`person`); two columns, three on desktop. Each needs its full name for
   screen readers (`label`), as a brand sees several of one creator.
 - **Saving a creator is a heart (U 2026-12-26)**, never a bookmark; on a profile the buttons
   stand in the order Invite, heart, Share, three dots (one's own: Share, Edit), on both sides (iOS: one toolbar, `moreActions(before:)`).
+  **Creators save brands the same way (U 2026-12-26)**: `saved_brands`, `/saved/brands`, Discover → Saved (the
+  brands as cards, their open invitations below).
 - **The Club (U 2026-12-26)**: every creator a large photo with status, name, city and
   audience on it (web `PortraitCard`, iOS `ClubCard`), in a grid, never a list. City Elites
   come first in a wider row of their own that swipes (`GET /house/club?shelf=1` gives them
@@ -621,13 +630,24 @@ spec is not in the repo: ask the user.
   (`.ch-accounts`, iOS `ViewThatFits`), then the numbers in a row. **Tablets and
   desktop: compact**: round photo, beside it the words, a line and the numbers in one row (U),
   the blurred photo behind. Without a photo a phone shows the round one with initials. One `ProfileTop`
-  on each side. `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
+  on each side. **Up to five photos** (`profile_photos`, `Identity\ProfilePhotos`, the main one first): they
+  slide every 5 s until a hand touches them (`useSlideshow`, iOS `Slides`); phones have small
+  round ones (22px) on a narrow glass strip at the right of the big photo, halfway between the buttons and the name, wider screens dots under the round one
+  (U). A tap opens the gallery, rounded squares to swipe; one's own asks View or Change. The whole upload is kept,
+  so a photo can be framed again (Reframe); ones from before 0.18.0 can only be zoomed into.
+- **A profile's two tabs (U 2026-12-26)**, full width, to tap or swipe (web `Strip`, iOS
+  `SwipePages`): *Collaborations* (Recent collaborations, a brand's Open invitations; then **Collaborators**,
+  cards like the Club's: a brand's creators, a creator's brands with their stars; hidden while there are none) and
+  *About* (`Identity\About` has the catalogue: three answers out of ten questions per type, good to know, free
+  text; edited at `/me/about`; visitors see no empty About). The `intro` line (≤100) stands under the handle.
+- **Brands' social accounts** (`brand_profiles.socials`) are links, never counted.
+- `photo_url` = the larger copy (`{name}-large.webp`, up to 1200;
   `ImageCropService::saveProfile()`); photos from before 0.17.0 have none.
 - **No Back link on profiles, on the web (U 2026-12-25)**; the iPhone keeps its arrow.
 - Profiles are public at `/{username}` (guests get a Collaborate strip); hidden when
   suspended, paused, blocked, or a brand waiting for approval: then a 404, "Nobody here".
   **Nobody can make theirs private (U 2026-12-26).** Share (web `ShareProfile`: the phone's own
-  sheet, on a desktop the link is copied; iOS `ShareLink`). Own photo tap = change it, others' = enlarge.
+  sheet, on a desktop the link is copied; iOS `ShareLink`). 
 - **Places are named by street and city (U 2026-12-25)**: `BrandLocation::label()`
   on the server, `label` in every answer. Picking every one is "All locations"
   (`togglePlace`, iOS `ChosenPlaces`); one where a creator is booked cannot go.

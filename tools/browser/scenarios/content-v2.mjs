@@ -58,6 +58,6 @@ export default async function ({ as, shot, step, expect }) {
     await brand.getByText('https://instagram.com/p/winepairing-v2').waitFor();
     await brand.getByRole('button', { name: 'Approve delivery' }).click();
     await brand.getByText('Completed', { exact: true }).first().waitFor();
-    await brand.getByText('Changes requested').first().scrollIntoViewIfNeeded();
+    expect((await brand.getByText('Request sent').count()) === 0, 'no timeline (user decision 2026-12-26)');
     await shot(brand, 'c-7-approved');
 }

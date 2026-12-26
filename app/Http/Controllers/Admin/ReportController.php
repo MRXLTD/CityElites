@@ -61,7 +61,11 @@ class ReportController extends Controller
 
     public function remove(Request $request, Report $report): RedirectResponse
     {
-        return $this->decide(fn () => $this->reports->remove($report, $request->user(), $this->reason($request)), 'Removed. The member was told why.');
+        $what = $report->subject === 'profile'
+            ? $request->validate(['what' => ['required', 'array'], 'what.*' => ['in:photos,texts']], ['what.required' => 'Tick what to remove.'])['what']
+            : [];
+
+        return $this->decide(fn () => $this->reports->remove($report, $request->user(), $this->reason($request), $what), 'Removed. The member was told why.');
     }
 
     public function suspend(Request $request, Report $report): RedirectResponse

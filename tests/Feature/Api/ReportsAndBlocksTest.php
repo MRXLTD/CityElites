@@ -146,7 +146,7 @@ class ReportsAndBlocksTest extends TestCase
         $this->assertTrue(CollabMessage::query()->where('sender_user_id', $this->brand->user_id)->sole()->isGone());
         $this->assertFalse(CollabMessage::query()->where('sender_user_id', $this->creator->user_id)->sole()->isGone());
 
-        $this->actingAs($admin)->post(route('admin.reports.remove', $profile), $note)->assertSessionHas('admin_success');
+        $this->actingAs($admin)->post(route('admin.reports.remove', $profile), [...$note, 'what' => ['photos', 'texts']])->assertSessionHas('admin_success');
         $this->assertNull($this->brand->fresh()->profile_image);
         $this->as($this->brand->user)->getJson('/api/v1/me')->assertJsonPath('setup', ['photo']);
 

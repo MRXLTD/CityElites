@@ -10,6 +10,7 @@ use App\Http\Requests\Api\V1\Join\JoinRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\ContentNiche;
 use App\Models\InfluencerProfile;
+use App\Models\Location;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,18 @@ class JoinController extends Controller
             'max_niches' => InfluencerProfile::MAX_NICHES,
             'platforms' => AccountController::PLATFORMS,
         ]);
+    }
+
+    /**
+     * Find a city
+     *
+     * For the request form, while somebody types: names that begin like `q`, the largest city first.
+     *
+     * @return array{data: list<array{id: int, name: string, country: string|null}>}
+     */
+    public function cities(Request $request): array
+    {
+        return ['data' => Location::startingWith(trim((string) $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']])['q']))];
     }
 
     /**

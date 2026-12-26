@@ -1,6 +1,6 @@
 @extends('emails.layout')
 {{-- The team's answer, then a button into the conversation. A suspended member has none: they answer by email. --}}
-@section('title', config('app.name').' Support replied')
+@section('title', \App\Domain\SupportDesk\SupportDesk::NAME.' replied')
 @section('preheader', \Illuminate\Support\Str::limit((string) ($m->body ?? 'We sent you an attachment.'), 90))
 @section('heading', 'Hello '.$name)
 @section('body')
@@ -10,4 +10,4 @@
       @include('emails.partials.button', ['url' => $url, 'label' => 'Open the conversation'])
       @endif
 @endsection
-@section('note', $url ? 'Answer in the app: Me → Member support.' : 'Reply to this email to carry on the conversation.')
+@section('note', $url ? 'Answer in the app: the conversation is in your Inbox.' : 'Reply to this email to carry on the conversation.')

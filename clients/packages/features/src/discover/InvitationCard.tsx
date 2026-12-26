@@ -12,7 +12,7 @@ export const isTonight = (inv: Invitation) => inv.slots.some((s) => s.tonight &&
 
 /** One word on the photo: what matters most about it. */
 function tagOf(inv: Invitation, fresh: boolean): string | undefined {
-  if (inv.eligibility && !inv.eligibility.eligible) return t('discover.ineligible');
+  if (inv.eligibility && !inv.eligibility.eligible) return t(inv.eligibility.may_request ? 'discover.byRequest' : 'discover.ineligible');
   if (isTonight(inv)) return t('discover.tonightTag');
   if (inv.early) return t('discover.earlyTag');
   if (inv.slots.some((s) => s.instant_book && s.remaining > 0)) return t('discover.instantTag');

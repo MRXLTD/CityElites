@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The app's segmented "tab slider" (Bookings' lists, the Inbox's two tabs,
-/// Discover's Sort and Show, Appearance), 40pt high everywhere; the ones below
-/// a page's title get lower as it scrolls (`TabPages`).
+/// Discover's Sort and Show, Appearance), 32pt high everywhere, whether the page
+/// has scrolled or not (user decision 2026-12-26).
 ///
 /// iOS 26 and later: Apple's own segmented control on real Liquid Glass. Its
 /// thumb is the member's accent, lifts into a glass lens under the finger and
@@ -13,13 +13,12 @@ public struct TabSlider<Value: Hashable>: View {
     private let title: String
     @Binding private var selection: Value
     private let options: [(value: Value, label: String)]
-    private let height: CGFloat
+    private let height: CGFloat = 32
 
-    public init(_ title: String, selection: Binding<Value>, options: [(value: Value, label: String)], height: CGFloat = 40) {
+    public init(_ title: String, selection: Binding<Value>, options: [(value: Value, label: String)]) {
         self.title = title
         _selection = selection
         self.options = options
-        self.height = height
     }
 
     public var body: some View {
@@ -111,7 +110,7 @@ private struct SegmentedControl: UIViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 320, height: proposal.height ?? 40)
+        CGSize(width: proposal.width ?? 320, height: proposal.height ?? 32)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(index: $index) }

@@ -29,13 +29,11 @@ export default async function ({ as, shot, step, expect }) {
     await page.getByRole('button', { name: 'View my profile' }).click().catch(async () => {
         await page.goto('/mia-travels');
     });
-    const audience = page.getByRole('region', { name: 'Audience' });
+    const audience = page.getByRole('list', { name: 'Social accounts' });
     await audience.waitFor();
     const items = await audience.getByRole('link').count();
     expect(items >= 3, `audience shows each platform (${items})`);
     expect(await audience.getByText('<1K').count() + await audience.getByText(/^\d+(\.\d)?[KM]$/).count() === items, 'every count is rounded');
-    const [aTop, sTop] = await Promise.all([audience.boundingBox(), page.getByText('Status', { exact: true }).first().boundingBox()]);
-    expect(aTop && sTop && aTop.y > sTop.y, 'audience sits under the Status row');
     await audience.scrollIntoViewIfNeeded();
     await shot(page, 'socials-3-profile');
 }

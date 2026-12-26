@@ -1,5 +1,4 @@
 import DesignSystem
-import PhotosUI
 import SwiftUI
 
 /// `GET /profiles/{username}`: a member's public page.
@@ -7,7 +6,8 @@ struct Profile: Decodable, Sendable {
     struct Social: Decodable, Sendable, Hashable {
         let platform: String
         let username: String
-        let followers: Int
+        /// None for a brand's: they are links.
+        let followers: Int?
     }
 
     struct Standing: Decodable, Sendable {
@@ -36,6 +36,45 @@ struct Profile: Decodable, Sendable {
         let coverUrl: String?
     }
 
+    struct Photo: Decodable, Sendable {
+        let imageUrl: String?
+        let photoUrl: String?
+    }
+
+    /// What they say about themselves; nil while there is nothing (user decision 2026-12-26).
+    struct About: Decodable, Sendable {
+        struct Answer: Decodable, Sendable { let key: String; let question: String; let answer: String }
+        struct Detail: Decodable, Sendable { let key: String; let label: String; let value: String }
+        struct Hours: Decodable, Sendable { let days: String; let time: String }
+        struct Link: Decodable, Sendable { let name: String; let url: String }
+        let answers: [Answer]
+        let details: [Detail]
+        let hours: [Hours]
+        let links: [Link]
+        let more: String?
+    }
+
+    /// Whom a member has worked with, as the Club shows creators: a brand's creators, a creator's brands.
+    struct Person: Decodable, Sendable, Identifiable {
+        let username: String
+        let name: String
+        let imageUrl: String?
+        let city: String?
+        /// None for a brand.
+        let audience: Int?
+        /// A creator's status in words, a brand's stars or "New".
+        let status: String
+        let elite: Bool
+        var id: String { username }
+    }
+
+    struct Collaborators: Decodable, Sendable {
+        let total: Int
+        let page: Int
+        let pages: Int
+        let people: [Person]
+    }
+
     let type: String
     let username: String
     let name: String
@@ -44,6 +83,13 @@ struct Profile: Decodable, Sendable {
     let imageUrl: String?
     /// The same photo, larger, where there is one: for the big one at the top.
     var photoUrl: String? = nil
+    /// Up to five, the main one first.
+    var photos: [Photo]? = nil
+    /// One sentence under the name.
+    var intro: String? = nil
+    var about: About? = nil
+    /// Whom they have worked with, the latest first.
+    var collaborators: Collaborators? = nil
     let place: String?
     let niches: [String]
     let socials: [Social]
@@ -62,7 +108,11 @@ struct Profile: Decodable, Sendable {
     var saved: Bool? = nil
 
     var isBrand: Bool { type == "brand" }
-    var largestPhoto: URL? { (photoUrl ?? imageUrl).url }
+    /// Every photo, as large as there is one.
+    var gallery: [URL] {
+        let all = (photos ?? []).compactMap { ($0.photoUrl ?? $0.imageUrl).url }
+        return all.isEmpty ? [(photoUrl ?? imageUrl).url].compactMap { $0 } : all
+    }
 }
 
 /// The web's words for status (format.ts): never a score, rate or "%".
@@ -116,8 +166,13 @@ enum StandingText {
 /// A member's profile (the web's /{username}): the big photo with who it is
 /// (`ProfileTop`), and their recent work.
 struct ProfileScreen: View {
+    private enum Tab: Hashable { case work, about }
+
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openRoute) private var openRoute
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(Session.self) private var session
     let username: String
 
@@ -130,12 +185,14 @@ struct ProfileScreen: View {
     @State private var turning = false
     @State private var scroll = CoverScroll()
     @State private var width: CGFloat = 393
-    /// Tapping the photo (user decision 2026-12-19): your own offers to change
-    /// it, anyone else's opens it large.
+    @State private var slides = Slides()
+    @State private var tab: Tab = LaunchOptions.showsAbout ? .about : .work
+    /// The collaborators after the first page.
+    @State private var others: [Profile.Person] = []
+    @State private var peoplePage = 1
+    /// Tapping the photo: your own asks whether to look at it or change it, anyone
+    /// else's opens (user decision 2026-12-26).
     @State private var asksPhoto = false
-    @State private var picksPhoto = false
-    @State private var photoItem: PhotosPickerItem?
-    @State private var picked: PickedPhoto?
     @State private var enlarged = false
     /// Brands: the invite sheet, then the booking it made.
     @State private var inviting = false
@@ -161,7 +218,7 @@ struct ProfileScreen: View {
         .background {
             ZStack(alignment: .top) {
                 theme.bg
-                if let url = profile?.largestPhoto { ProfileCover(url: url, width: width, scroll: scroll) }
+                if let photos = profile?.gallery, !photos.isEmpty { ProfileCover(photos: photos, slides: slides, width: width, scroll: scroll) }
             }
             .ignoresSafeArea()
         }
@@ -181,7 +238,7 @@ struct ProfileScreen: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Invite") { inviting = true } }
             }
             if let profile, let saved = profile.saved {
-                ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved) }
+                ToolbarItem(placement: .topBarTrailing) { SaveButton(username: profile.username, name: profile.name, saved: saved, brand: profile.isBrand) }
             }
             if let profile, !profile.isMe { ToolbarItem(placement: .topBarTrailing) { share(profile) } }
         }
@@ -192,16 +249,26 @@ struct ProfileScreen: View {
             }
         }
         .confirmationDialog("Profile photo", isPresented: $asksPhoto, titleVisibility: .hidden) {
-            Button("Change photo") { picksPhoto = true }
-            if profile?.imageUrl != nil { Button("View photo") { enlarged = true } }
+            Button("View photo") { enlarged = true }
+            Button("Change photo") { openRoute(.account) }
         }
-        .photosPicker(isPresented: $picksPhoto, selection: $photoItem, matching: .images)
-        .onChange(of: photoItem) { Task { await openPhoto() } }
-        .framesProfilePhoto($picked) { jpeg in Task { await upload(jpeg) } }
         .fullScreenCover(isPresented: $enlarged) {
-            if let url = profile?.largestPhoto {
-                PhotoViewer(url: url, name: profile?.name ?? "") { enlarged = false }
-            }
+            PhotoGallery(photos: profile?.gallery ?? [], start: slides.index, name: profile?.name ?? "") { enlarged = false }
+        }
+        .task(id: slidesOn) { await slide() }
+    }
+
+    /// Whether the photos move on by themselves.
+    private var slidesOn: Bool { (profile?.gallery.count ?? 0) > 1 && !slides.isStopped && !reducesMotion }
+
+    /// Every five seconds, while somebody can see it.
+    private func slide() async {
+        guard slidesOn else { return }
+        while true {
+            guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            let count = profile?.gallery.count ?? 0
+            guard count > 1, phase == .active, !enlarged, !asksPhoto, scroll.shift > -width / 2 else { continue }
+            slides.glide(to: (slides.index + 1) % count)
         }
     }
 
@@ -218,32 +285,22 @@ struct ProfileScreen: View {
         return Member(username: profile.username, name: profile.name, canBeBlocked: session.shown?.isBrand != profile.isBrand)
     }
 
-    private func openPhoto() async {
-        guard let item = photoItem else { return }
-        photoItem = nil
-        picked = await PickedPhoto(item)
-        if picked == nil { failure = PickedPhoto.unusable }
-    }
-
-    private func upload(_ jpeg: Data) async {
-        do {
-            _ = try await AccountAPI.photo(jpeg, session)
-            await load()
-        } catch {
-            session.handle(error)
-            failure = error.localizedDescription
-        }
-    }
-
     @ViewBuilder
     private func content(_ p: Profile) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             part {
-                ProfileTop(p: p, width: width) {
-                    if p.isMe { asksPhoto = true } else if p.imageUrl != nil { enlarged = true }
+                ProfileTop(p: p, width: width, slides: slides) {
+                    if !p.isMe {
+                        enlarged = true
+                    } else if p.gallery.isEmpty {
+                        openRoute(.account)
+                    } else {
+                        asksPhoto = true
+                    }
                 }
                 // Where the page stands: the photo behind it follows.
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { scroll.top = $0 }
+                .padding(.horizontal, 20)
             }
 
             if let invited {
@@ -251,34 +308,65 @@ struct ProfileScreen: View {
                     Label("Invitation sent", systemImage: "checkmark.circle").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.secondary)
+                .padding(.horizontal, 20)
             }
 
+            // Visitors have the second tab only when there is something in it.
+            if p.about != nil || p.isMe {
+                SwipePages("What to see", selection: $tab, options: [(value: Tab.work, label: "Collaborations"), (value: Tab.about, label: "About")], width: width) { open in
+                    open == .work ? AnyView(work(p)) : AnyView(AboutTab(p: p))
+                }
+            } else {
+                part { work(p).padding(.horizontal, 20) }
+            }
+        }
+        .padding(.bottom, 44)
+    }
+
+    /// What they did lately (a brand: its open invitations), then whom they have worked with.
+    private func work(_ p: Profile) -> some View {
+        VStack(alignment: .leading, spacing: 32) {
             VStack(alignment: .leading, spacing: 14) {
                 SectionTitle(p.isBrand ? "Open invitations" : "Recent collaborations")
                 if p.items.isEmpty {
                     Text("Nothing to show yet.").font(.subheadline).foregroundStyle(theme.fgMuted)
                 }
-                // Two columns, as on the web.
-                LazyVGrid(columns: Self.grid, alignment: .leading, spacing: 20) {
-                    ForEach(p.items) { item in
-                        let card = PhotoCard(title: item.title, subtitle: item.subtitle, detail: "", seed: item.id,
-                                             images: [item.coverUrl].compactMap { $0 }.compactMap(URL.init(string:)), compact: true)
-                        if p.isBrand, let route = Self.route(item.code, mine: p.isMe, creator: session.me?.isCreator != false) {
-                            NavigationLink(value: route) { card }.buttonStyle(.plain)
-                        } else {
-                            card
-                        }
-                    }
-                }
-                .opacity(turning ? 0.5 : 1)
+                part { TwoColumns(items: p.items, spacing: 20) { item in self.item(item, p) } }
+                    .opacity(turning ? 0.5 : 1)
                 if let pages = p.pages, pages > 1 {
                     PageNumbers(page: page, pages: pages) { n in Task { await turn(to: n) } }
                         .disabled(turning)
                 }
             }
+            if let all = p.collaborators, !all.people.isEmpty { part { people(all) } }
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 44)
+    }
+
+    @ViewBuilder
+    private func item(_ item: Profile.Item, _ p: Profile) -> some View {
+        let card = PhotoCard(title: item.title, subtitle: item.subtitle, detail: "", seed: item.id,
+                             images: [item.coverUrl].compactMap { $0 }.compactMap(URL.init(string:)), compact: true)
+        if p.isBrand, let route = Self.route(item.code, mine: p.isMe, creator: session.me?.isCreator != false) {
+            NavigationLink(value: route) { card }.buttonStyle(.plain)
+        } else {
+            card
+        }
+    }
+
+    /// Who completed a collaboration with them, on the Club's cards (user decisions 2026-12-26).
+    private func people(_ all: Profile.Collaborators) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitle("Collaborators")
+            TwoColumns(items: all.people + others, spacing: 12) { person in
+                NavigationLink(value: AppRoute.profile(person.username)) { ClubCard(person: person) }.buttonStyle(.plain)
+            }
+            if peoplePage < all.pages {
+                Button("Show more") { Task { await morePeople() } }
+                    .buttonStyle(.secondaryCompact)
+                    .frame(maxWidth: .infinity)
+                    .disabled(turning)
+            }
+        }
     }
 
     /// Creators open the invitation; a brand only its own, on its own page.
@@ -288,6 +376,21 @@ struct ProfileScreen: View {
     }
 
     static let grid = [GridItem(.flexible(), spacing: 12, alignment: .top), GridItem(.flexible(), spacing: 12, alignment: .top)]
+
+    private func morePeople() async {
+        struct Answer: Decodable, Sendable { let collaborators: Profile.Collaborators }
+        guard let api = session.api, session.me != nil else { return }
+        turning = true
+        defer { turning = false }
+        do {
+            let next: Answer = try await api.get("profiles/\(username)/collaborators?page=\(peoplePage + 1)")
+            let known = Set(((profile?.collaborators?.people ?? []) + others).map(\.id))
+            others += next.collaborators.people.filter { !known.contains($0.id) }
+            peoplePage += 1
+        } catch {
+            session.handle(error)
+        }
+    }
 
     private func turn(to n: Int) async {
         guard let api = session.api, session.me != nil else { return }
@@ -335,39 +438,25 @@ struct ProfileScreen: View {
     }
 }
 
-/// A member's photo, full screen on black; a tap or a swipe down closes it.
-struct PhotoViewer: View {
-    let url: URL
-    let name: String
-    let close: () -> Void
-    @State private var drag: CGFloat = 0
-    /// The black behind thins out as the photo is dragged away.
-    private var dimming: Double { 1 - min(0.6, Double(abs(drag)) / 600) }
+/// Cards in two columns, all of them laid out at once: a lazy grid would not know its
+/// height inside pages that lie side by side.
+struct TwoColumns<Item: Identifiable, Cell: View>: View {
+    let items: [Item]
+    let spacing: CGFloat
+    @ViewBuilder let cell: (Item) -> Cell
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(dimming).ignoresSafeArea()
-            AsyncImage(url: url) { image in
-                image.resizable().scaledToFit()
-            } placeholder: {
-                ProgressView().tint(.white)
+        VStack(spacing: spacing) {
+            ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { i in
+                HStack(alignment: .top, spacing: 12) {
+                    cell(items[i]).frame(maxWidth: .infinity, alignment: .top)
+                    if i + 1 < items.count {
+                        cell(items[i + 1]).frame(maxWidth: .infinity, alignment: .top)
+                    } else {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
+                }
             }
-            .clipShape(Circle())
-            .padding(24)
-            .offset(y: drag)
-            .accessibilityLabel("\(name)'s photo")
-        }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: close)
-        .gesture(DragGesture().onChanged { drag = $0.translation.height }.onEnded { v in
-            if abs(v.translation.height) > 120 { close() } else { withAnimation(.snappy) { drag = 0 } }
-        })
-        .overlay(alignment: .topTrailing) {
-            Button(action: close) {
-                Image(systemName: "xmark").font(.headline).foregroundStyle(.white).frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Close")
-            .padding(8)
         }
     }
 }

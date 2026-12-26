@@ -69,7 +69,7 @@ struct BrandsSheet: View {
                     if brand.current { Text("Shown now").font(.footnote).foregroundStyle(theme.fgMuted) }
                 }
                 Spacer(minLength: 8)
-                if brand.paused { StatusPill("Paused") } else if brand.waiting { StatusPill("Being reviewed") }
+                if brand.paused { StatusPill("Paused", tone: .warning) } else if brand.waiting { StatusPill("Being reviewed", tone: .warning) }
                 if brand.current {
                     Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(theme.accent)
                 } else {

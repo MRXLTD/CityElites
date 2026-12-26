@@ -22,6 +22,10 @@ struct MainApp: App {
         _session = State(initialValue: Session(appearance: appearance))
     }
 
+    private var asksToSwitch: Binding<Bool> {
+        Binding(get: { session.activation != nil && session.me != nil && !session.isWorking }, set: { _ in })
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
@@ -48,6 +52,13 @@ struct MainApp: App {
             }
             // Email links: sign in (<bundle id>://login/<token>) and activate the card (<bundle id>://activate/<number>).
             .onOpenURL { session.open($0) }
+            // Somebody is logged in here already.
+            .alert("Activate another card?", isPresented: asksToSwitch) {
+                Button("Log out and activate") { Task { await session.logOut() } }
+                Button("Cancel", role: .cancel) { session.activation = nil }
+            } message: {
+                Text("You’re logged in as \(session.me?.displayName ?? ""). To activate the card from your email, you have to log out first.")
+            }
             // The home-screen icon's crown follows the accent colour when the
             // member asked for it (App Settings → Apply to app icon).
             .onChange(of: scenePhase) { _, phase in
@@ -107,6 +118,14 @@ enum AppConfig {
         return URL(string: value)
     }
 
+    /// What our emails' links to this app begin with, as it stands in Info.plist.
+    static let urlSchemes: [String] = {
+        let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
+        return types.flatMap { ($0["CFBundleURLSchemes"] as? [String]) ?? [] }.map { $0.lowercased() }
+    }()
+
+    static var urlScheme: String? { urlSchemes.first ?? Bundle.main.bundleIdentifier }
+
     /// A member's public page on the website: what Share sends.
     static func profileLink(_ username: String) -> URL {
         (apiBaseURL ?? URL(string: "https://example.com")!).appending(path: username)
@@ -165,6 +184,8 @@ enum LaunchOptions {
     /// The journeys: `-journey.scan <text>` hands the scanner a picture of a
     /// dark card's code with that text, `-journey.photo <file>` stands in for the
     /// photo picker (stripes without that file). The simulator has no camera.
+    /// `-journey.calm YES`: a UI test taps through. Without it iOS lays its suggested password over the fields.
+    static var isJourney: Bool { UserDefaults.standard.bool(forKey: "journey.calm") }
     static var scanDrill: String? { UserDefaults.standard.string(forKey: "journey.scan") }
     @MainActor static var samplePhoto: UIImage? {
         guard let file = UserDefaults.standard.string(forKey: "journey.photo") else { return nil }
@@ -179,6 +200,10 @@ enum LaunchOptions {
     }
     /// `-screenshot.photo file:///…`: the sample member's own photo.
     static var profilePhoto: String? { UserDefaults.standard.string(forKey: "screenshot.photo") }
+    /// `-screenshot.about YES`: a profile on its About tab.
+    static var showsAbout: Bool { UserDefaults.standard.bool(forKey: "screenshot.about") }
+    /// `-screenshot.show saved`: Discover on that choice.
+    static var discoverShow: String { UserDefaults.standard.string(forKey: "screenshot.show") ?? "" }
     static var openThread: String? { UserDefaults.standard.string(forKey: "screenshot.thread") }
     static var openProfile: String? { UserDefaults.standard.string(forKey: "screenshot.profile") }
     static var showsLogin: Bool { UserDefaults.standard.bool(forKey: "screenshot.login") }

@@ -4,14 +4,15 @@ import SwiftUI
 
 /// What a membership needs before the app opens, in order (the server's `Setup`).
 enum SetupStep: String {
-    case photo, name, socials, birthday, phone, location, contact
+    case password, photo, name, socials, birthday, phone, location, contact
 
     static func all(brand: Bool) -> [SetupStep] {
-        brand ? [.photo, .location, .contact] : [.photo, .name, .socials, .birthday, .phone]
+        brand ? [.password, .photo, .location, .contact] : [.password, .photo, .name, .socials, .birthday, .phone]
     }
 
     func title(brand: Bool) -> String {
         switch self {
+        case .password: return "Create a password"
         case .photo: return brand ? "Your picture" : "Your photo"
         case .name: return "Your name"
         case .socials: return "Your accounts"
@@ -24,6 +25,7 @@ enum SetupStep: String {
 
     func lead(brand: Bool) -> String {
         switch self {
+        case .password: return "You can log in with it, or have a code sent to your email instead."
         case .photo:
             return brand
                 ? "Your logo or a photo of your place. Creators see it on every invitation."
@@ -98,7 +100,7 @@ struct SetupScreen: View {
     @ViewBuilder
     private var heading: some View {
         if let step {
-            let all = SetupStep.all(brand: me.isBrand)
+            let all = me.setupSteps?.compactMap(SetupStep.init(rawValue:)) ?? SetupStep.all(brand: me.isBrand)
             let number = (all.firstIndex(of: step) ?? 0) + 1
             VStack(alignment: .leading, spacing: 14) {
                 Text(open.count == 1 ? "Last step" : "Step \(number) of \(all.count)")
@@ -118,6 +120,7 @@ struct SetupScreen: View {
         if let account, let step {
             let changed: (AccountData) -> Void = { self.account = $0 }
             switch step {
+            case .password: PasswordStep(email: me.email, last: last)
             case .photo: PhotoStep(account: account, last: last, changed: changed)
             case .name: NameStep(account: account, last: last, changed: changed)
             case .socials: SocialsStep(account: account, last: last, changed: changed)
@@ -165,6 +168,8 @@ private struct NextStep: View {
     let last: Bool
     let ready: Bool
     var save: (@MainActor () async throws -> Void)?
+    /// Says itself that the step is right (a password goes along with it).
+    var confirms = false
 
     @State private var working = false
     @State private var failure: String?
@@ -188,10 +193,48 @@ private struct NextStep: View {
         defer { working = false }
         do {
             try await save?()
-            try await AccountAPI.confirm(step.rawValue, session)
+            if !confirms { try await AccountAPI.confirm(step.rawValue, session) }
         } catch {
             session.handle(error)
             failure = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - Everybody's first
+
+/// Nobody was asked for one when they joined (user decision 2026-12-26).
+private struct PasswordStep: View {
+    @Environment(\.theme) private var theme
+    @Environment(Session.self) private var session
+    let email: String
+    let last: Bool
+    @State private var password = ""
+    @State private var again = ""
+
+    private var mismatch: Bool { !again.isEmpty && password != again }
+    private var kind: UITextContentType? { LaunchOptions.isJourney ? nil : .newPassword }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 8) {
+                FilledField("Password") {
+                    SecureField("", text: $password).textContentType(kind).submitLabel(.next)
+                }
+                Text("At least 8 characters.").font(.footnote).foregroundStyle(theme.fgMuted).padding(.horizontal, 16)
+            }
+            FilledField("Repeat password") {
+                SecureField("", text: $again).textContentType(kind).submitLabel(.done)
+            }
+            if mismatch { FormMessage("The passwords do not match.") }
+            NextStep(step: .password, last: last, ready: password.count >= 8 && password == again, save: {
+                try await AccountAPI.confirmPassword(password, session)
+            }, confirms: true)
+        }
+        // Saved in the phone's passwords together with whose it is.
+        .background {
+            TextField("", text: .constant(email)).textContentType(.username).frame(width: 1, height: 1).opacity(0.01)
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }
@@ -226,7 +269,7 @@ private struct PhotoStep: View {
             if let failure { FormMessage(failure) }
             NextStep(step: .photo, last: last, ready: photo != nil && !uploading)
         }
-        .framesProfilePhoto($picked) { jpeg in Task { await upload(jpeg) } }
+        .framesProfilePhoto($picked) { framed in Task { await upload(framed) } }
     }
 
     private var circle: some View {
@@ -248,12 +291,12 @@ private struct PhotoStep: View {
         .contentShape(Circle())
     }
 
-    private func upload(_ jpeg: Data) async {
+    private func upload(_ photo: FramedPhoto) async {
         uploading = true
         failure = nil
         defer { uploading = false }
         do {
-            changed(try await AccountAPI.photo(jpeg, session))
+            changed(try await AccountAPI.photo(photo, session))
         } catch {
             session.handle(error)
             failure = error.localizedDescription

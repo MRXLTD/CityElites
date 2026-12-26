@@ -26,6 +26,8 @@ final class Session {
     /// A refused login, shown on the login screen.
     var loginError: String?
     private(set) var isWorking = false
+    /// The card number of a welcome email's link that opened the app, until `ActivateCardScreen` takes it.
+    var activation: String?
 
     @ObservationIgnored let api: APIClient?
     @ObservationIgnored private let appearance: AppearanceStore
@@ -90,7 +92,7 @@ final class Session {
         loginError = nil
         defer { isWorking = false }
         do {
-            let sent: LoginCodeSent = try await api.post("auth/login-code", LoginCodeRequest(email: Self.clean(email), appScheme: Bundle.main.bundleIdentifier))
+            let sent: LoginCodeSent = try await api.post("auth/login-code", LoginCodeRequest(email: Self.clean(email), appScheme: AppConfig.urlScheme))
             return sent.resendAfter ?? 30
         } catch {
             loginError = error.localizedDescription
@@ -169,15 +171,18 @@ final class Session {
         }
     }
 
-    /// Links from our emails: the sign-in button `<bundle id>://login/<token>`
-    /// and the welcome email's `<bundle id>://activate/<card number>`, which
-    /// activates the card at once (only while signed out).
+    /// Links from our emails: the sign-in button `<scheme>://login/<token>`
+    /// (only while signed out) and the welcome email's `<scheme>://activate/<card
+    /// number>`, which leads through Activate your card straight into the first
+    /// setup (user decision 2026-12-26). The scheme is the one this app is
+    /// registered for: whoever installs it may have given it another bundle id.
     func open(_ url: URL) {
-        guard url.scheme?.lowercased() == Bundle.main.bundleIdentifier?.lowercased(), me == nil else { return }
+        guard let scheme = url.scheme?.lowercased(), AppConfig.urlSchemes.contains(scheme) else { return }
         let value = url.lastPathComponent
         guard !value.isEmpty, value != "/" else { return }
         switch url.host() {
         case "login":
+            guard me == nil else { return }
             Task {
                 await authenticate { api in
                     try await api.post("auth/login-link", LoginLinkVerify(token: value, deviceName: Self.deviceName))
@@ -186,7 +191,7 @@ final class Session {
         case "activate":
             let digits = value.filter(\.isNumber)
             guard digits.count == 8 else { return }
-            Task { await activate(cardNumber: digits) }
+            activation = digits
         default:
             return
         }

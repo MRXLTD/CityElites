@@ -1,5 +1,5 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Icon, Pill, cx } from '@collabhub/ui';
+import { Avatar, Icon, PhotoDots, Pill, Strip, cx } from '@collabhub/ui';
 import { useEffect, useRef } from 'react';
 import { countLine, isPlatform, platformName, platformUrl, replyShort, shortCount } from '../format';
 import { isTop } from '../standing';
@@ -10,10 +10,15 @@ type Profile = NonNullable<ReturnType<typeof useProfile>['data']>;
 /**
  * Phones: the photo fills the top of the page and sinks into it below the name.
  * It stays where it is while the page moves over it, and is blurred more and
- * more on the way, as Discover's map fades (user decisions 2026-12-26).
+ * more on the way, as Discover's map fades (user decisions 2026-12-26). Several
+ * photos lie side by side: the strip in ProfileTop says where they are (`place`).
  */
-export function ProfileCover({ src }: { src: string }) {
+export function ProfileCover({ photos, place }: { photos: string[]; place: React.RefObject<((at: number) => void) | null> }) {
   const cover = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    place.current = (at) => cover.current?.style.setProperty('--ch-cover-at', at.toFixed(4));
+    return () => { place.current = null; };
+  }, [place]);
   useEffect(() => {
     const el = cover.current;
     if (!el) return;
@@ -41,8 +46,13 @@ export function ProfileCover({ src }: { src: string }) {
     <div aria-hidden="true" className="pointer-events-none sticky top-0 h-0 md:hidden">
       <div ref={cover} className="ch-cover bar-bleed absolute inset-x-0 top-0 overflow-hidden">
         {/* A blur lets the edges go: the same photo, already blurred, lies under them. */}
-        <img src={src} alt="" className="ch-cover-under absolute inset-0 size-full object-cover" />
-        <img src={src} alt="" className="ch-cover-photo absolute inset-0 size-full object-cover" />
+        {['ch-cover-under', 'ch-cover-photo'].map((layer) => (
+          <div key={layer} className={cx(layer, 'absolute inset-0')}>
+            <div className="ch-cover-track">
+              {photos.map((src) => <img key={src} src={src} alt="" className="size-full shrink-0 object-cover" />)}
+            </div>
+          </div>
+        ))}
         <div className="ch-cover-dim absolute inset-0 bg-bg" />
       </div>
     </div>
@@ -55,7 +65,17 @@ export function ProfileCover({ src }: { src: string }) {
  * Tablets and desktop: a round photo, and beside it the words with the numbers
  * in one row below them. Without a photo a phone shows the round one with the initials.
  */
-export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean; onPhoto: () => void }) {
+export function ProfileTop({ p, guest, onPhoto, index, onIndex, onMove, onHand }: {
+  p: Profile;
+  guest?: boolean;
+  /** Tapped: the photo that is open. */
+  onPhoto: () => void;
+  index: number;
+  onIndex: (index: number) => void;
+  onMove: (at: number) => void;
+  /** Moved by hand: it stops sliding by itself. */
+  onHand: () => void;
+}) {
   const brand = p.type === 'brand';
   const top = isTop(p.standing.badge);
   const status = p.standing.label;
@@ -71,17 +91,58 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
     ...(brand ? [] : [{ label: t('standing.audience'), value: shortCount(p.audience ?? 0) }]),
   ];
 
+  const photo = (className: string, shown = false) => p.photos.map((x, i) => (
+    <button
+      key={x.photo_url}
+      type="button"
+      aria-label={p.photos.length > 1 ? t('profile.photoN', { n: i + 1 }) : p.is_me ? t('account.photo') : t('profile.viewPhoto', { name: p.name })}
+      onClick={onPhoto}
+      className={cx('block outline-focus focus-visible:outline-2 focus-visible:-outline-offset-4', className)}
+    >
+      {shown ? <img src={x.photo_url} alt="" draggable={false} className="size-full object-cover" /> : null}
+    </button>
+  ));
+  const dots = { photos: p.photos.map((x) => x.image_url), index, onIndex: (i: number) => { onHand(); onIndex(i); }, photoLabel: (n: number) => t('profile.photoN', { n }) };
+
   return (
     <div className={cx('relative flex flex-col px-5 md:flex-row md:items-center xl:items-end md:gap-6 md:px-8 xl:gap-8', guest ? 'ch-cover-guest md:pt-6' : 'md:pt-4 xl:pt-0')}>
-      <button
-        type="button"
-        aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
-        disabled={!p.is_me && !p.image_url}
-        onClick={onPhoto}
-        className={cx('shrink-0 rounded-round outline-focus focus-visible:outline-2', p.image_url ? 'ch-cover-room max-md:w-full max-md:rounded-lg' : 'max-md:mb-4 max-md:mt-2 max-md:self-start')}
-      >
-        <Avatar name={p.name} src={p.image_url ?? undefined} size="xl" elite={top} className={cx('shadow-lg', p.image_url && 'max-md:hidden')} />
-      </button>
+      {p.photos.length === 0 ? (
+        <button
+          type="button"
+          aria-label={p.is_me ? t('profile.changePhoto') : t('profile.viewPhoto', { name: p.name })}
+          disabled={!p.is_me}
+          onClick={onPhoto}
+          className="shrink-0 rounded-round outline-focus focus-visible:outline-2 max-md:mb-4 max-md:mt-2 max-md:self-start"
+        >
+          <Avatar name={p.name} size="xl" elite={top} className="shadow-lg" />
+        </button>
+      ) : (
+        <>
+          {/* Phones: nothing but room, in front of the big photo; swiping it moves the photo. */}
+          <div className="ch-cover-room relative -mx-5 md:hidden">
+            <Strip label={t('profile.photos', { name: p.name })} index={index} onIndex={onIndex} onMove={onMove} onHand={onHand} className="size-full">
+              {photo('size-full rounded-lg')}
+            </Strip>
+            <div className="ch-cover-dots" style={{ '--ch-dots-below': status ? '2.25rem' : undefined } as React.CSSProperties}>
+              <PhotoDots kind="photos" {...dots} />
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-center gap-3 max-md:hidden">
+            <Avatar
+              name={p.name}
+              size="xl"
+              elite={top}
+              className="shadow-lg"
+              photos={
+                <Strip pull label={t('profile.photos', { name: p.name })} index={index} onIndex={onIndex} onHand={onHand} className="size-full">
+                  {photo('size-full', true)}
+                </Strip>
+              }
+            />
+            <PhotoDots {...dots} />
+          </div>
+        </>
+      )}
       <div className="flex min-w-0 flex-1 flex-col items-start">
         {status ? (
           <Pill tone={top ? 'elite' : 'status'} className="mb-3 gap-1.5 md:hidden">
@@ -93,10 +154,12 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
         <h1 data-page-title="" className={cx('max-w-full font-display ch-head leading-none tracking-tight break-words text-fg', !guest && 'xl:pr-64', p.name.length > 18 ? 'text-4xl' : 'text-5xl')}>{p.name}</h1>
         {p.real_name ? <p className="mt-1.5 max-w-full text-lg break-words text-fg">{t('profile.realName', { name: p.real_name })}</p> : null}
         <p className="mt-1.5 max-w-full text-base break-words text-fg-muted">{place.filter(Boolean).join(' · ')}</p>
+        {/* One line of their own (user decision 2026-12-26). */}
+        {p.intro ? <p className="mt-3 max-w-2xl text-lg leading-snug break-words text-fg">{p.intro}</p> : null}
         {/* Niches as one quiet line, not pills (user decision 2026-12-18: pills take too much room). */}
         {p.niches.length ? <p className="ch-caps mt-3 text-2xs text-fg-muted">{p.niches.join(' · ')}</p> : null}
         {brand ? <Pill tone="status" className="mt-4">{countLine(p.open_invitations ?? 0, 'profile.openOne', 'profile.openMany', 'profile.openNone')}</Pill> : null}
-        {!brand && p.socials.length ? <Socials socials={p.socials as Social[]} /> : null}
+        {p.socials.length ? <Socials socials={p.socials as Social[]} /> : null}
         {/* One row on every screen; beside the menu a line stands above it (user decision 2026-12-26). */}
         <ul aria-label={t('standing.title')} className="mt-5 flex w-full justify-between gap-3 md:justify-start md:gap-6 md:border-t md:border-border md:pt-5 lg:gap-8 xl:gap-11">
           {facts.map((x) => (
@@ -115,31 +178,35 @@ export function ProfileTop({ p, guest, onPhoto }: { p: Profile; guest?: boolean;
   );
 }
 
-type Social = { platform: string; username: string; followers: number };
+type Social = { platform: string; username: string; followers: number | null };
 
 /**
- * A creator's platforms on one line, however many there are and however narrow
- * the page: the icon and its count (rounded, see shortCount). What stands in it
- * decides the size of the letters (`.ch-accounts`; user decision 2026-12-26).
+ * Their platforms on one line over the whole width, however many there are and
+ * however narrow the page: the icon and its count (rounded, see shortCount); a
+ * brand's have the platform's name in its place (five of them only the icons). What stands in it decides the size of the letters
+ * (`.ch-accounts`; user decisions 2026-12-26).
  */
 function Socials({ socials }: { socials: Social[] }) {
-  const letters = socials.reduce((n, x) => n + shortCount(x.followers).replace('.', '').length, 0);
+  const words = (x: Social) => (x.followers !== null ? shortCount(x.followers) : socials.length < 5 ? platformName(x.platform) : '');
+  const letters = socials.reduce((n, x) => n + words(x).replace('.', '').length, 0);
   return (
     <div className="ch-accounts mt-3 w-full md:mt-2" style={{ '--ch-accounts-count': socials.length, '--ch-accounts-letters': letters } as React.CSSProperties}>
-      <ul aria-label={t('standing.audience')}>
+      <ul aria-label={t('profile.accounts')}>
         {socials.map((x) => {
           const url = platformUrl(x.platform, x.username);
-          const label = t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) });
+          const label = x.followers === null
+            ? t('profile.accountLabel', { platform: platformName(x.platform), handle: x.username })
+            : t('profile.socialLabel', { platform: platformName(x.platform), handle: x.username, count: shortCount(x.followers) });
           const body = (
             <>
               {isPlatform(x.platform) ? <Icon name={x.platform} className="text-fg-muted" /> : <span className="ch-caps text-fg-muted">{x.platform}</span>}
-              <span className="font-display leading-none tracking-tight text-fg">{shortCount(x.followers)}</span>
+              {words(x) ? <span className="font-display leading-none tracking-tight text-fg">{words(x)}</span> : null}
             </>
           );
           return (
             <li key={x.platform}>
               {url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex h-11 items-center outline-focus hover:text-accent focus-visible:outline-2">
+                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="flex h-11 min-w-6 items-center outline-focus hover:text-accent focus-visible:outline-2">
                   {body}
                 </a>
               ) : (

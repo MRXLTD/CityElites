@@ -36,7 +36,7 @@ class EligibilityService
         return $offer->min_status === null || (int) ($inputs['rank'] ?? 0) >= Reputation::rank($offer->min_status);
     }
 
-    /** "On request": those who miss something else may still ask, if the brand lets them. */
+    /** "By request": those who miss something else may still ask, if the brand lets them. */
     public function mayRequest(Offer $offer, array $inputs): bool
     {
         return $this->hasStatus($offer, $inputs) && ($offer->allow_ineligible_to_apply || $this->isEligible($offer, $inputs));
@@ -45,7 +45,7 @@ class EligibilityService
     /**
      * The followers, the niches, the platforms and the status it asks for: any
      * overlap of niches and platforms is enough. Whether others may still ask
-     * ("on request") is `mayRequest`. Load `niches` and `platforms` first.
+     * ("by request") is `mayRequest`. Load `niches` and `platforms` first.
      */
     public function isEligible(Offer $offer, array $inputs): bool
     {

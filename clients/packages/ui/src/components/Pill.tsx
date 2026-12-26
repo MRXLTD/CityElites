@@ -2,6 +2,17 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { HTMLAttributes } from 'react';
 import { cx } from '../cx';
 
+/** How something stands, always on glass: waiting, on, done, off (user decision 2026-12-26); `neutral` = over. */
+export const glassTones = {
+  warning: 'glass glass-tone-warning',
+  accent: 'glass glass-tone-accent',
+  positive: 'glass glass-tone-positive',
+  negative: 'glass glass-tone-negative',
+  neutral: 'glass text-fg ring-1 ring-border',
+} as const;
+
+export type StatusTone = keyof typeof glassTones;
+
 const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-control', {
   variants: {
     /** `bar` matches the top bar's 48px buttons (status pills there). */
@@ -23,8 +34,11 @@ const pill = cva('ch-caps inline-flex items-center whitespace-nowrap rounded-con
   defaultVariants: { tone: 'neutral', size: 'sm' },
 });
 
-export interface PillProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof pill> {}
+export interface PillProps extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof pill> {
+  /** With `tone="status"`: in which colour. */
+  state?: StatusTone;
+}
 
-export function Pill({ tone, size, className, ...rest }: PillProps) {
-  return <span className={cx(pill({ tone, size }), className)} {...rest} />;
+export function Pill({ tone, size, state, className, ...rest }: PillProps) {
+  return <span className={cx(pill({ tone: state ? null : tone, size }), state && glassTones[state], className)} {...rest} />;
 }

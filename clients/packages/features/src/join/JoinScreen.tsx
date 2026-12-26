@@ -7,6 +7,7 @@ import { errorMessage, fieldError } from '../errors';
 import { PLATFORMS } from '../format';
 import { usePriceList } from '../plans/queries';
 import { LegalNote } from '../site/LegalNote';
+import { CityField } from './CityField';
 import { useConfirmBrand, useJoinOptions, useRegisterBrand, useSubmitJoin } from './queries';
 
 type Social = { platform: string; username: string };
@@ -61,7 +62,7 @@ function CreatorForm({ onSent }: { onSent: () => void }) {
     <form onSubmit={send} className="flex flex-col gap-6">
       <TextField label={t('join.name')} icon="user" value={f.name} onChange={set('name')} required autoComplete="name" />
       <TextField label={t('join.email')} icon="mail" type="email" value={f.email} onChange={set('email')} required autoComplete="email" />
-      <TextField label={t('join.city')} icon="pin" value={f.city} onChange={set('city')} required />
+      <CityField value={f.city} onChange={(city) => setF((x) => ({ ...x, city }))} />
       <TextField label={t('join.birthday')} hint={t('join.birthdayHint')} icon="calendar" type="date" min="1900-01-02" value={f.born_on} onChange={set('born_on')} error={fieldError(submit.error, 'born_on')} required autoComplete="bday" />
 
       <fieldset className="flex flex-col gap-3">

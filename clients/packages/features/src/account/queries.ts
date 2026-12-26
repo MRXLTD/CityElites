@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import type { PickedMore } from '../photo/PhotoPicker';
 import { unwrap, useApi } from '../api';
 import { forget, signedIn } from '../brand';
 
@@ -25,6 +26,7 @@ function useAccountWrite<V>(fn: (v: V) => Promise<Account>) {
     onSuccess: (a) => {
       qc.setQueryData(['account'], a);
       qc.setQueryData(['me'], a.user);
+      void qc.invalidateQueries({ queryKey: ['profile'] });
     },
   });
 }
@@ -46,18 +48,47 @@ export function useConfirmStep() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (step: string) => unwrap(await api.POST('/me/setup', { body: { step } as never })),
+    mutationFn: async (body: { step: string; password?: string; password_confirmation?: string }) => unwrap(await api.POST('/me/setup', { body: body as never })),
     onSuccess: (user) => qc.setQueryData(['me'], user),
   });
 }
 
+type Picked = { file: File } & PickedMore;
+
+/** A photo as the server wants it: the framed square, and the whole picture with the part that is shown. */
+function photoForm({ file, original, reframed, frame }: Picked) {
+  const form = new FormData();
+  form.append('photo', file);
+  if (original) form.append('original', original);
+  if (reframed) form.append('reframed', '1');
+  if (frame) for (const side of ['x', 'y', 'width', 'height'] as const) form.append(`frame[${side}]`, frame[side].toFixed(6));
+  return { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null as never } };
+}
+
+/** The main photo in one step (the first setup). */
 export function useUploadPhoto() {
   const api = useApi();
-  return useAccountWrite(async (file: File) => {
-    const form = new FormData();
-    form.append('photo', file);
-    return unwrap(await api.POST('/account/photo', { body: {} as never, bodySerializer: () => form, headers: { 'Content-Type': null as never } }));
-  });
+  return useAccountWrite(async (picked: Picked) => unwrap(await api.POST('/account/photo', photoForm(picked))));
+}
+
+export function useAddPhoto() {
+  const api = useApi();
+  return useAccountWrite(async (picked: Picked) => unwrap(await api.POST('/account/photos', photoForm(picked))));
+}
+
+export function useChangePhoto() {
+  const api = useApi();
+  return useAccountWrite(async ({ id, ...picked }: Picked & { id: number }) => unwrap(await api.POST('/account/photos/{photo}', { params: { path: { photo: id } }, ...photoForm(picked) })));
+}
+
+export function useMainPhoto() {
+  const api = useApi();
+  return useAccountWrite(async (id: number) => unwrap(await api.POST('/account/photos/{photo}/main', { params: { path: { photo: id } } })));
+}
+
+export function useRemovePhoto() {
+  const api = useApi();
+  return useAccountWrite(async (id: number) => unwrap(await api.DELETE('/account/photos/{photo}', { params: { path: { photo: id } } })));
 }
 
 export function useRequestEmail() {
@@ -94,10 +125,10 @@ export function usePauseAccount() {
   });
 }
 
-/** An emailed code to confirm Cancel my card (members without a password). */
-export function useSendLeaveCode() {
+/** An emailed code that confirms one thing: Cancel my card, or a new password. */
+export function useSendConfirmCode(what: 'leave' | 'password') {
   const api = useApi();
-  return useMutation({ mutationFn: async (email: string) => unwrap(await api.POST('/auth/login-code', { body: { email } as never })) });
+  return useMutation({ mutationFn: async () => unwrap(await api.POST('/account/confirm-code', { body: { for: what } })) });
 }
 
 export function useUpdateNiches() {

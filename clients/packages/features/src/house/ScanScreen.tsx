@@ -1,6 +1,7 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, Button, Card, PageHeader, TextField } from '@collabhub/ui';
+import { Avatar, Banner, Button, Card, PageHeader } from '@collabhub/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CardNumberField } from '../auth/CardNumberField';
 import { errorMessage } from '../errors';
 import { formatSlot, isCardNumber } from '../format';
 import { isTop } from '../standing';
@@ -162,14 +163,12 @@ export function ScanScreen({ onBack, onOpenProfile }: { onBack: () => void; onOp
           }}
         >
           <h2 className="font-display text-lg ch-head">{t('scan.orNumber')}</h2>
-          <TextField
+          <CardNumberField
             label={t('scan.number')}
             icon="card"
-            inputMode="numeric"
-            autoComplete="off"
             hint={t('scan.numberHint')}
             value={number}
-            onChange={(e) => setNumber(e.target.value.replace(/[^\d ]/g, '').slice(0, 9))}
+            onChange={setNumber}
             error={number.replace(/\s+/g, '').length === 8 && !numberOk ? t('scan.numberWrong') : undefined}
           />
           <Button type="submit" size="lg" disabled={!numberOk || lookup.isPending}>

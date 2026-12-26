@@ -9,6 +9,7 @@ use App\Domain\Billing\Plans;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationEvent;
 use App\Domain\Collaboration\DeliveryItem;
+use App\Domain\Identity\About;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\SupportDesk\SupportMessage;
 use App\Domain\Team\Acting;
@@ -19,6 +20,7 @@ use App\Domain\Trust\Report;
 use App\Models\BrandProfile;
 use App\Models\InfluencerProfile;
 use App\Models\Offer;
+use App\Models\ProfilePhoto;
 use App\Models\User;
 use App\Services\ImageCropService;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +66,23 @@ final class DataExport
         $brand = $user->brandProfile;
         $when = fn ($at) => $at?->copy()->utc()->format('Y-m-d H:i').($at ? ' UTC' : '');
         $public = fn (?string $path) => $this->file($path ? public_path($path) : null, 'photos');
+        $private = fn (?string $path) => $this->file($path ? Storage::disk('local')->path($path) : null, 'photos');
+        $photos = fn (InfluencerProfile|BrandProfile $p) => [
+            'Photos' => $p->photos()->map(fn (ProfilePhoto $x) => $public(ImageCropService::largest($x->path)))->filter()->values()->all(),
+            'The whole pictures' => $p->photos()->map(fn (ProfilePhoto $x) => $private($x->whole))->filter()->values()->all(),
+        ];
+        $written = About::of($user);
+        $shown = About::shown($user, $written);
+        $about = [
+            'Intro line' => $written->intro,
+            'About' => $shown === null ? [] : [
+                ...array_map(fn (array $a) => $a['question'].': '.$a['answer'], $shown['answers']),
+                ...array_map(fn (array $d) => $d['label'].': '.$d['value'], $shown['details']),
+                ...array_map(fn (array $h) => $h['days'].': '.$h['time'], $shown['hours']),
+                ...array_map(fn (array $l) => $l['name'].': '.$l['url'], $shown['links']),
+                ...array_filter([$shown['more']]),
+            ],
+        ];
 
         $bookings = Collaboration::query()
             ->where(fn ($q) => $creator ? $q->where('influencer_profile_id', $creator->id) : $q->where('brand_profile_id', $brand?->id ?? 0))
@@ -88,14 +107,16 @@ final class DataExport
                 'Known as' => $creator->known_as,
                 'Phone' => $creator->phone,
                 'Date of birth' => $creator->born_on?->toDateString(),
-                'Photo' => $public(ImageCropService::largest($creator->profile_image)),
+                ...$photos($creator),
+                ...$about,
                 'Cities' => $creator->locations()->with('location')->orderBy('sort_order')->get()->map(fn ($l) => $l->location?->name)->filter()->values()->all(),
                 'Niches' => $creator->niches()->with('contentNiche')->get()->map(fn ($n) => $n->contentNiche?->name)->filter()->values()->all(),
             ] : ($brand === null ? null : [
                 'Business' => $brand?->business_name,
                 'Contact person' => $brand?->contact_name,
                 'Phone' => $brand?->contact_phone,
-                'Photo' => $public(ImageCropService::largest($brand?->profile_image)),
+                ...$photos($brand),
+                ...$about,
                 'Locations' => $brand?->locations()->orderBy('id')->pluck('formatted_address')->all() ?? [],
             ]),
             'Team' => $brand ? Team::of($brand)->map(fn (TeamMember $m) => ['Name' => $m->user->name, 'Email' => $m->user->email, 'Since' => $when($m->created_at)])->all() : null,
@@ -103,8 +124,9 @@ final class DataExport
             'Invoices' => $brand ? Invoice::query()->where('brand_profile_id', $brand->id)->orderBy('issued_at')->get()->map(fn (Invoice $i) => ['Number' => $i->number, 'Date' => $i->issued_at->toDateString(), 'Amount' => Plan::money($i->total_cents), 'Status' => $i->status, 'Page' => $i->page_url])->all() : null,
             'Social accounts' => $creator?->socials()->orderBy('id')->get()->map(fn ($s) => [
                 'Platform' => $s->platform, 'Account' => '@'.$s->username, 'Followers' => $s->following_count, 'Counted' => $when($s->verified_at),
-            ])->all(),
+            ])->all() ?? array_map(fn (array $s) => ['Platform' => $s['platform'], 'Account' => '@'.$s['username']], $brand->socials ?? []),
             'Creators you saved' => $brand ? DB::table('saved_creators')->where('brand_profile_id', $brand->id)->orderBy('id')->get()->map(fn ($s) => ['Creator' => InfluencerProfile::query()->with('user')->find($s->influencer_profile_id)?->user?->displayName(), 'Since' => substr((string) $s->created_at, 0, 10)])->all() : null,
+            'Brands you saved' => $creator ? DB::table('saved_brands')->join('brand_profiles', 'brand_profiles.id', '=', 'saved_brands.brand_profile_id')->where('influencer_profile_id', $creator->id)->orderBy('saved_brands.id')->get(['business_name', 'saved_brands.created_at'])->map(fn ($s) => ['Brand' => $s->business_name, 'Since' => substr((string) $s->created_at, 0, 10)])->all() : null,
             'Days you used it' => DB::table('member_days')->where('user_id', $login->id)->orderBy('day')->pluck('day')->map(fn ($d) => ['Day' => substr((string) $d, 0, 10)])->all(),
             'Application' => MembershipRequest::query()->whereRaw('lower(email) = ?', [strtolower((string) $login->email)])->orWhere('user_id', $user->id)->orderBy('id')->get()->map(fn (MembershipRequest $r) => [
                 'Sent' => $when($r->created_at), 'Name' => $r->name, 'Business' => $r->business_name, 'City' => $r->details['city'] ?? null, 'Answer' => $r->status, 'Reason' => $r->decision_reason, 'Sent from (IP address)' => $r->ip,

@@ -228,22 +228,34 @@ public struct LogoMark: View {
     }
 }
 
-/// A tag over a photo: glass, small caps text in the photo's text colour. Also
-/// how a booking stands (user decision 2026-12-26).
+/// A tag over a photo: glass, small caps text in the photo's text colour. How a
+/// booking stands has a `tone` (user decision 2026-12-26).
 public struct PhotoTag: View {
     @Environment(\.theme) private var theme
     private let text: String
+    private let tone: StatusTone?
 
-    public init(_ text: String) { self.text = text }
+    public init(_ text: String, tone: StatusTone? = nil) {
+        self.text = text
+        self.tone = tone
+    }
 
     public var body: some View {
+        if let tone {
+            label.statusGlass(tone, theme: theme, onPhoto: true)
+        } else {
+            label
+                .foregroundStyle(theme.onPhoto)
+                .glassSurface(TokenShape(theme.radius.pill), tint: Color.black.opacity(0.25))
+        }
+    }
+
+    private var label: some View {
         Text(text)
             .controlLabel(size: 11)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .foregroundStyle(theme.onPhoto)
-            .glassSurface(TokenShape(theme.radius.pill), tint: Color.black.opacity(0.25))
     }
 }
 
@@ -254,21 +266,31 @@ public struct StatusPill: View {
     private let text: String
     /// City Elite's own: the crown, both in the accent.
     private let elite: Bool
+    private let tone: StatusTone?
 
-    public init(_ text: String, elite: Bool = false) {
+    public init(_ text: String, elite: Bool = false, tone: StatusTone? = nil) {
         self.text = text
         self.elite = elite
+        self.tone = tone
     }
 
     public var body: some View {
+        if let tone {
+            label.statusGlass(tone, theme: theme, onPhoto: false)
+        } else {
+            label
+                .foregroundStyle(elite ? theme.accent : theme.fg)
+                .glassSurface(TokenShape(theme.radius.pill))
+        }
+    }
+
+    private var label: some View {
         HStack(spacing: 6) {
             if elite { LogoMark(crown: theme.accent, bar: theme.accent).frame(height: 11) }
             Text(text).controlLabel(size: 11).lineLimit(1)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .foregroundStyle(elite ? theme.accent : theme.fg)
-        .glassSurface(TokenShape(theme.radius.pill))
     }
 }
 
@@ -281,6 +303,7 @@ public struct PhotoCard: View {
     private let subtitle: String
     private let detail: String
     private let tag: String?
+    private let tone: StatusTone?
     private let person: Avatar?
     private let seed: Int
     private let images: [URL]
@@ -289,11 +312,12 @@ public struct PhotoCard: View {
 
     /// `compact`: the grid size (two columns), with smaller type. `person`: whose
     /// it is, on the photo.
-    public init(title: String, subtitle: String, detail: String, tag: String? = nil, person: Avatar? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false, compact: Bool = false) {
+    public init(title: String, subtitle: String, detail: String, tag: String? = nil, tone: StatusTone? = nil, person: Avatar? = nil, seed: Int = 0, images: [URL] = [], muted: Bool = false, compact: Bool = false) {
         self.title = title
         self.subtitle = subtitle
         self.detail = detail
         self.tag = tag
+        self.tone = tone
         self.person = person
         self.seed = seed
         self.images = images
@@ -307,7 +331,7 @@ public struct PhotoCard: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay(alignment: .topLeading) {
                     if let tag {
-                        PhotoTag(tag).padding(compact ? 6 : 10)
+                        PhotoTag(tag, tone: tone).padding(compact ? 6 : 10)
                     }
                 }
                 .overlay(alignment: .bottomLeading) {

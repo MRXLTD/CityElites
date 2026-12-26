@@ -5,6 +5,7 @@ namespace App\Domain\Trust;
 use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\Removal;
+use App\Domain\Identity\About;
 use App\Domain\Membership\Setup;
 use App\Domain\Messaging\CollabMessage;
 use App\Domain\Messaging\ThreadService;
@@ -62,15 +63,19 @@ class Reports
         });
     }
 
-    /** The photo, the invitation, or what the member wrote in the conversation. */
-    public function remove(Report $report, User $admin, string $note): void
+    /**
+     * Their photos and texts, the invitation, or what the member wrote in the conversation.
+     *
+     * @param  list<string>  $what  of a profile: 'photos', 'texts'
+     */
+    public function remove(Report $report, User $admin, string $note, array $what = ['photos']): void
     {
-        $this->decide($report, $admin, 'removed', $note, function () use ($report, $admin, $note) {
+        $this->decide($report, $admin, 'removed', $note, function () use ($report, $admin, $what) {
             match ($report->subject) {
                 'invitation' => $report->offer ? $this->removal->offer($report->offer, $admin, 'Our team removed the invitation') : null,
                 'conversation' => CollabMessage::query()->where('collaboration_id', $report->collaboration_id)->where('sender_user_id', $report->reported_user_id)
                     ->whereNull('deleted_at')->whereNull('removed_by_admin_at')->get()->each(fn (CollabMessage $m) => $this->threads->adminRemove($m)),
-                default => $this->removePhoto($report->reported),
+                default => $this->clearProfile($report->reported, $what),
             };
         });
     }
@@ -97,10 +102,18 @@ class Reports
         return Report::query()->where('status', 'open')->count();
     }
 
-    private function removePhoto(?User $member): void
+    /** @param list<string> $what */
+    private function clearProfile(?User $member, array $what): void
     {
+        if ($member && in_array('texts', $what, true)) {
+            About::clear($member);
+        }
+        if (! in_array('photos', $what, true)) {
+            return;
+        }
         $profile = $member?->influencerProfile ?? $member?->brandProfile;
         if ($profile?->profile_image) {
+            // All of them go with the main one.
             $profile->forceFill(['profile_image' => null])->save();
             // They add another one before anything else.
             Setup::reopen($member, 'photo');

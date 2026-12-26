@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cx } from '../cx';
 import { Carousel } from './Carousel';
+import { glassTones, type StatusTone } from './Pill';
 
 /** Solid enough to read on any photo. */
 const tagTones = {
@@ -24,8 +25,10 @@ export interface PhotoCardProps {
   meta?: ReactNode;
   /** Top-left label on the photo, for example "New". */
   tag?: string;
-  /** `neutral`: glass, for a quiet label and for how a booking stands (user decision 2026-12-26). */
+  /** `neutral`: glass, for a quiet label. */
   tagTone?: keyof typeof tagTones;
+  /** How a booking or invitation stands: glass in its colour (user decision 2026-12-26). */
+  tagState?: StatusTone;
   /** Bottom-left on the photo: whose it is (an Avatar). */
   person?: ReactNode;
   /** Greyscale photo, for something the member cannot take up. */
@@ -44,7 +47,7 @@ export interface PhotoCardProps {
  * readers use, so the photo track can scroll freely (a button cannot hold a
  * scrolling area reliably).
  */
-export function PhotoCard({ src, images, alt = '', eyebrow, title, label, meta, tag, tagTone = 'accent', person, muted, footer, photoLabel, onClick, className }: PhotoCardProps) {
+export function PhotoCard({ src, images, alt = '', eyebrow, title, label, meta, tag, tagTone = 'accent', tagState, person, muted, footer, photoLabel, onClick, className }: PhotoCardProps) {
   const photos = images?.length ? images : src ? [src] : [];
   return (
     // The title button below is the keyboard path; this only widens the pointer target.
@@ -64,8 +67,8 @@ export function PhotoCard({ src, images, alt = '', eyebrow, title, label, meta, 
         {tag ? (
           <span
             className={cx(
-              'ch-caps pointer-events-none absolute left-3 top-3 rounded-pill px-2.5 py-1 text-2xs shadow-sm',
-              tagTones[tagTone],
+              'ch-caps pointer-events-none absolute left-3 top-3 rounded-pill px-2.5 py-1 text-2xs',
+              tagState ? glassTones[tagState] : cx('shadow-sm', tagTones[tagTone]),
             )}
           >
             {tag}

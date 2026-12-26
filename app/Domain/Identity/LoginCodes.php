@@ -61,7 +61,7 @@ class LoginCodes
             $this->rows()->where('user_id', $user->id)->whereNull('used_at')->update(['used_at' => now()]);
             LoginCode::query()->create([
                 'user_id' => $user->id,
-                'purpose' => static::PURPOSE,
+                'purpose' => $this->purpose(),
                 'code_hash' => $this->hash($code),
                 'link_hash' => $this->hash($token),
                 'expires_at' => now()->addMinutes(self::MINUTES),
@@ -116,10 +116,15 @@ class LoginCodes
         return array_values(array_filter(array_map('trim', explode(',', (string) config('services.ios.url_schemes')))));
     }
 
+    protected function purpose(): string
+    {
+        return static::PURPOSE;
+    }
+
     /** @return Builder<LoginCode> */
     protected function rows(): Builder
     {
-        return LoginCode::query()->where('purpose', static::PURPOSE);
+        return LoginCode::query()->where('purpose', $this->purpose());
     }
 
     protected function throttled(User $user): bool

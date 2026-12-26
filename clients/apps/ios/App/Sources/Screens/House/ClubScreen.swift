@@ -165,10 +165,36 @@ struct ClubScreen: View {
 /// One creator: a large photo with the status, name, city and audience on it
 /// (user decision 2026-12-26; the web's `PortraitCard`). `wide`: in the City
 /// Elites' own row.
-private struct ClubCard: View {
+struct ClubCard: View {
     @Environment(\.theme) private var theme
-    let member: ClubPage.Member
-    var wide = false
+    private let name: String
+    private let photoURL: URL?
+    private let status: String
+    private let elite: Bool
+    private let city: String?
+    private let audience: Int?
+    private let wide: Bool
+
+    init(member: ClubPage.Member, wide: Bool = false) {
+        name = member.name
+        photoURL = (wide ? member.photoUrl ?? member.imageUrl : member.imageUrl).url
+        status = StandingText.statuses[member.standing.status] ?? "Member"
+        elite = member.isElite
+        city = member.city
+        audience = member.audience
+        self.wide = wide
+    }
+
+    /// On a profile: whom they have worked with; a brand has no audience.
+    init(person: Profile.Person) {
+        name = person.name
+        photoURL = person.imageUrl.url
+        status = person.status
+        elite = person.elite
+        city = person.city
+        audience = person.audience
+        wide = false
+    }
 
     var body: some View {
         photo
@@ -187,7 +213,7 @@ private struct ClubCard: View {
         Color.clear
             .aspectRatio(wide ? 0.8 : 0.75, contentMode: .fit)
             .overlay {
-                if let url = (wide ? member.photoUrl ?? member.imageUrl : member.imageUrl).url {
+                if let url = photoURL {
                     RemotePhoto(url: url)
                 } else {
                     Text(initials).displayFont(wide ? 72 : 48, relativeTo: .largeTitle).foregroundStyle(theme.fgSubtle).padding(.bottom, 60)
@@ -199,39 +225,42 @@ private struct ClubCard: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
-            StatusPill(StandingText.statuses[member.standing.status] ?? "Member", elite: member.isElite).padding(.bottom, 5)
-            Text(member.name).displayFont(wide ? 25 : 18, relativeTo: .headline).foregroundStyle(theme.onPhoto)
+            StatusPill(status, elite: elite).padding(.bottom, 5)
+            Text(name).displayFont(wide ? 25 : 18, relativeTo: .headline).foregroundStyle(theme.onPhoto)
             Text(place).font(wide ? .subheadline : .footnote).foregroundStyle(theme.onPhoto.opacity(0.8))
-                .accessibilityLabel([member.city, StandingText.audience(member.audience)].compactMap { $0 }.joined(separator: ", "))
+                .accessibilityLabel([city, audience.map { StandingText.audience($0) }].compactMap { $0 }.joined(separator: ", "))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)
     }
 
-    private var place: String { [member.city, StandingText.short(member.audience)].compactMap { $0 }.joined(separator: " · ") }
+    private var place: String { [city, audience.map(StandingText.short)].compactMap { $0 }.joined(separator: " · ") }
 
     private var initials: String {
-        member.name.split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
+        name.split(separator: " ").prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
     }
 }
 
-/// The heart on a creator (never a bookmark, user decision 2026-12-26): the
-/// brand's own list, seen by its team alone (the web's `SaveButton`).
+/// The heart (never a bookmark, user decision 2026-12-26; the web's `SaveButton`).
+/// On a creator: the brand's own list, seen by its team alone. On a `brand`:
+/// the creator's own.
 struct SaveButton: View {
     @Environment(\.theme) private var theme
     @Environment(Session.self) private var session
     let username: String
     let name: String
     private let saved: Bool
+    private let brand: Bool
     /// On somebody's photo: in a circle of glass.
     private let onPhoto: Bool
     @State private var isOn: Bool
     @State private var working = false
 
-    init(username: String, name: String, saved: Bool, onPhoto: Bool = false) {
+    init(username: String, name: String, saved: Bool, brand: Bool = false, onPhoto: Bool = false) {
         self.username = username
         self.name = name
         self.saved = saved
+        self.brand = brand
         self.onPhoto = onPhoto
         _isOn = State(initialValue: saved)
     }
@@ -245,7 +274,7 @@ struct SaveButton: View {
         // Changed elsewhere, on the profile for example.
         .onChange(of: saved) { isOn = saved }
         .sensoryFeedback(.selection, trigger: isOn)
-        .accessibilityLabel(isOn ? "Remove \(name) from your saved creators" : "Save \(name)")
+        .accessibilityLabel(isOn ? "Remove \(name) from your saved \(brand ? "brands" : "creators")" : "Save \(name)")
     }
 
     @ViewBuilder
@@ -266,7 +295,7 @@ struct SaveButton: View {
         working = true
         defer { working = false }
         do {
-            isOn = try await HouseAPI.save(username, want, session)
+            isOn = try await HouseAPI.save(username, want, brand: brand, session)
         } catch {
             session.handle(error)
             isOn = !want
@@ -384,7 +413,7 @@ struct InviteSheet: View {
 
     @ViewBuilder
     private func form(_ list: [HouseInvitation]) -> some View {
-        FormGroup("Choose an invitation") {
+        FormGroup("Choose an invitation", hint: "You can invite \(name) to any of them, whatever the invitation asks for.") {
             VStack(spacing: 10) {
                 ForEach(list) { i in
                     let on = chosen?.id == i.id

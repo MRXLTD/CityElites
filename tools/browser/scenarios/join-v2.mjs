@@ -49,8 +49,8 @@ export default async function ({ as, go, shot, step, expect }) {
     const code = last(/(\d{6}) is your [^\n]* confirmation code/g);
     expect(code, 'a confirmation code was logged');
     await brand.getByLabel('Confirmation code').fill(code);
-    await brand.getByRole('heading', { name: 'Your picture' }).waitFor();
-    await brand.getByText('Step 1 of 3').waitFor();
+    await brand.getByRole('heading', { name: 'Create a password' }).waitFor();
+    await brand.getByText('Step 1 of 4').waitFor();
     await shot(brand, 'j-4-brand-in');
 
     step('an admin approves the creator');
@@ -73,6 +73,6 @@ export default async function ({ as, go, shot, step, expect }) {
     }, number);
     await member.getByRole('heading', { name: 'Activate your card' }).waitFor();
     await member.getByRole('button', { name: 'Activate', exact: true }).click();
-    await member.getByRole('heading', { name: 'Your photo' }).waitFor();
+    await member.getByRole('heading', { name: 'Create a password' }).waitFor();
     await shot(member, 'j-6-creator-in');
 }

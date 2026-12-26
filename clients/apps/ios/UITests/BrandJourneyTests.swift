@@ -302,6 +302,14 @@ final class BrandJourneyTests: JourneyTestCase {
             text(containing: "View my profile").tap()
             XCTAssertTrue(button("Edit").waitForExistence(timeout: 20))
             shot("32-my-profile")
+            app.swipeUp()
+            sleep(1)
+            shot("32b-my-profile-below")
+            app.swipeDown(velocity: .fast)
+            segment("About").tap()
+            XCTAssertTrue(text(containing: "Opening hours").waitForExistence(timeout: 10), "About says when it is open")
+            sleep(1)
+            shot("32c-my-profile-about")
             back()
 
             button(beginning: "Your profile").tap()
@@ -348,8 +356,9 @@ final class BrandJourneyTests: JourneyTestCase {
         startLoggedOut(text(containing: "Arriving today"))
 
         try step("Set up a brand's account") {
-            try logIn(as: "newbrand@sandbox.test", until: title("Your picture"))
+            try logIn(as: "newbrand@sandbox.test", until: title("Create a password"))
             XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
+            setupStep("Create a password", shot: "38a-setup-password") { newPassword() }
             setupStep("Your picture", shot: "38-setup-picture") { chooseFirstPhoto() }
             setupStep("First location", shot: "38b-setup-location") {
                 fill("Search an address", "Rua Augusta")
@@ -432,7 +441,10 @@ final class BrandJourneyTests: JourneyTestCase {
 
         step("Leave the team") {
             button(beginning: "Your profile").tap()
-            XCTAssertTrue(app.textFields["Your name"].waitForExistence(timeout: 20), "The person has a name of their own")
+            XCTAssertTrue(button("Change photo").waitForExistence(timeout: 20), "Account should load")
+            let own = app.textFields["Your name"]
+            scrollTo(own)
+            XCTAssertTrue(own.exists, "The person has a name of their own")
             shot("44-account-team")
             let leave = button("Leave the team")
             scrollTo(leave)
