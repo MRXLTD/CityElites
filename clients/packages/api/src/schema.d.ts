@@ -612,7 +612,8 @@ export interface paths {
          * @description The creators a brand can meet and invite: approved members with a
          *     complete profile, never suspended ones. Search by name or handle;
          *     filter by niche, home city (name prefix), platform and audience size,
-         *     and by those the brand has saved. Higher statuses come first. Each member carries their
+         *     and by those the brand has saved. Higher statuses come first; with `shelf`
+         *     City Elites come apart, in `elites`. Each member carries their
          *     standing, audience and city; their profile (`/{username}`) has the
          *     Invite button.
          */
@@ -5113,6 +5114,8 @@ export interface operations {
                 min_audience?: number | null;
                 /** @description Only the creators this brand has saved. */
                 saved?: boolean | null;
+                /** @description City Elites apart: in `elites` on the first page, and no longer in `data` or its total. */
+                shelf?: boolean | null;
                 /** @description `status` (default): the higher statuses first, then the larger audience. */
                 sort?: "status" | "audience" | "newest" | null;
                 page?: number | null;
@@ -5134,6 +5137,28 @@ export interface operations {
                             username: string;
                             name: string;
                             image_url: string | null;
+                            photo_url: string | null;
+                            city: string | null;
+                            niches: string[];
+                            platforms: string[];
+                            audience: number;
+                            saved: boolean;
+                            standing: {
+                                status: string;
+                                badge: {
+                                    tier: string;
+                                    label: string;
+                                } | null;
+                                rated: number;
+                                completed: number;
+                            };
+                        }[];
+                        elites: {
+                            code: string;
+                            username: string;
+                            name: string;
+                            image_url: string | null;
+                            photo_url: string | null;
                             city: string | null;
                             niches: string[];
                             platforms: string[];

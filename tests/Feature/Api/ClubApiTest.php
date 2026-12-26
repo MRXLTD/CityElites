@@ -80,6 +80,32 @@ class ClubApiTest extends TestCase
         $this->getJson('/api/v1/house/club?platform=myspace')->assertStatus(422);
     }
 
+    public function test_city_elites_come_apart_in_a_row_of_their_own(): void
+    {
+        $this->member('Mia Travels', 120000);
+        $leo = $this->member('Leo Eats', 9000);
+        $leo->forceFill(['status_override' => 'city_elite', 'status_override_at' => now(), 'status_rank' => 3])->save();
+        $brand = $this->makeBrand();
+        Sanctum::actingAs($brand->user);
+
+        // As before for whoever does not ask (iPhone builds before 0.17.0).
+        $this->getJson('/api/v1/house/club')->assertOk()->assertJsonCount(0, 'elites')
+            ->assertJsonPath('data.0.name', 'Leo Eats')->assertJsonPath('meta.total', 2);
+
+        $this->getJson('/api/v1/house/club?shelf=true')->assertOk()
+            ->assertJsonCount(1, 'elites')->assertJsonPath('elites.0.name', 'Leo Eats')
+            ->assertJsonPath('elites.0.standing.badge.tier', 'city_elite')
+            ->assertJsonPath('elites.0.saved', false)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Mia Travels')
+            ->assertJsonPath('meta.total', 1);
+        // The next page knows them too, but does not repeat them.
+        $this->getJson('/api/v1/house/club?shelf=1&page=2')->assertOk()->assertJsonCount(0, 'elites')->assertJsonCount(0, 'data')->assertJsonPath('meta.total', 1);
+        // Filters and the brand's own list count for both.
+        $this->getJson('/api/v1/house/club?shelf=1&min_audience=50000')->assertJsonCount(0, 'elites')->assertJsonCount(1, 'data');
+        $this->putJson("/api/v1/house/saved/{$leo->user->username}")->assertOk();
+        $this->getJson('/api/v1/house/club?shelf=1&saved=1')->assertJsonPath('elites.0.saved', true)->assertJsonCount(0, 'data');
+    }
+
     public function test_only_brands_enter_the_club(): void
     {
         $this->assertContains('club', User::reservedUsernames());

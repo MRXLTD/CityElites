@@ -4306,7 +4306,7 @@
         "/house/club": {
             "get": {
                 "operationId": "v1.house.club",
-                "description": "The creators a brand can meet and invite: approved members with a\ncomplete profile, never suspended ones. Search by name or handle;\nfilter by niche, home city (name prefix), platform and audience size,\nand by those the brand has saved. Higher statuses come first. Each member carries their\nstanding, audience and city; their profile (`/{username}`) has the\nInvite button.",
+                "description": "The creators a brand can meet and invite: approved members with a\ncomplete profile, never suspended ones. Search by name or handle;\nfilter by niche, home city (name prefix), platform and audience size,\nand by those the brand has saved. Higher statuses come first; with `shelf`\nCity Elites come apart, in `elites`. Each member carries their\nstanding, audience and city; their profile (`/{username}`) has the\nInvite button.",
                 "summary": "The Club",
                 "tags": [
                     "Club"
@@ -4385,6 +4385,17 @@
                         }
                     },
                     {
+                        "name": "shelf",
+                        "in": "query",
+                        "description": "City Elites apart: in `elites` on the first page, and no longer in `data` or its total.",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "sort",
                         "in": "query",
                         "description": "`status` (default): the higher statuses first, then the larger audience.",
@@ -4436,6 +4447,12 @@
                                                         "type": "string"
                                                     },
                                                     "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "photo_url": {
                                                         "type": [
                                                             "string",
                                                             "null"
@@ -4509,6 +4526,111 @@
                                                     "username",
                                                     "name",
                                                     "image_url",
+                                                    "photo_url",
+                                                    "city",
+                                                    "niches",
+                                                    "platforms",
+                                                    "audience",
+                                                    "saved",
+                                                    "standing"
+                                                ]
+                                            }
+                                        },
+                                        "elites": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "username": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "image_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "photo_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "city": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "niches": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "platforms": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "audience": {
+                                                        "type": "integer"
+                                                    },
+                                                    "saved": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "standing": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "badge": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "tier": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "label": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "tier",
+                                                                    "label"
+                                                                ]
+                                                            },
+                                                            "rated": {
+                                                                "type": "integer"
+                                                            },
+                                                            "completed": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "status",
+                                                            "badge",
+                                                            "rated",
+                                                            "completed"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "username",
+                                                    "name",
+                                                    "image_url",
+                                                    "photo_url",
                                                     "city",
                                                     "niches",
                                                     "platforms",
@@ -4544,6 +4666,7 @@
                                     },
                                     "required": [
                                         "data",
+                                        "elites",
                                         "meta"
                                     ]
                                 }

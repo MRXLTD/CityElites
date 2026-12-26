@@ -1,11 +1,11 @@
 import { t } from '@collabhub/i18n';
-import { Avatar, Banner, BarButton, Button, EmptyState, PageHeader, Pill, SegmentedControl, Sheet, Skeleton, TextField, cx } from '@collabhub/ui';
+import { Banner, BarButton, Button, EmptyState, Icon, PageHeader, PortraitCard, SegmentedControl, Sheet, Skeleton, TextField, cx } from '@collabhub/ui';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { errorMessage, isPlanLimit } from '../errors';
-import { audienceLine, figure } from '../format';
+import { audienceLine, figure, shortCount } from '../format';
 import { useGo } from '../links';
-import { StandingSeal, isTop } from '../standing';
-import { useClub, useHouseOptions, type ClubFilters } from './queries';
+import { isTop } from '../standing';
+import { useClub, useHouseOptions, type ClubFilters, type ClubMember } from './queries';
 import { SaveButton } from './SaveButton';
 
 type Audience = 'any' | '10000' | '50000' | '100000';
@@ -51,13 +51,46 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** A creator as a photo: name, home city and audience, the heart in its corner. */
+function Portrait({ m, feature, onOpen }: { m: ClubMember; feature?: boolean; onOpen: (username: string) => void }) {
+  return (
+    <PortraitCard
+      name={m.name}
+      src={feature ? m.photo_url : m.image_url}
+      status={m.standing.badge?.label ?? t('tier.member')}
+      elite={isTop(m.standing.badge)}
+      size={feature ? 'feature' : 'grid'}
+      detail={
+        <>
+          {m.city ? `${m.city} · ` : null}
+          <span aria-hidden="true">{shortCount(m.audience)}</span>
+          <span className="sr-only">{audienceLine(m.audience)}</span>
+        </>
+      }
+      corner={<SaveButton username={m.username} name={m.name} saved={m.saved} size="photo" />}
+      onClick={() => onOpen(m.username)}
+    />
+  );
+}
+
+function Heading({ id, title, count, crown }: { id: string; title: string; count: number; crown?: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      {crown ? <Icon name="logo" className="text-accent" /> : null}
+      <h2 id={id} className="font-display text-xl">{title}</h2>
+      <span className="text-sm text-fg-muted">{figure(count)}</span>
+    </div>
+  );
+}
+
 /**
  * The Club: the brand meets the members (creators) and opens a profile to
  * invite them. Everyone, or those it has saved; search, niche, city, platform and audience; the higher
  * statuses first, or by audience or newest (user decisions 2026-12-25).
  * Phones show the people first: everything but the search sits behind the
  * Filters button, as in the iPhone app (2026-12-23). Figures are in words
- * (standing, "An audience of 129K").
+ * (standing, "129K"). City Elites stand in a row of their own above everybody
+ * else, all of them as large photos (2026-12-26).
  */
 export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
   const options = useHouseOptions();
@@ -82,11 +115,13 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
       min_audience: audience === 'any' ? undefined : Number(audience),
       saved: show === 'saved' || undefined,
       sort,
+      shelf: true,
     }),
     [dq, dcity, niche, platform, audience, sort, show],
   );
   const club = useClub(filters);
   const members = club.data?.pages.flatMap((p) => p.data) ?? [];
+  const elites = club.data?.pages[0]?.elites ?? [];
   const meta = club.data?.pages[0]?.meta;
   const total = meta?.total ?? 0;
   const niches = options.data?.niches ?? [];
@@ -218,16 +253,15 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
           </div>
         </Sheet>
 
-        {club.isSuccess ? <p className="text-sm text-fg-muted">{total === 1 ? t('club.countOne') : t('club.count', { count: figure(total) })}</p> : null}
         {club.isError ? <Banner>{errorMessage(club.error)}</Banner> : null}
         {club.isPending ? (
-          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-44 rounded-lg" />
+              <Skeleton key={i} className="ch-portrait rounded-lg" />
             ))}
           </div>
         ) : null}
-        {club.isSuccess && members.length === 0 ? (
+        {club.isSuccess && members.length === 0 && elites.length === 0 ? (
           show === 'saved' && !narrowed ? (
             <EmptyState icon="heart" title={t('club.savedNoneTitle')} body={t('club.savedNoneBody')} />
           ) : (
@@ -235,65 +269,32 @@ export function ClubScreen({ onOpen }: { onOpen: (username: string) => void }) {
           )
         ) : null}
 
-        {/* A grid at every width: on phones two columns of centred cards (user decision 2026-12-23). */}
-        <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
-          {members.map((m) => (
-            <li key={m.code} className="relative">
-              <span className="absolute top-1 right-1 z-10 flex md:top-2 md:right-2">
-                <SaveButton username={m.username} name={m.name} saved={m.saved} />
-              </span>
-              <button
-                type="button"
-                onClick={() => onOpen(m.username)}
-                className={cx(
-                  'tap flex size-full flex-col gap-3 rounded-lg bg-surface p-4 text-left max-md:items-center max-md:text-center md:gap-4 outline-focus transition-colors transition-base hover:bg-surface-raised active:scale-98 focus-visible:outline-2',
-                  isTop(m.standing.badge) ? 'ch-elite-card' : 'ring-1 ring-border',
-                )}
-              >
-                <span className="flex items-center gap-3 max-md:w-full max-md:flex-col md:gap-4">
-                  <Avatar name={m.name} src={m.image_url ?? undefined} elite={isTop(m.standing.badge)} className="max-md:size-20" />
-                  {/* From tablets on the heart stands beside the name. */}
-                  <span className="min-w-0 max-md:w-full md:flex-1 md:pr-8">
-                    <span className="block truncate font-display text-lg leading-tight">{m.name}</span>
-                    <span className="block truncate text-sm text-fg-muted">
-                      <span className={m.city ? 'max-md:hidden' : ''}>@{m.username}</span>
-                      {m.city ? (
-                        <>
-                          <span className="max-md:hidden"> · </span>
-                          {m.city}
-                        </>
-                      ) : null}
-                    </span>
-                  </span>
-                </span>
-                <span className="flex flex-col gap-2 max-md:items-center">
-                  <span className="font-display text-sm md:text-base">{audienceLine(m.audience)}</span>
-                  <span className="flex flex-wrap items-center gap-2">
-                    <StandingSeal badge={m.standing.badge} status={m.standing.status} />
-                    {m.niches.slice(0, 2).map((n) => (
-                      <span key={n} className="max-md:hidden">
-                        <Pill>{n}</Pill>
-                      </span>
-                    ))}
-                    {/* More niches than shown: +1, +2 (user decision 2026-12-19). */}
-                    {m.niches.length > 2 ? (
-                      <span className="max-md:hidden">
-                        <Pill aria-label={t('club.moreNiches', { count: m.niches.length - 2 })}>+{m.niches.length - 2}</Pill>
-                      </span>
-                    ) : null}
-                  </span>
-                  {/* Phones: the main niche and how many more, as on the iPhone (user decision 2026-12-25). */}
-                  {m.niches[0] ? (
-                    <span className="ch-caps max-w-full truncate text-3xs text-fg-muted md:hidden">
-                      {m.niches[0]}
-                      {m.niches.length > 1 ? <span aria-label={t('club.moreNiches', { count: m.niches.length - 1 })}>{` · +${m.niches.length - 1}`}</span> : null}
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {/* City Elites in a row of their own, larger, before everybody else (user decision 2026-12-26). */}
+        {elites.length ? (
+          <section aria-labelledby="club-elites" className="flex flex-col gap-3">
+            <Heading id="club-elites" title={t('club.elites')} count={elites.length} crown />
+            <ul className="ch-elite-row tap -mx-5 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 md:-mx-8 md:scroll-px-8 md:gap-4 md:px-8 lg:mx-0 lg:scroll-px-0 lg:px-0">
+              {elites.map((m) => (
+                <li key={m.code}>
+                  <Portrait m={m} feature onOpen={onOpen} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {/* A grid at every width, never a list (user decision 2026-12-23). */}
+        {members.length ? (
+          <section aria-labelledby="club-members" className="flex flex-col gap-3">
+            <Heading id="club-members" title={t('club.members')} count={total} />
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+              {members.map((m) => (
+                <li key={m.code}>
+                  <Portrait m={m} onOpen={onOpen} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {club.hasNextPage ? (
           <div className="flex justify-center">

@@ -5,7 +5,7 @@ import { errorMessage } from '../errors';
 import { useSaveCreator } from './queries';
 
 /** The heart on a creator (never a bookmark, user decision 2026-12-26): the brand's own list, seen by its team alone. */
-export function SaveButton({ username, name, saved, size = 'md' }: { username: string; name: string; saved: boolean; size?: 'md' | 'lg' }) {
+export function SaveButton({ username, name, saved, size = 'md' }: { username: string; name: string; saved: boolean; size?: 'md' | 'lg' | 'photo' }) {
   const save = useSaveCreator();
   const toast = useToast();
   // At once under the finger; back again if the server says no.
@@ -32,10 +32,16 @@ export function SaveButton({ username, name, saved, size = 'md' }: { username: s
       className={cx(
         'tap flex items-center justify-center rounded-round outline-focus active:scale-95 focus-visible:outline-2',
         size === 'lg' ? 'size-12 bg-surface ring-1 ring-border' : 'size-11',
-        on ? 'text-accent' : size === 'lg' ? 'text-fg' : 'text-fg-muted',
+        on ? 'text-accent' : size === 'md' ? 'text-fg-muted' : 'text-fg',
       )}
     >
-      <Icon name={on ? 'heartFull' : 'heart'} size={size === 'lg' ? 'lg' : 'md'} />
+      {size === 'photo' ? (
+        <span className="glass flex size-9 items-center justify-center rounded-round ring-1 ring-border">
+          <Icon name={on ? 'heartFull' : 'heart'} size="md" />
+        </span>
+      ) : (
+        <Icon name={on ? 'heartFull' : 'heart'} size={size === 'lg' ? 'lg' : 'md'} />
+      )}
     </button>
   );
 }

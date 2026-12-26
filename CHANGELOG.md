@@ -18,6 +18,7 @@ between two builds: those lines stand first and move under the next build's numb
 - Profiles, on phones and in the iPhone app: the photo fills the top of the page, with the name, the accounts and the numbers on it. On tablets and desktop everything about a member stands in one compact row.
 - A new profile photo is kept larger, up to 1200 pixels, so it stays sharp there.
 - Saving a creator is a heart instead of a bookmark. On a creator's profile the buttons stand in the order Invite, save, more.
+- The Club: every creator is a large photo with name, status, city and audience on it, and City Elites stand in a row of their own on top. The coloured edge and glow are gone.
 
 ## 0.16.1
 

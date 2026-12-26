@@ -336,6 +336,8 @@ struct ClubPage: Decodable, Sendable {
         let username: String
         let name: String
         let imageUrl: String?
+        /// The same picture as large as there is one.
+        var photoUrl: String? = nil
         let city: String?
         let niches: [String]
         let audience: Int
@@ -348,6 +350,8 @@ struct ClubPage: Decodable, Sendable {
     struct Meta: Decodable, Sendable { let total: Int; let page: Int; let lastPage: Int }
 
     let data: [Member]
+    /// City Elites, in a row of their own (the first page alone has them).
+    var elites: [Member]? = nil
     let meta: Meta
 }
 
@@ -527,7 +531,7 @@ enum HouseAPI {
     // MARK: The Club and the door
 
     static func club(_ f: ClubFilters, page: Int, _ s: Session) async throws -> ClubPage {
-        var path = "house/club?sort=\(f.sort.rawValue)&page=\(page)"
+        var path = "house/club?shelf=1&sort=\(f.sort.rawValue)&page=\(page)"
         let q = f.q.trimmingCharacters(in: .whitespaces), city = f.city.trimmingCharacters(in: .whitespaces)
         if !q.isEmpty { path += "&q=\(query(q))" }
         if !city.isEmpty { path += "&city=\(query(city))" }
