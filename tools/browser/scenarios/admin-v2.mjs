@@ -21,9 +21,9 @@ export default async function ({ as, shot, step, expect }) {
     await visit('/admin/invitations', 'invitations');
     await visit('/admin/campaigns', 'collections');
     await visit('/admin/collaborations', 'bookings');
-    await visit('/admin/messages', 'messages');
+    await visit('/admin/inbox?from=website&filter=all', 'inbox-website');
     await visit('/admin/settings', 'settings');
-    await visit('/admin/support', 'support');
+    await visit('/admin/inbox', 'inbox');
     await visit('/admin/cancelled-cards', 'cancelled-cards');
     await visit('/admin/log', 'log');
     await visit('/admin/applications', 'legacy');

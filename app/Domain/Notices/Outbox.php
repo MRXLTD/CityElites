@@ -2,6 +2,7 @@
 
 namespace App\Domain\Notices;
 
+use App\Domain\Ops\EmailCount;
 use App\Models\User;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
@@ -36,6 +37,7 @@ final class Outbox
                 Mail::to($email, $name)->send($mail);
             } catch (Throwable $e) {
                 report($e);
+                EmailCount::failed();
             }
         };
 

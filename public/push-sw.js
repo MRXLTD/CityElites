@@ -1,10 +1,17 @@
 /*
- * Web push service worker — PUSH ONLY.
+ * The web app's one service worker: web push, and the app without internet
+ * (user decision 2026-12-25).
  *
- * Deliberately has NO 'fetch' handler and no caches: a fetch-intercepting
- * worker once broke Turbo Drive navigation on iOS (see
- * app-sw-cleanup.js). Without a fetch handler the browser never routes
- * page requests through this worker at all.
+ * Its 'fetch' handler only ever helps out. Until 2026-12 there was none: a
+ * worker that answered pages from its own copies had once broken the retired
+ * app's navigation on iPhones (see app-sw-cleanup.js). So:
+ *   - a page comes from the server; the kept one only when the server does not
+ *     answer, or takes too long, and only once the app has put one away
+ *     (packages/features/src/offline.ts, for members alone),
+ *   - the build's own files have their content in their name, so a kept one is
+ *     always the right one,
+ *   - a photo is kept the first time it is seen, for when there is no internet,
+ *   - what the API says is none of its business: the app keeps that by itself.
  *
  * Payload (App\Models\AppNotification::deliverPush()):
  *   { title, body, url, icon, tag, type }
@@ -16,6 +23,99 @@ self.addEventListener('install', function () {
 self.addEventListener('activate', function (event) {
     event.waitUntil(self.clients.claim());
 });
+
+var SHELL = 'shell';
+var PHOTOS = 'photos';
+var MAX_PHOTOS = 200;
+/* How long a page may take before the kept one is shown instead. */
+var PATIENCE = 7000;
+/* The build's files (the sandbox has its own place for them), but for the list of them. */
+var OURS = /^\/app(-sandbox)?\/assets\/.+\.(js|css|woff2)$/;
+/* Pages and files that are not the app's own. */
+var NOT_OURS = /^\/(admin|api|storage|share|push|sanctum|stripe|email|emails|up|telescope)(\/|$)|\.[a-z0-9]{2,5}$/i;
+
+self.addEventListener('fetch', function (event) {
+    var request = event.request;
+    var url = new URL(request.url);
+
+    if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('range')) {
+        return;
+    }
+    if (request.mode === 'navigate') {
+        if (!NOT_OURS.test(url.pathname)) {
+            event.respondWith(page(request));
+        }
+    } else if (OURS.test(url.pathname)) {
+        event.respondWith(kept(SHELL, request).then(function (copy) {
+            return copy || fetch(request);
+        }));
+    } else if (request.destination === 'image' && url.pathname.indexOf('/api/') !== 0 && !/\.(mp4|svg|ico)$/i.test(url.pathname)) {
+        event.respondWith(photo(event, request));
+    }
+});
+
+function kept(name, request) {
+    /* Not caches.open(): that would make the drawer again after Log out. */
+    return self.caches.match(request, { cacheName: name }).catch(function () {
+        return undefined;
+    });
+}
+
+function page(request) {
+    var late = new Promise(function (resolve) {
+        setTimeout(function () {
+            kept(SHELL, '/__shell').then(function (copy) {
+                if (copy) { resolve(copy); }
+            });
+        }, PATIENCE);
+    });
+    var answer = fetch(request).then(function (response) {
+        // The server itself is away: its own page says less than what the app has kept.
+        return response.status < 502 || response.status > 504 ? response : kept(SHELL, '/__shell').then(function (copy) {
+            return copy || response;
+        });
+    }, function (error) {
+        return kept(SHELL, '/__shell').then(function (copy) {
+            if (copy) { return copy; }
+            throw error;
+        });
+    });
+
+    return Promise.race([answer, late]);
+}
+
+function photo(event, request) {
+    return fetch(request).then(function (response) {
+        if (response.ok && response.type === 'basic') {
+            var copy = response.clone();
+            event.waitUntil(keepPhoto(request, copy).catch(function () { /* No room: then not. */ }));
+        }
+
+        return response;
+    }, function (error) {
+        return kept(PHOTOS, request).then(function (copy) {
+            if (copy) { return copy; }
+            throw error;
+        });
+    });
+}
+
+/* Only for members: the app makes the drawer when somebody is signed in, and takes it away at Log out. */
+function keepPhoto(request, copy) {
+    return self.caches.has(PHOTOS).then(function (there) {
+        return there && self.caches.open(PHOTOS).then(function (cache) {
+            return cache.match(request).then(function (known) {
+                return known || cache.put(request, copy).then(function () {
+                    return cache.keys();
+                }).then(function (keys) {
+                    return Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_PHOTOS)).map(function (old) {
+                        return cache.delete(old);
+                    }));
+                });
+            });
+        });
+    });
+}
 
 // WebKit (iOS/macOS Safari) revokes the subscription after a few pushes
 // that show nothing, so there every push is displayed.

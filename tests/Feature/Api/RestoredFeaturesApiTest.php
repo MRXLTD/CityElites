@@ -159,7 +159,7 @@ class RestoredFeaturesApiTest extends TestCase
         Sanctum::actingAs($u);
         $this->postJson('/api/v1/account/email', ['email' => $this->brand->user->email])->assertStatus(422);
         $this->postJson('/api/v1/account/email', ['email' => 'new@example.test'])->assertOk()->assertJsonPath('pending_email', 'new@example.test');
-        $this->postJson('/api/v1/account/email/verify', ['code' => '0000'])->assertStatus(422);
+        $this->postJson('/api/v1/account/email/verify', ['code' => '000000'])->assertStatus(422);
 
         $this->postJson('/api/v1/account/delete', ['password' => 'wrong'])->assertStatus(422);
         $this->assertNotNull($u->fresh());

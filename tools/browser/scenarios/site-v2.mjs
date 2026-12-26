@@ -160,7 +160,7 @@ export default async function ({ as, go, shot, step, expect }) {
 
     step('the admin sees it');
     const admin = await as('admin');
-    await go(admin, '/admin/messages');
+    await go(admin, '/admin/inbox');
     await admin.getByText('Ana Silva').first().waitFor();
     await shot(admin, 'site-7-admin');
 }

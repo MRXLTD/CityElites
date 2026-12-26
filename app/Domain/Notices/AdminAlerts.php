@@ -26,8 +26,8 @@ final class AdminAlerts
 {
     private const PAGES = [
         'applications' => 'admin.membership.index',
-        'contact' => 'admin.contact.index',
-        'support' => 'admin.support.index',
+        'contact' => 'admin.contact.reply',
+        'support' => 'admin.support.reply',
         'reports' => 'admin.reports.index',
         'bookings' => 'admin.collaborations.index',
         'errors' => 'admin.errors.index',

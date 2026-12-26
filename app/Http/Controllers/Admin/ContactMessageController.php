@@ -5,40 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\SupportReplyMail;
 use App\Models\ContactMessage;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
-/** Messages sent from the public Contact page and Support requests from the app. */
+/** Admin → Inbox: a message from the website's contact form. It waits there until it is answered or put away. */
 class ContactMessageController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $filter = $request->string('filter', 'unread')->toString();
-        $topic = $request->string('topic', 'all')->toString();
-        $search = trim($request->string('q')->toString());
-
-        $messages = ContactMessage::query()
-            ->when($filter === 'unread', fn ($q) => $q->whereNull('read_at'))
-            ->when(array_key_exists($topic, ContactMessage::TOPICS), fn ($q) => $q->where('topic', $topic))
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('name', 'ilike', "%$search%")->orWhere('email', 'ilike', "%$search%")
-                ->orWhere('company', 'ilike', "%$search%")->orWhere('message', 'ilike', "%$search%")))
-            ->latest()
-            ->paginate(25)
-            ->withQueryString();
-
-        return view('admin.contact.index', [
-            'messages' => $messages,
-            'filter' => $filter,
-            'topic' => $topic,
-            'search' => $search,
-            'unread' => ContactMessage::query()->whereNull('read_at')->count(),
-            'total' => ContactMessage::query()->count(),
-        ]);
-    }
-
     public function show(ContactMessage $contactMessage): View
     {
         if (! $contactMessage->read_at) {
@@ -56,23 +30,25 @@ class ContactMessageController extends Controller
     public function reply(Request $request, ContactMessage $contactMessage): RedirectResponse
     {
         $data = $request->validate(['reply' => ['required', 'string', 'min:2', 'max:8000']]);
-        $contactMessage->forceFill(['reply' => trim($data['reply']), 'replied_at' => now(), 'replied_by' => $request->user()->id, 'read_at' => $contactMessage->read_at ?? now()])->save();
+        $contactMessage->forceFill(['reply' => trim($data['reply']), 'replied_at' => now(), 'replied_by' => $request->user()->id, 'read_at' => $contactMessage->read_at ?? now(), 'closed_at' => now()])->save();
         Mail::to($contactMessage->email, $contactMessage->name)->send(new SupportReplyMail($contactMessage));
 
         return redirect()->route('admin.contact.show', $contactMessage)->with('admin_success', 'Reply sent to '.$contactMessage->email.'.');
     }
 
-    public function unread(ContactMessage $contactMessage): RedirectResponse
+    /** Nothing to answer, or back among those that wait. */
+    public function done(Request $request, ContactMessage $contactMessage): RedirectResponse
     {
-        $contactMessage->forceFill(['read_at' => null])->save();
+        $done = $request->boolean('done');
+        $contactMessage->forceFill(['closed_at' => $done ? now() : null])->save();
 
-        return redirect()->route('admin.contact.index')->with('admin_success', 'Marked as unread.');
+        return redirect()->route('admin.inbox.index')->with('admin_success', $done ? 'Put away.' : 'Back in the inbox.');
     }
 
     public function destroy(ContactMessage $contactMessage): RedirectResponse
     {
         $contactMessage->delete();
 
-        return redirect()->route('admin.contact.index')->with('admin_success', 'Message deleted.');
+        return redirect()->route('admin.inbox.index')->with('admin_success', 'Message deleted.');
     }
 }

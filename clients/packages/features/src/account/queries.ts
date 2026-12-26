@@ -125,9 +125,7 @@ export function useCitySearch(q: string) {
 
 export function useUpdateCities() {
   const api = useApi();
-  const qc = useQueryClient();
-  const write = useAccountWrite(async (ids: number[]) => unwrap(await api.PUT('/account/cities', { body: { ids } })));
-  return { ...write, mutate: (ids: number[], opts?: Parameters<typeof write.mutate>[1]) => write.mutate(ids, { ...opts, onSuccess: (...args) => { void qc.invalidateQueries({ queryKey: ['me'] }); opts?.onSuccess?.(...args); } }) };
+  return useAccountWrite(async (ids: number[]) => unwrap(await api.PUT('/account/cities', { body: { ids } })));
 }
 
 /** Bookings to finish or cancel before pausing. */

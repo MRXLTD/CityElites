@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "texts:build": "node scripts/site-texts.mjs",
     "tokens:build": "npm run build -w @collabhub/tokens",
     "api:generate": "npm run generate -w @collabhub/api",
     "dev": "npm run tokens:build && npm run dev -w @collabhub/web",

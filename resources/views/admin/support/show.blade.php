@@ -79,7 +79,7 @@
                             <button class="btn btn-outline-secondary w-100" type="submit"><i class="ti ti-lock"></i> Close request</button>
                         </form>
                     @endif
-                    <a href="{{ route('admin.support.index') }}" class="btn btn-link">Back to Support</a>
+                    <a href="{{ route('admin.inbox.index') }}" class="btn btn-link">Back to the inbox</a>
                 </div>
             </div>
         </div>

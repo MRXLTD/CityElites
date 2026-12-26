@@ -1,6 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiFailure, unwrap, useApi } from './api';
 import { forget, signedIn, type Me } from './brand';
+import { lastMember } from './offline';
+
+/** Until the server answers again: after 3 seconds, then 6, 12 and so on, at most a minute apart and never all at the same moment. */
+export const askAgainAfter = (failures: number) => Math.min(60_000, 3_000 * 2 ** Math.max(0, failures - 1)) * (0.8 + Math.random() * 0.4);
 
 /** The signed-in user, or null when signed out. */
 export function useMe() {
@@ -8,10 +12,30 @@ export function useMe() {
   const qc = useQueryClient();
   return useQuery({
     queryKey: ['me'],
-    queryFn: async () => signedIn(qc, unwrap(await api.GET('/session')).user ?? null),
+    queryFn: async () => {
+      try {
+        return signedIn(qc, unwrap(await api.GET('/session')).user ?? null);
+      } catch (error) {
+        // No answer at all: whoever used this browser last reads on in what is kept.
+        const last = qc.getQueryData<Me | null>(['me']) ?? (onlineManager.isOnline() ? null : await lastMember(qc));
+        if (last && !onlineManager.isOnline()) return signedIn(qc, last);
+        throw error;
+      }
+    },
+    // It is the one that finds out whether the server answers again.
+    networkMode: 'always',
     staleTime: 5 * 60_000,
     retry: false,
+    // A page that opens asks nothing while the server is away: together they asked 15 times a second (2026-12-25).
+    retryOnMount: false,
+    refetchInterval: (q) => (q.state.data === undefined && q.state.errorUpdateCount > 0 ? askAgainAfter(q.state.errorUpdateCount) : false),
   });
+}
+
+/** Nobody knows yet who this is, and the last answer was an error (or none at all). */
+export function useAway() {
+  const me = useMe();
+  return { away: me.data === undefined && me.errorUpdateCount > 0, busy: me.isFetching, again: () => void me.refetch() };
 }
 
 /** Takes over an answer that says who is signed in, and for which brand. */

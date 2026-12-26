@@ -55,9 +55,20 @@ export function useInbox() {
 const sortById = (list: ThreadMessage[]) => [...list].sort((a, b) => a.id - b.id);
 
 /**
- * One conversation, kept live by long-polling: each request waits on the server
- * until something changes. The transport is this hook only, so a websocket can
- * replace it without touching a screen.
+ * Until the next question, in milliseconds, after so many answers without
+ * anything new: 3 seconds while two people are writing, then slower; behind
+ * another window a third of a minute. A held request took one of the server's
+ * few places for as long as a conversation was open (until 2026-12-26).
+ */
+export function pace(quiet: number, hidden: boolean): number {
+  if (hidden) return 20_000;
+  return quiet < 40 ? 3_000 : quiet < 120 ? 6_000 : 15_000;
+}
+
+/**
+ * One conversation, kept live by asking briefly every few seconds; an answer
+ * without anything new is a few letters. The transport is this hook only, so a
+ * websocket can replace it without touching a screen.
  */
 export function useThread(code: string) {
   const api = useApi();
@@ -65,7 +76,9 @@ export function useThread(code: string) {
   const [meta, setMeta] = useState<ThreadMeta | null>(null);
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [error, setError] = useState<unknown>(null);
-  const cursor = useRef({ after: 0, since: '' });
+  const cursor = useRef({ after: 0, since: '', version: '' });
+  /** Asks at once: something was sent, or the window is in front again. */
+  const hurry = useRef<() => void>(() => undefined);
   /** Whether scrolling up brings more. Only the first answer and the older pages know: later ones hold just what is new. */
   const [hasOlder, setHasOlder] = useState(false);
 
@@ -81,38 +94,63 @@ export function useThread(code: string) {
     setMeta(data as unknown as ThreadMeta);
     if (cursor.current.after === 0) setHasOlder(data.has_older === true);
     const maxId = Math.max(cursor.current.after, ...incoming.map((m) => m.id));
-    cursor.current = { after: maxId, since: String(data.marker ?? '') };
+    cursor.current = { after: maxId, since: String(data.marker ?? ''), version: String(data.version ?? '') };
   }, []);
 
   useEffect(() => {
     const stop = new AbortController();
-    cursor.current = { after: 0, since: '' };
+    cursor.current = { after: 0, since: '', version: '' };
     setMessages([]);
     setMeta(null);
     setHasOlder(false);
 
     const run = async () => {
       let first = true;
+      let quiet = 0;
+      let failed = 0;
       while (!stop.signal.aborted) {
         try {
-          const { after, since } = cursor.current;
+          const { after, since, version } = cursor.current;
           const res = await api.GET('/collaborations/{collaboration}/thread', {
-            params: { path: { collaboration: code }, query: { after, since, wait: first || after === 0 ? 0 : 20 } as never },
+            params: { path: { collaboration: code }, query: { after, since, version } as never },
             signal: stop.signal,
           });
-          apply(unwrap(res) as unknown as Record<string, unknown>);
+          const data = unwrap(res) as unknown as Record<string, unknown>;
+          if (data.unchanged === true) quiet++;
+          else {
+            quiet = 0;
+            apply(data);
+          }
           setError(null);
+          failed = 0;
           if (first) void qc.invalidateQueries({ queryKey: ['inbox'] });
           first = false;
         } catch (e) {
           if (stop.signal.aborted) return;
           setError(e);
-          await new Promise((r) => setTimeout(r, 4000));
+          failed++;
         }
+        const hidden = document.visibilityState === 'hidden';
+        await new Promise<void>((resolve) => {
+          const id = setTimeout(resolve, failed ? Math.min(60_000, 4_000 * 2 ** (failed - 1)) : pace(quiet, hidden));
+          hurry.current = () => {
+            clearTimeout(id);
+            quiet = 0;
+            resolve();
+          };
+        });
       }
     };
+    const back = () => {
+      if (document.visibilityState === 'visible') hurry.current();
+    };
+    document.addEventListener('visibilitychange', back);
     void run();
-    return () => stop.abort();
+    return () => {
+      stop.abort();
+      hurry.current();
+      document.removeEventListener('visibilitychange', back);
+    };
   }, [api, code, apply, qc]);
 
   const send = useMutation({
@@ -137,6 +175,7 @@ export function useThread(code: string) {
     onSuccess: (m) => {
       setMessages((prev) => sortById([...prev.filter((x) => x.id !== m.id), m]));
       cursor.current.after = Math.max(cursor.current.after, m.id);
+      hurry.current();
       void qc.invalidateQueries({ queryKey: ['inbox'] });
     },
   });

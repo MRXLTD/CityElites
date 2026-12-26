@@ -1,5 +1,5 @@
 // Creator cities in the v2 app: Me → Account → Cities. Add a city, make it
-// home, save, then put Lisbon back as home. Changes data: reseed after.
+// home (saved by itself), then put Lisbon back as home. Changes data: reseed after.
 export default async function ({ as, shot, step, expect }) {
     const page = await as('influencer');
     const nav = (name) => page.getByRole('link', { name, exact: true }).filter({ visible: true }).first();
@@ -19,8 +19,7 @@ export default async function ({ as, shot, step, expect }) {
     await cities.getByRole('button', { name: 'Make Barcelona your home city' }).click();
     await cities.scrollIntoViewIfNeeded();
     await shot(page, 'city-2-edited');
-    await cities.getByRole('button', { name: 'Save' }).click();
-    await page.getByText('Saved').first().waitFor();
+    await cities.getByText('Saved').waitFor();
 
     step('Discover falls back to the new home city');
     await nav('Discover').click();
@@ -34,7 +33,6 @@ export default async function ({ as, shot, step, expect }) {
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Your profile' }).click();
     await cities.getByRole('button', { name: 'Remove Barcelona' }).click();
-    await cities.getByRole('button', { name: 'Save' }).click();
-    await page.getByText('Saved').first().waitFor();
+    await cities.getByText('Saved').waitFor();
     expect(await cities.getByText('Barcelona').count() === 0, 'Barcelona removed');
 }

@@ -2476,7 +2476,7 @@
         "/account/email": {
             "post": {
                 "operationId": "v1.account.email",
-                "description": "Sends a 4-digit code to the new address; confirm it with the verify call.",
+                "description": "Sends a 6-digit code to the new address; confirm it with the verify call.",
                 "summary": "Request an email change",
                 "tags": [
                     "Account"
@@ -2563,9 +2563,7 @@
                                 "type": "object",
                                 "properties": {
                                     "code": {
-                                        "type": "string",
-                                        "minLength": 4,
-                                        "maxLength": 4
+                                        "type": "string"
                                     }
                                 },
                                 "required": [
@@ -9419,7 +9417,7 @@
         "/collaborations/{collaboration}/thread": {
             "get": {
                 "operationId": "v1.thread.show",
-                "description": "First call (`after=0`) returns the latest 50 messages. Later calls pass the\nhighest message id seen as `after` and the `marker` from the previous\nresponse as `since`, and receive new messages, edited ones and the ids\nremoved. `wait` (seconds, max 20) holds the request open until something\nchanges: this is the realtime channel (swappable for websockets later).",
+                "description": "First call (`after=0`) returns the latest 50 messages. Later calls pass the\nhighest message id seen as `after` and the `marker` from the previous\nresponse as `since`, and receive new messages, edited ones and the ids\nremoved.\n\nAn open conversation asks every few seconds with the `version` of the\nlast answer: as long as nothing changed the answer is only\n`{\"unchanged\": true}`. `wait` (seconds, max 20) held the request open\ninstead; only iPhone builds before 0.17.0 still send it, and no `version`.",
                 "summary": "Read a thread",
                 "tags": [
                     "Message"
@@ -9440,6 +9438,13 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
                     }
                 ],
                 "responses": {
@@ -9448,144 +9453,163 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "collaboration_id": {
-                                            "type": "integer"
-                                        },
-                                        "code": {
-                                            "type": "string"
-                                        },
-                                        "status": {
-                                            "type": "string"
-                                        },
-                                        "title": {
-                                            "type": "string"
-                                        },
-                                        "other": {
+                                    "anyOf": [
+                                        {
                                             "type": "object",
                                             "properties": {
-                                                "name": {
-                                                    "type": "string"
-                                                },
-                                                "image_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "elite": {
+                                                "unchanged": {
                                                     "type": "boolean"
-                                                },
-                                                "username": {
-                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
-                                                "name",
-                                                "image_url",
-                                                "elite",
-                                                "username"
+                                                "unchanged"
                                             ]
                                         },
-                                        "invitation": {
+                                        {
                                             "type": "object",
                                             "properties": {
+                                                "version": {
+                                                    "type": "string"
+                                                },
+                                                "collaboration_id": {
+                                                    "type": "integer"
+                                                },
+                                                "code": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
                                                 "title": {
                                                     "type": "string"
                                                 },
-                                                "image_url": {
+                                                "other": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "image_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "elite": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "username": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "name",
+                                                        "image_url",
+                                                        "elite",
+                                                        "username"
+                                                    ]
+                                                },
+                                                "invitation": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "title": {
+                                                            "type": "string"
+                                                        },
+                                                        "image_url": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "starts_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "any_time": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "by_brand": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "title",
+                                                        "image_url",
+                                                        "starts_at",
+                                                        "any_time",
+                                                        "by_brand"
+                                                    ]
+                                                },
+                                                "can_send": {
+                                                    "type": "boolean"
+                                                },
+                                                "lock_reason": {
                                                     "type": [
                                                         "string",
                                                         "null"
                                                     ]
                                                 },
-                                                "starts_at": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
+                                                "messages": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": {}
+                                                    }
                                                 },
-                                                "any_time": {
+                                                "has_older": {
                                                     "type": "boolean"
                                                 },
-                                                "by_brand": {
-                                                    "type": "boolean"
+                                                "removed_ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "other_read_up_to": {
+                                                    "type": "integer"
+                                                },
+                                                "marker": {
+                                                    "type": "string"
+                                                },
+                                                "events": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "at"
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             "required": [
+                                                "version",
+                                                "collaboration_id",
+                                                "code",
+                                                "status",
                                                 "title",
-                                                "image_url",
-                                                "starts_at",
-                                                "any_time",
-                                                "by_brand"
+                                                "other",
+                                                "invitation",
+                                                "can_send",
+                                                "lock_reason",
+                                                "messages",
+                                                "has_older",
+                                                "removed_ids",
+                                                "other_read_up_to",
+                                                "marker",
+                                                "events"
                                             ]
-                                        },
-                                        "can_send": {
-                                            "type": "boolean"
-                                        },
-                                        "lock_reason": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "messages": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "additionalProperties": {}
-                                            }
-                                        },
-                                        "has_older": {
-                                            "type": "boolean"
-                                        },
-                                        "removed_ids": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "integer"
-                                            }
-                                        },
-                                        "other_read_up_to": {
-                                            "type": "integer"
-                                        },
-                                        "marker": {
-                                            "type": "string"
-                                        },
-                                        "events": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "type": {
-                                                        "type": "string"
-                                                    },
-                                                    "at": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "type",
-                                                    "at"
-                                                ]
-                                            }
                                         }
-                                    },
-                                    "required": [
-                                        "collaboration_id",
-                                        "code",
-                                        "status",
-                                        "title",
-                                        "other",
-                                        "invitation",
-                                        "can_send",
-                                        "lock_reason",
-                                        "messages",
-                                        "has_older",
-                                        "removed_ids",
-                                        "other_read_up_to",
-                                        "marker",
-                                        "events"
                                     ]
                                 }
                             }
@@ -11497,7 +11521,8 @@
                                                         "reminders",
                                                         "messages",
                                                         "invitations",
-                                                        "tonight"
+                                                        "tonight",
+                                                        "news"
                                                     ]
                                                 },
                                                 "email": {

@@ -1,5 +1,5 @@
 import { cx } from '../cx';
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cx('animate-pulse rounded-md bg-surface-raised', className)} />;
+  return <div data-skeleton aria-hidden="true" className={cx('animate-pulse rounded-md bg-surface-raised', className)} />;
 }

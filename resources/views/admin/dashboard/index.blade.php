@@ -129,18 +129,4 @@
         </div>
     </div>
 
-    <div class="card mt-3" id="backup">
-        <div class="card-body d-flex align-items-center gap-3">
-            <i class="ti ti-database text-secondary"></i>
-            <span class="flex-fill">Database backup</span>
-            <span class="text-secondary">
-                @if ($backup)
-                    @include('admin.partials.when', ['at' => $backup['at']]) · {{ number_format($backup['bytes'] / 1048576, 1) }} MB · {{ $backup['kept'] }} kept
-                @else
-                    None yet
-                @endif
-            </span>
-        </div>
-    </div>
-
 @endsection

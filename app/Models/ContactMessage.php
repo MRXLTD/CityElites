@@ -12,7 +12,7 @@ class ContactMessage extends Model
 
     protected $fillable = ['name', 'email', 'topic', 'company', 'message', 'user_id', 'ip'];
 
-    protected $casts = ['read_at' => 'datetime', 'replied_at' => 'datetime'];
+    protected $casts = ['read_at' => 'datetime', 'replied_at' => 'datetime', 'closed_at' => 'datetime'];
 
     public function repliedBy(): BelongsTo
     {

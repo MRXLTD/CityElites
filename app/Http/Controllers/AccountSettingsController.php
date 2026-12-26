@@ -25,8 +25,7 @@ class AccountSettingsController extends Controller
 {
     public function __construct(
         protected EmailChangeService $emailChangeService
-    ) {
-    }
+    ) {}
 
     public function edit(Request $request): View
     {
@@ -273,7 +272,7 @@ class AccountSettingsController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'code' => ['required', 'digits:4'],
+            'code' => ['required', 'digits:6'],
         ]);
 
         try {

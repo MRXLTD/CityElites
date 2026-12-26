@@ -123,10 +123,14 @@ class MessageController extends Controller
      * First call (`after=0`) returns the latest 50 messages. Later calls pass the
      * highest message id seen as `after` and the `marker` from the previous
      * response as `since`, and receive new messages, edited ones and the ids
-     * removed. `wait` (seconds, max 20) holds the request open until something
-     * changes: this is the realtime channel (swappable for websockets later).
+     * removed.
      *
-     * @return array{collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool, username: string}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, has_older: bool, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
+     * An open conversation asks every few seconds with the `version` of the
+     * last answer: as long as nothing changed the answer is only
+     * `{"unchanged": true}`. `wait` (seconds, max 20) held the request open
+     * instead; only iPhone builds before 0.17.0 still send it, and no `version`.
+     *
+     * @return array{unchanged: true}|array{version: string, collaboration_id: int, code: string, status: string, title: string, other: array{name: string, image_url: string|null, elite: bool, username: string}, invitation: array{title: string, image_url: string|null, starts_at: string|null, any_time: bool, by_brand: bool}, can_send: bool, lock_reason: string|null, messages: list<array<string, mixed>>, has_older: bool, removed_ids: list<int>, other_read_up_to: int, marker: string, events: list<array{type: string, at: string}>}
      */
     public function thread(Request $request, Collaboration $collaboration): JsonResponse
     {
@@ -136,7 +140,14 @@ class MessageController extends Controller
         $since = $request->input('since');
         // The marker of the last answer, as it was; anything else counts as none.
         $since = is_string($since) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d{1,6})?$/', $since) ? $since : null;
-        $wait = min(20, max(0, (int) $request->integer('wait')));
+        $known = $request->input('version');
+        $wait = $known === null ? min(20, max(0, (int) $request->integer('wait'))) : 0;
+
+        // Ahead of everything else: what changes while the answer is put together comes with the next one.
+        $version = $this->threads->version($collaboration, $user);
+        if (is_string($known) && $known !== '' && $known === $version) {
+            return response()->json(['unchanged' => true]);
+        }
 
         if ($after > 0 && $wait > 0) {
             // Until something is there that this side hasn't got: also what came between two polls.
@@ -162,6 +173,8 @@ class MessageController extends Controller
         $reason = $this->threads->lockReason($collaboration, $user);
 
         return response()->json([
+            /** Goes along with the next question. */
+            'version' => $version,
             'collaboration_id' => (int) $collaboration->id,
             'code' => (string) $collaboration->code,
             'status' => (string) $collaboration->status->value,

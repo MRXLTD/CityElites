@@ -19,6 +19,7 @@ final class NoticeKind
         'messages' => 'Messages',
         'invitations' => 'New invitations',
         'tonight' => 'Tonight',
+        'news' => 'News',
     ];
 
     /** Emails to each admin's own login address; everyone turns their own off (Admin → Your account). */
@@ -36,6 +37,7 @@ final class NoticeKind
         'message' => 'messages',
         'new_invitation' => 'invitations',
         'tonight' => 'tonight',
+        'announcement' => 'news',
         'v2_requested' => 'requests',
         'v2_waitlisted' => 'requests',
         'v2_promoted' => 'requests',
@@ -104,6 +106,7 @@ final class NoticeKind
             'messages' => 'The email comes once, when a message has waited for an hour.',
             'invitations' => 'Push at most twice a day, and one email a week.',
             'tonight' => 'A free place near you on the same day, booked at once. At most twice a day.',
+            'news' => 'What is new here, now and then.',
             default => '',
         };
     }

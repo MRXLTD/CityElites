@@ -219,7 +219,8 @@ class AppNotification extends Model
             'body' => implode(' · ', array_filter([$this->brandToName($recipient), $body])),
             'url' => $this->url ?: '/inbox?tab=updates',
             'icon' => $this->image_url,
-            'tag' => $this->type === 'message' ? 'chat:'.$this->url : 'n:'.$this->id,
+            // An announcement by push alone has no row, and no number.
+            'tag' => $this->type === 'message' ? 'chat:'.$this->url : 'n:'.($this->id ?? substr(sha1((string) $this->title), 0, 8)),
             'type' => $this->type,
             // The iPhone changes over to it before it opens the page.
             'brand' => $this->brand?->user?->code,

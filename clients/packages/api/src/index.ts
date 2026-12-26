@@ -14,6 +14,8 @@ export interface ApiOptions {
   getBrand?: () => string | null | undefined;
   /** What was asked for belongs to another of their brands (`other_brand`), or they left the one shown (`brand_gone`). */
   onOtherBrand?: (error: ApiError) => void;
+  /** After every request: whether the server answered at all. */
+  onReached?: (reached: boolean) => void;
 }
 
 /** The error body every rule violation uses, see `bootstrap/app.php`. */
@@ -29,8 +31,19 @@ const readCookie = (name: string): string | null => {
 };
 
 /** The one place that talks to the backend. Types come from the generated OpenAPI schema. */
-export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie', getBrand, onOtherBrand }: ApiOptions) {
-  const client = createClient<paths>({ baseUrl, credentials: 'include', headers: { Accept: 'application/json' } });
+export function createApi({ baseUrl, getToken, csrfUrl = '/sanctum/csrf-cookie', getBrand, onOtherBrand, onReached }: ApiOptions) {
+  const ask = async (request: Request): Promise<Response> => {
+    try {
+      const response = await fetch(request);
+      onReached?.(![502, 503, 504].includes(response.status));
+      return response;
+    } catch (error) {
+      // A page that was left stops its own requests: that says nothing about the server.
+      if (!request.signal.aborted) onReached?.(false);
+      throw error;
+    }
+  };
+  const client = createClient<paths>({ baseUrl, credentials: 'include', headers: { Accept: 'application/json' }, fetch: ask });
 
   const auth: Middleware = {
     async onRequest({ request }) {

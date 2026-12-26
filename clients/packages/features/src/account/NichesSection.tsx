@@ -1,28 +1,32 @@
-import { t } from '@collabhub/i18n';
-import { Button, useToast } from '@collabhub/ui';
+import { Banner } from '@collabhub/ui';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../errors';
 import { NichePicker } from './NichePicker';
+import { SavedMark } from './SavedField';
 import { useUpdateNiches } from './queries';
+import { useSaved } from './useSaved';
 
-/** What a creator makes content about: 1 to `max` of the club's niches. */
+/** What a creator makes content about: 1 to `max` of the club's niches, saved at every tap. */
 export function NichesSection({ niches, initial, max }: { niches: { id: number; name: string }[]; initial: number[]; max: number }) {
   const [chosen, setChosen] = useState<number[]>(initial);
   const save = useUpdateNiches();
-  const toast = useToast();
+  const { saved, error, run } = useSaved();
   useEffect(() => setChosen(initial), [initial]);
-  const key = (ids: number[]) => ids.join();
+
+  const change = (next: number[]) => {
+    setChosen(next);
+    // None is not saved: the last one stands until another is chosen.
+    if (next.length === 0) return;
+    void run(() => save.mutateAsync(next)).then((ok) => {
+      if (!ok) setChosen(initial);
+    });
+  };
 
   return (
-    <div className="flex flex-col gap-4">
-      <NichePicker niches={niches} chosen={chosen} max={max} onChange={setChosen} />
-      <Button
-        className="self-start"
-        disabled={chosen.length === 0 || key(chosen) === key(initial) || save.isPending}
-        onClick={() => save.mutate(chosen, { onSuccess: () => toast.show(t('account.saved')), onError: (e) => toast.show(errorMessage(e), 'error') })}
-      >
-        {t('account.save')}
-      </Button>
+    <div className="flex flex-col gap-2">
+      <NichePicker niches={niches} chosen={chosen} max={max} onChange={change} />
+      {error ? <Banner>{errorMessage(error)}</Banner> : null}
+      <SavedMark on={saved} />
     </div>
   );
 }

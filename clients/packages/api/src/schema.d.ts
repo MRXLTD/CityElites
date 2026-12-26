@@ -239,7 +239,7 @@ export interface paths {
         put?: never;
         /**
          * Request an email change
-         * @description Sends a 4-digit code to the new address; confirm it with the verify call.
+         * @description Sends a 6-digit code to the new address; confirm it with the verify call.
          */
         post: operations["v1.account.email"];
         delete?: never;
@@ -1841,8 +1841,12 @@ export interface paths {
          * @description First call (`after=0`) returns the latest 50 messages. Later calls pass the
          *     highest message id seen as `after` and the `marker` from the previous
          *     response as `since`, and receive new messages, edited ones and the ids
-         *     removed. `wait` (seconds, max 20) holds the request open until something
-         *     changes: this is the realtime channel (swappable for websockets later).
+         *     removed.
+         *
+         *     An open conversation asks every few seconds with the `version` of the
+         *     last answer: as long as nothing changed the answer is only
+         *     `{"unchanged": true}`. `wait` (seconds, max 20) held the request open
+         *     instead; only iPhone builds before 0.17.0 still send it, and no `version`.
          */
         get: operations["v1.thread.show"];
         put?: never;
@@ -7530,6 +7534,7 @@ export interface operations {
         parameters: {
             query?: {
                 since?: string;
+                version?: string;
             };
             header?: never;
             path: {
@@ -7546,6 +7551,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        unchanged: boolean;
+                    } | {
+                        version: string;
                         collaboration_id: number;
                         code: string;
                         status: string;
@@ -8358,7 +8366,7 @@ export interface operations {
                     card_shimmer?: "matte" | "sheen" | "holo" | "glitter";
                     notifications?: {
                         /** @enum {string} */
-                        kind: "requests" | "bookings" | "reminders" | "messages" | "invitations" | "tonight";
+                        kind: "requests" | "bookings" | "reminders" | "messages" | "invitations" | "tonight" | "news";
                         email?: boolean;
                         push?: boolean;
                     }[];

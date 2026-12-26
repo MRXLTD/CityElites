@@ -40,7 +40,7 @@ const PAGES = {
     brand: ['/', '/club', '/invitations', '/invitations/new', '/requests', '/inbox', '/inbox?tab=updates', '/scan', '/me', '/me/account', '/house/team', '/house/locations',
         '/settings', '/settings/plan', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/leo-eats'],
     influencer: ['/', '/discover', '/bookings', '/inbox', '/inbox?tab=updates', '/me', '/me/account', '/me/card', '/card', '/settings', '/settings/app', '/settings/privacy', '/me/support', '/me/leave', '/harbour-kitchen'],
-    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/campaigns', '/admin/collaborations', '/admin/plans', '/admin/reports', '/admin/support', '/admin/messages', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],
+    admin: ['/admin', '/admin/membership', '/admin/users', '/admin/invitations', '/admin/campaigns', '/admin/collaborations', '/admin/plans', '/admin/reports', '/admin/inbox', '/admin/inbox?filter=all', '/admin/cancelled-cards', '/admin/texts', '/admin/settings', '/admin/security', '/admin/log'],
 };
 
 // ---------------------------------------------------------------- args
@@ -75,7 +75,7 @@ class Session {
     }
 
     /** New logged-in page for `role` (or 'guest'). Each call = its own browser context/cookies. */
-    async as(role = 'guest', { width = this.args.width } = {}) {
+    async as(role = 'guest', { width = this.args.width, serviceWorkers = 'block' } = {}) {
         const [label, [w, h]] = widthsFrom(width)[0];
         const ctx = await this.browser.newContext({
             baseURL: this.args.base,
@@ -83,6 +83,8 @@ class Session {
             deviceScaleFactor: 1,
             hasTouch: w < 1024,
             isMobile: false,
+            // They come between a page and a scenario's own answers: only offline-v2 lets them in.
+            serviceWorkers,
             colorScheme: this.args.dark ? 'dark' : 'light',
             recordVideo: this.args.video ? { dir: join(OUT, 'video'), size: { width: w, height: h } } : undefined,
         });

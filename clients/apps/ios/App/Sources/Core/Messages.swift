@@ -89,7 +89,21 @@ struct ThreadState: Decodable, Sendable {
     let removedIds: [Int]
     let otherReadUpTo: Int
     let marker: String
+    /// Goes along with the next question.
+    let version: String?
     let events: [Event]
+}
+
+/// Nothing new since the last answer, or what there is.
+struct ThreadNews: Decodable, Sendable {
+    let state: ThreadState?
+
+    private enum Key: String, CodingKey { case unchanged }
+
+    init(from decoder: Decoder) throws {
+        let same = try decoder.container(keyedBy: Key.self).decodeIfPresent(Bool.self, forKey: .unchanged)
+        state = same == true ? nil : try ThreadState(from: decoder)
+    }
 }
 
 /// `GET /collaborations/{code}/thread/older`: the messages before one, for scrolling up.
@@ -194,20 +208,21 @@ enum InboxAPI {
         return try await api.get("inbox/summary")
     }
 
-    /// The first call (after 0) gives the latest 50; later ones wait up to
-    /// `wait` seconds for anything new: the live channel.
-    static func thread(_ code: String, after: Int, since: String?, wait: Int, session: Session) async throws -> ThreadState {
+    /// The first call (after 0) gives the latest 50; later ones only what is
+    /// new since `version`, or nil.
+    static func thread(_ code: String, after: Int, since: String?, version: String?, session: Session) async throws -> ThreadState? {
         guard let api = session.api, session.me != nil else {
             guard let thread = Sample.thread(code) else {
                 throw APIError(status: 404, code: "not_found", message: "Could not load this conversation.")
             }
             return thread
         }
-        var path = "collaborations/\(code)/thread?after=\(after)&wait=\(wait)"
+        var path = "collaborations/\(code)/thread?after=\(after)&version=\(version ?? "")"
         if let since, let encoded = since.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
             path += "&since=\(encoded)"
         }
-        return try await api.send("GET", path, body: Optional<Empty>.none, as: ThreadState.self, timeout: TimeInterval(wait + 20))
+        let news: ThreadNews = try await api.get(path)
+        return news.state
     }
 
     static func older(_ code: String, before id: Int, session: Session) async throws -> OlderMessages {

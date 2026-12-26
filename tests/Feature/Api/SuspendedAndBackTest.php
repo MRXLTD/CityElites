@@ -130,7 +130,7 @@ class SuspendedAndBackTest extends TestCase
         Mail::assertSent(SupportTicketMail::class, 2);
         $this->app['auth']->forgetGuards();
 
-        $this->actingAs($admin)->get(route('admin.support.index'))->assertOk()->assertSee('Suspended');
+        $this->actingAs($admin)->get(route('admin.inbox.index'))->assertOk()->assertSee('Suspended');
         $this->actingAs($admin)->get(route('admin.support.show', $ticket))->assertOk()->assertSee('This member is suspended')->assertSee($this->member->email);
         $this->actingAs($admin)->post(route('admin.support.reply', $ticket), ['body' => 'It was a mistake, sorry.', 'file' => UploadedFile::fake()->create('letter.pdf', 20, 'application/pdf')])
             ->assertSessionHas('admin_success', 'Answer emailed.');

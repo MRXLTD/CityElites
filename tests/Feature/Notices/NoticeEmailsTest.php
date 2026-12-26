@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Notices;
 
+use App\Domain\Collaboration\Collaboration;
 use App\Domain\Collaboration\CollaborationMachine;
 use App\Domain\Collaboration\OfferSlot;
 use App\Domain\Notices\EmailSwitch;
@@ -9,6 +10,7 @@ use App\Domain\Notices\NoticeKind;
 use App\Mail\NoticeMail;
 use App\Mail\UnreadMessagesMail;
 use App\Models\AppNotification;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -29,7 +31,7 @@ class NoticeEmailsTest extends TestCase
         $this->withoutDefer();
     }
 
-    private function request(): \App\Domain\Collaboration\Collaboration
+    private function request(): Collaboration
     {
         $offer = $this->makeOffer($this->makeBrand());
         $slot = OfferSlot::query()->create(['offer_id' => $offer->id, 'starts_at' => now()->addDays(5)->setTime(19, 0), 'capacity' => 5, 'party_size_max' => 2]);
@@ -91,7 +93,7 @@ class NoticeEmailsTest extends TestCase
         $creator = $this->makeInfluencer()->user;
         Sanctum::actingAs($creator);
         $rows = $this->getJson('/api/v1/me')->assertOk()->json('notifications');
-        $this->assertSame(['requests', 'bookings', 'reminders', 'messages', 'invitations', 'tonight'], array_column($rows, 'kind'));
+        $this->assertSame(['requests', 'bookings', 'reminders', 'messages', 'invitations', 'tonight', 'news'], array_column($rows, 'kind'));
         $this->assertSame(['kind' => 'requests', 'label' => 'Requests and answers', 'hint' => 'A brand answers your request or invites you.', 'email' => true, 'push' => true], $rows[0]);
 
         // One switch at a time; the others stay as they are.
@@ -103,7 +105,7 @@ class NoticeEmailsTest extends TestCase
 
         // Brands are not told about invitations.
         Sanctum::actingAs($this->makeBrand()->user);
-        $this->assertSame(['requests', 'bookings', 'reminders', 'messages'], array_column($this->getJson('/api/v1/me')->json('notifications'), 'kind'));
+        $this->assertSame(['requests', 'bookings', 'reminders', 'messages', 'news'], array_column($this->getJson('/api/v1/me')->json('notifications'), 'kind'));
     }
 
     public function test_the_link_in_an_email_turns_its_kind_off_without_logging_in(): void
@@ -133,7 +135,7 @@ class NoticeEmailsTest extends TestCase
         $c = $this->request();
         $creator = $c->influencer->user;
         $brand = $c->brand->user;
-        $write = function (\App\Models\User $as, string $body) use ($c) {
+        $write = function (User $as, string $body) use ($c) {
             Sanctum::actingAs($as);
             $this->postJson("/api/v1/collaborations/{$c->code}/messages", ['body' => $body])->assertCreated();
         };

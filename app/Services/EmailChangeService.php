@@ -34,7 +34,7 @@ class EmailChangeService
 
         $user->forceFill(['pending_email' => $newEmail])->save();
 
-        $code = (string) random_int(1000, 9999);
+        $code = (string) random_int(100000, 999999);
 
         $user->emailChangeOtps()->create([
             'code_hash' => Hash::make($code),
@@ -53,7 +53,7 @@ class EmailChangeService
             ->latest('id')
             ->first();
 
-        if (!$otp || !$user->pending_email) {
+        if (! $otp || ! $user->pending_email) {
             throw ValidationException::withMessages([
                 'code' => 'No pending email change was found.',
             ]);
@@ -71,7 +71,7 @@ class EmailChangeService
             ]);
         }
 
-        if (!Hash::check($code, $otp->code_hash)) {
+        if (! Hash::check($code, $otp->code_hash)) {
             $otp->increment('attempts');
 
             throw ValidationException::withMessages([

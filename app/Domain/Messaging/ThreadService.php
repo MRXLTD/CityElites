@@ -237,6 +237,22 @@ class ThreadService
         return $this->newer($c, $after, $since)->exists();
     }
 
+    /**
+     * What this side would see now, in a few letters: the messages, what the
+     * other side has read, the booking and whether they may write. The same as
+     * last time means there is nothing to send.
+     */
+    public function version(Collaboration $c, User $user): string
+    {
+        $messages = CollabMessage::query()->where('collaboration_id', $c->id)->toBase()->selectRaw('max(id) as id, max(updated_at) as at')->first();
+        $other = $c->partyOf($user) === 'brand' ? $c->influencerUserId() : $c->brandUserId();
+
+        return substr(sha1(implode('|', [
+            $messages?->id, $messages?->at, $this->lastReadBy($c, $other),
+            $c->status->value, (int) $c->events()->max('id'), $this->lockReason($c, $user),
+        ])), 0, 16);
+    }
+
     /** @return Builder<CollabMessage> */
     private function newer(Collaboration $c, int $after, ?string $since): Builder
     {

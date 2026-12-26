@@ -247,6 +247,31 @@ class MessagingApiTest extends TestCase
         $this->as($this->brand)->getJson("{$thread}?after={$id}&since=yesterday")->assertOk()->assertJsonPath('removed_ids', []);
     }
 
+    public function test_an_open_conversation_asks_briefly_and_hears_of_every_change(): void
+    {
+        $this->confirm();
+        $thread = "/api/v1/collaborations/{$this->collab->code}/thread";
+        $id = $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/messages", ['body' => 'Hello'])->json('id');
+        $ask = fn ($who, string $version) => $this->as($who)->getJson("{$thread}?after={$id}&version={$version}&wait=20")->assertOk();
+
+        // Reading it changes nothing for the reader, and tells the other side "Seen".
+        $mine = $this->as($this->creator)->getJson("{$thread}?after=0")->json('version');
+        $ask($this->creator, $mine)->assertExactJson(['unchanged' => true]);
+        $theirs = $this->as($this->brand)->getJson("{$thread}?after=0")->json('version');
+        $t = microtime(true);
+        $ask($this->brand, $theirs)->assertExactJson(['unchanged' => true]);
+        $this->assertLessThan(2, microtime(true) - $t, 'a version never waits');
+        $mine = $ask($this->creator, $mine)->assertJsonPath('other_read_up_to', $id)->json('version');
+        $ask($this->creator, $mine)->assertExactJson(['unchanged' => true]);
+
+        // A message taken back, and a booking that is cancelled.
+        $this->as($this->creator)->deleteJson("/api/v1/messages/{$id}")->assertOk();
+        $theirs = $ask($this->brand, $theirs)->assertJsonMissingPath('unchanged')->json('version');
+        $ask($this->brand, $theirs)->assertExactJson(['unchanged' => true]);
+        $this->as($this->creator)->postJson("/api/v1/collaborations/{$this->collab->code}/cancel", ['reason' => 'Ill'])->assertOk();
+        $ask($this->brand, $theirs)->assertJsonPath('status', 'cancelled')->assertJsonPath('can_send', false);
+    }
+
     public function test_admin_sees_and_removes_messages(): void
     {
         $this->confirm();

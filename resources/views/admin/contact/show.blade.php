@@ -48,16 +48,17 @@
         <div class="col-lg-4">
             <div class="card">
                 <div class="card-body d-flex flex-column gap-2">
-                    <form method="POST" action="{{ route('admin.contact.unread', $m) }}">
+                    <form method="POST" action="{{ route('admin.contact.done', $m) }}">
                         @csrf
-                        <button class="btn btn-outline-secondary w-100" type="submit">Mark as unread</button>
+                        <input type="hidden" name="done" value="{{ $m->closed_at ? 0 : 1 }}">
+                        <button class="btn btn-outline-secondary w-100" type="submit">{{ $m->closed_at ? 'Back to waiting' : 'Nothing to answer' }}</button>
                     </form>
                     <form method="POST" action="{{ route('admin.contact.destroy', $m) }}" onsubmit="return confirm('Delete this message?')">
                         @csrf
                         @method('DELETE')
                         <button class="btn btn-outline-danger w-100" type="submit"><i class="ti ti-trash"></i> Delete</button>
                     </form>
-                    <a href="{{ route('admin.contact.index') }}" class="btn btn-link">Back to messages</a>
+                    <a href="{{ route('admin.inbox.index') }}" class="btn btn-link">Back to the inbox</a>
                 </div>
             </div>
         </div>
