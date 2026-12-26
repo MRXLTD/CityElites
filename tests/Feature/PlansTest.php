@@ -261,6 +261,7 @@ class PlansTest extends TestCase
 
     public function test_free_time_that_ends_within_two_days_still_comes_first(): void
     {
+        $this->freezeSecond();
         $this->connectStripe();
         $this->withoutFreeTime($this->brand);
         PlanGrant::query()->create(['brand_profile_id' => $this->brand->id, 'plan_id' => $this->plan('pro')->id, 'reason' => 'gift', 'starts_at' => now()->subMonth(), 'ends_at' => now()->addHours(5)]);
