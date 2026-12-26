@@ -95,6 +95,7 @@ class Session {
 
         if (role !== 'guest') {
             await this.login(ctx, page, role);
+            await page.goto('/robots.txt'); // on our own address, so a scenario can ask the API before it opens a page
         }
         return page;
     }
@@ -113,7 +114,7 @@ class Session {
         // Signed in = the app's session endpoint knows this account.
         const landed = async () => {
             if (role === 'admin') return (await page.request.get('/admin', { maxRedirects: 0 })).status() === 200;
-            const res = await page.request.get('/api/v1/session', { headers: { Accept: 'application/json', Referer: page.url() || `${this.args.base}/` } });
+            const res = await page.request.get('/api/v1/session', { headers: { Accept: 'application/json', Referer: `${this.args.base}/` } });
             return res.ok() && (await res.json()).user?.email === email;
         };
 
@@ -124,9 +125,10 @@ class Session {
             await ctx.clearCookies();
         }
 
-        await page.goto('/login');
+        // Only the page, not its scripts: an answer of theirs could bring the old session's cookie back after the login.
+        await page.request.get('/login');
         const token = decodeURIComponent((await ctx.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '');
-        const answer = await page.request.post('/api/v1/auth/login', { data: { email, password: PASSWORD }, headers: { Accept: 'application/json', Referer: page.url(), 'X-XSRF-TOKEN': token } });
+        const answer = await page.request.post('/api/v1/auth/login', { data: { email, password: PASSWORD }, headers: { Accept: 'application/json', Referer: `${this.args.base}/login`, 'X-XSRF-TOKEN': token } });
         if (!(await landed())) {
             throw new Error(`Login as ${role} failed (${answer.status()} ${(await answer.text()).slice(0, 200)}) — sandbox not seeded (\`bin/browse seed\`), or the limit of 5 logins a minute was hit (wait a minute).`);
         }
