@@ -55,7 +55,7 @@ public struct MemberCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(house.uppercased())
-                    .font(Typography.display(landscape ? 18 : 20, cssWeight: 500, theme: theme))
+                    .font(Typography.display(landscape ? 18 : 20, cssWeight: 800, theme: theme))
                     .tracking(-0.5)
                     .lineLimit(1)
                 Spacer(minLength: 12)

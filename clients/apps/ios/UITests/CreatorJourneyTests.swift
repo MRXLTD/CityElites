@@ -267,8 +267,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertTrue(composer.waitForExistence(timeout: 20))
             composer.tap()
             composer.typeText("Hello from the iOS journey")
-            button("Send").tap()
-            XCTAssertTrue(text(containing: "Hello from the iOS journey").waitForExistence(timeout: 20), "The message should appear")
+            tap(button("Send"), until: text(containing: "Hello from the iOS journey"), "The message should appear")
             shot("15-thread")
         }
 
@@ -586,8 +585,7 @@ final class CreatorJourneyTests: JourneyTestCase {
         try step("Welcome back after a pause") {
             try logIn(as: "paused@sandbox.test", until: title("Welcome back"))
             shot("30-welcome-back")
-            button("Continue").tap()
-            XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 30), "Continue should open the app")
+            tap(button("Continue"), until: text(containing: "Hello,"), "Continue should open the app")
             app.terminate()
             app.launch()
             XCTAssertTrue(text(containing: "Hello,").waitForExistence(timeout: 40), "They are welcomed back once")
@@ -605,6 +603,7 @@ final class CreatorJourneyTests: JourneyTestCase {
             XCTAssertFalse(button("Continue").isEnabled, "A step cannot be skipped")
             shot("31-setup-first")
             setupStep("Create a password", shot: "31a-setup-password") { newPassword() }
+            dismissSavePassword()
             setupStep("Your photos", shot: "31b-setup-photo") {
                 chooseFirstPhoto()
                 // Up to five (user decision 2026-12-26).
@@ -612,8 +611,7 @@ final class CreatorJourneyTests: JourneyTestCase {
                 let use = button("Use this photo")
                 XCTAssertTrue(use.waitForExistence(timeout: 15), "One more is framed too")
                 sleep(1)
-                use.tap()
-                XCTAssertTrue(button("Photo 2").waitForExistence(timeout: 30), "The second photo should be there")
+                tap(use, until: button("Photo 2"), "The second photo should be there")
             }
             setupStep("Your name", shot: "31c-setup-name") {
                 XCTAssertTrue(text(containing: "Lisbon").exists, "Their city is there already")

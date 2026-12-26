@@ -237,9 +237,8 @@ final class BrandJourneyTests: JourneyTestCase {
             // The brand's own list (user decision 2026-12-25): on and off again.
             let save = button(beginning: "Save ")
             XCTAssertTrue(save.exists, "A creator's profile should have the heart")
-            save.tap()
             let saved = button(beginning: "Remove ")
-            XCTAssertTrue(saved.waitForExistence(timeout: 10), "The heart should fill")
+            tap(save, until: saved, "The heart should fill")
             shot("25-creator-profile")
             button("Invite").tap()
             let supper = button("Journey supper")
@@ -276,8 +275,7 @@ final class BrandJourneyTests: JourneyTestCase {
             XCTAssertTrue(composer.waitForExistence(timeout: 20))
             composer.tap()
             composer.typeText("Hello from the brand journey")
-            button("Send").tap()
-            XCTAssertTrue(text(containing: "Hello from the brand journey").waitForExistence(timeout: 20))
+            tap(button("Send"), until: text(containing: "Hello from the brand journey"), "The message should appear")
             shot("29-thread")
             back()
             // The list shows it. The test server answers one request at a time and
@@ -359,6 +357,7 @@ final class BrandJourneyTests: JourneyTestCase {
             try logIn(as: "newbrand@sandbox.test", until: title("Create a password"))
             XCTAssertFalse(app.tabBars.firstMatch.exists, "The app waits until the setup is done")
             setupStep("Create a password", shot: "38a-setup-password") { newPassword() }
+            dismissSavePassword()
             setupStep("Your pictures", shot: "38-setup-picture") { chooseFirstPhoto() }
             setupStep("First location", shot: "38b-setup-location") {
                 fill("Search an address", "Rua Augusta")

@@ -120,9 +120,11 @@ class JourneyTestCase: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label)).firstMatch
     }
 
-    /// Taps, and taps again if a system prompt swallowed the first one.
+    /// Taps, and taps again if a system prompt or a slow Mac swallowed the first one.
+    /// Each second try leaves a picture: the same one in every run is a fault of the app.
     func tap(_ element: XCUIElement, until result: XCUIElement, _ message: String) {
-        for _ in 0..<3 {
+        for attempt in 0..<3 {
+            if attempt > 0 { shot("98-tapped-again-" + message.lowercased().filter { $0.isLetter || $0 == " " }.replacingOccurrences(of: " ", with: "-")) }
             if element.waitForExistence(timeout: 10) { element.tap() }
             if result.waitForExistence(timeout: 8) { return }
         }
@@ -269,11 +271,11 @@ class JourneyTestCase: XCTestCase {
     }
 
     /// iOS offers to save the password after a login; the journey says Not Now.
-    func dismissSavePassword() {
+    func dismissSavePassword(wait: TimeInterval = 6) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for source in [app!, springboard] {
             let notNow = source.buttons["Not Now"]
-            if notNow.waitForExistence(timeout: 6) {
+            if notNow.waitForExistence(timeout: wait) {
                 notNow.tap()
                 sleep(2)
                 return
@@ -319,6 +321,8 @@ class JourneyTestCase: XCTestCase {
         XCTAssertTrue(title(heading).waitForExistence(timeout: 30), "The setup should ask for \(heading)")
         sleep(1)
         body()
+        // iOS asks to save the new password when it likes, also a step later.
+        dismissSavePassword(wait: 1)
         let next = button(last ? "Finish" : "Continue")
         scrollTo(next)
         for _ in 0 ..< 60 where !next.isEnabled { usleep(500_000) }
@@ -340,8 +344,7 @@ class JourneyTestCase: XCTestCase {
         let use = button("Use this photo")
         XCTAssertTrue(use.waitForExistence(timeout: 15), "A new photo should be framed first")
         sleep(1)
-        use.tap()
-        XCTAssertTrue(button("Reframe").waitForExistence(timeout: 30), "The photo should upload")
+        tap(use, until: button("Reframe"), "The photo should upload")
     }
 
     func allowLocationIfAsked() {
